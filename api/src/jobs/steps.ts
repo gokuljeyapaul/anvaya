@@ -1,11 +1,15 @@
 import type { Language, Transcript, TurnId } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
-import type { DatabasePort, FilesPort } from '../integrations/ports'
+import type { DatabasePort, FilesPort, Suggestions } from '../integrations/ports'
 import { linesOf, textOf } from './lines'
 import type { PaidAi } from './paid-ai'
 import type { JobKind } from './queue'
 import { readResults, saveResult } from './results'
+import type { Suggested } from './results'
 import { scenesOf } from './scenes'
+
+/** As many as the model is asked for. Each one is paid to be spelled. */
+const MOST_WORDS = 5
 
 export interface StepNeeds {
   db: DatabasePort
@@ -27,13 +31,14 @@ export interface TurnForAi {
   to: Language
 }
 
-type Step = (needs: StepNeeds, turn: TurnForAi) => Promise<StepOutcome>
+/** `beforeStart` notes an outside job before it can call back. */
+type Step = (needs: StepNeeds, turn: TurnForAi, beforeStart: (jobId: string) => Promise<void>) => Promise<StepOutcome>
 
 export const STEPS: Record<JobKind, Step> = {
-  async transcribe({ db, files, ai }, turn) {
+  async transcribe({ db, files, ai }, turn, beforeStart) {
     if (turn.audioPath === null) throw new Error('There is no recording to transcribe')
     const [audio, names] = await Promise.all([files.read(turn.audioPath), namesAround(db, turn.id)])
-    const { jobId } = await ai.startTranscription({ audio, language: turn.from, names })
+    const { jobId } = await ai.startTranscription({ audio, language: turn.from, names, beforeStart })
     return { waitingFor: jobId }
   },
 
@@ -49,16 +54,18 @@ export const STEPS: Record<JobKind, Step> = {
 
   async suggest({ db, ai }, turn) {
     const transcript = await transcriptOf(db, turn.id)
-    const { words, nextQuestion } = await ai.suggest({ transcript, language: turn.to })
-    const wordsWorthKeeping = []
-    for (const { word, meaning } of words) {
-      const said = transcript.words[word]
-      // The model may only point at words that were really said.
-      if (!said) continue
-      const spelling = await ai.transliterate({ text: said.text, from: turn.from, to: turn.to })
-      wordsWorthKeeping.push({ word, meaning, spelling })
+    let { suggestions } = await readResults(db, turn.id)
+    if (!suggestions) {
+      const { words, nextQuestion } = await ai.suggest({ transcript, language: turn.to })
+      suggestions = { wordsWorthKeeping: worthKeeping(transcript, words), nextQuestion }
+      await saveResult(db, turn.id, 'suggestions', suggestions)
     }
-    await saveResult(db, turn.id, 'suggestions', { wordsWorthKeeping, nextQuestion })
+    for (const kept of suggestions.wordsWorthKeeping) {
+      if (kept.spelling !== null) continue
+      const text = transcript.words[kept.word]?.text ?? ''
+      kept.spelling = await ai.transliterate({ text, from: turn.from, to: turn.to })
+      await saveResult(db, turn.id, 'suggestions', suggestions)
+    }
     return 'done'
   },
 
@@ -78,6 +85,16 @@ export const STEPS: Record<JobKind, Step> = {
     if (!(await saveResult(db, turn.id, 'read_aloud', { text, path }))) await trash.add(db, [path])
     return 'done'
   },
+}
+
+/** Only words that were really said, and each word once. */
+function worthKeeping({ words }: Transcript, suggested: Suggestions['words']): Suggested['wordsWorthKeeping'] {
+  const once = new Map<string, Suggested['wordsWorthKeeping'][number]>()
+  for (const { word, meaning } of suggested) {
+    const said = words[word]
+    if (said && !once.has(said.text)) once.set(said.text, { word, meaning, spelling: null })
+  }
+  return [...once.values()].slice(0, MOST_WORDS)
 }
 
 /** What a finished transcript makes possible. */

@@ -1,6 +1,8 @@
 import type { Transcript } from '@anvaya/shared'
+import { HttpFailed } from '../http-failed'
+import { AiFailed } from '../ports'
 import type { SpeechPort } from '../ports'
-import { SarvamError } from './client'
+import { LONGEST_WAIT_MS } from './client'
 import type { CallSarvam, SarvamNeeds } from './client'
 
 const JOBS = '/speech-to-text/job/v1'
@@ -29,7 +31,7 @@ interface Output {
 /** Saaras v4. Uses batch jobs, because a direct call takes only 30 seconds of sound. */
 export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeeds & CallbackSettings): SpeechPort {
   return {
-    async startTranscription({ audio, language, names }) {
+    async startTranscription({ audio, language, names, beforeStart }) {
       // Storage needs the length up front, so the recording can't be passed along as a stream.
       const recording = await new Response(audio).arrayBuffer()
       const type = typeOf(recording)
@@ -49,9 +51,11 @@ export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeed
         method: 'PUT',
         headers: { 'content-type': type },
         body: recording,
+        signal: AbortSignal.timeout(LONGEST_WAIT_MS),
       })
-      if (!uploaded.ok) throw new SarvamError(uploaded.status)
+      if (!uploaded.ok) throw new HttpFailed('SarvamStorage', uploaded.status)
 
+      await beforeStart?.(jobId)
       await call(`${JOBS}/${encodeURIComponent(jobId)}/start`, {})
       return { jobId }
     },
@@ -68,10 +72,10 @@ export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeed
       const status = (await call(`${JOBS}/${encodeURIComponent(jobId)}/status`)) as Status
       const files = [finishedFile(status)]
       const links = (await call(`${JOBS}/download-files`, { job_id: jobId, files })) as Links
-      const downloaded = await send(linkIn(links.download_urls))
-      if (!downloaded.ok) throw new SarvamError(downloaded.status)
+      const downloaded = await send(linkIn(links.download_urls), { signal: AbortSignal.timeout(LONGEST_WAIT_MS) })
+      if (!downloaded.ok) throw new HttpFailed('SarvamStorage', downloaded.status)
       const { language_code: language, words = [] } = (await downloaded.json()) as Output
-      if (words.length === 0) throw new NothingHeard()
+      if (words.length === 0) throw new AiFailed('NothingHeard', { charged: true, next: 'give_up' })
       return {
         language,
         words: words.map(({ text, start, end }) => ({ text, startMs: toMs(start), endMs: toMs(end) })),
@@ -91,14 +95,6 @@ class TranscriptionFailed extends Error {
   override name = 'TranscriptionFailed'
 }
 
-class NotARecording extends Error {
-  override name = 'NotARecording'
-}
-
-class NothingHeard extends Error {
-  override name = 'NothingHeard'
-}
-
 /** Read from the recording itself. Without the right type, Sarvam hears nonsense and still says it finished. */
 function typeOf(recording: ArrayBuffer): string {
   const start = String.fromCharCode(...new Uint8Array(recording.slice(0, 12)))
@@ -106,8 +102,10 @@ function typeOf(recording: ArrayBuffer): string {
   if (start.startsWith('ftyp', 4)) return 'audio/mp4'
   if (start.startsWith('OggS')) return 'audio/ogg'
   if (start.startsWith('RIFF') && start.endsWith('WAVE')) return 'audio/wav'
-  if (start.startsWith('ID3') || /^\xff[\xe2-\xfb]/u.test(start)) return 'audio/mpeg'
-  throw new NotARecording()
+  // AAC and mp3 begin almost alike. Only the two "layer" bits of the second byte tell them apart.
+  if (/^\xff[\xf0\xf1\xf8\xf9]/u.test(start)) return 'audio/aac'
+  if (start.startsWith('ID3') || /^\xff[\xe2-\xe7\xf2-\xf7\xfa\xfb]/u.test(start)) return 'audio/mpeg'
+  throw new AiFailed('NotARecording', { charged: false, next: 'give_up' })
 }
 
 const toMs = (seconds: number) => Math.round(seconds * 1000)

@@ -18,4 +18,5 @@ Short reasons for choices that would otherwise look odd.
 | Real answers are recorded once and played back in tests                     | Adapters are tested against what Sarvam really says, with no network, key or cost                                           |
 | Ollama is only for trying things out                                        | Families agree to Sarvam handling their stories, and to nobody else                                                         |
 | A recording's type is read from its first bytes                             | Told the wrong type, Sarvam heard a whole story as one word and still said it had finished                                  |
+| A failed AI call says whether it was charged and whether to try again       | A story is never paid for twice when we can tell, and waits instead of failing when credits run out                         |
 | Between two Indian scripts, a word is spelled in English letters            | Sarvam only spells to and from English. Going through it turned "grandmother" into "beard"                                  |

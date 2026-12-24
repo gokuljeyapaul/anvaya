@@ -1,4 +1,6 @@
 import type { Language } from '@anvaya/shared'
+import { UnusableAnswer } from '../chat'
+import { AiFailed } from '../ports'
 import type { VoicePort } from '../ports'
 import type { CallSarvam } from './client'
 
@@ -22,7 +24,7 @@ export function createVoice(call: CallSarvam): VoicePort {
   return {
     async readAloud({ text, language }) {
       const speaker = VOICES[language]
-      if (speaker === undefined) throw new NoVoice()
+      if (speaker === undefined) throw new AiFailed('NoVoiceForThisLanguage', { charged: false, next: 'give_up' })
       const { audios } = (await call('/text-to-speech', {
         text,
         language_code: language,
@@ -30,13 +32,11 @@ export function createVoice(call: CallSarvam): VoicePort {
         speaker,
         pace: 0.9,
         output_audio_codec: 'mp3',
-      })) as { audios: string[] }
-      const bytes = Uint8Array.from(atob(audios[0] ?? ''), (character) => character.charCodeAt(0))
+      })) as { audios?: string[] }
+      const [sound] = audios ?? []
+      if (!sound) throw new UnusableAnswer()
+      const bytes = Uint8Array.from(atob(sound), (character) => character.charCodeAt(0))
       return { audio: bytes.buffer, contentType: 'audio/mpeg' }
     },
   }
-}
-
-class NoVoice extends Error {
-  override name = 'NoVoiceForThisLanguage'
 }

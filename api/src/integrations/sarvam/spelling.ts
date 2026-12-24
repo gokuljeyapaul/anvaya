@@ -1,4 +1,5 @@
 import type { Language } from '@anvaya/shared'
+import { UnusableAnswer } from '../chat'
 import type { SpellingPort } from '../ports'
 import type { CallSarvam } from './client'
 
@@ -25,7 +26,9 @@ export function createSpelling(call: CallSarvam): SpellingPort {
       // into தாடி, beard. So those are spelled in English letters.
       const target = from === 'en-IN' ? to : 'en-IN'
       const body = { input: text, source_language_code: from, target_language_code: target }
-      return ((await call('/transliterate', body)) as { transliterated_text: string }).transliterated_text
+      const { transliterated_text: spelled } = (await call('/transliterate', body)) as { transliterated_text?: unknown }
+      if (typeof spelled !== 'string' || spelled.trim() === '') throw new UnusableAnswer()
+      return spelled
     },
   }
 }

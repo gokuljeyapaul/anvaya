@@ -1,7 +1,7 @@
 import { jsonIn, UnusableAnswer } from './story'
 import type { Chat } from './story'
 
-export { createStoryReader } from './story'
+export { createStoryReader, UnusableAnswer } from './story'
 export type { Chat } from './story'
 
 /** Reads an answer in the format most chat services share. */

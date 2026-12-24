@@ -1,5 +1,6 @@
 import type { Prices, StoryPort } from '../ports'
 import { answerIn, asMessages, createStoryReader } from '../chat'
+import { HttpFailed } from '../http-failed'
 
 const MINUTES_2 = 120_000
 
@@ -15,14 +16,7 @@ export function createOllamaStory(needs: { apiKey: string; model: string; send: 
       body: JSON.stringify({ model: needs.model, ...asMessages(input) }),
       signal: AbortSignal.timeout(MINUTES_2),
     })
-    if (!response.ok) throw new OllamaError(response.status)
+    if (!response.ok) throw new HttpFailed('Ollama', response.status)
     return answerIn(await response.json())
   })
-}
-
-class OllamaError extends Error {
-  constructor(status: number) {
-    super(`Ollama answered ${String(status)}`)
-    this.name = `Ollama${String(status)}`
-  }
 }
