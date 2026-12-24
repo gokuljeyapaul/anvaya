@@ -19,8 +19,9 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 13  | Real Sarvam, with a setting that chooses who does each AI job               | Rerun against the real service |
 | 14  | A quiet README. The real one comes with the screens and the demo            | None                           |
 | 15  | Evals for every AI job                                                      | None                           |
-| 16  | Real Supabase                                                               | Rerun against the real service |
-| 17+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
+| 16  | Keep a scene when the model only tidied his spelling                        | 6.1                            |
+| 17  | Real Supabase                                                               | Rerun against the real service |
+| 18+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
 
@@ -30,13 +31,13 @@ Known gaps, each owned by a later pull request.
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Sarvam calling back has only been tested with a stand-in, because Sarvam refuses an address that isn't live yet                                 | The first deployment                                     |
 | Cloudflare stops work 30 seconds after an answer is sent. A long story takes longer, so the regular catch-up must do that work                  | The first deployment                                     |
-| Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                 | PR 17+                                                   |
+| Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                 | PR 18+                                                   |
 | If starting a transcription times out although Sarvam did start it, it can be paid for twice                                                    | The first deployment, once we see how often              |
-| If the day's money runs out between translating a question and reading it aloud, that one line is translated again                              | PR 17+                                                   |
+| If the day's money runs out between translating a question and reading it aloud, that one line is translated again                              | PR 18+                                                   |
 | Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment                                     |
-| A recording that was uploaded but never sent stays in storage                                                                                   | PR 16, with a storage rule that removes old unsent files |
-| Emails are only in English, whatever language the reader chose                                                                                  | PR 17+, with the interface's words                       |
-| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 17+                                                   |
+| A recording that was uploaded but never sent stays in storage                                                                                   | PR 17, with a storage rule that removes old unsent files |
+| Emails are only in English, whatever language the reader chose                                                                                  | PR 18+, with the interface's words                       |
+| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 18+                                                   |
 
 ## How a pull request is built
 

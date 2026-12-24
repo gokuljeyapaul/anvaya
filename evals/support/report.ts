@@ -13,6 +13,8 @@ interface Result extends Verdict {
   line: string
 }
 
+/** One point. Less is only rounding. */
+const CLEARLY_BETTER = 0.01
 const ROWS = Object.keys(MARKS) as Row[]
 const percent = (score: number) => `${(Math.floor(score * 1000) / 10).toFixed(1)}%`
 const columns = (job: string, recorded: string, score: string, mark: string, result: string) =>
@@ -71,7 +73,9 @@ function judged(row: Row, score: number): Verdict {
   if (score >= MARKS[row].mark) return { says: gap ? 'pass. Remove it from known-gaps.ts' : 'pass', failed: false }
   if (!gap) return { says: 'BELOW THE MARK', failed: true }
   if (score < gap.floor) return { says: `BELOW THE MARK, and under its floor of ${percent(gap.floor)}`, failed: true }
-  return { says: `BELOW THE MARK, known: ${gap.why}`, failed: false }
+  const better = score - gap.floor > CLEARLY_BETTER
+  const news = better ? `. BETTER than its floor of ${percent(gap.floor)}: raise it in known-gaps.ts` : ''
+  return { says: `BELOW THE MARK, known: ${gap.why}${news}`, failed: false }
 }
 
 function shortfalls({ checks, job, one }: Answered, rows: ReadonlySet<Row>): string[] {

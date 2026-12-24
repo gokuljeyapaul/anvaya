@@ -1,9 +1,16 @@
 import { Scene } from '@anvaya/shared'
 import type { Transcript } from '@anvaya/shared'
 import type { Direction } from '../integrations/ports'
+import { textOf } from './lines'
 
 const MOST_SCENES = 8
 const MOST_PUPPETS = 3
+/** A model may write one word in this many the textbook way. A shorter quote must match exactly. */
+const WORDS_PER_TIDIED = 4
+/** In shorter words, one different letter often makes a different word. */
+const SHORTEST_TIDIED = 4
+/** How much of the longer word must begin the same. */
+const SAME_START = 0.4
 const { place, people, objects, action, fromWord } = Scene.shape
 
 /** Empty when no show should be offered. Nothing the model says is trusted: it is matched against his own words. */
@@ -50,10 +57,37 @@ function rangeOf(
   const quote = scene.get('quote')
   if (!from.success || !to.success || typeof quote !== 'string') return null
   if (to.data < from.data || to.data >= words.length) return null
-  const said = bare(words.slice(from.data, to.data + 1).map((word) => word.text))
-  const quoted = bare(quote.split(/\s+/u))
-  const matches = quoted.length > 0 && said.some((_, i) => quoted.every((word, j) => word === said[i + j]))
-  return matches ? { fromWord: from.data, toWord: to.data, quote } : null
+  const range = words.slice(from.data, to.data + 1)
+  if (!isQuoted(bare(range.map((word) => word.text)), bare(quote.split(/\s+/u)))) return null
+  // His own words, never the model's.
+  return { fromWord: from.data, toWord: to.data, quote: textOf(range) }
+}
+
+/** Whether the quote is a run of the words he said, give or take a tidied spelling. */
+function isQuoted(said: string[], quoted: string[]): boolean {
+  const mayTidy = Math.floor(quoted.length / WORDS_PER_TIDIED)
+  const matchesAt = (start: number) => {
+    const spoken = said.slice(start, start + quoted.length)
+    const changed = spoken.filter((word, i) => word !== quoted[i])
+    return changed.length <= mayTidy && spoken.every((word, i) => word === quoted[i] || isTidied(word, quoted[i] ?? ''))
+  }
+  return quoted.length > 0 && said.some((_, start) => start + quoted.length <= said.length && matchesAt(start))
+}
+
+/** Tidying changes how a word ends. A different word begins differently, even when the endings are the same. */
+function isTidied(said: string, written: string): boolean {
+  const [a, b] = [lettersOf(said), lettersOf(written)]
+  if (Math.min(a.length, b.length) < SHORTEST_TIDIED) return false
+  const firstChange = a.findIndex((letter, i) => letter !== b[i])
+  const same = firstChange === -1 ? a.length : firstChange
+  return same >= SAME_START * Math.max(a.length, b.length)
+}
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** Letters as a reader sees them, so a Tamil letter and its vowel sign count as one. */
+function lettersOf(word: string): string[] {
+  return Array.from(segmenter.segment(word), ({ segment }) => segment)
 }
 
 /** Only puppets we have, each once. */

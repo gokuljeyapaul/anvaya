@@ -150,6 +150,22 @@ describe.each<[string, StoryPort]>([
   )
 })
 
+it(
+  'keeps every scene Sarvam planned for the tooth story, with the tree he only imagined',
+  async () => {
+    const { transcript } = await heard
+    const direction = await ai.story.direct(transcript)
+    const scenes = scenesOf(transcript.words, { ...direction, mood: 'gentle' })
+
+    expect(scenes).toHaveLength(4)
+    expect(scenes.filter(({ objects }) => objects.includes('tree'))).toMatchObject([{ imagined: true }])
+    for (const { fromWord, toWord, quote } of scenes) {
+      expect(quote).toBe(textOf(transcript.words.slice(fromWord, toWord + 1)))
+    }
+  },
+  SLOW,
+)
+
 it('rehearsal answers every job too', async () => {
   const ports: (keyof AiPorts)[] = ['speech', 'voice', 'spelling', 'story', 'prices']
   expect(Object.keys(rehearsal).toSorted()).toEqual(ports.toSorted())
