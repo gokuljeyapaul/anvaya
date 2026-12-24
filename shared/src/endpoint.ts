@@ -18,7 +18,8 @@ export type ThingKind = 'circle' | 'thread' | 'turn'
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
   | { who: 'anyone' }
-  | { who: 'link_holder' }
+  /** A used link is refused unless `evenIfUsed`, which lets a phone ask again whether its story arrived. */
+  | { who: 'link_holder'; evenIfUsed?: true }
   | { who: 'signed_in' }
   | { who: 'member'; action: Action; thing: ThingKind; param: string }
 

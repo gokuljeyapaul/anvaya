@@ -175,7 +175,13 @@ export const contract = endpoints({
     }),
   },
   startAnswerUpload: { method: 'POST', path: '/answer/uploads', access: linkHolder, input: AudioType, output: Upload },
-  answer: { method: 'POST', path: '/answer', access: linkHolder, input: z.object({ audioId: AudioId }), output: Done },
+  answer: {
+    method: 'POST',
+    path: '/answer',
+    access: { who: 'link_holder', evenIfUsed: true },
+    input: z.object({ audioId: AudioId }),
+    output: Done,
+  },
 
   // Listening and replying
   seeThread: {

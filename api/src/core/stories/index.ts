@@ -1,7 +1,7 @@
-import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn } from '@anvaya/shared'
+import type { AudioId, Input, Language, Output, PersonId, Thread, ThreadId, Turn } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { cancelLinks, createLink, openLink } from './links'
+import { cancelLinks, createLink, openLink, useLink } from './links'
 import { findRecording, startUpload } from './recordings'
 
 export interface StoriesNeeds {
@@ -60,8 +60,33 @@ export function createStories({ db, files, webOrigin }: StoriesNeeds) {
       const original = audioPath === null ? null : await files.playLink(audioPath)
       return { ...rest, readAloudUrl: null, originalUrl: original?.url ?? null }
     },
+
+    /** Sending the same recording again is `saved`, so a phone that lost the first reply can be sure. */
+    async answer({ linkId, threadId, personId }: LinkCaller, audioId: AudioId): Promise<Answered> {
+      const path = await findRecording(files, personId, audioId)
+      if (path === null) return 'recording_missing'
+
+      return db.transaction(async (tx) => {
+        if (await useLink(tx, linkId)) {
+          await tx.query(`insert into turn (thread_id, author_id, kind, audio_path) values ($1, $2, 'story', $3)`, [
+            threadId,
+            personId,
+            path,
+          ])
+          return 'saved'
+        }
+        const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
+          threadId,
+          personId,
+          path,
+        ])
+        return same.length > 0 ? 'saved' : 'link_used'
+      })
+    },
   }
 }
+
+export type Answered = 'saved' | 'recording_missing' | 'link_used'
 
 export type Stories = ReturnType<typeof createStories>
 

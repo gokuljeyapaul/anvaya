@@ -15,7 +15,13 @@ export const IDS = {
 
 export const WEB_ORIGIN = 'https://anvaya.test'
 export const asArjun: MemberCaller = { kind: 'member', personId: IDS.arjun }
-export const asAppaWithLink: LinkCaller = { kind: 'link', personId: IDS.appa, threadId: IDS.thread }
+export const asAppaWithLink: LinkCaller = {
+  kind: 'link',
+  linkId: 'link-1',
+  personId: IDS.appa,
+  threadId: IDS.thread,
+  used: false,
+}
 
 /** The real router with chosen handlers. Allows nobody unless the test says so. */
 export function testApp(handlers: Handlers = {}, services: Partial<Services> = {}) {

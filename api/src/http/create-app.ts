@@ -68,11 +68,20 @@ function checkOrigin(c: HonoContext, webOrigin: string): void {
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
   if (access.who === 'anyone') return
-  if (caller.kind !== (access.who === 'link_holder' ? 'link' : 'member')) throw new AppError('sign_in_required')
-  if (access.who !== 'member') return
+  if (access.who === 'link_holder') {
+    checkLink(caller, access.evenIfUsed ?? false)
+    return
+  }
+  if (caller.kind !== 'member') throw new AppError('sign_in_required')
+  if (access.who === 'signed_in') return
 
   const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
   if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+}
+
+function checkLink(caller: Caller, evenIfUsed: boolean): void {
+  if (caller.kind !== 'link') throw new AppError('sign_in_required')
+  if (caller.used && !evenIfUsed) throw new AppError('link_unusable')
 }
 
 async function readInput(c: HonoContext, endpoint: Endpoint): Promise<unknown> {

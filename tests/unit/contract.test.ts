@@ -43,6 +43,11 @@ describe('the contract', () => {
     expect(link.toSorted()).toEqual(['answer', 'seeQuestion', 'startAnswerUpload'])
   })
 
+  it('accepts a used link only for asking whether the story arrived', () => {
+    const evenIfUsed = all.filter(([, e]) => e.access.who === 'link_holder' && e.access.evenIfUsed)
+    expect(evenIfUsed.map(([name]) => name)).toEqual(['answer'])
+  })
+
   it('has a readable body for every error', () => {
     for (const error of Object.keys(ERROR_STATUS)) expect(ErrorBody.safeParse({ error }).success).toBe(true)
   })
