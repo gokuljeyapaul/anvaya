@@ -81,6 +81,7 @@ export interface SignInPort {
   signIn(input: { email: string; password: string }): Promise<SignedIn | null>
   loginFor(sessionToken: string): Promise<{ loginId: string } | null>
   endSession(sessionToken: string): Promise<void>
+  emailOf(loginId: string): Promise<string>
   startGoogle(): Promise<{ url: string }>
   finishGoogle(input: { code: string; state: string }): Promise<(SignedIn & { name: string }) | null>
   sendPasswordReset(email: string): Promise<void>

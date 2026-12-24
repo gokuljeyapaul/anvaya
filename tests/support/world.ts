@@ -1,7 +1,7 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { createAnvaya } from '../../api/src/anvaya'
-import { createFakeAi, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
-import type { FakeAi } from '../../api/src/integrations/fake'
+import { createFakeAi, createFakeEmail, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
+import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
@@ -15,6 +15,8 @@ export interface World {
   problems: unknown[]
   /** A new browser with no cookies. */
   browser: (linkUrl?: string) => Call
+  /** The cookie a browser holds now, as a thief might copy it. */
+  cookieOf: (browser: Call) => string
   /** A raw request, for trying what the web client would never do. */
   send: (method: string, path: string, headers: Record<string, string>) => Promise<Response>
   /** What a phone does with an upload link. */
@@ -22,6 +24,8 @@ export interface World {
   /** The same, as the outbox sees it. */
   put: PutFile
   ai: FakeAi
+  email: FakeEmail
+  signIn: FakeSignIn
   /** Delivers a message from an outside service, and gives back the status. */
   receive: (message: Request) => Promise<number>
   /** Lets every background step finish, including the speech service calling back. */
@@ -40,9 +44,11 @@ export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {})
   const problems: unknown[] = []
   const files = createFakeFiles()
   const ai = createFakeAi()
+  const email = createFakeEmail()
+  const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
   const { app, tick } = createAnvaya(
-    { database: asPort(db), signIn: createFakeSignIn(), files, ai },
+    { database: asPort(db), signIn, files, ai, email },
     {
       webOrigin: WEB_ORIGIN,
       report: (error) => problems.push(error),
@@ -60,6 +66,7 @@ export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {})
     }
   }
 
+  const cookies = new Map<Call, () => string>()
   const browser = (linkUrl?: string) => {
     let cookie = ''
     const send: typeof fetch = async (url, init) => {
@@ -72,14 +79,19 @@ export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {})
       return response
     }
     const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
-    return createClient({ baseUrl: 'https://api.anvaya.test', linkToken, fetch: send })
+    const call = createClient({ baseUrl: 'https://api.anvaya.test', linkToken, fetch: send })
+    cookies.set(call, () => cookie)
+    return call
   }
 
   return {
     db,
     problems,
     browser,
+    cookieOf: (call) => cookies.get(call)?.() ?? '',
     ai,
+    email,
+    signIn,
     settle,
     receive: async (message) => (await app.request(message)).status,
     tick: async () => {

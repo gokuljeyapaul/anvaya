@@ -31,8 +31,31 @@ export function createCircles(db: DatabasePort) {
     },
 
     see: (viewer: PersonId, circleId: CircleId) => see(db, viewer, circleId),
+
+    /** Every circle this person is in, oldest first. */
+    async of(viewer: PersonId): Promise<Circle[]> {
+      const mine = await db.query<{ id: CircleId }>(
+        `select circle.id from circle join circle_member member on member.circle_id = circle.id
+          where member.person_id = $1 and member.removed_at is null order by circle.created_at, circle.id`,
+        [viewer],
+      )
+      return Promise.all(mine.map(({ id }) => see(db, viewer, id)))
+    },
+
+    /** Ends their access at once. False for the organiser, or someone who isn't in the circle. */
+    async remove({ circleId, personId }: Input<'removeMember'>): Promise<boolean> {
+      const removed = await db.query(
+        `update circle_member set removed_at = now()
+          where circle_id = $1 and person_id = $2 and role <> 'organiser' and removed_at is null returning 1`,
+        [circleId, personId],
+      )
+      return removed.length === 1
+    },
   }
 }
+
+export { createInvitations } from './invitations'
+export type { Invitations, Joined } from './invitations'
 
 export type Circles = ReturnType<typeof createCircles>
 

@@ -51,7 +51,7 @@ describe('asking', () => {
 
     expect(linkTokenIn(linkUrl).length).toBeGreaterThanOrEqual(43)
     expect(JSON.stringify(rows)).not.toContain(linkTokenIn(linkUrl))
-    expect(Math.abs(Date.parse(expiresAt) - Date.now() - 7 * DAY_MS)).toBeLessThan(60_000)
+    expect(Math.abs(Date.parse(expiresAt ?? '') - Date.now() - 7 * DAY_MS)).toBeLessThan(60_000)
   })
 
   it('answers a made-up link exactly like an expired one', async () => {

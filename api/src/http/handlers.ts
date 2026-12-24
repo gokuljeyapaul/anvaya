@@ -1,5 +1,5 @@
 import type { Input, Person, PersonId } from '@anvaya/shared'
-import type { Circles } from '../core/circles'
+import type { Circles, Invitations } from '../core/circles'
 import type { Stories } from '../core/stories'
 import type { Words } from '../core/words'
 import type { Identity, Session } from '../identity'
@@ -9,27 +9,70 @@ import type { Handlers } from './types'
 export interface Modules {
   circles: Circles
   identity: Identity
+  invitations: Invitations
   stories: Stories
   words: Words
   consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
 }
 
+const DONE = { done: true } as const
+
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
-export function createHandlers({ circles, identity, stories, words, consent }: Modules): Handlers {
+export function createHandlers({ circles, identity, invitations, stories, words, consent }: Modules): Handlers {
   return {
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { setSession }) => enter(await identity.signIn(input), setSession),
     startGoogle: () => identity.startGoogle(),
     finishGoogle: async (input, { setSession }) => enter(await identity.finishGoogle(input), setSession),
 
+    signOut: async (_input, { sessionToken, setSession }) => {
+      await identity.signOut(sessionToken)
+      setSession(null)
+      return DONE
+    },
+    requestPasswordReset: ({ email }) => {
+      identity.requestPasswordReset(email)
+      return Promise.resolve(DONE)
+    },
+    finishPasswordReset: async (input) => {
+      if (!(await identity.finishPasswordReset(input))) throw new AppError('link_unusable')
+      return DONE
+    },
+
+    home: async (_input, { caller: { personId } }) => {
+      const [me, mine, news] = await Promise.all([
+        identity.me(personId),
+        circles.of(personId),
+        stories.newsFor(personId),
+      ])
+      return { me, circles: mine, news }
+    },
     startCircle: (input, { caller }) => circles.start(caller.personId, input),
     seeCircle: ({ circleId }, { caller }) => circles.see(caller.personId, circleId),
+
+    removeMember: async (input) => {
+      if (!(await circles.remove(input))) throw new AppError('invalid_request')
+      return DONE
+    },
+
+    invite: async ({ circleId, email, who }, { caller }) => {
+      // Inviting someone new to the circle arrives with stage 9.
+      if (who.kind === 'new') throw new AppError('not_ready')
+      const invited = await invitations.inviteExisting(caller.personId, { circleId, email, personId: who.personId })
+      if (!invited) throw new AppError('invalid_request')
+      return DONE
+    },
+    join: async (input, { setSession }) => {
+      const joined = await invitations.join(input)
+      if (joined === 'link_unusable') throw new AppError('link_unusable')
+      return enter(joined === 'email_taken' ? null : joined, setSession)
+    },
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
     ask: async (input, { caller }) => orInvalid(await stories.ask(caller.personId, input)),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
-      return { done: true }
+      return DONE
     },
 
     seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
@@ -38,10 +81,15 @@ export function createHandlers({ circles, identity, stories, words, consent }: M
       const answered = await stories.answer(caller, input)
       if (answered === 'recording_missing') throw new AppError('invalid_request')
       if (answered === 'link_used') throw new AppError('link_unusable')
-      return { done: true }
+      return DONE
     },
 
     seeThread: ({ threadId }, { caller }) => stories.seeThread(caller.personId, threadId),
+    markHeard: async ({ threadId }, { caller }) => {
+      await stories.markHeard(caller.personId, threadId)
+      return DONE
+    },
+    reply: async (input, { caller }) => orInvalid(await stories.reply(caller.personId, input)),
     play: async ({ turnId }) => {
       const link = await stories.play(turnId)
       if (!link) throw new AppError('not_found')
@@ -55,7 +103,7 @@ export function createHandlers({ circles, identity, stories, words, consent }: M
 
     setConsent: async (input, { caller }) => {
       await consent(caller.personId, input)
-      return { done: true }
+      return DONE
     },
   }
 }

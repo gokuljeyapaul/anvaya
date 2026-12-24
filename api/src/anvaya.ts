@@ -1,8 +1,9 @@
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
-import { createCircles } from './core/circles'
+import { createCircles, createInvitations } from './core/circles'
 import { setConsent } from './core/consent'
+import { createMessages } from './core/messages'
 import { createStories } from './core/stories'
 import { createWords } from './core/words'
 import { AppError } from './http/app-error'
@@ -13,13 +14,14 @@ import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
 import { createJobs } from './jobs'
-import type { AiPorts, DatabasePort, FilesPort, SignInPort } from './integrations/ports'
+import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
 
 export interface Ports {
   database: DatabasePort
   signIn: SignInPort
   files: FilesPort
   ai: AiPorts
+  email: EmailPort
 }
 
 export interface Settings {
@@ -37,11 +39,13 @@ export interface Anvaya {
 }
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
-export function createAnvaya({ database, signIn, files, ai }: Ports, settings: Settings): Anvaya {
-  const identity = createIdentity(signIn, database)
+export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
+  const identity = createIdentity({ ...settings, signIn, db: database })
   const circles = createCircles(database)
+  const messages = createMessages({ ...settings, db: database, email, signIn })
+  const invitations = createInvitations({ ...settings, db: database, signIn, messages })
   const jobs = createJobs({ ...settings, db: database, files, ai })
-  const stories = createStories({ db: database, files, webOrigin: settings.webOrigin, jobs })
+  const stories = createStories({ db: database, files, webOrigin: settings.webOrigin, jobs, messages })
 
   /** A private link always wins over a session, so opening one never acts as whoever is signed in. */
   const identify = async (request: Request): Promise<Caller> => {
@@ -54,7 +58,7 @@ export function createAnvaya({ database, signIn, files, ai }: Ports, settings: S
 
   const words = createWords(database, jobs)
   const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
-  const app = createApp(createHandlers({ identity, circles, stories, words, consent }), {
+  const app = createApp(createHandlers({ identity, circles, invitations, stories, words, consent }), {
     ...settings,
     can: createCan(database),
     identify,

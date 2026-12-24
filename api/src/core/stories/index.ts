@@ -3,7 +3,9 @@ import type { LinkCaller } from '../../access/can'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
-import { cancelLinks, createLink, openLink, useLink } from './links'
+import type { Messages } from '../messages'
+import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
+import { markHeard, newsFor } from './news'
 import { findRecording, startUpload } from './recordings'
 import { readThread } from './threads'
 
@@ -12,19 +14,34 @@ export interface StoriesNeeds {
   files: FilesPort
   webOrigin: string
   jobs: Jobs
+  messages: Pick<Messages, 'somethingWaiting'>
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
-export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
+export function createStories({ db, files, webOrigin, jobs, messages }: StoriesNeeds) {
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
 
-  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, audioPath, text }: NewTurn): Promise<void> {
+  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, audioPath, text }: NewTurn): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
       'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
       [threadId, authorId, kind, audioPath, text],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.begin(tx, turn.id)
+    return turn.id
+  }
+
+  /** Null when the recording never arrived. */
+  async function readSaid(author: PersonId, said: Input<'reply'>['said']): Promise<Said | null> {
+    if (said.kind === 'text') return { audioPath: null, text: said.text }
+    const audioPath = await findRecording(files, author, said.audioId)
+    return audioPath === null ? null : { audioPath, text: null }
+  }
+
+  /** What happens once a turn is safely stored. Nobody waits for it. */
+  function after(threadId: ThreadId, author: PersonId): void {
+    jobs.wake()
+    messages.somethingWaiting(threadId, author)
   }
 
   return {
@@ -34,9 +51,8 @@ export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
 
     /** Null when the teller isn't someone else in this circle, or the recording never arrived. */
     async ask(asker: PersonId, { circleId, tellerId, question }: Input<'ask'>): Promise<Output<'ask'> | null> {
-      const audioPath = question.kind === 'audio' ? await findRecording(files, asker, question.audioId) : null
-      if (question.kind === 'audio' && audioPath === null) return null
-      const text = question.kind === 'text' ? question.text : null
+      const said = await readSaid(asker, question)
+      if (!said) return null
 
       const asked = await db.transaction(async (tx) => {
         const [thread] = await tx.query<{ id: ThreadId }>(
@@ -47,11 +63,13 @@ export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
           [circleId, asker, tellerId],
         )
         if (!thread) return null
-        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', audioPath, text })
-        const link = await createLink(tx, webOrigin, thread.id, tellerId)
+        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
+        const link = (await mayUseLink(tx, tellerId))
+          ? await createLink(tx, webOrigin, thread.id, tellerId)
+          : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      jobs.wake()
+      if (asked) after(asked.thread.id, asker)
       return asked
     },
 
@@ -68,6 +86,30 @@ export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
       if (!story) return null
       const { turns } = await readThread(db, listener, story.threadId, jobs.understandingOf)
       return turns.find((turn) => turn.id === turnId) ?? null
+    },
+
+    newsFor: (viewer: PersonId) => newsFor(db, viewer),
+    markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
+
+    /** The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask. */
+    async reply(author: PersonId, { threadId, said }: Input<'reply'>): Promise<Turn | null> {
+      const content = await readSaid(author, said)
+      if (!content) return null
+      const turn = await db.transaction(async (tx) => {
+        const [thread] = await tx.query<{ kind: 'story' | 'reply' }>(
+          `select case when teller_id = $2 and not exists (
+                    select 1 from turn where turn.thread_id = thread.id and turn.kind = 'story')
+                  then 'story' else 'reply' end as kind
+             from thread where id = $1 for update`,
+          [threadId, author],
+        )
+        if (!thread) return null
+        const id = await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
+        const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
+        return turns.find((added) => added.id === id) ?? null
+      })
+      if (turn) after(threadId, author)
+      return turn
     },
 
     /** Null when the turn was only written, never spoken. */
@@ -124,7 +166,7 @@ export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
         ])
         return same.length > 0 ? 'saved' : 'link_used'
       })
-      jobs.wake()
+      if (answered === 'saved') after(threadId, personId)
       return answered
     },
   }
@@ -134,12 +176,15 @@ export type Answered = 'saved' | 'recording_missing' | 'link_used'
 
 export type Stories = ReturnType<typeof createStories>
 
-interface NewTurn {
-  threadId: ThreadId
-  authorId: PersonId
-  kind: 'question' | 'story'
+interface Said {
   audioPath: string | null
   text: string | null
+}
+
+interface NewTurn extends Said {
+  threadId: ThreadId
+  authorId: PersonId
+  kind: Turn['kind']
 }
 
 interface QuestionRow {

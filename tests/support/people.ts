@@ -76,3 +76,31 @@ export async function cousinIn(world: World, circle: Circle): Promise<Call> {
   ])
   return cousin
 }
+
+/** Amma has never told a story, so she gets a private link of her own. */
+export async function arjunAsksAmma({ arjun }: Pick<Asked, 'arjun'>): Promise<Output<'ask'>> {
+  const teller = { name: 'Lakshmi', callName: 'Amma', language: 'ta-IN' } as const
+  const circle = must(await arjun('startCircle', { name: "Amma's side", teller }))
+  const amma = circle.members.find((member) => member.callName === 'Amma')
+  if (!amma) throw new Error('Amma is not in this circle')
+  return must(await arjun('ask', { circleId: circle.id, tellerId: amma.id, question: QUESTION }))
+}
+
+export const APPA_LOGIN = { email: 'appa@example.com', password: 'tooth-tree-1996' } as const
+
+/** Arjun invites Appa by email, and Appa joins from it. */
+export async function appaJoins(world: World, { arjun, thread }: Asked): Promise<Call> {
+  const who = { kind: 'already_here', personId: thread.tellerId } as const
+  must(await arjun('invite', { circleId: thread.circleId, email: APPA_LOGIN.email, who }))
+  await world.settle()
+  const appa = world.browser()
+  must(await appa('join', { token: invitationToken(world), password: APPA_LOGIN.password }))
+  return appa
+}
+
+/** The token in the latest invitation email. */
+export function invitationToken(world: World): string {
+  const link = /https:\S+\/join#(\w+)/.exec(world.email.sent.at(-1)?.text ?? '')
+  if (!link?.[1]) throw new Error('No invitation has been sent')
+  return link[1]
+}

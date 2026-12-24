@@ -73,7 +73,7 @@ A gentle story can be watched as a shadow-puppet show, in the spirit of tholu bo
 
 ### 7. Reply, and Appa joins
 
-Arjun replies. Appa is told a reply is waiting, and joins to hear it.
+Arjun replies, then invites Appa by email. Appa joins with a password to hear the reply. After his first story, or once he has joined, no private link works for him any more. Replies stay between the two of them.
 
 - **7.1** Hearing replies and answering again always need a sign-in.
 - **7.2** The story Appa told before joining is still his afterwards.
@@ -144,7 +144,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Owner   | Tables                                                                  |
 | ------- | ----------------------------------------------------------------------- |
 | Circles | person, circle, circle_member, relationship, call_name, invitation      |
-| Stories | thread, turn, link                                                      |
+| Stories | thread, turn, link, heard                                               |
 | Words   | kept_word                                                               |
 | Consent | consent                                                                 |
 | Jobs    | job, spending, derived (transcripts, translations, scenes, suggestions) |

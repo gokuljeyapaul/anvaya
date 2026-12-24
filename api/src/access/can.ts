@@ -37,12 +37,12 @@ const RULES: Record<Action, Rule> = {
   ask: isInCircle,
   cancel_link: isAsker,
   hear: isAudible,
-  reply: notBuiltYet,
+  reply: isTalking,
   confirm_speaker: isAsker,
   keep_word: isAudible,
   direct_show: notBuiltYet,
-  invite: notBuiltYet,
-  remove_member: notBuiltYet,
+  invite: isOrganiser,
+  remove_member: isOrganiser,
   delete: notBuiltYet,
 }
 
@@ -80,6 +80,28 @@ async function isAudible(db: DatabasePort, personId: PersonId, threadOrTurnId: s
     `select 1 from turn join thread on thread.id = turn.thread_id
       where (thread.id = $1 or turn.id = $1) and ${mayHear('$2')} limit 1`,
     [threadOrTurnId, personId],
+  )
+  return rows.length > 0
+}
+
+async function isOrganiser(db: DatabasePort, personId: PersonId, circleId: string): Promise<boolean> {
+  if (!CircleId.safeParse(circleId).success) return false
+  const rows = await db.query(
+    `select 1 from circle_member
+      where circle_id = $1 and person_id = $2 and role = 'organiser' and removed_at is null`,
+    [circleId, personId],
+  )
+  return rows.length > 0
+}
+
+/** One of the two people in a thread: the one who asked, or the one who was asked. */
+async function isTalking(db: DatabasePort, personId: PersonId, threadId: string): Promise<boolean> {
+  if (!ThreadId.safeParse(threadId).success) return false
+  const rows = await db.query(
+    `select 1 from thread
+       join circle_member member on member.circle_id = thread.circle_id and member.person_id = $2
+      where thread.id = $1 and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
+    [threadId, personId],
   )
   return rows.length > 0
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appaAnswers, appaTellsAStory, must, storyIn } from '../support/people'
+import { appaAnswers, appaTellsAStory, arjunAsksAmma, must, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
 
 describe('4. Understand the story', () => {
@@ -27,12 +27,7 @@ describe('4. Understand the story', () => {
 
     await world.db.exec('update spending set paise = 500')
     const before = world.ai.calls.length
-    const again = {
-      circleId: first.circle.id,
-      tellerId: first.thread.tellerId,
-      question: { kind: 'text', text: 'More?' },
-    } as const
-    const { thread, linkUrl } = must(await first.arjun('ask', again))
+    const { thread, linkUrl } = await arjunAsksAmma(first)
     await appaAnswers(world, linkUrl, true)
     await world.settle()
     await world.tick()

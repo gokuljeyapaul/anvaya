@@ -1,4 +1,7 @@
 export { callback, createFakeAi, TOOTH_STORY } from './ai'
 export type { FakeAi } from './ai'
+export { createFakeEmail } from './mail'
+export type { FakeEmail } from './mail'
 export { createFakeFiles } from './files'
 export { createFakeSignIn } from './sign-in'
+export type { FakeSignIn } from './sign-in'
