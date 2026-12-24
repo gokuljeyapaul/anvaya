@@ -1,4 +1,4 @@
-import type { TurnId, Understanding } from '@anvaya/shared'
+import type { Scene, TurnId, Understanding } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
 import { createPaidAi } from './paid-ai'
@@ -14,7 +14,7 @@ import {
   waitForTomorrow,
 } from './queue'
 import type { Job } from './queue'
-import { readResults, saveResult, understandingOf } from './results'
+import { readResults, saveResult, scenesFor, understandingOf } from './results'
 import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
@@ -39,6 +39,8 @@ export interface Jobs {
   /** The speech service says a transcript is ready. Unknown and repeated messages do nothing. */
   transcriptReady: (externalId: string) => void
   understandingOf: (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
+  /** Null while the theatre is still to come. Empty when there is no show to offer. */
+  scenesFor: (db: DatabasePort, turnId: TurnId) => Promise<Scene[] | null>
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
 }
 
@@ -119,6 +121,7 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
       background(receive(externalId))
     },
     understandingOf,
+    scenesFor,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
   }
 }

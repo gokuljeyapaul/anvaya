@@ -1,4 +1,4 @@
-import type { Transcript, TurnId, Understanding } from '@anvaya/shared'
+import type { Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import type { JobStatus } from './queue'
 
@@ -13,6 +13,7 @@ interface Results {
   translation: Understanding['translation']
   suggestions: Pick<Understanding, 'wordsWorthKeeping' | 'nextQuestion'>
   read_aloud: ReadAloud
+  scenes: Scene[]
 }
 
 /** False when the turn was deleted while AI was working on it. */
@@ -42,7 +43,10 @@ export async function readResults(db: DatabasePort, turnId: TurnId): Promise<Par
 
 /** Null when nothing was asked of AI, which is what happens without permission. */
 export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise<Understanding | null> {
-  const jobs = await db.query<{ status: JobStatus }>('select status from job where turn_id = $1', [turnId])
+  // The theatre is an extra: if it fails, the story is still understood.
+  const jobs = await db.query<{ status: JobStatus }>(`select status from job where turn_id = $1 and kind <> 'direct'`, [
+    turnId,
+  ])
   if (jobs.length === 0) return null
 
   const { transcript, translation, suggestions } = await readResults(db, turnId)
@@ -53,6 +57,17 @@ export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise
     wordsWorthKeeping: suggestions?.wordsWorthKeeping ?? [],
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
+}
+
+/** Null while the theatre is still to come. Empty when there is no show to offer. */
+export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene[] | null> {
+  const { scenes } = await readResults(db, turnId)
+  if (scenes) return scenes
+  const jobs = await db.query<{ kind: string; status: JobStatus }>('select kind, status from job where turn_id = $1', [
+    turnId,
+  ])
+  const last = jobs.find((job) => job.kind === 'direct') ?? jobs.find((job) => job.kind === 'transcribe')
+  return last && last.status !== 'failed' ? null : []
 }
 
 function overall(statuses: ReadonlySet<JobStatus>): Understanding['status'] {

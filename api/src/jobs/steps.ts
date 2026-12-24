@@ -5,6 +5,7 @@ import { linesOf, textOf } from './lines'
 import type { PaidAi } from './paid-ai'
 import type { JobKind } from './queue'
 import { readResults, saveResult } from './results'
+import { scenesOf } from './scenes'
 
 export interface StepNeeds {
   db: DatabasePort
@@ -63,6 +64,12 @@ export const STEPS: Record<JobKind, Step> = {
     return 'done'
   },
 
+  async direct({ db, ai }, turn) {
+    const transcript = await transcriptOf(db, turn.id)
+    await saveResult(db, turn.id, 'scenes', scenesOf(transcript.words, await ai.direct(transcript)))
+    return 'done'
+  },
+
   async read_aloud({ db, files, ai, trash }, turn) {
     const said = turn.text ?? textOf((await transcriptOf(db, turn.id)).words)
     const text = turn.from === turn.to ? said : await ai.translate({ text: said, from: turn.from, to: turn.to })
@@ -76,7 +83,9 @@ export const STEPS: Record<JobKind, Step> = {
 
 /** What a finished transcript makes possible. */
 export function stepsAfterTranscript(turnKind: 'question' | 'story' | 'reply'): JobKind[] {
-  return turnKind === 'question' ? ['read_aloud'] : ['translate', 'suggest']
+  if (turnKind === 'question') return ['read_aloud']
+  // A quick reply isn't a story to act out.
+  return turnKind === 'story' ? ['translate', 'suggest', 'direct'] : ['translate', 'suggest']
 }
 
 /** Null when its author has not allowed AI, or has changed their mind. */

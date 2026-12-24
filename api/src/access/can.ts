@@ -29,8 +29,6 @@ export type Can = (caller: Caller, action: Action, thing: Thing) => Promise<bool
 
 type Rule = (db: DatabasePort, personId: PersonId, thingId: string) => Promise<boolean>
 
-const notBuiltYet: Rule = () => Promise.resolve(false)
-
 /** One rule for every action. Adding an action without a rule does not compile. */
 const RULES: Record<Action, Rule> = {
   see_circle: isInCircle,
@@ -40,7 +38,7 @@ const RULES: Record<Action, Rule> = {
   reply: isTalking,
   confirm_speaker: isAsker,
   keep_word: isAudible,
-  direct_show: notBuiltYet,
+  direct_show: isTalking,
   invite: isOrganiser,
   remove_member: isOrganiser,
   delete: hasTold,
@@ -95,13 +93,14 @@ async function isOrganiser(db: DatabasePort, personId: PersonId, circleId: strin
 }
 
 /** One of the two people in a thread: the one who asked, or the one who was asked. */
-async function isTalking(db: DatabasePort, personId: PersonId, threadId: string): Promise<boolean> {
-  if (!ThreadId.safeParse(threadId).success) return false
+async function isTalking(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = $2
-      where thread.id = $1 and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
-    [threadId, personId],
+      where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
+        and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
+    [threadOrTurnId, personId],
   )
   return rows.length > 0
 }
