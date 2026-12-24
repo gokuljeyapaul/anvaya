@@ -13,13 +13,14 @@ import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
 import { createJobs } from './jobs'
-import type { AiPorts, DatabasePort, FilesPort, SignInPort } from './integrations/ports'
+import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
 
 export interface Ports {
   database: DatabasePort
   signIn: SignInPort
   files: FilesPort
   ai: AiPorts
+  email: EmailPort
 }
 
 export interface Settings {

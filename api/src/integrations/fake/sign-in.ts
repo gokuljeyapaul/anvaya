@@ -5,8 +5,13 @@ interface Login {
   password: string | null
 }
 
+export interface FakeSignIn extends SignInPort {
+  /** Password reset emails, as the sign-in service would send them. */
+  resets: { email: string; token: string }[]
+}
+
 /** An in-memory stand-in for the sign-in service. For tests only: it keeps passwords as they are. */
-export function createFakeSignIn(): SignInPort {
+export function createFakeSignIn(): FakeSignIn {
   const logins = new Map<string, Login>()
   const sessions = new Map<string, string>()
 
@@ -16,7 +21,10 @@ export function createFakeSignIn(): SignInPort {
     return Promise.resolve({ loginId, sessionToken })
   }
 
+  const resets: FakeSignIn['resets'] = []
+
   return {
+    resets,
     signUp({ email, password }) {
       if (logins.has(email)) return Promise.resolve(null)
       const login = { loginId: crypto.randomUUID(), password }
@@ -43,7 +51,22 @@ export function createFakeSignIn(): SignInPort {
       logins.set(code, login)
       return { ...(await open(login.loginId)), name: 'Arjun' }
     },
-    sendPasswordReset: () => Promise.resolve(),
-    finishPasswordReset: () => Promise.resolve(false),
+    emailOf(loginId) {
+      const found = [...logins].find(([, login]) => login.loginId === loginId)
+      return found ? Promise.resolve(found[0]) : Promise.reject(new Error('No such login'))
+    },
+    sendPasswordReset(email) {
+      if (logins.has(email)) resets.push({ email, token: crypto.randomUUID() })
+      return Promise.resolve()
+    },
+    finishPasswordReset({ token, password }) {
+      const index = resets.findIndex((reset) => reset.token === token)
+      const [reset] = index < 0 ? [] : resets.splice(index, 1)
+      const login = reset && logins.get(reset.email)
+      if (!login) return Promise.resolve(false)
+      login.password = password
+      for (const [session, loginId] of sessions) if (loginId === login.loginId) sessions.delete(session)
+      return Promise.resolve(true)
+    },
   }
 }

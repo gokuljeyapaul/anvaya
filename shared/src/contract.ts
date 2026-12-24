@@ -35,6 +35,12 @@ const Said = z.union([
   z.object({ kind: z.literal('audio'), audioId: AudioId }),
 ])
 
+/** Someone already in the circle without a login, such as Appa, or someone new to it. */
+const Invitee = z.union([
+  z.object({ kind: z.literal('already_here'), personId: PersonId }),
+  z.object({ kind: z.literal('new'), name: Name, callName: Name, language: Language }),
+])
+
 /** Every request the interface can make. The backend and the web client are both built from this. */
 export const contract = endpoints({
   // Accounts. The session itself travels in an HttpOnly cookie, never in a body.
@@ -117,7 +123,7 @@ export const contract = endpoints({
     method: 'POST',
     path: '/circles/:circleId/invitations',
     access: member('invite', 'circle'),
-    input: z.object({ circleId: CircleId, email: Email, name: Name, callName: Name, language: Language }),
+    input: z.object({ circleId: CircleId, email: Email, who: Invitee }),
     output: Done,
   },
   seeInvitation: {
@@ -144,12 +150,13 @@ export const contract = endpoints({
 
   // Asking
   startUpload: { method: 'POST', path: '/uploads', access: signedIn, input: AudioType, output: Upload },
+  /** `linkUrl` opens without signing in only for a teller's first story. After that `expiresAt` is null. */
   ask: {
     method: 'POST',
     path: '/circles/:circleId/threads',
     access: member('ask', 'circle'),
     input: z.object({ circleId: CircleId, tellerId: PersonId, question: Said }),
-    output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp }),
+    output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
   },
   cancelLink: {
     method: 'DELETE',
@@ -190,6 +197,14 @@ export const contract = endpoints({
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Thread,
+  },
+  /** Everything in this thread is no longer new to this person. */
+  markHeard: {
+    method: 'PUT',
+    path: '/threads/:threadId/heard',
+    access: member('hear', 'thread'),
+    input: z.object({ threadId: ThreadId }),
+    output: Done,
   },
   play: {
     method: 'GET',

@@ -1,9 +1,94 @@
-import { describe, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { openPage } from '../../web/src/navigation/open-page'
+import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, must, storyIn } from '../support/people'
+import type { Asked } from '../support/people'
+import { createWorld } from '../support/world'
+import type { World } from '../support/world'
+
+const NEW_PASSWORD = 'lamp-by-the-river'
 
 describe('8. Come back', () => {
-  it.todo('8.1 Someone still signed in goes straight to Home, with no password.')
-  it.todo('8.2 After signing in, they land on the story or reply their link was for.')
-  it.todo('8.3 A link opened from the wrong account shows nothing of the story.')
-  it.todo('8.4 A password reset never reveals who has an account, and signs out other phones.')
-  it.todo('8.5 Signing out, or being removed from a circle, ends access at once.')
+  let world: World
+  let asked: Asked
+
+  beforeEach(async () => {
+    world = await createWorld()
+    asked = await appaTellsAStory(world)
+  })
+  afterEach(() => {
+    expect(world.problems).toEqual([])
+  })
+
+  it('8.1 Someone still signed in goes straight to Home, with no password.', async () => {
+    const page = await openPage(asked.arjun, '/')
+
+    if (page.show !== 'home') throw new Error(`Expected Home, got ${page.show}`)
+    expect(page.home.me.name).toBe('Arjun')
+    expect(page.home.circles).toEqual([asked.circle])
+    expect(page.home.news).toEqual([
+      expect.objectContaining({ kind: 'story', from: 'Appa', circleName: 'Raman family', threadId: asked.thread.id }),
+    ])
+    expect(await openPage(world.browser(), '/')).toEqual({ show: 'sign_in', then: '/' })
+  })
+
+  it('8.2 After signing in, they land on the story or reply their link was for.', async () => {
+    await appaJoins(world, asked)
+    const link = `/threads/${asked.thread.id}`
+    const newPhone = world.browser()
+
+    const first = await openPage(newPhone, link)
+    expect(first).toEqual({ show: 'sign_in', then: link })
+    must(await newPhone('signIn', APPA_LOGIN))
+    if (first.show !== 'sign_in') throw new Error('checked above')
+
+    expect(await openPage(newPhone, first.then)).toMatchObject({ show: 'thread', thread: { id: asked.thread.id } })
+  })
+
+  it('8.3 A link opened from the wrong account shows nothing of the story.', async () => {
+    const stranger = world.browser()
+    must(await stranger('signUp', { ...ARJUN, email: 'stranger@example.com' }))
+
+    const real = await openPage(stranger, `/threads/${asked.thread.id}`)
+    const neverExisted = await openPage(stranger, `/threads/${crypto.randomUUID()}`)
+
+    expect(real).toEqual({ show: 'nothing_here' })
+    expect(real).toEqual(neverExisted)
+  })
+
+  it('8.4 A password reset never reveals who has an account, and signs out other phones.', async () => {
+    const visitor = world.browser()
+    const known = await visitor('requestPasswordReset', { email: ARJUN.email })
+    const unknown = await visitor('requestPasswordReset', { email: 'nobody@example.com' })
+    expect(known).toEqual(unknown)
+    await world.settle()
+    expect(world.signIn.resets.map((reset) => reset.email)).toEqual([ARJUN.email])
+
+    const token = world.signIn.resets[0]?.token ?? ''
+    must(await visitor('finishPasswordReset', { token, password: NEW_PASSWORD }))
+
+    expect(await asked.arjun('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    const oldPassword = { email: ARJUN.email, password: ARJUN.password }
+    expect(await visitor('signIn', oldPassword)).toEqual({ ok: false, error: 'wrong_credentials' })
+    must(await visitor('signIn', { email: ARJUN.email, password: NEW_PASSWORD }))
+    expect(await visitor('finishPasswordReset', { token, password: NEW_PASSWORD })).toEqual({
+      ok: false,
+      error: 'link_unusable',
+    })
+  })
+
+  it('8.5 Signing out, or being removed from a circle, ends access at once.', async () => {
+    const story = await storyIn(asked)
+    const appa = await appaJoins(world, asked)
+    must(await appa('play', { turnId: story.id }))
+
+    must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: asked.thread.tellerId }))
+    expect(await appa('play', { turnId: story.id })).toEqual({ ok: false, error: 'not_found' })
+    expect(must(await appa('home', {}))).toMatchObject({ circles: [], news: [] })
+
+    const cookie = world.cookieOf(asked.arjun)
+    must(await asked.arjun('signOut', {}))
+    expect(await asked.arjun('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    // Even a copy of the old cookie is dead.
+    expect((await world.send('GET', '/home', { cookie })).status).toBe(401)
+  })
 })
