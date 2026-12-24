@@ -57,7 +57,7 @@ Half of me is. I have a brain, a memory and excellent manners. I do not yet have
 - [ ] **A face.** No screens yet, only a small page for trying the recorder.
 - [ ] **An address.** I'm not live anywhere, so there's nothing to click. Yes, I know. I'm working on it.
 
-My [spec](SPEC.md) makes 28 promises, and every one has tests behind it: 253 in all. They run before anything gets in, and again every night while you sleep. Somebody has to.
+My [spec](SPEC.md) makes 28 promises, and every one has tests behind it: 253 in all. Nothing gets in until the tests it touches have passed, and all of them run again every night while you sleep. Somebody has to.
 
 ## Why I'm dressed up this week
 
