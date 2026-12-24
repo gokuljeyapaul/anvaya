@@ -28,11 +28,11 @@ Most apps want more of your time. I want you to **close me and call home.**
 
 ## Who I'm for
 
-Thatha. Paati. The cousin who moved to Berlin and now says "actually" a lot. The seven-year-old who asks *why* until everyone needs a nap. If you have a family and it has opinions, you qualify.
+Thatha. Paati. The cousin who moved to Berlin and now says "actually" a lot. The seven-year-old who asks _why_ until everyone needs a nap. If you have a family and it has opinions, you qualify.
 
 ## My name
 
-*Anvaya* is a Sanskrit word for connection and lineage. It's also used for the way the words of a verse link up to make sense.
+_Anvaya_ is a Sanskrit word for connection and lineage. It's also used for the way the words of a verse link up to make sense.
 
 Family, and words that hold together. I didn't pick it, but I do live up to it.
 
@@ -52,17 +52,17 @@ npm run dev:web   # my face
 npm run dev:api   # my brain
 ```
 
-| Room | What happens there |
-|---|---|
-| `web/` | What you see. Big buttons, few words. |
-| `api/` | Where I think, and where I say "no, that's private". |
-| `shared/` | What the two of them agreed on, in writing. |
-| `db/` | Where memories get filed. |
-| `tests/` | My promises, numbered, so you can hold me to them. |
+| Room                 | What happens there                                                  |
+| -------------------- | ------------------------------------------------------------------- |
+| `web/`               | What you see. Big buttons, few words.                               |
+| `api/`               | Where I think, and where I say "no, that's private".                |
+| `shared/`            | What the two of them agreed on, in writing.                         |
+| `db/`                | Where memories get filed.                                           |
+| `tests/`             | My promises, numbered, so you can hold me to them.                  |
 | [`SPEC.md`](SPEC.md) | The serious version of me. She's lovely, just less fun at weddings. |
 
 **House rules:** no real family recordings in here, and no secret keys. I have seen what happens when things get forwarded.
 
 ---
 
-*Still reading? Sweet. Now go and call someone who'll ask if you've eaten.*
+_Still reading? Sweet. Now go and call someone who'll ask if you've eaten._

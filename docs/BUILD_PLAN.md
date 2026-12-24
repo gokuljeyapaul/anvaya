@@ -1,0 +1,36 @@
+# Build plan
+
+Each pull request builds on the one before it. From PR 3, each delivers one complete use case: database, rules, API and tests. The interface comes last.
+
+| PR  | Delivers                                                                    | Spec checks                    |
+| --- | --------------------------------------------------------------------------- | ------------------------------ |
+| 1   | Quality gate: lint, types, tests, CI                                        | None                           |
+| 2   | Foundation: every interface agreement, and rules that enforce the structure | None                           |
+| 3   | Start a circle                                                              | 1.1 to 1.2                     |
+| 4   | Ask a question                                                              | 2.1 to 2.2                     |
+| 5   | Appa answers                                                                | 3.1 to 3.3                     |
+| 6   | Understand the story                                                        | 4.1 to 4.2                     |
+| 7   | Listen and keep                                                             | 5.1 to 5.2                     |
+| 8   | Reply, join and come back                                                   | 7.1 to 8.5                     |
+| 9   | Invite and delete                                                           | 9.1 to 10.2                    |
+| 10  | Theatre scenes, data only                                                   | 6.1 to 6.5                     |
+| 11  | Real Supabase                                                               | Rerun against the real service |
+| 12  | Real Sarvam, moved earlier once there is a key                              | Rerun against the real service |
+| 13+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
+
+## How a pull request is built
+
+1. **Red.** Commit failing tests that describe the behaviour. They must fail on an assertion, not on a missing import.
+2. **Green.** Add the smallest code that passes.
+3. **Tidy.** Improve the code while the tests stay green.
+4. **Merge.** Squash, and only when `verify` is green.
+
+## Which tests run when
+
+| When                    | What runs                                                          |
+| ----------------------- | ------------------------------------------------------------------ |
+| Every pull request      | Format, lint, types, tests affected by the change, all smoke tests |
+| Every night, or by hand | Everything, plus the production build                              |
+| By hand only            | Tests that call paid services                                      |
+
+A change to a migration, `SPEC.md`, the lockfile or the TypeScript settings reruns every test. Each merged use case adds one smoke test.
