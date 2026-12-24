@@ -11,5 +11,14 @@
     "noEmit": true,
     "allowJs": true
   },
-  "include": ["shared/src", "api/src", "web/src", "tests", "*.ts", "web/vite.config.ts", "eslint.boundaries.js"]
+  "include": [
+    "shared/src",
+    "api/src",
+    "web/src",
+    "tests",
+    "*.ts",
+    "web/vite.config.ts",
+    "eslint.boundaries.js",
+    "web/try-recording"
+  ]
 }

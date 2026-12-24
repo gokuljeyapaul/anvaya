@@ -22,10 +22,11 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 
 Known gaps, each owned by a later pull request.
 
-| Gap                                                                                               | Closed in          |
-| ------------------------------------------------------------------------------------------------- | ------------------ |
-| A typed question isn't translated or read aloud yet: `readAloudUrl` is always null                | PR 6               |
-| A teller who has already joined, or already told a story, still gets a link that needs no sign-in | PR 8, by check 7.1 |
+| Gap                                                                                                                                             | Closed in            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| A typed question isn't translated or read aloud yet: `readAloudUrl` is always null                                                              | PR 6                 |
+| Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment |
+| A teller who has already joined, or already told a story, still gets a link that needs no sign-in                                               | PR 8, by check 7.1   |
 
 ## How a pull request is built
 

@@ -10,8 +10,11 @@ export interface MemberCaller {
 /** Holds a private question link. This is not a sign-in. */
 export interface LinkCaller {
   kind: 'link'
+  linkId: string
   personId: PersonId
   threadId: ThreadId
+  /** A story has already arrived through this link. */
+  used: boolean
 }
 
 export type Caller = MemberCaller | LinkCaller | { kind: 'stranger' }

@@ -4,6 +4,7 @@ import { createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fa
 import type { DatabasePort } from '../../api/src/integrations/ports'
 import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
+import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
 import { createTestDatabase } from './database'
 
@@ -17,6 +18,8 @@ export interface World {
   send: (method: string, path: string, headers: Record<string, string>) => Promise<Response>
   /** What a phone does with an upload link. */
   upload: (uploadUrl: string) => void
+  /** The same, as the outbox sees it. */
+  put: PutFile
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
@@ -50,6 +53,10 @@ export async function createWorld(): Promise<World> {
     browser,
     send: async (method, path, headers) => app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
     upload: files.receive,
+    put: (url) => {
+      files.receive(url)
+      return Promise.resolve(true)
+    },
   }
 }
 

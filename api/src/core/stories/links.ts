@@ -23,14 +23,14 @@ export async function createLink(
   return { linkUrl: `${webOrigin}/answer#${token}`, expiresAt }
 }
 
-/** Null for a link that is unknown, used, cancelled or expired, or whose holder has left the circle. */
+/** Null for a link that is unknown, cancelled or expired, or whose holder has left the circle. */
 export async function openLink(db: DatabasePort, token: string): Promise<LinkCaller | null> {
-  const [link] = await db.query<{ personId: PersonId; threadId: ThreadId }>(
-    `select link.person_id as "personId", link.thread_id as "threadId"
+  const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
+    `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
        from link
        join thread on thread.id = link.thread_id
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
-      where link.token_hash = $1 and link.expires_at > now() and link.used_at is null
+      where link.token_hash = $1 and link.expires_at > now()
         and link.cancelled_at is null and member.removed_at is null`,
     [await hashToken(token)],
   )
@@ -39,4 +39,12 @@ export async function openLink(db: DatabasePort, token: string): Promise<LinkCal
 
 export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {
   await db.query('update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null', [threadId])
+}
+
+/** True for exactly one caller, even when two answers arrive together. */
+export async function useLink(db: DatabasePort, linkId: string): Promise<boolean> {
+  const used = await db.query('update link set used_at = now() where id = $1 and used_at is null returning id', [
+    linkId,
+  ])
+  return used.length === 1
 }

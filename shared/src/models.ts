@@ -34,6 +34,9 @@ export const Email = z.email().max(254).toLowerCase()
 export const Password = z.string().min(10).max(128)
 export const Timestamp = z.iso.datetime()
 
+export const AudioContentType = z.enum(['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav'])
+export type AudioContentType = z.infer<typeof AudioContentType>
+
 export const Person = z.object({ id: PersonId, name: Name, language: Language, joined: z.boolean() })
 export type Person = z.infer<typeof Person>
 

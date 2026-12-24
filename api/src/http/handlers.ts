@@ -35,6 +35,12 @@ export function createHandlers({ circles, identity, stories }: Modules): Handler
 
     seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
     startAnswerUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
+    answer: async ({ audioId }, { caller }) => {
+      const answered = await stories.answer(caller, audioId)
+      if (answered === 'recording_missing') throw new AppError('invalid_request')
+      if (answered === 'link_used') throw new AppError('link_unusable')
+      return { done: true }
+    },
   }
 }
 
