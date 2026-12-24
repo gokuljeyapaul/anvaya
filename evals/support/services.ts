@@ -27,7 +27,9 @@ interface Asking {
   askJudge: boolean
 }
 
-export type Outcome<T> = { result: T } | { missing: 'not recorded yet' | 'out of date' }
+/** `not judged yet` costs nothing to put right. The other two need the provider. */
+export type Missing = 'not recorded yet' | 'out of date' | 'not judged yet'
+export type Outcome<T> = { result: T } | { missing: Missing }
 
 /** Different from the names in the tests: what was said in that recording was never written down, so it can't be scored. */
 const NAMES = ['Arjun', 'Appa', 'Paati']
@@ -78,7 +80,8 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
     return { result }
   } catch (error) {
     if (!(error instanceof NotRecorded)) throw error
-    return { missing: isOwn || judged.asked ? 'out of date' : 'not recorded yet' }
+    if (judged.asked) return { missing: 'not judged yet' }
+    return { missing: isOwn ? 'out of date' : 'not recorded yet' }
   }
 }
 

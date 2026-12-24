@@ -52,7 +52,9 @@ async function askSarvam(named: (one: Asked) => boolean, again: boolean, flags: 
     .filter(named)
     .filter(({ job, one }) => !flags.has('--most-important') || MOST_IMPORTANT.has(`${job}/${one.id}`))
   const now = await ask(wanted)
-  const chosen = again ? wanted : now.filter(({ checks }) => checks.length === 0)
+  const chosen = again
+    ? wanted
+    : now.filter(({ missing }) => missing === 'not recorded yet' || missing === 'out of date')
   for (const { id } of JOBS) {
     const cases = chosen.filter(({ job }) => job === id)
     if (cases.length > 0) print(`${id.padEnd(16)}${String(cases.length).padStart(3)} cases  about ${cost(cases)}`)

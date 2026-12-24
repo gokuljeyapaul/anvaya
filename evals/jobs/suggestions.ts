@@ -58,7 +58,13 @@ export async function checkWords(story: Story, { words }: Suggestions, judge: Ju
     check('words', 'Offers only words he said', !chosen.some(({ said }) => said === ''), answer),
     check('words', 'Offers at least 2 words a family would keep', Math.min(kept, 2) / 2, answer, 2),
     check('words', ['No everyday words', ...everyday].join(': '), everyday.length === 0, answer, 2),
-    check('words', ['Every meaning is right', ...wrong].join('. Not: '), share, answer, 3),
+    check(
+      'words',
+      `Every meaning is right${wrong.length > 0 ? `. Not so for ${wrong.join(' ')}` : ''}`,
+      share,
+      answer,
+      3,
+    ),
   ]
 }
 
@@ -81,7 +87,7 @@ async function meansThat(story: Story, { said, meaning, meanings }: Chosen, judg
 
 export async function checkQuestion(story: Story, question: string, judge: Judge): Promise<Check[]> {
   const [mentioned, answered, warm] = await judge({ story: story.english, question }, [
-    'Is the question about something the story mentions?',
+    'Is the question about a person, thing or event that appears in the story? It may ask for details the story leaves out.',
     'Does the story already give the answer to the question?',
     'Would a loving relative be comfortable being asked this by a younger one: warm, not prying, not careless about something painful?',
   ])

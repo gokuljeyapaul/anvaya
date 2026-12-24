@@ -1,6 +1,6 @@
 import type { Case, Check, Job } from './check'
 import { withServices } from './services'
-import type { Provider } from './services'
+import type { Missing, Provider } from './services'
 
 const AT_ONCE = 4
 
@@ -13,7 +13,7 @@ export interface Asked {
 export interface Answered extends Asked {
   checks: Check[]
   /** Why there is nothing to score. */
-  missing?: 'not recorded yet' | 'out of date'
+  missing?: Missing
   /** Something other than the answer went wrong. */
   problem?: string
 }

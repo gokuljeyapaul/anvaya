@@ -26,7 +26,7 @@ export function looksLike(spelled: string, accepted: string[]): boolean {
 
 /** "thaathaa", "thatha" and "tata" are the same word to someone who knows it. */
 function sound(word: string): string {
-  return plain(word.normalize('NFD').replaceAll(/\p{M}/gu, ''))
+  return plain(word)
     .replaceAll('ee', 'i')
     .replaceAll('oo', 'u')
     .replaceAll(/([tdzkgbp])h/gu, '$1')

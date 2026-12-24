@@ -1,6 +1,8 @@
-/** Lower case, with punctuation gone, so that only the words are compared. */
+/** Lower case, without punctuation or the marks scholars put on English letters. Only the words are compared. */
 export function plain(text: string): string {
   return text
+    .normalize('NFD')
+    .replaceAll(/(?<=\p{Script=Latin})\p{Mn}+/gu, '')
     .normalize('NFC')
     .toLowerCase()
     .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, ' ')

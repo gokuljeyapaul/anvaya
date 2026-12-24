@@ -23,7 +23,9 @@ export function report(title: string, answered: Answered[], options: { gate: boo
   const results = ROWS.map((row) => resultOf(row, answered, options.gate)).filter((result) => result !== null)
   const weak = new Set(results.filter(({ says }) => says !== 'pass' || options.showAll).map(({ row }) => row))
   const details = options.gate || options.showAll ? answered.flatMap((one) => shortfalls(one, weak)) : []
-  const stale = answered.filter(({ missing }) => missing === 'out of date').map(({ job, one }) => `${job} ${one.id}`)
+  const stale = answered
+    .filter(({ missing }) => missing === 'out of date' || missing === 'not judged yet')
+    .map(({ job, one, missing }) => `  ${job}, ${one.id}: ${missing ?? ''}`)
   const problems = answered.flatMap(({ problem }) => problem ?? [])
   const heading = columns('Job', 'recorded', 'score', 'mark', '')
   const text = [
@@ -31,7 +33,7 @@ export function report(title: string, answered: Answered[], options: { gate: boo
     title,
     heading,
     ...results.map(({ line }) => line),
-    ...(stale.length > 0 ? [`  Out of date, because a question or an answer changed: ${stale.join(', ')}`] : []),
+    ...stale,
     ...problems.map((problem) => `  Could not score ${problem}`),
     ...details,
   ]

@@ -33,7 +33,7 @@ export const CHAIR: Story = {
   moods: ['sad'],
   keep: {
     மார்கழி: ['month', 'december'],
-    சாய்வு: ['reclin', 'lean', 'easy', 'slop'],
+    சாய்வு: ['reclin', 'lean', 'easy', 'slop', 'slant', 'tilt', 'inclin'],
     கலங்கிடும்: ['tear', 'well up', 'blur', 'moist'],
   },
 }
@@ -57,7 +57,7 @@ export const TYPHOID: Story = {
     'Later she got better, but she could not walk.',
   ],
   facts: [
-    at(0, 'aunt', 'athai', 'atthai'),
+    at(0, 'aunt', 'athai', 'atthai', 'attai', 'aththai'),
     at(0, 'typhoid'),
     at(1, 'ten', '10'),
     at(1, 'unconscious', 'without consciousness', 'coma'),
