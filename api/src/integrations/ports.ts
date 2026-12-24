@@ -41,13 +41,14 @@ export interface DatabasePort {
 
 /** Passwords go in here and are never stored, logged or returned. */
 export interface SignInPort {
-  signUp(input: { email: string; password: string }): Promise<SignedIn>
+  /** Null when the email already has an account. */
+  signUp(input: { email: string; password: string }): Promise<SignedIn | null>
   /** Null when the email and password don't match. Never says which was wrong. */
   signIn(input: { email: string; password: string }): Promise<SignedIn | null>
   loginFor(sessionToken: string): Promise<{ loginId: string } | null>
   endSession(sessionToken: string): Promise<void>
   startGoogle(): Promise<{ url: string }>
-  finishGoogle(input: { code: string; state: string }): Promise<SignedIn | null>
+  finishGoogle(input: { code: string; state: string }): Promise<(SignedIn & { name: string }) | null>
   sendPasswordReset(email: string): Promise<void>
   /** Also ends every other session. False when the token is no longer good. */
   finishPasswordReset(input: { token: string; password: string }): Promise<boolean>
