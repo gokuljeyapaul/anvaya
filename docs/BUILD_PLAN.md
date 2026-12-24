@@ -23,7 +23,9 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 1. **Red.** Commit failing tests that describe the behaviour. They must fail on an assertion, not on a missing import.
 2. **Green.** Add the smallest code that passes.
 3. **Tidy.** Improve the code while the tests stay green.
-4. **Merge.** Squash, and only when `verify` is green.
+4. **Merge.** With a merge commit, and only when `verify` is green. The red and green commits stay in the history.
+
+[WORKFLOW.md](WORKFLOW.md) says who does what, so building and merging never collide.
 
 ## Which tests run when
 

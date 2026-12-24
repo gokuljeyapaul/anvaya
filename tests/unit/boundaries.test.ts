@@ -5,7 +5,7 @@ import { boundaries } from '../../eslint.boundaries.js'
 
 const eslint = new ESLint({
   overrideConfigFile: true,
-  overrideConfig: [{ files: ['**/*.ts'], languageOptions: { parser: ts.parser as never } }, ...boundaries],
+  overrideConfig: [{ files: ['**/*.ts'], languageOptions: { parser: ts.parser } }, ...boundaries],
 })
 
 async function allows(filePath: string, imported: string) {

@@ -1,7 +1,15 @@
-import { Hono } from 'hono'
+import { can } from './access/can'
+import { createApp } from './http/create-app'
 
-const app = new Hono()
-
-app.get('/health', (c) => c.json({ ok: true }))
-
-export default app
+/** Until sign-in is built, everyone is a stranger. */
+export default createApp(
+  {},
+  {
+    webOrigin: 'http://localhost:5173',
+    identify: () => Promise.resolve({ kind: 'stranger' }),
+    can,
+    report: () => {
+      // Error reporting arrives with the first deployment.
+    },
+  },
+)

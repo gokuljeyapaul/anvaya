@@ -47,7 +47,7 @@ describe('database', () => {
 
     it('deletes everything made from a story along with it', async () => {
       await db.exec(`
-        insert into kept_word (circle_id, turn_id, word, kept_by) values ('${IDS.circle}', '${IDS.turn}', 0, '${IDS.arjun}');
+        insert into kept_word (turn_id, word, kept_by) values ('${IDS.turn}', 0, '${IDS.arjun}');
         insert into job (turn_id, kind) values ('${IDS.turn}', 'transcribe');
         insert into derived (turn_id, kind, content) values ('${IDS.turn}', 'transcript', '{}');
         delete from turn;`)
