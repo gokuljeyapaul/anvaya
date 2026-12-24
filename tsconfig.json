@@ -8,7 +8,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowJs": true
   },
-  "include": ["shared/src", "api/src", "web/src", "tests", "*.ts", "web/vite.config.ts"]
+  "include": ["shared/src", "api/src", "web/src", "tests", "*.ts", "web/vite.config.ts", "eslint.boundaries.js"]
 }

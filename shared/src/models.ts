@@ -1,0 +1,107 @@
+import { z } from 'zod'
+import { CircleId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { Scene, Transcript } from './story'
+
+export const Language = z.enum([
+  'as-IN',
+  'bn-IN',
+  'brx-IN',
+  'doi-IN',
+  'en-IN',
+  'gu-IN',
+  'hi-IN',
+  'kn-IN',
+  'kok-IN',
+  'ks-IN',
+  'mai-IN',
+  'ml-IN',
+  'mni-IN',
+  'mr-IN',
+  'ne-IN',
+  'od-IN',
+  'pa-IN',
+  'sa-IN',
+  'sat-IN',
+  'sd-IN',
+  'ta-IN',
+  'te-IN',
+  'ur-IN',
+])
+export type Language = z.infer<typeof Language>
+
+export const Name = z.string().trim().min(1).max(80)
+export const Email = z.email().max(254).toLowerCase()
+export const Password = z.string().min(10).max(128)
+export const Timestamp = z.iso.datetime()
+
+export const Person = z.object({ id: PersonId, name: Name, language: Language, joined: z.boolean() })
+export type Person = z.infer<typeof Person>
+
+export const Member = Person.extend({
+  role: z.enum(['organiser', 'member']),
+  /** What the person asking calls them, such as "Appa". */
+  callName: Name.nullable(),
+})
+export type Member = z.infer<typeof Member>
+
+export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
+export type Circle = z.infer<typeof Circle>
+
+/** Set apart from the original, because it is made by AI and can fail or be remade. */
+export const Understanding = z.object({
+  status: z.enum(['waiting', 'ready', 'failed', 'daily_limit']),
+  transcript: Transcript.nullable(),
+  translation: z.array(z.object({ fromWord: z.int().min(0), toWord: z.int().min(0), text: z.string() })),
+  wordsWorthKeeping: z.array(z.object({ word: z.int().min(0), meaning: z.string(), spelling: z.string() })),
+  nextQuestion: z.string().nullable(),
+})
+export type Understanding = z.infer<typeof Understanding>
+
+export const Turn = z.object({
+  id: TurnId,
+  threadId: ThreadId,
+  authorId: PersonId,
+  kind: z.enum(['question', 'story', 'reply']),
+  text: z.string().nullable(),
+  hasAudio: z.boolean(),
+  speakerConfirmed: z.boolean(),
+  understanding: Understanding.nullable(),
+  createdAt: Timestamp,
+})
+export type Turn = z.infer<typeof Turn>
+
+export const Thread = z.object({
+  id: ThreadId,
+  circleId: CircleId,
+  askedBy: PersonId,
+  tellerId: PersonId,
+  turns: z.array(Turn),
+})
+export type Thread = z.infer<typeof Thread>
+
+export const KeptWord = z.object({
+  id: WordId,
+  turnId: TurnId,
+  text: z.string(),
+  meaning: z.string().nullable(),
+  startMs: z.int().min(0),
+  endMs: z.int().min(0),
+})
+export type KeptWord = z.infer<typeof KeptWord>
+
+export const Show = z.object({
+  status: z.enum(['not_offered', 'waiting', 'preview', 'approved', 'off']),
+  scenes: z.array(Scene),
+})
+export type Show = z.infer<typeof Show>
+
+export const NewsItem = z.object({
+  kind: z.enum(['question', 'story', 'reply']),
+  circleId: CircleId,
+  circleName: Name,
+  threadId: ThreadId,
+  turnId: TurnId,
+  from: Name,
+  createdAt: Timestamp,
+})
+export type NewsItem = z.infer<typeof NewsItem>
