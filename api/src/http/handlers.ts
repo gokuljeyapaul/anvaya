@@ -1,6 +1,7 @@
 import type { Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles } from '../core/circles'
 import type { Stories } from '../core/stories'
+import type { Words } from '../core/words'
 import type { Identity, Session } from '../identity'
 import { AppError } from './app-error'
 import type { Handlers } from './types'
@@ -9,11 +10,12 @@ export interface Modules {
   circles: Circles
   identity: Identity
   stories: Stories
+  words: Words
   consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
 }
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
-export function createHandlers({ circles, identity, stories, consent }: Modules): Handlers {
+export function createHandlers({ circles, identity, stories, words, consent }: Modules): Handlers {
   return {
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { setSession }) => enter(await identity.signIn(input), setSession),
@@ -24,11 +26,7 @@ export function createHandlers({ circles, identity, stories, consent }: Modules)
     seeCircle: ({ circleId }, { caller }) => circles.see(caller.personId, circleId),
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
-    ask: async (input, { caller }) => {
-      const asked = await stories.ask(caller.personId, input)
-      if (!asked) throw new AppError('invalid_request')
-      return asked
-    },
+    ask: async (input, { caller }) => orInvalid(await stories.ask(caller.personId, input)),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
       return { done: true }
@@ -43,18 +41,29 @@ export function createHandlers({ circles, identity, stories, consent }: Modules)
       return { done: true }
     },
 
-    seeThread: ({ threadId }) => stories.seeThread(threadId),
+    seeThread: ({ threadId }, { caller }) => stories.seeThread(caller.personId, threadId),
     play: async ({ turnId }) => {
       const link = await stories.play(turnId)
       if (!link) throw new AppError('not_found')
       return link
     },
 
+    confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),
+
+    keepWord: async (input, { caller }) => orInvalid(await words.keep(caller.personId, input)),
+    ourWords: ({ circleId }, { caller }) => words.ours(caller.personId, circleId),
+
     setConsent: async (input, { caller }) => {
       await consent(caller.personId, input)
       return { done: true }
     },
   }
+}
+
+/** Null from a module means the request asked for something that can't be. */
+function orInvalid<T>(result: T | null): T {
+  if (result === null) throw new AppError('invalid_request')
+  return result
 }
 
 function enter(session: Session | null, setSession: (token: string) => void): Person {

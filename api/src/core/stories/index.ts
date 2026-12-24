@@ -1,4 +1,4 @@
-import type { Input, Language, Output, PersonId, Thread, ThreadId, TurnId } from '@anvaya/shared'
+import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -49,13 +49,26 @@ export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
         if (!thread) return null
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', audioPath, text })
         const link = await createLink(tx, webOrigin, thread.id, tellerId)
-        return { thread: await readThread(tx, thread.id, jobs.understandingOf), ...link }
+        return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
       jobs.wake()
       return asked
     },
 
-    seeThread: (threadId: ThreadId): Promise<Thread> => readThread(db, threadId, jobs.understandingOf),
+    seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
+      readThread(db, viewer, threadId, jobs.understandingOf),
+
+    /** "Yes, that's Appa." From now on the circle can hear it. Null for anything but a story. */
+    async confirmSpeaker(listener: PersonId, turnId: TurnId): Promise<Turn | null> {
+      const [story] = await db.query<{ threadId: ThreadId }>(
+        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2)
+          where id = $1 and kind = 'story' returning thread_id as "threadId"`,
+        [turnId, listener],
+      )
+      if (!story) return null
+      const { turns } = await readThread(db, listener, story.threadId, jobs.understandingOf)
+      return turns.find((turn) => turn.id === turnId) ?? null
+    },
 
     /** Null when the turn was only written, never spoken. */
     async play(turnId: TurnId): Promise<Output<'play'> | null> {

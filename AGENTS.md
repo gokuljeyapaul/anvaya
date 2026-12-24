@@ -24,6 +24,7 @@ Never weaken a rule or a test to get a change through. If a rule is wrong, chang
 
 - **Start from the contract.** A new request begins in `shared/src/contract.ts`. The router and web client follow from it.
 - **One privacy decision.** Who may do what is decided only in `api/src/access/can.ts`. A handler never makes its own exception.
+- **One meaning of "may hear".** Every query that lists turns, or anything made from them, uses `mayHear` from `api/src/access/hearing.ts`.
 - **Refuse with `AppError`.** Anything else is reported and shown as `internal`.
 - **Say `not_found`, not "forbidden".** Never reveal that someone else's story exists.
 - **Never log** names, emails, words, recordings, tokens or links.

@@ -4,6 +4,7 @@ import type { Caller } from './access/can'
 import { createCircles } from './core/circles'
 import { setConsent } from './core/consent'
 import { createStories } from './core/stories'
+import { createWords } from './core/words'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
@@ -51,8 +52,9 @@ export function createAnvaya({ database, signIn, files, ai }: Ports, settings: S
     return holder
   }
 
+  const words = createWords(database, jobs)
   const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
-  const app = createApp(createHandlers({ identity, circles, stories, consent }), {
+  const app = createApp(createHandlers({ identity, circles, stories, words, consent }), {
     ...settings,
     can: createCan(database),
     identify,
