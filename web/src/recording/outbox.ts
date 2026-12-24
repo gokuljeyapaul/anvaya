@@ -4,6 +4,8 @@ import type { Call } from '../api/client'
 export interface Draft {
   recording: Blob
   contentType: AudioContentType
+  /** His answer to "May Anvaya write this down and translate it?" */
+  aiAllowed: boolean
   /** Set once the recording has fully arrived, so a retry never sends it twice. */
   uploadedAs: string | null
 }
@@ -22,7 +24,7 @@ export type PutFile = (url: string, file: Blob, contentType: string) => Promise<
 export type Delivery = 'sent' | 'waiting' | 'refused' | 'nothing_to_send'
 
 export interface Outbox {
-  keep: (recording: Blob, contentType: AudioContentType) => Promise<void>
+  keep: (draft: Omit<Draft, 'uploadedAs'>) => Promise<void>
   /** Safe to call as often as you like. */
   deliver: () => Promise<Delivery>
 }
@@ -37,7 +39,7 @@ export function createOutbox(key: string, store: DraftStore, call: Call, put: Pu
   }
 
   return {
-    keep: (recording, contentType) => store.save(key, { recording, contentType, uploadedAs: null }),
+    keep: (draft) => store.save(key, { ...draft, uploadedAs: null }),
 
     async deliver() {
       const draft = await store.load(key)
@@ -48,7 +50,7 @@ export function createOutbox(key: string, store: DraftStore, call: Call, put: Pu
       const { audioId } = uploaded
       await store.save(key, { ...draft, uploadedAs: audioId })
 
-      const answered = await call('answer', { audioId })
+      const answered = await call('answer', { audioId, aiAllowed: draft.aiAllowed })
       if (!answered.ok) return failureOf(answered.error)
       await store.remove(key)
       return 'sent'

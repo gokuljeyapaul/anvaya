@@ -22,10 +22,10 @@ describe('answering', () => {
     const appa = world.browser(linkUrl)
     const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
 
-    expect(await appa('answer', { audioId })).toEqual({ ok: false, error: 'invalid_request' })
+    expect(await appa('answer', { audioId, aiAllowed: false })).toEqual({ ok: false, error: 'invalid_request' })
 
     world.upload(uploadUrl)
-    must(await appa('answer', { audioId }))
+    must(await appa('answer', { audioId, aiAllowed: false }))
   })
 
   it('keeps one story when two answers arrive together', async () => {
@@ -38,7 +38,10 @@ describe('answering', () => {
     }
     const [first, second] = [await send(), await send()]
 
-    const results = await Promise.all([appa('answer', { audioId: first }), appa('answer', { audioId: second })])
+    const results = await Promise.all([
+      appa('answer', { audioId: first, aiAllowed: false }),
+      appa('answer', { audioId: second, aiAllowed: false }),
+    ])
 
     expect(results.filter((result) => result.ok)).toHaveLength(1)
     expect((await world.db.query(`select 1 from turn where kind = 'story'`)).rows).toHaveLength(1)
@@ -49,10 +52,10 @@ describe('answering', () => {
     const appa = world.browser(linkUrl)
     const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
     world.upload(uploadUrl)
-    must(await appa('answer', { audioId }))
+    must(await appa('answer', { audioId, aiAllowed: false }))
     must(await arjun('cancelLink', { threadId: thread.id }))
 
-    expect(await appa('answer', { audioId })).toEqual({ ok: false, error: 'link_unusable' })
+    expect(await appa('answer', { audioId, aiAllowed: false })).toEqual({ ok: false, error: 'link_unusable' })
   })
 
   it('keeps the recording on the phone when the link has been cancelled', async () => {
@@ -60,7 +63,7 @@ describe('answering', () => {
     must(await arjun('cancelLink', { threadId: thread.id }))
     const phone = createMemoryDrafts()
     const outbox = createOutbox('story', phone, world.browser(linkUrl), world.put)
-    await outbox.keep(STORY, 'audio/webm')
+    await outbox.keep({ recording: STORY, contentType: 'audio/webm', aiAllowed: false })
 
     expect(await outbox.deliver()).toBe('refused')
     expect(phone.drafts.get('story')?.recording).toBe(STORY)

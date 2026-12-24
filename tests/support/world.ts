@@ -1,6 +1,7 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { createAnvaya } from '../../api/src/anvaya'
-import { createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
+import { createFakeAi, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
+import type { FakeAi } from '../../api/src/integrations/fake'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
@@ -20,17 +21,44 @@ export interface World {
   upload: (uploadUrl: string) => void
   /** The same, as the outbox sees it. */
   put: PutFile
+  ai: FakeAi
+  /** Delivers a message from an outside service, and gives back the status. */
+  receive: (message: Request) => Promise<number>
+  /** Lets every background step finish, including the speech service calling back. */
+  settle: () => Promise<void>
+  /** The regular catch-up, as if a few minutes had passed. */
+  tick: () => Promise<void>
+}
+
+export interface WorldOptions {
+  dailyLimitPaise?: number
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
-export async function createWorld(): Promise<World> {
+export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {}): Promise<World> {
   const db = await createTestDatabase()
   const problems: unknown[] = []
   const files = createFakeFiles()
-  const app = createAnvaya(
-    { database: asPort(db), signIn: createFakeSignIn(), files },
-    { webOrigin: WEB_ORIGIN, report: (error) => problems.push(error) },
+  const ai = createFakeAi()
+  const working: Promise<void>[] = []
+  const { app, tick } = createAnvaya(
+    { database: asPort(db), signIn: createFakeSignIn(), files, ai },
+    {
+      webOrigin: WEB_ORIGIN,
+      report: (error) => problems.push(error),
+      dailyLimitPaise,
+      background: (work) => working.push(work),
+    },
   )
+
+  const settle = async () => {
+    for (;;) {
+      await Promise.all(working.splice(0))
+      const callback = ai.nextCallback()
+      if (!callback) return
+      await app.request(callback)
+    }
+  }
 
   const browser = (linkUrl?: string) => {
     let cookie = ''
@@ -51,6 +79,13 @@ export async function createWorld(): Promise<World> {
     db,
     problems,
     browser,
+    ai,
+    settle,
+    receive: async (message) => (await app.request(message)).status,
+    tick: async () => {
+      await tick()
+      await settle()
+    },
     send: async (method, path, headers) => app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
     upload: files.receive,
     put: (url) => {

@@ -49,7 +49,7 @@ on(stop, async () => {
   if (!finish) return
   const { audio, contentType } = await finish()
   finish = null
-  await drafts.save(KEY, { recording: audio, contentType, uploadedAs: null })
+  await drafts.save(KEY, { recording: audio, contentType, aiAllowed: false, uploadedAs: null })
 })
 on(remove, () => drafts.remove(KEY))
 

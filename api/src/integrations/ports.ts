@@ -3,12 +3,14 @@ import type { Language, Scene, Transcript } from '@anvaya/shared'
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
 export interface SpeechPort {
-  startTranscription(input: { audio: ReadableStream; language?: Language; names: string[] }): Promise<{ jobId: string }>
+  startTranscription(input: { audio: ReadableStream; language: Language; names: string[] }): Promise<{ jobId: string }>
+  /** The finished job's id, or null when the message is not really from the speech service. */
+  readCallback(request: Request): Promise<string | null>
   fetchTranscript(jobId: string): Promise<Transcript>
 }
 
 export interface VoicePort {
-  readAloud(input: { text: string; language: Language }): Promise<ArrayBuffer>
+  readAloud(input: { text: string; language: Language }): Promise<{ audio: ArrayBuffer; contentType: string }>
 }
 
 export interface LanguagePort {
@@ -17,9 +19,33 @@ export interface LanguagePort {
 }
 
 export interface StoryPort {
-  suggest(transcript: Transcript): Promise<{ words: string[]; nextQuestion: string }>
+  /** `word` is a position in the transcript. Meanings are written in `language`. */
+  suggest(input: { transcript: Transcript; language: Language }): Promise<Suggestions>
   /** Suggestions only: every scene is still checked against the transcript. */
   direct(transcript: Transcript): Promise<Scene[]>
+}
+
+export interface Suggestions {
+  words: { word: number; meaning: string }[]
+  nextQuestion: string
+}
+
+/** In paise, rounded up. */
+export interface Prices {
+  transcribePerMinute: number
+  translatePerThousandCharacters: number
+  transliteratePerThousandCharacters: number
+  readAloudPerThousandCharacters: number
+  /** One reading of a whole story by the language model. */
+  readStory: number
+}
+
+export interface AiPorts {
+  speech: SpeechPort
+  voice: VoicePort
+  language: LanguagePort
+  story: StoryPort
+  prices: Prices
 }
 
 export interface TemporaryLink {
@@ -33,6 +59,7 @@ export interface FilesPort {
   playLink(path: string): Promise<TemporaryLink>
   exists(path: string): Promise<boolean>
   read(path: string): Promise<ReadableStream>
+  write(input: { path: string; content: ArrayBuffer; contentType: string }): Promise<void>
   remove(paths: string[]): Promise<void>
 }
 

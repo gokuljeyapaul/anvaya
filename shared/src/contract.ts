@@ -179,7 +179,7 @@ export const contract = endpoints({
     method: 'POST',
     path: '/answer',
     access: { who: 'link_holder', evenIfUsed: true },
-    input: z.object({ audioId: AudioId }),
+    input: z.object({ audioId: AudioId, aiAllowed: z.boolean() }),
     output: Done,
   },
 

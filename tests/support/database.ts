@@ -5,13 +5,19 @@ import { PGlite } from '@electric-sql/pglite'
 
 const MIGRATIONS = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 
+/** Looks the tables up, so a new one can never leak from one test into the next. */
+const EMPTY_EVERY_TABLE = `do $$ begin
+  execute (select 'truncate ' || string_agg(quote_ident(tablename), ', ') || ' cascade'
+             from pg_tables where schemaname = 'public');
+end $$`
+
 let shared: Promise<PGlite> | undefined
 
 /** An empty Postgres with every migration applied. Shared within a test file, because starting one is slow. */
 export async function createTestDatabase(): Promise<PGlite> {
   shared ??= migrate()
   const db = await shared
-  await db.exec('truncate person, circle cascade')
+  await db.exec(EMPTY_EVERY_TABLE)
   return db
 }
 
