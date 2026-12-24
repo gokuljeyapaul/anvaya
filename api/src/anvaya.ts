@@ -5,11 +5,12 @@ import { createApp } from './http/create-app'
 import { createHandlers } from './http/handlers'
 import { sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
-import type { DatabasePort, SignInPort } from './integrations/ports'
+import type { DatabasePort, FilesPort, SignInPort } from './integrations/ports'
 
 export interface Ports {
   database: DatabasePort
   signIn: SignInPort
+  files: FilesPort
 }
 
 export interface Settings {

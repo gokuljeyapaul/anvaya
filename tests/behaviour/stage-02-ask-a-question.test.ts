@@ -1,6 +1,60 @@
-import { describe, it } from 'vitest'
+import { contract } from '@anvaya/shared'
+import type { Endpoint } from '@anvaya/shared'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { appaIn, arjunAsksAppa, must, QUESTION } from '../support/people'
+import { createWorld, linkTokenIn } from '../support/world'
+import type { World } from '../support/world'
 
 describe('2. Ask a question', () => {
-  it.todo("2.1 Appa's private link opens only this question.")
-  it.todo("2.2 A cancelled or expired link can't be used to record.")
+  let world: World
+
+  beforeEach(async () => {
+    world = await createWorld()
+  })
+  afterEach(async () => {
+    expect(world.problems).toEqual([])
+    await world.close()
+  })
+
+  it("2.1 Appa's private link opens only this question.", async () => {
+    const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(world)
+    const other = { kind: 'text', text: 'A different question' } as const
+    must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: other }))
+
+    expect(must(await world.browser(linkUrl)('seeQuestion', {}))).toEqual({
+      askedBy: 'Arjun',
+      tellerName: 'Appa',
+      language: 'ta-IN',
+      question: QUESTION.text,
+      readAloudUrl: null,
+      originalUrl: null,
+    })
+
+    const ids: Record<string, string> = { circleId: circle.id, threadId: thread.id, turnId: thread.turns[0]?.id ?? '' }
+    const closed = Object.values<Endpoint>(contract).filter((e) => ['member', 'signed_in'].includes(e.access.who))
+    for (const { method, path } of closed) {
+      const address = path.replaceAll(/:(\w+)/g, (_match, param: string) => ids[param] ?? 'x')
+      const response = await world.send(method, address, { 'x-anvaya-link': linkTokenIn(linkUrl) })
+      expect(response.status, `${method} ${path}`).toBe(401)
+    }
+  })
+
+  it("2.2 A cancelled or expired link can't be used to record.", async () => {
+    const recording = { contentType: 'audio/webm' } as const
+    const unusable = { ok: false, error: 'link_unusable' }
+
+    const cancelled = await arjunAsksAppa(world)
+    const appa = world.browser(cancelled.linkUrl)
+    expect(must(await appa('startAnswerUpload', recording)).uploadUrl).toContain('https://')
+    must(await cancelled.arjun('cancelLink', { threadId: cancelled.thread.id }))
+    expect(await appa('startAnswerUpload', recording)).toEqual(unusable)
+    expect(await appa('seeQuestion', {})).toEqual(unusable)
+
+    const { circleId } = cancelled.thread
+    const again = { circleId, tellerId: cancelled.thread.tellerId, question: QUESTION }
+    const expired = world.browser(must(await cancelled.arjun('ask', again)).linkUrl)
+    must(await expired('seeQuestion', {}))
+    await world.db.exec(`update link set expires_at = now() - interval '1 second'`)
+    expect(await expired('startAnswerUpload', recording)).toEqual(unusable)
+  })
 })
