@@ -1,5 +1,7 @@
 # How changes reach main
 
+**Every change reaches `main` through a pull request, however small.** Nobody pushes to `main`. Only the first commit, which created the repository, came before this rule.
+
 Two roles, so that building never waits for merging and the two never touch the same thing.
 
 |       | Builder                          | Publisher                                                |
