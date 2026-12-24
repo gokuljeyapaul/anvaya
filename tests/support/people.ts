@@ -65,3 +65,14 @@ export async function storyIn({ arjun, thread }: Asked): Promise<Turn> {
   if (!story) throw new Error('There is no story in this thread')
   return story
 }
+
+/** Someone else in the circle, already signed in. Joining by invitation is tested on its own. */
+export async function cousinIn(world: World, circle: Circle): Promise<Call> {
+  const cousin = world.browser()
+  const { id } = must(await cousin('signUp', { ...ARJUN, name: 'Meera', email: 'meera@example.com' }))
+  await world.db.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`, [
+    circle.id,
+    id,
+  ])
+  return cousin
+}
