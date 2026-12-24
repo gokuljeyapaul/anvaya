@@ -267,6 +267,7 @@ export const contract = endpoints({
     input: z.object({ turnId: TurnId }),
     output: Show,
   },
+  /** `keepScenes` are positions in what `seeShow` gives. The teller may only turn a show off, and that is final. */
   directShow: {
     method: 'PUT',
     path: '/turns/:turnId/show',

@@ -1,6 +1,7 @@
 import type { Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles, Invitations } from '../core/circles'
 import type { Stories } from '../core/stories'
+import type { Theatre } from '../core/theatre'
 import type { Words } from '../core/words'
 import type { Identity, Session } from '../identity'
 import { AppError } from './app-error'
@@ -12,13 +13,22 @@ export interface Modules {
   invitations: Invitations
   stories: Stories
   words: Words
+  theatre: Theatre
   consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
 }
 
 const DONE = { done: true } as const
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
-export function createHandlers({ circles, identity, invitations, stories, words, consent }: Modules): Handlers {
+export function createHandlers({
+  circles,
+  identity,
+  invitations,
+  stories,
+  words,
+  theatre,
+  consent,
+}: Modules): Handlers {
   return {
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { setSession }) => enter(await identity.signIn(input), setSession),
@@ -114,6 +124,9 @@ export function createHandlers({ circles, identity, invitations, stories, words,
 
     keepWord: async (input, { caller }) => orInvalid(await words.keep(caller.personId, input)),
     ourWords: ({ circleId }, { caller }) => words.ours(caller.personId, circleId),
+
+    seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
+    directShow: async (input, { caller }) => orInvalid(await theatre.direct(caller.personId, input)),
 
     setConsent: async (input, { caller }) => {
       await consent(caller.personId, input)

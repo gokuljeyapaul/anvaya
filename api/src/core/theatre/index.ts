@@ -1,0 +1,92 @@
+import type { Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
+import type { Jobs } from '../../jobs'
+
+interface Choice {
+  askedBy: PersonId
+  tellerId: PersonId
+  /** Null until someone decides. */
+  status: 'approved' | 'off' | null
+  keepScenes: number[] | null
+  chosenBy: PersonId | null
+}
+
+const NOT_OFFERED: Show = { status: 'not_offered', scenes: [] }
+const OFF: Show = { status: 'off', scenes: [] }
+
+/** Who sees which scenes of a story's shadow show. Owns: show_choice. */
+export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
+  async function see(viewer: PersonId, turnId: TurnId): Promise<Show> {
+    const choice = await readChoice(db, turnId)
+    if (!choice) return NOT_OFFERED
+    if (choice.status === 'off' && choice.chosenBy === choice.tellerId) {
+      return [choice.askedBy, choice.tellerId].includes(viewer) ? OFF : NOT_OFFERED
+    }
+    const scenes = await jobs.scenesFor(db, turnId)
+    return viewer === choice.askedBy ? forDirector(choice, scenes) : forAudience(choice, scenes)
+  }
+
+  return {
+    see,
+
+    /** Null for a choice that isn't allowed: see each reason below. */
+    async direct(chooser: PersonId, { turnId, status, keepScenes }: Input<'directShow'>): Promise<Show | null> {
+      const choice = await readChoice(db, turnId)
+      if (!choice) return null
+      if (status === 'approved') {
+        // Only the person who previewed it may share it, and only scenes that exist.
+        if (chooser !== choice.askedBy || keepScenes.length === 0) return null
+        const scenes = (await jobs.scenesFor(db, turnId)) ?? []
+        if (keepScenes.some((position) => position >= scenes.length)) return null
+      }
+      const saved = await db.query(
+        `insert into show_choice (turn_id, status, keep_scenes, chosen_by) values ($1, $2, $3::int[], $4)
+         on conflict (turn_id) do update
+           set status = excluded.status, keep_scenes = excluded.keep_scenes,
+               chosen_by = excluded.chosen_by, chosen_at = now()
+           -- When the teller turns their own story's show off, it stays off.
+           where not (show_choice.status = 'off' and show_choice.chosen_by = $5)
+         returning 1`,
+        [turnId, status, keepScenes, chooser, choice.tellerId],
+      )
+      if (saved.length === 0 && chooser !== choice.tellerId) return null
+      return see(chooser, turnId)
+    },
+  }
+}
+
+export type Theatre = ReturnType<typeof createTheatre>
+
+/** The person who asked previews every scene, including those they took out. */
+function forDirector({ status, keepScenes }: Choice, scenes: Scene[] | null): Show {
+  if (scenes === null) return { status: 'waiting', scenes: [] }
+  if (scenes.length === 0) return NOT_OFFERED
+  return {
+    status: status ?? 'preview',
+    scenes: scenes.map((scene, position) => ({
+      ...scene,
+      kept: status === null || (keepScenes ?? []).includes(position),
+    })),
+  }
+}
+
+/** Everyone else sees only what was approved, and otherwise can't tell there was ever a show. */
+function forAudience({ status, keepScenes }: Choice, scenes: Scene[] | null): Show {
+  if (status !== 'approved' || scenes === null) return NOT_OFFERED
+  const kept = scenes.filter((_, position) => keepScenes?.includes(position))
+  return { status, scenes: kept.map((scene) => ({ ...scene, kept: true })) }
+}
+
+/** Null for anything but a story. */
+async function readChoice(db: DatabasePort, turnId: TurnId): Promise<Choice | null> {
+  const [choice] = await db.query<Choice>(
+    `select thread.asked_by as "askedBy", thread.teller_id as "tellerId", choice.status,
+            choice.keep_scenes as "keepScenes", choice.chosen_by as "chosenBy"
+       from turn
+       join thread on thread.id = turn.thread_id
+       left join show_choice choice on choice.turn_id = turn.id
+      where turn.id = $1 and turn.kind = 'story'`,
+    [turnId],
+  )
+  return choice ?? null
+}

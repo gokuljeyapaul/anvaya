@@ -11,6 +11,7 @@ export interface PaidAi extends Pick<LanguagePort, 'translate' | 'transliterate'
   fetchTranscript: SpeechPort['fetchTranscript']
   readAloud: VoicePort['readAloud']
   suggest: StoryPort['suggest']
+  direct: StoryPort['direct']
 }
 
 /** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
@@ -44,6 +45,10 @@ export function createPaidAi({ speech, voice, language, story, prices }: AiPorts
     async suggest(input) {
       await spending.reserve(prices.readStory)
       return story.suggest(input)
+    },
+    async direct(transcript) {
+      await spending.reserve(prices.readStory)
+      return story.direct(transcript)
     },
   }
 }

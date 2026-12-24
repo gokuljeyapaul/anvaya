@@ -1,7 +1,7 @@
 import type { TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 
-export type JobKind = 'transcribe' | 'translate' | 'suggest' | 'read_aloud'
+export type JobKind = 'transcribe' | 'translate' | 'suggest' | 'direct' | 'read_aloud'
 export type JobStatus = 'waiting' | 'running' | 'done' | 'failed' | 'daily_limit'
 
 export interface Job {
@@ -30,7 +30,7 @@ export async function startRound(db: DatabasePort): Promise<string> {
   return now.round
 }
 
-/** Takes the next job. Two workers never take the same one. */
+/** Takes the next job. Two workers never take the same one. The theatre waits until every caption is done. */
 export async function takeJob(db: DatabasePort, round: string): Promise<Job | null> {
   const [job] = await db.query<Job>(
     `update job set status = 'running', started_at = clock_timestamp(), attempts = attempts + 1
@@ -38,7 +38,7 @@ export async function takeJob(db: DatabasePort, round: string): Promise<Job | nu
         select id from job
          where (status in ('waiting', 'daily_limit') or ${STUCK}) and attempts < $1
            and (started_at is null or started_at < $2::timestamptz)
-         order by created_at, kind, id limit 1 for update skip locked)
+         order by kind = 'direct', created_at, kind, id limit 1 for update skip locked)
      returning ${JOB}`,
     [MOST_ATTEMPTS, round],
   )

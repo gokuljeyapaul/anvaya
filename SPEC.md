@@ -109,10 +109,10 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 **Steps**
 
-1. Sarvam-105B reads the transcript and decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`).
+1. Sarvam-105B reads the transcript once. It decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`), and suggests scenes. This comes after the captions, so the theatre never uses up money they need.
 2. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
-3. Sarvam-105B splits the story into 3 to 8 scenes, choosing only from `shared/puppets.ts`.
-4. The backend checks every scene and drops any that fails.
+3. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
+4. The backend checks every scene and drops any that fails. If none is left, no show is offered.
 5. Arjun previews, removes scenes if he wants, and approves.
 6. The puppets move in time with the original recording.
 
@@ -135,7 +135,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 - Places: home, school, village street, temple, riverbank
 - Objects: murukku, tooth, tree, lamp, bicycle, letter, cow, tortoise, hare, rain
 
-**What the checks can and can't promise.** Matching the quote proves the words were said. It doesn't prove the picture is right, which is why Arjun previews every show. Mood detection can also be wrong, so Arjun can always turn a show off, and so can Appa once he has joined.
+**What the checks can and can't promise.** Matching the quote proves the words were said. It doesn't prove the picture is right, which is why Arjun previews every show. Mood detection can also be wrong, so Arjun can always turn a show off, and so can Appa once he has joined. If Appa turns it off, it stays off.
 
 **Test story:** the swallowed tooth. Expected scenes: the boy eats murukku, the tooth vanishes, he cries, and Paati's tooth tree grows (`imagined`).
 
@@ -148,6 +148,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Circles | person, circle, circle_member, relationship, call_name, invitation      |
 | Stories | thread, turn, link, heard                                               |
 | Trash   | file_to_delete                                                          |
+| Theatre | show_choice                                                             |
 | Words   | kept_word                                                               |
 | Consent | consent                                                                 |
 | Jobs    | job, spending, derived (transcripts, translations, scenes, suggestions) |
