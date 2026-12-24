@@ -41,6 +41,13 @@ describe('understanding', () => {
     expect(world.problems).toEqual([])
   })
 
+  it('translates the story as a whole, because each line explains the others', async () => {
+    await appaTellsAStory(world)
+    await world.settle()
+
+    expect(world.ai.calls.filter((call) => call === 'translate')).toHaveLength(1)
+  })
+
   it('sends nothing to AI unless Appa said yes', async () => {
     const asked = await arjunAsksAppa(world)
     await appaAnswers(world, asked.linkUrl, false)

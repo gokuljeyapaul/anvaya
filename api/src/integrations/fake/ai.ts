@@ -75,7 +75,7 @@ export function createFakeAi(): FakeAi {
     },
     prices: {
       transcribePerMinute: 49,
-      translatePerThousandCharacters: 200,
+      translatePerLine: 5,
       transliteratePerThousandCharacters: 200,
       readAloudPerThousandCharacters: 200,
       readStory: 100,
@@ -96,11 +96,15 @@ export function createFakeAi(): FakeAi {
     voice: {
       readAloud: () => answer('read_aloud', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
     },
-    language: {
-      translate: ({ text, to }) => answer('translate', `[${to}] ${text}`),
+    spelling: {
       transliterate: ({ text }) => answer('transliterate', `roman(${text})`),
     },
     story: {
+      translate: ({ lines, to }) =>
+        answer(
+          'translate',
+          lines.map((line) => `[${to}] ${line}`),
+        ),
       suggest: () =>
         answer('suggest', {
           words: [

@@ -42,7 +42,7 @@ export const STEPS: Record<JobKind, Step> = {
     const lines = turn.from === turn.to ? [] : linesOf(words)
     const translation = []
     for (const line of lines) {
-      const text = await ai.translate({ text: line.text, from: turn.from, to: turn.to })
+      const [text = ''] = await ai.translate({ lines: [line.text], from: turn.from, to: turn.to })
       translation.push({ ...line, text })
     }
     await saveResult(db, turn.id, 'translation', translation)
@@ -72,7 +72,8 @@ export const STEPS: Record<JobKind, Step> = {
 
   async read_aloud({ db, files, ai, trash }, turn) {
     const said = turn.text ?? textOf((await transcriptOf(db, turn.id)).words)
-    const text = turn.from === turn.to ? said : await ai.translate({ text: said, from: turn.from, to: turn.to })
+    const lines = turn.from === turn.to ? [said] : await ai.translate({ lines: [said], from: turn.from, to: turn.to })
+    const text = lines.join(' ')
     const { audio, contentType } = await ai.readAloud({ text, language: turn.to })
     const path = `${turn.authorId}/read-aloud/${turn.id}`
     await files.write({ path, content: audio, contentType })

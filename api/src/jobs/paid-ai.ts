@@ -1,21 +1,20 @@
 import { Transcript } from '@anvaya/shared'
-import type { AiPorts, LanguagePort, SpeechPort, StoryPort, VoicePort } from '../integrations/ports'
+import type { AiPorts, SpeechPort, SpellingPort, StoryPort, VoicePort } from '../integrations/ports'
 import type { Spending } from './spending'
 
 /** The length isn't known until a recording has been transcribed, so this much is set aside first. */
 const RESERVED_MINUTES = 10
 const MINUTE_MS = 60_000
 
-export interface PaidAi extends Pick<LanguagePort, 'translate' | 'transliterate'> {
+export interface PaidAi extends StoryPort {
   startTranscription: SpeechPort['startTranscription']
   fetchTranscript: SpeechPort['fetchTranscript']
   readAloud: VoicePort['readAloud']
-  suggest: StoryPort['suggest']
-  direct: StoryPort['direct']
+  transliterate: SpellingPort['transliterate']
 }
 
 /** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
-export function createPaidAi({ speech, voice, language, story, prices }: AiPorts, spending: Spending): PaidAi {
+export function createPaidAi({ speech, voice, spelling, story, prices }: AiPorts, spending: Spending): PaidAi {
   const forText = (text: string, perThousand: number) => spending.reserve(Math.ceil((text.length * perThousand) / 1000))
 
   return {
@@ -31,12 +30,12 @@ export function createPaidAi({ speech, voice, language, story, prices }: AiPorts
       return transcript
     },
     async translate(input) {
-      await forText(input.text, prices.translatePerThousandCharacters)
-      return language.translate(input)
+      await spending.reserve(input.lines.length * prices.translatePerLine)
+      return story.translate(input)
     },
     async transliterate(input) {
       await forText(input.text, prices.transliteratePerThousandCharacters)
-      return language.transliterate(input)
+      return spelling.transliterate(input)
     },
     async readAloud(input) {
       await forText(input.text, prices.readAloudPerThousandCharacters)
