@@ -1,5 +1,6 @@
 import { ACTIONS, OBJECTS, PEOPLE, PLACES } from '@anvaya/shared'
 import type { Language, Transcript } from '@anvaya/shared'
+import { AiFailed } from '../ports'
 import type { StoryPort, Suggestions } from '../ports'
 
 /** Asks a language model for JSON. Every provider supplies one of these; the instructions below are shared. */
@@ -13,7 +14,7 @@ export function createStoryReader(chat: Chat): StoryPort {
   return {
     async translate({ lines, from, to }) {
       const starts = Array.from({ length: Math.ceil(lines.length / LINES_AT_ONCE) }, (_, i) => i * LINES_AT_ONCE)
-      const parts = await Promise.all(
+      const parts = await allOf(
         starts.map(async (start) => {
           const wanted = lines.slice(start, start + LINES_AT_ONCE)
           const answer = await chat({
@@ -49,6 +50,23 @@ export function createStoryReader(chat: Chat): StoryPort {
   }
 }
 
+/** Waits for every part. If one fails but another was paid for, the failure says so. */
+async function allOf<T>(parts: Promise<T>[]): Promise<T[]> {
+  const results = await Promise.allSettled(parts)
+  const failures = results.filter((result) => result.status === 'rejected').map(({ reason }) => reason as unknown)
+  if (failures.length === 0) return Promise.all(parts)
+
+  const free = failures.filter((failure) => failure instanceof AiFailed && !failure.failure.charged)
+  const outOfCredits = failures.find(
+    (failure) => failure instanceof AiFailed && failure.failure.next === 'wait_for_credits',
+  )
+  const failure = outOfCredits ?? failures[0]
+  if (failure instanceof AiFailed && free.length < parts.length) {
+    throw new AiFailed(failure.name, { ...failure.failure, charged: true })
+  }
+  throw failure
+}
+
 /** The model answered, but not with what was asked. Its words are left out, because they may quote the story. */
 export class UnusableAnswer extends Error {
   override name = 'UnusableAnswer'
@@ -69,22 +87,28 @@ function translator(from: Language, to: Language, count: number): string {
 }
 
 function textsIn(answer: unknown, count: number): string[] {
-  const texts = Array.isArray(answer) ? answer.filter((text) => typeof text === 'string' && text.trim() !== '') : []
-  // A missing line would put every later caption under the wrong words.
-  if (texts.length !== count) throw new UnusableAnswer()
-  return texts as string[]
+  // A missing or blank line would put every later caption under the wrong words.
+  if (!Array.isArray(answer) || answer.length !== count || !answer.every(isText)) throw new UnusableAnswer()
+  return answer
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== ''
 }
 
 function suggestionsIn(answer: unknown): Suggestions {
   const { words, nextQuestion } = fieldsOf(answer)
   if (!Array.isArray(words) || typeof nextQuestion !== 'string') throw new UnusableAnswer()
-  return { nextQuestion, words: words.map(fieldsOf).filter(isSuggestedWord) }
+  return {
+    nextQuestion: isText(nextQuestion) ? nextQuestion : null,
+    words: words.map(fieldsOf).filter(isSuggestedWord),
+  }
 }
 
 function isSuggestedWord(
   word: Record<string, unknown>,
 ): word is Suggestions['words'][number] & Record<string, unknown> {
-  return Number.isInteger(word.word) && typeof word.meaning === 'string' && word.meaning.trim() !== ''
+  return Number.isInteger(word.word) && isText(word.meaning)
 }
 
 function fieldsOf(value: unknown): Record<string, unknown> {

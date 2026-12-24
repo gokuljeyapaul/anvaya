@@ -5,8 +5,11 @@ export class DailyLimitReached extends Error {}
 export interface Spending {
   /** Sets money aside before a paid call. Throws DailyLimitReached when there isn't enough left today. */
   reserve: (paise: number) => Promise<void>
-  /** Returns what a call turned out not to need. */
-  giveBack: (paise: number) => Promise<void>
+  /**
+   * Corrects the day once the real cost is known: up when it cost more, even past the limit, or down when it cost less.
+   * Pass a transaction to correct it only if the rest of that work is kept.
+   */
+  correct: (paise: number, tx?: DatabasePort) => Promise<void>
 }
 
 const TODAY = `(now() at time zone 'Asia/Kolkata')::date`
@@ -24,8 +27,12 @@ export function createSpending(db: DatabasePort, dailyLimitPaise: number): Spend
       )
       if (reserved.length === 0) throw new DailyLimitReached()
     },
-    async giveBack(paise) {
-      await db.query(`update spending set paise = greatest(0, paise - $1::int) where day = ${TODAY}`, [paise])
+    async correct(paise, tx = db) {
+      await tx.query(
+        `insert into spending (day, paise) values (${TODAY}, greatest(0, $1::int))
+         on conflict (day) do update set paise = greatest(0, spending.paise + $1::int)`,
+        [paise],
+      )
     },
   }
 }

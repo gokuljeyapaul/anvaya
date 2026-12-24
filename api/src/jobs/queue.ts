@@ -8,10 +8,16 @@ export interface Job {
   id: string
   turnId: TurnId
   kind: JobKind
+  /** Which try this is. Every taking adds one, so it also tells whether somebody else has taken the job since. */
+  attempts: number
+  /** The outside job already paid for, whose result only has to be fetched. */
+  externalId: string | null
 }
 
 const MOST_ATTEMPTS = 3
-const JOB = `id, turn_id as "turnId", kind`
+const JOB = `id, turn_id as "turnId", kind, attempts, external_id as "externalId"`
+/** Expects the job's id and attempts as $1 and $2. */
+const STILL_MINE = `id = $1 and attempts = $2 and status = 'running'`
 /** Longer than any step takes. A job still running after this was interrupted, or never heard back. */
 const STUCK = `(status = 'running' and started_at < now() - interval '30 minutes')`
 
@@ -45,35 +51,63 @@ export async function takeJob(db: DatabasePort, round: string): Promise<Job | nu
   return job ?? null
 }
 
-export async function finishJob(db: DatabasePort, job: Job): Promise<boolean> {
-  const done = await db.query(`update job set status = 'done' where id = $1 and status = 'running' returning id`, [
+/**
+ * Takes the job a finished message is about. It may still be starting, because the message can come first.
+ * Counts as a try, like `takeJob`.
+ */
+export async function takeAwaited(db: DatabasePort, externalId: string): Promise<Job | null> {
+  const [job] = await db.query<Job>(
+    `update job set status = 'running', started_at = clock_timestamp(), attempts = attempts + 1
+      where external_id = $1 and status in ('running', 'waiting', 'daily_limit')
+     returning ${JOB}`,
+    [externalId],
+  )
+  return job ?? null
+}
+
+/** Notes the outside job just before it starts, while this one is still being worked on. */
+export async function noteOutsideJob(db: DatabasePort, job: Job, externalId: string): Promise<void> {
+  await db.query(`update job set external_id = $3 where ${STILL_MINE}`, [job.id, job.attempts, externalId])
+}
+
+/** The outside job is under way. Fetching what it makes gets its own tries. */
+export async function waitForCallback(db: DatabasePort, job: Job, externalId: string): Promise<void> {
+  await db.query(`update job set external_id = $3, attempts = 0 where ${STILL_MINE}`, [
     job.id,
+    job.attempts,
+    externalId,
   ])
+}
+
+/** False when somebody else has taken the job since. */
+export async function finishJob(db: DatabasePort, job: Job): Promise<boolean> {
+  const done = await db.query(`update job set status = 'done' where ${STILL_MINE} returning id`, [job.id, job.attempts])
   return done.length === 1
 }
 
 /** Back in line, or given up on after the last attempt. */
 export async function retryJob(db: DatabasePort, job: Job): Promise<void> {
-  await db.query(`update job set status = case when attempts < $2 then 'waiting' else 'failed' end where id = $1`, [
-    job.id,
-    MOST_ATTEMPTS,
-  ])
+  await stopJob(db, job, job.attempts < MOST_ATTEMPTS ? 'waiting' : 'failed')
 }
 
 /** Running out of money is not the job's fault, so it doesn't use up an attempt. */
-export async function waitForTomorrow(db: DatabasePort, job: Job): Promise<void> {
-  await db.query(`update job set status = 'daily_limit', attempts = attempts - 1 where id = $1`, [job.id])
+export async function waitForMoney(db: DatabasePort, job: Job): Promise<void> {
+  await stopJob(db, job, 'daily_limit', job.attempts - 1)
 }
 
-export async function waitForCallback(db: DatabasePort, job: Job, externalId: string): Promise<void> {
-  await db.query('update job set external_id = $2 where id = $1', [job.id, externalId])
+export async function giveUpJob(db: DatabasePort, job: Job): Promise<void> {
+  await stopJob(db, job, 'failed')
 }
 
-export async function jobAwaiting(db: DatabasePort, externalId: string): Promise<Job | null> {
-  const [job] = await db.query<Job>(`select ${JOB} from job where external_id = $1 and status = 'running'`, [
-    externalId,
+/** Goes back to the outside job it was taken with: one that failed to start is forgotten, a finished one is kept. */
+async function stopJob(db: DatabasePort, job: Job, status: JobStatus, attempts = job.attempts): Promise<void> {
+  await db.query(`update job set status = $3, attempts = $4, external_id = $5 where ${STILL_MINE}`, [
+    job.id,
+    job.attempts,
+    status,
+    attempts,
+    job.externalId,
   ])
-  return job ?? null
 }
 
 export async function dropJobs(db: DatabasePort, turnId: TurnId): Promise<void> {

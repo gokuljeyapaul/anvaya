@@ -81,8 +81,9 @@ export function createFakeAi(): FakeAi {
       readStory: 100,
     },
     speech: {
-      async startTranscription() {
+      async startTranscription({ beforeStart }) {
         const job = await answer('transcribe', { jobId: crypto.randomUUID() })
+        await beforeStart?.(job.jobId)
         finished.push(job.jobId)
         return job
       },

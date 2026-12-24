@@ -1,5 +1,8 @@
+import { HttpFailed } from '../http-failed'
+
 const API = 'https://api.sarvam.ai'
-const MINUTES_2 = 120_000
+/** For every request, so nothing waits forever. */
+export const LONGEST_WAIT_MS = 120_000
 
 export interface SarvamNeeds {
   apiKey: string
@@ -15,17 +18,9 @@ export function createClient({ apiKey, send }: SarvamNeeds): CallSarvam {
       method: body ? 'POST' : 'GET',
       headers: { 'api-subscription-key': apiKey, 'content-type': 'application/json' },
       body: body ? JSON.stringify(body) : null,
-      signal: AbortSignal.timeout(MINUTES_2),
+      signal: AbortSignal.timeout(LONGEST_WAIT_MS),
     })
-    if (!response.ok) throw new SarvamError(response.status)
+    if (!response.ok) throw new HttpFailed('Sarvam', response.status)
     return (await response.json()) as unknown
-  }
-}
-
-/** Says only the status: 402 is out of credits, 429 is too fast. The answer itself may quote the story. */
-export class SarvamError extends Error {
-  constructor(status: number) {
-    super(`Sarvam answered ${String(status)}`)
-    this.name = `Sarvam${String(status)}`
   }
 }
