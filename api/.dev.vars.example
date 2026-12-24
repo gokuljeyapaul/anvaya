@@ -1,0 +1,6 @@
+# Copy to api/.dev.vars and fill in. That file is ignored by git.
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+SARVAM_API_KEY=
+SARVAM_CALLBACK_TOKEN=
+EMAIL_API_KEY=

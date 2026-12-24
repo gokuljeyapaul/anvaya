@@ -1,0 +1,13 @@
+{
+  "name": "@anvaya/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@anvaya/shared": "*",
+    "hono": "^5.0.5"
+  }
+}
