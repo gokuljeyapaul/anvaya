@@ -118,16 +118,16 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 **A scene**
 
-| Field                  | Meaning                                                                                       |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `from_word`, `to_word` | Which transcript words it covers. These also give its start and end times.                    |
-| `quote`                | The exact words it is based on. Must match the transcript.                                    |
-| `place`                | One place from the set, or none                                                               |
-| `people`               | Up to 3 from the set                                                                          |
-| `objects`              | Up to 3 from the set                                                                          |
-| `action`               | One of: enter, talk, eat, laugh, cry, surprise, grow, vanish                                  |
-| `imagined`             | True for things said in jest or imagined, such as the tooth tree. Shown in a different light. |
-| `missing_word`         | A word shown on screen when no puppet fits                                                    |
+| Field                  | Meaning                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from_word`, `to_word` | Which transcript words it covers. These also give its start and end times.                                                                                |
+| `quote`                | His own words for that range, exactly as transcribed. The model must quote them too: it may tidy the spelling of one word in four, but not change a word. |
+| `place`                | One place from the set, or none                                                                                                                           |
+| `people`               | Up to 3 from the set                                                                                                                                      |
+| `objects`              | Up to 3 from the set                                                                                                                                      |
+| `action`               | One of: enter, talk, eat, laugh, cry, surprise, grow, vanish                                                                                              |
+| `imagined`             | True for things said in jest or imagined, such as the tooth tree. Shown in a different light.                                                             |
+| `missing_word`         | A word shown on screen when no puppet fits                                                                                                                |
 
 **First puppet set, about 20 pieces**
 
