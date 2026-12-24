@@ -11,9 +11,8 @@ describe('asking', () => {
   beforeEach(async () => {
     world = await createWorld()
   })
-  afterEach(async () => {
+  afterEach(() => {
     expect(world.problems).toEqual([])
-    await world.close()
   })
 
   it('asks in a recording, which Appa can play', async () => {

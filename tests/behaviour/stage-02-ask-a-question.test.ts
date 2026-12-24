@@ -11,9 +11,8 @@ describe('2. Ask a question', () => {
   beforeEach(async () => {
     world = await createWorld()
   })
-  afterEach(async () => {
+  afterEach(() => {
     expect(world.problems).toEqual([])
-    await world.close()
   })
 
   it("2.1 Appa's private link opens only this question.", async () => {

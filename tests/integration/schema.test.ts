@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { IDS } from '../support/api'
 import { createTestDatabase } from '../support/database'
 
@@ -10,7 +10,6 @@ describe('database', () => {
   beforeAll(async () => {
     db = await createTestDatabase()
   })
-  afterAll(() => db.close())
 
   it('has exactly the tables SPEC.md lists', async () => {
     const spec = await readFile(new URL('../../SPEC.md', import.meta.url), 'utf8')

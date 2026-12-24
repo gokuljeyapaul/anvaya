@@ -8,5 +8,4 @@ it('a person can ask a question and its private link opens it', async () => {
 
   expect(must(await world.browser(linkUrl)('seeQuestion', {})).question).toBe(QUESTION.text)
   expect(world.problems).toEqual([])
-  await world.close()
 })

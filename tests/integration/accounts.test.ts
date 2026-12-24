@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ARJUN, arjunStartsACircle, must } from '../support/people'
+import { ARJUN, arjunStartsACircle, FAMILY, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -9,9 +9,8 @@ describe('accounts and circles', () => {
   beforeEach(async () => {
     world = await createWorld()
   })
-  afterEach(async () => {
+  afterEach(() => {
     expect(world.problems).toEqual([])
-    await world.close()
   })
 
   it('signs in again as the same person', async () => {
@@ -64,7 +63,8 @@ describe('accounts and circles', () => {
     await world.db.exec('alter table call_name add constraint broken check (false)')
     const { rows: before } = await world.db.query('select count(*)::int from person')
 
-    const result = await arjun('startCircle', { name: 'X', teller: { name: 'Y', callName: 'Z', language: 'ta-IN' } })
+    const result = await arjun('startCircle', FAMILY)
+    await world.db.exec('alter table call_name drop constraint broken')
 
     expect(result).toEqual({ ok: false, error: 'internal' })
     expect((await world.db.query('select * from circle')).rows).toEqual([])

@@ -17,7 +17,6 @@ export interface World {
   send: (method: string, path: string, headers: Record<string, string>) => Promise<Response>
   /** What a phone does with an upload link. */
   upload: (uploadUrl: string) => void
-  close: () => Promise<void>
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
@@ -51,7 +50,6 @@ export async function createWorld(): Promise<World> {
     browser,
     send: async (method, path, headers) => app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
     upload: files.receive,
-    close: () => db.close(),
   }
 }
 
