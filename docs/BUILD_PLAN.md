@@ -2,42 +2,43 @@
 
 Each pull request builds on the one before it. From PR 3, each delivers one complete use case: database, rules, API and tests. The interface comes last.
 
-| PR  | Delivers                                                                    | Spec checks                    |
-| --- | --------------------------------------------------------------------------- | ------------------------------ |
-| 1   | Quality gate: lint, types, tests, CI                                        | None                           |
-| 2   | Foundation: every interface agreement, and rules that enforce the structure | None                           |
-| 3   | Start a circle                                                              | 1.1 to 1.2                     |
-| 4   | Ask a question                                                              | 2.1 to 2.2                     |
-| 5   | Appa answers                                                                | 3.1 to 3.3                     |
-| 6   | Understand the story                                                        | 4.1 to 4.2                     |
-| 7   | Listen and keep                                                             | 5.1 to 5.2                     |
-| 8   | Reply, join and come back                                                   | 7.1 to 8.5                     |
-| 9   | Invite and delete                                                           | 9.1 to 10.2                    |
-| 10  | Theatre scenes, data only                                                   | 6.1 to 6.5                     |
-| 11  | README: where Anvaya stands, and what the hackathon asks for                | None                           |
-| 12  | Every change goes through a pull request                                    | None                           |
-| 13  | Real Sarvam, with a setting that chooses who does each AI job               | Rerun against the real service |
-| 14  | A quiet README. The real one comes with the screens and the demo            | None                           |
-| 15  | Evals for every AI job                                                      | None                           |
-| 16  | Keep a scene when the model only tidied his spelling                        | 6.1                            |
-| 17  | Real Supabase                                                               | Rerun against the real service |
-| 18+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
+| PR   | Delivers                                                                    | Spec checks                    |
+| ---- | --------------------------------------------------------------------------- | ------------------------------ |
+| 1    | Quality gate: lint, types, tests, CI                                        | None                           |
+| 2    | Foundation: every interface agreement, and rules that enforce the structure | None                           |
+| 3    | Start a circle                                                              | 1.1 to 1.2                     |
+| 4    | Ask a question                                                              | 2.1 to 2.2                     |
+| 5    | Appa answers                                                                | 3.1 to 3.3                     |
+| 6    | Understand the story                                                        | 4.1 to 4.2                     |
+| 7    | Listen and keep                                                             | 5.1 to 5.2                     |
+| 8    | Reply, join and come back                                                   | 7.1 to 8.5                     |
+| 9    | Invite and delete                                                           | 9.1 to 10.2                    |
+| 10   | Theatre scenes, data only                                                   | 6.1 to 6.5                     |
+| 11   | README: where Anvaya stands, and what the hackathon asks for                | None                           |
+| 12   | Every change goes through a pull request                                    | None                           |
+| 13   | Real Sarvam, with a setting that chooses who does each AI job               | Rerun against the real service |
+| 14   | A quiet README. The real one comes with the screens and the demo            | None                           |
+| 15   | Evals for every AI job                                                      | None                           |
+| 16   | Keep a scene when the model only tidied his spelling                        | 6.1                            |
+| 17   | A Christmas line in the README                                              | None                           |
+| Next | Real Supabase                                                               | Rerun against the real service |
+| Last | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
 
 Known gaps, each owned by a later pull request.
 
-| Gap                                                                                                                                             | Closed in                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Sarvam calling back has only been tested with a stand-in, because Sarvam refuses an address that isn't live yet                                 | The first deployment                                     |
-| Cloudflare stops work 30 seconds after an answer is sent. A long story takes longer, so the regular catch-up must do that work                  | The first deployment                                     |
-| Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                 | PR 18+                                                   |
-| If starting a transcription times out although Sarvam did start it, it can be paid for twice                                                    | The first deployment, once we see how often              |
-| If the day's money runs out between translating a question and reading it aloud, that one line is translated again                              | PR 18+                                                   |
-| Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment                                     |
-| A recording that was uploaded but never sent stays in storage                                                                                   | PR 17, with a storage rule that removes old unsent files |
-| Emails are only in English, whatever language the reader chose                                                                                  | PR 18+, with the interface's words                       |
-| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 18+                                                   |
+| Gap                                                                                                                                             | Closed in                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Sarvam calling back has only been tested with a stand-in, because Sarvam refuses an address that isn't live yet                                 | The first deployment                                             |
+| Cloudflare stops work 30 seconds after an answer is sent. A long story takes longer, so the regular catch-up must do that work                  | The first deployment                                             |
+| Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                 | Interface                                                        |
+| If starting a transcription times out although Sarvam did start it, it can be paid for twice                                                    | The first deployment, once we see how often                      |
+| If the day's money runs out between translating a question and reading it aloud, that one line is translated again                              | Interface                                                        |
+| Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment                                             |
+| A recording that was uploaded but never sent stays in storage                                                                                   | Real Supabase, with a storage rule that removes old unsent files |
+| Emails are only in English, whatever language the reader chose                                                                                  | Interface, with the interface's words                            |
+| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | Interface                                                        |
 
 ## How a pull request is built
 
