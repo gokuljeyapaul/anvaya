@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Scene } from '../../shared/src'
 import { asArjun, IDS } from '../support/api'
-import { can } from '../../api/src/access/can'
+import { createCan } from '../../api/src/access/can'
 
 const tooth = {
   fromWord: 0,
@@ -16,8 +16,12 @@ const tooth = {
 }
 
 describe('foundation', () => {
-  it('access is refused until a rule allows it', async () => {
+  it('refuses an action that has no rule yet, without asking the database', async () => {
+    const untouched = () => Promise.reject(new Error('asked the database'))
+    const can = createCan({ query: untouched, transaction: untouched })
+
     expect(await can(asArjun, 'hear', { kind: 'turn', id: IDS.turn })).toBe(false)
+    expect(await can({ kind: 'stranger' }, 'see_circle', { kind: 'circle', id: IDS.circle })).toBe(false)
   })
 
   it('a scene may only use puppets we have', () => {

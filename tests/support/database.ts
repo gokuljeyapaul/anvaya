@@ -5,8 +5,16 @@ import { PGlite } from '@electric-sql/pglite'
 
 const MIGRATIONS = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 
-/** A private, in-memory Postgres with every migration applied in order. */
-export async function createTestDatabase(migrationsDir = MIGRATIONS): Promise<PGlite> {
+let template: Promise<PGlite> | undefined
+
+/** A private, in-memory Postgres with every migration applied. Copies one template, which is much faster. */
+export async function createTestDatabase(): Promise<PGlite> {
+  template ??= migrate()
+  return (await (await template).clone()) as PGlite
+}
+
+/** A new database with every migration in a folder applied in order. */
+export async function migrate(migrationsDir = MIGRATIONS): Promise<PGlite> {
   const files = await migrationFiles(migrationsDir)
   const db = new PGlite()
   for (const file of files) {
