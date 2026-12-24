@@ -1,17 +1,20 @@
 import type { Scene, TurnId, Understanding } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
+import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
 import { createPaidAi } from './paid-ai'
 import {
   addJob,
   dropJobs,
   finishJob,
-  jobAwaiting,
+  giveUpJob,
+  noteOutsideJob,
   retryJob,
   startRound,
+  takeAwaited,
   takeJob,
   waitForCallback,
-  waitForTomorrow,
+  waitForMoney,
 } from './queue'
 import type { Job } from './queue'
 import { readResults, saveResult, scenesFor, understandingOf } from './results'
@@ -44,6 +47,8 @@ export interface Jobs {
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
 }
 
+const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
+
 /** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived. */
 export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, background }: JobsNeeds): Jobs {
   const needs = { db, files, trash, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
@@ -54,7 +59,11 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
       await dropJobs(db, job.turnId)
       return
     }
-    const outcome = await STEPS[job.kind](needs, turn)
+    if (job.externalId !== null) {
+      await storeTranscript(job, job.externalId)
+      return
+    }
+    const outcome = await STEPS[job.kind](needs, turn, (externalId) => noteOutsideJob(db, job, externalId))
     if (outcome === 'done') await finishJob(db, job)
     else await waitForCallback(db, job, outcome.waitingFor)
   }
@@ -63,6 +72,7 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
     const transcript = await needs.ai.fetchTranscript(externalId)
     await db.transaction(async (tx) => {
       if (!(await finishJob(tx, job))) return
+      await needs.ai.countMinutes(tx, transcript)
       await saveResult(tx, job.turnId, 'transcript', transcript)
       const [turn] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>('select kind from turn where id = $1', [
         job.turnId,
@@ -71,27 +81,27 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
     })
   }
 
-  async function attempt(job: Job, work: () => Promise<void>): Promise<void> {
+  async function attempt(job: Job): Promise<void> {
     try {
-      await work()
+      await run(job)
     } catch (error) {
       if (error instanceof DailyLimitReached) {
-        await waitForTomorrow(db, job)
+        await waitForMoney(db, job)
         return
       }
       // The original error may quote the story, so only its kind is reported.
       report(new Error(`AI step ${job.kind} failed: ${error instanceof Error ? error.name : 'unknown'}`))
-      await retryJob(db, job)
+      await AFTER_FAILURE[error instanceof AiFailed ? error.failure.next : 'retry'](db, job)
     }
+  }
+
+  async function workThrough(round: string): Promise<void> {
+    for (let job = await takeJob(db, round); job; job = await takeJob(db, round)) await attempt(job)
   }
 
   const tick = async (): Promise<void> => {
     try {
-      const round = await startRound(db)
-      for (let job = await takeJob(db, round); job; job = await takeJob(db, round)) {
-        const current = job
-        await attempt(current, () => run(current))
-      }
+      await workThrough(await startRound(db))
     } catch (error) {
       report(error)
     }
@@ -99,13 +109,15 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
 
   const receive = async (externalId: string): Promise<void> => {
     try {
-      const job = await jobAwaiting(db, externalId)
+      // The round starts first, so a transcript that can't be fetched now waits for a later one.
+      const round = await startRound(db)
+      const job = await takeAwaited(db, externalId)
       if (!job) return
-      await attempt(job, () => storeTranscript(job, externalId))
+      await attempt(job)
+      await workThrough(round)
     } catch (error) {
       report(error)
     }
-    await tick()
   }
 
   return {

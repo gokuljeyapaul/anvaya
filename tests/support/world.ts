@@ -2,7 +2,7 @@ import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { createAnvaya } from '../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeFiles, FakeSignIn } from '../../api/src/integrations/fake'
-import type { DatabasePort } from '../../api/src/integrations/ports'
+import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
 import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
@@ -37,10 +37,12 @@ export interface World {
 
 export interface WorldOptions {
   dailyLimitPaise?: number
+  /** Real adapters with a stand-in network, instead of the rehearsal. */
+  outside?: { ai: AiPorts; nextCallback: () => Request | null }
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
-export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {}): Promise<World> {
+export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOptions = {}): Promise<World> {
   const db = await createTestDatabase()
   const problems: unknown[] = []
   const files = createFakeFiles()
@@ -49,7 +51,7 @@ export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {})
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
   const { app, tick } = createAnvaya(
-    { database: asPort(db), signIn, files, ai, email },
+    { database: asPort(db), signIn, files, ai: outside?.ai ?? ai, email },
     {
       webOrigin: WEB_ORIGIN,
       report: (error) => problems.push(error),
@@ -61,9 +63,9 @@ export async function createWorld({ dailyLimitPaise = 7500 }: WorldOptions = {})
   const settle = async () => {
     for (;;) {
       await Promise.all(working.splice(0))
-      const callback = ai.nextCallback()
-      if (!callback) return
-      await app.request(callback)
+      const callback = (outside ?? ai).nextCallback()
+      if (callback) await app.request(callback)
+      else if (working.length === 0) return
     }
   }
 

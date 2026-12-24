@@ -7,11 +7,17 @@ export interface ReadAloud {
   path: string
 }
 
+/** Saved before the words are spelled, so a failed spelling never means paying for the reading again. */
+export interface Suggested {
+  wordsWorthKeeping: { word: number; meaning: string; spelling: string | null }[]
+  nextQuestion: string | null
+}
+
 /** What AI made from a turn, by kind. */
 interface Results {
   transcript: Transcript
   translation: Understanding['translation']
-  suggestions: Pick<Understanding, 'wordsWorthKeeping' | 'nextQuestion'>
+  suggestions: Suggested
   read_aloud: ReadAloud
   scenes: Scene[]
 }
@@ -54,7 +60,12 @@ export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise
     status: overall(new Set(jobs.map((job) => job.status))),
     transcript: transcript ?? null,
     translation: translation ?? [],
-    wordsWorthKeeping: suggestions?.wordsWorthKeeping ?? [],
+    // Until a word is spelled, it is shown in its own letters.
+    wordsWorthKeeping: (suggestions?.wordsWorthKeeping ?? []).map(({ word, meaning, spelling }) => ({
+      word,
+      meaning,
+      spelling: spelling ?? transcript?.words[word]?.text ?? '',
+    })),
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
 }

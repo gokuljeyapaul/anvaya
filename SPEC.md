@@ -159,7 +159,7 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 
 - `web/`: React and Vite. `api/`: Hono on one Cloudflare Worker. `shared/`: Zod contracts used by both.
 - Supabase: sign-in, Postgres and private audio.
-- Sarvam: Saaras v4, Bulbul v4 Flash, Mayura, Sarvam-105B and transliteration first. Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
+- Sarvam: Saaras v4, Bulbul v4 Flash, Sarvam-105B and transliteration first. Sarvam-105B also translates, because it reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md). Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
 - If beta Bulbul access arrives, it replaces v4 Flash through one setting.
 
 ## Build order

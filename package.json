@@ -19,6 +19,7 @@
     "test:smoke": "vitest run --project smoke",
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "record": "RECORD=1 NODE_USE_ENV_PROXY=1 vitest run tests/integration/ai-providers.test.ts",
     "spec:status": "node scripts/spec-status.js"
   },
   "devDependencies": {

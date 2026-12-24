@@ -2,8 +2,33 @@ import type { Language, Transcript } from '@anvaya/shared'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
+/** What a failed provider knows. Anything else that goes wrong may have cost money, and is worth another try. */
+interface Failure {
+  /** False only when it surely did none of the work, so nothing was paid. */
+  charged: boolean
+  /** `give_up` when the same request would fail every time. */
+  next: 'retry' | 'give_up' | 'wait_for_credits'
+}
+
+/** Named after what went wrong. Never says what was asked or answered, because that may quote the story. */
+export class AiFailed extends Error {
+  readonly failure: Failure
+
+  constructor(name: string, failure: Failure, message = name) {
+    super(message)
+    this.name = name
+    this.failure = failure
+  }
+}
+
 export interface SpeechPort {
-  startTranscription(input: { audio: ReadableStream; language: Language; names: string[] }): Promise<{ jobId: string }>
+  startTranscription(input: {
+    audio: ReadableStream
+    language: Language
+    names: string[]
+    /** Told the job's id just before the paid work starts: the finished message can arrive before this returns. */
+    beforeStart?: (jobId: string) => Promise<void>
+  }): Promise<{ jobId: string }>
   /** The finished job's id, or null when the message is not really from the speech service. */
   readCallback(request: Request): Promise<string | null>
   fetchTranscript(jobId: string): Promise<Transcript>
@@ -13,12 +38,15 @@ export interface VoicePort {
   readAloud(input: { text: string; language: Language }): Promise<{ audio: ArrayBuffer; contentType: string }>
 }
 
-export interface LanguagePort {
-  translate(input: { text: string; from: Language; to: Language }): Promise<string>
+export interface SpellingPort {
+  /** The same sounds, in the letters of another language. */
   transliterate(input: { text: string; from: Language; to: Language }): Promise<string>
 }
 
+/** Everything that needs the whole story in mind. */
 export interface StoryPort {
+  /** One translation for each line, in order. Lines of one story belong in one call: they explain each other. */
+  translate(input: { lines: string[]; from: Language; to: Language }): Promise<string[]>
   /** `word` is a position in the transcript. Meanings are written in `language`. */
   suggest(input: { transcript: Transcript; language: Language }): Promise<Suggestions>
   /** Suggestions only, from one reading. Everything here is still checked against the transcript. */
@@ -34,13 +62,14 @@ export interface Direction {
 
 export interface Suggestions {
   words: { word: number; meaning: string }[]
-  nextQuestion: string
+  /** Null when there is nothing to ask. */
+  nextQuestion: string | null
 }
 
 /** In paise, rounded up. */
 export interface Prices {
   transcribePerMinute: number
-  translatePerThousandCharacters: number
+  translatePerLine: number
   transliteratePerThousandCharacters: number
   readAloudPerThousandCharacters: number
   /** One reading of a whole story by the language model. */
@@ -50,7 +79,7 @@ export interface Prices {
 export interface AiPorts {
   speech: SpeechPort
   voice: VoicePort
-  language: LanguagePort
+  spelling: SpellingPort
   story: StoryPort
   prices: Prices
 }

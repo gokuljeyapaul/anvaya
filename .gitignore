@@ -16,3 +16,5 @@ dist/
 *.opus
 *.webm
 *.mp4
+# The one exception: a made-up story in a made voice, for tests.
+!tests/recorded/tooth-story.webm

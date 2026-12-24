@@ -1,54 +1,63 @@
 import { Transcript } from '@anvaya/shared'
-import type { AiPorts, LanguagePort, SpeechPort, StoryPort, VoicePort } from '../integrations/ports'
+import { AiFailed } from '../integrations/ports'
+import type { AiPorts, DatabasePort, SpeechPort, SpellingPort, StoryPort, VoicePort } from '../integrations/ports'
 import type { Spending } from './spending'
 
 /** The length isn't known until a recording has been transcribed, so this much is set aside first. */
 const RESERVED_MINUTES = 10
 const MINUTE_MS = 60_000
 
-export interface PaidAi extends Pick<LanguagePort, 'translate' | 'transliterate'> {
+export interface PaidAi extends StoryPort {
   startTranscription: SpeechPort['startTranscription']
+  /** Free: the transcription itself was paid for. */
   fetchTranscript: SpeechPort['fetchTranscript']
+  /** Counts the minutes really used, in the transaction that keeps the transcript, so they count only once. */
+  countMinutes: (tx: DatabasePort, transcript: Transcript) => Promise<void>
   readAloud: VoicePort['readAloud']
-  suggest: StoryPort['suggest']
-  direct: StoryPort['direct']
+  transliterate: SpellingPort['transliterate']
 }
 
 /** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
-export function createPaidAi({ speech, voice, language, story, prices }: AiPorts, spending: Spending): PaidAi {
-  const forText = (text: string, perThousand: number) => spending.reserve(Math.ceil((text.length * perThousand) / 1000))
+export function createPaidAi({ speech, voice, spelling, story, prices }: AiPorts, spending: Spending): PaidAi {
+  /** Sets the money aside, and gives it back if the call surely cost nothing. */
+  async function pay<T>(paise: number, work: () => Promise<T>, wasFree = surelyFree): Promise<T> {
+    await spending.reserve(paise)
+    try {
+      return await work()
+    } catch (error) {
+      if (wasFree(error)) await spending.correct(-paise)
+      throw error
+    }
+  }
+  const forText = (text: string, perThousand: number) => Math.ceil((text.length * perThousand) / 1000)
 
   return {
-    async startTranscription(input) {
-      await spending.reserve(RESERVED_MINUTES * prices.transcribePerMinute)
-      return speech.startTranscription(input)
+    startTranscription(input) {
+      let started = false
+      const beforeStart = async (jobId: string) => {
+        await input.beforeStart?.(jobId)
+        started = true
+      }
+      return pay(
+        RESERVED_MINUTES * prices.transcribePerMinute,
+        () => speech.startTranscription({ ...input, beforeStart }),
+        (error) => !started || surelyFree(error),
+      )
     },
-    /** Free: the transcription itself was paid for. Gives back the minutes that weren't used. */
-    async fetchTranscript(jobId) {
-      const transcript = Transcript.parse(await speech.fetchTranscript(jobId))
-      const minutes = Math.ceil((transcript.words.at(-1)?.endMs ?? 0) / MINUTE_MS)
-      await spending.giveBack(Math.max(0, RESERVED_MINUTES - minutes) * prices.transcribePerMinute)
-      return transcript
+    fetchTranscript: async (jobId) => Transcript.parse(await speech.fetchTranscript(jobId)),
+    countMinutes(tx, { words }) {
+      const minutes = Math.ceil((words.at(-1)?.endMs ?? 0) / MINUTE_MS)
+      return spending.correct((minutes - RESERVED_MINUTES) * prices.transcribePerMinute, tx)
     },
-    async translate(input) {
-      await forText(input.text, prices.translatePerThousandCharacters)
-      return language.translate(input)
-    },
-    async transliterate(input) {
-      await forText(input.text, prices.transliteratePerThousandCharacters)
-      return language.transliterate(input)
-    },
-    async readAloud(input) {
-      await forText(input.text, prices.readAloudPerThousandCharacters)
-      return voice.readAloud(input)
-    },
-    async suggest(input) {
-      await spending.reserve(prices.readStory)
-      return story.suggest(input)
-    },
-    async direct(transcript) {
-      await spending.reserve(prices.readStory)
-      return story.direct(transcript)
-    },
+    translate: (input) => pay(input.lines.length * prices.translatePerLine, () => story.translate(input)),
+    transliterate: (input) =>
+      pay(forText(input.text, prices.transliteratePerThousandCharacters), () => spelling.transliterate(input)),
+    readAloud: (input) => pay(forText(input.text, prices.readAloudPerThousandCharacters), () => voice.readAloud(input)),
+    suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
+    direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
   }
+}
+
+function surelyFree(error: unknown): boolean {
+  return error instanceof AiFailed && !error.failure.charged
 }
