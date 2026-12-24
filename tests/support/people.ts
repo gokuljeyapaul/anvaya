@@ -36,6 +36,15 @@ export async function arjunAsksAppa(world: World): Promise<Asked> {
   }
 }
 
+/** Appa records and sends, the way the answering page does. */
+export async function appaAnswers(world: World, linkUrl: string): Promise<string> {
+  const appa = world.browser(linkUrl)
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+  world.upload(uploadUrl)
+  must(await appa('answer', { audioId }))
+  return audioId
+}
+
 export function appaIn(circle: Circle): Circle['members'][number]['id'] {
   const appa = circle.members.find((member) => member.callName === 'Appa')
   if (!appa) throw new Error('Appa is not in this circle')

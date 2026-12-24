@@ -3,6 +3,7 @@ import { endpoints } from './endpoint'
 import type { Action, ThingKind } from './endpoint'
 import { AudioId, CircleId, PersonId, ThreadId, TurnId } from './ids'
 import {
+  AudioContentType,
   Circle,
   Email,
   KeptWord,
@@ -28,7 +29,7 @@ const Done = z.object({ done: z.literal(true) })
 const Token = z.string().min(32).max(256)
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
-const AudioType = z.object({ contentType: z.enum(['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav']) })
+const AudioType = z.object({ contentType: AudioContentType })
 const Said = z.union([
   z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(1000) }),
   z.object({ kind: z.literal('audio'), audioId: AudioId }),
