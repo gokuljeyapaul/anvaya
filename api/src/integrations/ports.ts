@@ -1,4 +1,4 @@
-import type { Language, Scene, Transcript } from '@anvaya/shared'
+import type { Language, Transcript } from '@anvaya/shared'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
@@ -21,8 +21,15 @@ export interface LanguagePort {
 export interface StoryPort {
   /** `word` is a position in the transcript. Meanings are written in `language`. */
   suggest(input: { transcript: Transcript; language: Language }): Promise<Suggestions>
-  /** Suggestions only: every scene is still checked against the transcript. */
-  direct(transcript: Transcript): Promise<Scene[]>
+  /** Suggestions only, from one reading. Everything here is still checked against the transcript. */
+  direct(transcript: Transcript): Promise<Direction>
+}
+
+/** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. A model may still say anything else. */
+export interface Direction {
+  kind: string
+  mood: string
+  scenes: unknown[]
 }
 
 export interface Suggestions {

@@ -1,4 +1,4 @@
-export { callback, createFakeAi, TOOTH_STORY } from './ai'
+export { callback, createFakeAi, TOOTH_STORY, TOOTH_SHOW } from './ai'
 export type { FakeAi } from './ai'
 export { createFakeEmail } from './mail'
 export type { FakeEmail } from './mail'

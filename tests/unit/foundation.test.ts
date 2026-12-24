@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Scene } from '../../shared/src'
-import { asArjun, IDS } from '../support/api'
+import { IDS } from '../support/api'
 import { createCan } from '../../api/src/access/can'
 
 const tooth = {
@@ -16,11 +16,10 @@ const tooth = {
 }
 
 describe('foundation', () => {
-  it('refuses an action that has no rule yet, without asking the database', async () => {
+  it('refuses a stranger without asking the database', async () => {
     const untouched = () => Promise.reject(new Error('asked the database'))
     const can = createCan({ query: untouched, transaction: untouched })
 
-    expect(await can(asArjun, 'direct_show', { kind: 'turn', id: IDS.turn })).toBe(false)
     expect(await can({ kind: 'stranger' }, 'see_circle', { kind: 'circle', id: IDS.circle })).toBe(false)
   })
 

@@ -23,9 +23,9 @@ describe('10. Delete a story', () => {
     const { id: turnId } = await storyIn(asked)
     must(await asked.arjun('confirmSpeaker', { turnId }))
     must(await asked.arjun('keepWord', { turnId, word: 1 }))
-    await world.db.query(`insert into derived (turn_id, kind, content) values ($1, 'scenes', '[]')`, [turnId])
+    must(await asked.arjun('directShow', { turnId, status: 'approved', keepScenes: [0] }))
     const appa = await appaJoins(world, asked)
-    expect(await rowsAbout(world, turnId)).toEqual(['derived', 'job', 'kept_word'])
+    expect(await rowsAbout(world, turnId)).toEqual(['derived', 'job', 'kept_word', 'show_choice'])
     expect(filesOf(world, asked.thread.tellerId)).toHaveLength(1)
 
     must(await appa('deleteTurn', { turnId }))

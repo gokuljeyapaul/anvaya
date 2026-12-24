@@ -1,5 +1,5 @@
 import type { Transcript } from '@anvaya/shared'
-import type { AiPorts } from '../ports'
+import type { AiPorts, Direction } from '../ports'
 
 const CALLBACK_TOKEN = 'callback-secret'
 const WORD_MS = 500
@@ -12,7 +12,39 @@ export const TOOTH_STORY: Transcript = {
     .map((text, i) => ({ text, startMs: i * WORD_MS, endMs: (i + 1) * WORD_MS })),
 }
 
+/** The swallowed tooth, as the model would direct it. */
+export const TOOTH_SHOW: Direction = {
+  kind: 'memory',
+  mood: 'gentle',
+  scenes: [
+    {
+      fromWord: 0,
+      toWord: 3,
+      quote: 'உன் பல் காணாமல் போச்சு.',
+      place: 'home',
+      people: ['child'],
+      objects: ['tooth'],
+      action: 'vanish',
+      imagined: false,
+      missingWord: null,
+    },
+    {
+      fromWord: 4,
+      toWord: 5,
+      quote: 'பாட்டி சிரிச்சா.',
+      place: 'home',
+      people: ['grandmother'],
+      objects: [],
+      action: 'laugh',
+      imagined: false,
+      missingWord: null,
+    },
+  ],
+}
+
 export interface FakeAi extends AiPorts {
+  /** What the model makes of a story. */
+  direction: Direction
   /** Every paid call made, in order. */
   calls: string[]
   /** Names of the calls that should fail. */
@@ -36,6 +68,7 @@ export function createFakeAi(): FakeAi {
     calls: [],
     broken: new Set(),
     transcript: TOOTH_STORY,
+    direction: TOOTH_SHOW,
     nextCallback: () => {
       const jobId = finished.shift()
       return jobId === undefined ? null : callback(jobId, CALLBACK_TOKEN)
@@ -76,7 +109,7 @@ export function createFakeAi(): FakeAi {
           ],
           nextQuestion: 'What did Paati say?',
         }),
-      direct: () => answer('direct', []),
+      direct: () => answer('direct', fake.direction),
     },
   }
   return fake

@@ -92,9 +92,10 @@ export const KeptWord = z.object({
 })
 export type KeptWord = z.infer<typeof KeptWord>
 
+/** Only the person who asked ever sees `preview`, or a scene that isn't `kept`. */
 export const Show = z.object({
   status: z.enum(['not_offered', 'waiting', 'preview', 'approved', 'off']),
-  scenes: z.array(Scene),
+  scenes: z.array(Scene.extend({ kept: z.boolean() })),
 })
 export type Show = z.infer<typeof Show>
 
