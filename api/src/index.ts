@@ -1,6 +1,6 @@
 import { createApp } from './http/create-app'
 
-/** Closed to everyone until the real database and sign-in are connected (PR 11). */
+/** Closed to everyone until the real database and sign-in are connected. */
 export default createApp(
   {},
   {

@@ -38,19 +38,79 @@ Family, and words that hold together. I didn't pick it, but I do live up to it.
 
 ## Am I ready?
 
-Not yet, kanna. I have good bones, firm principles and no working features. The rooms are built; the furniture is on its way.
+Half of me is. I have a brain, a memory and excellent manners. I do not yet have a face.
 
-## For the ones who open the bonnet
+**What I can already do** (in rehearsal, with my friends standing in for the real services):
 
-You'll need Node 22 or newer.
+- [x] Start a family circle, ask a question and hand over a private link
+- [x] Take a story from someone with no account, and not lose it when the Wi-Fi sulks
+- [x] Write it down, translate it, and pick out the words worth keeping
+- [x] Keep the whole thing private until you say "yes, that's Appa"
+- [x] Carry replies, send invitations and welcome people back
+- [x] Delete a story properly: recording, captions, puppets, all of it
+- [x] Plan a puppet show using only words that were really said
+
+**What I still owe you:**
+
+- [ ] **Real ears and a real voice.** Sarvam isn't plugged in yet. For now I hear the same tooth story every time and act surprised.
+- [ ] **A real memory.** Sign-in, storage and email are stand-ins too. Close me and I forget everything, like your uncle and that loan.
+- [ ] **A face.** No screens yet, only a small page for trying the recorder.
+- [ ] **An address.** I'm not live anywhere, so there's nothing to click. Yes, I know. I'm working on it.
+
+My [spec](SPEC.md) makes 28 promises, and every one has tests behind it: 253 in all. They run before anything gets in, and again every night while you sleep. Somebody has to.
+
+## Why I'm dressed up this week
+
+I'm entering the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), 25 to 30 December 2026, on the **Call Family More** track: _"Build something that keeps people close to family and friends."_ I mean. Have we met?
+
+Here's what they ask for, and how I'm doing. I don't fib. I was raised properly.
+
+| They want                             | Me                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| One main track                        | ✅ Call Family More. Obviously.                                      |
+| A team of up to 4                     | ✅ Small, and related                                                |
+| A public repo, with commits every day | ⏳ You're reading it. Daily commits are under way.                   |
+| At least one Sarvam product in use    | ⏳ Next job. My sockets are ready, but nothing is plugged in.        |
+| A README with setup steps             | ✅ Just below. Keep scrolling. This is the only scrolling I approve. |
+| A working link or a demo video        | ❌ Not yet                                                           |
+| Posts about the build                 | ❌ Not yet. I'm shy. (I'm not.)                                      |
+| Final submission before 30 December   | ⏳ Closes at midnight, India time, as the 29th ends                  |
+
+**How I plan to use Sarvam**
+
+| Sarvam's      | Job in the family                                                 |
+| ------------- | ----------------------------------------------------------------- |
+| Saaras        | Listens to the story and notes when each word was said            |
+| Mayura        | Translates it, so nobody has to pretend they understood           |
+| Transliterate | Spells Tamil words for people who can speak it but not read it    |
+| Bulbul        | Reads your question aloud, so nobody has to find their glasses    |
+| Sarvam-105B   | Spots words worth keeping, suggests a next question, plans scenes |
+
+Bulbul is a made voice and always will be labelled as one. The stories are always the real person.
+
+## Set me up
+
+You'll need [Node](https://nodejs.org) 22 or newer. No keys, no accounts, no money.
 
 ```sh
+git clone https://github.com/gokuljeyapaul/anvaya.git
+cd anvaya
 npm install
-npm test          # what I promise, and what I still owe you
-npm run typecheck
-npm run dev:web   # my face
-npm run dev:api   # my brain
+npm test              # all my promises, checked
 ```
+
+To poke around:
+
+```sh
+npm run dev:web       # then open http://localhost:5173/try-recording/ and say something
+npm run dev:api       # my brain, on http://localhost:8787/health
+npm run spec:status   # which promises have tests
+npm run verify        # everything the nightly check runs
+```
+
+My brain answers "no" to everyone except the health check until the real sign-in is connected. It's not rude, it's security.
+
+## For the ones who open the bonnet
 
 | Room                 | What happens there                                                  |
 | -------------------- | ------------------------------------------------------------------- |
