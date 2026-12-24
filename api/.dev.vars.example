@@ -1,6 +1,12 @@
 # Copy to api/.dev.vars and fill in. That file is ignored by git.
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
+# Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
+# AI_SPEECH, AI_VOICE, AI_SPELLING and AI_STORY each override AI for one job.
+AI=rehearsal
 SARVAM_API_KEY=
 SARVAM_CALLBACK_TOKEN=
+SARVAM_CALLBACK_URL=
+OLLAMA_API_KEY=
+OLLAMA_MODEL=
 EMAIL_API_KEY=

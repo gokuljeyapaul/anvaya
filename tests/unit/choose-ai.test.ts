@@ -31,7 +31,7 @@ describe('choosing who does the AI work', () => {
   it('gives every job to the chosen provider', async () => {
     const { called, send } = outsideWorld()
     const ai = chooseAi({ ...SARVAM, AI: 'sarvam' }, send)
-    const audio = new Blob(['sound']).stream()
+    const audio = new Blob(['OggS, then sound']).stream()
     await Promise.allSettled([
       ai.speech.startTranscription({ audio, language: 'ta-IN', names: [] }),
       ai.voice.readAloud({ text: 'நன்றி', language: 'ta-IN' }),

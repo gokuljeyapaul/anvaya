@@ -16,9 +16,10 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 10  | Theatre scenes, data only                                                   | 6.1 to 6.5                     |
 | 11  | README: where Anvaya stands, and what the hackathon asks for                | None                           |
 | 12  | Every change goes through a pull request                                    | None                           |
-| 13  | Real Supabase                                                               | Rerun against the real service |
-| 14  | Real Sarvam, moved earlier once there is a key                              | Rerun against the real service |
-| 15+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
+| 13  | Real Sarvam, with a setting that chooses who does each AI job               | Rerun against the real service |
+| 14  | Evals for every AI job                                                      | None                           |
+| 15  | Real Supabase                                                               | Rerun against the real service |
+| 16+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
 
@@ -26,11 +27,13 @@ Known gaps, each owned by a later pull request.
 
 | Gap                                                                                                                                             | Closed in                                                |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Captions are translated one line per request. A long story could pass Cloudflare's free limit of 50 requests                                    | PR 14, once measured                                     |
+| Sarvam calling back has only been tested with a stand-in, because Sarvam refuses an address that isn't live yet                                 | The first deployment                                     |
+| Cloudflare stops work 30 seconds after an answer is sent. A long story takes longer, so the regular catch-up must do that work                  | The first deployment                                     |
+| Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                 | PR 16+                                                   |
 | Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment                                     |
-| A recording that was uploaded but never sent stays in storage                                                                                   | PR 13, with a storage rule that removes old unsent files |
-| Emails are only in English, whatever language the reader chose                                                                                  | PR 15+, with the interface's words                       |
-| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 15+                                                   |
+| A recording that was uploaded but never sent stays in storage                                                                                   | PR 15, with a storage rule that removes old unsent files |
+| Emails are only in English, whatever language the reader chose                                                                                  | PR 16+, with the interface's words                       |
+| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 16+                                                   |
 
 ## How a pull request is built
 

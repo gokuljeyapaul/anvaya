@@ -40,11 +40,9 @@ export const STEPS: Record<JobKind, Step> = {
   async translate({ db, ai }, turn) {
     const { words } = await transcriptOf(db, turn.id)
     const lines = turn.from === turn.to ? [] : linesOf(words)
-    const translation = []
-    for (const line of lines) {
-      const [text = ''] = await ai.translate({ lines: [line.text], from: turn.from, to: turn.to })
-      translation.push({ ...line, text })
-    }
+    const said = lines.map((line) => line.text)
+    const texts = lines.length === 0 ? [] : await ai.translate({ lines: said, from: turn.from, to: turn.to })
+    const translation = lines.map((line, i) => ({ ...line, text: texts[i] ?? '' }))
     await saveResult(db, turn.id, 'translation', translation)
     return 'done'
   },
