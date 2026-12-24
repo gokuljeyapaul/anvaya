@@ -1,4 +1,4 @@
-import { CircleId, ThreadId } from '@anvaya/shared'
+import { CircleId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 
@@ -35,7 +35,8 @@ const RULES: Record<Action, Rule> = {
   see_circle: isInCircle,
   ask: isInCircle,
   cancel_link: isAsker,
-  hear: notBuiltYet,
+  // Widens to the whole circle once Arjun confirms who is speaking (check 5.1).
+  hear: isAsker,
   reply: notBuiltYet,
   confirm_speaker: notBuiltYet,
   keep_word: notBuiltYet,
@@ -59,14 +60,15 @@ async function isInCircle(db: DatabasePort, personId: PersonId, circleId: string
   return rows.length > 0
 }
 
-/** Someone who has left the circle no longer counts, even for a question they asked. */
-async function isAsker(db: DatabasePort, personId: PersonId, threadId: string): Promise<boolean> {
-  if (!ThreadId.safeParse(threadId).success) return false
+/** True for a thread or any turn in it. Someone who has left the circle no longer counts. */
+async function isAsker(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = thread.asked_by
-      where thread.id = $1 and thread.asked_by = $2 and member.removed_at is null`,
-    [threadId, personId],
+      where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
+        and thread.asked_by = $2 and member.removed_at is null`,
+    [threadOrTurnId, personId],
   )
   return rows.length > 0
 }

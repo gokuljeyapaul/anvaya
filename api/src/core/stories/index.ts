@@ -1,17 +1,32 @@
-import type { AudioId, Input, Language, Output, PersonId, Thread, ThreadId, Turn } from '@anvaya/shared'
+import type { Input, Language, Output, PersonId, Thread, ThreadId, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { Jobs } from '../../jobs'
+import { setConsent } from '../consent'
 import { cancelLinks, createLink, openLink, useLink } from './links'
 import { findRecording, startUpload } from './recordings'
+import { readThread } from './threads'
 
 export interface StoriesNeeds {
   db: DatabasePort
   files: FilesPort
   webOrigin: string
+  jobs: Jobs
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
-export function createStories({ db, files, webOrigin }: StoriesNeeds) {
+export function createStories({ db, files, webOrigin, jobs }: StoriesNeeds) {
+  const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
+
+  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, audioPath, text }: NewTurn): Promise<void> {
+    const [turn] = await tx.query<{ id: TurnId }>(
+      'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
+      [threadId, authorId, kind, audioPath, text],
+    )
+    if (!turn) throw new Error('An insert returned no id')
+    await jobs.begin(tx, turn.id)
+  }
+
   return {
     startUpload: (owner: PersonId, contentType: string) => startUpload(files, owner, contentType),
     openLink: (token: string) => openLink(db, token),
@@ -23,7 +38,7 @@ export function createStories({ db, files, webOrigin }: StoriesNeeds) {
       if (question.kind === 'audio' && audioPath === null) return null
       const text = question.kind === 'text' ? question.text : null
 
-      return db.transaction(async (tx) => {
+      const asked = await db.transaction(async (tx) => {
         const [thread] = await tx.query<{ id: ThreadId }>(
           `insert into thread (circle_id, asked_by, teller_id)
            select circle_id, $2, person_id from circle_member
@@ -32,19 +47,28 @@ export function createStories({ db, files, webOrigin }: StoriesNeeds) {
           [circleId, asker, tellerId],
         )
         if (!thread) return null
-        await tx.query(
-          `insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, 'question', $3, $4)`,
-          [thread.id, asker, audioPath, text],
-        )
+        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', audioPath, text })
         const link = await createLink(tx, webOrigin, thread.id, tellerId)
-        return { thread: await readThread(tx, thread.id), ...link }
+        return { thread: await readThread(tx, thread.id, jobs.understandingOf), ...link }
       })
+      jobs.wake()
+      return asked
+    },
+
+    seeThread: (threadId: ThreadId): Promise<Thread> => readThread(db, threadId, jobs.understandingOf),
+
+    /** Null when the turn was only written, never spoken. */
+    async play(turnId: TurnId): Promise<Output<'play'> | null> {
+      const [turn] = await db.query<{ path: string | null }>('select audio_path as path from turn where id = $1', [
+        turnId,
+      ])
+      return turn?.path ? files.playLink(turn.path) : null
     },
 
     async seeQuestion({ threadId, personId }: LinkCaller): Promise<Output<'seeQuestion'>> {
       const [question] = await db.query<QuestionRow>(
         `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
-                turn.text as question, turn.audio_path as "audioPath"
+                turn.id as "turnId", turn.text as question, turn.audio_path as "audioPath"
            from thread
            join turn on turn.thread_id = thread.id and turn.kind = 'question'
            join person asker on asker.id = thread.asked_by
@@ -56,23 +80,28 @@ export function createStories({ db, files, webOrigin }: StoriesNeeds) {
         [threadId, personId],
       )
       if (!question) throw new Error('A link has no question')
-      const { audioPath, ...rest } = question
-      const original = audioPath === null ? null : await files.playLink(audioPath)
-      return { ...rest, readAloudUrl: null, originalUrl: original?.url ?? null }
+      const { audioPath, turnId, ...rest } = question
+      const readAloud = await jobs.readAloudOf(turnId)
+      return {
+        ...rest,
+        question: readAloud?.text ?? rest.question,
+        readAloudUrl: await playUrl(readAloud?.path ?? null),
+        originalUrl: await playUrl(audioPath),
+      }
     },
 
     /** Sending the same recording again is `saved`, so a phone that lost the first reply can be sure. */
-    async answer({ linkId, threadId, personId }: LinkCaller, audioId: AudioId): Promise<Answered> {
+    async answer(
+      { linkId, threadId, personId }: LinkCaller,
+      { audioId, aiAllowed }: Input<'answer'>,
+    ): Promise<Answered> {
       const path = await findRecording(files, personId, audioId)
       if (path === null) return 'recording_missing'
 
-      return db.transaction(async (tx) => {
+      const answered = await db.transaction(async (tx) => {
         if (await useLink(tx, linkId)) {
-          await tx.query(`insert into turn (thread_id, author_id, kind, audio_path) values ($1, $2, 'story', $3)`, [
-            threadId,
-            personId,
-            path,
-          ])
+          await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
+          await addTurn(tx, { threadId, authorId: personId, kind: 'story', audioPath: path, text: null })
           return 'saved'
         }
         const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
@@ -82,6 +111,8 @@ export function createStories({ db, files, webOrigin }: StoriesNeeds) {
         ])
         return same.length > 0 ? 'saved' : 'link_used'
       })
+      jobs.wake()
+      return answered
     },
   }
 }
@@ -90,27 +121,19 @@ export type Answered = 'saved' | 'recording_missing' | 'link_used'
 
 export type Stories = ReturnType<typeof createStories>
 
+interface NewTurn {
+  threadId: ThreadId
+  authorId: PersonId
+  kind: 'question' | 'story'
+  audioPath: string | null
+  text: string | null
+}
+
 interface QuestionRow {
+  turnId: TurnId
   askedBy: string
   tellerName: string
   language: Language
   question: string | null
   audioPath: string | null
-}
-
-async function readThread(db: DatabasePort, threadId: ThreadId): Promise<Thread> {
-  const [thread] = await db.query<Omit<Thread, 'turns'>>(
-    `select id, circle_id as "circleId", asked_by as "askedBy", teller_id as "tellerId" from thread where id = $1`,
-    [threadId],
-  )
-  if (!thread) throw new Error('A thread disappeared while being read')
-
-  const turns = await db.query<Omit<Turn, 'understanding'>>(
-    `select id, thread_id as "threadId", author_id as "authorId", kind, text, audio_path is not null as "hasAudio",
-            speaker_confirmed_by is not null as "speakerConfirmed",
-            to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
-       from turn where thread_id = $1 order by turn.created_at, id`,
-    [threadId],
-  )
-  return { ...thread, turns: turns.map((turn) => ({ ...turn, understanding: null })) }
 }

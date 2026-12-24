@@ -2,12 +2,16 @@ import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
 import { createCircles } from './core/circles'
+import { setConsent } from './core/consent'
 import { createStories } from './core/stories'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
+import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
+import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
+import { createJobs } from './jobs'
 import type { AiPorts, DatabasePort, FilesPort, SignInPort } from './integrations/ports'
 
 export interface Ports {
@@ -32,10 +36,11 @@ export interface Anvaya {
 }
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
-export function createAnvaya({ database, signIn, files }: Ports, settings: Settings): Anvaya {
+export function createAnvaya({ database, signIn, files, ai }: Ports, settings: Settings): Anvaya {
   const identity = createIdentity(signIn, database)
   const circles = createCircles(database)
-  const stories = createStories({ db: database, files, webOrigin: settings.webOrigin })
+  const jobs = createJobs({ ...settings, db: database, files, ai })
+  const stories = createStories({ db: database, files, webOrigin: settings.webOrigin, jobs })
 
   /** A private link always wins over a session, so opening one never acts as whoever is signed in. */
   const identify = async (request: Request): Promise<Caller> => {
@@ -46,10 +51,12 @@ export function createAnvaya({ database, signIn, files }: Ports, settings: Setti
     return holder
   }
 
-  const app = createApp(createHandlers({ identity, circles, stories }), {
+  const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
+  const app = createApp(createHandlers({ identity, circles, stories, consent }), {
     ...settings,
     can: createCan(database),
     identify,
   })
-  return { app, tick: () => Promise.resolve() }
+  addCallbacks(app, ai.speech, jobs)
+  return { app, tick: jobs.tick }
 }

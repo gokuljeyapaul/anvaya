@@ -143,20 +143,23 @@ describe('understanding', () => {
 })
 
 describe('reading the question aloud', () => {
-  it('reads a typed question in his language', async () => {
+  it('shows the original question until it can be read in his language', async () => {
     const world = await createWorld()
+    world.ai.broken.add('read_aloud')
     const { arjun, circle } = await arjunStartsACircle(world)
     must(await arjun('setConsent', { kind: 'ai_processing', granted: true }))
     const { linkUrl } = must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION }))
     const appa = world.browser(linkUrl)
+    await world.settle()
     expect(must(await appa('seeQuestion', {}))).toMatchObject({ question: QUESTION.text, readAloudUrl: null })
 
-    await world.settle()
+    world.ai.broken.clear()
+    await world.tick()
 
     const seen = must(await appa('seeQuestion', {}))
     expect(seen.question).toBe(`[ta-IN] ${QUESTION.text}`)
     expect(seen.readAloudUrl).toContain('https://')
-    expect(world.ai.calls).toEqual(['translate', 'read_aloud'])
+    expect(world.ai.calls).toEqual(['translate', 'read_aloud', 'translate', 'read_aloud'])
   })
 
   it('writes down a recorded question first, then reads it in his language', async () => {

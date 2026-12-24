@@ -20,7 +20,7 @@ describe('foundation', () => {
     const untouched = () => Promise.reject(new Error('asked the database'))
     const can = createCan({ query: untouched, transaction: untouched })
 
-    expect(await can(asArjun, 'hear', { kind: 'turn', id: IDS.turn })).toBe(false)
+    expect(await can(asArjun, 'delete', { kind: 'turn', id: IDS.turn })).toBe(false)
     expect(await can({ kind: 'stranger' }, 'see_circle', { kind: 'circle', id: IDS.circle })).toBe(false)
   })
 
