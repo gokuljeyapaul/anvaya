@@ -23,15 +23,29 @@ export async function createLink(
   return { linkUrl: `${webOrigin}/answer#${token}`, expiresAt }
 }
 
-/** Null for a link that is unknown, cancelled or expired, or whose holder has left the circle. */
+/** Private links are for a teller's first story only. After that, or once they join, they sign in. */
+const FIRST_STORY_STILL_TO_COME = `(person.login_id is null and not exists (
+  select 1 from turn told where told.author_id = person.id and told.kind = 'story'))`
+
+export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<boolean> {
+  const rows = await db.query(`select 1 from person where id = $1 and ${FIRST_STORY_STILL_TO_COME}`, [personId])
+  return rows.length > 0
+}
+
+/**
+ * Null for a link that is unknown, cancelled or expired, or whose holder has left the circle or needs to sign in.
+ * A used link still opens, so a phone can check that its story arrived.
+ */
 export async function openLink(db: DatabasePort, token: string): Promise<LinkCaller | null> {
   const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
     `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
        from link
        join thread on thread.id = link.thread_id
+       join person on person.id = link.person_id
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
       where link.token_hash = $1 and link.expires_at > now()
-        and link.cancelled_at is null and member.removed_at is null`,
+        and link.cancelled_at is null and member.removed_at is null
+        and (link.used_at is not null or ${FIRST_STORY_STILL_TO_COME})`,
     [await hashToken(token)],
   )
   return link ? { kind: 'link', ...link } : null

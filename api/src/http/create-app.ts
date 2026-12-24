@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
 import { AppError } from './app-error'
-import { SESSION_COOKIE } from './session'
+import { SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
@@ -15,7 +15,7 @@ const MAX_BODY_BYTES = 64 * 1024
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: { caller: Caller; setSession: (token: string | null) => void },
+  context: { caller: Caller; sessionToken: string | null; setSession: (token: string | null) => void },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -43,6 +43,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
 
       const output = await handler(input, {
         caller,
+        sessionToken: sessionTokenFrom(c.req.raw),
         setSession: (token) => {
           writeSession(c, token)
         },

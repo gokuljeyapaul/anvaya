@@ -1,0 +1,70 @@
+import type { PersonId, ThreadId } from '@anvaya/shared'
+import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/ports'
+
+export interface MessagesNeeds {
+  db: DatabasePort
+  email: EmailPort
+  signIn: Pick<SignInPort, 'emailOf'>
+  webOrigin: string
+  report: (error: unknown) => void
+  background: (work: Promise<void>) => void
+}
+
+export interface InvitationMessage {
+  to: string
+  name: string
+  invitedBy: string
+  circleName: string
+  linkUrl: string
+}
+
+/** Emails. Sent in the background, so a slow or broken mail service never loses a story. Owns no tables. */
+export function createMessages({ db, email, signIn, webOrigin, report, background }: MessagesNeeds) {
+  const send = (work: () => Promise<void>) => {
+    background(
+      work().catch((error: unknown) => {
+        // The original error may name an address, so only its kind is reported.
+        report(new Error(`An email was not sent: ${error instanceof Error ? error.name : 'unknown'}`))
+      }),
+    )
+  }
+
+  return {
+    invitation({ to, name, invitedBy, circleName, linkUrl }: InvitationMessage): void {
+      send(() =>
+        email.send({
+          to,
+          subject: `${invitedBy} invited you to ${circleName}`,
+          text: `Hello ${name},\n\n${invitedBy} would like you to join ${circleName} on Anvaya.\n\n${linkUrl}\n\nThis link works once, for 7 days. If you'd rather not, you can ignore it.`,
+        }),
+      )
+    },
+
+    /** Tells the other person in a thread that something is waiting. Someone who hasn't joined has no address. */
+    somethingWaiting(threadId: ThreadId, from: PersonId): void {
+      send(async () => {
+        const [other] = await db.query<{ loginId: string; from: string }>(
+          `select other.login_id as "loginId", coalesce(called.name, author.name) as "from"
+             from thread
+             join person author on author.id = $2
+             join person other
+               on other.id = case when thread.asked_by = $2 then thread.teller_id else thread.asked_by end
+             join circle_member member
+               on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
+             left join call_name called on called.circle_id = thread.circle_id
+              and called.caller_id = other.id and called.person_id = author.id
+            where thread.id = $1 and other.login_id is not null`,
+          [threadId, from],
+        )
+        if (!other) return
+        await email.send({
+          to: await signIn.emailOf(other.loginId),
+          subject: `${other.from} left you something`,
+          text: `${other.from} left you something on Anvaya.\n\n${webOrigin}/threads/${threadId}`,
+        })
+      })
+    },
+  }
+}
+
+export type Messages = ReturnType<typeof createMessages>

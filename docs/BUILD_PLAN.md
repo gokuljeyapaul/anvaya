@@ -22,12 +22,14 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 
 Known gaps, each owned by a later pull request.
 
-| Gap                                                                                                                                             | Closed in            |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| Captions are translated one line per request. A long story could pass Cloudflare's free limit of 50 requests                                    | PR 12, once measured |
-| A question read aloud is stored as a file, which deleting must also remove                                                                      | PR 9, by check 10.1  |
-| Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment |
-| A teller who has already joined, or already told a story, still gets a link that needs no sign-in                                               | PR 8, by check 7.1   |
+| Gap                                                                                                                                             | Closed in                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Captions are translated one line per request. A long story could pass Cloudflare's free limit of 50 requests                                    | PR 12, once measured               |
+| A question read aloud is stored as a file, which deleting must also remove                                                                      | PR 9, by check 10.1                |
+| Recording has only been tried in desktop Chromium. Phones need the page on a secure address: run `npm run dev:web`, then open `/try-recording/` | The first deployment               |
+| Someone who already has an account can't accept an invitation to another circle                                                                 | PR 9, by check 9.1                 |
+| Emails are only in English, whatever language the reader chose                                                                                  | PR 13+, with the interface's words |
+| Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | PR 13+                             |
 
 ## How a pull request is built
 

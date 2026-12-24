@@ -4,6 +4,7 @@ const suite = (name: string) => ({ extends: true as const, test: { name, include
 
 export default defineConfig({
   test: {
+    globalSetup: ['tests/support/prepare-database.ts'],
     // These files change behaviour without being imported, so they rerun everything.
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,

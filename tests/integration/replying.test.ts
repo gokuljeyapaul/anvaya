@@ -112,6 +112,17 @@ describe('replying and joining', () => {
     expect(await invite(arjun, thread.askedBy)).toEqual(INVALID)
   })
 
+  it('lets him finish joining after it was interrupted halfway', async () => {
+    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    must(await asked.arjun('invite', { circleId: asked.circle.id, email: APPA_LOGIN.email, who }))
+    await world.settle()
+    // The login was made, but the connection dropped before it became his.
+    await world.signIn.signUp(APPA_LOGIN)
+
+    const joined = must(await world.browser()('join', { token: invitationToken(world), password: APPA_LOGIN.password }))
+    expect(joined).toMatchObject({ id: asked.thread.tellerId, joined: true })
+  })
+
   it('never takes over an account that already uses that email', async () => {
     must(await world.browser()('signUp', { ...ARJUN, ...APPA_LOGIN }))
     const who = { kind: 'already_here', personId: asked.thread.tellerId } as const

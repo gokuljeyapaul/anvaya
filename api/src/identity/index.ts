@@ -1,4 +1,4 @@
-import type { Input, Language, Person } from '@anvaya/shared'
+import type { Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
 import type { DatabasePort, SignInPort } from '../integrations/ports'
 
@@ -7,11 +7,20 @@ export interface Session {
   token: string
 }
 
+export interface IdentityNeeds {
+  signIn: SignInPort
+  db: DatabasePort
+  report: (error: unknown) => void
+  background: (work: Promise<void>) => void
+}
+
 /** Google doesn't say which language someone reads, so they start here and can change it. */
 const FIRST_LANGUAGE: Language = 'en-IN'
 
+const PERSON = 'id, name, language, login_id is not null as joined'
+
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity(signIn: SignInPort, db: DatabasePort) {
+export function createIdentity({ signIn, db, report, background }: IdentityNeeds) {
   return {
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
@@ -32,6 +41,24 @@ export function createIdentity(signIn: SignInPort, db: DatabasePort) {
       return { person, token: login.sessionToken }
     },
 
+    me: (personId: PersonId) => readPerson(db, personId),
+
+    async signOut(sessionToken: string | null): Promise<void> {
+      if (sessionToken !== null) await signIn.endSession(sessionToken)
+    },
+
+    /** Answers at once whatever the email, so neither the reply nor its timing says who has an account. */
+    requestPasswordReset(email: string): void {
+      background(
+        signIn.sendPasswordReset(email).catch((error: unknown) => {
+          // The original error may name the address.
+          report(new Error(`A password reset was not sent: ${error instanceof Error ? error.name : 'unknown'}`))
+        }),
+      )
+    },
+
+    finishPasswordReset: (details: Input<'finishPasswordReset'>) => signIn.finishPasswordReset(details),
+
     startGoogle: () => signIn.startGoogle(),
 
     async finishGoogle(details: Input<'finishGoogle'>): Promise<Session | null> {
@@ -49,10 +76,14 @@ export function createIdentity(signIn: SignInPort, db: DatabasePort) {
 export type Identity = ReturnType<typeof createIdentity>
 
 async function findPerson(db: DatabasePort, loginId: string): Promise<Person | null> {
-  const [person] = await db.query<Person>('select id, name, language, true as joined from person where login_id = $1', [
-    loginId,
-  ])
+  const [person] = await db.query<Person>(`select ${PERSON} from person where login_id = $1`, [loginId])
   return person ?? null
+}
+
+async function readPerson(db: DatabasePort, personId: PersonId): Promise<Person> {
+  const [person] = await db.query<Person>(`select ${PERSON} from person where id = $1`, [personId])
+  if (!person) throw new Error('A signed-in person disappeared')
+  return person
 }
 
 /** Safe to repeat: the second sign-in with Google finds the person the first one made. */

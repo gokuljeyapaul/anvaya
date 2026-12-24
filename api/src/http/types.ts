@@ -10,6 +10,7 @@ interface CallerByAccess {
 
 export interface Context<K extends EndpointName> {
   caller: CallerByAccess[Contract[K]['access']['who']]
+  sessionToken: string | null
   /** Pass null to sign out. */
   setSession: (token: string | null) => void
 }
