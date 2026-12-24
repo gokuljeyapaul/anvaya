@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
 import { AppError } from './app-error'
+import { SESSION_COOKIE } from './session'
 import type { Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
@@ -96,6 +97,6 @@ async function readJsonObject(c: HonoContext): Promise<object> {
 
 function writeSession(c: HonoContext, token: string | null): void {
   const options = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
-  if (token === null) deleteCookie(c, '__Host-session', options)
-  else setCookie(c, '__Host-session', token, { ...options, maxAge: SESSION_SECONDS })
+  if (token === null) deleteCookie(c, SESSION_COOKIE, options)
+  else setCookie(c, SESSION_COOKIE, token, { ...options, maxAge: SESSION_SECONDS })
 }
