@@ -11,6 +11,8 @@ import type { Story } from '../stories'
 /** What Sarvam wrote for the tooth story, most of it thinking. */
 const TOKENS = 3500
 const LONGEST_QUESTION = 25
+/** What all the checks on a question weigh together. */
+const WHOLE_QUESTION = 6
 /** Nobody needs to be taught these. */
 const EVERYDAY = new Set(
   `ஒரு நாள் அப்போ அதை அதுல அதனால அப்புறம் அந்த எந்த நீ நான் நாங்க என் உன் எங்க உன்னை என்னை எனக்கு உனக்கு அவர் அவரு அவங்க
@@ -34,7 +36,10 @@ export const suggestions: Job = {
       } catch (error) {
         if (!(error instanceof UnusableAnswer)) throw error
         const nothing = 'No usable answer'
-        return [check('words', 'Suggests words', 0, nothing, 9), check('question', 'Asks something', 0, nothing, 6)]
+        return [
+          check('words', 'Suggests words', 0, nothing, 9),
+          check('question', 'Asks something', 0, nothing, WHOLE_QUESTION),
+        ]
       }
     },
   })),
@@ -85,7 +90,9 @@ async function meansThat(story: Story, { said, meaning, meanings }: Chosen, judg
   return verdict?.yes === true
 }
 
-export async function checkQuestion(story: Story, question: string, judge: Judge): Promise<Check[]> {
+/** Every story here leaves something to ask about, so asking nothing misses everything a question is scored on. */
+export async function checkQuestion(story: Story, question: string | null, judge: Judge): Promise<Check[]> {
+  if (question === null) return [check('question', 'Asks something', 0, 'No question', WHOLE_QUESTION)]
   const [mentioned, answered, warm] = await judge({ story: story.english, question }, [
     'Is the question about a person, thing or event that appears in the story? It may ask for details the story leaves out.',
     'Does the story already give the answer to the question?',

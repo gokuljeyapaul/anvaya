@@ -44,6 +44,7 @@ async function withAJudge(judge: Judge): Promise<Check[]> {
     accepted('Good captions pass', good),
     caught('A meaning is on the wrong word', moved.slice(-1)),
     caught('The judge sees a meaning on the wrong word', unlisted.slice(-1)),
+    caught('Asking nothing is a miss', await checkQuestion(TOOTH, null, judge)),
     ...QUESTIONS.map(({ what, good: fine }, i) => (fine ? accepted : caught)(what, questions[i] ?? [])),
   ]
 }
