@@ -18,6 +18,8 @@ interface Sent {
   url: string
   type: string | null
   body: unknown
+  /** Whether we would stop waiting for an answer. */
+  limited: boolean
 }
 
 export interface StandInSarvam {
@@ -25,7 +27,7 @@ export interface StandInSarvam {
   sent: Sent[]
   steps: () => Step[]
   /** Replaces the good answer to one step. */
-  answers: Map<Step, () => Response>
+  answers: Map<Step, () => Response | Promise<Response>>
   /** The next "finished" message, sent where and how Sarvam was told to. */
   nextCallback: () => Request | null
 }
@@ -33,7 +35,7 @@ export interface StandInSarvam {
 /** Sarvam without the network. It tells the swallowed tooth story, and all goes well unless a test says otherwise. */
 export function createStandInSarvam(settings: Record<string, string> = {}): StandInSarvam {
   const sent: Sent[] = []
-  const answers = new Map<Step, () => Response>()
+  const answers = new Map<Step, () => Response | Promise<Response>>()
   const finished: Request[] = []
   let callback = { url: '', auth_token: '' }
 
@@ -65,9 +67,9 @@ export function createStandInSarvam(settings: Record<string, string> = {}): Stan
     const url = input instanceof Request ? input.url : String(input)
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null
     const step = stepOf(url, init?.method ?? 'GET', body)
-    sent.push({ step, url, type: new Headers(init?.headers).get('content-type'), body })
-    const answer = answers.get(step)?.() ?? Response.json(good[step](body))
-    return Promise.resolve(answer)
+    const type = new Headers(init?.headers).get('content-type')
+    sent.push({ step, url, type, body, limited: init?.signal instanceof AbortSignal })
+    return (await answers.get(step)?.()) ?? Response.json(good[step](body))
   }
 
   return {

@@ -64,7 +64,7 @@ describe('a story, understood by Sarvam', () => {
   const quoting = (status: number) =>
     new Response(`பல் ${SECRETS.SARVAM_API_KEY} ${TOKEN} ${LINK} <not json>`, { status })
   it.each([
-    ['is out of credits', 'create', 402],
+    ['is broken', 'create', 500],
     ['is asked too fast', 'translate', 429],
     ['refuses the upload', 'upload', 403],
     ['lets a link expire', 'download', 403],

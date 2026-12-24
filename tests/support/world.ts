@@ -64,8 +64,8 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
     for (;;) {
       await Promise.all(working.splice(0))
       const callback = (outside ?? ai).nextCallback()
-      if (!callback) return
-      await app.request(callback)
+      if (callback) await app.request(callback)
+      else if (working.length === 0) return
     }
   }
 
