@@ -1,6 +1,7 @@
 import { CircleId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
+import { mayHear } from './hearing'
 
 export interface MemberCaller {
   kind: 'member'
@@ -35,11 +36,10 @@ const RULES: Record<Action, Rule> = {
   see_circle: isInCircle,
   ask: isInCircle,
   cancel_link: isAsker,
-  // Widens to the whole circle once Arjun confirms who is speaking (check 5.1).
-  hear: isAsker,
+  hear: isAudible,
   reply: notBuiltYet,
-  confirm_speaker: notBuiltYet,
-  keep_word: notBuiltYet,
+  confirm_speaker: isAsker,
+  keep_word: isAudible,
   direct_show: notBuiltYet,
   invite: notBuiltYet,
   remove_member: notBuiltYet,
@@ -68,6 +68,17 @@ async function isAsker(db: DatabasePort, personId: PersonId, threadOrTurnId: str
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = thread.asked_by
       where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
         and thread.asked_by = $2 and member.removed_at is null`,
+    [threadOrTurnId, personId],
+  )
+  return rows.length > 0
+}
+
+/** For a thread, true when there is anything in it this person may hear. */
+async function isAudible(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
+  const rows = await db.query(
+    `select 1 from turn join thread on thread.id = turn.thread_id
+      where (thread.id = $1 or turn.id = $1) and ${mayHear('$2')} limit 1`,
     [threadOrTurnId, personId],
   )
   return rows.length > 0
