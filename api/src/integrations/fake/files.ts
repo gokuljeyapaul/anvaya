@@ -17,6 +17,10 @@ export function createFakeFiles(): FilesPort & { receive: (uploadUrl: string) =>
     playLink: (path) => Promise.resolve({ url: `https://files.test/play/${path}`, expiresAt: expiresAt() }),
     exists: (path) => Promise.resolve(stored.has(path)),
     read: (path) => Promise.resolve(new Blob([path]).stream()),
+    write: ({ path }) => {
+      stored.add(path)
+      return Promise.resolve()
+    },
     remove: (paths) => {
       for (const path of paths) stored.delete(path)
       return Promise.resolve()

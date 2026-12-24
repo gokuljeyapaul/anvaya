@@ -42,7 +42,7 @@ describe('3. Appa answers', () => {
 
     await appaAnswers(world, linkUrl)
 
-    expect(await appa('answer', { audioId: spare.audioId })).toEqual(UNUSABLE)
+    expect(await appa('answer', { audioId: spare.audioId, aiAllowed: false })).toEqual(UNUSABLE)
     expect(await appa('startAnswerUpload', { contentType: 'audio/webm' })).toEqual(UNUSABLE)
     expect(await appa('seeQuestion', {})).toEqual(UNUSABLE)
     expect(await stories()).toHaveLength(1)
@@ -54,7 +54,11 @@ describe('3. Appa answers', () => {
     const online = world.browser(linkUrl)
     const offline: Call = () => Promise.resolve({ ok: false, error: 'offline' })
 
-    await createOutbox('story', phone, offline, world.put).keep(STORY, 'audio/webm')
+    await createOutbox('story', phone, offline, world.put).keep({
+      recording: STORY,
+      contentType: 'audio/webm',
+      aiAllowed: false,
+    })
     expect(await createOutbox('story', phone, offline, world.put).deliver()).toBe('waiting')
     expect(phone.drafts.get('story')?.recording).toBe(STORY)
 

@@ -1,4 +1,4 @@
-import type { Circle, Output } from '@anvaya/shared'
+import type { Circle, Output, Turn } from '@anvaya/shared'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -37,11 +37,11 @@ export async function arjunAsksAppa(world: World): Promise<Asked> {
 }
 
 /** Appa records and sends, the way the answering page does. */
-export async function appaAnswers(world: World, linkUrl: string): Promise<string> {
+export async function appaAnswers(world: World, linkUrl: string, aiAllowed = false): Promise<string> {
   const appa = world.browser(linkUrl)
   const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
   world.upload(uploadUrl)
-  must(await appa('answer', { audioId }))
+  must(await appa('answer', { audioId, aiAllowed }))
   return audioId
 }
 
@@ -49,4 +49,19 @@ export function appaIn(circle: Circle): Circle['members'][number]['id'] {
   const appa = circle.members.find((member) => member.callName === 'Appa')
   if (!appa) throw new Error('Appa is not in this circle')
   return appa.id
+}
+
+/** Appa's story, told with his permission to use AI. Nothing has been understood yet. */
+export async function appaTellsAStory(world: World): Promise<Asked> {
+  const asked = await arjunAsksAppa(world)
+  await appaAnswers(world, asked.linkUrl, true)
+  return asked
+}
+
+/** The story in a thread, as the person who asked sees it. */
+export async function storyIn({ arjun, thread }: Asked): Promise<Turn> {
+  const { turns } = must(await arjun('seeThread', { threadId: thread.id }))
+  const story = turns.find((turn) => turn.kind === 'story')
+  if (!story) throw new Error('There is no story in this thread')
+  return story
 }

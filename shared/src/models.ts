@@ -50,7 +50,7 @@ export type Member = z.infer<typeof Member>
 export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
 export type Circle = z.infer<typeof Circle>
 
-/** Set apart from the original, because it is made by AI and can fail or be remade. */
+/** Set apart from the original, because it is made by AI and can fail or be remade. Null when nobody allowed it. */
 export const Understanding = z.object({
   status: z.enum(['waiting', 'ready', 'failed', 'daily_limit']),
   transcript: Transcript.nullable(),
