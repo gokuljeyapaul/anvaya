@@ -1,16 +1,25 @@
-/** The only privacy check. No screen or module makes its own decision. */
-export type Action = 'ask' | 'answer' | 'hear' | 'share' | 'invite' | 'delete'
+import type { Action, PersonId, ThingKind, ThreadId } from '@anvaya/shared'
 
-/** `link` holds a private question link: it is not a sign-in. */
-export type Caller =
-  { kind: 'member'; personId: string } | { kind: 'link'; personId: string; threadId: string } | { kind: 'stranger' }
+export interface MemberCaller {
+  kind: 'member'
+  personId: PersonId
+}
+
+/** Holds a private question link. This is not a sign-in. */
+export interface LinkCaller {
+  kind: 'link'
+  personId: PersonId
+  threadId: ThreadId
+}
+
+export type Caller = MemberCaller | LinkCaller | { kind: 'stranger' }
 
 export interface Thing {
-  kind: 'circle' | 'thread' | 'turn' | 'word'
+  kind: ThingKind
   id: string
 }
 
-/** Says no to everything until each rule is written alongside its test. */
-export function can(_caller: Caller, _action: Action, _thing: Thing): boolean {
-  return false
-}
+export type Can = (caller: Caller, action: Action, thing: Thing) => Promise<boolean>
+
+/** The only privacy check. Says no to everything until each rule arrives with its use case. */
+export const can: Can = () => Promise.resolve(false)

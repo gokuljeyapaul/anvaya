@@ -1,0 +1,21 @@
+import { z } from 'zod'
+
+/** Every way a request can fail, with its HTTP status. The interface chooses the words. */
+export const ERROR_STATUS = {
+  invalid_request: 400,
+  sign_in_required: 401,
+  wrong_credentials: 401,
+  wrong_origin: 403,
+  // not_found is also used when something exists but isn't yours, so its existence stays private.
+  not_found: 404,
+  link_unusable: 410,
+  internal: 500,
+  not_ready: 501,
+} as const
+
+export type ErrorCode = keyof typeof ERROR_STATUS
+
+const codes = Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]]
+
+export const ErrorBody = z.object({ error: z.enum(codes) })
+export type ErrorBody = z.infer<typeof ErrorBody>

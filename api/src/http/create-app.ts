@@ -1,0 +1,101 @@
+import { contract, ERROR_STATUS } from '@anvaya/shared'
+import type { Endpoint, EndpointName, ErrorCode } from '@anvaya/shared'
+import { Hono } from 'hono'
+import type { Context as HonoContext } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { deleteCookie, setCookie } from 'hono/cookie'
+import type { Caller } from '../access/can'
+import { AppError } from './app-error'
+import type { Handlers, Services } from './types'
+
+const SESSION_SECONDS = 90 * 24 * 60 * 60
+const MAX_BODY_BYTES = 64 * 1024
+
+/** A handler with its exact types set aside. The contract's schemas check the values instead. */
+type AnyHandler = (
+  input: unknown,
+  context: { caller: Caller; setSession: (token: string | null) => void },
+) => Promise<unknown>
+
+/** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
+export function createApp(handlers: Handlers, services: Services): Hono {
+  const app = new Hono()
+
+  app.onError((error, c) => {
+    if (error instanceof AppError) return refuse(c, error.code)
+    services.report(error)
+    return refuse(c, 'internal')
+  })
+  app.notFound((c) => refuse(c, 'not_found'))
+  app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'invalid_request') }))
+  app.get('/health', (c) => c.json({ ok: true }))
+
+  for (const name of Object.keys(contract) as EndpointName[]) {
+    const endpoint: Endpoint = contract[name]
+    const handler = handlers[name] as AnyHandler | undefined
+    app.on(endpoint.method, endpoint.path, async (c) => {
+      checkOrigin(c, services.webOrigin)
+      const caller = await services.identify(c.req.raw)
+      await checkAccess(c, endpoint, caller, services)
+      const input = await readInput(c, endpoint)
+      if (!handler) throw new AppError('not_ready')
+
+      const output = await handler(input, {
+        caller,
+        setSession: (token) => {
+          writeSession(c, token)
+        },
+      })
+
+      c.header('Cache-Control', 'no-store')
+      // Parsing drops any field the contract does not declare.
+      return c.json(endpoint.output.parse(output) as object)
+    })
+  }
+  return app
+}
+
+function refuse(c: HonoContext, error: ErrorCode): Response {
+  c.header('Cache-Control', 'no-store')
+  return c.json({ error }, ERROR_STATUS[error])
+}
+
+/** Stops another website from making changes with a visitor's session. */
+function checkOrigin(c: HonoContext, webOrigin: string): void {
+  if (c.req.method !== 'GET' && c.req.header('origin') !== webOrigin) throw new AppError('wrong_origin')
+}
+
+async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
+  if (access.who === 'anyone') return
+  if (caller.kind !== (access.who === 'link_holder' ? 'link' : 'member')) throw new AppError('sign_in_required')
+  if (access.who !== 'member') return
+
+  const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
+  if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+}
+
+async function readInput(c: HonoContext, endpoint: Endpoint): Promise<unknown> {
+  const body = endpoint.method === 'POST' || endpoint.method === 'PUT' ? await readJsonObject(c) : {}
+  // Path parameters come last: they are what checkAccess approved.
+  const result = endpoint.input.safeParse({ ...body, ...c.req.param() })
+  if (!result.success) throw new AppError('invalid_request')
+  return result.data
+}
+
+async function readJsonObject(c: HonoContext): Promise<object> {
+  const text = await c.req.text()
+  if (text === '') return {}
+  try {
+    const body: unknown = JSON.parse(text)
+    if (typeof body === 'object' && body !== null && !Array.isArray(body)) return body
+  } catch {
+    // Not JSON: refused below, like any other wrong shape.
+  }
+  throw new AppError('invalid_request')
+}
+
+function writeSession(c: HonoContext, token: string | null): void {
+  const options = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
+  if (token === null) deleteCookie(c, '__Host-session', options)
+  else setCookie(c, '__Host-session', token, { ...options, maxAge: SESSION_SECONDS })
+}

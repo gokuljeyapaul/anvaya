@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Scene } from '../../shared/src'
+import { asArjun, IDS } from '../support/api'
 import { can } from '../../api/src/access/can'
 
 const tooth = {
@@ -15,9 +16,8 @@ const tooth = {
 }
 
 describe('foundation', () => {
-  it('access is refused until a rule allows it', () => {
-    expect(can({ kind: 'stranger' }, 'hear', { kind: 'turn', id: 't1' })).toBe(false)
-    expect(can({ kind: 'member', personId: 'p1' }, 'hear', { kind: 'turn', id: 't1' })).toBe(false)
+  it('access is refused until a rule allows it', async () => {
+    expect(await can(asArjun, 'hear', { kind: 'turn', id: IDS.turn })).toBe(false)
   })
 
   it('a scene may only use puppets we have', () => {

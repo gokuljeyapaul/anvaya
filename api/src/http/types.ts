@@ -1,0 +1,27 @@
+import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
+import type { Caller, Can, LinkCaller, MemberCaller } from '../access/can'
+
+interface CallerByAccess {
+  anyone: Caller
+  link_holder: LinkCaller
+  signed_in: MemberCaller
+  member: MemberCaller
+}
+
+export interface Context<K extends EndpointName> {
+  caller: CallerByAccess[Contract[K]['access']['who']]
+  /** Pass null to sign out. */
+  setSession: (token: string | null) => void
+}
+
+export type Handlers = {
+  [K in EndpointName]?: (input: Input<K>, context: Context<K>) => Promise<Output<K>>
+}
+
+export interface Services {
+  webOrigin: string
+  identify: (request: Request) => Promise<Caller>
+  can: Can
+  /** Receives unexpected errors. Must never log names, words or recordings. */
+  report: (error: unknown) => void
+}

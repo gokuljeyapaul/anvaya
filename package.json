@@ -18,7 +18,8 @@
     "lint": "eslint . --max-warnings 0",
     "test:smoke": "vitest run --project smoke",
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "spec:status": "node scripts/spec-status.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

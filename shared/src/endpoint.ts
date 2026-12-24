@@ -1,0 +1,37 @@
+import type { z } from 'zod'
+
+export type Action =
+  | 'see_circle'
+  | 'invite'
+  | 'remove_member'
+  | 'ask'
+  | 'cancel_link'
+  | 'hear'
+  | 'reply'
+  | 'confirm_speaker'
+  | 'keep_word'
+  | 'direct_show'
+  | 'delete'
+
+export type ThingKind = 'circle' | 'thread' | 'turn'
+
+/** Who may call an endpoint. `member` is checked by can() before any handler runs. */
+export type Access =
+  | { who: 'anyone' }
+  | { who: 'link_holder' }
+  | { who: 'signed_in' }
+  | { who: 'member'; action: Action; thing: ThingKind; param: string }
+
+export interface Endpoint {
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  path: string
+  access: Access
+  /** Path parameters and JSON body together. */
+  input: z.ZodObject
+  output: z.ZodType
+}
+
+/** Checks the shape while keeping the exact types. */
+export function endpoints<const T extends Record<string, Endpoint>>(all: T): T {
+  return all
+}
