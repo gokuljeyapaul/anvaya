@@ -43,7 +43,7 @@ const RULES: Record<Action, Rule> = {
   direct_show: notBuiltYet,
   invite: isOrganiser,
   remove_member: isOrganiser,
-  delete: notBuiltYet,
+  delete: hasTold,
 }
 
 /** The only privacy check. */
@@ -103,5 +103,15 @@ async function isTalking(db: DatabasePort, personId: PersonId, threadId: string)
       where thread.id = $1 and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
     [threadId, personId],
   )
+  return rows.length > 0
+}
+
+/** Stays true after leaving a circle: a person's own words are always theirs to delete. */
+async function hasTold(db: DatabasePort, personId: PersonId, turnId: string): Promise<boolean> {
+  if (!TurnId.safeParse(turnId).success) return false
+  const rows = await db.query(`select 1 from turn where id = $1 and author_id = $2 and kind <> 'question'`, [
+    turnId,
+    personId,
+  ])
   return rows.length > 0
 }

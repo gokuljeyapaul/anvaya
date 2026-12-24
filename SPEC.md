@@ -90,13 +90,15 @@ Someone who already has an account returns, usually from a link.
 
 ### 9. Invite more family
 
-Arjun invites Paati by email. She can join, say no, or ignore it.
+Arjun invites Paati by email. She can join, say no, or ignore it. If she already has an account, she signs in with that email and accepts. Stories she told before then stay hers.
 
 - **9.1** An invitation works once, only for the invited email, for 7 days.
 - **9.2** Opening or ignoring it never adds anyone.
 - **9.3** Members of one circle can't see another circle's stories.
 
 ### 10. Delete a story
+
+Someone who told a story changes their mind. Their recording goes too, and a reply can be deleted the same way.
 
 - **10.1** Deleting a story also deletes everything made from it, including scenes and kept words.
 - **10.2** Only the person who told a story can delete it.
@@ -145,6 +147,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | ------- | ----------------------------------------------------------------------- |
 | Circles | person, circle, circle_member, relationship, call_name, invitation      |
 | Stories | thread, turn, link, heard                                               |
+| Trash   | file_to_delete                                                          |
 | Words   | kept_word                                                               |
 | Consent | consent                                                                 |
 | Jobs    | job, spending, derived (transcripts, translations, scenes, suggestions) |

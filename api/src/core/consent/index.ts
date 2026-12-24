@@ -13,3 +13,13 @@ export async function setConsent(
     [personId, kind, granted],
   )
 }
+
+/** What the account itself already answered wins. */
+export async function handOverConsent(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
+  await tx.query(
+    `insert into consent (person_id, kind, granted, changed_at)
+     select $2, kind, granted, changed_at from consent where person_id = $1
+     on conflict (person_id, kind) do nothing`,
+    [from, to],
+  )
+}

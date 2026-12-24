@@ -4,6 +4,8 @@ import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { Messages } from '../messages'
+import type { Trash } from '../trash'
+import { deleteTurn } from './deleting'
 import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
 import { markHeard, newsFor } from './news'
 import { findRecording, startUpload } from './recordings'
@@ -15,10 +17,12 @@ export interface StoriesNeeds {
   webOrigin: string
   jobs: Jobs
   messages: Pick<Messages, 'somethingWaiting'>
+  trash: Trash
+  background: (work: Promise<void>) => void
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
-export function createStories({ db, files, webOrigin, jobs, messages }: StoriesNeeds) {
+export function createStories({ db, files, webOrigin, jobs, messages, trash, background }: StoriesNeeds) {
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
 
   async function addTurn(tx: DatabasePort, { threadId, authorId, kind, audioPath, text }: NewTurn): Promise<TurnId> {
@@ -112,6 +116,11 @@ export function createStories({ db, files, webOrigin, jobs, messages }: StoriesN
       return turn
     },
 
+    async deleteTurn(turnId: TurnId): Promise<void> {
+      await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash }))
+      background(trash.empty())
+    },
+
     /** Null when the turn was only written, never spoken. */
     async play(turnId: TurnId): Promise<Output<'play'> | null> {
       const [turn] = await db.query<{ path: string | null }>('select audio_path as path from turn where id = $1', [
@@ -136,7 +145,7 @@ export function createStories({ db, files, webOrigin, jobs, messages }: StoriesN
       )
       if (!question) throw new Error('A link has no question')
       const { audioPath, turnId, ...rest } = question
-      const readAloud = await jobs.readAloudOf(turnId)
+      const readAloud = await jobs.readAloudOf(db, turnId)
       return {
         ...rest,
         question: readAloud?.text ?? rest.question,
@@ -171,6 +180,8 @@ export function createStories({ db, files, webOrigin, jobs, messages }: StoriesN
     },
   }
 }
+
+export { handOverStories } from './deleting'
 
 export type Answered = 'saved' | 'recording_missing' | 'link_used'
 

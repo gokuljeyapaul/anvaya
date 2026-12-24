@@ -1,4 +1,5 @@
 import type { Language, Transcript, TurnId } from '@anvaya/shared'
+import type { Trash } from '../core/trash'
 import type { DatabasePort, FilesPort } from '../integrations/ports'
 import { linesOf, textOf } from './lines'
 import type { PaidAi } from './paid-ai'
@@ -9,6 +10,7 @@ export interface StepNeeds {
   db: DatabasePort
   files: FilesPort
   ai: PaidAi
+  trash: Pick<Trash, 'add'>
 }
 
 /** `waiting` means an outside service will call back. */
@@ -61,13 +63,13 @@ export const STEPS: Record<JobKind, Step> = {
     return 'done'
   },
 
-  async read_aloud({ db, files, ai }, turn) {
+  async read_aloud({ db, files, ai, trash }, turn) {
     const said = turn.text ?? textOf((await transcriptOf(db, turn.id)).words)
     const text = turn.from === turn.to ? said : await ai.translate({ text: said, from: turn.from, to: turn.to })
     const { audio, contentType } = await ai.readAloud({ text, language: turn.to })
     const path = `${turn.authorId}/read-aloud/${turn.id}`
     await files.write({ path, content: audio, contentType })
-    await saveResult(db, turn.id, 'read_aloud', { text, path })
+    if (!(await saveResult(db, turn.id, 'read_aloud', { text, path }))) await trash.add(db, [path])
     return 'done'
   },
 }
