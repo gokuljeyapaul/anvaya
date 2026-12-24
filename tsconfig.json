@@ -16,6 +16,7 @@
     "api/src",
     "web/src",
     "tests",
+    "evals",
     "*.ts",
     "web/vite.config.ts",
     "eslint.boundaries.js",
