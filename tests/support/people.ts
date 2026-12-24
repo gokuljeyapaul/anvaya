@@ -1,4 +1,4 @@
-import type { Circle } from '@anvaya/shared'
+import type { Circle, Output } from '@anvaya/shared'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -18,4 +18,26 @@ export async function arjunStartsACircle(world: World): Promise<{ arjun: Call; c
   const arjun = world.browser()
   must(await arjun('signUp', ARJUN))
   return { arjun, circle: must(await arjun('startCircle', FAMILY)) }
+}
+
+export const QUESTION = { kind: 'text', text: 'What trouble did I cause when I was small?' } as const
+
+export interface Asked extends Output<'ask'> {
+  arjun: Call
+  circle: Circle
+}
+
+export async function arjunAsksAppa(world: World): Promise<Asked> {
+  const { arjun, circle } = await arjunStartsACircle(world)
+  return {
+    arjun,
+    circle,
+    ...must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION })),
+  }
+}
+
+export function appaIn(circle: Circle): Circle['members'][number]['id'] {
+  const appa = circle.members.find((member) => member.callName === 'Appa')
+  if (!appa) throw new Error('Appa is not in this circle')
+  return appa.id
 }

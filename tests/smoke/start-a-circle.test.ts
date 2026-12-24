@@ -8,5 +8,4 @@ it('a person can sign up and start a circle', async () => {
 
   expect(circle.members).toHaveLength(2)
   expect(world.problems).toEqual([])
-  await world.close()
 })

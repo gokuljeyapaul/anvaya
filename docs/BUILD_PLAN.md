@@ -18,6 +18,15 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 12  | Real Sarvam, moved earlier once there is a key                              | Rerun against the real service |
 | 13+ | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
+## Carried forward
+
+Known gaps, each owned by a later pull request.
+
+| Gap                                                                                               | Closed in          |
+| ------------------------------------------------------------------------------------------------- | ------------------ |
+| A typed question isn't translated or read aloud yet: `readAloudUrl` is always null                | PR 6               |
+| A teller who has already joined, or already told a story, still gets a link that needs no sign-in | PR 8, by check 7.1 |
+
 ## How a pull request is built
 
 1. **Red.** Commit failing tests that describe the behaviour. They must fail on an assertion, not on a missing import.

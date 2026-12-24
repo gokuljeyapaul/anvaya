@@ -9,9 +9,8 @@ describe('1. Start a circle', () => {
   beforeEach(async () => {
     world = await createWorld()
   })
-  afterEach(async () => {
+  afterEach(() => {
     expect(world.problems).toEqual([])
-    await world.close()
   })
 
   it('1.1 Arjun can start with Google, or with an email and password.', async () => {

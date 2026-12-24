@@ -22,9 +22,16 @@ export interface StoryPort {
   direct(transcript: Transcript): Promise<Scene[]>
 }
 
+export interface TemporaryLink {
+  url: string
+  /** ISO 8601, in UTC. */
+  expiresAt: string
+}
+
 export interface FilesPort {
-  uploadLink(path: string): Promise<string>
-  playLink(path: string): Promise<string>
+  uploadLink(input: { path: string; contentType: string }): Promise<TemporaryLink>
+  playLink(path: string): Promise<TemporaryLink>
+  exists(path: string): Promise<boolean>
   read(path: string): Promise<ReadableStream>
   remove(paths: string[]): Promise<void>
 }
