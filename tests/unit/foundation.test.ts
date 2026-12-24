@@ -3,8 +3,15 @@ import { Scene } from '../../shared/src'
 import { can } from '../../api/src/access/can'
 
 const tooth = {
-  fromWord: 0, toWord: 3, quote: 'the tooth was gone', place: 'home', people: ['child'],
-  objects: ['tooth'], action: 'vanish', imagined: false, missingWord: null,
+  fromWord: 0,
+  toWord: 3,
+  quote: 'the tooth was gone',
+  place: 'home',
+  people: ['child'],
+  objects: ['tooth'],
+  action: 'vanish',
+  imagined: false,
+  missingWord: null,
 }
 
 describe('foundation', () => {

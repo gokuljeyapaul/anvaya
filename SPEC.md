@@ -26,33 +26,45 @@ The journey has ten stages. Each check has a number: 3.2 is the second check of 
 ## The journey
 
 ### 1. Start a circle
+
 Arjun signs in, creates his family circle and adds Appa as a person.
+
 - **1.1** Arjun can start with Google, or with an email and password.
 - **1.2** Appa exists in the circle before he has any login.
 
 ### 2. Ask a question
+
 Arjun records or types a question. It is translated and read aloud in Appa's language. Arjun shares a private link in any app he likes.
+
 - **2.1** Appa's private link opens only this question.
 - **2.2** A cancelled or expired link can't be used to record.
 
 ### 3. Appa answers
+
 Appa opens the link, hears the question and talks. Every instruction is also spoken.
+
 - **3.1** Appa can send his first story without signing in.
 - **3.2** That link lets him answer once and see nothing else.
 - **3.3** If the connection drops, his recording isn't lost.
 
 ### 4. Understand the story
+
 Sarvam transcribes with a time for every word, translates each line, and suggests words worth keeping and a next question.
+
 - **4.1** The original plays even if every AI step fails.
 - **4.2** No paid call is made after the daily limit is reached.
 
 ### 5. Listen and keep
+
 Arjun hears Appa with captions, taps a word to hear it again, and keeps it in Our Words.
+
 - **5.1** Only Arjun can hear the story until he confirms it's Appa.
 - **5.2** Tapping a word plays it in Appa's own voice.
 
 ### 6. Watch the story
+
 A gentle story can be watched as a shadow-puppet show, in the spirit of tholu bommalattam, while Appa's own recording plays. Details are below.
+
 - **6.1** Every scene points to words Appa really said, or it is dropped.
 - **6.2** Only puppets from our own set appear. If one is missing, his word appears instead.
 - **6.3** A show is offered only when a story is judged gentle. Sad, unsure, recipe and quick replies are not.
@@ -60,12 +72,16 @@ A gentle story can be watched as a shadow-puppet show, in the spirit of tholu bo
 - **6.5** If the theatre fails, the original story still plays.
 
 ### 7. Reply, and Appa joins
+
 Arjun replies. Appa is told a reply is waiting, and joins to hear it.
+
 - **7.1** Hearing replies and answering again always need a sign-in.
 - **7.2** The story Appa told before joining is still his afterwards.
 
 ### 8. Come back
+
 Someone who already has an account returns, usually from a link.
+
 - **8.1** Someone still signed in goes straight to Home, with no password.
 - **8.2** After signing in, they land on the story or reply their link was for.
 - **8.3** A link opened from the wrong account shows nothing of the story.
@@ -73,12 +89,15 @@ Someone who already has an account returns, usually from a link.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 
 ### 9. Invite more family
+
 Arjun invites Paati by email. She can join, say no, or ignore it.
+
 - **9.1** An invitation works once, only for the invited email, for 7 days.
 - **9.2** Opening or ignoring it never adds anyone.
 - **9.3** Members of one circle can't see another circle's stories.
 
 ### 10. Delete a story
+
 - **10.1** Deleting a story also deletes everything made from it, including scenes and kept words.
 - **10.2** Only the person who told a story can delete it.
 
@@ -87,6 +106,7 @@ Arjun invites Paati by email. She can join, say no, or ignore it.
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
 
 **Steps**
+
 1. Sarvam-105B reads the transcript and decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`).
 2. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
 3. Sarvam-105B splits the story into 3 to 8 scenes, choosing only from `shared/puppets.ts`.
@@ -96,18 +116,19 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 **A scene**
 
-| Field | Meaning |
-|---|---|
-| `from_word`, `to_word` | Which transcript words it covers. These also give its start and end times. |
-| `quote` | The exact words it is based on. Must match the transcript. |
-| `place` | One place from the set, or none |
-| `people` | Up to 3 from the set |
-| `objects` | Up to 3 from the set |
-| `action` | One of: enter, talk, eat, laugh, cry, surprise, grow, vanish |
-| `imagined` | True for things said in jest or imagined, such as the tooth tree. Shown in a different light. |
-| `missing_word` | A word shown on screen when no puppet fits |
+| Field                  | Meaning                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `from_word`, `to_word` | Which transcript words it covers. These also give its start and end times.                    |
+| `quote`                | The exact words it is based on. Must match the transcript.                                    |
+| `place`                | One place from the set, or none                                                               |
+| `people`               | Up to 3 from the set                                                                          |
+| `objects`              | Up to 3 from the set                                                                          |
+| `action`               | One of: enter, talk, eat, laugh, cry, surprise, grow, vanish                                  |
+| `imagined`             | True for things said in jest or imagined, such as the tooth tree. Shown in a different light. |
+| `missing_word`         | A word shown on screen when no puppet fits                                                    |
 
 **First puppet set, about 20 pieces**
+
 - People: child, father, mother, grandmother, grandfather
 - Places: home, school, village street, temple, riverbank
 - Objects: murukku, tooth, tree, lamp, bicycle, letter, cow, tortoise, hare, rain
@@ -120,13 +141,13 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner | Tables |
-|---|---|
+| Owner   | Tables                                                             |
+| ------- | ------------------------------------------------------------------ |
 | Circles | person, circle, circle_member, relationship, call_name, invitation |
-| Stories | thread, turn, link |
-| Words | kept_word |
-| Consent | consent |
-| Jobs | job, derived (transcripts, translations, scenes, suggestions) |
+| Stories | thread, turn, link                                                 |
+| Words   | kept_word                                                          |
+| Consent | consent                                                            |
+| Jobs    | job, derived (transcripts, translations, scenes, suggestions)      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. Passwords are handled by Supabase, never by Anvaya.
 
@@ -139,13 +160,13 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 
 ## Build order
 
-| Day (IST) | Work |
-|---|---|
-| Dec 25 | Stages 1 to 3, and one real recording through Saaras |
-| Dec 26 | Stages 4 and 5 |
-| Dec 27 | Stages 7 and 8, then the "next" Sarvam uses |
-| Dec 28 | Stage 6, only if stages 1 to 5 work on two real phones. Then basic 9 and 10. |
-| Dec 29 | Testing, demo video, submission. No new features. |
+| Day (IST) | Work                                                                         |
+| --------- | ---------------------------------------------------------------------------- |
+| Dec 25    | Stages 1 to 3, and one real recording through Saaras                         |
+| Dec 26    | Stages 4 and 5                                                               |
+| Dec 27    | Stages 7 and 8, then the "next" Sarvam uses                                  |
+| Dec 28    | Stage 6, only if stages 1 to 5 work on two real phones. Then basic 9 and 10. |
+| Dec 29    | Testing, demo video, submission. No new features.                            |
 
 **If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent. These gave up their place to the shadow theatre.
 
