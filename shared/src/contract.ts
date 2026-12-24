@@ -140,6 +140,14 @@ export const contract = endpoints({
     input: z.object({ token: Token, password: Password }),
     output: Person,
   },
+  /** For someone who already has an account, signed in with the invited email. */
+  acceptInvitation: {
+    method: 'POST',
+    path: '/invitations/accept',
+    access: signedIn,
+    input: z.object({ token: Token }),
+    output: Done,
+  },
   declineInvitation: {
     method: 'POST',
     path: '/invitations/decline',

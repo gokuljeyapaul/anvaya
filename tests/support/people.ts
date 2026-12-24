@@ -104,3 +104,14 @@ export function invitationToken(world: World): string {
   if (!link?.[1]) throw new Error('No invitation has been sent')
   return link[1]
 }
+
+export const PAATI = { name: 'Kamala', callName: 'Paati', language: 'ta-IN' } as const
+export const PAATI_LOGIN = { email: 'paati@example.com', password: 'coffee-at-dawn' } as const
+
+/** Arjun invites Paati, who is new to the circle. Gives back the token from her email. */
+export async function arjunInvitesPaati(world: World, { arjun, circle }: Pick<Asked, 'arjun' | 'circle'>) {
+  const who = { kind: 'new', ...PAATI } as const
+  must(await arjun('invite', { circleId: circle.id, email: PAATI_LOGIN.email, who }))
+  await world.settle()
+  return invitationToken(world)
+}
