@@ -32,3 +32,5 @@ jobs:
         run: npm run test:changed
       - name: Smoke tests for everything already merged
         run: npm run test:smoke
+      - name: "Evals: are the AI's recorded answers any good?"
+        run: npm run evals

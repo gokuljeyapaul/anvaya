@@ -18,8 +18,11 @@
     "lint": "eslint . --max-warnings 0",
     "test:smoke": "vitest run --project smoke",
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run evals && npm run build",
     "record": "RECORD=1 NODE_USE_ENV_PROXY=1 vitest run tests/integration/ai-providers.test.ts",
+    "evals": "node evals/run.js",
+    "evals:free": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-ollama",
+    "evals:live": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-sarvam",
     "spec:status": "node scripts/spec-status.js"
   },
   "devDependencies": {
