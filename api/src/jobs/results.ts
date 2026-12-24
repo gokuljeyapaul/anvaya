@@ -15,17 +15,21 @@ interface Results {
   read_aloud: ReadAloud
 }
 
+/** False when the turn was deleted while AI was working on it. */
 export async function saveResult<K extends keyof Results>(
   db: DatabasePort,
   turnId: TurnId,
   kind: K,
   content: Results[K],
-): Promise<void> {
-  await db.query(
-    `insert into derived (turn_id, kind, content) values ($1, $2, $3::jsonb)
-     on conflict (turn_id, kind) do update set content = excluded.content, created_at = now()`,
+): Promise<boolean> {
+  const saved = await db.query(
+    `insert into derived (turn_id, kind, content)
+     select id, $2, $3::jsonb from turn where id = $1 for key share
+     on conflict (turn_id, kind) do update set content = excluded.content, created_at = now()
+     returning 1`,
     [turnId, kind, JSON.stringify(content)],
   )
+  return saved.length === 1
 }
 
 export async function readResults(db: DatabasePort, turnId: TurnId): Promise<Partial<Results>> {

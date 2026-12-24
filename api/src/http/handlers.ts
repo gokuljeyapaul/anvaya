@@ -55,11 +55,21 @@ export function createHandlers({ circles, identity, invitations, stories, words,
       return DONE
     },
 
-    invite: async ({ circleId, email, who }, { caller }) => {
-      // Inviting someone new to the circle arrives with stage 9.
-      if (who.kind === 'new') throw new AppError('not_ready')
-      const invited = await invitations.inviteExisting(caller.personId, { circleId, email, personId: who.personId })
-      if (!invited) throw new AppError('invalid_request')
+    invite: async (input, { caller }) => {
+      if (!(await invitations.invite(caller.personId, input))) throw new AppError('invalid_request')
+      return DONE
+    },
+    seeInvitation: async (input) => {
+      const invitation = await invitations.see(input)
+      if (!invitation) throw new AppError('link_unusable')
+      return invitation
+    },
+    declineInvitation: async (input) => {
+      if (!(await invitations.decline(input))) throw new AppError('link_unusable')
+      return DONE
+    },
+    acceptInvitation: async (input, { caller }) => {
+      if (!(await invitations.accept(caller.personId, input))) throw new AppError('link_unusable')
       return DONE
     },
     join: async (input, { setSession }) => {
@@ -90,6 +100,10 @@ export function createHandlers({ circles, identity, invitations, stories, words,
       return DONE
     },
     reply: async (input, { caller }) => orInvalid(await stories.reply(caller.personId, input)),
+    deleteTurn: async ({ turnId }) => {
+      await stories.deleteTurn(turnId)
+      return DONE
+    },
     play: async ({ turnId }) => {
       const link = await stories.play(turnId)
       if (!link) throw new AppError('not_found')

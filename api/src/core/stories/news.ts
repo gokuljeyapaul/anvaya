@@ -1,6 +1,7 @@
 import type { NewsItem, PersonId, ThreadId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import type { DatabasePort } from '../../integrations/ports'
+import { isoTime } from '../time'
 
 const MOST_NEWS = 50
 
@@ -9,7 +10,7 @@ export function newsFor(db: DatabasePort, viewer: PersonId): Promise<NewsItem[]>
   return db.query<NewsItem>(
     `select turn.kind, circle.id as "circleId", circle.name as "circleName", thread.id as "threadId",
             turn.id as "turnId", coalesce(called.name, author.name) as "from",
-            to_char(turn.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
+            ${isoTime('turn.created_at')} as "createdAt"
        from turn
        join thread on thread.id = turn.thread_id
        join circle on circle.id = thread.circle_id

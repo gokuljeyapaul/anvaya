@@ -5,6 +5,7 @@ import { createCircles, createInvitations } from './core/circles'
 import { setConsent } from './core/consent'
 import { createMessages } from './core/messages'
 import { createStories } from './core/stories'
+import { createTrash } from './core/trash'
 import { createWords } from './core/words'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
@@ -44,8 +45,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const circles = createCircles(database)
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const invitations = createInvitations({ ...settings, db: database, signIn, messages })
-  const jobs = createJobs({ ...settings, db: database, files, ai })
-  const stories = createStories({ db: database, files, webOrigin: settings.webOrigin, jobs, messages })
+  const trash = createTrash({ ...settings, db: database, files })
+  const jobs = createJobs({ ...settings, db: database, files, ai, trash })
+  const stories = createStories({ ...settings, db: database, files, jobs, messages, trash })
 
   /** A private link always wins over a session, so opening one never acts as whoever is signed in. */
   const identify = async (request: Request): Promise<Caller> => {
@@ -64,5 +66,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     identify,
   })
   addCallbacks(app, ai.speech, jobs)
-  return { app, tick: jobs.tick }
+  const tick = async () => {
+    await jobs.tick()
+    await trash.empty()
+  }
+  return { app, tick }
 }

@@ -1,6 +1,7 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import type { DatabasePort } from '../../integrations/ports'
+import { isoTime } from '../time'
 
 export type Describe = (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
 
@@ -20,7 +21,7 @@ export async function readThread(
   const rows = await db.query<Omit<Turn, 'understanding'>>(
     `select turn.id, turn.thread_id as "threadId", turn.author_id as "authorId", turn.kind, turn.text,
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
-            to_char(turn.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
+            ${isoTime('turn.created_at')} as "createdAt"
        from turn join thread on thread.id = turn.thread_id
       where thread.id = $1 and ${mayHear('$2')}
       order by turn.created_at, turn.id`,

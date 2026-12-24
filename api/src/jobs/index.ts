@@ -1,4 +1,5 @@
 import type { TurnId, Understanding } from '@anvaya/shared'
+import type { Trash } from '../core/trash'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
 import { createPaidAi } from './paid-ai'
 import {
@@ -22,6 +23,7 @@ export interface JobsNeeds {
   db: DatabasePort
   files: FilesPort
   ai: AiPorts
+  trash: Pick<Trash, 'add'>
   dailyLimitPaise: number
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
@@ -37,12 +39,12 @@ export interface Jobs {
   /** The speech service says a transcript is ready. Unknown and repeated messages do nothing. */
   transcriptReady: (externalId: string) => void
   understandingOf: (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
-  readAloudOf: (turnId: TurnId) => Promise<ReadAloud | null>
+  readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
 }
 
 /** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived. */
-export function createJobs({ db, files, ai, dailyLimitPaise, report, background }: JobsNeeds): Jobs {
-  const needs = { db, files, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
+export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, background }: JobsNeeds): Jobs {
+  const needs = { db, files, trash, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
 
   async function run(job: Job): Promise<void> {
     const turn = await turnForAi(db, job.turnId)
@@ -117,6 +119,6 @@ export function createJobs({ db, files, ai, dailyLimitPaise, report, background 
       background(receive(externalId))
     },
     understandingOf,
-    readAloudOf: async (turnId) => (await readResults(db, turnId)).read_aloud ?? null,
+    readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
   }
 }
