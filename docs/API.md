@@ -34,6 +34,28 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `waiting`, `yes`, `no`, or null when there is nothing to say. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
+## Answering from a link, then joining
+
+Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
+
+1. Before they join, keep `threadId` from `GET /answer`, the `audioId`, and the recording itself.
+2. `POST /invitations/see` says `needsEmail`: true when joining with a password asks for an email. It never says which email an invitation was sent to.
+3. After joining, ask about AI and save it with `PUT /consents/ai_processing`. From now on only that counts.
+4. Send `POST /threads/:threadId/turns` with `{ "said": { "kind": "audio", "audioId": "…" } }`.
+   - `not_found` can mean that whoever asked hasn't said "Yes, that's them" yet. Keep the recording and try again later.
+   - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /uploads`, and send the new `audioId`.
+   - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
+
+## Letters that are spoken or handwritten
+
+1. Upload one recording, or a picture of each page, as media. `POST /letter-drafts` with their `mediaIds` in order starts the work, and sends nothing to anyone in the family.
+2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
+3. Send the letter with the `draftId` and the text they agreed to. A draft that isn't sent is cleared after a day.
+
+`POST /letters/:letterId/translations` with a `language` asks for a translation, and asking again says how it is going. Show it beside the letter, as made by AI.
+
+Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translation that means whoever wrote the letter, not whoever reads it.
+
 ## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.
@@ -49,6 +71,8 @@ Each is agreed in detail in its own pull request.
 | Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                                                                          |
 | Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                                                                           |
 | Letters            | `POST /circles/:circleId/letters`, `GET /letters`, `GET` `DELETE` `/letters/:letterId`, `DELETE /letters/:letterId/copy`. By post, `city_needed` says whose city is missing |
+| Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                        |
+| Letters translated | `POST /letters/:letterId/translations`                                                                                                                                      |
 | Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`                                                        |
 | Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                            |
 | Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                     |

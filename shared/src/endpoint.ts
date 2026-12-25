@@ -22,8 +22,9 @@ export type Action =
   | 'send_letter'
   | 'see_letter'
   | 'take_back_letter'
+  | 'see_letter_draft'
 
-export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter'
+export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =

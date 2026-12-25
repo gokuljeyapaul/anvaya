@@ -2,7 +2,7 @@ import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetConsentOf } from '../consent'
-import { forgetLettersIn, forgetLettersOf } from '../letters'
+import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
 import { forgetMediaOf } from '../media'
 import { forgetPostsOf } from '../posts'
@@ -86,6 +86,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetPasskeysOf(tx, person)
     await forgetWordsOf(tx, person)
     await forgetConsentOf(tx, person)
+    await forgetDraftsOf(tx, person)
     await forgetPostsOf(tx, person)
     const readers = await forgetLettersOf(tx, trash, person, now())
     await tx.query(

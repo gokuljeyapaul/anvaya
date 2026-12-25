@@ -1,7 +1,8 @@
 import type { CircleId, MediaId } from '@anvaya/shared'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { forgetOldDrafts } from '../letters'
 import type { MediaDoor } from '../media'
-import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD } from './due'
+import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD, UNUSED_UPLOAD_LATER } from './due'
 import { checkTheyBelongTogether, unknownOf } from './files'
 import type { Listing } from './files'
 import type { Kind } from './kinds'
@@ -76,7 +77,7 @@ function sizeOf(listing: Listing | null, paths: string[]): number {
 }
 
 async function showUploads({ db, days, listing, note }: Round): Promise<void> {
-  const due = await db.query<Upload>(`${UPLOAD} where ${UNUSED_UPLOAD}`, [asDays(days)])
+  const due = await db.query<Upload>(`${UPLOAD} where ${UNUSED_UPLOAD_LATER}`, [asDays(days)])
   for (const { paths } of due) note(1, sizeOf(listing, paths))
 }
 
@@ -89,6 +90,8 @@ async function clearUploads({ db, media, days, batch, listing, note }: Round): P
       return due && (await media.drop(tx, id)) ? due : null
     })
 
+  // They hold on to their files, and nothing else does.
+  await inBatches(() => db.transaction((tx) => forgetOldDrafts(tx, asDays(days), batch)))
   await inBatches(async () => {
     const due = await db.query<{ id: MediaId }>(
       `select id from media where ${UNUSED_UPLOAD} order by created_at, id limit $2`,

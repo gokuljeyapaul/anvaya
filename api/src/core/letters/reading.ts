@@ -14,8 +14,8 @@ export async function readLetters(
   letterIds: string[],
   now: Date,
 ): Promise<Letter[]> {
-  return db.query<Letter>(
-    `select letter.id, letter.text, ${isoTime('letter.sent_at')} as "sentAt",
+  const letters = await db.query<Omit<Letter, 'textFrom'> & { textFrom: Letter['textFrom'] | null }>(
+    `select letter.id, letter.text, letter.text_from as "textFrom", ${isoTime('letter.sent_at')} as "sentAt",
             (select ${NAMED} from person where person.id = letter.from_id) as "from",
             case when not letter.to_everyone then
               (select ${NAMED} from letter_delivery join person on person.id = person_id
@@ -36,6 +36,7 @@ export async function readLetters(
        from letter where letter.id = any($2::uuid[]) and ${maySeeLetter('$1', '$3')}`,
     [viewer, letterIds, now.toISOString()],
   )
+  return letters.map(({ textFrom, ...letter }) => (textFrom ? { ...letter, textFrom } : letter))
 }
 
 /** What is still coming to them, the soonest first. Asks for nothing they may not know yet, and leaves out what waits. */

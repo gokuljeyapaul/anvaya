@@ -42,6 +42,8 @@ export const stories = endpoints({
     access: linkHolder,
     input: none,
     output: z.object({
+      /** Kept by the page, so that he can still send his recording from his account after joining. */
+      threadId: ThreadId,
       askedBy: Name,
       tellerName: Name,
       language: Language,
