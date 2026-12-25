@@ -133,7 +133,7 @@ describe('pages of a timeline', () => {
     for (const before of both) must(await seeTimeline(arjun, { before }))
 
     const { rows } = await world.db.query<{ name: string }>(
-      `select tablename as name from pg_tables where schemaname = 'public' and tablename ~ 'key|secret'`,
+      `select tablename as name from pg_tables where schemaname = 'public' and tablename ~ '(^|_)key$|secret'`,
     )
     expect(rows, 'a table for the key').toHaveLength(1)
     const kept = (await world.db.query(`select * from ${rows[0]?.name ?? ''}`)).rows
