@@ -57,7 +57,7 @@ describe('words the writer may have crossed out', () => {
 })
 
 /** Once somebody has joined, their link no longer opens. So this can only be an answer that was still arriving. */
-it('a no to AI through a private link deletes the translations of that writer’s letters, and nobody else’s', async () => {
+it('a no to AI through a private link, arriving after Appa joined, leaves the yes from his account and his translations', async () => {
   const asked = await arjunAsksAppa(world)
   const { arjun, circle } = asked
   const link = world.browser(asked.linkUrl)
@@ -90,8 +90,7 @@ it('a no to AI through a private link deletes the translations of that writer’
   letGo()
   must(await answering)
   await world.settle()
-  expect(await read(appas)).toEqual({ ok: false, error: 'ai_not_allowed' })
-  expect(JSON.stringify(await everything(world))).not.toContain('[hi-IN] The mangoes')
+  expect(must(await read(appas)).text).toBe('[hi-IN] The mangoes came')
   expect(must(await seeLetter(meera.call, appas)).text).toBe('The mangoes came')
   expect(must(await read(arjuns)).text).toBe('[hi-IN] So sweet')
   expect(world.problems).toEqual([])
