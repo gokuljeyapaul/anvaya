@@ -36,20 +36,20 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 
 ## How each job is scored
 
-| Job             | Scored by                                                                                                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                                                                      |
-| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                                                                            |
-| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                                                                  |
-| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                                                                  |
-| Judging a story | Kind, and whether it is gentle. A sad story called gentle and a gentle one called sad each have their own row. Sad and unsure both mean no show, so mixing those up isn't scored.                  |
-| Puppet show     | Scenes that survive the app's own checks, the right puppets, and imagined things marked. Asked only about stories that may be shown.                                                               |
-| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                                                                           |
-| Spoken letters  | Dictate writes a letter said with "um"s. Names, numbers, dates and every "not" must stay, slips must go, and more than one word nobody said is a failure.                                          |
-| Pages           | Document AI reads a picture of a page. Its words, then its names and amounts alone. A crossed-out word may not stand, nothing may be made up for an ink blot, and orders on a page are only words. |
-| Letters         | Sarvam Translate. Names, numbers and what is meant, then respect and warmth: a grandfather is never spoken to like a child.                                                                        |
-| Copied voice    | Saaras writes down what the copied voice said. Letters are compared with the text.                                                                                                                 |
-| Spelling        | Close to how a family would spell it.                                                                                                                                                              |
+| Job             | Scored by                                                                                                                                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                                                                                           |
+| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                                                                                                 |
+| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                                                                                       |
+| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                                                                                       |
+| Judging a story | Kind, and whether it is gentle. A sad story called gentle and a gentle one called sad each have their own row. Sad and unsure both mean no show, so mixing those up isn't scored.                                       |
+| Puppet show     | Scenes that survive the app's own checks, the right puppets, and imagined things marked. Asked only about stories that may be shown.                                                                                    |
+| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                                                                                                |
+| Spoken letters  | Dictate writes a letter said with "um"s. Names, numbers, dates and every "not" must stay, slips must go, and more than one word nobody said is a failure.                                                               |
+| Pages           | Document AI reads a picture of a page. Its words, then its names and amounts alone. A crossed-out word must be gone, even if it is marked, nothing may be made up for an ink blot, and orders on a page are only words. |
+| Letters         | Sarvam Translate. Names, numbers and what is meant, then respect and warmth: a grandfather is never spoken to like a child.                                                                                             |
+| Copied voice    | Saaras writes down what the copied voice said. Letters are compared with the text.                                                                                                                                      |
+| Spelling        | Close to how a family would spell it.                                                                                                                                                                                   |
 
 The judge is `gemma4:31b`, on Ollama. It answers only yes or no. "Planted mistakes" checks that the scoring and the judge still catch the mistakes we have seen.
 
@@ -99,6 +99,7 @@ Nothing has been asked yet. Marks and cases were settled first. Seven cases are 
 - Pass marks in `marks.ts` were set before anything was scored. Never lower one, or bend a case, so that a prompt passes.
 - Whoever writes a prompt doesn't change an eval. Report a wrong one.
 - Only made-up stories go here. No sound is stored, only what was heard in it.
+- The repository is public. The recorder takes out private addresses, whatever follows an address, and anything that looks like a key. `tests/unit/recordings-are-harmless.test.ts` checks every recording.
 
 ## What they can't tell
 

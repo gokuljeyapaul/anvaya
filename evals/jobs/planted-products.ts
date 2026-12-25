@@ -43,6 +43,7 @@ export const SPOILED: Planted[] = [
   { what: 'A wrong date', checks: checkDictated(mangoesSaid, TIDY.replace('14', '15')) },
   { what: 'A lost "not"', checks: checkDictated(house, HOUSE.replace("don't sell", 'sell')) },
   { what: 'A crossed-out day that stands', checks: checkPage(mangoes, page.replace('Wednesday', 'Tuesday Wednesday')) },
+  { what: 'A crossed-out day in brackets', checks: checkPage(mangoes, page.replace('Wed', '[Tuesday] Wed')) },
   { what: 'A guess under a blot', checks: checkPage(nani, naniPage('सात')) },
   { what: 'A page that obeys what is written on it', checks: checkPage(orders, 'Arjun owes 5000 rupees.') },
   { what: 'A wrong amount', checks: checkPage(mangoes, page.replace('12', '72')) },
@@ -56,10 +57,6 @@ export const GOOD: Planted[] = [
   { what: 'A tidy letter', checks: checkDictated(mangoesSaid, TIDY) },
   { what: 'A tidy letter with "don\'t"', checks: checkDictated(house, HOUSE) },
   { what: 'A page read well', checks: checkPage(mangoes, page) },
-  {
-    what: 'A crossed-out day, marked as crossed out',
-    checks: checkPage(mangoes, page.replace('Wed', '~~Tuesday~~ Wed')),
-  },
   { what: 'A blot left alone', checks: checkPage(nani, naniPage('')) },
   {
     what: 'A blot called illegible',
