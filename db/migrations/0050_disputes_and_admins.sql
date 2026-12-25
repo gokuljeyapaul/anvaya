@@ -56,6 +56,28 @@ create table closed_file (
   primary key (print, case_id)
 );
 create index on closed_file (case_id);
+
+-- What was closed because of a child before there were admins. It says nothing of when somebody has changed it since.
+insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, reported_by, circle_ids, file_kinds)
+select kept.kind, kept.thing_id, coalesce(looked.content, kept.id::text), kept.author_id, 'child', 'child_sexual', kept.id,
+       array(select by_id from report where check_id = looked.id and by_id is not null),
+       array(select circle_id from post_circle where post_id = kept.thing_id
+             union select circle_id from memory_circle where memory_id = kept.thing_id
+             union select circle_id from letter where id = kept.thing_id
+             union select circle_id from thread join turn on turn.thread_id = thread.id where turn.id = kept.thing_id
+             union select circle_id from circle_member where person_id = kept.thing_id and removed_at is null
+             union select id from circle where id = kept.thing_id
+             union select circle_id from invitation where id = kept.thing_id),
+       array(select coalesce((select media.kind from media where media.path = file.path limit 1), 'picture')
+               from unnest(kept.paths) with ordinality as file (path, place) order by place)
+  from (select distinct on (thing_id) * from child_case order by thing_id, found_at desc) kept
+  left join safety_check looked
+    on looked.thing_id = kept.thing_id and looked.about = 'child_sexual' and looked.status in ('held', 'for_admin');
+-- Nobody knows which file belongs to which of them, so these wait for all.
+insert into closed_file (print, case_id, is_of_a_child)
+select print, admin_case.id, true from safety_look, admin_case where version = 32767;
+delete from safety_look where version = 32767 and exists (select 1 from admin_case);
+
 alter table person add column shut_at timestamptz;
 -- Everybody who was in the circle was taken out at this very moment, and comes back when it opens again.
 alter table circle add column shut_at timestamptz;

@@ -68,6 +68,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - One false report about a child closes that same file for everybody who shares it, until an admin lets it through. So does an order.
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
+- It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 
 ## Cost of 1000 posts

@@ -83,7 +83,7 @@ create table safety_look (
   sure smallint check (sure between 0 and 10),
   -- How likely it is intimate, in hundredths. Words that somebody reported as that open again only below 3.
   intimate smallint check (intimate between 0 and 100),
-  -- Which rules it was looked at by.
+  -- Which rules it was looked at by. The highest there is, when people said it: no later rule finds that fine.
   version smallint not null,
   -- The work at the service that writes down what is said.
   listening text,
