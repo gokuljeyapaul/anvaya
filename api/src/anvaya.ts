@@ -35,6 +35,7 @@ import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
 import type { Modules } from './http/handlers'
 import { createIdentify } from './http/identify'
+import { createTakeOver } from './http/take-over'
 import { createIdentity } from './identity'
 import { createJobs, forgetTranslationsOf } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
@@ -220,6 +221,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       checkDatabase: () => database.query('select 1'),
       can: createCan(database, now),
       identify: createIdentify({ identity, stories, guessing }),
+      takeOver: createTakeOver({ identity, view: children.view }),
     },
   )
   addCallbacks(app, ai.speech, jobs)

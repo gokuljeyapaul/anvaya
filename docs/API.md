@@ -40,6 +40,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - `POST /children/:childId/view` turns this session into the child's. Until it is left, every request except the four under `/child-view` is `403 child_view_open`, also signing in and private links. Someone with neither a password nor a passkey gets `way_in_needed`.
 - `DELETE /child-view` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-view/proof`.
 - If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
+- Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
 - `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.
 
 ## What stages 11 to 20 add

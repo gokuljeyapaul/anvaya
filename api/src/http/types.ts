@@ -26,6 +26,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */
+  takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
   /** Fails when the database can't be reached. */
   checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */

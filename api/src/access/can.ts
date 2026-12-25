@@ -19,6 +19,8 @@ export interface LinkCaller {
   threadId: ThreadId
   /** A story has already arrived through this link. */
   used: boolean
+  /** Whoever this phone is signed in as. The link never acts as them. */
+  signedInAs?: PersonId
 }
 
 /** A phone in a child's hand. The session is the adult's, but it can do nothing that the adult can. */

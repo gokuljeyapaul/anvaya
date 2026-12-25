@@ -24,12 +24,13 @@ create table child_shelf (
 );
 create index on child_shelf (turn_id);
 
--- A phone in a child's hand, by the fingerprint of its session.
+-- A phone in a child's hand, by the fingerprint of its session. A session has one row at most, so it can't both become a
+-- child's view and be replaced by signing in again.
 create table child_view (
   session_hash text primary key check (session_hash ~ '^[0-9a-f]{64}$'),
   -- Whose session it is.
   guardian_id uuid not null references person on delete cascade,
-  -- Null once the profile has gone. The row stays, so the phone never turns back into the adult's.
+  -- Null once the profile has gone, or another session has taken its place. The row stays, and the session is over.
   child_id uuid references child on delete set null,
   -- No session lasts longer than this.
   expires_at timestamptz not null default now() + interval '90 days'

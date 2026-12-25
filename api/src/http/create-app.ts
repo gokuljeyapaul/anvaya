@@ -47,14 +47,18 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       const input = await readInput(c, endpoint)
       if (!handler) throw new AppError('not_ready')
 
+      const sessionToken = sessionTokenFrom(c.req.raw)
+      let session: string | null | undefined
       const output = await handler(input, {
         caller,
-        sessionToken: sessionTokenFrom(c.req.raw),
+        sessionToken,
         address: addressOf(c.req.raw),
         setSession: (token) => {
-          writeSession(c, token)
+          session = token
         },
       })
+      if (session) await services.takeOver?.(caller, sessionToken, session)
+      if (session !== undefined) writeSession(c, session)
 
       c.header('Cache-Control', 'no-store')
       // Parsing drops any field the contract does not declare.

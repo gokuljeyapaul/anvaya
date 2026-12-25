@@ -9,7 +9,7 @@ import { holdPerson, savePasskey } from './keeping'
 export interface WaysInNeeds {
   db: DatabasePort
   signIn: SignInPort
-  guessing: Pick<Guessing, 'ownPassword'>
+  guessing: Pick<Guessing, 'ownPassword' | 'leavingChildView'>
 }
 
 type Unproven = 'wrong_credentials' | 'too_many_tries'
@@ -41,7 +41,8 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
       const holder = await challenges.readUse(passkey, `prove/${change}/${personId}`)
       if (holder?.personId !== personId) return 'wrong_credentials'
     } else {
-      const proved = await guessing.ownPassword(personId, async () => {
+      const limit = change === 'leave_child_view' ? 'leavingChildView' : 'ownPassword'
+      const proved = await guessing[limit](personId, async () => {
         const me = await myself(personId)
         return me && signIn.prove(me.loginId, typed)
       })
