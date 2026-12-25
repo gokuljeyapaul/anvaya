@@ -14,7 +14,7 @@ import type { CircleLimits } from './places'
 export interface InvitationsNeeds {
   db: DatabasePort
   signIn: SignInPort
-  messages: Pick<Messages, 'invitation'>
+  messages: Pick<Messages, 'invitation' | 'sendsEmail'>
   webOrigin: string
   limits: CircleLimits
   /** Whether the account behind a login has closed, and the login itself is still to go. */
@@ -88,7 +88,7 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
 
   return {
     /** A new invitation replaces the last. More may be invited than fit, but nobody new once the circle is full. */
-    async invite(inviter: PersonId, { circleId, email, who }: Input<'invite'>): Promise<Invited> {
+    async invite(inviter: PersonId, { circleId, email, who }: Input<'invite'>): Promise<Invited | Refused> {
       const { token, hash } = await createSecretToken()
       const to = email.toLowerCase()
       const personId = who.kind === 'already_here' ? who.personId : null
@@ -126,8 +126,10 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
       if (typeof invitation === 'string') return invitation
       const { name, inviterName: invitedBy, circleName } = invitation
       // After "#", so browsers keep the token out of requests, logs and referrers.
-      messages.invitation({ to, name, invitedBy, circleName, linkUrl: `${webOrigin}/join#${token}` })
-      return 'invited'
+      const linkUrl = `${webOrigin}/join#${token}`
+      if (!messages.sendsEmail) return { linkUrl }
+      messages.invitation({ to, name, invitedBy, circleName, linkUrl })
+      return { linkUrl: null }
     },
 
     /** Only looks. Null when it is no longer good. */
@@ -204,7 +206,11 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
   }
 }
 
-type Invited = 'invited' | 'not_found' | 'invalid_request' | 'circle_full'
+interface Invited {
+  /** For whoever invited them to pass on. Null when an email carries it. */
+  linkUrl: string | null
+}
+type Refused = 'not_found' | 'invalid_request' | 'circle_full'
 export type Invitations = ReturnType<typeof createInvitations>
 
 const OPEN = `

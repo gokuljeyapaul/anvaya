@@ -5,6 +5,7 @@ import { chooseAi } from './choose-ai'
 import { readChoices, settingOr, WrongSetting } from './choices'
 import type { Settings } from './choices'
 import { connectDatabase, connectFiles, connectSignIn } from './connect-live'
+import { sendResetWith } from './reset-email'
 import { createFakeAi } from './integrations/fake'
 import {
   createFolderShelf,
@@ -44,7 +45,7 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
   refuseHalves(chosen)
   const rehearsal = createFakeAi()
   const ai = chooseAi(settings, send, rehearsal)
-  const email = createPrintedEmail((text) => process.stdout.write(text))
+  const email = chosen.email === 'off' ? null : createPrintedEmail((text) => process.stdout.write(text))
 
   const opened: Opened = []
   const close = async () => {
@@ -58,8 +59,7 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
     const needs = {
       db: storage.database,
       webOrigin: webOriginIn(settings),
-      sendReset: (to: string, linkUrl: string) =>
-        email.send({ to, subject: 'Choose a new password', text: `This link works once, for an hour.\n\n${linkUrl}` }),
+      sendReset: sendResetWith(email),
     }
     const signIn =
       chosen.signIn === 'supabase' ? connectSignIn(settings, send, needs) : await createRehearsalSignIn(needs)

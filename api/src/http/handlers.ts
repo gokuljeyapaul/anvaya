@@ -104,10 +104,10 @@ export function createHandlers({
       return DONE
     },
 
-    invite: async (input, { caller }) => {
-      allow(await invitations.invite(caller.personId, input), 'invited')
-      return DONE
-    },
+    invite: async (input, { caller }) => ({
+      ...DONE,
+      ...orRefused(await invitations.invite(caller.personId, input)),
+    }),
     seeInvitation: async (input) => {
       const invitation = await invitations.see(input)
       if (!invitation) throw new AppError('link_unusable')

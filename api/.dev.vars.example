@@ -7,7 +7,8 @@ DATABASE=folder
 FILES=folder
 DATA_FOLDER=.data
 SIGN_IN=rehearsal
-# Invitations and password resets are printed in the terminal.
+# Invitations and password resets are printed in the terminal. With off, whoever invites somebody gets the link to pass
+# on, and nobody can choose a new password.
 EMAIL=rehearsal
 
 # The real services. They go together: DATABASE=supabase, FILES=r2 and SIGN_IN=supabase.

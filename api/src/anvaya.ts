@@ -40,7 +40,8 @@ export interface Ports {
   signIn: SignInPort
   files: FilesPort
   ai: AiPorts
-  email: EmailPort
+  /** Null when nobody sends any. */
+  email: EmailPort | null
 }
 
 export interface Settings {
@@ -79,7 +80,7 @@ export interface Anvaya {
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const identity = createIdentity({ ...settings, signIn, db: database, isClosing })
+  const identity = createIdentity({ ...settings, signIn, db: database, isClosing, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const circles = createCircles({ ...settings, db: database, limits, now })
   const messages = createMessages({ ...settings, db: database, email, signIn })
@@ -105,7 +106,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     media,
     messages,
     times: { kmADay: settings.letterKmADay ?? KM_A_DAY, daysMax: settings.letterDaysMax ?? DAYS_MAX },
-    noteLanded: (tx, deliveryId) => saveEvent(tx, 'letter_landed', deliveryId),
+    noteLanded: async (tx, deliveryId) => {
+      if (email !== null) await saveEvent(tx, 'letter_landed', deliveryId)
+    },
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
     wake,
   })

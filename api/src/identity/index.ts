@@ -1,5 +1,6 @@
 import type { Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
+import { NotReady } from '../integrations/ports'
 import type { DatabasePort, SignInPort } from '../integrations/ports'
 
 export interface Session {
@@ -14,6 +15,7 @@ export interface IdentityNeeds {
   background: (work: Promise<void>) => void
   /** Whether the account behind a login has closed, and the login itself is still to go. */
   isClosing: (loginId: string) => Promise<boolean>
+  sendsEmail: boolean
 }
 
 /** Google doesn't say which language someone reads, so they start here and can change it. */
@@ -22,7 +24,7 @@ const FIRST_LANGUAGE: Language = 'en-IN'
 const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity({ signIn, db, report, background, isClosing }: IdentityNeeds) {
+export function createIdentity({ signIn, db, report, background, isClosing, sendsEmail }: IdentityNeeds) {
   return {
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
@@ -74,6 +76,7 @@ export function createIdentity({ signIn, db, report, background, isClosing }: Id
 
     /** Answers at once whatever the email, so neither the reply nor its timing says who has an account. */
     requestPasswordReset(email: string): void {
+      if (!sendsEmail) throw new NotReady()
       background(
         signIn.sendPasswordReset(email).catch((error: unknown) => {
           // The original error may name the address.

@@ -3,7 +3,8 @@ import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/por
 
 export interface MessagesNeeds {
   db: DatabasePort
-  email: EmailPort
+  /** Null when nobody sends any. Then every message here is forgotten, never kept for later. */
+  email: EmailPort | null
   signIn: Pick<SignInPort, 'emailOf'>
   webOrigin: string
   report: (error: unknown) => void
@@ -36,9 +37,11 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
   }
 
   return {
+    sendsEmail: email !== null,
+
     invitation({ to, name, invitedBy, circleName, linkUrl }: InvitationMessage): void {
-      send(() =>
-        email.send({
+      send(async () =>
+        email?.send({
           to,
           subject: `${invitedBy} invited you to ${circleName}`,
           text: `Hello ${name},\n\n${invitedBy} would like you to join ${circleName} on Anvaya.\n\n${linkUrl}\n\nThis link works once, for 7 days. If you'd rather not, you can ignore it.`,
@@ -48,7 +51,7 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
 
     /** Sent for an event, so it is waited for, and tried again if it fails. */
     async letterLanded({ loginId, from, letterId }: LetterMessage): Promise<void> {
-      await email.send({
+      await email?.send({
         to: await signIn.emailOf(loginId),
         subject: `A letter from ${from} has come`,
         text: `A letter from ${from} is waiting for you on Anvaya.\n\n${webOrigin}/letters/${letterId}`,
@@ -57,6 +60,7 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
 
     /** Tells the other person in a thread that something is waiting. Someone who hasn't joined has no address. */
     somethingWaiting(threadId: ThreadId, from: PersonId): void {
+      if (email === null) return
       send(async () => {
         const [other] = await db.query<{ loginId: string; from: string }>(
           `select other.login_id as "loginId", coalesce(called.name, author.name) as "from"

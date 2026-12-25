@@ -20,7 +20,8 @@ const CHOICES = {
   DATABASE: { memory: 'building', folder: 'building', supabase: 'live' },
   FILES: { memory: 'building', folder: 'building', r2: 'live' },
   SIGN_IN: { rehearsal: 'building', supabase: 'live' },
-  EMAIL: { rehearsal: 'building' },
+  /** With `off`, whoever invites somebody passes the link on, and nobody can choose a new password. */
+  EMAIL: { rehearsal: 'building', off: 'live' },
   AI,
   AI_SPEECH: AI,
   AI_VOICE: AI,
