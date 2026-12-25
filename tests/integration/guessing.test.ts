@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, newPerson, PASSWORD } from '../support/circles'
-import { daysPassIn, everything } from '../support/housekeeping'
+import { daysPassIn, everythingAndTries } from '../support/housekeeping'
 import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -177,12 +177,12 @@ describe('what is remembered about tries', () => {
 
   it('outlives a restart, and never holds an address or an email, not even one that could be worked out', async () => {
     const { world } = await meeraLivesHere()
-    const before = await everything(world)
+    const before = await everythingAndTries(world)
     await triesBeforeStop((n) => guess(world, n, FROM, 'nobody@example.com'))
     world.restart()
     expect(await guess(world, 0, FROM, 'nobody@example.com')).toEqual(TOO_MANY)
 
-    const kept = JSON.stringify(await everything(world))
+    const kept = JSON.stringify(await everythingAndTries(world))
     expect(kept).not.toBe(JSON.stringify(before))
     // There are few enough addresses to try them all, so a plain fingerprint would give one away.
     for (const word of [FROM, 'nobody@example.com', ...plainHashes([FROM, 'nobody@example.com'])]) {
@@ -193,15 +193,12 @@ describe('what is remembered about tries', () => {
 
   it('is cleared by the clean-up once it no longer matters', async () => {
     const { world } = await meeraLivesHere()
-    const rows = async () =>
-      Object.entries(await everything(world)).map(([name, all]): [string, number] => [name, all.length])
-    const before = new Map(await rows())
+    const tries = async () => (await everythingAndTries(world)).guess?.length
     await triesBeforeStop((n) => guess(world, n, FROM))
-    const [table = 'nowhere'] = (await rows()).find(([name, count]) => count > (before.get(name) ?? 0)) ?? []
-    expect(table).not.toBe('nowhere')
+    expect(await tries()).toBeGreaterThan(0)
 
     await daysPassIn(world.db, 100)
     await world.cleanUp()
-    expect(new Map(await rows()).get(table)).toBe(0)
+    expect(await tries()).toBe(0)
   })
 })

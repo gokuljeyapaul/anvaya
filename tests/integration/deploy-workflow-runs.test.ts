@@ -22,7 +22,6 @@ const FOR_CLOUDFLARE = {
   HYPERDRIVE_ID: 'made-up-hyperdrive-id',
 }
 const SAVED: Record<string, string> = { ...TO_THE_WORKER, ...FOR_THE_DATABASE, ...FOR_CLOUDFLARE }
-const FOR_EMAIL = { RESEND_API_KEY: 're_made_up_key', EMAIL_FROM: 'Anvaya <hello@anvaya.test>' }
 
 /** One command that was run. */
 interface Ran {
@@ -43,7 +42,7 @@ const read = (one) => { try { return readFileSync(one, 'utf8') } catch { return 
 appendFileSync(join(__dirname, 'ran'), JSON.stringify({ what, env: process.env, given: [read(0), ...given.map(read)] }) + '\\n')
 const { fails, hyperdrive } = JSON.parse(read(join(__dirname, 'plan')))
 if (fails && what.includes(fails)) process.exit(22)
-if (what.includes('hyperdrive get')) console.log(JSON.stringify(hyperdrive, null, 2))
+if (what.includes('hyperdrive get')) console.log(' ⛅️ wrangler\\n───────\\n' + JSON.stringify(hyperdrive, null, 2))
 if (what.startsWith('curl')) console.log('{"ok":true}')
 `
 const CONNECTED = {
@@ -76,9 +75,8 @@ describe('releasing', () => {
 
   async function release({
     saved = SAVED,
-    variables = {},
     ...plan
-  }: { saved?: Record<string, string>; variables?: Record<string, string>; fails?: string; hyperdrive?: object } = {}) {
+  }: { saved?: Record<string, string>; fails?: string; hyperdrive?: object } = {}) {
     await rm(join(tools, 'ran'), { force: true })
     await writeFile(join(tools, 'plan'), JSON.stringify({ hyperdrive: CONNECTED, ...plan }))
     const workflow = await readWorkflow('deploy.yml')
@@ -89,17 +87,16 @@ describe('releasing', () => {
       {
         event: 'workflow_dispatch',
         secret: (name) => saved[name] ?? '',
-        variable: (name) => variables[name] ?? '',
       },
       house,
       { PATH: `${tools}${delimiter}${PATH}`, HOME },
     )
     const lines = (await readFile(join(tools, 'ran'), 'utf8').catch(() => '')).split('\n')
     const ran = lines.filter((line) => line !== '').map((line) => JSON.parse(line) as Ran)
-    for (const [name, value] of Object.entries({ ...SAVED, ...FOR_EMAIL })) {
+    for (const [name, value] of Object.entries(SAVED)) {
       // Anybody can read what this prints. GitHub hides only what it recognises.
       expect(output.includes(value), `${name} was printed`).toBe(false)
-      if (name === 'HYPERDRIVE_ID' || name === 'EMAIL_FROM') continue
+      if (name === 'HYPERDRIVE_ID') continue
       expect(ran.filter(({ what }) => what.includes(value)).length, `${name} in a command`).toBe(0)
     }
     expect(output).not.toContain(CONNECTED.origin.user)
@@ -196,27 +193,6 @@ describe('releasing', () => {
       expect(code).not.toBe(0)
       expect(output).toContain('Hyperdrive')
       expect(at(DEPLOY)).toBe(-1)
-    },
-    SLOW,
-  )
-
-  it(
-    'sends email only when that was chosen, and only then needs the keys for it',
-    async () => {
-      const EMAIL = { EMAIL: 'resend' }
-      for (const missing of Object.keys(FOR_EMAIL)) {
-        const refused = await release({ saved: { ...SAVED, ...FOR_EMAIL, [missing]: '' }, variables: EMAIL })
-        expect(refused.code).not.toBe(0)
-        expect(refused.output).toContain(missing)
-        expect(refused.at(MIGRATE)).toBe(-1)
-      }
-      const { code, output, one } = await release({ saved: { ...SAVED, ...FOR_EMAIL }, variables: EMAIL })
-      expect(code, output).toBe(0)
-      const deploy = one(DEPLOY)
-      const told = [deploy?.what, ...(deploy?.given ?? [])].join('\n')
-      expect(told).toMatch(/EMAIL\W{1,5}resend/)
-      expect(told).toContain('hello@anvaya.test')
-      expect(told).toContain(FOR_EMAIL.RESEND_API_KEY)
     },
     SLOW,
   )
