@@ -3,7 +3,7 @@ import { endpoints } from '../endpoint'
 import { CircleId, MediaId, PersonId, ReadingId } from '../ids'
 import { Language, Name } from '../models'
 import { LentVoice, Reading, Tale, ToRead, VOICE_PROMISES } from '../voice'
-import { Done, member, MOST_CIRCLES, none, Paging, signedIn } from './parts'
+import { Done, listOf, member, MOST_CIRCLES, none, Paging, signedIn } from './parts'
 
 const One = z.object({ readingId: ReadingId })
 const InCircle = z.object({ circleId: CircleId })
@@ -58,7 +58,7 @@ export const voices = endpoints({
     statuses: [200],
     access: member('see_circle', 'circle'),
     input: InCircle,
-    output: z.object({ people: z.array(z.object({ personId: PersonId, name: Name })) }),
+    output: listOf(z.object({ personId: PersonId, name: Name })),
   },
 
   /** What stands on our shelf. */
@@ -70,7 +70,7 @@ export const voices = endpoints({
     statuses: [200],
     access: signedIn,
     input: none,
-    output: z.object({ tales: z.array(Tale) }),
+    output: listOf(Tale),
   },
   /**
    * Gives back the one there is already, if anybody asked for the same. In the standard voice when `voiceOf` has not
@@ -96,7 +96,7 @@ export const voices = endpoints({
     statuses: [200],
     access: member('see_circle', 'circle'),
     input: Paging.extend({ circleId: CircleId }),
-    output: z.object({ items: z.array(Reading), next: z.string().nullable() }),
+    output: listOf(Reading),
   },
   seeReading: {
     method: 'GET',

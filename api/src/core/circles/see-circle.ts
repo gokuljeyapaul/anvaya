@@ -7,7 +7,26 @@ export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: Ci
   const [circle] = await db.query<{ name: string }>('select name from circle where id = $1', [circleId])
   if (!circle) throw new Error('A circle disappeared while being read')
 
-  const members = await db.query<Member>(
+  return { id: circleId, name: circle.name, members: await readMembers(db, viewer, circleId) }
+}
+
+/** The same for one of them. Null when they aren't in it. */
+export async function seeMember(
+  db: DatabasePort,
+  viewer: PersonId,
+  { circleId, personId }: { circleId: CircleId; personId: PersonId },
+): Promise<Member | null> {
+  return (await readMembers(db, viewer, circleId, personId))[0] ?? null
+}
+
+/** Everybody, or only one of them. */
+function readMembers(
+  db: DatabasePort,
+  viewer: PersonId,
+  circleId: CircleId,
+  only: PersonId | null = null,
+): Promise<Member[]> {
+  return db.query<Member>(
     `select person.id, person.name, person.language, person.login_id is not null as joined, ${CITY} as city,
             person.picture_id as "pictureId",
             member.role, called.name as "callName", member.invited_by as "invitedBy",
@@ -20,9 +39,8 @@ export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: Ci
          on called.circle_id = member.circle_id and called.person_id = member.person_id and called.caller_id = $2
        left join member_confirmation said
          on said.circle_id = member.circle_id and said.person_id = member.person_id and said.said_by = $2
-      where member.circle_id = $1 and member.removed_at is null
+      where member.circle_id = $1 and member.removed_at is null and ($3::uuid is null or member.person_id = $3)
       order by member.role <> 'core', person.name, person.id`,
-    [circleId, viewer],
+    [circleId, viewer, only],
   )
-  return { id: circleId, name: circle.name, members }
 }

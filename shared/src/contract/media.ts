@@ -22,13 +22,13 @@ export const media = endpoints({
     output: z.object({ mediaId: MediaId, uploadUrl: z.url(), expiresAt: Timestamp }),
   },
   finishMedia: {
-    method: 'POST',
-    path: '/media/:mediaId/completion',
+    method: 'PATCH',
+    path: '/media/:mediaId',
     summary: 'Say that a file has been sent',
     tag: 'Media',
     statuses: [200],
     access: member('change_media', 'media'),
-    input: One,
+    input: One.extend({ status: z.literal('sent') }),
     output: Media,
   },
   /** `url` is null until the file is `ready`. */

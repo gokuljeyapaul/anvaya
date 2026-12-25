@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, PersonId } from '../ids'
-import { Circle, City, Email, Language, Name, NewsItem, Password, Person, Role, TimeZone, Timestamp } from '../models'
-import { anyone, signedIn, member, none, Done, Token } from './parts'
+import { Circle, City, Email, Language, Member, Name, Password, Person, Role, TimeZone, Timestamp } from '../models'
+import { invitationHolder, signedIn, listOf, member, none, Done } from './parts'
 
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
 const Invitee = z.union([
@@ -10,18 +10,20 @@ const Invitee = z.union([
   z.object({ kind: z.literal('new'), name: Name, callName: Name, language: Language }),
 ])
 
+const InCircle = z.object({ circleId: CircleId, personId: PersonId })
+
 /** Circles, who is in them, and invitations. */
 export const circles = endpoints({
-  // Home and circles
-  home: {
+  /** Their own, oldest first. */
+  seeCircles: {
     method: 'GET',
-    path: '/home',
-    summary: 'See yourself, your circles and what is new',
+    path: '/circles',
+    summary: 'See your circles, and who is in them',
     tag: 'Circles',
     statuses: [200],
     access: signedIn,
     input: none,
-    output: z.object({ me: Person, circles: z.array(Circle), news: z.array(NewsItem) }),
+    output: listOf(Circle),
   },
   startCircle: {
     method: 'POST',
@@ -55,56 +57,20 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId, name: z.string().max(80) }),
     output: Done,
   },
-  removeMember: {
-    method: 'DELETE',
-    path: '/circles/:circleId/members/:personId',
-    summary: 'Take somebody out of a circle',
-    tag: 'Circles',
-    statuses: [204],
-    access: member('remove_member', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId }),
-    output: Done,
-  },
-  setRole: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/role',
-    summary: 'Make somebody a core member, or an ordinary one again',
-    tag: 'Circles',
-    statuses: [200],
-    access: member('set_role', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId, role: Role }),
-    output: Circle,
-  },
-  /** For someone who hasn't joined, and so can't say it themselves. Nobody is ever shown the time zone. */
-  setMemberCity: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/city',
-    summary: `Say where somebody who hasn't joined lives`,
-    tag: 'Circles',
-    statuses: [200],
-    access: member('set_member_city', 'circle'),
-    input: z.object({
-      circleId: CircleId,
-      personId: PersonId,
-      city: City.nullable(),
-      timeZone: TimeZone.nullable().default(null),
-    }),
-    output: Circle,
-  },
-  /** "Yes, that's them", or "Not them". Everyone says it for themselves, and can say it again. */
-  confirmMember: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/confirmation',
-    summary: `Say "Yes, that's them", or "Not them"`,
+  /** What the circle has them as, and what the person asking calls them. */
+  seeMembers: {
+    method: 'GET',
+    path: '/circles/:circleId/members',
+    summary: 'See who is in a circle',
     tag: 'Circles',
     statuses: [200],
     access: member('see_circle', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId, isThem: z.boolean() }),
-    output: Circle,
+    input: z.object({ circleId: CircleId }),
+    output: listOf(Member),
   },
   leaveCircle: {
     method: 'DELETE',
-    path: '/circles/:circleId/membership',
+    path: '/circles/:circleId/members/me',
     summary: 'Leave a circle',
     tag: 'Circles',
     statuses: [204],
@@ -112,8 +78,61 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId }),
     output: Done,
   },
+  seeMember: {
+    method: 'GET',
+    path: '/circles/:circleId/members/:personId',
+    summary: 'See one person in a circle',
+    tag: 'Circles',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: InCircle,
+    output: Member,
+  },
+  /**
+   * What isn't sent stays as it is, and when one of them is refused, all do. Where they live is only for someone who
+   * hasn't joined, and so can't say it themselves. A new city without its time zone clears the old one, because nobody
+   * is ever shown the time zone, and letters by post would land by the wrong clock.
+   */
+  changeMember: {
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId',
+    summary: `Choose a core member, or say where somebody who hasn't joined lives`,
+    tag: 'Circles',
+    statuses: [200],
+    access: {
+      ...member('change_member', 'circle'),
+      fields: { role: 'set_role', city: 'set_member_city', timeZone: 'set_member_city' },
+    },
+    input: InCircle.extend({
+      role: Role.optional(),
+      city: City.nullable().optional(),
+      timeZone: TimeZone.nullable().optional(),
+    }).refine(({ role, city, timeZone }) => city !== undefined || (role !== undefined && timeZone === undefined)),
+    output: Member,
+  },
+  /** Only theirs, whoever asks. "Yes, that's them", or "Not them", which can be said again. */
+  changeRelationship: {
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId/relationship',
+    summary: `Say "Yes, that's them", or "Not them"`,
+    tag: 'Circles',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: InCircle.extend({ isThem: z.boolean() }),
+    output: Member,
+  },
+  removeMember: {
+    method: 'DELETE',
+    path: '/circles/:circleId/members/:personId',
+    summary: 'Take somebody out of a circle',
+    tag: 'Circles',
+    statuses: [204],
+    access: member('remove_member', 'circle'),
+    input: InCircle,
+    output: Done,
+  },
 
-  // Invitations. Looking changes nothing: only join and decline do.
+  // Invitations. Whoever holds one sends its secret in a header. Looking changes nothing.
   /** Without an email, whoever invites them passes the link on. */
   invite: {
     method: 'POST',
@@ -127,13 +146,13 @@ export const circles = endpoints({
     output: Done.extend({ linkUrl: z.url().nullable() }),
   },
   seeInvitation: {
-    method: 'POST',
-    path: '/invitations/lookup',
+    method: 'GET',
+    path: '/invitation',
     summary: 'See who invites, and to which circle',
     tag: 'Invitations',
     statuses: [200],
-    access: anyone,
-    input: z.object({ token: Token }),
+    access: invitationHolder,
+    input: none,
     output: z.object({
       invitedBy: Name,
       circleName: Name,
@@ -146,33 +165,33 @@ export const circles = endpoints({
   /** The email is theirs to say when the invitation has none, and never otherwise. */
   join: {
     method: 'POST',
-    path: '/invitations/accounts',
+    path: '/invitation/accounts',
     summary: 'Join from an invitation, with a new account and a password',
     tag: 'Invitations',
     statuses: [201],
-    access: anyone,
-    input: z.object({ token: Token, password: Password, email: Email.optional() }),
+    access: invitationHolder,
+    input: z.object({ password: Password, email: Email.optional() }),
     output: Person,
   },
   /** For someone who already has an account. One with another email than the invited one is refused. */
   acceptInvitation: {
     method: 'POST',
-    path: '/invitations/acceptance',
+    path: '/invitation/membership',
     summary: 'Join from an invitation, with the account you have',
     tag: 'Invitations',
     statuses: [204],
-    access: signedIn,
-    input: z.object({ token: Token }),
+    access: { who: 'invited_member' },
+    input: none,
     output: Done,
   },
   declineInvitation: {
-    method: 'POST',
-    path: '/invitations/refusal',
+    method: 'DELETE',
+    path: '/invitation',
     summary: 'Say no to an invitation',
     tag: 'Invitations',
     statuses: [204],
-    access: anyone,
-    input: z.object({ token: Token }),
+    access: invitationHolder,
+    input: none,
     output: Done,
   },
 })

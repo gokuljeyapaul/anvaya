@@ -1,5 +1,5 @@
 import { createClient } from '../../web/src/api/client'
-import type { Call, ClientOptions } from '../../web/src/api/client'
+import type { Call } from '../../web/src/api/client'
 import { WEB_ORIGIN } from './api'
 
 /** The same browser, for whoever holds the invitation with this secret. */
@@ -30,7 +30,7 @@ export function openBrowser({
   const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
   const options = { baseUrl, linkToken, fetch: withCookies }
   const call = createClient(options)
-  holders.set(call, (invitationToken) => createClient({ ...options, invitationToken } as ClientOptions))
+  holders.set(call, (invitationToken) => createClient({ ...options, invitationToken }))
   return { call, cookie: () => cookie }
 }
 

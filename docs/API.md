@@ -22,25 +22,25 @@ Everything else needs a `v2` beside it, because a phone app that somebody instal
 
 ## Rules
 
-1. **Addresses are things, not actions.** `POST /circles/:circleId/letters`, not `/sendLetter`. They are in lower case, with hyphens. What needs more than `GET`, `PUT` and `DELETE` is a thing of its own, such as a `completion` or a `closure`.
+1. **Addresses are things, not actions.** [DOMAIN.md](DOMAIN.md) has the things, who they belong to, how each gets its address, and the whole list.
 2. **`GET` changes nothing that anybody asked to change. `PUT` and `DELETE` can be repeated safely.** Opening a circle or a thread does note that it was opened. Repeating `PUT /me/password` changes nothing more, but needs a new proof, because a proof with a passkey works once. Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
 3. **Every endpoint says who may call it.** `can()` runs before its code does.
 4. **"Not yours" and "doesn't exist" look the same:** `404 not_found`.
 5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
 6. **Files never pass through the API.** It gives a short-lived address, and the phone sends the file straight to private storage.
 7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`, such as `waiting` or `ready`. The screen asks again.
-8. **Lists come in pages:** `?before=<cursor>&limit=20` gives `{ items, next }`. `next` is null at the end. A list with a small limit, such as the members of a circle, comes whole. So do three that can grow, in `v1`: the kept words of a circle (`ourWords`), the turns of a thread (`seeThread`) and the news on the first page (`home`). Paging can be added to them later, for whoever asks for it, without breaking anybody.
+8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
 
 ## When it works
 
-| Status | When                                                                                                             |
-| ------ | ---------------------------------------------------------------------------------------------------------------- |
-| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before        |
-| `201`  | Something new was made. When it has an address of its own, `Location` has it                                     |
-| `202`  | It is being made: a letter draft, a translation or a reading. Ask again until it is `200`, which can be `failed` |
-| `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                |
+| Status | When                                                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before                    |
+| `201`  | Something new was made. When it has an address of its own, `Location` has it                                                 |
+| `202`  | It is being made: a letter draft, a translation or a reading. Ask again with `GET` until its `status` is `ready` or `failed` |
+| `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                            |
 
 `Location` is relative to the address that was asked for, such as `../../letters/<id>`.
 
@@ -60,9 +60,9 @@ The checks run in this order, and the first that fails is the answer:
 2. Is there such an address? `404 not_found`. With another method? `405 method_not_allowed`, and `Allow` lists the ones there are
 3. Does it come from our own website or app? `403 wrong_origin`
 4. Is it JSON? `415 json_needed`
-5. Who is asking? `401 sign_in_required`, with `WWW-Authenticate: Session`
+5. Who is asking? `401 sign_in_required`, with `WWW-Authenticate: Session`. Also when the secret of a link or an invitation is missing. When a private link's secret is no good, `410 link_unusable`
 6. May they? `404 not_found`, exactly as if it didn't exist
-7. Is everything there, and in the right shape? `400 invalid_request`
+7. Is everything there, and in the right shape? `400 invalid_request`. An invitation's secret is only looked at after this, so its `410 link_unusable` comes last
 
 ## Running it while building
 
@@ -81,19 +81,25 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
-- When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
+- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
+
+## Links and invitations
+
+What follows `#` in a private link or an invitation is its secret. It is sent as a header, `x-anvaya-link` for a question and `x-anvaya-invitation` for an invitation, so that it never ends up in an address or a log. `createClient` takes them as `linkToken` and `invitationToken`.
+
+An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 
 ## Answering from a link, then joining
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 
 1. Before they join, keep `threadId` from `GET /question`, the `audioId`, and the recording itself.
-2. `POST /invitations/lookup` says `needsEmail`: true when joining with a password asks for an email. It never says which email an invitation was sent to.
+2. `GET /invitation` says `needsEmail`: true when joining with a password asks for an email. It never says which email an invitation was sent to.
 3. After joining, ask about AI and save it with `PUT /me/consents/ai_processing`. From now on only that counts.
 4. Send `POST /threads/:threadId/turns` with `{ "said": { "kind": "audio", "audioId": "…" } }`.
    - `not_found` can mean that whoever asked hasn't said "Yes, that's them" yet. Keep the recording and try again later.
-   - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /uploads`, and send the new `audioId`.
+   - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /recordings`, and send the new `audioId`.
    - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
 
 ## Letters that are spoken or handwritten
@@ -102,7 +108,7 @@ Someone may record an answer from a private link, join, and only then press send
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
 3. Send the letter with the `draftId` and the text they agreed to. A draft that isn't sent is cleared after a day.
 
-`POST /letters/:letterId/translations` with a `language` asks for a translation, and asking again says how it is going. Show it beside the letter, as made by AI.
+`PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.
 
 Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translation that means whoever wrote the letter, not whoever reads it.
 
@@ -118,34 +124,3 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
 3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
 4. Always show that a reading was made by AI, and whose voice it copies.
-
-## Where things are
-
-Children and the voice helper aren't built yet, so they aren't in the contract either.
-
-| For                | Requests                                                                                                                                                                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts           | `POST /accounts`, `POST /sessions`, `DELETE /sessions/current`, `POST /password-resets`, `POST /password-resets/completion`                                                                                                                                                     |
-| Google             | `POST /sessions/google/options`, `POST /sessions/google`                                                                                                                                                                                                                        |
-| Profile            | `GET` `PUT` `/me`, `PUT /me/consents/:kind`                                                                                                                                                                                                                                     |
-| Home               | `GET /home`                                                                                                                                                                                                                                                                     |
-| Circle             | `POST /circles`, `GET /circles/:circleId`, `DELETE /circles/:circleId/membership`. For a member, `DELETE /circles/:circleId/members/:personId`, and `PUT` to its `/role`, `/city` and `/confirmation`                                                                           |
-| Stories            | `POST /circles/:circleId/threads`, `GET /threads/:threadId`, `PUT /threads/:threadId/heard`, `DELETE /threads/:threadId/link`, `POST /uploads`, `POST /threads/:threadId/turns`, `GET /turns/:turnId/audio`, `PUT /turns/:turnId/speaker-confirmation`, `DELETE /turns/:turnId` |
-| Words and shows    | `POST /turns/:turnId/words`, `GET /circles/:circleId/words`, `GET` `PUT` `/turns/:turnId/show`                                                                                                                                                                                  |
-| Passkeys           | `POST /accounts/passkey`, `POST /sessions/passkey`, `POST /invitations/accounts/passkey`, each after the same address with `/options`                                                                                                                                           |
-| Recovery           | `POST /recoveries/options`, `POST /recoveries`                                                                                                                                                                                                                                  |
-| Ways in            | `GET /me/ways-in`, `POST /me/proofs`, `POST /me/passkeys/options`, `POST /me/passkeys`, `POST /me/passkeys/:passkeyId/removal`, `PUT /me/password`, `POST /me/recovery-codes`                                                                                                   |
-| Invitations        | `POST /circles/:circleId/invitations`, `POST /invitations/lookup`, `POST /invitations/accounts`, `POST /invitations/acceptance`, `POST /invitations/refusal`                                                                                                                    |
-| Private link       | `GET /question`, `POST /question/uploads`, `POST /question/answer`                                                                                                                                                                                                              |
-| Media              | `POST /media`, `POST /media/:mediaId/completion`, `GET` `DELETE` `/media/:mediaId`                                                                                                                                                                                              |
-| Timelines          | `GET /me/timeline`, `GET /circles/:circleId/timeline`                                                                                                                                                                                                                           |
-| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                                                                                                                                                                               |
-| Letters            | `POST /circles/:circleId/letters`, `GET /letters`, `GET` `DELETE` `/letters/:letterId`, `DELETE /letters/:letterId/copy`. By post, `city_needed` says whose city is missing                                                                                                     |
-| Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                                                                                                                            |
-| Letters translated | `POST /letters/:letterId/translations`                                                                                                                                                                                                                                          |
-| Memories           | `GET` `POST` `/memories`, `GET /circles/:circleId/memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`                                                                                                                 |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`, `GET /circles/:circleId/voices`. `PUT` is the only way to say yes                                                                                                                                                                             |
-| Stories read aloud | `GET /tales`, `GET` `POST` `/circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`. Asking twice gives the same one                                                                                                                                                |
-| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                                                                                                                                   |
-| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                                                                                                                              |
-| Closing            | `POST /circles/:circleId/closure`, `POST /me/closure`                                                                                                                                                                                                                           |

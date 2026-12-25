@@ -30,7 +30,7 @@ The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 
 
 Arjun signs in, creates his family circle and adds Appa as a person.
 
-- **1.1** Arjun can start with a passkey and only his name, with Google, or with an email and password.
+- **1.1** Arjun can start with a passkey and only his name, or with an email and password.
 - **1.2** Appa exists in the circle before he has any login.
 
 ### 2. Ask a question
@@ -258,8 +258,8 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 
 **In detail**
 
-- **Ways in** are a passkey, a password, and Google. A recovery code isn't one: it is for when they are all lost.
-- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it. Someone with only Google can't add a passkey yet.
+- **Ways in** are a passkey and a password. There is no Google or other sign-in service. A recovery code isn't one: it is for when they are all lost.
+- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it.
 - **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out. The old passkeys stay in the list, so their owner can remove a lost one. Someone with an email can ask for a code too.
 - **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
 - **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.

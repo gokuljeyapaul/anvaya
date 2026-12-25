@@ -6,7 +6,7 @@ import type { Trash } from '../trash'
 import { createMembers } from './members'
 import { addMember, saveCallName } from './places'
 import type { CircleLimits } from './places'
-import { seeCircle } from './see-circle'
+import { seeCircle, seeMember } from './see-circle'
 
 export interface CirclesNeeds {
   db: DatabasePort
@@ -49,6 +49,8 @@ export function createCircles(needs: CirclesNeeds) {
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
+    /** Null when they aren't in it. */
+    member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 
     /** Noted at most once a day, and never who it was. Nobody waits for it. */
     noteOpened(circleId: CircleId): void {
