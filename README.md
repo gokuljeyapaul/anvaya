@@ -1,10 +1,10 @@
 <h1><img src="docs/images/poster.svg" alt="Anvaya. One story, four versions. Not ready yet. Call home anyway." width="100%"></h1>
 
 <p align="center">
-  <img src="docs/images/badge-ready.svg" alt="Ready: nope" height="28">
-  <img src="docs/images/badge-screens.svg" alt="Screens: 0" height="28">
-  <img src="docs/images/badge-tests.svg" alt="Tests: 371" height="28">
-  <img src="docs/images/badge-versions.svg" alt="Versions of the story: at least 4" height="28">
+  <img src="docs/images/label-ready.svg" alt="Ready: nope" height="28">
+  <img src="docs/images/label-screens.svg" alt="Screens: 0" height="28">
+  <img src="docs/images/label-tests.svg" alt="Tests: 371" height="28">
+  <img src="docs/images/label-versions.svg" alt="Versions of the story: at least 4" height="28">
 </p>
 
 **It's Christmas. Call home.** Have the cake. Let someone tell you that story for the ninth time, and this time, listen to the end.
@@ -39,7 +39,7 @@ So go and ask. Ask your grandparents. Ask the uncle who gets it wrong and the au
 
 <br>
 
-<img src="docs/images/kitchen.svg" alt="Cooking now, specially for the new year. Santa stirs a big pot under the northern lights while elves add the ingredients." width="100%">
+<img src="docs/images/cooking-now.svg" alt="Cooking now, specially for the new year. Santa stirs a big pot under the northern lights while elves add the ingredients." width="100%">
 
 ## The cast
 
