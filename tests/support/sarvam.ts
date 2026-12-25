@@ -36,6 +36,7 @@ interface Sent {
 
 export interface StandInSarvam {
   ai: AiPorts
+  send: typeof fetch
   sent: Sent[]
   steps: () => Step[]
   /** Replaces the good answer to one step. */
@@ -87,6 +88,7 @@ export function createStandInSarvam(settings: Record<string, string> = {}): Stan
 
   return {
     ai: chooseAi({ ...SECRETS, AI: 'sarvam', ...settings }, send),
+    send,
     sent,
     steps: () => sent.map(({ step }) => step),
     answers,

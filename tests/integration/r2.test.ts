@@ -150,6 +150,20 @@ describe('private files in R2', () => {
     await expect(files.remove([PATH, 'raman/another-story'])).rejects.toThrow()
   })
 
+  it('never takes an answer that is no list for an empty shelf', async () => {
+    await write(bytes(1))
+    for (const said of [
+      '<!doctype html><html><body>Please sign in</body></html>',
+      '',
+      '{}',
+      '<Error><Code>x</Code></Error>',
+    ]) {
+      r2.answers.set('list', () => new Response(said, { headers: { 'content-type': 'text/html' } }))
+      // Taken for empty, every story would look as if its recording were gone.
+      await expect(files.list({ limit: 5 }), said).rejects.toThrow()
+    }
+  })
+
   it('never says whose file it was, or how it was signed, when something fails', async () => {
     await write(bytes(1))
     for (const step of ['head', 'get', 'put', 'list', 'remove', 'removeMany', 'start'] as const) {

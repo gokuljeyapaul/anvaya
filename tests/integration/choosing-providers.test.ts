@@ -7,7 +7,7 @@ import { SECRETS } from '../support/sarvam'
 import { SUPABASE_SETTINGS } from '../support/supabase'
 import { temporaryFolders } from '../support/temporary'
 
-/** As close to the real thing as settings can get. Email has no live provider yet. */
+/** All live but for email, so what is refused below is refused for one reason more. */
 const LIVE = {
   APP_ENV: 'live',
   DATABASE: 'supabase',
@@ -35,7 +35,7 @@ describe('choosing who does each job', () => {
     ['DATABASE', 'mysql', ['memory', 'folder', 'supabase']],
     ['FILES', 'disk', ['memory', 'folder', 'r2']],
     ['SIGN_IN', 'nobody', ['rehearsal', 'supabase']],
-    ['EMAIL', 'post', ['rehearsal']],
+    ['EMAIL', 'post', ['rehearsal', 'off', 'resend']],
     ['APP_ENV', 'production', ['building', 'live']],
     ['DATABASE', 'constructor', ['memory', 'folder', 'supabase']],
   ])('refuses %s=%s, and says what it could be', async (setting, name, choices) => {
@@ -83,6 +83,11 @@ describe('choosing who does each job', () => {
     expect(refusal).toContain(`FILES=${files}`)
   })
 
+  it('refuses to let anybody in without a password where a real database is', async () => {
+    const refusal = await refusalOf(open, { ...REAL, R2_BUCKET, ...CONNECTED, SIGN_IN: 'rehearsal' })
+    for (const part of ['SIGN_IN=rehearsal', 'DATABASE=supabase']) expect(refusal).toContain(part)
+  })
+
   it('still refuses a wrong choice of AI', async () => {
     expect(await refusalOf(open, { AI: 'nobody' })).toContain('AI=nobody is not a provider')
   })
@@ -114,6 +119,11 @@ describe('choosing who does each job', () => {
       expect(refusal).toContain('live')
       for (const setting of Object.keys(jobs)) expect(refusal).toContain(setting)
     })
+  })
+
+  it('sending no email is a choice, live too, but never what happens when nobody chose', () => {
+    expect(() => readChoices({ ...LIVE, EMAIL: 'off' })).not.toThrow()
+    expect(() => readChoices(LIVE)).toThrow('EMAIL')
   })
 
   // Sarvam keeps every page it reads for up to 45 days, and has no way to delete one.
