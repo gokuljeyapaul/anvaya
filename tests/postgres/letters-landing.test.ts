@@ -52,6 +52,13 @@ describe('at the very moment a letter lands', () => {
     clocks.early.set(new Date(clocks.late.now().getTime() - 1).toISOString())
     return id
   }
+  /** At the same moment, or in every third round just after the reader has been told. */
+  async function besideTheWorker<T>(round: number, change: () => Promise<T>): Promise<T> {
+    const telling = late.tick()
+    if (round % 3 === 2) await telling
+    const [changed] = await Promise.all([change(), telling])
+    return changed
+  }
   const settle = () => Promise.all([early.settle(), late.settle()])
 
   it('taking it back wins or loses, but is never both', async () => {
@@ -59,7 +66,7 @@ describe('at the very moment a letter lands', () => {
       const text = `Round ${String(round)}`
       const id = await landing(text)
       const emails = outside.email.sent.length
-      const [taken] = await Promise.all([takeBack(arjun.call, id), late.tick()])
+      const taken = await besideTheWorker(round, () => takeBack(arjun.call, id))
       await settle()
       clocks.early.set(clocks.late.now().toISOString())
       await Promise.all([early.tick(), late.tick()])
@@ -78,7 +85,7 @@ describe('at the very moment a letter lands', () => {
       const text = `Round ${String(round)}`
       const id = await landing(text)
       const emails = outside.email.sent.length
-      must((await Promise.all([leaveCircle(meera.call, circle), late.tick()]))[0])
+      must(await besideTheWorker(round, () => leaveCircle(meera.call, circle)))
       await settle()
       clocks.early.set(clocks.late.now().toISOString())
       await Promise.all([early.tick(), late.tick()])
