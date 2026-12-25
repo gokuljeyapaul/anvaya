@@ -48,7 +48,10 @@ export interface Outside {
   email: FakeEmail
   files: Storage
   problems: unknown[]
-  /** Waits for all that any server still does. Tables emptied under it would cut it off, or meet it in a deadlock. */
+  /**
+   * Waits for all that any server still does, also for a request nobody waited for.
+   * Tables emptied under it would cut it off, or meet it in a deadlock.
+   */
   settle: () => Promise<void>
   /** One more copy of the backend. They share everything outside it, as copies of a Worker do. */
   startServer: (
@@ -72,8 +75,8 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
   giveJudge(ai)
   const helper = giveHelper(ai)
   const problems: unknown[] = []
-  const begun = new Set<Promise<void>>()
-  function begins(work: Promise<void>): Promise<void> {
+  const begun = new Set<Promise<unknown>>()
+  function begins<Work extends Promise<unknown>>(work: Work): Work {
     const ends = () => begun.delete(work)
     begun.add(work)
     work.then(ends, ends)
@@ -108,7 +111,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
         browser: (linkUrl, address = nextAddress()) => {
           const send = (request: Request) => {
             request.headers.set('cf-connecting-ip', address)
-            return app.request(request)
+            return begins(Promise.resolve(app.request(request)))
           }
           return openBrowser({ send, linkUrl }).call
         },
