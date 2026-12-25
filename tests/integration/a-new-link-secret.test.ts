@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createFakeSignIn } from '../../api/src/integrations/fake'
-import { newPerson, PASSWORD, seeProfile } from '../support/circles'
+import { newPerson, PASSWORD, seeProfile, send, startAlone } from '../support/circles'
 import { previewFor, TITLE, withAChild } from '../support/children'
 import { createTestDatabase } from '../support/database'
 import { joins, seesInvitation } from '../support/invitations'
@@ -73,4 +73,19 @@ it('nobody loses their way in, not even with only a passkey and a code on paper'
   const call = after.browser()
   must(await recoverWith(call, meera.recoveryCode))
   expect(must(await seeProfile(call)).id).toBe(meera.id)
+})
+
+it('an invitation whose email could only be sent afterwards still opens', async () => {
+  const { call } = await newPerson(before, 'Meera')
+  const { id: circleId } = must(await startAlone(call, 'Family'))
+  before.email.broken = true
+  const who = { kind: 'new', name: 'Kamala', callName: 'Kamala', language: 'ta-IN' }
+  must(await send(call, 'invite', { circleId, email: 'kamala@example.com', who }))
+  await before.settle()
+  expect(before.problems.splice(0)).toHaveLength(1)
+
+  await before.db.query("update event set next_try_at = now() - interval '1 minute'")
+  await after.tick()
+  const [, token = 'none'] = /join#([\w-]+)/.exec(after.email.sent[0]?.text ?? '') ?? []
+  must(await seesInvitation(after.browser(), token))
 })
