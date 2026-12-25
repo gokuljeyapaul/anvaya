@@ -1,3 +1,4 @@
+export * from './changes'
 export * from './child'
 export * from './contract'
 export * from './endpoint'

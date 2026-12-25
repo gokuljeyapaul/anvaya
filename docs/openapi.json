@@ -950,6 +950,82 @@
         }
       }
     },
+    "/v1/me/changes": {
+      "get": {
+        "operationId": "seeChanges",
+        "summary": "See what an open screen has to take away, and whether there is anything new",
+        "tags": [
+          "Timelines"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changes"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v1/children": {
       "get": {
         "operationId": "seeChildren",
@@ -6248,6 +6324,87 @@
       }
     },
     "/v1/memories/{memoryId}/circles/{circleId}": {
+      "get": {
+        "operationId": "seeMemorySharing",
+        "summary": "See who in a circle a memory would reach, and when",
+        "tags": [
+          "Memories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MemoryId"
+            }
+          },
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sharing"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
       "put": {
         "operationId": "shareMemory",
         "summary": "Share a memory with a circle",
@@ -6277,6 +6434,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mark": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "mark"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Done. There is nothing more to say."
@@ -11121,6 +11298,87 @@
       }
     },
     "/v1/posts/{postId}/circles/{circleId}": {
+      "get": {
+        "operationId": "seePostSharing",
+        "summary": "See who in a circle a post would reach, and when",
+        "tags": [
+          "Timelines"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PostId"
+            }
+          },
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sharing"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
       "put": {
         "operationId": "sharePost",
         "summary": "Share a post with a circle",
@@ -11150,6 +11408,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mark": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "mark"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Done. There is nothing more to say."
@@ -12379,6 +12657,38 @@
           "close_circle"
         ]
       },
+      "Changes": {
+        "type": "object",
+        "properties": {
+          "startAnew": {
+            "type": "boolean"
+          },
+          "gone": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gone"
+            }
+          },
+          "hasNew": {
+            "type": "boolean"
+          },
+          "next": {
+            "type": "string"
+          },
+          "askAgainInSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "startAnew",
+          "gone",
+          "hasNew",
+          "next",
+          "askAgainInSeconds"
+        ]
+      },
       "Check": {
         "type": "object",
         "properties": {
@@ -12782,6 +13092,33 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "Gone": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "memory",
+              "letter",
+              "thread",
+              "turn",
+              "reading",
+              "word",
+              "circle"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
         ]
       },
       "Happened": {
@@ -13257,6 +13594,9 @@
               }
             ]
           },
+          "opensAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
           "check": {
             "$ref": "#/components/schemas/Check"
           }
@@ -13531,6 +13871,12 @@
               }
             ]
           },
+          "waits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Wait"
+            }
+          },
           "createdAt": {
             "anyOf": [
               {
@@ -13617,6 +13963,12 @@
                 "type": "null"
               }
             ]
+          },
+          "waits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Wait"
+            }
           },
           "createdAt": {
             "anyOf": [
@@ -13905,6 +14257,12 @@
                 "type": "null"
               }
             ]
+          },
+          "waits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Wait"
+            }
           },
           "createdAt": {
             "anyOf": [
@@ -14400,6 +14758,43 @@
           "action",
           "imagined",
           "missingWord"
+        ]
+      },
+      "Sharing": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            }
+          },
+          "hasChild": {
+            "type": "boolean"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "opensAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mark": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "people",
+          "hasChild",
+          "isShared",
+          "opensAt",
+          "mark"
         ]
       },
       "Show": {
@@ -15026,6 +15421,21 @@
           "rawId",
           "type",
           "response"
+        ]
+      },
+      "Wait": {
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "$ref": "#/components/schemas/CircleId"
+          },
+          "opensAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "circleId",
+          "opensAt"
         ]
       },
       "Word": {

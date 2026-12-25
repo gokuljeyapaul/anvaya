@@ -48,6 +48,8 @@ export const Letter = z.object({
   sentAt: Timestamp,
   /** Null for everyone but its sender. */
   deliveries: z.array(Delivery).nullable(),
+  /** Until then its reader doesn't even hear that it is on its way. Left out for everyone but its sender, and after it. */
+  opensAt: Timestamp.optional(),
   check: Check.optional(),
 })
 export type Letter = z.infer<typeof Letter>

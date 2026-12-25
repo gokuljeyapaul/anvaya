@@ -97,6 +97,7 @@ describe('every request, now and later', () => {
 
   /** Each belongs to the one thing that is asked for. */
   const PARTS = [
+    'seeChanges.gone',
     'seeChildStory.scenes',
     'seeCircle.members',
     'seeLetter.deliveries',
@@ -105,8 +106,12 @@ describe('every request, now and later', () => {
     'seeLetterDraft.media',
     'seeMemory.circles',
     'seeMemory.things',
+    'seeMemory.waits',
+    'seeMemorySharing.people',
     'seePost.circles',
     'seePost.media',
+    'seePost.waits',
+    'seePostSharing.people',
     'seeShow.scenes',
     'seeThread.turns',
     'seeWaysIn.passkeys',

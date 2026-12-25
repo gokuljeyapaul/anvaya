@@ -3,8 +3,8 @@ import { endpoints } from '../endpoint'
 import { CircleId, MemoryId } from '../ids'
 import { Memory, Put } from '../memory'
 import { canBeKept, Timestamp } from '../models'
-import { Happened, MemoryCard } from '../timeline'
-import { Done, listOf, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
+import { Happened, MemoryCard, Sharing } from '../timeline'
+import { Done, listOf, Mark, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const LONGEST_TITLE = 200
 const MOST_THINGS = 100
@@ -79,6 +79,18 @@ export const memories = endpoints({
     input: One,
     output: Done,
   },
+  /** Before it is shared with a circle, and after. Asking shares nothing. */
+  seeMemorySharing: {
+    method: 'GET',
+    path: '/memories/:memoryId/circles/:circleId',
+    summary: 'See who in a circle a memory would reach, and when',
+    tag: 'Memories',
+    statuses: [200],
+    access: member('change_memory', 'memory'),
+    input: InCircle,
+    output: Sharing,
+  },
+  /** Like `sharePost`. It is for a child when something in it is. */
   shareMemory: {
     method: 'PUT',
     path: '/memories/:memoryId/circles/:circleId',
@@ -86,7 +98,7 @@ export const memories = endpoints({
     tag: 'Memories',
     statuses: [204],
     access: member('change_memory', 'memory'),
-    input: InCircle,
+    input: InCircle.extend({ mark: Mark }),
     output: Done,
   },
   unshareMemory: {

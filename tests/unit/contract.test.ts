@@ -144,6 +144,8 @@ describe('the contract', () => {
       'report.what',
       'seeChildStory.turnId',
       'seeMember.personId',
+      'seeMemorySharing.circleId',
+      'seePostSharing.circleId',
       'sendLetter.draftId',
       'sendLetter.forChildId',
       'sendLetter.mediaIds',
