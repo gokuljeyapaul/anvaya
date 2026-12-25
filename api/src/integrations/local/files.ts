@@ -1,4 +1,5 @@
 import type { FilesPort } from '../ports'
+import { safe } from '../safe-path'
 import { createLinks, FILES_AT } from './links'
 import { play } from './play'
 import type { Pass } from './links'
@@ -64,12 +65,6 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
 }
 
 const refuse = (status: number) => new Response(null, { status })
-
-/** Our own paths are only letters, numbers, dashes and slashes, so one that could leave the folder is refused. */
-function safe(path: string): string {
-  if (!/^[\w-]+(?:\/[\w-]+)*$/.test(path)) throw new Error('Not a path to a file')
-  return path
-}
 
 class HalfAFile extends Error {}
 

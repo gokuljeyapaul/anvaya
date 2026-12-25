@@ -32,7 +32,14 @@ export function createIdentity({ signIn, db, report, background, isClosing }: Id
 
     async signUp({ name, language, email, password }: Input<'signUp'>): Promise<Session | null> {
       const login = await signIn.signUp({ email, password })
-      return login && { person: await ensurePerson(db, login.loginId, name, language), token: login.sessionToken }
+      if (!login) return null
+      try {
+        return { person: await ensurePerson(db, login.loginId, name, language), token: login.sessionToken }
+      } catch (error) {
+        // A login without a person could never sign in, or sign up again.
+        await signIn.removeLogin(login.loginId).catch(report)
+        throw error
+      }
     },
 
     async signIn(details: Input<'signIn'>): Promise<Session | null> {

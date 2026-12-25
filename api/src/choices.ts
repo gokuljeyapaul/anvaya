@@ -77,6 +77,22 @@ export function settingOr(settings: Settings, name: string, otherwise: string): 
   return value === undefined || value === '' ? otherwise : value
 }
 
+export function needed(settings: Settings, name: string): string {
+  const value = settings[name]
+  if (!value) throw new WrongSetting(name, '', 'is missing.', `Missing setting: ${name}`)
+  return value
+}
+
+/** Never shows the address itself: it can hold a password, or say which account is ours. */
+export function neededAddress(settings: Settings, name: string, start: 'https' | 'postgresql'): string {
+  const value = needed(settings, name)
+  const allowed = start === 'https' ? ['https:'] : ['postgresql:', 'postgres:']
+  const { protocol, hostname } = URL.canParse(value) ? new URL(value) : { protocol: '', hostname: '' }
+  if (allowed.includes(protocol) && hostname !== '') return value
+  const problem = `must be an address that starts with "${start}:".`
+  throw new WrongSetting(name, '', problem, `${name} ${problem}`)
+}
+
 export function wholeNumber(settings: Settings, name: string, otherwise: number, least: number): number {
   const wanted = settingOr(settings, name, String(otherwise))
   const number = Number(wanted)

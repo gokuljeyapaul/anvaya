@@ -1,6 +1,9 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 
+/** Together, because Cloudflare lets each run of ours ask others only a few times. */
+const AT_ONCE = 1000
+
 export interface TrashNeeds {
   db: DatabasePort
   files: Pick<FilesPort, 'remove'>
@@ -30,13 +33,19 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
           failed.push(error)
           return []
         })
-      for (const { path } of listed) {
-        try {
-          await files.remove([path])
-          await db.query('delete from file_to_delete where path = $1', [path])
-        } catch (error) {
-          failed.push(error)
-        }
+      const remove = async (paths: string[]) => {
+        await files.remove(paths)
+        // Few rows at a time, so that nobody waits for this.
+        for (const path of paths) await db.query('delete from file_to_delete where path = $1', [path])
+      }
+      for (let i = 0; i < listed.length; i += AT_ONCE) {
+        const some = listed.slice(i, i + AT_ONCE).map(({ path }) => path)
+        const isDone = await remove(some).then(
+          () => true,
+          () => false,
+        )
+        // One at a time, so that one which can't be removed doesn't keep the others.
+        if (!isDone) for (const path of some) await remove([path]).catch((error: unknown) => failed.push(error))
       }
       if (failed.length === 0) return
       // The original errors may name the files, and so their owners.

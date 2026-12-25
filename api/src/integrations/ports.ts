@@ -198,6 +198,11 @@ export interface DatabasePort {
   transaction<T>(work: (db: DatabasePort) => Promise<T>): Promise<T>
 }
 
+/** Something this provider can't do yet. */
+export class NotReady extends Error {
+  override readonly name = 'NotReady'
+}
+
 /** Passwords go in here and are never stored, logged or returned. */
 export interface SignInPort {
   /** Null when the email already has an account. */
