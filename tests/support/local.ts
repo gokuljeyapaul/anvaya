@@ -1,0 +1,108 @@
+import { afterAll, vi } from 'vitest'
+import type { Call } from '../../web/src/api/client'
+import { must } from './people'
+import { openBrowser } from './browser'
+import { built } from './providers'
+import type { Settings } from './providers'
+import { temporaryFolders } from './temporary'
+
+interface Running {
+  url: string
+  close: () => Promise<void>
+}
+
+const LOCAL_ORIGIN = 'http://localhost:5173'
+/** Kept from before any test changes what `fetch` does. */
+const realFetch = globalThis.fetch
+
+export interface Local {
+  /** Changes after a restart. */
+  url: () => string
+  /** Keeps its cookies through a restart, as a phone would. */
+  browser: (linkUrl?: string, origin?: string) => Call
+  close: () => Promise<void>
+  /** Closes, then starts again with the same settings and folder. */
+  restart: () => Promise<void>
+}
+
+/** Starts the whole backend on a free port, over real HTTP. Everything is closed and removed after the tests. */
+export function startsLocally(): (settings?: Settings) => Promise<Local> {
+  const newFolder = temporaryFolders()
+  const running = new Set<Running>()
+  afterAll(() => Promise.all([...running].map((one) => one.close())))
+
+  return async (settings = {}) => {
+    const all = { PORT: '0', FILES: 'folder', DATA_FOLDER: await newFolder(), ...settings }
+    const start = async () => {
+      const startLocal = (await built('local.ts', 'startLocal')) as (settings: Settings) => Promise<Running>
+      const one = await startLocal(all)
+      running.add(one)
+      return one
+    }
+    let current = await start()
+    const close = async () => {
+      if (running.delete(current)) await current.close()
+    }
+    return {
+      url: () => current.url,
+      browser: (linkUrl, origin = settings.WEB_ORIGIN ?? LOCAL_ORIGIN) => {
+        const send = (request: Request) => {
+          const { pathname, search } = new URL(request.url)
+          return realFetch(new Request(current.url + pathname + search, request))
+        }
+        return openBrowser({ send, origin, linkUrl }).call
+      },
+      close,
+      restart: async () => {
+        await close()
+        current = await start()
+      },
+    }
+  }
+}
+
+/** Everything printed, for reading rehearsal emails. Also keeps them out of the test report. */
+export function watchTerminal(): () => string {
+  const printed: string[] = []
+  const note = (...parts: unknown[]) => {
+    printed.push(parts.map((part) => (typeof part === 'string' ? part : JSON.stringify(part))).join(' '))
+  }
+  for (const method of ['log', 'info', 'warn', 'error'] as const) vi.spyOn(console, method).mockImplementation(note)
+  vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
+    note(typeof text === 'string' ? text : new TextDecoder().decode(text))
+    return true
+  })
+  return () => printed.join('\n')
+}
+
+/** A made-up recording. Bigger than any JSON the API accepts, as real ones are. */
+export function madeUpRecording(bytes = 200_000): Uint8Array<ArrayBuffer> {
+  const recording = new Uint8Array(bytes)
+  for (let i = 0; i < bytes; i += 1) recording[i] = (i * 7 + (i >> 8)) % 256
+  return recording
+}
+
+/** What a phone does with an upload link. */
+export async function put(url: string, recording: Uint8Array<ArrayBuffer>, contentType = 'audio/webm') {
+  return realFetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body: recording })
+}
+
+/** What a phone's player does with a play link. */
+export async function listen(url: string, range?: string) {
+  const response = await realFetch(url, { headers: range === undefined ? {} : { range } })
+  return { status: response.status, headers: response.headers, bytes: new Uint8Array(await response.arrayBuffer()) }
+}
+
+/** Appa records and sends through his private link, bytes and all. */
+export async function appaSends(
+  local: Local,
+  linkUrl: string,
+  recording: Uint8Array<ArrayBuffer>,
+  aiAllowed = false,
+): Promise<void> {
+  const appa = local.browser(linkUrl)
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+  const response = await put(uploadUrl, recording)
+  if (!response.ok) throw new Error(`The upload was refused: ${String(response.status)}`)
+  must(await appa('answer', { audioId, aiAllowed }))
+}
