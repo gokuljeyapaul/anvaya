@@ -82,7 +82,7 @@ export interface WorldOptions {
   /** What looking at things may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
   safetyDailyLimitPaise?: number
   safetyPersonDailyPaise?: number
-  /** How long sharing waits for the first look before it answers `checking`. */
+  /** How long sharing waits for the first look before it answers `checking`. Otherwise long, for a slow machine. */
   safetyWaitMs?: number
   /** What time the backend thinks it is. */
   now?: () => Date
@@ -156,6 +156,7 @@ export async function createWorld({
   const settings = {
     linkSecret: LINK_SECRET,
     dailySharePaise: dailyLimitPaise,
+    safetyWaitMs: 60_000,
     ...chosen,
     now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,

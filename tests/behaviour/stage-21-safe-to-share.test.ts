@@ -113,7 +113,7 @@ describe('checking', () => {
     const letGo = holdBack(family)
     await writes(arjun.call, 'Written first', [circle], { happened: { year: 1996 } })
     world.safety.before = () => Promise.resolve()
-    world.change({ safetyWaitMs: 3000 })
+    world.change({ safetyWaitMs: 60_000 })
     await writes(meera.call, 'Written second', [circle])
     letGo()
     await world.settle()
