@@ -2,7 +2,7 @@ import { written } from '../../tests/support/recorded'
 import { fingerprint, jobIdOf, keep, notebook } from './asked'
 import type { Asked, AskedFile } from './asked'
 import type { Purse } from './purse'
-import { measure, priceOf, PRODUCTS, stepOf } from './steps'
+import { costOfThinking, measure, priceOf, PRODUCTS, stepOf } from './steps'
 import type { Step } from './steps'
 import { PER_SECOND_DICTATED } from './cost'
 
@@ -25,8 +25,9 @@ const neverLeft = (error: unknown) =>
 function afterPaying(step: Step, { status, content, isReadable }: Answer): Partial<Asked> {
   if (isRefusal(status)) return { state: 'refused', paise: 0, status }
   const isGood = status < 400 && isReadable && (content !== null || step === 'hear')
+  const paise = step === 'think' && isGood ? costOfThinking(content) : null
   // Whatever else came may still be of use to a person.
-  return { state: isGood ? 'answered' : 'sent', status, answer: content }
+  return { state: isGood ? 'answered' : 'sent', status, answer: content, ...(paise === null ? {} : { paise }) }
 }
 
 interface Given {
