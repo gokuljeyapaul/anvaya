@@ -52,7 +52,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -81,7 +81,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
-- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
+- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`. When the same account later takes another place that was kept for somebody, every yes is asked for again, and a no stays.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
 ## How many new accounts
@@ -104,7 +104,7 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 
 - `PATCH /circles/:circleId/members/:personId` takes `role`. For somebody who hasn't joined, it also takes `name`, `language`, `city` and `timeZone`, and for anybody else those are `invalid_request`. A new `city` without its `timeZone` clears the old time zone, and a `timeZone` can't come alone.
 - `PATCH /circles/:circleId/members/:personId/relationship` takes `isThem`, `callName`, or both. Only the person who sent it ever sees either.
-- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline.
+- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline. While it is shared with a circle its writer has left or was taken out of, it is `left_circle`. `DELETE /posts/:postId/circles/:circleId` takes it out of there, and then it can change. Deleting it always works. Memories are the same.
 
 ## Lists that can be narrowed
 
@@ -113,6 +113,8 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
 
 ## Answering from a link, then joining
+
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 

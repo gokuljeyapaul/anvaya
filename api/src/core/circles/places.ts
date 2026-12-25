@@ -38,7 +38,8 @@ export async function addMember(
 
 /**
  * For someone who joins as a person who is in the circle already. From now on everybody is asked whether it is really
- * them. For what is private between them, whoever invited them counts as having said yes.
+ * them. For what is private between them, whoever invited them counts as having said yes. A yes from before was about
+ * another place that the same account had, so it says nothing about this one. A "Not them" stays, and keeps it closed.
  */
 export async function takePlace(
   tx: DatabasePort,
@@ -48,9 +49,12 @@ export async function takePlace(
     'update circle_member set was_here_before = true, invited_by = $3 where circle_id = $1 and person_id = $2',
     [circleId, personId, invitedBy],
   )
+  await tx.query('delete from member_confirmation where circle_id = $1 and person_id = $2 and is_them', [
+    circleId,
+    personId,
+  ])
   // They may have left since, and be the one who comes back with it.
   if (invitedBy === personId) return
-  // What they have said themselves, yes or no, still counts.
   await tx.query(
     `insert into member_confirmation (circle_id, person_id, said_by, is_them, said_themselves)
      values ($1, $2, $3, true, false) on conflict (circle_id, person_id, said_by) do nothing`,

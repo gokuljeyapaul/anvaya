@@ -1,6 +1,6 @@
 import type { CircleId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
 import { holdOwnChild } from '../../access/own-child'
-import { isStillIn, mustStillBeHere } from '../../access/still-in'
+import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { orUnusable } from '../letters'
 import type { Letters } from '../letters'
@@ -22,6 +22,12 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
   async function see(viewer: PersonId, postId: PostId, on: DatabasePort = db): Promise<Post | null> {
     const [post] = await readPosts(on, viewer, [postId])
     return post ?? null
+  }
+
+  async function holdToChange(tx: DatabasePort, author: PersonId, postId: PostId) {
+    const post = (await hold(tx, postId)) ? await see(author, postId, tx) : null
+    if (!post) return 'not_found'
+    return (await isLeftBehind(tx, author, { postId })) ? 'left_circle' : post
   }
 
   return {
@@ -51,16 +57,20 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
       return created
     },
 
-    /** What isn't sent stays as it is, and so does its place on every timeline. */
+    /**
+     * What isn't sent stays as it is, and so does its place on every timeline. `left_circle` while it is shared with a
+     * circle its author is no longer in.
+     */
     async change(
       author: PersonId,
       { postId, text, happened, forChildId }: Input<'changePost'>,
-    ): Promise<Post | Refused> {
+    ): Promise<Post | Refused | 'left_circle'> {
       if (happened && isStillToCome(happened)) return 'invalid_request'
       return db.transaction(async (tx) => {
+        await holdEveryPlaceOf(tx, author)
         if (!(await holdOwnChild(tx, author, { forChildId, circleIds: [] }))) return 'not_found'
-        const before = (await hold(tx, postId)) ? await see(author, postId, tx) : null
-        if (!before) return 'not_found'
+        const before = await holdToChange(tx, author, postId)
+        if (typeof before === 'string') return before
         const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
         if (wanted.text === null && before.media.length === 0) return 'invalid_request'
         await correct(tx, wanted)
@@ -90,8 +100,8 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
     /** Sharing it again changes nothing, not even when it arrived. */
     share(author: PersonId, { postId, circleId }: Input<'sharePost'>): Promise<'shared' | Refused> {
       return db.transaction(async (tx) => {
-        if (!(await hold(tx, postId))) return 'not_found'
         if (!(await isStillIn(tx, author, [circleId]))) return 'invalid_request'
+        if (!(await hold(tx, postId))) return 'not_found'
         await shareWith(tx, postId, [circleId])
         return 'shared'
       })

@@ -47,6 +47,7 @@ Never weaken a rule or a test to get a change through. If a rule is wrong, chang
 
 - **Start from the contract.** [docs/DOMAIN.md](docs/DOMAIN.md) comes first: who, what they do, and with which thing. Then a new request begins in `shared/src/contract.ts`. The router, the web client and `docs/openapi.json` follow from it. Run `npm run openapi` afterwards, and commit what it writes.
 - **One privacy decision.** Who may do what is decided only in `api/src/access/can.ts`. A handler never makes its own exception.
+- **Ask again inside the change.** Somebody may have been taken out since `can()` ran. A change that adds something holds the circle and their place first (`isStillIn`, `isStillCore`, `stillMay`), and only then what is in the circle. In that order two changes never wait for each other.
 - **One meaning of "may hear".** Every query that lists turns, or anything made from them, uses `mayHear` from `api/src/access/hearing.ts`.
 - **Refuse with `AppError`.** Anything else is reported and shown as `internal`.
 - **Say `not_found`, not "forbidden".** Never reveal that someone else's story exists.

@@ -73,7 +73,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 ### Asking, listening and replying
 
-- `startUpload` and `ask`. Only a core member may let someone answer without joining. Share `linkUrl` with the phone's own share sheet.
+- `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. Share `linkUrl` with the phone's own share sheet.
 - `seeThread` gives the story and its replies, and `play` a short-lived address for the sound. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
 - `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is ready or has failed.
@@ -89,7 +89,7 @@ For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitatio
 
 ### "Yes, that's them"
 
-When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
+When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him, and again when `confirmed` goes back to `waiting`: then his account has taken another person's place.
 
 ### Pictures, videos and voices
 
@@ -99,7 +99,7 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 `seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back. A post can be spoken or handwritten too: use `startLetterDraft` as for a letter, and give `createPost` the `draftId`.
 
-`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words, the date, or which child it is for. When a post is `changed`, say so, though nobody can say when.
+`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words, the date, or which child it is for. When a post is `changed`, say so, though nobody can say when. For `left_circle`, offer to take it out of the circles they are no longer in, with `unsharePost`: those in its `circles` that `seeCircles` doesn't have. `changeMemory` and `unshareMemory` go the same way.
 
 `happened` may be only a year, or a month. Show just what is known.
 
