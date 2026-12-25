@@ -12,6 +12,8 @@ try {
     ...process.env,
     DATABASE: process.env.DATABASE || 'folder',
     FILES: process.env.FILES || 'folder',
+    // Trying the same screen again and again shouldn't use up a day.
+    LINKS_DAILY_MAX: process.env.LINKS_DAILY_MAX || '1000',
   })
   const stop = async () => {
     await close()

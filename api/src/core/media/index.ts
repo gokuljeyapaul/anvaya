@@ -5,7 +5,7 @@ import { createClearing, dropMedia, removeMedia } from './clearing'
 import type { Removed } from './clearing'
 import { createClips } from './clips'
 import { createLook } from './look'
-import { forgetPastDays } from './share'
+import { forgetPastDays, mayMakeLink } from './share'
 import type { Sender } from './share'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
@@ -104,6 +104,7 @@ export function createMedia(needs: MediaNeeds) {
 
     look: createLook(needs),
     clearLateUploads: createClearing(needs),
+    mayMakeLink: (tx: DatabasePort, maker: PersonId) => mayMakeLink(tx, needs.limits, maker),
     forgetPastDays: () => forgetPastDays(db, needs.now()),
   }
 }

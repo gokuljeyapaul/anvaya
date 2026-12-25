@@ -5,7 +5,7 @@ import { HIDDEN, hiddenIn } from '../support/made/hidden'
 import { box, mp4 } from '../support/made/mp4'
 import { WEBM } from '../support/made/voices'
 import { opens, sends } from '../support/media'
-import { appaJoins, arjunAsksAppa, must } from '../support/people'
+import { appaIn, appaJoins, arjunAsksAppa, ask, must, QUESTION } from '../support/people'
 import { createWorld } from '../support/world'
 
 it('somebody who joins has a share of their own, whatever was sent through the links', async () => {
@@ -43,4 +43,32 @@ it('a film keeps nothing that we do not know in the description of its pictures'
   const opened = await opens(world, arjun, await sends(world, arjun, withABoxInItsPictures(HIDDEN.place), kind))
   expect(readText(opened?.bytes ?? new Uint8Array())).toContain('avc1')
   expect(hiddenIn(opened?.bytes ?? new Uint8Array())).toEqual([])
+})
+
+it('only what really gets a private link counts as one, and only for whoever made it', async () => {
+  const world = await createWorld({ linksDailyMax: 1 })
+  const { circle, arjun, ...asked } = await arjunAsksAppa(world)
+  const askAppa = (withoutJoining: boolean) =>
+    ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining })
+  expect(await askAppa(true)).toEqual({ ok: false, error: 'too_many_tries' })
+  must(await askAppa(false))
+
+  // Once he has joined, nobody makes a link for him, so there is nothing to refuse.
+  await appaJoins(world, { circle, arjun, ...asked })
+  expect(must(await askAppa(true)).expiresAt).toBeNull()
+})
+
+it('nobody makes more links once theirs brought as much as one may keep, and open ones keep their room', async () => {
+  const world = await createWorld({ mediaTotalMbMax: 1 })
+  const { circle, arjun, linkUrl } = await arjunAsksAppa(world)
+  const askAppa = (withoutJoining: boolean) =>
+    ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining })
+  const later = world.browser(must(await askAppa(true)).linkUrl)
+  const whole = { contentType: 'audio/webm', bytes: 1024 * 1024 } as const
+  must(await world.browser(linkUrl)('startAnswerUpload', whole))
+
+  expect(await askAppa(true)).toEqual({ ok: false, error: 'storage_full' })
+  must(await askAppa(false))
+  must(await later('startAnswerUpload', whole))
+  expect(await later('startAnswerUpload', whole)).toEqual({ ok: false, error: 'storage_full' })
 })

@@ -23,7 +23,8 @@ const house = () => (shared ??= open())
 
 async function open(): Promise<House> {
   watchTerminal()
-  const local = await start()
+  // Every recording here gets a private link from the same person.
+  const local = await start({ LINKS_DAILY_MAX: '100' })
   const { arjun, circle } = await arjunStartsACircle({ browser: () => local.browser() })
   const askAloud = (audioId: string) =>
     ask(arjun, {

@@ -176,7 +176,7 @@ Voice, pictures, video and handwritten pages all go through one door.
 **Limits**
 
 - One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`. What they say to the voice helper has a count of its own, also 100: `MEDIA_DAILY_CLIPS_MAX`.
-- All who answer through the private links of one person are counted together, beside that person. Whatever others have sent, there is always room for one recording for each link that waits for an answer. One person can make 10 private links in a day: `LINKS_DAILY_MAX`. Asking without one always works.
+- All who answer through the private links of one person are counted together, beside that person. Whatever others have sent, there is always room for one recording for each link that waits for an answer. One person can make 10 private links in a day, `LINKS_DAILY_MAX`, and none while what came through their links is more than one may keep. Asking without one always works.
 - The address to play or see a file works for 10 minutes, and the one to send a file for an hour.
 - Voices are cleaned as well as pictures and videos. Only the sound is kept, so a voice that has a picture or a film in it is refused.
 - A picture has at most 50 million dots, counted before anybody's phone has to open it.

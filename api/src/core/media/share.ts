@@ -50,31 +50,45 @@ async function whatIsUp(
      returning files, bytes::float8 as bytes`,
     [whose, linkMaker !== undefined, now.toISOString()],
   )
-  const [all] = await tx.query<{ bytes: number }>(
-    `select coalesce(sum(bytes), 0)::float8 as bytes from media
-      where ${linkMaker ? OF_THEIR_LINKS : 'owner_id = $1'} and deleted_at is null and status <> 'refused'`,
-    [whose],
-  )
-  if (!today || !all) throw new Error('A count returned nothing')
+  if (!today) throw new Error('A count returned nothing')
   if (today.files >= dailyFiles || today.bytes + bytes > dailyMb * MB) return 'too_many_files'
-  return all.bytes + bytes > totalMb * MB ? 'storage_full' : null
+  return (await bytesKept(tx, { owner, linkMaker })) + bytes > totalMb * MB ? 'storage_full' : null
 }
 
 const OF_THEIR_LINKS = `owner_id in (
   select teller.id from thread join person teller on teller.id = thread.teller_id
    where thread.asked_by = $1 and teller.login_id is null)`
 
+/** Files in a day that weren't sound, for each link, that still leave room for one that is. */
+const MOST_MISTAKES = 3
+
 /** Whatever others have sent, there is room for one recording for each open link, or somebody's story would be lost. */
 async function stillOwesAnAnswer(tx: DatabasePort, teller: PersonId): Promise<boolean> {
   const more = await tx.query(
-    `select 1 where
-       (select count(*) from link
-         where person_id = $1 and used_at is null and cancelled_at is null and expires_at > now())
-       > (select count(*) from media
-           where owner_id = $1 and deleted_at is null and status <> 'refused' and ${UNUSED})`,
-    [teller],
+    `select 1
+       from (select count(*) as open from link
+              where person_id = $1 and used_at is null and cancelled_at is null and expires_at > now()) as links,
+            (select count(*) filter (where status <> 'refused' and deleted_at is null and ${UNUSED}) as sent,
+                    count(*) filter (where status = 'refused' and created_at > now() - interval '1 day') as mistakes
+               from media where owner_id = $1) as files
+      where sent < open and mistakes < open * $2::int`,
+    [teller, MOST_MISTAKES],
   )
   return more.length > 0
+}
+
+const bytesKept = async (tx: DatabasePort, { owner, linkMaker }: Sender): Promise<number> => {
+  const [all] = await tx.query<{ bytes: number }>(
+    `select coalesce(sum(bytes), 0)::float8 as bytes from media
+      where ${linkMaker ? OF_THEIR_LINKS : 'owner_id = $1'} and deleted_at is null and status <> 'refused'`,
+    [linkMaker ?? owner],
+  )
+  return all?.bytes ?? 0
+}
+
+/** Each open link has room beyond the total, so there are no new ones once it is reached. */
+export async function mayMakeLink(tx: DatabasePort, { totalMb }: MediaLimits, maker: PersonId): Promise<boolean> {
+  return (await bytesKept(tx, { owner: maker, linkMaker: maker })) < totalMb * MB
 }
 
 /** It was told to the helper, so it takes no place among their files of today. */

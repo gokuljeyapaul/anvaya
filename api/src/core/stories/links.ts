@@ -33,6 +33,9 @@ export const createLinkCount =
 const hasPrivateLink = (asked: unknown) =>
   typeof asked === 'object' && asked !== null && 'expiresAt' in asked && asked.expiresAt !== null
 
+/** Why a question isn't there after all. */
+export type NotAsked = 'not_found' | 'said_not_them' | 'too_many_tries' | 'storage_full'
+
 export async function createLink(
   db: DatabasePort,
   { webOrigin, linkSecret }: LinkNeeds,

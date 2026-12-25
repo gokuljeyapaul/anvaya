@@ -24,7 +24,7 @@ import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, createLinkCount, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
-import type { LinkCounting, LinkNeeds } from './links'
+import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { markHeard, newsFor } from './news'
 import { confirmSpeaker, readThread } from './threads'
@@ -33,7 +33,7 @@ export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   db: DatabasePort
   files: FilesPort
   jobs: Jobs
-  media: Pick<MediaDoor, 'startRecording' | 'recordings'>
+  media: Pick<MediaDoor, 'startRecording' | 'recordings' | 'mayMakeLink'>
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   /** Part of the same transaction, so the other person is told once, and only about what was really saved. */
@@ -101,16 +101,19 @@ export function createStories(needs: StoriesNeeds) {
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when they were just taken out, or aren't a core member and chose to let it be answered without joining. `said_not_them`,
+     * `not_found` when they were just taken out, or aren't core and let it be answered without joining. `said_not_them`,
      * here and for a reply, when the asker has said that this isn't really the teller.
      */
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | 'too_many_tries' | null> {
+    ): Promise<Output<'ask'> | Refusal | NotAsked | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
+      // Whoever has an account, or has told a story, is asked without one.
+      const byLink = withoutJoining && (await mayUseLink(db, tellerId))
+      if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
       const save = async (tx: DatabasePort) => {
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
@@ -126,13 +129,13 @@ export function createStories(needs: StoriesNeeds) {
         if (!thread) return null
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
         const link =
-          withoutJoining && (await mayUseLink(tx, tellerId))
+          byLink && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       }
       const saved = () => db.transaction(save)
-      const asked = await (withoutJoining ? countedLink(asker, saved) : saved())
+      const asked = await (byLink ? countedLink(asker, saved) : saved())
       if (asked && typeof asked !== 'string') wake()
       return asked
     },

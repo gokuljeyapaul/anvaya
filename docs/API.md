@@ -112,7 +112,7 @@ After somebody came in with a password, the phone gets a second cookie, `__Host-
 
 What follows `#` in a private link or an invitation is its secret. It is sent as a header, `x-anvaya-link` for a question and `x-anvaya-invitation` for an invitation, so that it never ends up in an address or a log. `createClient` takes them as `linkToken` and `invitationToken`.
 
-One person can invite 30 times a day, and make 10 private links with `POST /circles/:circleId/threads`. After that it is `too_many_tries`. A question with `withoutJoining: false` is never refused for that. New names of people and circles can't hold `://`, `www.` or a line break.
+One person can invite 30 times a day, and make 10 private links with `POST /circles/:circleId/threads`. After that it is `too_many_tries`. Once everything that came through their links is as much as one person may keep, a new link is `storage_full`. A question with `withoutJoining: false` is never refused for either. New names of people and circles can't hold `://`, `www.` or a line break.
 
 An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 

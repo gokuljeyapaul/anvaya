@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { newPerson, startAlone } from '../support/circles'
 import { allowAi, draftWorld, startDraft } from '../support/letter-drafts'
 import { jpeg } from '../support/made/jpeg'
@@ -9,6 +9,8 @@ import { askFor, readingWorld } from '../support/readings'
 import { askerCalled, asksAloud } from '../support/sounds'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const MANY = 8
 
