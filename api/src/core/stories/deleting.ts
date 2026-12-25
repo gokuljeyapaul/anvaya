@@ -2,6 +2,7 @@ import type { PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { dropRecording } from '../media'
+import { forgetReadingsOfTurns } from '../readings'
 import { forgetAbandoned } from './closing'
 import type { ClosingNeeds } from './closing'
 
@@ -24,6 +25,7 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
   )
   const readAloud = await jobs.readAloudOf(tx, turnId)
   if (readAloud) await trash.add(tx, [readAloud.path])
+  await forgetReadingsOfTurns(tx, trash, [turnId])
   await tx.query('delete from turn where id = $1', [turnId])
   if (turn?.path) await dropRecording(tx, trash, turn.path)
 

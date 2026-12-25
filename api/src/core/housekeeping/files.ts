@@ -1,5 +1,5 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
-import { SOUND_PLACE } from '../../jobs'
+import { IS_A_PIECE, READING_PLACE, SOUND_PLACE } from '../../jobs'
 
 const PAGE = 1000
 
@@ -16,7 +16,7 @@ export async function listFiles(files: Pick<FilesPort, 'list'>): Promise<Listing
 
 /**
  * Of these files, the ones no record points to. Only true when asked after they were listed: a file's record is saved
- * before the file is, but for one read aloud. Its place belongs to the turn from the start.
+ * before the file is, but for one read aloud. Its place belongs to the turn or the reading from the start.
  */
 export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<string>> {
   const unknown = await db.query<{ path: string }>(
@@ -25,6 +25,8 @@ export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<
         and not exists (select 1 from turn where turn.audio_path = listed.path)
         and not exists (select 1 from turn where ${SOUND_PLACE} = listed.path)
         and not exists (select 1 from derived where kind = 'read_aloud' and content->>'path' = listed.path)
+        and not exists (select 1 from reading where ${READING_PLACE} = listed.path)
+        and not exists (select 1 from reading_job where ${IS_A_PIECE('listed.path')})
         and not exists (select 1 from file_to_delete where file_to_delete.path = listed.path)`,
     [paths],
   )
@@ -59,7 +61,9 @@ const EXPECTED = `
   select audio_path from turn
    where audio_path is not null and not exists (select 1 from media where media.path = turn.audio_path)
   union
-  select content->>'path' from derived where kind = 'read_aloud'`
+  select content->>'path' from derived where kind = 'read_aloud'
+  union
+  select ${READING_PLACE} from reading where made_at is not null`
 
 /** How many records have lost their file. Each is looked at twice, because families go on while this runs. */
 export async function countMissing(db: DatabasePort, files: Pick<FilesPort, 'exists'>, listing: Listing) {

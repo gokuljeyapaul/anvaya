@@ -1,6 +1,6 @@
 import type { MediaKind } from '@anvaya/shared'
 import type { FilesPort } from '../../integrations/ports'
-import { clean, isReally, Unclean } from './cleaning'
+import { clean, cleanSample, isReally, Unclean } from './cleaning'
 import type { Bytes, Cleaned, Upload } from './cleaning'
 import { dropLateCopy } from './clearing'
 import type { MediaNeeds } from './needs'
@@ -41,7 +41,9 @@ export function createLook({ db, files, trash, limits }: MediaNeeds) {
     if (file.size > mostBytes(limits, kind) || !(await isReally(contentType, file))) return null
     if (path === uploadPath) return file.size
 
-    const { result, wasRefused } = await orRefused(clean(contentType, file))
+    const { result, wasRefused } = await orRefused(
+      kind === 'voice_sample' ? cleanSample(file) : clean(contentType, file),
+    )
     if (!result) return null
     try {
       await files.writeStream({ path, contentType, ...result })

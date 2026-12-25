@@ -29,7 +29,7 @@ export async function makeRoom(
       contentType,
       bytes,
       uploadPath,
-      needsCleaning(contentType) ? `${uploadPath}/clean` : uploadPath,
+      needsCleaning(kind, contentType) ? `${uploadPath}/clean` : uploadPath,
     ],
   )
   return { mediaId, ...(await files.uploadLink({ path: uploadPath, contentType, bytes })) }
