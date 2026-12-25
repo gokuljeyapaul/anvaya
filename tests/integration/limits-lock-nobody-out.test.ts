@@ -190,6 +190,19 @@ describe('a phone that signed in to an account before', () => {
     expect(await call('signIn', MEERA)).toEqual(TOO_MANY)
   })
 
+  it('is not known any more once its owner has come back with a recovery code elsewhere', async () => {
+    const { call: lost } = await knownPhone('Meera')
+    const home = world.browser()
+    must(await home('signIn', MEERA))
+    const { recoveryCode } = must(await newRecoveryCode(home, { password: PASSWORD }))
+    must(await recoverWith(home, recoveryCode))
+    must(await home('signOut', {}))
+    await lockEverywhere()
+    expect(await lost('signIn', MEERA)).toEqual(TOO_MANY)
+    // The one in their hand still is.
+    must(await home('signIn', MEERA))
+  })
+
   it('is known only to that account, and can’t be made up', async () => {
     const { call } = await knownPhone('Meera')
     await newPerson(world, 'Kamala')
