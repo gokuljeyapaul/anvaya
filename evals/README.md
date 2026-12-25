@@ -78,7 +78,14 @@ Judging refuses to ask anything but Sarvam Prism, and each job in the next secti
 
 ## Spoken letters, pages, letters and copied voices
 
-Nothing has been asked yet. Marks and cases were settled first. Seven cases are for practice and eleven are held back, under the same rules as judging: settings may be chosen by looking at the practice ones only.
+Marks and cases were settled before anything was asked. Seven cases are for practice and eleven are held back, under the same rules as judging: settings may be chosen by looking at the practice ones only.
+
+**Result, 25 December 2026, each asked once.** 17 of 18 cases are recorded, for ₹5.83 before GST. `rama-in-english` was not asked, because the money agreed for this was used up. On the held-back cases every row reached its mark except respect and warmth in letters, at 84.6% against 90%. Everyone has now seen these answers, so a new setting needs new held-back cases.
+
+- **A real shortfall:** `to-nani` says आप to a grandmother, then तुम्हें once. It is in `known-gaps.ts`.
+- **Our check was wrong once:** `the-house-stays` greets with மதிப்பிற்குரிய, a form of மதிப்பு the check didn't know. It was corrected after the answer was seen, which moved the row from 76.9% to 84.6%.
+- **A mistake no check catches:** in `the-house-stays`, चाचाजी, an uncle, became அத்தை, an aunt. "We" won't sell the house also became "I". No check was added for a mistake already seen, so 100% for names, numbers and meaning is too kind.
+- **Crossed-out words still rest on two pages,** and Sarvam did something different on each. On `mangoes` it put the word in square brackets, which its docs don't mention, and our rule takes it off. On `rain-in-kerala` it left the word out itself, so nobody can be asked about it, and our rule had nothing to do. So the rule for brackets rests on one computer-drawn page.
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
