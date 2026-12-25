@@ -188,6 +188,26 @@ describe('links to files on the build machine', () => {
     expect([...(await listen(play.url)).bytes]).toEqual([...recording])
   })
 
+  it('keep the first recording whole when several arrive at the same moment', async () => {
+    const all = await house()
+    for (let times = 0; times < 10; times += 1) {
+      const { audioId, uploadUrl } = await newUpload(all)
+      const sent = Array.from({ length: 8 }, (_, i) => madeUpRecording(200 + i))
+      const answers = await Promise.all(sent.map((recording) => put(uploadUrl, recording)))
+      const kept = sent.filter((_recording, i) => answers[i]?.ok)
+      expect(kept).toHaveLength(1)
+      const { bytes } = await listen((await all.linkTo(audioId)).url)
+      expect(kept[0] && Buffer.from(bytes).equals(kept[0])).toBe(true)
+    }
+  })
+
+  it('leave no copy of a recording in between, nor on a shared phone', async () => {
+    const { play } = await kept()
+    const cache = (await listen(play.url)).headers.get('cache-control') ?? ''
+    expect(cache).toContain('no-store')
+    expect(cache).not.toContain('public')
+  })
+
   it('never count half a recording as a recording, and let the phone try again', async () => {
     const all = await house()
     const { audioId, uploadUrl } = await newUpload(all)
