@@ -4,6 +4,7 @@ import type { Call } from '../../web/src/api/client'
 import { invite, newPerson, PASSWORD } from '../support/circles'
 import { eventsIn, hoursPass, repeatEvents, watchEvents } from '../support/events'
 import { asPrinted, daysPassIn, everything } from '../support/housekeeping'
+import { writeTo } from '../support/letters'
 import { arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import { createStandInResend, refusal, sendsWithResend } from '../support/resend'
 import type { StandInResend } from '../support/resend'
@@ -155,7 +156,7 @@ describe('an email', () => {
     expect(resend.delivered).toHaveLength(1)
   })
 
-  it('about something waiting is sent the same careful way', async () => {
+  it('about something waiting, or a letter, is sent the same careful way', async () => {
     const meera = await newPerson(world, 'Meera')
     await world.db.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`, [
       circle.id,
@@ -163,12 +164,18 @@ describe('an email', () => {
     ])
     resend.losesAnswers = true
     must(await ask(arjun, { circleId: circle.id, tellerId: meera.id, question: QUESTION, withoutJoining: false }))
+    must(await writeTo(arjun, circle, meera, 'The mangoes came'))
+    must(await writeTo(arjun, circle, meera, 'And the jackfruit'))
+    await world.tick()
     await world.settle()
+    expect(resend.delivered).toHaveLength(3)
     resend.losesAnswers = false
     await hours(2)
-    expect(resend.delivered.map(({ to, subject }) => [to, subject])).toEqual([
+    expect(resend.delivered.map(({ to, subject }) => [to, subject]).toSorted()).toEqual([
+      ['meera@example.com', 'A letter from Arjun has come'],
+      ['meera@example.com', 'A letter from Arjun has come'],
       ['meera@example.com', 'Arjun left you something'],
     ])
-    expect(resend.asked.length).toBeGreaterThan(1)
+    expect(resend.asked.length).toBeGreaterThanOrEqual(6)
   })
 })

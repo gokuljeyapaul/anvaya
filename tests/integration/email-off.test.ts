@@ -3,6 +3,7 @@ import type { Circle } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { invite, newPerson, PASSWORD, send, startAlone } from '../support/circles'
 import { everything } from '../support/housekeeping'
+import { writeTo } from '../support/letters'
 import { arjunStartsACircle, ask, invitationToken, must, QUESTION } from '../support/people'
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
@@ -68,6 +69,7 @@ describe('while nobody sends email', () => {
     // With email on, each of these would send one.
     must(await ask(arjun, { circleId: circle.id, tellerId, question: QUESTION, withoutJoining: false }))
     must(await invite(arjun, circle, 'Kamala'))
+    must(await writeTo(arjun, circle, { id: tellerId }, 'The mangoes came'))
     await world.browser()('requestPasswordReset', { email: 'arjun@example.com' })
     await world.settle()
 
