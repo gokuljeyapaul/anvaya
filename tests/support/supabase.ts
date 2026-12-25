@@ -48,11 +48,13 @@ export function createStandInSupabase(): StandInSupabase {
       const user = shown(login)
       return Response.json({ access_token: SUPABASE_TOKEN, refresh_token: SUPABASE_TOKEN, token_type: 'bearer', user })
     },
-    'POST /admin/users': ({ email = '', password = '', email_confirm }) => {
+    // Its own client library says a login may be given a number we already have.
+    'POST /admin/users': ({ id = crypto.randomUUID(), email = '', password = '', email_confirm }) => {
       if (logins.some((one) => one.email === email.toLowerCase())) return refuse(422, 'email_exists', email)
       // Unconfirmed, nobody could sign in.
       if (email_confirm !== true) return refuse(400, 'validation_failed', email)
-      const login = { id: crypto.randomUUID(), email: email.toLowerCase(), password }
+      if (logins.some((one) => one.id === id)) return refuse(422, 'user_already_exists', id)
+      const login = { id, email: email.toLowerCase(), password }
       logins.push(login)
       return Response.json(shown(login))
     },

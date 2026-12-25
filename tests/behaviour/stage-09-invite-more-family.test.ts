@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaTellsAStory, arjunInvitesPaati, ARJUN, FAMILY, must, PAATI, PAATI_LOGIN, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
+import { inviteByName, joinWithPasskey } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -21,7 +22,7 @@ describe('9. Invite more family', () => {
 
   const membersNow = async () => must(await asked.arjun('seeCircle', { circleId: asked.circle.id })).members
 
-  it('9.1 An invitation works once, only for the invited email, for 7 days.', async () => {
+  it('9.1 An invitation works once, for 7 days. One sent by email works only for that email.', async () => {
     const token = await arjunInvitesPaati(world, asked)
     const cousin = world.browser()
     must(await cousin('signUp', { ...ARJUN, email: 'someone-else@example.com' }))
@@ -79,5 +80,15 @@ describe('9. Invite more family', () => {
       paati('deleteTurn', { turnId: story.id }),
     ])
     for (const refusal of refusals) expect(refusal).toEqual(HIDDEN)
+  })
+  it('9.4 Without an email, Arjun passes the link on himself. Whoever uses it first has joined, and nobody else can.', async () => {
+    const token = await inviteByName(asked.arjun, asked.circle, 'Kamala')
+    await world.settle()
+    expect(world.email.sent).toEqual([])
+    const { person } = must(await joinWithPasskey(world.browser(), token))
+    expect(await membersNow()).toContainEqual(expect.objectContaining({ id: person.id, name: 'Kamala', joined: true }))
+    const before = await membersNow()
+    expect(await joinWithPasskey(world.browser(), token)).toEqual(UNUSABLE)
+    expect(await membersNow()).toEqual(before)
   })
 })

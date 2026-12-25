@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openPage } from '../../web/src/navigation/open-page'
 import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, must, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
+import { passkeyPerson, signInWith } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -90,5 +91,11 @@ describe('8. Come back', () => {
     expect(await asked.arjun('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
     // Even a copy of the old cookie is dead.
     expect((await world.send('GET', '/home', { cookie })).status).toBe(401)
+  })
+  it('8.6 Someone with a passkey signs in without typing anything.', async () => {
+    const { phone, id } = await passkeyPerson(world, 'Kamala')
+    const newBrowser = world.browser()
+    expect(must(await signInWith(newBrowser, phone)).id).toBe(id)
+    expect(await openPage(newBrowser, '/')).toMatchObject({ show: 'home' })
   })
 })

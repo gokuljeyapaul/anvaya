@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Passkeys, tried in a real browser</title>
+<script>
+  // Only for tests, until the website has pages for this. It uses the browser's own way to read and write passkeys.
+  window.ask = async (method, path, body) => {
+    const headers = { 'content-type': 'application/json' }
+    const init = method === 'GET' ? { method } : { method, headers, body: JSON.stringify(body ?? {}) }
+    const answer = await fetch(`/api${path}`, init)
+    return { status: answer.status, body: await answer.json() }
+  }
+  window.create = async (options) => {
+    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options)
+    return (await navigator.credentials.create({ publicKey })).toJSON()
+  }
+  window.use = async (options) => {
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options)
+    return (await navigator.credentials.get({ publicKey })).toJSON()
+  }
+</script>
