@@ -1,5 +1,5 @@
 import type { Media, Memory, MemoryCard, MemoryId, PersonId, Put, Thing } from '@anvaya/shared'
-import { maySeeMemory, maySeeThing } from '../../access/seeing-memories'
+import { maySeeMemory, maySeeThing, waitsForThem } from '../../access/seeing-memories'
 import type { DatabasePort } from '../../integrations/ports'
 import { readLetters } from '../letters'
 import { MEDIA } from '../media'
@@ -40,7 +40,7 @@ export async function readMemory(
     found.filter(({ isShown }) => isShown),
     now,
   )
-  return { ...memory, things, someForOthers: found.some(({ isShown }) => !isShown) }
+  return { ...memory, things, someForOthers: found.some(({ isShown, isWaiting }) => !isShown && !isWaiting) }
 }
 
 interface Found {
@@ -50,6 +50,8 @@ interface Found {
   media: Media | null
   /** Whether the person looking may see it. Never tell them about one they may not. */
   isShown: boolean
+  /** Hidden from them until somebody says who they are. Then not even `someForOthers` may give it away. */
+  isWaiting: boolean
 }
 
 /** In their order. One that its owner can't open any more is there for nobody. */
@@ -60,7 +62,7 @@ function findThings(db: DatabasePort, viewer: PersonId, memoryId: MemoryId, now:
             coalesce(post_id, turn_id, letter_id, media_id) as id,
             case when turn_id is not null then json_build_object('threadId', thread.id, 'turnId', turn_id) end as turn,
             (select to_json(file) from (select ${MEDIA} from media where media.id = memory_thing.media_id) file) as media,
-            ${maySeeThing('$2', '$3')} as "isShown"
+            ${maySeeThing('$2', '$3')} as "isShown", ${waitsForThem('$2')} as "isWaiting"
        from memory join memory_thing on memory_thing.memory_id = memory.id
        left join post on post.id = memory_thing.post_id
        left join turn on turn.id = memory_thing.turn_id
