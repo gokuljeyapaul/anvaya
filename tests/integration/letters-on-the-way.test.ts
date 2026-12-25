@@ -175,6 +175,17 @@ describe('until it lands', () => {
     expect(await takeBack(arjun.call, id)).toEqual(HIDDEN)
   })
 
+  // Its sender takes it back instead. Removing their copy would leave it on its way with nobody to stop it.
+  it('stays with its sender, who cannot remove only their own copy yet', async () => {
+    const { arjun, meera } = family
+    expect(await removeLetter(arjun.call, id)).toEqual(INVALID)
+    expect(must(await seeLetter(arjun.call, id)).text).toBe(SECRET)
+    expect(await has(meera.call)).toEqual({ letters: [], coming: 1 })
+    world.clock.set('2027-01-13T01:00:00.000Z')
+    must(await removeLetter(arjun.call, id))
+    expect(await has(meera.call)).toEqual({ letters: [SECRET], coming: 0 })
+  })
+
   it('cannot be taken back from the moment it lands, even if no worker has run', async () => {
     const { arjun, meera } = family
     world.clock.set('2027-01-13T01:00:00.000Z')
