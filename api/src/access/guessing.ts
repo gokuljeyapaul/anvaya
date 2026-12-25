@@ -51,9 +51,14 @@ export function createGuessing(counting: Counting) {
       return guard([...ofAccount(account, address), ...from('address', address)], check)
     },
 
-    /** Once they have shown in another way who they are, whatever strangers guessed counts for nothing. */
-    startAgain: (email: string, address: string): Promise<void> =>
-      counting.forget(ofAccount(email.toLowerCase(), address)),
+    /** Once they have shown in another way who they are, whatever anybody guessed counts for nothing. */
+    startAgain(personId: PersonId, knock: Knock | null): Promise<void> {
+      const own = one('ownPassword', personId)
+      if (!knock) return counting.forget([own])
+      const account = knock.email.toLowerCase()
+      const here = knock.phone === null ? [] : [one('knownPhone', `${knock.phone}/${account}`)]
+      return counting.forget([own, ...ofAccount(account, knock.address), ...here])
+    },
 
     /** For somebody who is signed in, and has to show that it is really them. */
     ownPassword<T>(personId: PersonId, check: () => Promise<T | null>) {

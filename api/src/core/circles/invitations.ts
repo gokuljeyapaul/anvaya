@@ -10,7 +10,7 @@ import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
 import { createJoinWithLogin } from './joining-with-login'
 import type { JoinedWithLogin } from './joining-with-login'
-import { findOpen, OPEN, openWhere, readInvited } from './open-invitations'
+import { findOpen, OPEN, readInvited } from './open-invitations'
 import type { Invitation } from './open-invitations'
 import { hasRoom, lockCircle, takePlace } from './places'
 import type { CircleLimits } from './places'
@@ -175,9 +175,9 @@ export function createInvitations(needs: InvitationsNeeds) {
       })
     },
 
-    /** By email. One that was replaced, answered or has ended since is not sent any more. */
+    /** By email. Not when it was replaced, answered or has ended since, or was made before our secret changed. */
     async tell(id: string): Promise<void> {
-      const [open] = await db.query<Invitation>(openWhere('invitation.id = $1'), [id])
+      const open = await findOpen(db, await hashOf(await tokenOf(id)))
       if (!open?.email) return
       const { email: to, name, inviterName: invitedBy, circleName } = open
       await messages.invitation({ id, to, name, invitedBy, circleName, linkUrl: await linkTo(id) })

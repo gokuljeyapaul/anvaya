@@ -13,9 +13,9 @@ import type { WaysInNeeds } from './ways-in'
 export type { EnteredWithCode } from './accounts'
 export type { ThisPhone } from './passwords'
 
-export interface PasskeysNeeds extends Omit<AccountsNeeds, 'signIn' | 'guessing'>, WaysInNeeds {
+export interface PasskeysNeeds extends Omit<AccountsNeeds, 'signIn' | 'guessing' | 'phones'>, WaysInNeeds {
   guessing: AccountsNeeds['guessing'] & ProvingNeeds['guessing'] & PasswordsNeeds['guessing']
-  phones: PasswordsNeeds['phones']
+  phones: AccountsNeeds['phones'] & PasswordsNeeds['phones']
   passkeys: PasskeyPort
   linkSecret: string
   now: () => Date

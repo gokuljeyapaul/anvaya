@@ -12,7 +12,7 @@ export interface PasswordsNeeds {
   db: DatabasePort
   signIn: SignInPort
   guessing: Pick<Guessing, 'ownPassword' | 'newEmail' | 'startAgain'>
-  phones: Pick<KnownPhones, 'forgetOthers' | 'remember'>
+  phones: Pick<KnownPhones, 'find' | 'forgetOthers' | 'remember'>
 }
 
 /** The phone in their hand, which stays signed in when the others don't. */
@@ -144,8 +144,8 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
       })
       const { me, email } = changed
       if (!done || email === null) return null
-      await guessing.startAgain(email, address)
       if (!me) return { phone: null }
+      await guessing.startAgain(me.id, { email, address, phone: await phones.find(phone, email) })
       await signOutOthers(me, { sessionToken: null, phone: null })
       return { phone: await phones.remember(phone, me.id, email) }
     },

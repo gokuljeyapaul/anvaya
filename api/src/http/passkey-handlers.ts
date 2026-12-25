@@ -24,8 +24,8 @@ export function createPasskeyHandlers(
       return joined === 'link_unusable' ? refuseLink(address) : enterWithCode(joined, setSession)
     },
     startRecovery: async (input, { address }) => orRefused(await passkeys.startRecovery(input, address)),
-    finishRecovery: async (input, { address, setSession }) =>
-      enterWithCode(await passkeys.finishRecovery(input, address), setSession),
+    finishRecovery: async (input, { address, phone, setSession }) =>
+      enterWithCode(await passkeys.finishRecovery(input, { address, phone }), setSession),
 
     finishPasswordReset: async (input, { address, phone, setPhone }) => {
       const chosen = await passkeys.finishPasswordReset(input, { address, phone })

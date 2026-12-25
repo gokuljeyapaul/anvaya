@@ -1,5 +1,6 @@
 import type { Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../../access/guessing'
+import type { KnownPhones } from '../../access/known-phones'
 import type { NewAccounts } from '../../access/new-accounts'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Session } from '../../identity'
@@ -7,11 +8,14 @@ import type { Invitations } from '../circles'
 import type { Challenges } from './challenges'
 import { fingerprintOfCode, giveNewCode } from './codes'
 import { findMyself, holdMyself, savePasskey } from './keeping'
+import type { Myself } from './keeping'
+import type { ThisPhone } from './passwords'
 
 export interface AccountsNeeds {
   db: DatabasePort
   signIn: Pick<SignInPort, 'endSessions' | 'emailOf'>
   guessing: Pick<Guessing, 'recovery' | 'startAgain'>
+  phones: Pick<KnownPhones, 'find'>
   newAccounts: NewAccounts
   invitations: Pick<Invitations, 'look' | 'joinAs'>
   /** Opens a session for a login. Null when nobody uses it any more, or its ways in have changed since. */
@@ -21,12 +25,13 @@ export interface AccountsNeeds {
 
 export type EnteredWithCode = Session & { recoveryCode: string }
 type Wrong = 'wrong_credentials'
+type Here = Omit<ThisPhone, 'sessionToken'>
 type TooMany = 'too_many_tries'
 type NoEntry = 'link_unusable' | 'circle_full'
 
 /** For someone who isn't signed in: a new account, signing in, joining, and coming back with a code. */
 export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
-  const { db, signIn, guessing, newAccounts, invitations, enterAs, report } = needs
+  const { db, signIn, guessing, phones, newAccounts, invitations, enterAs, report } = needs
   // Ours, and not from the service behind the sign-in port, which never hears of them.
   const newLoginId = () => crypto.randomUUID()
 
@@ -113,7 +118,7 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
     },
 
     /** Every other phone of theirs is signed out, because one of them may be in the wrong hands. */
-    async finishRecovery(input: Input<'finishRecovery'>, address: string): Promise<EnteredWithCode | Wrong> {
+    async finishRecovery(input: Input<'finishRecovery'>, here: Here): Promise<EnteredWithCode | Wrong> {
       const hash = await fingerprintOfCode(input.code)
       const made = await challenges.readNew(input.passkey, `recover/${hash}`)
       if (!made) return 'wrong_credentials'
@@ -131,18 +136,17 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       })
       if (next === null) return 'wrong_credentials'
       await signIn.endSessions(made.loginId)
-      await forgetGuesses(made.loginId, address)
+      await forgetGuesses(owner, here)
       return enterWithCode(made.loginId, next, owner.changed)
     },
   }
 
   /** Coming back never depends on the service that keeps the emails, and the new code must reach them. */
-  async function forgetGuesses(loginId: string, address: string): Promise<void> {
-    try {
-      const email = await signIn.emailOf(loginId)
-      if (email !== null) await guessing.startAgain(email, address)
-    } catch (error) {
+  async function forgetGuesses({ id, loginId }: Myself, { address, phone }: Here): Promise<void> {
+    const email = await signIn.emailOf(loginId).catch((error: unknown) => {
       report(error)
-    }
+      return null
+    })
+    await guessing.startAgain(id, email === null ? null : { email, address, phone: await phones.find(phone, email) })
   }
 }
