@@ -1,4 +1,5 @@
-import type { Circle, Output, Turn } from '@anvaya/shared'
+import type { Circle, Output, RequestInput, Turn } from '@anvaya/shared'
+import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -10,7 +11,8 @@ export const FAMILY = {
 
 /** The data from a call that must have worked. */
 export function must<T>(result: Result<T>): T {
-  if (!result.ok) throw new Error(`Expected success, got ${result.error}`)
+  expect(result).toMatchObject({ ok: true })
+  if (!result.ok) throw new Error('Unreachable')
   return result.data
 }
 
@@ -22,6 +24,14 @@ export async function arjunStartsACircle(world: Pick<World, 'browser'>): Promise
 
 export const QUESTION = { kind: 'text', text: 'What trouble did I cause when I was small?' } as const
 
+/** `withoutJoining` is the core member's choice: may this be answered from a private link? */
+export function ask(
+  call: Call,
+  input: Omit<RequestInput<'ask'>, 'withoutJoining'> & { withoutJoining: boolean },
+): Promise<Result<Output<'ask'>>> {
+  return call('ask', input)
+}
+
 export interface Asked extends Output<'ask'> {
   arjun: Call
   circle: Circle
@@ -32,7 +42,9 @@ export async function arjunAsksAppa(world: Pick<World, 'browser'>): Promise<Aske
   return {
     arjun,
     circle,
-    ...must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION })),
+    ...must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true }),
+    ),
   }
 }
 
@@ -83,7 +95,7 @@ export async function arjunAsksAmma({ arjun }: Pick<Asked, 'arjun'>): Promise<Ou
   const circle = must(await arjun('startCircle', { name: "Amma's side", teller }))
   const amma = circle.members.find((member) => member.callName === 'Amma')
   if (!amma) throw new Error('Amma is not in this circle')
-  return must(await arjun('ask', { circleId: circle.id, tellerId: amma.id, question: QUESTION }))
+  return must(await ask(arjun, { circleId: circle.id, tellerId: amma.id, question: QUESTION, withoutJoining: true }))
 }
 
 export const APPA_LOGIN = { email: 'appa@example.com', password: 'tooth-tree-1996' } as const

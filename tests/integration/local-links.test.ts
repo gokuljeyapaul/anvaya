@@ -1,7 +1,7 @@
 import { request } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { appaIn, arjunStartsACircle, must } from '../support/people'
+import { appaIn, arjunStartsACircle, must, ask } from '../support/people'
 import { listen, madeUpRecording, put, startsLocally, watchTerminal } from '../support/local'
 import type { Local } from '../support/local'
 
@@ -24,7 +24,12 @@ async function open(): Promise<House> {
   const local = await start()
   const { arjun, circle } = await arjunStartsACircle({ browser: () => local.browser() })
   const askAloud = (audioId: string) =>
-    arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: { kind: 'audio', audioId } })
+    ask(arjun, {
+      circleId: circle.id,
+      tellerId: appaIn(circle),
+      question: { kind: 'audio', audioId },
+      withoutJoining: true,
+    })
   return {
     local,
     arjun,
@@ -91,7 +96,8 @@ describe('links to files on the build machine', () => {
     expect(heard.status).toBe(200)
     expect(heard.headers.get('content-type')).toContain('audio/webm')
     expect(Buffer.from(heard.bytes).equals(recording)).toBe(true)
-  })
+    // The first to run also starts the server.
+  }, 30_000)
 
   it.each([
     ['bytes=0-1', 0, 2],

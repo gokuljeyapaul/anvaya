@@ -25,6 +25,16 @@ describe('database', () => {
     expect(rows.map((row) => row.name).toSorted()).toEqual(listed.toSorted())
   })
 
+  it('knows two roles, core and member', async () => {
+    const { rows } = await db.query<{ rule: string }>(
+      `select pg_get_constraintdef(oid) as rule from pg_constraint where conname = 'circle_member_role_check'`,
+    )
+    expect([...(rows[0]?.rule ?? '').matchAll(/'(\w+)'/g)].map((match) => match[1]).toSorted()).toEqual([
+      'core',
+      'member',
+    ])
+  })
+
   it('locks every table against direct access from a browser', async () => {
     const { rows } = await db.query(`select relname from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)
@@ -38,7 +48,7 @@ describe('database', () => {
         insert into person (id, name, language) values ('${IDS.arjun}', 'Arjun', 'en-IN'), ('${IDS.appa}', 'Raman', 'ta-IN');
         insert into circle (id, name) values ('${IDS.circle}', 'Raman family');
         insert into circle_member (circle_id, person_id, role) values
-          ('${IDS.circle}', '${IDS.arjun}', 'organiser'), ('${IDS.circle}', '${IDS.appa}', 'member');
+          ('${IDS.circle}', '${IDS.arjun}', 'member'), ('${IDS.circle}', '${IDS.appa}', 'member');
         insert into thread (id, circle_id, asked_by, teller_id) values ('${IDS.thread}', '${IDS.circle}', '${IDS.arjun}', '${IDS.appa}');
         insert into turn (id, thread_id, author_id, kind, audio_path) values ('${IDS.turn}', '${IDS.thread}', '${IDS.appa}', 'story', 'a/b');
       `)

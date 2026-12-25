@@ -37,12 +37,15 @@ export interface World {
 
 export interface WorldOptions {
   dailyLimitPaise?: number
+  /** How many people a circle holds, and how many of them can be core members. */
+  circlePeopleMax?: number
+  circleCoreMax?: number
   /** Real adapters with a stand-in network, instead of the rehearsal. */
   outside?: { ai: AiPorts; nextCallback: () => Request | null }
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
-export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOptions = {}): Promise<World> {
+export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }: WorldOptions = {}): Promise<World> {
   const db = await createTestDatabase()
   const problems: unknown[] = []
   const files = createFakeFiles()
@@ -50,15 +53,15 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
-  const { app, tick } = createAnvaya(
-    { database: asPort(db), signIn, files, ai: outside?.ai ?? ai, email },
-    {
-      webOrigin: WEB_ORIGIN,
-      report: (error) => problems.push(error),
-      dailyLimitPaise,
-      background: (work) => working.push(work),
-    },
-  )
+  const settings = {
+    ...limits,
+    webOrigin: WEB_ORIGIN,
+    report: (error: unknown) => problems.push(error),
+    dailyLimitPaise,
+    background: (work: Promise<void>) => working.push(work),
+  }
+  const ports = { database: asPort(db), signIn, files, ai: outside?.ai ?? ai, email }
+  const { app, tick } = createAnvaya(ports, settings)
 
   const settle = async () => {
     for (;;) {

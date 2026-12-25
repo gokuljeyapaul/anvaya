@@ -31,7 +31,7 @@ describe('1. Start a circle', () => {
 
     expect(seen).toEqual(circle)
     expect(seen.members).toEqual([
-      expect.objectContaining({ name: 'Arjun', role: 'organiser', joined: true, callName: null }),
+      expect.objectContaining({ name: 'Arjun', role: 'core', joined: true, callName: null }),
       expect.objectContaining({ name: 'Raman', role: 'member', joined: false, callName: 'Appa', language: 'ta-IN' }),
     ])
   })

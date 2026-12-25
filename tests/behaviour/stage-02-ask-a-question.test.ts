@@ -1,7 +1,7 @@
 import { contract } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appaIn, arjunAsksAppa, must, QUESTION } from '../support/people'
+import { appaIn, arjunAsksAppa, must, QUESTION, ask } from '../support/people'
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -19,7 +19,7 @@ describe('2. Ask a question', () => {
   it("2.1 Appa's private link opens only this question.", async () => {
     const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(world)
     const other = { kind: 'text', text: 'A different question' } as const
-    must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: other }))
+    must(await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: other, withoutJoining: true }))
 
     expect(must(await world.browser(linkUrl)('seeQuestion', {}))).toEqual({
       askedBy: 'Arjun',
@@ -52,7 +52,7 @@ describe('2. Ask a question', () => {
 
     const { circleId } = cancelled.thread
     const again = { circleId, tellerId: cancelled.thread.tellerId, question: QUESTION }
-    const expired = world.browser(must(await cancelled.arjun('ask', again)).linkUrl)
+    const expired = world.browser(must(await ask(cancelled.arjun, { ...again, withoutJoining: true })).linkUrl)
     must(await expired('seeQuestion', {}))
     await world.db.exec(`update link set expires_at = now() - interval '1 second'`)
     expect(await expired('startAnswerUpload', recording)).toEqual(unusable)
