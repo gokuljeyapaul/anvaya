@@ -1,0 +1,15 @@
+import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { Trash } from '../trash'
+import type { MediaLimits } from './rules'
+
+export interface MediaNeeds {
+  db: DatabasePort
+  files: FilesPort
+  trash: Trash
+  limits: MediaLimits
+  background: (work: Promise<void>) => void
+  /** Notes that a file has arrived, as part of the caller's transaction. */
+  noteArrival: (tx: DatabasePort, mediaId: string) => Promise<void>
+  /** Starts work on what has arrived. Nobody waits for it. */
+  wake: () => void
+}

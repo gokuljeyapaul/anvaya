@@ -1,4 +1,4 @@
-import { settingOr } from './choices'
+import { wholeNumber } from './choices'
 import type { Settings } from './choices'
 
 export const PEOPLE_MAX = 15
@@ -15,11 +15,4 @@ export function circleLimitsIn(settings: Settings): { circlePeopleMax: number; c
     )
   }
   return { circlePeopleMax, circleCoreMax }
-}
-
-function wholeNumber(settings: Settings, name: string, otherwise: number, least: number): number {
-  const wanted = settingOr(settings, name, String(otherwise))
-  const number = Number(wanted)
-  if (/^\d+$/.test(wanted) && Number.isSafeInteger(number) && number >= least) return number
-  throw new Error(`${name}=${wanted} must be a whole number, ${String(least)} or more.`)
 }

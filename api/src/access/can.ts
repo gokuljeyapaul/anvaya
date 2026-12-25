@@ -1,4 +1,4 @@
-import { CircleId, ThreadId, TurnId } from '@anvaya/shared'
+import { CircleId, MediaId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { mayHear } from './hearing'
@@ -43,6 +43,8 @@ const RULES: Record<Action, Rule> = {
   remove_member: isCore,
   set_role: isCore,
   delete: hasTold,
+  see_media: maySee,
+  change_media: isOwner,
 }
 
 /** The only privacy check. */
@@ -102,6 +104,30 @@ async function isTalking(db: DatabasePort, personId: PersonId, threadOrTurnId: s
       where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
         and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
     [threadOrTurnId, personId],
+  )
+  return rows.length > 0
+}
+
+async function isOwner(db: DatabasePort, personId: PersonId, mediaId: string): Promise<boolean> {
+  if (!MediaId.safeParse(mediaId).success) return false
+  const rows = await db.query('select 1 from media where id = $1 and owner_id = $2 and deleted_at is null', [
+    mediaId,
+    personId,
+  ])
+  return rows.length > 0
+}
+
+/** Whoever can see the thing a file belongs to. So far that is a profile, seen by everyone in the same circle. */
+async function maySee(db: DatabasePort, personId: PersonId, mediaId: string): Promise<boolean> {
+  if (await isOwner(db, personId, mediaId)) return true
+  if (!MediaId.safeParse(mediaId).success) return false
+  const rows = await db.query(
+    `select 1 from person owner
+       join media on media.id = owner.picture_id and media.deleted_at is null
+       join circle_member theirs on theirs.person_id = owner.id and theirs.removed_at is null
+       join circle_member mine on mine.circle_id = theirs.circle_id and mine.removed_at is null
+      where owner.picture_id = $1 and mine.person_id = $2 limit 1`,
+    [mediaId, personId],
   )
   return rows.length > 0
 }

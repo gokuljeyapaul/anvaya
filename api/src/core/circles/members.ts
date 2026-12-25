@@ -26,6 +26,7 @@ export function createMembers(db: DatabasePort, limits: CircleLimits) {
             personId,
             role,
           ])
+          if (role === 'member') await endInvitations(tx, circleId, personId)
         }
         return seeCircle(tx, actor, circleId)
       })
@@ -68,7 +69,17 @@ async function end(tx: DatabasePort, circleId: CircleId, personId: PersonId): Pr
     circleId,
     personId,
   ])
+  await endInvitations(tx, circleId, personId)
   return 'removed'
+}
+
+/** For good: getting the right to invite back doesn't open them again. */
+async function endInvitations(tx: DatabasePort, circleId: CircleId, invitedBy: PersonId): Promise<void> {
+  await tx.query(
+    `update invitation set expires_at = now()
+      where circle_id = $1 and invited_by = $2 and joined_at is null and declined_at is null and expires_at > now()`,
+    [circleId, invitedBy],
+  )
 }
 
 /** A circle always keeps someone to run it. */

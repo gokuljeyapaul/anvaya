@@ -49,6 +49,13 @@ export function settingOr(settings: Settings, name: string, otherwise: string): 
   return value === undefined || value === '' ? otherwise : value
 }
 
+export function wholeNumber(settings: Settings, name: string, otherwise: number, least: number): number {
+  const wanted = settingOr(settings, name, String(otherwise))
+  const number = Number(wanted)
+  if (/^\d+$/.test(wanted) && Number.isSafeInteger(number) && number >= least) return number
+  throw new Error(`${name}=${wanted} must be a whole number, ${String(least)} or more.`)
+}
+
 const aiSettingFor = (settings: Settings, job: AiSetting): Setting => (settings[job] ? job : 'AI')
 
 function choiceOf<S extends Setting>(settings: Settings, setting: S): Choice<S> {

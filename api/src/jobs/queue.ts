@@ -36,6 +36,11 @@ export async function startRound(db: DatabasePort): Promise<string> {
   return now.round
 }
 
+/** A recording that may hold where it was made is copied without that first. */
+const RECORDING_IS_READY = `not exists (
+  select 1 from turn join media on media.path = turn.audio_path
+   where turn.id = job.turn_id and media.status = 'waiting' and media.deleted_at is null)`
+
 /** Takes the next job. Two workers never take the same one. The theatre waits until every caption is done. */
 export async function takeJob(db: DatabasePort, round: string): Promise<Job | null> {
   const [job] = await db.query<Job>(
@@ -44,6 +49,7 @@ export async function takeJob(db: DatabasePort, round: string): Promise<Job | nu
         select id from job
          where (status in ('waiting', 'daily_limit') or ${STUCK}) and attempts < $1
            and (started_at is null or started_at < $2::timestamptz)
+           and ${RECORDING_IS_READY}
          order by kind = 'direct', created_at, kind, id limit 1 for update skip locked)
      returning ${JOB}`,
     [MOST_ATTEMPTS, round],

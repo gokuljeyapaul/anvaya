@@ -3,6 +3,7 @@ import { isStillCore } from '../../access/core-member'
 import { createSecretToken, hashToken } from '../../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
 import { handOverConsent } from '../consent'
+import { handOverMedia } from '../media'
 import type { Messages } from '../messages'
 import { handOverStories } from '../stories'
 import { isoTime } from '../time'
@@ -256,6 +257,7 @@ async function welcome(
 /** Someone who was here without a login turns out to have an account. Everything becomes that account's. */
 async function replace(tx: DatabasePort, circleId: CircleId, before: PersonId, now: PersonId): Promise<void> {
   await handOverStories(tx, before, now)
+  await handOverMedia(tx, before, now)
   await handOverConsent(tx, before, now)
   await tx.query(
     `insert into call_name (circle_id, caller_id, person_id, name)

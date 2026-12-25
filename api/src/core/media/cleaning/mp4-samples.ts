@@ -1,0 +1,70 @@
+import { numberAt, Unclean } from './bytes'
+import type { Bytes } from './bytes'
+import { boxesIn } from './boxes'
+import type { Box } from './boxes'
+
+const MOST_CHUNKS = 10_000
+
+interface Table {
+  /** Where the first row is. */
+  at: number
+  rows: number
+}
+
+/** Where in the file a track's content is: one range for each chunk. */
+export function samplesOf(bytes: Bytes, track: Box): { from: number; to: number }[] {
+  const boxes = inside(bytes, inside(bytes, inside(bytes, [track], 'mdia'), 'minf'), 'stbl').flatMap(({ start, end }) =>
+    boxesIn(bytes, start, end),
+  )
+  const find = (type: string) => boxes.find((box) => box.type === type)
+  const long = find('co64')
+  const [places, runs, sizes] = [long ?? find('stco'), find('stsc'), find('stsz')]
+  if (!places || !runs || !sizes) throw new Unclean()
+
+  const chunks = tableIn(bytes, places, 4, long ? 8 : 4)
+  if (chunks.rows > MOST_CHUNKS) throw new Unclean()
+  const perChunk = chunkLengths(bytes, tableIn(bytes, runs, 4, 12))
+  const sizeOf = sampleSizes(bytes, sizes)
+  let sample = 0
+  return Array.from({ length: chunks.rows }, (_, chunk) => {
+    const from = numberAt(bytes, chunks.at + chunk * (long ? 8 : 4), long ? 8 : 4)
+    const count = perChunk(chunk + 1)
+    const size = sizeOf(sample, count)
+    sample += count
+    return { from, to: from + size }
+  })
+}
+
+const inside = (bytes: Bytes, boxes: Box[], type: string) =>
+  boxes.flatMap(({ start, end }) => boxesIn(bytes, start, end)).filter((box) => box.type === type)
+
+/** Never believes a number of rows that the box has no room for. */
+function tableIn(bytes: Bytes, { start, end }: Box, countAt: number, rowSize: number): Table {
+  const rows = numberAt(bytes, start + countAt, 4)
+  const at = start + countAt + 4
+  if (at + rows * rowSize > end) throw new Unclean()
+  return { at, rows }
+}
+
+/** How many samples each chunk holds. A row counts from its first chunk until the next row's. */
+function chunkLengths(bytes: Bytes, { at, rows }: Table): (chunk: number) => number {
+  let row = 0
+  return (chunk) => {
+    while (row + 1 < rows && numberAt(bytes, at + (row + 1) * 12, 4) <= chunk) row += 1
+    if (rows === 0 || numberAt(bytes, at + row * 12, 4) > chunk) throw new Unclean()
+    return numberAt(bytes, at + row * 12 + 4, 4)
+  }
+}
+
+/** The size of some samples in a row. They are all as big as each other, or each has a size in the table. */
+function sampleSizes(bytes: Bytes, box: Box): (from: number, count: number) => number {
+  const all = numberAt(bytes, box.start + 4, 4)
+  const { at, rows } = all > 0 ? { at: 0, rows: numberAt(bytes, box.start + 8, 4) } : tableIn(bytes, box, 8, 4)
+  return (from, count) => {
+    if (from + count > rows) throw new Unclean()
+    if (all > 0) return all * count
+    let size = 0
+    for (let i = from; i < from + count; i += 1) size += numberAt(bytes, at + i * 4, 4)
+    return size
+  }
+}

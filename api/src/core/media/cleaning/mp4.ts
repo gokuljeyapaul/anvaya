@@ -1,0 +1,108 @@
+import { readAll, Unclean } from './bytes'
+import type { Bytes, Upload } from './bytes'
+import { boxIn, HEADER, hide } from './boxes'
+import type { Box } from './boxes'
+import { zeros } from './changes'
+import type { Change } from './changes'
+import { cleanIndex, cleanPiece } from './mp4-index'
+import type { CleanIndex } from './mp4-index'
+
+const MB = 1024 * 1024
+/** Three hours of sound have an index of about 3 MB. */
+const BIGGEST_INDEX = 8 * MB
+/** Read at least this much at a time, so a film in many small pieces doesn't mean many small requests. */
+const WINDOW = MB
+const MOST_BOXES = 100_000
+/** Enough for any real film, and few enough to remember. */
+const MOST_CHANGES = 100_000
+/** A film with a hidden track has its pictures and sound in one stretch, or a few. */
+const MOST_STRETCHES = 100
+const HARMLESS = ['ftyp', 'styp', 'sidx', 'ssix', 'mfra']
+
+/**
+ * Finds every byte to write over in a film or a voice, without reading what it plays.
+ * Throws when it can't be sure of having found them all.
+ */
+export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<Change[]> {
+  const read = readerOf(file)
+  const changes: Change[] = []
+  const played: Box[] = []
+  const indexes: CleanIndex[] = []
+  let pieces = 0
+
+  for await (const box of topBoxes(file.size, read)) {
+    if (box.type === 'mdat') played.push(box)
+    else if (box.type === 'moov') {
+      const index = await inMemory(read, box, cleanIndex)
+      indexes.push(index)
+      add(changes, moved(index.changes, box))
+    } else if (box.type === 'moof') {
+      pieces += 1
+      add(changes, moved(await inMemory(read, box, cleanPiece), box))
+    } else if (!HARMLESS.includes(box.type)) add(changes, hide(box))
+  }
+  return [...changes, ...hiddenIn(whole(indexes, played, pieces, kind).hidden, played)]
+}
+
+/** The one index of a film that has everything it needs. */
+function whole(indexes: CleanIndex[], played: Box[], pieces: number, kind: 'voice' | 'video'): CleanIndex {
+  const [index] = indexes
+  if (!index || indexes.length > 1 || played.length === 0 || !plays(index, kind)) throw new Unclean()
+  // Finding a hidden track in every piece is more than we can be sure of.
+  if (pieces > 0 && index.hidesTracks) throw new Unclean()
+  return index
+}
+
+function add(changes: Change[], more: Change[]): void {
+  if (changes.length + more.length > MOST_CHANGES) throw new Unclean()
+  for (const change of more) changes.push(change)
+}
+
+const plays = ({ pictures, sounds }: CleanIndex, kind: 'voice' | 'video') =>
+  kind === 'video' ? pictures > 0 : pictures === 0 && sounds > 0
+
+type Read = (from: number, to: number) => Promise<Bytes>
+
+/** Keeps the last stretch it read, for the many small reads in a row. */
+function readerOf(file: Upload): Read {
+  let [at, held]: [number, Bytes] = [0, new Uint8Array()]
+  return async (from, to) => {
+    if (from < at || to > at + held.length) {
+      held = await readAll(await file.read(from, Math.min(file.size, Math.max(to, from + WINDOW))))
+      at = from
+      if (held.length < to - from) throw new Unclean()
+    }
+    return held.subarray(from - at, to - at)
+  }
+}
+
+async function* topBoxes(size: number, read: Read): AsyncGenerator<Box> {
+  let count = 0
+  for (let at = 0; at < size;) {
+    count += 1
+    if (count > MOST_BOXES) throw new Unclean()
+    const box = boxIn(await read(at, Math.min(at + HEADER, size)), at, size)
+    yield box
+    at = box.end
+  }
+}
+
+/** Gives the work the box alone, as if it began at zero. */
+async function inMemory<T>(read: Read, box: Box, work: (bytes: Bytes, box: Box) => T): Promise<T> {
+  const from = box.typeAt - 4
+  const size = box.end - from
+  if (size > BIGGEST_INDEX) throw new Unclean()
+  return work(await read(from, box.end), { type: box.type, typeAt: 4, start: box.start - from, end: size })
+}
+
+const moved = (changes: Change[], { typeAt }: Box): Change[] =>
+  changes.map((change) => ({ ...change, from: change.from + typeAt - 4, to: change.to + typeAt - 4 }))
+
+/** Only ever inside what the file plays, so a wrong address can't damage the rest. */
+function hiddenIn(hidden: CleanIndex['hidden'], played: Box[]): Change[] {
+  if (hidden.length > 0 && played.length > MOST_STRETCHES) throw new Unclean()
+  return hidden.map(({ from, to }) => {
+    if (!played.some(({ start, end }) => from >= start && to <= end)) throw new Unclean()
+    return zeros(from, to)
+  })
+}

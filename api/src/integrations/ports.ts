@@ -104,11 +104,25 @@ export interface TemporaryLink {
 }
 
 export interface FilesPort {
-  uploadLink(input: { path: string; contentType: string }): Promise<TemporaryLink>
+  /**
+   * For one file of this type and, unless `bytes` is null, exactly this size. It never replaces a file that is
+   * already there.
+   */
+  uploadLink(input: { path: string; contentType: string; bytes: number | null }): Promise<TemporaryLink>
   playLink(path: string): Promise<TemporaryLink>
   exists(path: string): Promise<boolean>
-  read(path: string): Promise<ReadableStream>
+  /** In bytes. Null when there is no such file. */
+  size(path: string): Promise<number | null>
+  /** All of it, or from one byte up to, but not including, another. */
+  read(path: string, part?: { from: number; to: number }): Promise<ReadableStream<Uint8Array<ArrayBuffer>>>
   write(input: { path: string; content: ArrayBuffer; contentType: string }): Promise<void>
+  /** For a file too big for memory. It appears whole or not at all: never when the stream breaks off, or lies about its size. */
+  writeStream(input: {
+    path: string
+    content: ReadableStream<Uint8Array<ArrayBuffer>>
+    contentType: string
+    bytes: number
+  }): Promise<void>
   remove(paths: string[]): Promise<void>
 }
 
