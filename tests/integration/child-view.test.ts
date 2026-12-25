@@ -7,6 +7,7 @@ import { PASSWORD, startAlone } from '../support/circles'
 import { daysPass } from '../support/housekeeping'
 import { must } from '../support/people'
 import { passkeyPerson, proofBy, WRONG } from '../support/passkeys'
+import { problem } from '../support/problems'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -27,8 +28,9 @@ describe('a phone in a child’s hand', () => {
     const letThrough: string[] = []
     for (const [name, { method, path }] of others) {
       const address = path.replaceAll(/:\w+/g, crypto.randomUUID())
-      const answer = await world.send(method, address, { cookie }, method === 'GET' ? '' : '{}')
-      if ((await answer.text()) !== JSON.stringify({ error: 'child_view_open' })) letThrough.push(name)
+      const headers = { cookie, 'content-type': 'application/json' }
+      const answer = await world.send(method, address, headers, method === 'GET' ? '' : '{}')
+      if ((await answer.text()) !== JSON.stringify(problem(403, 'child_view_open'))) letThrough.push(name)
     }
     expect(letThrough).toEqual([])
     must(await seeView(phone))

@@ -17,17 +17,18 @@ function read(name: string, input: object): unknown {
 it.each([
   ['seeChildren', 'GET', '/me/children', { who: 'signed_in' }],
   ['createChild', 'POST', '/circles/:circleId/children', { who: 'member', action: 'add_child', thing: 'circle' }],
+  ['seeChild', 'GET', '/children/:childId', looksAfter],
   ['updateChild', 'PUT', '/children/:childId', looksAfter],
   ['removeChild', 'DELETE', '/children/:childId', looksAfter],
   ['previewForChild', 'GET', '/children/:childId/preview', looksAfter],
-  ['seeShelf', 'GET', '/children/:childId/shelf', looksAfter],
-  ['putOnShelf', 'PUT', '/children/:childId/shelf/:turnId', looksAfter],
-  ['takeOffShelf', 'DELETE', '/children/:childId/shelf/:turnId', looksAfter],
+  ['seeShelf', 'GET', '/children/:childId/stories', looksAfter],
+  ['putOnShelf', 'PUT', '/children/:childId/stories/:turnId', looksAfter],
+  ['takeOffShelf', 'DELETE', '/children/:childId/stories/:turnId', looksAfter],
   ['openChildView', 'POST', '/children/:childId/view', looksAfter],
   ['seeChildView', 'GET', '/child-view', inView],
   ['seeChildStory', 'GET', '/child-view/stories/:turnId', inView],
-  ['startLeavingChildView', 'POST', '/child-view/proof', inView],
-  ['leaveChildView', 'DELETE', '/child-view', inView],
+  ['startLeavingChildView', 'POST', '/child-view/exit/options', inView],
+  ['leaveChildView', 'POST', '/child-view/exit', inView],
 ])('offers %s as %s %s', (name, method, path, access) => {
   expect(all.get(name)).toMatchObject({ method, path, access })
 })
