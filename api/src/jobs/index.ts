@@ -4,6 +4,7 @@ import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
 import { createLetterWork } from './letters'
 import { createPaidAi } from './paid-ai'
+import type { PaidAi } from './paid-ai'
 import { createReadingWork } from './readings'
 import type { Tales } from './readings'
 import {
@@ -25,6 +26,7 @@ import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
 
+export { DailyLimitReached } from './spending'
 export { beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
 export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
@@ -41,6 +43,8 @@ export interface JobsNeeds {
   background: (work: Promise<void>) => void
 }
 
+export type HelperAi = NonNullable<PaidAi['helper']> & Pick<PaidAi, 'readAloud'>
+
 export interface Jobs {
   /** Queues the AI steps for a new turn, if its author allows AI. Part of the caller's transaction. */
   begin: (tx: DatabasePort, turnId: TurnId) => Promise<void>
@@ -56,6 +60,8 @@ export interface Jobs {
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
+  /** For the voice helper, which can't wait for a job. Every call pays first, like a job. Null when there is none. */
+  helper: HelperAi | null
 }
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
@@ -156,5 +162,6 @@ export function createJobs(given: JobsNeeds): Jobs {
     scenesFor,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
+    helper: needs.ai.helper && { ...needs.ai.helper, readAloud: needs.ai.readAloud },
   }
 }

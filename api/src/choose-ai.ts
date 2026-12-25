@@ -54,7 +54,7 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
 
   function providerCalled(name: ReturnType<typeof aiChoice>): Provider {
     if (name === 'rehearsal') return rehearsal
-    return name === 'off' ? { pages: PAGES_OFF, prices: sarvamPrices } : PROVIDERS[name](settings, send)
+    return name === 'off' ? { pages: PAGES_OFF, helper: null, prices: sarvamPrices } : PROVIDERS[name](settings, send)
   }
 
   const speech = choose('speech', 'AI_SPEECH')
@@ -66,6 +66,7 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
   const pages = choose('pages', 'AI_PAGES')
   const translation = choose('translation', 'AI_TRANSLATION')
   const cloneVoice = choose('cloneVoice', 'AI_CLONE_VOICE')
+  const helper = choose('helper', 'HELPER')
   return {
     speech: speech.port,
     voice: voice.port,
@@ -76,6 +77,7 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
     pages: pages.port,
     translation: translation.port,
     cloneVoice: onlyWithConsent(cloneVoice.port),
+    helper: helper.port,
     prices: {
       transcribePerMinute: speech.prices.transcribePerMinute,
       readAloudPerThousandCharacters: voice.prices.readAloudPerThousandCharacters,
@@ -87,6 +89,8 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
       readPage: pages.prices.readPage,
       translatePerThousandCharacters: translation.prices.translatePerThousandCharacters,
       cloneVoicePerThousandCharacters: cloneVoice.prices.cloneVoicePerThousandCharacters,
+      hearClip: helper.prices.hearClip,
+      understand: helper.prices.understand,
     },
   }
 }

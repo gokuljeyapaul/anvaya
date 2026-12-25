@@ -1,4 +1,7 @@
 import type { Language, NewPasskey, Transcript, UsedPasskey } from '@anvaya/shared'
+import type { HelperPort } from './helper-port'
+
+export type { HelperPort, Understood } from './helper-port'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
@@ -134,6 +137,9 @@ export interface Prices {
   readPage: number
   translatePerThousandCharacters: number
   cloneVoicePerThousandCharacters: number
+  /** One short thing said to the helper, as if it lasted as long as it may. */
+  hearClip: number
+  understand: number
 }
 
 export interface AiPorts {
@@ -146,6 +152,8 @@ export interface AiPorts {
   pages: PagesPort
   translation: TranslationPort
   cloneVoice: CloneVoicePort
+  /** Null when there is no voice helper. */
+  helper: HelperPort | null
   prices: Prices
 }
 
