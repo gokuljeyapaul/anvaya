@@ -67,6 +67,8 @@ export interface WorldOptions {
   email?: EmailPort | null
   /** Another sign-in service, instead of the rehearsal. */
   signIn?: SignInPort
+  /** What links and the counting of tries are made with. */
+  linkSecret?: string
   dailyLimitPaise?: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -102,9 +104,9 @@ export async function createWorld({
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
   const settings = {
+    linkSecret: LINK_SECRET,
     ...chosen,
     webOrigin: WEB_ORIGIN,
-    linkSecret: LINK_SECRET,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
     background: (work: Promise<void>) => working.push(work),

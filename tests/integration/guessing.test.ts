@@ -191,6 +191,20 @@ describe('what is remembered about tries', () => {
     expect(kept).not.toContain('wrong-guess')
   })
 
+  it('can’t be worked out without our own secret, even by someone who can read the code', async () => {
+    const linkSecret = Buffer.alloc(32, 'jasmine').toString('base64')
+    const words: string[] = []
+    for (const world of [await createWorld(), await createWorld({ linkSecret })]) {
+      await guess(world, 0, FROM)
+      const { guess: tries = [] } = await everythingAndTries(world)
+      expect(tries.length).toBeGreaterThan(0)
+      // Whatever is long enough to be a fingerprint.
+      words.push(...tries.flatMap((row) => row.match(/[\w+/-]{20,}/g) ?? []))
+    }
+    expect(words.length).toBeGreaterThan(1)
+    expect(new Set(words).size).toBe(words.length)
+  })
+
   it('is cleared by the clean-up once it no longer matters', async () => {
     const { world } = await meeraLivesHere()
     const tries = async () => (await everythingAndTries(world)).guess?.length
