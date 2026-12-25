@@ -2,6 +2,7 @@ import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@a
 import { mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
+import { named } from '../named'
 import { isoTime } from '../time'
 
 export type Describe = (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
@@ -14,16 +15,18 @@ export async function readThread(
   describe: Describe,
 ): Promise<Thread> {
   const [thread] = await db.query<Omit<Thread, 'turns'>>(
-    `select id, circle_id as "circleId", asked_by as "askedBy", teller_id as "tellerId" from thread where id = $1`,
+    `select thread.id, circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller
+       from thread join person asker on asker.id = asked_by join person teller on teller.id = teller_id
+      where thread.id = $1`,
     [threadId],
   )
   if (!thread) throw new Error('A thread disappeared while being read')
 
   const rows = await db.query<Omit<Turn, 'understanding'>>(
-    `select turn.id, turn.thread_id as "threadId", turn.author_id as "authorId", turn.kind, turn.text,
+    `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
             ${isoTime('turn.created_at')} as "createdAt"
-       from turn join thread on thread.id = turn.thread_id
+       from turn join thread on thread.id = turn.thread_id join person author on author.id = turn.author_id
       where thread.id = $1 and ${mayHear('$2')}
       order by turn.created_at, turn.id`,
     [threadId, viewer],

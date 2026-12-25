@@ -2,6 +2,7 @@ import type { Language, NewPasskey, Transcript, UsedPasskey } from '@anvaya/shar
 import type { HelperPort } from './helper-port'
 
 export type { HelperPort, Understood } from './helper-port'
+export { TooManyTries } from './sign-in-port'
 export type { SignedIn, SignInPort, WhileChoosing } from './sign-in-port'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */

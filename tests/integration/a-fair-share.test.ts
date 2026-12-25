@@ -106,7 +106,12 @@ describe("one person's share of the day", () => {
 
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: 1000 }] }
     await allowsAi(asked.arjun)
-    const arjun = { call: asked.arjun, id: asked.thread.askedBy, circle: asked.circle, tellerId: asked.thread.tellerId }
+    const arjun = {
+      call: asked.arjun,
+      id: asked.thread.askedBy.personId,
+      circle: asked.circle,
+      tellerId: asked.thread.teller.personId,
+    }
     const { threadId } = await asksAloud(world, arjun, { minutes: 20 })
     await world.settle()
     expect(must(await asked.arjun('seeThread', { threadId })).turns[0]?.understanding?.status).toBe('ready')

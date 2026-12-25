@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { APPA_LOGIN, appaJoins, appaTellsAStory, must, QUESTION, storyIn, ask } from '../support/people'
+import {
+  APPA_LOGIN,
+  appaJoins,
+  appaTellsAStory,
+  must,
+  QUESTION,
+  storyIn,
+  ask,
+  authorOf,
+  appaIn,
+} from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome } from '../support/home'
@@ -18,7 +28,7 @@ describe('7. Reply, and Appa joins', () => {
 
   it('7.1 Hearing replies and answering again always need a sign-in.', async () => {
     const asked = await appaTellsAStory(world)
-    const { arjun, thread } = asked
+    const { arjun, circle, thread } = asked
     must(await arjun('reply', { threadId: thread.id, said: REPLY }))
 
     // His old link shows nothing, and a new question gives no link that opens without signing in.
@@ -28,7 +38,7 @@ describe('7. Reply, and Appa joins', () => {
     const again = must(
       await ask(arjun, {
         circleId: thread.circleId,
-        tellerId: thread.tellerId,
+        tellerId: appaIn(circle),
         question: QUESTION,
         withoutJoining: true,
       }),
@@ -43,7 +53,7 @@ describe('7. Reply, and Appa joins', () => {
     const answer = must(
       await appa('reply', { threadId: again.thread.id, said: { kind: 'text', text: 'Another time...' } }),
     )
-    expect(answer).toMatchObject({ authorId: thread.tellerId, kind: 'story' })
+    expect(answer).toMatchObject({ author: { personId: appaIn(circle), name: 'Raman' }, kind: 'story' })
   })
 
   it('7.2 The story Appa told before joining is still his afterwards.', async () => {
@@ -53,9 +63,9 @@ describe('7. Reply, and Appa joins', () => {
     const appa = await appaJoins(world, asked)
 
     const me = must(await atHome(appa)).me
-    expect(me).toMatchObject({ id: before.authorId, joined: true })
+    expect(me).toMatchObject({ id: authorOf(before).personId, joined: true })
     must(await appa('play', { turnId: before.id }))
-    expect((await storyIn(asked)).authorId).toBe(me.id)
+    expect(authorOf(await storyIn(asked)).personId).toBe(me.id)
     expect(must(await world.browser()('signIn', APPA_LOGIN)).id).toBe(me.id)
   })
 })

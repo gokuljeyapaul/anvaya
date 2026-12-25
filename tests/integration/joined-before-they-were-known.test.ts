@@ -102,7 +102,7 @@ describe('what everybody is told', () => {
       confirmed: null,
     })
     await joinsAsAppa(world, family)
-    const joined = { joined: true, invitedBy: arjunId }
+    const joined = { joined: true, invitedBy: { personId: arjunId, name: 'Arjun' } }
     expect(await memberSeenBy(arjun, circle, appaId)).toMatchObject({ ...joined, confirmed: 'invited' })
     // Kavya has nothing from before. Saying so to anybody would tell them that Meera has.
     for (const { call } of [meera, kavya]) {
@@ -193,7 +193,10 @@ describe('what everybody is told', () => {
     const kamala = world.browser()
     must(await invite(arjun, circle, 'Kamala'))
     const person = must(await joins(kamala, await invitationFor(world, 'Kamala'), { password: PASSWORD }))
-    expect(await memberSeenBy(meera.call, circle, person.id)).toMatchObject({ invitedBy: arjunId, confirmed: null })
+    expect(await memberSeenBy(meera.call, circle, person.id)).toMatchObject({
+      invitedBy: { personId: arjunId, name: 'Arjun' },
+      confirmed: null,
+    })
     const letter = must(await writeTo(meera.call, circle, person, 'Welcome!'))
     expect(await goingTo(meera.call, letter.id)).toEqual({ Kamala: 'landed' })
     expect((await has(kamala)).letters).toEqual(['Welcome!'])

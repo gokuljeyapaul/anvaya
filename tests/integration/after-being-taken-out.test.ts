@@ -141,7 +141,9 @@ it('nobody is shown as the one who invited Appa once they have left', async () =
   const family = await beforeAppaJoins(world)
   const { arjun, arjunId, meera, circle } = family
   const appa = await joinsAsAppa(world, family)
-  expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({ invitedBy: arjunId })
+  expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({
+    invitedBy: { personId: arjunId, name: 'Arjun' },
+  })
   must(await leaveCircle(arjun, circle))
   expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({ invitedBy: null })
 })

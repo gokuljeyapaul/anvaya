@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { createOutbox } from '../../web/src/recording/outbox'
 import { createMemoryDrafts } from '../support/drafts'
-import { appaAnswers, arjunAsksAppa, must } from '../support/people'
+import { appaAnswers, arjunAsksAppa, must, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { WEBM } from '../support/made/voices'
@@ -24,14 +24,14 @@ describe('3. Appa answers', () => {
     (await world.db.query(`select author_id, audio_path, speaker_confirmed_by from turn where kind = 'story'`)).rows
 
   it('3.1 Appa can send his first story without signing in.', async () => {
-    const { thread, linkUrl } = await arjunAsksAppa(world)
+    const { circle, linkUrl } = await arjunAsksAppa(world)
 
     const audioId = await appaAnswers(world, linkUrl)
 
     expect(await stories()).toEqual([
-      { author_id: thread.tellerId, audio_path: `${thread.tellerId}/${audioId}/clean`, speaker_confirmed_by: null },
+      { author_id: appaIn(circle), audio_path: `${appaIn(circle)}/${audioId}/clean`, speaker_confirmed_by: null },
     ])
-    const { rows } = await world.db.query('select login_id from person where id = $1', [thread.tellerId])
+    const { rows } = await world.db.query('select login_id from person where id = $1', [appaIn(circle)])
     expect(rows).toEqual([{ login_id: null }])
   })
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ForChild } from './child'
-import { CircleId, EntryId, MemoryId, PersonId, PostId, ThreadId, TurnId } from './ids'
+import { CircleId, EntryId, MemoryId, PostId, ThreadId, TurnId } from './ids'
 import { Letter, TextFrom } from './letter'
 import { Media, Name, Named, Timestamp } from './models'
 
@@ -17,11 +17,9 @@ export type Happened = z.infer<typeof Happened>
 /** The calendar repeats every 400 years, and JavaScript misreads the years before 100. */
 const daysIn = (year: number, month: number) => new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate()
 
-const Author = z.object({ personId: PersonId, name: Name })
-
 export const Post = z.object({
   id: PostId,
-  author: Author,
+  author: Named,
   /** The child its writer made it for. Left out when there is none, or once the profile has gone. */
   forChild: ForChild.optional(),
   text: z.string().nullable(),
@@ -41,7 +39,7 @@ export type Post = z.infer<typeof Post>
 /** What lists and timelines show of a memory. Opening one says what is in it. */
 export const MemoryCard = z.object({
   id: MemoryId,
-  owner: Author,
+  owner: Named,
   title: z.string(),
   text: z.string().nullable(),
   happened: Happened.nullable(),

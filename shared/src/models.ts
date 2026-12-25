@@ -62,7 +62,7 @@ export type AudioContentType = z.infer<typeof AudioContentType>
 export const Person = z.object({ id: PersonId, name: Name, language: Language, joined: z.boolean() })
 export type Person = z.infer<typeof Person>
 
-/** Somebody, wherever they are named. Without a name once they have closed their account. */
+/** Somebody, wherever they are named, also after they have left. Without a name once they have closed their account. */
 export const Named = z.object({ personId: PersonId, name: Name.nullable() })
 export type Named = z.infer<typeof Named>
 
@@ -107,8 +107,8 @@ export const Member = Person.extend({
   pictureId: MediaId.nullable(),
   /** What the person asking calls them, such as "Appa". */
   callName: Name.nullable(),
-  /** Whose invitation they joined with. Null for someone who hasn't, or whose inviter has closed their account. */
-  invitedBy: PersonId.nullable(),
+  /** Whose invitation they joined with. Null for someone who hasn't, or whose inviter isn't in the circle any more. */
+  invitedBy: Named.nullable(),
   /**
    * Whether the person asking has said that this is really them. Null when there is nothing to say: only someone who was
    * here before they joined could be somebody else. `invited` is for whoever invited them and hasn't said it yet: what
@@ -123,7 +123,7 @@ export const Invited = z.object({
   id: InvitationId,
   name: Name,
   /** Null once they have closed their account. */
-  invitedBy: z.object({ personId: PersonId, name: Name }).nullable(),
+  invitedBy: Named.nullable(),
   expiresAt: Timestamp,
   /** Only for whoever invited them. Null for everybody else, and when there is none. */
   email: z.string().nullable(),
@@ -172,7 +172,7 @@ export type Understanding = z.infer<typeof Understanding>
 export const Turn = z.object({
   id: TurnId,
   threadId: ThreadId,
-  authorId: PersonId,
+  author: Named,
   kind: z.enum(['question', 'story', 'reply']),
   text: z.string().nullable(),
   hasAudio: z.boolean(),
@@ -185,8 +185,8 @@ export type Turn = z.infer<typeof Turn>
 export const Thread = z.object({
   id: ThreadId,
   circleId: CircleId,
-  askedBy: PersonId,
-  tellerId: PersonId,
+  askedBy: Named,
+  teller: Named,
   turns: z.array(Turn),
 })
 export type Thread = z.infer<typeof Thread>
@@ -195,8 +195,8 @@ export type Thread = z.infer<typeof Thread>
 export const ThreadCard = z.object({
   id: ThreadId,
   circleId: CircleId,
-  askedBy: PersonId,
-  tellerId: PersonId,
+  askedBy: Named,
+  teller: Named,
   askedAt: Timestamp,
   /** Null when it was only spoken. */
   question: z.string().nullable(),
@@ -230,8 +230,9 @@ export const NewsItem = z.object({
   circleName: Name,
   threadId: ThreadId,
   turnId: TurnId,
-  /** Null when they have closed their account. */
-  from: Name.nullable(),
-  createdAt: Timestamp,
+  /** By the name this person calls them, such as "Appa". */
+  from: Named,
+  /** When it reached the person looking, as on their timeline. */
+  arrivedAt: Timestamp,
 })
 export type NewsItem = z.infer<typeof NewsItem>

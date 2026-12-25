@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
 import type { Someone } from '../support/circles'
-import { arjunAsksAppa, must } from '../support/people'
+import { arjunAsksAppa, must, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
@@ -29,7 +29,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     appa = await newPerson(server, 'Appa')
     must(await appa.call('setConsent', { kind: 'ai_processing', granted: false }))
     link = server.browser(asked.linkUrl)
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
     await server.settle()
     const token = /\/join#([\w-]+)/.exec(outside.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
@@ -67,7 +67,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     await server.settle()
 
     const { turns } = must(await appa.call('seeThread', { threadId: asked.thread.id }))
-    expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
+    expect(turns.filter(({ kind }) => kind === 'story').map(({ author }) => author.personId)).toEqual([appa.id])
     const { rows } = await database().pool.query('select person_id, granted from consent')
     expect(rows).toEqual([{ person_id: appa.id, granted: false }])
   })
@@ -79,7 +79,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
       const record = async () => (started = await link('startAnswerUpload', WEBM))
       let joined: unknown
       const comeIn = async () => (joined = await join())
-      await inLine('person', asked.thread.tellerId, first === 'joining' ? [comeIn, record] : [record, comeIn])
+      await inLine('person', appaIn(asked.circle), first === 'joining' ? [comeIn, record] : [record, comeIn])
 
       expect(joined).toMatchObject({ ok: true })
       // Once he has joined, his link no longer opens.

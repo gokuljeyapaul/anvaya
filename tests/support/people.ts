@@ -1,4 +1,4 @@
-import type { Circle, Output, RequestInput, Turn } from '@anvaya/shared'
+import type { Circle, Named, Output, PersonId, RequestInput, Turn } from '@anvaya/shared'
 import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
@@ -65,6 +65,13 @@ export function appaIn(circle: Circle): Circle['members'][number]['id'] {
   return appa.id
 }
 
+/** Whoever started it. Nobody else has joined yet. */
+export function arjunIn(circle: Circle): PersonId {
+  const arjun = circle.members.find(({ joined }) => joined)
+  if (!arjun) throw new Error('Arjun is not in this circle')
+  return arjun.id
+}
+
 /** Appa's story, told with his permission to use AI. Nothing has been understood yet. */
 export async function appaTellsAStory(world: World): Promise<Asked> {
   const asked = await arjunAsksAppa(world)
@@ -78,6 +85,13 @@ export async function storyIn({ arjun, thread }: Asked): Promise<Turn> {
   const story = turns.find((turn) => turn.kind === 'story')
   if (!story) throw new Error('There is no story in this thread')
   return story
+}
+
+/** Whoever said it, by their own name, also after they left. The name is null once they have closed their account. */
+export function authorOf(turn: object): Named {
+  const { author } = turn as { author?: Named }
+  expect(author, 'who said it').toBeDefined()
+  return author ?? { personId: '' as PersonId, name: null }
 }
 
 /** Someone else in the circle, already signed in. Joining by invitation is tested on its own. */
@@ -104,7 +118,7 @@ export const APPA_LOGIN = { email: 'appa@example.com', password: 'tooth-tree-199
 
 /** Arjun invites Appa by email, and Appa joins from it. */
 export async function appaJoins(world: World, { arjun, thread }: Asked): Promise<Call> {
-  const who = { kind: 'already_here', personId: thread.tellerId } as const
+  const who = { kind: 'already_here', personId: thread.teller.personId } as const
   must(await arjun('invite', { circleId: thread.circleId, email: APPA_LOGIN.email, who }))
   await world.settle()
   const appa = world.browser()

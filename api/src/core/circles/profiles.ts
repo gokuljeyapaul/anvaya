@@ -1,5 +1,5 @@
 import type { Input, MediaId, PersonId, Profile } from '@anvaya/shared'
-import { mustStillBeHere } from '../../access/still-in'
+import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
 
@@ -49,6 +49,6 @@ export function createProfiles(db: DatabasePort, media: Pick<MediaDoor, 'mayBePi
 export type Profiles = ReturnType<typeof createProfiles>
 
 function only([profile]: Profile[]): Profile {
-  if (!profile) throw new Error('A signed-in person disappeared')
+  if (!profile?.joined) throw new AccountClosed()
   return profile
 }

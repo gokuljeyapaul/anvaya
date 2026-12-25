@@ -40,6 +40,8 @@ it('npm run dev:api keeps everything in a folder, even when it crashes', async (
   const next = await start({ DATA_FOLDER })
   const arjun = next.browser()
   must(await arjun('signIn', ARJUN))
-  const { url: playing } = must(await arjun('play', { turnId: (await storyIn({ ...asked, arjun })).id }))
+  const { id: turnId } = await storyIn({ ...asked, arjun })
+  // It may have crashed before the recording was cleaned. Then the next one does it.
+  const { url: playing } = await vi.waitFor(async () => must(await arjun('play', { turnId })), { timeout: 20_000 })
   expect(Buffer.from((await listen(playing)).bytes).equals(recording)).toBe(true)
 }, 60_000)

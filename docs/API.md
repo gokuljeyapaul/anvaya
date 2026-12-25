@@ -17,8 +17,16 @@ Within `v1` we may add:
 - a request
 - a field to an answer
 - something to send that may be left out
+- a new `kind` of thing in a list, and a new code for a refusal
 
-Everything else needs a `v2` beside it, because a phone app that somebody installed months ago still asks the old way. That includes taking something away or renaming it, needing more than before, and changing what something means. It also includes a new value where an answer has a fixed list of them, such as a `status` or a `kind`. An app only knows the values from its own day, and gives up on an answer with any other.
+Everything else needs a `v2` beside it, because a phone app that somebody installed months ago still asks the old way. That includes taking something away or renaming it, needing more than before, and changing what something means. It also includes a new value anywhere else where an answer has a fixed list of them, such as a `status`. An app only knows the values from its own day, and gives up on an answer with any other.
+
+So every app, whoever writes it, follows two rules from its first day:
+
+1. **It skips anything in a list whose `kind` it doesn't know, and shows the rest.** Whoever adds a kind makes sure that the rest still makes sense without it.
+2. **For a `code` it doesn't know, it goes by the status.** `401` means signing in again, `409` means looking again, and any other `4xx` that it doesn't know means that asking the same again won't help.
+
+`web/src/api/newer-answers.ts` does both for the web client.
 
 ## Rules
 
@@ -32,6 +40,7 @@ Everything else needs a `v2` beside it, because a phone app that somebody instal
 8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one, such as a child's shelf, comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
+11. **Somebody is always `{ personId, name }`**, such as `askedBy`, `teller`, `author` or `from`. It is there after they have left the circle too, and `name` is null once they have closed their account. In the news, it is the name this person calls them by. A child, a link and the voice helper only get names.
 
 ## When it works
 
@@ -166,7 +175,7 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 
 - A memory gathers posts, stories, letters and files under one title. Putting something in it never shows it to anybody new: each person sees only what they could open by itself. `someForOthers` says that something is hidden, though not what.
 - What waits for "Yes, that's them" is not even hinted at to the person it waits for.
-- `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted.
+- `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted. So it needs the `changedAt` that `seeMemory` gave. When it has changed since, on another phone, the answer is `409 look_again` and nothing changes: get it again, show it, and let them decide.
 
 ## The voice helper
 
@@ -179,7 +188,7 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 
 | `wants`     | What the page does                                                                                                                                                                                              | `turn`                                                  |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `words`     | They press the button and talk. Upload the sound with `POST /uploads`                                                                                                                                           | `{ "kind": "said", "audioId": "…", "pendingId": null }` |
+| `words`     | They press the button and talk. Upload the sound with `POST /recordings`                                                                                                                                        | `{ "kind": "said", "audioId": "…", "pendingId": null }` |
 | `choice`    | Show `choices`, with each circle's name. They tap one                                                                                                                                                           | `{ "kind": "choice", "personId": "…" }`                 |
 | `recording` | They record their message. Upload it with `POST /media` as `voice`, then `PATCH /media/:mediaId` with `{ "status": "sent" }`, and ask `GET /media/:mediaId` until it is `ready`. The `mediaId` is the `audioId` | `{ "kind": "recording", "audioId": "…" }`               |
 | `yes`       | Play `speech`, then **their own recording**. Show who it is `to`, with a yes and a no button                                                                                                                    | `{ "kind": "tap", "pendingId": "…", "yes": true }`      |

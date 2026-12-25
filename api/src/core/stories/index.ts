@@ -141,7 +141,7 @@ export function createStories(needs: StoriesNeeds) {
 
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
-    markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
+    markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),
 
     /**
      * The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask, but the
