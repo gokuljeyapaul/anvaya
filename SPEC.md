@@ -229,21 +229,53 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 ## Technology
 
 - `web/`: React and Vite. `api/`: Hono on one Cloudflare Worker. `shared/`: Zod contracts used by both.
-- Supabase: sign-in, Postgres and private audio.
+- Supabase: Postgres and sign-in only.
+- Cloudflare R2: every recording, picture and video, in private storage.
+- The API is REST, and its rules are in [API.md](docs/API.md).
 - Sarvam: Saaras v4, Bulbul v4 Flash, Sarvam-105B and transliteration first. Sarvam-105B also translates, because it reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md). Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
 - If beta Bulbul access arrives, it replaces v4 Flash through one setting.
+
+### Providers
+
+Each outside service sits behind an interface in `integrations/ports.ts`. A setting chooses who does the job, never a code change.
+
+| Job      | Building and tests                                      | Live         |
+| -------- | ------------------------------------------------------- | ------------ |
+| Database | `memory`, or `folder` on the machine doing the building | `supabase`   |
+| Files    | `memory` or `folder`                                    | `r2`         |
+| Sign-in  | `rehearsal`                                             | `supabase`   |
+| Email    | `rehearsal`                                             | To be chosen |
+| AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`     |
+
+- The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
+- Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.
+- The live app refuses to start with a building or rehearsal provider.
+
+### At once, later, or at a set time
+
+| At once                          | Seconds or minutes later                 | At a set time                |
+| -------------------------------- | ---------------------------------------- | ---------------------------- |
+| Signing in, and who can see what | Transcribing and translating             | A letter landing             |
+| Saving a recording or a message  | Reading aloud, puppet scenes             | Links and invitations ending |
+| Opening a timeline               | Emails, picture previews, deleting files |                              |
+
+- When something is saved, an **event** saying so is saved in the same transaction. Neither can exist without the other.
+- A worker turns events into jobs. Seeing an event twice does the work once.
+- The database is the record. A queue may be added later to wake the worker sooner, but nothing may depend on it.
+- An open screen asks for news every few seconds. There are no live connections yet.
 
 ## Build order
 
 Foundations come first, because everything else stands on them.
 
-1. **Foundations:** circles and profiles (11), media (12), timelines (13).
-2. **What people do with them:** messages and letters (14), memories (15).
-3. **The magic:** a story in someone's voice (16), then children and the kids' puppet show (17).
-4. **Going live:** real Supabase, as soon as the project exists.
-5. **Screens**, the demo video and the submission.
+1. **Runs on the build machine:** the whole backend with no account anywhere.
+2. **Foundations:** circles, profiles and who can see what (11), events and media (12), timelines (13).
+3. **What people do with them:** messages and letters (14), memories (15).
+4. **The magic:** a story in someone's voice (16), then children and the kids' puppet show (17).
+5. **Going live:** Supabase and R2, as soon as the accounts exist.
+6. **Screens**, the demo video and the submission.
 
-**If time runs out,** cut from the end of step 3 and work backwards.
+**If time runs out,** cut from the end of step 4 and work backwards.
 
 **If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent.
 
