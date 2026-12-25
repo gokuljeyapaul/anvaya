@@ -5,6 +5,7 @@ import type { Case, Check, Job } from './check'
 import { inTurns } from './in-turns'
 import { Stopped } from './purse'
 import { withServices } from './services'
+import type { Trace } from './trace'
 import type { Asking, Live, Missing, Provider } from './services'
 
 const RECORDED: Live = { askProvider: false, askJudge: false }
@@ -17,6 +18,8 @@ export interface Asked {
 
 export interface Answered extends Asked {
   checks: Check[]
+  /** Every call it took, the judges' too. */
+  traces: Trace[]
   /** Why there is nothing to score. */
   missing?: Missing
   /** Something other than the answer went wrong. */
@@ -46,9 +49,10 @@ async function answerTo(
 ): Promise<Omit<Answered, keyof Asked>> {
   try {
     const outcome = await withServices({ provider, job, id: one.id, ...live }, one.run)
-    return 'result' in outcome ? { checks: outcome.result } : { checks: [], missing: outcome.missing }
+    const { traces } = outcome
+    return 'result' in outcome ? { checks: outcome.result, traces } : { checks: [], missing: outcome.missing, traces }
   } catch (error) {
-    if (error instanceof Stopped) return { checks: [], stopped: error.message }
-    return { checks: [], problem: `${job} ${one.id}: ${String(error).slice(0, 200)}` }
+    if (error instanceof Stopped) return { checks: [], traces: [], stopped: error.message }
+    return { checks: [], traces: [], problem: `${job} ${one.id}: ${String(error).slice(0, 200)}` }
   }
 }

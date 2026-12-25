@@ -61,7 +61,7 @@ function resultOf(row: Row, answered: Answered[], gate: boolean): Result | null 
   const verdict = gate ? judged(row, score) : { says: score >= mark ? 'pass' : 'under the mark', failed: false }
   const soFar = verdict.says === 'pass' && recorded.length < cases.length ? 'pass so far' : verdict.says
   const left = leftIn(cases, [row]).length
-  const without = left === 0 ? '' : `, without ${String(left)} checks that wait for people`
+  const without = left === 0 ? '' : `. Waiting for people: ${String(left)}`
   return { row, ...verdict, line: columns(title, count, percent(score), percent(mark), soFar + without) }
 }
 

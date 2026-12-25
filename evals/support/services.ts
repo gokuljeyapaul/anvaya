@@ -14,6 +14,8 @@ import { guarded } from './guard'
 import { payOnce } from './pay-once'
 import type { Purse } from './purse'
 import { recordingIn } from './recording'
+import { traced } from './trace'
+import type { Trace } from './trace'
 import { untilDone } from './until-done'
 
 /** Sarvam is what families get. Ollama only shows that the scoring works. */
@@ -46,7 +48,7 @@ export interface Asking extends Live {
 
 /** `not judged yet` costs nothing to put right. The other two need the provider. */
 export type Missing = 'not recorded yet' | 'out of date' | 'not judged yet'
-export type Outcome<T> = { result: T } | { missing: Missing }
+export type Outcome<T> = ({ result: T } | { missing: Missing }) & { traces: Trace[] }
 
 /** Different from the names in the tests: what was said in that recording was never written down, so it can't be scored. */
 const NAMES = ['Arjun', 'Appa', 'Paati']
@@ -73,7 +75,10 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
       ? recordingIn(own, id, askProvider, { outside: outside(asking), reuse: provider === 'ollama' })
       : recordedService(provider, { folder: TESTS_FOLDER, recording: false })
   const verdicts = recordingIn(new URL(`judge-of-${provider}/${job}/`, kept('recorded')), id, askJudge, { reuse: true })
-  const ai = chooseAi(SETTINGS[provider], guarded(job, answers.send))
+  const traces: Trace[] = []
+  const ai = chooseAi(SETTINGS[provider], guarded(job, traced(job, answers.send, traces)))
+
+  const toJudges = traced('judges', verdicts.send, traces)
 
   const judged = { asked: false }
   try {
@@ -81,7 +86,7 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
       ai,
       judge: async (...question) => {
         judged.asked = true
-        const toOne: AskOne = (...one) => ask(verdicts.send, ...one)
+        const toOne: AskOne = (...one) => ask(toJudges, ...one)
         return createPanel(toOne, await mayJudge())(...question)
       },
       recording: askProvider,
@@ -95,13 +100,13 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
     // Only after everything worked, so a bad connection never replaces a good recording.
     answers.save()
     if (judged.asked) verdicts.save()
-    return { result }
+    return { result, traces }
   } catch (error) {
     // A useless answer is an answer too. It is paid for, and it must not look as if nobody had asked.
     if (askProvider && isUseless(error)) answers.save()
     if (!(error instanceof NotRecorded)) throw error
-    if (judged.asked) return { missing: 'not judged yet' }
-    return { missing: isOwn ? 'out of date' : 'not recorded yet' }
+    if (judged.asked) return { missing: 'not judged yet', traces }
+    return { missing: isOwn ? 'out of date' : 'not recorded yet', traces }
   }
 }
 

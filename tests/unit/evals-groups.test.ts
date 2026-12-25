@@ -17,6 +17,7 @@ function answered(row: Row, score: number | null, language: Language = 'en-IN'):
     provider: 'sarvam',
     job: 'made-up',
     one: { id, language, rows: [row], paise: 0, run: () => Promise.resolve([]) },
+    traces: [],
     checks: score === null ? [] : [check(row, 'something', score, 'an answer')],
   }
 }

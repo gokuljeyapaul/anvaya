@@ -109,6 +109,6 @@ export function noteOn({ heldBy, below, left }: Pick<Scored, 'heldBy' | 'below' 
   return [
     ...(heldBy ? [`no better than "${MARKS[heldBy].title}"`] : []),
     ...(below.length > 0 ? [`below the mark: ${below.map((row) => MARKS[row].title).join('; ')}`] : []),
-    ...(left > 0 ? [`${String(left)} checks wait for people`] : []),
+    ...(left > 0 ? [`waiting for people: ${String(left)}`] : []),
   ].join('. ')
 }

@@ -24,6 +24,9 @@ interface Options {
   outside?: typeof fetch
 }
 
+/** On an answer that nobody was asked for just now. */
+export const PLAYED_BACK = 'x-played-back'
+
 export class NotRecorded extends Error {
   override name = 'NotRecorded'
 }
@@ -55,13 +58,17 @@ export function recordedService(
     const before = known.get(request)
     if (before) {
       answers.set(request, before)
-      return answerWith(before)
+      const response = answerWith(before)
+      response.headers.set(PLAYED_BACK, 'yes')
+      return response
     }
     if (!recording) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)
     const response = await (outside ?? fetch)(realLinks.get(url) ?? url, withoutCallback(init))
     const answer = withoutSecrets(await response.text(), realLinks)
     answers.set(request, { request, status: response.status, answer: keepSound ? answer : withoutSound(answer) })
-    return answerWith({ answer, status: response.status })
+    const fresh = answerWith({ answer, status: response.status })
+    if (response.headers.has(PLAYED_BACK)) fresh.headers.set(PLAYED_BACK, 'yes')
+    return fresh
   }
 
   const save = () => {

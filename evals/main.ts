@@ -1,3 +1,5 @@
+import { appendFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { JOBS, oldMistakes } from './jobs'
 import type { Row } from './marks'
 import { askSarvam } from './live'
@@ -5,6 +7,10 @@ import { sitExam } from './judges/exam'
 import { examReport } from './judges/exam-report'
 import { optionsFrom } from './options'
 import type { Options } from './options'
+import { pageOf } from './runs/page'
+import { keepRun, lastRun, readRun, runOf, seenIn } from './runs/run'
+import type { Run } from './runs/run'
+import { summaryOf } from './runs/summary'
 import { ask, casesOf } from './support/ask'
 import type { Asked } from './support/ask'
 import { chances } from './support/chances'
@@ -45,7 +51,8 @@ export async function main(args: string[]): Promise<number> {
   return scoreAll(options)
 }
 
-async function scoreAll({ flags, isPart, partOf }: Options): Promise<number> {
+async function scoreAll(options: Options): Promise<number> {
+  const { flags, isPart, partOf } = options
   const showAll = flags.has('--all')
   // Marks and floors were set for all the cases together, so a part of them passes or fails nothing.
   const gate = !isPart
@@ -67,10 +74,27 @@ async function scoreAll({ flags, isPart, partOf }: Options): Promise<number> {
   print(groupReport('WHAT A FAMILY WOULD FEEL, by Sarvam', families))
   if (isPart) print('  Only a part of the cases, so nothing passes or fails here.')
   for (const { text, isEmpty } of reports) if (!isEmpty) print(text)
-  print(examReport(await sitExam(), showAll))
+  const exam = await sitExam()
+  print(examReport(exam, showAll))
   print(disputeReport([...families, ...free, ...itself], showAll))
-  if (!showAll) print('\nTo see everything that fell short: npm run evals -- --all')
+  const cases = [
+    ...seenIn('Sarvam', families),
+    ...seenIn('Practice', practised),
+    ...seenIn('Ollama', free),
+    ...seenIn('The evals themselves', itself),
+  ]
+  writeDown(runOf(families, { isPart, cases, exam }), options)
   return reports.some(({ failed }) => failed) ? 1 : 0
+}
+
+/** A page to read, for this run and what changed since the other. */
+function writeDown(run: Run, { against, summary }: Options): void {
+  const other = against === null ? lastRun() : readRun(against)
+  const page = new URL('latest.html', keepRun(run))
+  writeFileSync(page, pageOf(run, other))
+  // Only a run that was chosen is main's. The last one here could be from anywhere.
+  if (summary !== null) appendFileSync(summary, summaryOf(run, against === null ? null : other))
+  print(`\nEvery answer, and what changed since the last run: ${fileURLToPath(page)}`)
 }
 
 /** Free. The judges sit their exam, then judge every answer that is recorded. Nothing is asked twice. */

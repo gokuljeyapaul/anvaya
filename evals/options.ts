@@ -23,6 +23,10 @@ export interface Options {
   /** Only one group or language. What is left of the cases, for asking and for the report. */
   isPart: boolean
   partOf: <T extends Asked>(all: T[]) => T[]
+  /** A run kept earlier to compare with. Otherwise the last one here. */
+  against: string | null
+  /** Where to add a short table in Markdown. */
+  summary: string | null
 }
 
 /** What was asked for, or what is wrong with it. A mistyped flag could cost money, so none is ignored. */
@@ -37,10 +41,13 @@ export function optionsFrom(args: string[], all: Asked[]): Options | string {
   const part = partFrom(take('--group'), take('--language'))
   if (typeof part === 'string') return part
 
+  const [against, summary] = [take('--against'), take('--summary')]
+  if (against === '' || summary === '') return '--against and --summary need the name of a file'
+
   const flags = new Set(words.filter((word) => word.startsWith('--')))
   const wrong = [...flags].filter((flag) => !FLAGS.includes(flag))
   if (wrong.length > 0)
-    return `There is no ${wrong.join(', ')}. Choose from: ${[...FLAGS, '--most', '--group', '--language'].join(', ')}`
+    return `There is no ${wrong.join(', ')}. Choose from: ${[...FLAGS, '--most', '--group', '--language', '--against', '--summary'].join(', ')}`
 
   const names = words.filter((word) => !word.startsWith('--'))
   const jobs = new Set(all.map(({ job }) => job))
@@ -54,6 +61,7 @@ export function optionsFrom(args: string[], all: Asked[]): Options | string {
   return {
     flags,
     ...part,
+    ...{ against, summary },
     mostRupees: limit === null ? null : Number(limit),
     isNamed: (asked) => isAmong(asked.job, jobs) && isAmong(asked.one.id, stories) && part.partOf([asked]).length > 0,
   }
