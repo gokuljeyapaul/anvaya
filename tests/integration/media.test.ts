@@ -134,15 +134,11 @@ describe('sending a file', () => {
     expect(must(await finishMedia(arjun, mediaId)).status).toBe('refused')
   })
 
-  it.each(Object.entries(VOICES))(
-    'keeps a voice exactly as it was said, unless it can hide something: %s',
-    async (contentType, make) => {
-      const mediaId = await sends(world, arjun, make(), { kind: 'voice', contentType })
-      const opened = await opens(world, arjun, mediaId)
-      expect(opened?.contentType).toBe(contentType)
-      if (contentType !== 'audio/mp4') expect(Buffer.from(opened?.bytes ?? []).equals(make())).toBe(true)
-    },
-  )
+  it.each(Object.entries(VOICES))('keeps a voice in the kind of file it came in: %s', async (contentType, make) => {
+    const mediaId = await sends(world, arjun, make(), { kind: 'voice', contentType })
+    const opened = await opens(world, arjun, mediaId)
+    expect(opened?.contentType).toBe(contentType)
+  })
 
   it('belongs to one person: nobody else can finish it, see it or delete it', async () => {
     const mediaId = await uploads(world, arjun, jpeg(), JPEG)

@@ -3,6 +3,7 @@ import { newPerson } from '../support/circles'
 import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn, appaIn, authorOf } from '../support/people'
 import { createWorld } from '../support/world'
 import { accepts } from '../support/invitations'
+import { WEBM } from '../support/made/voices'
 
 const ORDERS = [
   { first: 'joining', aiAllowed: true },
@@ -24,7 +25,7 @@ it.each(ORDERS)(
     await world.settle()
     const invitation = invitationToken(world)
     const link = world.browser(linkUrl)
-    const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
     world.upload(uploadUrl)
 
     let letGo = (): void => undefined
@@ -70,7 +71,7 @@ it('Appa joins just before we look for his recording: it is found in his account
   await world.settle()
   const invitation = invitationToken(world)
   const link = world.browser(asked.linkUrl)
-  const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
   world.upload(uploadUrl)
 
   let hasJoined = false

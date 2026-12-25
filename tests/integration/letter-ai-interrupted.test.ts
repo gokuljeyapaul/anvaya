@@ -22,7 +22,8 @@ import { must } from '../support/people'
 
 /** Longer than a step may take before it counts as interrupted. */
 const HALF_AN_HOUR = 31
-const TEN_MINUTES = 500
+/** What a recording of less than a minute costs. */
+const A_MINUTE = 50
 
 let world: DraftWorld
 let family: Writers
@@ -101,7 +102,7 @@ describe('a worker that dies after a dictation has started, before its id is sav
     expect(await see(id)).toMatchObject({ status: 'failed', text: null })
     expect(times(helpers, 'start_letter')).toBe(1)
     // It may have been charged, so the money doesn't come back.
-    expect(await spentIn(world)).toBe(TEN_MINUTES)
+    expect(await spentIn(world)).toBe(A_MINUTE)
     expect(world.problems).toHaveLength(1)
     expect(inspect(world.problems, { depth: 10 })).not.toContain(SPOKEN)
   })

@@ -24,6 +24,7 @@ import { lendVoice } from '../support/readings'
 import { changePost, createPost, seeChildPosts, seePost, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -58,7 +59,7 @@ describe('17. Children', () => {
 
   it("17.3 A child's voice is never copied. What an adult records for a child is never used as anybody's voice.", async () => {
     const { phone, meera, circle, child } = await handedOver(world)
-    expect(await phone('startUpload', { contentType: 'audio/webm' })).toEqual(VIEW_OPEN)
+    expect(await phone('startUpload', WEBM)).toEqual(VIEW_OPEN)
     expect(await phone('startMedia', { kind: 'voice', contentType: 'audio/wav', bytes: 1000 })).toEqual(VIEW_OPEN)
     expect(await send(phone, 'setConsent', { kind: 'voice_cloning', granted: true })).toEqual(VIEW_OPEN)
     const { rows } = await world.db.query('select 1 from person where id = $1', [child.id])

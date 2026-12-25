@@ -13,7 +13,11 @@ export interface Letter {
 export interface Products {
   /** Writes down neatly what somebody said. Every call is short: whoever asks decides when to look again. */
   dictation: {
-    startTidying: (input: { audio: ReadableStream; language: Language }) => Promise<{ jobId: string }>
+    startTidying: (input: {
+      audio: ReadableStream<Uint8Array>
+      bytes: number
+      language: Language
+    }) => Promise<{ jobId: string }>
     /** Only reads. Whoever saves the letter has it forgotten afterwards, so nothing is lost if we stop in between. */
     fetchLetter: (jobId: string) => Promise<StillWorking | Letter>
     /** Once a letter is saved, or we gave up on it. Safe to repeat. A job that is still working can't be deleted yet. */

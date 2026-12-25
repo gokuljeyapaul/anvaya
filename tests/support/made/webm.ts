@@ -10,8 +10,8 @@ const [CUE_POINT, CUE_PLACES, CUE_CLUSTER, BLOCK] = [0xbb, 0xb7, 0xf1, 0xa3]
 const UNKNOWN = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]
 
 const idOf = (id: number) => number(id, Math.ceil(id.toString(16).length / 2))
-const opened = (id: number, ...data: Uint8Array[]) => join(idOf(id), UNKNOWN, ...data)
-const element = (id: number, ...data: (Uint8Array | string | number[])[]): Bytes => {
+export const opened = (id: number, ...data: Uint8Array[]) => join(idOf(id), UNKNOWN, ...data)
+export const element = (id: number, ...data: (Uint8Array | string | number[])[]): Bytes => {
   const content = join(...data)
   return join(idOf(id), number(0x10000000 + content.length, 4), content)
 }
@@ -34,7 +34,9 @@ export function webm({ live = false, sound = false } = {}): Bytes {
     TAGS,
     element(0x7373, said('LOCATION', HIDDEN.place), said('ARTIST', HIDDEN.author), said('MODEL', HIDDEN.device)),
   )
-  const clusters = ['some moving pictures', 'and some more'].map((frame, i) => {
+  // The first letter of a piece of sound says how long it lasts.
+  const pieces = sound ? ['people talking', 'plates and cups'] : ['some moving pictures', 'and some more']
+  const clusters = pieces.map((frame, i) => {
     const content = [element(0xe7, [i]), element(BLOCK, [0x81, 0, 0, 0x80], frame)]
     return live ? opened(CLUSTER, ...content) : element(CLUSTER, ...content)
   })

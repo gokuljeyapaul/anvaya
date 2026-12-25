@@ -23,9 +23,14 @@ export function serverIn(settings: Record<string, string | undefined>): URL {
   return url
 }
 
+/** The live app's own login, which can use the tables and nothing else. */
+export const APP_ROLE = 'anvaya_app'
+
 export interface RealDatabase {
+  /** As the owner, who may do anything. */
   pool: Pool
   url: URL
+  /** As the live app, so every test here also shows that its login can do all it has to. */
   port: DatabasePort
   /** Waits until this many connections are held up by a lock. */
   heldUp: (count: number) => Promise<void>
@@ -42,8 +47,12 @@ export function realDatabase({ empty = false } = {}): () => RealDatabase {
     const url = serverIn(process.env)
     url.pathname = `/${name}`
     const pool = new Pool({ connectionString: url.href, max: 20 })
-    end = endsQuietly(pool)
-    made = { pool, url, port: asPort(pool), heldUp: (count) => heldUp(pool, count) }
+    const app = empty ? pool : new Pool({ connectionString: url.href, max: 20, options: `-c role=${APP_ROLE}` })
+    const ends = [...new Set([pool, app])].map(endsQuietly)
+    end = async () => {
+      for (const one of ends) await one()
+    }
+    made = { pool, url, port: asPort(app), heldUp: (count) => heldUp(pool, count) }
     if (empty) return
     const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).toSorted()
     for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))

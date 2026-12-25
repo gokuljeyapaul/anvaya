@@ -11,6 +11,7 @@ import { twoWriters } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome } from '../support/home'
+import { WEBM } from '../support/made/voices'
 
 /** A promise that somebody else keeps. */
 function later(): { promise: Promise<void>; resolve: () => void } {
@@ -80,7 +81,7 @@ describe('something new', () => {
     const invited = await expects(201, asks('invite', { circleId: circle.id, who }))
     const { linkUrl } = (await invited.clone().json()) as { linkUrl: string }
     expect(linkUrl).toContain('#')
-    for (const response of [invited, await expects(201, asks('startUpload', { contentType: 'audio/webm' }))]) {
+    for (const response of [invited, await expects(201, asks('startUpload', WEBM))]) {
       expect(response.headers.has('location')).toBe(false)
     }
   })
@@ -90,7 +91,7 @@ it('a reply or a word that is there already is 200, and 201 only the first time'
   const world = await createWorld()
   const asked = await appaTellsAStory(world)
   await world.settle()
-  const upload = must(await asked.arjun('startUpload', { contentType: 'audio/webm' }))
+  const upload = must(await asked.arjun('startUpload', WEBM))
   world.upload(upload.uploadUrl)
   const { turns } = must(await asked.arjun('seeThread', { threadId: asked.thread.id }))
   const turnId = turns.find(({ kind }) => kind === 'story')?.id

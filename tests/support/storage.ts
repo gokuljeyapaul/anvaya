@@ -4,6 +4,9 @@ import type { Bytes } from './made/bytes'
 import { VOICES } from './made/voices'
 
 const HOUR_MS = 60 * 60 * 1000
+/** Where the bucket says which database it belongs to. */
+export const ABOUT = 'about/'
+export const PAIR = `${ABOUT}pair`
 const UPLOAD = 'https://files.test/upload/'
 const PLAY = 'https://files.test/play/'
 
@@ -66,12 +69,14 @@ export function createStorage(): Storage {
   const stuckOn = new Set<string>()
   const [written, looked]: [string[], string[]] = [[], []]
   const unreadable = new Set<string>()
+  const ours = new Map<string, number>()
   const promised = new Map<string, string>()
   let arriving: Promise<unknown> = Promise.resolve()
 
   const forget = (path: string) => {
     stored.delete(path)
     kept.delete(path)
+    ours.delete(path)
   }
   const files = createLocalFiles({
     ...shelf,
@@ -85,6 +90,11 @@ export function createStorage(): Storage {
       await arriving
       await storage.beforeWriting()
       const isNew = await shelf.keep(file, replace)
+      // What we keep there for ourselves is no file of a family.
+      if (file.path.startsWith(ABOUT)) {
+        ours.set(file.path, Date.now())
+        return isNew
+      }
       if (isNew) stored.add(file.path)
       if (isNew || replace) kept.set(file.path, { bytes: (await shelf.find(file.path))?.size ?? 0, at: Date.now() })
       written.push(file.path)
@@ -130,7 +140,8 @@ export function createStorage(): Storage {
     },
     async list({ after = '', limit }: { after?: string; limit: number }) {
       if (storage.unlisted) throw new Error(`Could not list ${[...kept.keys()].join(', ')}`)
-      const page = [...kept]
+      const all = [...kept, ...[...ours].map(([path, at]) => [path, { bytes: 1, at }] as const)]
+      const page = all
         .filter(([path]) => path > after)
         .toSorted(([one], [other]) => (one < other ? -1 : 1))
         .slice(0, Math.min(limit, PAGE))
@@ -150,6 +161,7 @@ export function createStorage(): Storage {
     },
     age: (ms: number) => {
       for (const file of kept.values()) file.at -= ms
+      for (const [path, at] of ours) ours.set(path, at - ms)
     },
     async open(playUrl: string) {
       await arriving

@@ -1,6 +1,6 @@
 import type { MediaKind } from '@anvaya/shared'
 import type { FilesPort } from '../../integrations/ports'
-import { clean, cleanSample, isReally, Unclean } from './cleaning'
+import { clean, isReally, Unclean } from './cleaning'
 import type { Bytes, Cleaned, Upload } from './cleaning'
 import { dropLateCopy } from './clearing'
 import type { MediaNeeds } from './needs'
@@ -14,6 +14,12 @@ interface Arrived {
   path: string
 }
 
+interface Copy {
+  bytes: number
+  /** How long a voice lasts, if that can be counted. */
+  seconds: number | null
+}
+
 /** Looks at a file that has arrived, and makes the copy that may be shown. Doing it twice changes nothing. */
 export function createLook({ db, files, trash, limits }: MediaNeeds) {
   return async (mediaId: string): Promise<void> => {
@@ -23,46 +29,43 @@ export function createLook({ db, files, trash, limits }: MediaNeeds) {
       [mediaId],
     )
     if (!media) return
-    let bytes: number | null
+    let copy: Copy | null
     try {
-      bytes = await makeCopy(media)
+      copy = await makeCopy(media)
     } catch (error) {
       if (!(await clearedMeanwhile(media))) throw error
       return
     }
-    await note(media, bytes)
+    await note(media, copy)
     await trash.empty()
   }
 
-  /** How big it is, or null when it must be refused. */
-  async function makeCopy({ kind, contentType, uploadPath, path }: Arrived): Promise<number | null> {
+  /** Null when it must be refused. */
+  async function makeCopy({ kind, contentType, uploadPath, path }: Arrived): Promise<Copy | null> {
     const file = await openUpload(files, uploadPath)
     if (!file) throw new Error('A file that had arrived is missing')
     if (file.size > mostBytes(limits, kind) || !(await isReally(contentType, file))) return null
-    if (path === uploadPath) return file.size
-
-    const { result, wasRefused } = await orRefused(
-      kind === 'voice_sample' ? cleanSample(file) : clean(contentType, file),
-    )
+    const { result, wasRefused } = await orRefused(clean(kind, contentType, file))
     if (!result) return null
     try {
-      await files.writeStream({ path, contentType, ...result })
-      return result.bytes
+      const { bytes, content, heard } = result
+      await files.writeStream({ path, contentType, bytes, content })
+      return { bytes, seconds: heard.ms === null ? null : Math.ceil(heard.ms / 1000) }
     } catch (error) {
       if (wasRefused()) return null
       throw error
     }
   }
 
-  async function note(media: Arrived, bytes: number | null): Promise<void> {
+  async function note(media: Arrived, copy: Copy | null): Promise<void> {
     await db.transaction(async (tx) => {
       const noted = await tx.query(
-        `update media set status = $2, bytes = coalesce($3, bytes)
+        `update media set status = $2, bytes = coalesce($3, bytes), seconds = $4
           where id = $1 and status = 'waiting' and deleted_at is null returning 1`,
-        [media.id, bytes === null ? 'refused' : 'ready', bytes],
+        [media.id, copy ? 'ready' : 'refused', copy?.bytes ?? null, copy?.seconds ?? null],
       )
       if (noted.length === 0) await dropLateCopy(tx, trash, media)
-      else if (bytes === null || media.path !== media.uploadPath) await trash.add(tx, [media.uploadPath])
+      else await trash.add(tx, [media.uploadPath])
     })
   }
 
@@ -92,8 +95,8 @@ async function orRefused(cleaning: Promise<Cleaned>): Promise<{ result: Cleaned 
     return error
   }
   try {
-    const { bytes, content } = await cleaning
-    return { result: { bytes, content: watched(content, watch) }, wasRefused: () => refused }
+    const { content, ...rest } = await cleaning
+    return { result: { ...rest, content: watched(content, watch) }, wasRefused: () => refused }
   } catch (error) {
     if (error instanceof Unclean) return { result: null, wasRefused: () => true }
     throw error

@@ -54,7 +54,7 @@ const CONNECTED: Hyperdrive = {
     port: 6543,
     database: 'postgres',
     scheme: 'postgresql',
-    user: 'postgres.madeup',
+    user: 'anvaya_app.madeup',
   },
   caching: { disabled: true },
   mtls: { ca_certificate_id: 'made-up-certificate', sslmode: 'verify-full' },
@@ -201,6 +201,10 @@ describe('releasing', () => {
     ['remembers answers', { hyperdrives: [{ ...CONNECTED, ...{ caching: { disabled: false } } }] }],
     ['was left as it comes', { hyperdrives: [{ ...CONNECTED, ...{ caching: {} } }] }],
     ['does not check whom it talks to', { hyperdrives: [{ ...CONNECTED, ...{ mtls: { sslmode: 'require' } } }] }],
+    [
+      "has the owner's login",
+      { hyperdrives: [{ ...CONNECTED, origin: { ...CONNECTED.origin, user: 'postgres.madeup' } }] },
+    ],
     ['was never told', { hyperdrives: [{ ...CONNECTED, ...{ mtls: undefined } }] }],
   ] satisfies [string, Partial<Known>][])(
     'never goes live on a Hyperdrive that %s',

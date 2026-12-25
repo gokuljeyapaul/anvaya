@@ -7,6 +7,7 @@ export interface MediaNeeds {
   files: FilesPort
   trash: Trash
   limits: MediaLimits
+  now: () => Date
   background: (work: Promise<void>) => void
   /** Notes that a file has arrived, as part of the caller's transaction. */
   noteArrival: (tx: DatabasePort, mediaId: string) => Promise<void>

@@ -159,6 +159,7 @@ This connects Cloudflare to the database, and lets the website put files in the 
 Only Anvaya can open accounts at Supabase: yes
 Cloudflare has the certificate: yes, it was just handed over
 Hyperdrive may use the certificate: yes
+The app has a login of its own: yes
 Hyperdrive reaches the database directly: yes
 The connection was saved as it should be: yes
 Hyperdrive is safe to use: yes
@@ -168,19 +169,22 @@ The website may put files in the bucket: yes
 
 `directly: no`, followed by `through the pooler: yes`, is fine too.
 
+The app gets its own login at the database here, which can only read and write its rows. Its password is made anew each time and goes straight to Cloudflare, so there is nothing to save.
+
 If it stops, its last line says why. Put that right, and run it again. It can be run as often as you like, and makes nothing twice.
 
-| It says                                            | Do this                                                                                                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Not saved in the environment called production     | Save the one it names                                                                                                                              |
-| Only Anvaya can open accounts at Supabase: no      | In Supabase's **Authentication** settings, switch off **Allow new users to sign up**                                                               |
-| Supabase didn't accept SUPABASE_SECRET_KEY         | Copy the secret key again                                                                                                                          |
-| Supabase didn't answer as it should                | Look whether Supabase has paused the project                                                                                                       |
-| Cloudflare didn't show something                   | Check the account's number, and the three permissions of the token for setting up                                                                  |
-| Hyperdrive may use the certificate: not yet        | Wait a quarter of an hour                                                                                                                          |
-| The password in DATABASE_URL isn't right           | Put it in again. If it has signs in it, make a new one with only letters and digits, in Supabase's **Database** settings. Save `DATABASE_URL` anew |
-| Cloudflare could not reach the database either way | Look whether Supabase has paused the project                                                                                                       |
-| Everybody could read it                            | In the bucket's settings, switch off its **Public Development URL**, and remove any **Custom Domain**                                              |
+| It says                                              | Do this                                                                                                                                                                                                         |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not saved in the environment called production       | Save the one it names                                                                                                                                                                                           |
+| Only Anvaya can open accounts at Supabase: no        | In Supabase's **Authentication** settings, switch off **Allow new users to sign up**                                                                                                                            |
+| Supabase didn't accept SUPABASE_SECRET_KEY           | Copy the secret key again                                                                                                                                                                                       |
+| Supabase didn't answer as it should                  | Look whether Supabase has paused the project                                                                                                                                                                    |
+| Cloudflare didn't show something                     | Check the account's number, and the three permissions of the token for setting up                                                                                                                               |
+| Hyperdrive may use the certificate: not yet          | Wait a quarter of an hour                                                                                                                                                                                       |
+| DATABASE_URL did not get into the database           | Look whether Supabase has paused the project. Then put the password in again. If it has signs in it, make a new one with only letters and digits, in Supabase's **Database** settings. Save `DATABASE_URL` anew |
+| The database doesn't know the app's new password yet | Run it again in a minute                                                                                                                                                                                        |
+| Cloudflare could not reach the database either way   | Look whether Supabase has paused the project                                                                                                                                                                    |
+| Everybody could read it                              | In the bucket's settings, switch off its **Public Development URL**, and remove any **Custom Domain**                                                                                                           |
 
 3. When it is green, delete the token for setting up **in both places**: at Cloudflare, under **API tokens**, and on GitHub, the secret `CLOUDFLARE_SETUP_TOKEN`.
 
@@ -199,7 +203,7 @@ Nothing goes live unless every step before it worked. If only the last one fails
 
 3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works.
 
-After this, **Clean up** runs by itself every night at about 3 in the morning in India. `main` is never deployed by itself: each time, you run **Deploy**.
+After this, **Clean up** runs by itself every night at about 3 in the morning in India. It keeps every lost file and fails when there are unusually many: more than 20, or more than one in ten. It removes nothing at all once the database was put back from a backup, because that has forgotten the newest recordings. Find out why first. If they may really go, run it by hand with **clean**, and put the number it names under **lost**. `main` is never deployed by itself: each time, you run **Deploy**.
 
 ## Every name in one place
 
@@ -233,8 +237,11 @@ Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no sec
 Some of those hold down what the AI costs:
 
 - `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
+- `DAILY_SHARE_INR` is how much of that one person's things may cost in a day. With 20 of 75, four people can use up a day, so raise both before a demo.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
 - `SAFETY_DAILY_LIMIT_INR` is what looking at everything that is shared may cost in a day, and `SAFETY_PERSON_DAILY_INR` one person's part of that. It is apart from the first. When it is used up, new things wait until the next day, and only their author sees them. There is no way to switch the look off, so without `SARVAM_API_KEY` nothing can be shared, and **Deploy** stops and says so.
+
+`MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
 
 `NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that. `NEW_ACCOUNTS_NETWORK_MAX` is how many of them can come from one internet connection, invited or not.
 
@@ -242,8 +249,10 @@ Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, 
 
 ## When something changes later
 
-- **A new database password:** save `DATABASE_URL` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya can't reach its database.
-- **A new certificate from Supabase:** the same, with `DATABASE_CA`.
+- **A new database password:** save `DATABASE_URL` anew. Anvaya itself goes on, because it has its own login.
+- **A new certificate from Supabase:** save `DATABASE_CA` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya may not reach its database.
+- **If somebody may have got hold of the app's own login:** run **Set up** in the same way. It makes a new password, and the old one stops working.
+- **The database or the bucket was replaced by another one:** both hold the same made-up id, so no clean-up removes anything while they differ. Put the right two together again.
 - **Any other key:** save it, then run **Deploy**.
 - **Before the first real person makes a passkey:** be sure of the address. Passkeys belong to `anvaya.dabll.ing`, and every one of them stops working if it changes. A password still works.
 - **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**. While there is only the teaser, run **Teaser** instead, and remove the old address from the Worker `anvaya-teaser` at Cloudflare, under **Domains**.
@@ -257,6 +266,7 @@ No real account existed while this was built. The first run is the first real te
 - Whether Cloudflare answers as its published description says. We read the description, and never asked the real service.
 - Whether asking again for a certificate that is already enabled is allowed. Set up does that to see how far it is.
 - Whether Cloudflare can reach Supabase's direct address, which has only the newer kind of internet address (IPv6). If it can't, Set up tries the pooler, but only for the errors we expect.
+- Whether Supabase lets us make a login of our own with a password that is already scrambled, and whether its pooler knows a new password at once.
 - Whether the certificate from Supabase vouches for both addresses, and whether the file holds only one certificate, as Cloudflare demands.
 
 **The teaser**

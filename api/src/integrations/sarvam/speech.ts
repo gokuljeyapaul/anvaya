@@ -3,10 +3,11 @@ import { HttpFailed } from '../http-failed'
 import { jsonFrom } from '../json-from'
 import { AiFailed } from '../ports'
 import type { SpeechPort } from '../ports'
+import { sized } from '../sized'
 import { LONGEST_WAIT_MS } from './client'
 import type { CallSarvam, SarvamNeeds } from './client'
 import { keyterms } from './names'
-import { typeOf } from './sound'
+import { whileOpen } from './sound'
 
 const JOBS = '/speech-to-text/job/v1'
 const RECORDING = 'recording'
@@ -32,34 +33,33 @@ interface Output {
 /** Saaras v4. Uses batch jobs, because a direct call takes only 30 seconds of sound. */
 export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeeds & CallbackSettings): SpeechPort {
   return {
-    async startTranscription({ audio, language, names, beforeStart }) {
-      // Storage needs the length up front, so the recording can't be passed along as a stream.
-      const recording = await new Response(audio).arrayBuffer()
-      const type = typeOf(recording)
-      const { job_id: jobId } = (await call(JOBS, {
-        job_parameters: {
-          model: 'saaras:v4',
-          mode: 'transcribe',
-          language_code: language,
-          timestamp_granularity: 'word',
-          keyterms: keyterms(names),
-        },
-        callback: { url: callback.callbackUrl, auth_token: callback.callbackToken },
-      })) as { job_id: string }
+    startTranscription: ({ audio, bytes, language, names, beforeStart }) =>
+      whileOpen(audio, async ({ type, content }) => {
+        const { job_id: jobId } = (await call(JOBS, {
+          job_parameters: {
+            model: 'saaras:v4',
+            mode: 'transcribe',
+            language_code: language,
+            timestamp_granularity: 'word',
+            keyterms: keyterms(names),
+          },
+          callback: { url: callback.callbackUrl, auth_token: callback.callbackToken },
+        })) as { job_id: string }
 
-      const links = (await call(`${JOBS}/upload-files`, { job_id: jobId, files: [RECORDING] })) as Links
-      const uploaded = await send(linkIn(links.upload_urls), {
-        method: 'PUT',
-        headers: { 'content-type': type },
-        body: recording,
-        signal: AbortSignal.timeout(LONGEST_WAIT_MS),
-      })
-      if (!uploaded.ok) throw new HttpFailed('SarvamStorage', uploaded.status)
+        const links = (await call(`${JOBS}/upload-files`, { job_id: jobId, files: [RECORDING] })) as Links
+        const { headers, ...whole } = sized(content, bytes)
+        const uploaded = await send(linkIn(links.upload_urls), {
+          method: 'PUT',
+          headers: { ...headers, 'content-type': type },
+          ...whole,
+          signal: AbortSignal.timeout(LONGEST_WAIT_MS),
+        })
+        if (!uploaded.ok) throw new HttpFailed('SarvamStorage', uploaded.status)
 
-      await beforeStart?.(jobId)
-      await call(`${JOBS}/${encodeURIComponent(jobId)}/start`, {})
-      return { jobId }
-    },
+        await beforeStart?.(jobId)
+        await call(`${JOBS}/${encodeURIComponent(jobId)}/start`, {})
+        return { jobId }
+      }),
 
     async readCallback(request) {
       const token = request.headers.get('x-sarvam-job-callback-token') ?? ''

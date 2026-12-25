@@ -1,53 +1,49 @@
-import type { CircleId, Input, KeptWord, PersonId, TurnId, Understanding, WordId } from '@anvaya/shared'
+import type { CircleId, Input, KeptWord, PersonId, WordId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
-interface KeptRow {
-  id: WordId
-  turnId: TurnId
-  word: number
-  /** Whether the person looking keeps it. */
-  mine: boolean
-}
-
-const isMine = (viewer: string) =>
-  `exists (select 1 from word_keeper where word_id = kept_word.id and person_id = ${viewer})`
+/** For the contract's KeptWord. It has words of its own, so it stays when what AI made of its story goes. */
+const keptFor = (viewer: string) =>
+  `kept_word.id, kept_word.turn_id as "turnId", kept_word.text, kept_word.meaning,
+   kept_word.start_ms as "startMs", kept_word.end_ms as "endMs",
+   exists (select 1 from word_keeper where word_id = kept_word.id and person_id = ${viewer}) as mine`
 
 /** The words a family keeps. Each one plays from the original recording. Owns: kept_word, word_keeper. */
 export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'>) {
   return {
-    /** Null when that word was never said, or its story has just gone. Keeping it twice is the same as once. */
+    /** Null when that word was never said, or its story has just gone. Keeping it twice is the same as once, but for a meaning found since. */
     async keep(
       keeper: PersonId,
       { turnId, word }: Input<'keepWord'>,
     ): Promise<{ word: KeptWord; isNew: boolean } | null> {
       const understanding = await jobs.understandingOf(db, turnId)
-      if (!understanding?.transcript?.words[word]) return null
-      const isNew = await db.transaction(async (tx) => {
+      const said = understanding?.transcript?.words[word]
+      if (!said) return null
+      const meaning = understanding.wordsWorthKeeping.find((suggestion) => suggestion.word === word)?.meaning ?? null
+      return db.transaction(async (tx) => {
         if (!(await stillMay(tx, keeper, 'keep_word', { kind: 'turn', id: turnId }))) return null
         // Written over with itself, so that nobody can let it go in between.
         const [kept] = await tx.query<{ id: WordId }>(
           `with told as (select id from turn where id = $1 for key share)
-           insert into kept_word (turn_id, word) select id, $2::integer from told
-           on conflict (turn_id, word) do update set word = excluded.word returning id`,
-          [turnId, word],
+           insert into kept_word (turn_id, word, text, meaning, start_ms, end_ms)
+           select id, $2::integer, $3, $4, $5::integer, $6::integer from told
+           on conflict (turn_id, word, text) do update set meaning = coalesce(excluded.meaning, kept_word.meaning)
+           returning id`,
+          [turnId, word, said.text, meaning, said.startMs, said.endMs],
         )
         if (!kept) return null
         const added = await tx.query(
           'insert into word_keeper (word_id, person_id) values ($1, $2) on conflict do nothing returning 1',
           [kept.id, keeper],
         )
-        return added.length > 0
+        const [row] = await tx.query<KeptWord>(`select ${keptFor('$2')} from kept_word where id = $1`, [
+          kept.id,
+          keeper,
+        ])
+        return row ? { word: row, isNew: added.length > 0 } : null
       })
-      if (isNew === null) return null
-      const [row] = await db.query<KeptRow>(
-        `select id, turn_id as "turnId", word, ${isMine('$3')} as mine from kept_word where turn_id = $1 and word = $2`,
-        [turnId, word, keeper],
-      )
-      const kept = row ? describe(row, understanding) : null
-      return kept && { word: kept, isNew }
     },
 
     /** It stays while anybody else keeps it. */
@@ -60,25 +56,16 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
     },
 
     /** The circle's words, oldest first, from stories this person may hear. */
-    async ours(viewer: PersonId, circleId: CircleId): Promise<KeptWord[]> {
-      const rows = await db.query<KeptRow>(
-        `select kept_word.id, kept_word.turn_id as "turnId", kept_word.word, ${isMine('$2')} as mine
+    ours: (viewer: PersonId, circleId: CircleId): Promise<KeptWord[]> =>
+      db.query<KeptWord>(
+        `select ${keptFor('$2')}
            from kept_word
            join turn on turn.id = kept_word.turn_id
            join thread on thread.id = turn.thread_id
           where thread.circle_id = $1 and ${mayHear('$2')}
           order by kept_word.created_at, kept_word.id`,
         [circleId, viewer],
-      )
-      const stories = new Map<TurnId, Understanding | null>()
-      const words: KeptWord[] = []
-      for (const row of rows) {
-        if (!stories.has(row.turnId)) stories.set(row.turnId, await jobs.understandingOf(db, row.turnId))
-        const word = describe(row, stories.get(row.turnId) ?? null)
-        if (word) words.push(word)
-      }
-      return words
-    },
+      ),
   }
 }
 
@@ -104,10 +91,3 @@ async function forgetIfNobodys(tx: DatabasePort, wordIds: WordId[]): Promise<voi
 }
 
 export type Words = ReturnType<typeof createWords>
-
-function describe({ id, turnId, word, mine }: KeptRow, understanding: Understanding | null): KeptWord | null {
-  const said = understanding?.transcript?.words[word]
-  if (!said) return null
-  const meaning = understanding.wordsWorthKeeping.find((suggestion) => suggestion.word === word)?.meaning ?? null
-  return { id, turnId, ...said, meaning, mine }
-}

@@ -44,8 +44,8 @@ export function createSafetyLook(call: CallSarvam, files: Pick<FilesPort, 'read'
       return chancesIn(await call('/v2/systemone', { ...shown, questions: QUESTIONS }).catch(cannotLook))
     },
 
-    async listen({ path }, { jobId: before, started }) {
-      const jobId = before ?? (await startJob(call, await files.read(path), 'auto'))
+    async listen({ path, bytes }, { jobId: before, started }) {
+      const jobId = before ?? (await startJob(call, { audio: await files.read(path), bytes }, 'auto'))
       if (before === null) await started(jobId)
       for (let looks = 0; looks < MOST_LOOKS; looks += 1) {
         if (looks > 0) await new Promise((resolve) => setTimeout(resolve, AGAIN_AFTER_MS))

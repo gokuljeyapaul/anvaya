@@ -3,11 +3,8 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { makeCertificate } from '../support/certificates'
 import type { Known } from '../support/cloudflare-api'
-import { DIRECT, PASSWORD, POOLER, poolerUrl, settingUp, SLOW, written } from '../support/set-up'
+import { DIRECT, origin, PASSWORD, POOLER, poolerUrl, settingUp, SLOW, throughPooler, written } from '../support/set-up'
 import { applies, inside, jobsOf, readWorkflow, stepsOf, words } from '../support/workflow'
-
-const origin = { scheme: 'postgres', host: DIRECT, port: 5432, database: 'postgres', user: 'postgres' }
-const throughPooler = { ...origin, host: POOLER, user: 'postgres.madeupproject' }
 
 describe('setting up', () => {
   const { at, run, setUp, known: knownNow } = settingUp()
@@ -131,7 +128,8 @@ describe('setting up', () => {
       expect(refused.code).not.toBe(0)
       expect(refused.output).toMatch(/password/)
       expect(refused.output).toContain('DATABASE_URL')
-      expect(refused.did('POST', /configs/)).toHaveLength(1)
+      expect(refused.did('POST', /configs/)).toHaveLength(0)
+      expect(refused.told).toHaveLength(1)
     },
     SLOW,
   )

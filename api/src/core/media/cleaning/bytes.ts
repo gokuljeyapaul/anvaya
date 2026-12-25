@@ -7,9 +7,21 @@ export interface Upload {
   read: (from: number, to: number) => Promise<ReadableStream<Bytes>>
 }
 
+/** How long the sound lasts, once all of it went by. Counted, not believed. Null when it can't be counted. */
+export interface Heard {
+  ms: number | null
+}
+
 /** We can't tell for certain what is in this file, so nobody gets to see it. */
 export class Unclean extends Error {
   override name = 'Unclean'
+}
+
+/** Every pixel takes four bytes on the phone of whoever opens it, however small the file is. */
+const MOST_PIXELS = 50_000_000
+
+export function checkPixels(width: number, height: number): void {
+  if (width === 0 || height === 0 || width * height > MOST_PIXELS) throw new Unclean()
 }
 
 /** A picture in more pieces than any camera makes would fill the memory with their addresses alone. */
@@ -57,6 +69,16 @@ export function joined(parts: Bytes[]): Bytes {
   }
   return whole
 }
+
+const PIECE = 64 * 1024
+
+/** This many zeros, a piece at a time. */
+export function* zerosFor(count: number): Generator<Bytes> {
+  for (let left = count; left > 0; left -= PIECE) yield new Uint8Array(Math.min(left, PIECE))
+}
+
+/** A stream, piece by piece. The types of a browser don't know that it can be read like this. */
+export const streamed = (content: ReadableStream<Bytes>) => content as unknown as AsyncIterable<Bytes>
 
 export async function readAll(content: ReadableStream<Bytes>): Promise<Bytes> {
   return new Uint8Array(await new Response(content).arrayBuffer())

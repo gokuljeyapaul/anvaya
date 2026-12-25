@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { TOOTH_STORY } from '../../api/src/integrations/fake/ai'
 import { removeMember } from '../support/circles'
 import { KAVYA } from '../support/children'
 import { inviteByName } from '../support/passkeys'
@@ -55,10 +56,12 @@ it('a reply is not there for the other one until it is checked, nor in their new
 it('a story told by voice is held like anything else, and nothing is made of it', async () => {
   const world = await createWorld()
   world.safety.hears = `I will find you ${BAD}`
+  // Whoever said yes to AI is written down only once, and the check reads that.
+  world.ai.transcript = { ...TOOTH_STORY, words: [{ text: `Threat${BAD}`, startMs: 0, endMs: 500 }] }
   const asked = await appaTellsAStory(world)
   await world.settle()
   await expect(storyIn(asked)).rejects.toThrow('no story')
-  expect(world.ai.calls.filter((one) => one !== 'readAloud')).toEqual([])
+  expect(world.ai.calls.filter((one) => one !== 'transcribe')).toEqual([])
 })
 
 it('a core member takes a story out of the circle, and the one who asked and the one who told keep it', async () => {

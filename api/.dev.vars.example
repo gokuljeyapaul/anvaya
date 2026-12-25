@@ -59,6 +59,11 @@ NEW_ACCOUNTS_NETWORK_MAX=10
 MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
+# What one person can send in a day, and keep in all. What they say to the voice helper are clips.
+MEDIA_DAILY_FILES_MAX=100
+MEDIA_DAILY_CLIPS_MAX=100
+MEDIA_DAILY_MB_MAX=500
+MEDIA_TOTAL_MB_MAX=2048
 
 # By post, a letter takes one day, one more for each of these distances begun, and at most this many.
 LETTER_KM_A_DAY=1500
@@ -87,6 +92,8 @@ KEEP_QUIET_CIRCLES=never
 # delete one. So the live app sends pages only with AI_PAGES_KEPT_BY_SARVAM=accepted, once the family has been told.
 AI=rehearsal
 DAILY_LIMIT_INR=75
+# How much of that one person's things may cost.
+DAILY_SHARE_INR=20
 # How many things one person can say to the voice helper in a day, which begins at midnight in India. 1 or more.
 HELPER_DAILY_MAX=40
 SARVAM_API_KEY=

@@ -24,7 +24,7 @@ export type { LandedLetter } from './reading'
 export type { LetterTimes } from './when'
 
 export interface LettersNeeds extends LandingNeeds {
-  media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'drop' | 'emptyTrash'>
+  media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'bytesOf' | 'drop' | 'emptyTrash'>
   times: LetterTimes
   safety: Pick<Checking, 'mark' | 'settled'>
   /** Of these people, removes whoever nothing needs any more. */

@@ -107,6 +107,48 @@ describe('npm run clean', () => {
   )
 
   it(
+    'keeps lost files when there are more than usual, says how many, and clears them once somebody is sure',
+    async () => {
+      const teeth = [1, 2, 3, 4].map((tooth) => join(settings.DATA_FOLDER, 'files', 'kept', 'raman', String(tooth)))
+      const long = new Date('2020-01-01')
+      for (const folder of teeth) {
+        await mkdir(folder, { recursive: true })
+        for (const [name, content] of [
+          ['content', 'sound'],
+          ['type', 'audio/webm'],
+        ] as const) {
+          await writeFile(join(folder, name), content)
+          await utimes(join(folder, name), long, long)
+        }
+      }
+      const there = async () => {
+        const read = teeth.map((folder) => readFile(join(folder, 'content'), 'utf8').catch(() => ''))
+        return (await Promise.all(read)).filter((content) => content !== '').length
+      }
+      const stopped = await clean(['--confirm'])
+      expect(await there()).toBe(4)
+      expect(stopped.code, stopped.said).toBe(1)
+      expect(stopped.said).toContain('--lost 4')
+      expectNothingPrivate(stopped.said, [settings.DATA_FOLDER])
+
+      for (const words of [
+        ['--lost', '4'],
+        ['--confirm', '--lost', '1'],
+        ['--confirm', '--lost', 'x'],
+        ['--confirm', '--lost', '-1'],
+      ]) {
+        expect((await clean(words)).code, words.join(' ')).toBe(1)
+        expect(await there()).toBe(4)
+      }
+      const sure = await clean(['--confirm', '--lost', '4'])
+      expect(sure.code, sure.said).toBe(0)
+      expect(await there()).toBe(0)
+      await storyPlays()
+    },
+    SLOW,
+  )
+
+  it(
     'refuses while the server has the folder open, and says so without naming it',
     async () => {
       const local = await start(settings)

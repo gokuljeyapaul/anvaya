@@ -12,7 +12,10 @@ interface Asked {
 }
 
 const start = ({ ai }: StandIn, { language = 'en-IN', sound = VOICES['audio/webm']?.() ?? '' }: Asked = {}) =>
-  atOnce(() => productIn(ai, 'dictation').startTidying({ audio: new Blob([sound]).stream(), language }))
+  atOnce(() => {
+    const { size: bytes } = new Blob([sound])
+    return productIn(ai, 'dictation').startTidying({ audio: new Blob([sound]).stream(), bytes, language })
+  })
 const look = ({ ai }: StandIn) => atOnce(() => productIn(ai, 'dictation').fetchLetter('letter-1'))
 const forget = ({ ai }: StandIn) => atOnce(() => productIn(ai, 'dictation').forgetLetter('letter-1'))
 

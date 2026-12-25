@@ -18,9 +18,12 @@ it(
     const { call } = await newPerson(local, 'Kamala')
     await allowsAi(call)
     const { conversationId } = must(await startHelper(call))
+    const recording = madeUpRecording()
     const says = async () => {
-      const { audioId, uploadUrl } = must(await call('startUpload', { contentType: 'audio/webm' }))
-      expect((await put(uploadUrl, madeUpRecording())).ok).toBe(true)
+      const { audioId, uploadUrl } = must(
+        await call('startUpload', { contentType: 'audio/webm', bytes: recording.length }),
+      )
+      expect((await put(uploadUrl, recording)).ok).toBe(true)
       return must(await tellHelper(call, conversationId, { kind: 'said', audioId, pendingId: null }))
     }
     expect((await says()).wants).toBe('words')

@@ -1,6 +1,5 @@
-import type { TurnId } from '@anvaya/shared'
-import type { Hono } from 'hono'
-import type { Ports, Settings } from './anvaya-needs'
+import type { PersonId, TurnId } from '@anvaya/shared'
+import type { Anvaya, Ports, Settings } from './anvaya-needs'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
@@ -8,7 +7,7 @@ import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
-import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { mediaLimits } from './media-limits'
 import { createAdmins, createTellAdmins } from './core/admins'
 import { createChildren } from './core/children'
 import {
@@ -21,7 +20,6 @@ import {
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
-import type { CleanUp } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
 import { readConsents, setConsent } from './core/consent'
@@ -48,24 +46,13 @@ import type { Modules } from './http/handlers'
 import { createIdentify } from './http/identify'
 import { createTakeOver } from './http/take-over'
 import { createIdentity } from './identity'
-import { createJobs } from './jobs'
+import { createJobs, DAILY_SHARE_PAISE } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import { withSafetyLimits } from './safety-settings'
-
 import type { DatabasePort } from './integrations/ports'
 
-export type { Ports, Settings } from './anvaya-needs'
-
-export interface Anvaya {
-  app: Hono
-  /** Retries and catches up. Called every few minutes. */
-  tick: () => Promise<void>
-  /** Clears what is no longer needed, or only says what would go. Never part of `tick`: a nightly run calls it. */
-  cleanUp: (input: { confirm: boolean; batch?: number }) => Promise<CleanUp>
-  /** Removes everybody and everything. Needs the exact name of this app. */
-  wipe: (input: { appName: string }) => Promise<void>
-}
+export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya({ database, signIn, files, ai, email, ...forSafety }: Ports, settings: Settings): Anvaya {
@@ -116,9 +103,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     tellAdmins,
     noteWaiting,
     open: safety.open,
-    wake: () => {
-      wake()
-    },
+    wake,
   })
   const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
   const circles = createCircles({ ...settings, db: database, limits, trash, now, safety })
@@ -150,17 +135,22 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
   const shelf = createShelf(settings.tales)
-  const jobs = createJobs({ ...settings, db: database, files, ai, trash, tales: shelf })
+  const jobs = createJobs({
+    ...settings,
+    dailySharePaise: settings.dailySharePaise ?? DAILY_SHARE_PAISE,
+    db: database,
+    files,
+    ai,
+    trash,
+    tales: shelf,
+  })
   const media = createMedia({
     ...settings,
     db: database,
     files,
     trash,
-    limits: {
-      picture: settings.mediaPictureMaxMb ?? PICTURE_MAX_MB,
-      voice: settings.mediaVoiceMaxMb ?? VOICE_MAX_MB,
-      video: settings.mediaVideoMaxMb ?? VIDEO_MAX_MB,
-    },
+    now,
+    limits: mediaLimits(settings),
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
   })
@@ -218,7 +208,6 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
     wake,
   })
-
   const posts = createPosts({ db: database, media, safety, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now, safety })
   const timelines = createTimelines(database, now)
@@ -235,18 +224,22 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
+  const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
+    forget: async () => {
+      await forgetConversationsOf(tx, personId)
+      await forgetWhatAiMadeOf(tx, trash, personId)
+    },
+    makeAgain: () => jobs.beginAgain(tx, personId),
+  })
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      const forget = async (tx: DatabasePort) => {
-        await forgetConversationsOf(tx, personId)
-        await forgetWhatAiMadeOf(tx, trash, personId)
-      }
-      await database.transaction((tx) => setConsent(tx, personId, choice, () => forget(tx)))
+      await database.transaction((tx) => setConsent(tx, personId, choice, whatAiMadeOf(tx, personId)))
       settings.background(trash.empty())
+      wake()
     },
   }
-  const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
+  const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
       admins,

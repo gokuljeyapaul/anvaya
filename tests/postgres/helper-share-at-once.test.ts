@@ -5,6 +5,7 @@ import { must } from '../support/people'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 const SHARE = 3
@@ -36,7 +37,7 @@ it('saying many things at the same moment does not get past the share of the day
       Array.from({ length: AT_ONCE }, async (_, i) => {
         const talk = talks[i % talks.length]
         if (!talk) throw new Error('There are two talks')
-        const { audioId, uploadUrl } = must(await talk.call('startUpload', { contentType: 'audio/webm' }))
+        const { audioId, uploadUrl } = must(await talk.call('startUpload', WEBM))
         outside.files.receive(uploadUrl)
         return { ...talk, audioId }
       }),

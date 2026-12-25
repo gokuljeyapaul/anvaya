@@ -2,7 +2,7 @@ import { contract } from '@anvaya/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { startAlone } from '../support/circles'
 import { aFamily } from '../support/family'
-import { daysPass, everything, tablesInUse } from '../support/housekeeping'
+import { clearsAll, daysPass, everything, tablesInUse } from '../support/housekeeping'
 import { ARJUN, must } from '../support/people'
 import { sees, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
@@ -18,7 +18,7 @@ describe('wiping everything', () => {
     await aFamily(world)
     await world.files.lose('nobody/knows')
     await daysPass(world, 2)
-    await world.cleanUp()
+    await clearsAll(world)
     await world.files.lose('nobody/knows')
   })
 

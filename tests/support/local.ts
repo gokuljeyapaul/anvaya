@@ -1,11 +1,13 @@
 import { afterAll, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { must } from './people'
-import { webm } from './made/webm'
+import { join } from './made/bytes'
+import { element } from './made/webm'
 import { openBrowser } from './browser'
 import { built } from './providers'
 import type { Settings } from './providers'
 import { temporaryFolders } from './temporary'
+import { WEBM } from './made/voices'
 
 interface Running {
   url: string
@@ -81,15 +83,26 @@ export function watchTerminal(): () => string {
   return () => printed.join('\n')
 }
 
-/** Begins like a real recording, or nobody would take it. */
-const FIRST_BYTES = webm().subarray(0, 32)
+/** Everything a voice needs before its sound, and nothing that would have to be hidden. */
+const BEFORE_THE_SOUND = join(
+  element(0x1a45dfa3, element(0x4282, 'webm'), element(0x4287, [4]), element(0x4285, [2])),
+  ...[
+    [0x18, 0x53, 0x80, 0x67],
+    [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+  ],
+  element(
+    0x1654ae6b,
+    element(0xae, element(0xd7, [1]), element(0x73c5, [1]), element(0x83, [2]), element(0x86, 'A_OPUS')),
+  ),
+)
 
-/** A made-up recording. Bigger than any JSON the API accepts, as real ones are. */
+/** A made-up recording, which stays as it is when cleaned. Bigger than any JSON the API accepts, as real ones are. */
 export function madeUpRecording(bytes = 200_000): Uint8Array<ArrayBuffer> {
-  const recording = new Uint8Array(bytes)
-  for (let i = 0; i < bytes; i += 1) recording[i] = (i * 7 + (i >> 8)) % 256
-  recording.set(FIRST_BYTES.subarray(0, bytes))
-  return recording
+  const sound = Uint8Array.from({ length: bytes }, (_, i) => (i * 7 + (i >> 8)) % 256)
+  const cluster = (length: number) =>
+    element(0x1f43b675, element(0xe7, [0]), element(0xa3, [0x81, 0, 0, 0x80], sound.subarray(0, length)))
+  const around = BEFORE_THE_SOUND.length + cluster(0).length
+  return join(BEFORE_THE_SOUND, cluster(Math.max(bytes - around, 0))).slice(0, bytes)
 }
 
 /** What a phone does with an upload link. */
@@ -115,7 +128,7 @@ export async function appaSends(
   aiAllowed = false,
 ): Promise<void> {
   const appa = local.browser(linkUrl)
-  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { ...WEBM, bytes: recording.length }))
   const response = await put(uploadUrl, recording)
   if (!response.ok) throw new Error(`The upload was refused: ${String(response.status)}`)
   must(await appa('answer', { audioId, aiAllowed }))

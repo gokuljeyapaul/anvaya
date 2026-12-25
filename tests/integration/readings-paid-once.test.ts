@@ -89,7 +89,7 @@ describe('a long tale', () => {
     expect(must(await seeReading(arjun, id)).url).toBeNull()
     await later()
     expect(voices.spoken).toHaveLength(today)
-    await world.db.query(`update spending set day = day - 1`)
+    for (const table of ['spending', 'spending_share']) await world.db.query(`update ${table} set day = day - 1`)
     await later()
     expect(await statusOf(id)).toBe('ready')
     expect(new Set(spokenTexts()).size).toBe(voices.spoken.length)

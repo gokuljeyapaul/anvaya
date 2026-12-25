@@ -23,8 +23,8 @@ export interface CirclesNeeds {
 const TODAY = `(now() at time zone 'utc')::date`
 
 /**
- * People, circles, relationships and invitations.
- * Owns: person, circle, circle_member, relationship, call_name, invitation, member_confirmation.
+ * People, circles and invitations.
+ * Owns: person, circle, circle_member, call_name, invitation, member_confirmation.
  */
 export function createCircles(needs: CirclesNeeds) {
   const { db, safety, background, report } = needs
