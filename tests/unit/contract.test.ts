@@ -108,7 +108,7 @@ describe('the contract', () => {
    * new one is added here by hand, together with a test that somebody else's is refused.
    */
   it('names whatever the router leaves for a handler to check', () => {
-    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn']
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'startedFrom']
     const left = all.flatMap(([name, { access, input }]) =>
       Object.keys(input.shape)
         .filter((key) => /Ids?$/.test(key) || names.includes(key))
