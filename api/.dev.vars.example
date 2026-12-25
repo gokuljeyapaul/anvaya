@@ -1,12 +1,26 @@
-# Copy to api/.dev.vars and fill in. That file is ignored by git.
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
+# Copy to api/.dev.vars and fill in what you need. That file is ignored by git, and everything here is optional.
+# A setting in the terminal wins: PORT=9000 npm run dev:api
+
+# Where things are kept: folder (in DATA_FOLDER) or memory (forgotten when it stops). The same for both.
+# Never put a real family's stories in either.
+DATABASE=folder
+FILES=folder
+DATA_FOLDER=.data
+SIGN_IN=rehearsal
+# Invitations and password resets are printed in the terminal.
+EMAIL=rehearsal
+
+# The website, which the API expects changes to come from. The website looks for the API at port 8787.
+PORT=8787
+WEB_ORIGIN=http://localhost:5173
+
 # Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
 # AI_SPEECH, AI_VOICE, AI_SPELLING and AI_STORY each override AI for one job.
 AI=rehearsal
+DAILY_LIMIT_INR=75
 SARVAM_API_KEY=
 SARVAM_CALLBACK_TOKEN=
+# Sarvam calls this when it has listened to a recording, so it must be a public https address.
 SARVAM_CALLBACK_URL=
 OLLAMA_API_KEY=
 OLLAMA_MODEL=
-EMAIL_API_KEY=

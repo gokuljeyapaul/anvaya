@@ -54,6 +54,9 @@ Known gaps, each owned by a later pull request.
 | A recording that was uploaded but never sent stays in storage                                                                                   | Real Supabase, with a storage rule that removes old unsent files |
 | Emails are only in English, whatever language the reader chose                                                                                  | Interface, with the interface's words                            |
 | Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | Interface                                                        |
+| The website's client must ask for `/api`, and needs pages at `/reset-password` and `/sign-in/google`. Printed links already point there         | Interface                                                        |
+| The sign-in cookie hasn't been tried in Safari on `localhost`                                                                                   | Interface                                                        |
+| There is no limit yet on the size of an upload                                                                                                  | PR 27, media                                                     |
 
 ## How a pull request is built
 

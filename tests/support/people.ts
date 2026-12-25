@@ -14,7 +14,7 @@ export function must<T>(result: Result<T>): T {
   return result.data
 }
 
-export async function arjunStartsACircle(world: World): Promise<{ arjun: Call; circle: Circle }> {
+export async function arjunStartsACircle(world: Pick<World, 'browser'>): Promise<{ arjun: Call; circle: Circle }> {
   const arjun = world.browser()
   must(await arjun('signUp', ARJUN))
   return { arjun, circle: must(await arjun('startCircle', FAMILY)) }
@@ -27,7 +27,7 @@ export interface Asked extends Output<'ask'> {
   circle: Circle
 }
 
-export async function arjunAsksAppa(world: World): Promise<Asked> {
+export async function arjunAsksAppa(world: Pick<World, 'browser'>): Promise<Asked> {
   const { arjun, circle } = await arjunStartsACircle(world)
   return {
     arjun,

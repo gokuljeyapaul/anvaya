@@ -58,9 +58,9 @@ export function createStandInSarvam(settings: Record<string, string> = {}): Stan
     download: () => heard('உன் பல் காணாமல் போச்சு. பாட்டி சிரிச்சா.'),
     speak: () => ({ audios: [btoa('some sound')] }),
     spell: () => ({ transliterated_text: 'pal' }),
-    translate: (body) => chatAnswer(JSON.stringify(askedToTranslate(body).map((line) => `In English: ${line}`))),
-    suggest: () => chatAnswer('{"words":[{"word":1,"meaning":"tooth"}],"nextQuestion":"What did Paati say?"}'),
-    direct: () => chatAnswer('{"kind":"memory","mood":"sad","scenes":[]}'),
+    translate: modelReading,
+    suggest: modelReading,
+    direct: modelReading,
   }
 
   const send: typeof fetch = async (input, init) => {
@@ -94,6 +94,16 @@ export function heard(text: string) {
 
 export function chatAnswer(content: string, finish = 'stop') {
   return { choices: [{ finish_reason: finish, message: { content } }] }
+}
+
+/** What a well-behaved model says about the tooth story, whichever of the three readings it is asked for. */
+export function modelReading(body: unknown) {
+  const answers: Record<Reading, () => string> = {
+    translate: () => JSON.stringify(askedToTranslate(body).map((line) => `In English: ${line}`)),
+    suggest: () => '{"words":[{"word":1,"meaning":"tooth"}],"nextQuestion":"What did Paati say?"}',
+    direct: () => '{"kind":"memory","mood":"sad","scenes":[]}',
+  }
+  return chatAnswer(answers[readingOf(messagesIn(body).system)]())
 }
 
 export function messagesIn(body: unknown): { system: string; user: string } {

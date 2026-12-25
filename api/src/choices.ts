@@ -1,0 +1,77 @@
+export type Settings = Record<string, string | undefined>
+
+/** `building` keeps things on this machine or makes them up. `live` is the real service. */
+type Kind = 'building' | 'live'
+
+const AI = { rehearsal: 'building', sarvam: 'live', ollama: 'building' } as const
+/** Everything a setting can be. The first is used when nothing is chosen. */
+const CHOICES = {
+  APP_ENV: { building: 'building', live: 'live' },
+  DATABASE: { memory: 'building', folder: 'building', supabase: 'live' },
+  FILES: { memory: 'building', folder: 'building', r2: 'live' },
+  SIGN_IN: { rehearsal: 'building', supabase: 'live' },
+  EMAIL: { rehearsal: 'building' },
+  AI,
+  AI_SPEECH: AI,
+  AI_VOICE: AI,
+  AI_SPELLING: AI,
+  AI_STORY: AI,
+} as const satisfies Record<string, Record<string, Kind>>
+
+type Setting = keyof typeof CHOICES
+type Choice<S extends Setting> = keyof (typeof CHOICES)[S] & string
+export type AiName = Choice<'AI'>
+export type AiSetting = 'AI_SPEECH' | 'AI_VOICE' | 'AI_SPELLING' | 'AI_STORY'
+
+const AI_SETTINGS: readonly AiSetting[] = ['AI_SPEECH', 'AI_VOICE', 'AI_SPELLING', 'AI_STORY']
+
+/** Who does each job. Refuses a name it doesn't know, and anything pretending in the live app. */
+export function readChoices(settings: Settings) {
+  const chosen = {
+    database: choiceOf(settings, 'DATABASE'),
+    files: choiceOf(settings, 'FILES'),
+    signIn: choiceOf(settings, 'SIGN_IN'),
+    email: choiceOf(settings, 'EMAIL'),
+  }
+  if (choiceOf(settings, 'APP_ENV') === 'live') refusePretending(settings)
+  return chosen
+}
+
+/** Each AI job follows its own setting, or else `AI`. */
+export function aiChoice(settings: Settings, job: AiSetting): AiName {
+  return choiceOf(settings, aiSettingFor(settings, job))
+}
+
+/** An empty setting counts as none. */
+export function settingOr(settings: Settings, name: string, otherwise: string): string {
+  const value = settings[name]
+  return value === undefined || value === '' ? otherwise : value
+}
+
+const aiSettingFor = (settings: Settings, job: AiSetting): Setting => (settings[job] ? job : 'AI')
+
+function choiceOf<S extends Setting>(settings: Settings, setting: S): Choice<S> {
+  const names = Object.keys(CHOICES[setting]) as Choice<S>[]
+  const wanted = settingOr(settings, setting, names[0] ?? '')
+  const name = names.find((one) => one === wanted)
+  if (name !== undefined) return name
+  const problem = setting === 'APP_ENV' ? 'is not a way to run' : 'is not a provider'
+  throw new Error(`${setting}=${wanted} ${problem}. Choose ${listOf(names)}.`)
+}
+
+function refusePretending(settings: Settings): void {
+  const used = new Set<Setting>(['DATABASE', 'FILES', 'SIGN_IN', 'EMAIL'])
+  for (const job of AI_SETTINGS) used.add(aiSettingFor(settings, job))
+  const pretending = [...used].filter((setting) => {
+    const kinds: Record<string, Kind> = CHOICES[setting]
+    return kinds[choiceOf(settings, setting)] !== 'live'
+  })
+  if (pretending.length === 0) return
+  const named = pretending.map((setting) => `${setting}=${settingOr(settings, setting, '(nothing chosen)')}`)
+  throw new Error(`The live app needs a live provider for every job. These are not: ${named.join(', ')}.`)
+}
+
+function listOf(names: string[]): string {
+  const last = names.at(-1) ?? ''
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${last}` : last
+}

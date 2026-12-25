@@ -3,10 +3,10 @@ import { createAnvaya } from '../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeFiles, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
-import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
+import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 
 export interface World {
@@ -71,19 +71,8 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
 
   const cookies = new Map<Call, () => string>()
   const browser = (linkUrl?: string) => {
-    let cookie = ''
-    const send: typeof fetch = async (url, init) => {
-      const request = new Request(url, init)
-      request.headers.set('origin', WEB_ORIGIN)
-      if (cookie) request.headers.set('cookie', cookie)
-      const response = await app.request(request)
-      const set = response.headers.get('set-cookie')
-      if (set !== null) cookie = set.includes('Max-Age=0') ? '' : (set.split(';')[0] ?? '')
-      return response
-    }
-    const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
-    const call = createClient({ baseUrl: 'https://api.anvaya.test', linkToken, fetch: send })
-    cookies.set(call, () => cookie)
+    const { call, cookie } = openBrowser({ send: (request) => app.request(request), linkUrl })
+    cookies.set(call, cookie)
     return call
   }
 
@@ -109,11 +98,6 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
       return Promise.resolve(true)
     },
   }
-}
-
-/** The token travels after "#", which browsers never send to a server. */
-export function linkTokenIn(linkUrl: string): string {
-  return new URL(linkUrl).hash.slice(1)
 }
 
 function asPort(db: PGlite | Transaction): DatabasePort {

@@ -2,7 +2,8 @@ import { contract } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaIn, arjunAsksAppa, must, QUESTION } from '../support/people'
-import { createWorld, linkTokenIn } from '../support/world'
+import { linkTokenIn } from '../support/browser'
+import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
 describe('2. Ask a question', () => {
