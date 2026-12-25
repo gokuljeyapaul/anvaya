@@ -3,7 +3,7 @@ import { endpoints } from '../endpoint'
 import { CircleId, MemoryId } from '../ids'
 import { Memory, Put } from '../memory'
 import { Happened, MemoryCard } from '../timeline'
-import { Done, listOf, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
+import { Done, listOf, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const LONGEST_TITLE = 200
 const MOST_THINGS = 100
@@ -43,11 +43,11 @@ export const memories = endpoints({
   seeMemories: {
     method: 'GET',
     path: '/memories',
-    summary: 'See your own memories',
+    summary: 'See your own memories, or only those nobody else sees',
     tag: 'Memories',
     statuses: [200],
     access: signedIn,
-    input: Paging,
+    input: Paging.extend({ private: Only }),
     output: Page,
   },
   seeMemory: {

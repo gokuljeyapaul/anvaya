@@ -1,7 +1,20 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, PersonId } from '../ids'
-import { Circle, City, Email, Language, Member, Name, Password, Person, Role, TimeZone, Timestamp } from '../models'
+import { CircleId, InvitationId, PersonId } from '../ids'
+import {
+  Circle,
+  City,
+  Email,
+  Invited,
+  Language,
+  Member,
+  Name,
+  Password,
+  Person,
+  Role,
+  TimeZone,
+  Timestamp,
+} from '../models'
 import { invitationHolder, signedIn, listOf, member, none, Done } from './parts'
 
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
@@ -44,6 +57,16 @@ export const circles = endpoints({
     statuses: [200],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
+    output: Circle,
+  },
+  renameCircle: {
+    method: 'PATCH',
+    path: '/circles/:circleId',
+    summary: 'Rename a circle',
+    tag: 'Circles',
+    statuses: [200],
+    access: member('rename_circle', 'circle'),
+    input: z.object({ circleId: CircleId, name: Name }),
     output: Circle,
   },
   /** The name exactly as it is, so nobody closes the wrong one. Everything in it goes, for everyone. */
@@ -89,36 +112,51 @@ export const circles = endpoints({
     output: Member,
   },
   /**
-   * What isn't sent stays as it is, and when one of them is refused, all do. Where they live is only for someone who
-   * hasn't joined, and so can't say it themselves. A new city without its time zone clears the old one, because nobody
+   * What isn't sent stays as it is, and when one of them is refused, all do. Everything but the role is only for
+   * someone who hasn't joined, and so can't say it themselves. A new city without its time zone clears the old one, because nobody
    * is ever shown the time zone, and letters by post would land by the wrong clock.
    */
   changeMember: {
     method: 'PATCH',
     path: '/circles/:circleId/members/:personId',
-    summary: `Choose a core member, or say where somebody who hasn't joined lives`,
+    summary: `Choose a core member, or correct what is known of somebody who hasn't joined`,
     tag: 'Circles',
     statuses: [200],
     access: {
       ...member('change_member', 'circle'),
-      fields: { role: 'set_role', city: 'set_member_city', timeZone: 'set_member_city' },
+      fields: {
+        role: 'set_role',
+        name: 'correct_member',
+        language: 'correct_member',
+        city: 'set_member_city',
+        timeZone: 'set_member_city',
+      },
     },
     input: InCircle.extend({
       role: Role.optional(),
+      name: Name.optional(),
+      language: Language.optional(),
       city: City.nullable().optional(),
       timeZone: TimeZone.nullable().optional(),
-    }).refine(({ role, city, timeZone }) => city !== undefined || (role !== undefined && timeZone === undefined)),
+    })
+      .refine(({ role, name, language, city }) => [role, name, language, city].some((one) => one !== undefined))
+      .refine(({ city, timeZone }) => city !== undefined || timeZone === undefined),
     output: Member,
   },
-  /** Only theirs, whoever asks. "Yes, that's them", or "Not them", which can be said again. */
+  /**
+   * Only theirs, whoever asks. "Yes, that's them", or "Not them", which can be said again. And what they call them, such
+   * as "Appa", or null for nothing.
+   */
   changeRelationship: {
     method: 'PATCH',
     path: '/circles/:circleId/members/:personId/relationship',
-    summary: `Say "Yes, that's them", or "Not them"`,
+    summary: `Say "Yes, that's them", or what you call somebody`,
     tag: 'Circles',
     statuses: [200],
     access: member('see_circle', 'circle'),
-    input: InCircle.extend({ isThem: z.boolean() }),
+    input: InCircle.extend({ isThem: z.boolean().optional(), callName: Name.nullable().optional() }).refine(
+      ({ isThem, callName }) => isThem !== undefined || callName !== undefined,
+    ),
     output: Member,
   },
   removeMember: {
@@ -133,6 +171,28 @@ export const circles = endpoints({
   },
 
   // Invitations. Whoever holds one sends its secret in a header. Looking changes nothing.
+  /** Who has been asked, and could still join. */
+  seeInvitations: {
+    method: 'GET',
+    path: '/circles/:circleId/invitations',
+    summary: 'See who is invited to a circle',
+    tag: 'Invitations',
+    statuses: [200],
+    access: member('invite', 'circle'),
+    input: z.object({ circleId: CircleId }),
+    output: listOf(Invited),
+  },
+  /** Its link stops working, and an email that hasn't gone yet never goes. */
+  takeBackInvitation: {
+    method: 'DELETE',
+    path: '/circles/:circleId/invitations/:invitationId',
+    summary: 'Take an invitation back',
+    tag: 'Invitations',
+    statuses: [204],
+    access: member('invite', 'circle'),
+    input: z.object({ circleId: CircleId, invitationId: InvitationId }),
+    output: Done,
+  },
   /** Without an email, whoever invites them passes the link on. */
   invite: {
     method: 'POST',

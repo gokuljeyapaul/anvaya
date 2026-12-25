@@ -5,7 +5,7 @@ import { isStillIn } from '../../access/still-in'
 import { stopLetters } from '../letters'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
-import { lockCircle, saveConfirmation } from './places'
+import { lockCircle, saveCallName, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
 import { seeMember } from './see-circle'
 
@@ -42,26 +42,25 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
         const role = asked.role === member.role ? undefined : asked.role
         const refused = role && (await whyNotRole(tx, circleId, member, role))
         if (refused) return refused
-        if (!(await saveWhere(tx, personId, asked))) return 'invalid_request'
+        if (!(await saveAbout(tx, personId, asked))) return 'invalid_request'
         if (role) await saveRole(tx, circleId, personId, role)
         return (await seeMember(tx, actor, { circleId, personId })) ?? 'not_found'
       })
     },
 
-    /** "Yes, that's them", or "Not them", of someone who was here before they joined. */
-    relate(viewer: PersonId, { circleId, personId, isThem }: Input<'changeRelationship'>): Promise<Related> {
+    /** What they call somebody, and "Yes, that's them" or "Not them" of someone who was here before they joined. */
+    relate(viewer: PersonId, input: Input<'changeRelationship'>): Promise<Related> {
+      const { circleId, personId, isThem, callName } = input
       return db.transaction(async (tx) => {
         // While the circle is held it can't close, so a letter is either opened here or never delivered.
         if (!(await isStillIn(tx, viewer, [circleId]))) return 'not_found'
         if (!(await findMember(tx, circleId, personId))) return 'not_found'
-        const asked = await tx.query(
-          `select 1 from circle_member member join person on person.id = member.person_id
-            where member.circle_id = $1 and member.person_id = $2 and member.person_id <> $3
-              and member.removed_at is null and member.was_here_before and person.login_id is not null`,
-          [circleId, personId, viewer],
-        )
-        if (asked.length === 0) return 'invalid_request'
-        await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
+        if (personId === viewer) return 'invalid_request'
+        if (isThem !== undefined) {
+          if (!(await couldBeSomebodyElse(tx, circleId, personId))) return 'invalid_request'
+          await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
+        }
+        if (callName !== undefined) await saveCallName(tx, { circleId, callerId: viewer, personId, name: callName })
         return (await seeMember(tx, viewer, { circleId, personId })) ?? 'not_found'
       })
     },
@@ -119,17 +118,38 @@ async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId
   if (role === 'member') await endInvitations(tx, circleId, personId)
 }
 
+async function couldBeSomebodyElse(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {
+  const asked = await tx.query(
+    `select 1 from circle_member member join person on person.id = member.person_id
+      where member.circle_id = $1 and member.person_id = $2
+        and member.removed_at is null and member.was_here_before and person.login_id is not null`,
+    [circleId, personId],
+  )
+  return asked.length > 0
+}
+
 /** For someone who hasn't joined: whoever has says it themselves, and then this is false. */
-async function saveWhere(
+async function saveAbout(
   tx: DatabasePort,
   personId: PersonId,
-  { city, timeZone }: Pick<Input<'changeMember'>, 'city' | 'timeZone'>,
+  { name, language, city, timeZone }: Omit<Input<'changeMember'>, 'circleId' | 'personId' | 'role'>,
 ): Promise<boolean> {
-  if (city === undefined) return true
+  if ([name, language, city].every((one) => one === undefined)) return true
   const changed = await tx.query(
-    `update person set city_name = $2, city_country = $3, time_zone = $4
+    `update person set name = coalesce($2, name), language = coalesce($3, language),
+            city_name = case when $4::boolean then $5 else city_name end,
+            city_country = case when $4::boolean then $6 else city_country end,
+            time_zone = case when $4::boolean then $7 else time_zone end
       where id = $1 and login_id is null returning 1`,
-    [personId, city?.name ?? null, city?.country ?? null, timeZone ?? null],
+    [
+      personId,
+      name ?? null,
+      language ?? null,
+      city !== undefined,
+      city?.name ?? null,
+      city?.country ?? null,
+      timeZone ?? null,
+    ],
   )
   return changed.length > 0
 }

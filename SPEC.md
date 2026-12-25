@@ -61,6 +61,7 @@ Arjun hears Appa with captions, taps a word to hear it again, and keeps it in Ou
 
 - **5.1** Only Arjun can hear the story until he confirms it's Appa.
 - **5.2** Tapping a word plays it in Appa's own voice.
+- **5.3** Whoever kept a word can let it go. It stays while anybody else keeps it.
 
 ### 6. Watch the story
 
@@ -138,6 +139,11 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.4** Everyone has one profile: name, language, city and time zone, plus a picture if they like. The city is typed in, never taken from their phone.
 - **11.5** Being in two circles never shows one circle to the other.
 - **11.6** When asking a question, a core member chooses whether it can be answered from a private link without joining. If they don't choose it, the person must join first.
+- **11.7** A core member can rename a circle.
+- **11.8** A core member sees who is invited: their name, by whom, and until when, and the email only if they invited them. They can take an invitation back, and then its link is as dead as an unknown one.
+- **11.9** Each member chooses what they call another, and nobody else sees it.
+- **11.10** A core member can correct the name and language of somebody who hasn't joined, and of nobody who has.
+- **11.11** Everyone can see what they said yes to, and when.
 
 ### 12. Media
 
@@ -158,6 +164,8 @@ Everything that happens is an entry on a timeline. Each circle has one, and each
 - **13.4** Entries come in a steady order, a page at a time, with none missed or repeated when new ones arrive.
 - **13.5** Someone removed from a circle loses its entries at once, everywhere.
 - **13.6** Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.
+- **13.7** Whoever wrote a post can correct its words and when it happened, and others see that it was changed. They are never told when, and it keeps its place.
+- **13.8** Somebody can list only what they have kept private.
 
 ### 14. Messages and letters
 
@@ -322,7 +330,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Readings     | reading                                                                                                       |
 | Timelines    | timeline_key                                                                                                  |
 | Theatre      | show_choice                                                                                                   |
-| Words        | kept_word                                                                                                     |
+| Words        | kept_word, word_keeper                                                                                        |
 | Consent      | consent                                                                                                       |
 | Sessions     | session, password_reset                                                                                       |
 | Guessing     | guess                                                                                                         |

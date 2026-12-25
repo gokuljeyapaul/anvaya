@@ -75,8 +75,15 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - `seeThread` gives the story and its replies, and `play` a short-lived address for the sound. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
 - `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is ready or has failed.
-- Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it.
+- Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it. `letWordGo` is for a word that is `mine`, and it stays while anybody else keeps it.
+- `seeThreads` lists the questions of a circle, and with `waiting: true` only those without a story yet.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
+
+### Looking after a circle
+
+For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
+
+`seeConsents` has what somebody said yes to, for their settings.
 
 ### "Yes, that's them"
 
@@ -89,6 +96,8 @@ When Appa joins a place that was kept for him, each member says for themselves w
 ### Timelines and posts
 
 `seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back.
+
+`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words or the date. When a post is `changed`, say so, though nobody can say when.
 
 `happened` may be only a year, or a month. Show just what is known.
 

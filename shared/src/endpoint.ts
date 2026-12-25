@@ -7,6 +7,8 @@ export type Action =
   | 'change_member'
   | 'set_role'
   | 'set_member_city'
+  | 'correct_member'
+  | 'rename_circle'
   | 'close_circle'
   | 'ask'
   | 'cancel_link'
@@ -14,6 +16,7 @@ export type Action =
   | 'reply'
   | 'confirm_speaker'
   | 'keep_word'
+  | 'let_word_go'
   | 'direct_show'
   | 'delete'
   | 'see_media'
@@ -31,7 +34,7 @@ export type Action =
   | 'delete_reading'
 
 export type ThingKind =
-  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading'
+  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading' | 'word'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =

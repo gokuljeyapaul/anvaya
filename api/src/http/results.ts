@@ -4,6 +4,9 @@ import { AppError } from './app-error'
 
 export const DONE = { done: true } as const
 
+/** Counts a link that is no good, wherever somebody tries one. */
+export type RefuseLink = (address: string) => Promise<never>
+
 /** A list that comes all at once. */
 export const whole = <T>(items: T[]) => ({ items, next: null })
 

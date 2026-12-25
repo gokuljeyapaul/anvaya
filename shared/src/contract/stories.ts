@@ -1,8 +1,19 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { AudioId, CircleId, PersonId, ThreadId, TurnId } from '../ids'
-import { AudioContentType, KeptWord, Language, Name, NewsItem, Show, Thread, Timestamp, Turn } from '../models'
-import { linkHolder, listOf, signedIn, member, none, Paging, Done } from './parts'
+import { AudioId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
+import {
+  AudioContentType,
+  KeptWord,
+  Language,
+  Name,
+  NewsItem,
+  Show,
+  Thread,
+  ThreadCard,
+  Timestamp,
+  Turn,
+} from '../models'
+import { linkHolder, listOf, signedIn, member, none, Only, Paging, Done } from './parts'
 
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
@@ -39,6 +50,17 @@ export const stories = endpoints({
     access: member('ask', 'circle'),
     input: z.object({ circleId: CircleId, tellerId: PersonId, question: Said, withoutJoining: z.boolean() }),
     output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
+  },
+  /** Those with something in them that this person may hear, the last one asked first. */
+  seeThreads: {
+    method: 'GET',
+    path: '/circles/:circleId/threads',
+    summary: 'See the questions of a circle, or only those that wait for a story',
+    tag: 'Stories',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: Paging.extend({ circleId: CircleId, waiting: Only }),
+    output: listOf(ThreadCard),
   },
   cancelLink: {
     method: 'DELETE',
@@ -176,6 +198,17 @@ export const stories = endpoints({
     access: member('keep_word', 'turn'),
     input: z.object({ turnId: TurnId, word: z.int().min(0) }),
     output: KeptWord,
+  },
+  /** From their own side only. It stays while anybody else keeps it. */
+  letWordGo: {
+    method: 'DELETE',
+    path: '/words/:wordId',
+    summary: 'Stop keeping a word',
+    tag: 'Words and shows',
+    statuses: [204],
+    access: member('let_word_go', 'word'),
+    input: z.object({ wordId: WordId }),
+    output: Done,
   },
   ourWords: {
     method: 'GET',

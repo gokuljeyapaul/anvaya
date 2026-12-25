@@ -1,0 +1,35 @@
+import type { Input, Output, PersonId, ThreadCard } from '@anvaya/shared'
+import { mayHear } from '../../access/hearing'
+import type { DatabasePort } from '../../integrations/ports'
+import { microseconds, pageFrom, placeIn } from '../page'
+import type { Place } from '../page'
+import { isoTime } from '../time'
+
+const AT = microseconds('thread.created_at')
+
+/** Something of this kind that the person looking may hear. One they may not isn't hinted at. */
+const heard = (which: string) =>
+  `select turn.text from turn where turn.thread_id = thread.id and ${which} and ${mayHear('$2')}`
+
+/** The questions of a circle, the last one asked first. Null when `before` is no place in the list. */
+export async function readThreads(
+  db: DatabasePort,
+  viewer: PersonId,
+  { circleId, waiting, before, limit }: Input<'seeThreads'>,
+): Promise<Output<'seeThreads'> | null> {
+  const from = placeIn(before)
+  if (from === undefined) return null
+  const rows = await db.query<ThreadCard & Place>(
+    `with card as (
+       select thread.id, thread.circle_id as "circleId", thread.asked_by as "askedBy", thread.teller_id as "tellerId",
+              ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
+              not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place
+         from thread
+        where thread.circle_id = $1 and exists (${heard('true')})
+          and ($3::bigint is null or (${AT}, thread.id) < ($3::bigint, $4::uuid)))
+     select *, place::text as at from card where waiting or not $5::boolean order by place desc, id desc limit $6`,
+    [circleId, viewer, from?.at ?? null, from?.id ?? null, waiting, limit + 1],
+  )
+  const { shown, next } = pageFrom(rows, limit)
+  return { items: shown, next }
+}

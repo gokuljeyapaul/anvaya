@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CircleId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
 import { Scene, Transcript } from './story'
 
 export const Language = z.enum([
@@ -96,6 +96,26 @@ export const Member = Person.extend({
 })
 export type Member = z.infer<typeof Member>
 
+/** Somebody who has been asked to join and hasn't answered. Never says what the link is. */
+export const Invited = z.object({
+  id: InvitationId,
+  name: Name,
+  /** Null once they have closed their account. */
+  invitedBy: z.object({ personId: PersonId, name: Name }).nullable(),
+  expiresAt: Timestamp,
+  /** Only for whoever invited them. Null for everybody else, and when there is none. */
+  email: z.string().nullable(),
+})
+export type Invited = z.infer<typeof Invited>
+
+/** What somebody last said about AI, and about lending their voice. */
+export const Consent = z.object({
+  kind: z.enum(['ai_processing', 'voice_cloning']),
+  granted: z.boolean(),
+  changedAt: Timestamp,
+})
+export type Consent = z.infer<typeof Consent>
+
 export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
 export type Circle = z.infer<typeof Circle>
 
@@ -145,6 +165,20 @@ export const Thread = z.object({
 })
 export type Thread = z.infer<typeof Thread>
 
+/** A question in a list. `seeThread` opens it, with everything said in it. */
+export const ThreadCard = z.object({
+  id: ThreadId,
+  circleId: CircleId,
+  askedBy: PersonId,
+  tellerId: PersonId,
+  askedAt: Timestamp,
+  /** Null when it was only spoken. */
+  question: z.string().nullable(),
+  /** No story yet, as far as the person looking may know. */
+  waiting: z.boolean(),
+})
+export type ThreadCard = z.infer<typeof ThreadCard>
+
 export const KeptWord = z.object({
   id: WordId,
   turnId: TurnId,
@@ -152,6 +186,8 @@ export const KeptWord = z.object({
   meaning: z.string().nullable(),
   startMs: z.int().min(0),
   endMs: z.int().min(0),
+  /** Whether the person looking keeps it, alone or with others. */
+  mine: z.boolean(),
 })
 export type KeptWord = z.infer<typeof KeptWord>
 

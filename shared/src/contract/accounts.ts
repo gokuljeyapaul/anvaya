@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { Email, Language, Name, Password, Person, Profile } from '../models'
+import { Consent, Email, Language, Name, Password, Person, Profile } from '../models'
 import { UsedPasskey } from '../passkey'
-import { anyone, signedIn, none, Done, Token } from './parts'
+import { anyone, signedIn, listOf, none, Done, Token } from './parts'
 
 /** Signing in, and what each person says about themselves and agrees to. */
 export const accounts = endpoints({
@@ -97,6 +97,17 @@ export const accounts = endpoints({
   },
 
   // Consent. Lending a voice needs more than this: see `lendVoice`.
+  /** What they have answered. What they were never asked, or haven't answered, isn't there. */
+  seeConsents: {
+    method: 'GET',
+    path: '/me/consents',
+    summary: 'See what you said yes or no to, and when',
+    tag: 'Accounts',
+    statuses: [200],
+    access: signedIn,
+    input: none,
+    output: listOf(Consent),
+  },
   setConsent: {
     method: 'PUT',
     path: '/me/consents/:kind',

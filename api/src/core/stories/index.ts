@@ -24,6 +24,7 @@ import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
+import { readThreads } from './listing'
 import { markHeard, newsFor } from './news'
 import { readThread } from './threads'
 
@@ -148,6 +149,7 @@ export function createStories(needs: StoriesNeeds) {
       return turns.find((turn) => turn.id === turnId) ?? null
     },
 
+    threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 

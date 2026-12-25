@@ -70,10 +70,24 @@ export async function saveConfirmation(
   )
 }
 
+/** Null takes the name away. */
 export async function saveCallName(
   tx: DatabasePort,
-  { circleId, callerId, personId, name }: { circleId: CircleId; callerId: PersonId; personId: PersonId; name: string },
+  {
+    circleId,
+    callerId,
+    personId,
+    name,
+  }: { circleId: CircleId; callerId: PersonId; personId: PersonId; name: string | null },
 ): Promise<void> {
+  if (name === null) {
+    await tx.query('delete from call_name where circle_id = $1 and caller_id = $2 and person_id = $3', [
+      circleId,
+      callerId,
+      personId,
+    ])
+    return
+  }
   await tx.query(
     `insert into call_name (circle_id, caller_id, person_id, name) values ($1, $2, $3, $4)
      on conflict (circle_id, caller_id, person_id) do update set name = excluded.name`,
