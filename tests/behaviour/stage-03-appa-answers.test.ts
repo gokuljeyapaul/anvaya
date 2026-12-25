@@ -29,7 +29,7 @@ describe('3. Appa answers', () => {
     const audioId = await appaAnswers(world, linkUrl)
 
     expect(await stories()).toEqual([
-      { author_id: thread.tellerId, audio_path: `${thread.tellerId}/${audioId}`, speaker_confirmed_by: null },
+      { author_id: thread.tellerId, audio_path: `${thread.tellerId}/${audioId}/clean`, speaker_confirmed_by: null },
     ])
     const { rows } = await world.db.query('select login_id from person where id = $1', [thread.tellerId])
     expect(rows).toEqual([{ login_id: null }])
