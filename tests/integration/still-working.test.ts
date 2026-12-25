@@ -5,12 +5,13 @@ import { appaIn, ask, arjunStartsACircle, must } from '../support/people'
 import { expectProblem } from '../support/problems'
 import { answerTo } from '../support/requests'
 import { createWorld } from '../support/world'
+import { M4A } from '../support/made/voices'
 
 it('a recording that is still being cleaned says so, and is there a moment later', async () => {
   const world = await createWorld()
   const { arjun, circle } = await arjunStartsACircle(world)
   const { call: stranger } = await newPerson(world, 'Somebody')
-  const { audioId, uploadUrl } = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
+  const { audioId, uploadUrl } = must(await arjun('startUpload', M4A))
   world.upload(uploadUrl, mp4({ brand: 'M4A ', tracks: ['soun'] }))
   let isCleaning = true
   const { promise: isDone, resolve: finish } = later()

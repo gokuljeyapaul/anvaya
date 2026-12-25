@@ -5,6 +5,7 @@ import { createMemoryDrafts } from '../support/drafts'
 import { appaAnswers, arjunAsksAppa, must, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 const STORY = new Blob(['the tooth story'])
 const UNUSABLE = { ok: false, error: 'link_unusable' }
@@ -37,13 +38,13 @@ describe('3. Appa answers', () => {
   it('3.2 That link lets him answer once and see nothing else.', async () => {
     const { linkUrl } = await arjunAsksAppa(world)
     const appa = world.browser(linkUrl)
-    const spare = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+    const spare = must(await appa('startAnswerUpload', WEBM))
     world.upload(spare.uploadUrl)
 
     await appaAnswers(world, linkUrl)
 
     expect(await appa('answer', { audioId: spare.audioId, aiAllowed: false })).toEqual(UNUSABLE)
-    expect(await appa('startAnswerUpload', { contentType: 'audio/webm' })).toEqual(UNUSABLE)
+    expect(await appa('startAnswerUpload', WEBM)).toEqual(UNUSABLE)
     expect(await appa('seeQuestion', {})).toEqual(UNUSABLE)
     expect(await stories()).toHaveLength(1)
   })

@@ -6,6 +6,7 @@ import { openBrowser } from './browser'
 import { built } from './providers'
 import type { Settings } from './providers'
 import { temporaryFolders } from './temporary'
+import { WEBM } from './made/voices'
 
 interface Running {
   url: string
@@ -115,7 +116,7 @@ export async function appaSends(
   aiAllowed = false,
 ): Promise<void> {
   const appa = local.browser(linkUrl)
-  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { ...WEBM, bytes: recording.length }))
   const response = await put(uploadUrl, recording)
   if (!response.ok) throw new Error(`The upload was refused: ${String(response.status)}`)
   must(await appa('answer', { audioId, aiAllowed }))

@@ -102,7 +102,10 @@ describe('private files in R2', () => {
     expect(r2.kept.size).toBe(2)
   })
 
-  it.each(['upload', 'play'] as const)('an %s link ends when it says it does, within the hour', async (kind) => {
+  it.each([
+    ['upload', HOUR_MS],
+    ['play', 10 * 60_000],
+  ] as const)('the link to %s ends when it says it does, within %i ms', async (kind, most) => {
     await write(bytes(10), 'raman/another-story')
     const upload = { path: PATH, contentType: 'image/jpeg', bytes: 10 }
     const { url, expiresAt } = await (kind === 'upload'
@@ -111,7 +114,7 @@ describe('private files in R2', () => {
     const use = () => (kind === 'upload' ? r2.phone('PUT', url, JPEG, bytes(10)) : r2.phone('GET', url))
     const left = Date.parse(expiresAt) - Date.now()
     expect(left).toBeGreaterThan(5 * 60_000)
-    expect(left).toBeLessThanOrEqual(HOUR_MS)
+    expect(left).toBeLessThanOrEqual(most)
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(expiresAt) + 2000 })
     expect((await use()).status).toBe(403)
     vi.setSystemTime(Date.parse(expiresAt) - 5000)

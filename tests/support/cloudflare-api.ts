@@ -1,8 +1,9 @@
-import { readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { chmod, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const STAND_IN = fileURLToPath(new URL('cloudflare-stand-in.cjs', import.meta.url))
+const PSQL = fileURLToPath(new URL('psql-stand-in.cjs', import.meta.url))
 
 export const CLOUDFLARE = { token: 'made-up-setup-token', account: 'made-up-cloudflare-account' }
 
@@ -40,6 +41,8 @@ export interface Known {
   /** The Worker that gets an address between somebody's question and what they do next. */
   takenMeanwhile: string | null
   silent: boolean
+  /** The database lets its owner in, and then does nothing it is told. */
+  psqlFails: boolean
   /** Of Supabase's sign-in service, asked in the same script. */
   supabaseKey: string
   supabaseSays: { status: number; body: unknown }
@@ -53,6 +56,13 @@ export interface Asked {
   sent?: Record<string, unknown>
   argv: string[]
   waited?: number
+}
+
+/** What the database was told, through psql. */
+export interface Told {
+  argv: string[]
+  env: Record<string, string>
+  sql: string
 }
 
 export const NOTHING_YET: Known = {
@@ -74,6 +84,7 @@ export const NOTHING_YET: Known = {
   dnsRecords: [],
   takenMeanwhile: null,
   silent: false,
+  psqlFails: false,
   supabaseKey: '',
   supabaseSays: { status: 200, body: { disable_signup: true, external: { email: true, google: false } } },
   gossip: 'gossip: password authentication failed for made-up-gossip',
@@ -85,14 +96,25 @@ export function standInCloudflare(folder: string) {
   return {
     env: { NODE_OPTIONS: `--require=${STAND_IN}`, STAND_IN_STATE: file },
     begin: async (known: Partial<Known>) => {
-      await rm(`${file}.asked`, { force: true })
+      for (const kind of ['asked', 'psql']) await rm(`${file}.${kind}`, { force: true })
       await writeFile(file, JSON.stringify({ ...NOTHING_YET, ...known }))
     },
-    known: async () => JSON.parse(await readFile(file, 'utf8')) as Known,
-    asked: async () => {
-      const text = await readFile(`${file}.asked`, 'utf8').catch(() => '')
-      const lines = text.split('\n').filter((line) => line !== '')
-      return lines.map((line) => JSON.parse(line) as Asked)
+    /** The `PATH` with a psql in it that only writes down what it is given. */
+    psqlIn: async (path: string) => {
+      const bin = join(folder, 'bin')
+      await mkdir(bin, { recursive: true })
+      await copyFile(PSQL, join(bin, 'psql'))
+      await chmod(join(bin, 'psql'), 0o755)
+      return `${bin}${delimiter}${path}`
     },
+    told: () => linesOf<Told>(`${file}.psql`),
+    known: async () => JSON.parse(await readFile(file, 'utf8')) as Known,
+    asked: () => linesOf<Asked>(`${file}.asked`),
   }
+}
+
+async function linesOf<T>(file: string): Promise<T[]> {
+  const text = await readFile(file, 'utf8').catch(() => '')
+  const lines = text.split('\n').filter((line) => line !== '')
+  return lines.map((line) => JSON.parse(line) as T)
 }

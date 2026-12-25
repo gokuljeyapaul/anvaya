@@ -3,6 +3,7 @@ import { appaIn, ARJUN, arjunAsksAppa, arjunStartsACircle, must, QUESTION, ask }
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { M4A } from '../support/made/voices'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -18,7 +19,7 @@ describe('asking', () => {
 
   it('asks in a recording, which Appa can play', async () => {
     const { arjun, circle } = await arjunStartsACircle(world)
-    const { audioId, uploadUrl } = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
+    const { audioId, uploadUrl } = must(await arjun('startUpload', M4A))
     world.upload(uploadUrl)
 
     const question = { kind: 'audio', audioId } as const
@@ -43,12 +44,12 @@ describe('asking', () => {
       })
     const refused = { ok: false, error: 'invalid_request' }
 
-    const missing = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
+    const missing = must(await arjun('startUpload', M4A))
     expect(await askWith(missing.audioId)).toEqual(refused)
 
     const stranger = world.browser()
     must(await stranger('signUp', { ...ARJUN, email: 'stranger@example.com' }))
-    const theirs = must(await stranger('startUpload', { contentType: 'audio/mp4' }))
+    const theirs = must(await stranger('startUpload', M4A))
     world.upload(theirs.uploadUrl)
     expect(await askWith(theirs.audioId)).toEqual(refused)
   })
