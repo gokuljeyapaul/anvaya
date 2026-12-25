@@ -1,4 +1,5 @@
-import type { PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { dropRecording } from '../media'
@@ -15,6 +16,15 @@ export interface DeletingNeeds extends ClosingNeeds {
 /** The turn's row takes everything made from it along. Its files are listed first, so none is left behind. */
 export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: DeletingNeeds): Promise<void> {
   const { jobs, trash } = needs
+  // Before the thread, as when a circle or an account closes, so the two can't wait for each other.
+  const homes = await tx.query<{ id: CircleId }>(
+    'select circle_id as id from thread where id = (select thread_id from turn where id = $1)',
+    [turnId],
+  )
+  await holdCircles(
+    tx,
+    homes.map(({ id }) => id),
+  )
   const threads = await tx.query<{ id: ThreadId }>(
     'select id from thread where id = (select thread_id from turn where id = $1) for update',
     [turnId],

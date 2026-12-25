@@ -29,14 +29,15 @@ async function toAnotherPlace(world: LetterWorld, { arjun, circle }: Before): Pr
   return linkToPlace(arjun, circle, rows[0]?.id ?? '')
 }
 
+/** A yes was about whom he was taken for, so in another place he is only invited. A no is closed, and stays. */
 describe.each([
-  ['by name', (_world: LetterWorld, { arjun, circle }: Before) => inviteByName(arjun, circle, 'Raman')],
-  ['to another place that was already there', toAnotherPlace],
-])('Appa leaves, and Arjun invites him again %s', (_how, invites) => {
+  ['by name', (_world: LetterWorld, { arjun, circle }: Before) => inviteByName(arjun, circle, 'Raman'), 'yes'],
+  ['to another place that was already there', toAnotherPlace, 'invited'],
+])('Appa leaves, and Arjun invites him again %s', (_how, invites, yes) => {
   it.each([
     ['yes', true],
     ['no', false],
-  ])('what Arjun had said himself still counts: %s', async (said, isThem) => {
+  ])('after Arjun had said %s himself', async (_said, isThem) => {
     const world = await letterWorld()
     const family = await beforeAppaJoins(world)
     const { arjun, circle, arjunsLetterId } = family
@@ -44,7 +45,7 @@ describe.each([
     must(await saysIsThem(arjun, circle, appa.id, isThem))
     must(await leaveCircle(appa.call, circle))
     must(await accepts(appa.call, await invites(world, family)))
-    expect((await memberSeenBy(arjun, circle, appa.id))?.confirmed).toBe(said)
+    expect((await memberSeenBy(arjun, circle, appa.id))?.confirmed).toBe(isThem ? yes : 'no')
     expect((await seeLetter(appa.call, arjunsLetterId)).ok).toBe(isThem)
     expect(world.problems).toEqual([])
   })

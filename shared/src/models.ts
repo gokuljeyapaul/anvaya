@@ -29,7 +29,10 @@ export const Language = z.enum([
 ])
 export type Language = z.infer<typeof Language>
 
-export const Name = z.string().trim().min(1).max(80)
+/** A database can't keep this one character. */
+export const canBeKept = (text: string) => !text.includes('\0')
+
+export const Name = z.string().trim().min(1).max(80).refine(canBeKept)
 export const Email = z.email().max(254).toLowerCase()
 export const Password = z.string().min(10).max(128)
 export const Timestamp = z.iso.datetime()

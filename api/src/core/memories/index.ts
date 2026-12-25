@@ -1,5 +1,5 @@
 import type { CircleId, Input, Memory, MemoryId, PersonId } from '@anvaya/shared'
-import { holdCircles, isStillIn, mustStillBeHere } from '../../access/still-in'
+import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillToCome } from '../posts'
 import { readMemory } from './reading'
@@ -32,7 +32,7 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
       const { happened, things, circleIds } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       return db.transaction(async (tx) => {
-        await holdEveryCircleOf(tx, owner)
+        await holdEveryPlaceOf(tx, owner)
         if (!(await isStillIn(tx, owner, circleIds))) return 'invalid_request'
         await mustStillBeHere(tx, owner)
         if (!(await mayPut(tx, owner, things, now()))) return 'invalid_request'
@@ -50,14 +50,18 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
       })
     },
 
-    /** Its words and its things. A file that is left out had no other place, so it is deleted. */
-    async change(owner: PersonId, input: Input<'changeMemory'>): Promise<Memory | Refused> {
+    /**
+     * Its words and its things. A file that is left out had no other place, so it is deleted. `left_circle` while it is
+     * shared with a circle its owner is no longer in.
+     */
+    async change(owner: PersonId, input: Input<'changeMemory'>): Promise<Memory | Refused | 'left_circle'> {
       const { memoryId, happened, things } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const outcome = await db.transaction(async (tx) => {
-        await holdEveryCircleOf(tx, owner)
+        await holdEveryPlaceOf(tx, owner)
         // While it is there, so is its owner.
         if (!(await hold(tx, memoryId))) return 'not_found'
+        if (await isLeftBehind(tx, owner, { memoryId })) return 'left_circle'
         if (!(await mayPut(tx, owner, things, now()))) return 'invalid_request'
         const leftOut = await filesLeftOut(tx, media, { owner, memoryId, things })
         if (!leftOut) return 'invalid_request'
@@ -116,20 +120,6 @@ export type Memories = ReturnType<typeof createMemories>
 /** For an account that closes. Their files are still there, and nothing uses them any more. */
 export async function forgetMemoriesOf(tx: DatabasePort, owner: PersonId): Promise<void> {
   await tx.query('delete from memory where owner_id = $1', [owner])
-}
-
-/**
- * Whoever closes a circle or an account holds its circles first. So until this ends, nothing the owner may see can be
- * going in the middle of it. Those they have left count too: letters from there are still theirs.
- */
-async function holdEveryCircleOf(tx: DatabasePort, owner: PersonId): Promise<void> {
-  const circles = await tx.query<{ id: CircleId }>('select circle_id as id from circle_member where person_id = $1', [
-    owner,
-  ])
-  await holdCircles(
-    tx,
-    circles.map(({ id }) => id),
-  )
 }
 
 /** So it can't be changed or deleted halfway through. */

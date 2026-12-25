@@ -1,6 +1,6 @@
 import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
-import { hasLanded, isOnItsWay } from '../../access/seeing-letters'
+import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
 import { holdOwnChild } from '../../access/own-child'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -115,11 +115,11 @@ export function createLetters(needs: LettersNeeds) {
     /** Still to land for them. Says nothing of what is inside. */
     onTheWay: (reader: PersonId) => readEnvelopes(db, reader, now()),
 
-    /** For its sender. Whoever would have told its reader is waited for, so it can't land and be gone as well. */
+    /** For its sender. One that waits for their yes has reached nobody yet. Whoever would have told its reader is waited for, so it can't land and be gone as well. */
     async takeBack(letterId: LetterId): Promise<'taken_back' | 'letter_landed' | 'not_found'> {
       const outcome = await db.transaction(async (tx) => {
         if (!(await hold(tx, letterId))) return 'not_found'
-        if (await isAnyDelivery(tx, letterId, hasLanded('letter_delivery', '$2'), now())) return 'letter_landed'
+        if (await isAnyDelivery(tx, letterId, IS_THERE, now())) return 'letter_landed'
         await drop(tx, letterId)
         return 'taken_back'
       })
@@ -190,11 +190,14 @@ async function hold(tx: DatabasePort, letterId: LetterId): Promise<{ from: Perso
   return letter ?? null
 }
 
+/** Somebody can open it. */
+const IS_THERE = `${hasLanded('letter_delivery', '$2')} and not ${waitsForItsSender('letter_delivery')}`
+
 async function isAnyDelivery(tx: DatabasePort, letterId: LetterId, isSo: string, now: Date): Promise<boolean> {
-  const rows = await tx.query(`select 1 from letter_delivery where letter_id = $1 and ${isSo} limit 1`, [
-    letterId,
-    now.toISOString(),
-  ])
+  const rows = await tx.query(
+    `select 1 from letter_delivery join letter on letter.id = letter_id where letter_id = $1 and ${isSo} limit 1`,
+    [letterId, now.toISOString()],
+  )
   return rows.length > 0
 }
 

@@ -9199,7 +9199,7 @@
                   "word": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 2147483647
                   }
                 },
                 "required": [
@@ -9543,11 +9543,12 @@
                     ]
                   },
                   "keepScenes": {
+                    "maxItems": 50,
                     "type": "array",
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991
+                      "maximum": 2147483647
                     }
                   }
                 },
@@ -11759,7 +11760,7 @@
           "day": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 31
           }
         },
         "required": [
@@ -14139,6 +14140,7 @@
                     "must_join_first",
                     "said_not_them",
                     "last_way_in",
+                    "left_circle",
                     "media_in_use",
                     "city_needed",
                     "letter_landed",

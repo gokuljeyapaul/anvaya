@@ -4,14 +4,14 @@ Read this before adding a request. [API.md](API.md) says how requests behave, an
 
 ## 1. Who
 
-| Who                   | How we know them                                      | What they can reach                                                   |
-| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| **Visitor**           | Not at all                                            | Opening an account, signing in, coming back with a code               |
-| **Link holder**       | A private link to one question. Appa, before he joins | That question, and one answer                                         |
-| **Invitation holder** | An invitation's link                                  | Who invites them and to where, joining, saying no                     |
-| **Member**            | A session, and a place in the circle                  | What the circle shares, and what is between them and one other person |
-| **Core member**       | The same, with the role                               | Also the circle itself, its people and invitations                    |
-| **Child**             | A phone that an adult handed over                     | The shelf that adult filled, and nothing else                         |
+| Who                   | How we know them                                      | What they can reach                                                        |
+| --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Visitor**           | Not at all                                            | Opening an account, signing in, coming back with a code                    |
+| **Link holder**       | A private link to one question. Appa, before he joins | That question, and one answer, while whoever made the link runs the circle |
+| **Invitation holder** | An invitation's link                                  | Who invites them and to where, joining, saying no                          |
+| **Member**            | A session, and a place in the circle                  | What the circle shares, and what is between them and one other person      |
+| **Core member**       | The same, with the role                               | Also the circle itself, its people and invitations                         |
+| **Child**             | A phone that an adult handed over                     | The shelf that adult filled, and nothing else                              |
 
 A person is not one of these for good. The same member is **asker** of one thread and **teller** in another, **sender** or **reader** of a letter, **owner** of a post or memory, **guardian** of a child, and may have lent a voice. Those decide what they may do with that one thing. `can()` holds every such rule, and somebody who may not hears the same `404` as if the thing weren't there.
 
@@ -68,14 +68,14 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | **Consent**                                              | A yes or no to AI, and when. A lent voice is listed beside it, but `/me/voice` is the only way to say yes to that                                                                                    | A person                              |
 | **Circle**                                               | A family                                                                                                                                                                                             | Its core members                      |
 | **Member**                                               | A person's place in a circle, with a role                                                                                                                                                            | The circle                            |
-| **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine                                                                                                                                       | Me, for one member                    |
+| **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine. A yes is about one place: when the same account takes another, I am asked again                                                      | Me, for one member                    |
 | **Invitation**                                           | An open place for somebody. A list of them never shows a link or a secret. It ends when whoever invited them stops running the circle or closes their account. Taken back, it isn't emailed any more | The circle                            |
 | **Thread**                                               | One question, the story it got and the replies                                                                                                                                                       | Asker and teller                      |
 | **Turn**                                                 | One thing said in a thread, by voice or in writing                                                                                                                                                   | Whoever said it                       |
 | **Recording**                                            | The voice of a turn. Never changed                                                                                                                                                                   | Whoever spoke                         |
 | **Show**                                                 | Puppets for one story                                                                                                                                                                                | The story                             |
 | **Kept word**                                            | A word somebody liked, in the teller's voice. Several people can keep the same one                                                                                                                   | Everybody who kept it, for the circle |
-| **Post**                                                 | Something told without being asked. Correcting when it happened doesn't change when it arrived                                                                                                       | Its owner                             |
+| **Post**                                                 | Something told without being asked. Correcting when it happened doesn't change when it arrived. It can't be corrected while it is shared with a circle its owner is no longer in                     | Its owner                             |
 | **Letter**                                               | Words for one person or all, that land at a moment                                                                                                                                                   | Sender, then each reader              |
 | **Envelope**                                             | A letter on its way, seen by whoever it's for. Says who and when, never what                                                                                                                         | Its reader                            |
 | **Draft**                                                | A spoken or handwritten letter, turned into text                                                                                                                                                     | Its writer                            |
