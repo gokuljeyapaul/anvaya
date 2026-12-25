@@ -16,7 +16,8 @@ async function everythingIn(file: string): Promise<string[]> {
     chunk.type === 'chunk' ? [...chunk.moduleIds, ...chunk.imports, ...chunk.dynamicImports] : [],
   )
 }
-const ONLY_FOR_BUILDING = /pglite|(?:^|:)fs(?:\/promises)?$|api\/src\/local\.ts/
+/** Not "fs": the database library asks for it, though never when it is told everything. */
+const ONLY_FOR_BUILDING = /pglite|node-server|api\/src\/(?:local\.ts|integrations\/local\/)/
 
 it('the deployed Worker holds nothing meant only for the build machine', async () => {
   const inside = await everythingIn('api/src/index.ts')

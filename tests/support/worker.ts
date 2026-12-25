@@ -3,6 +3,7 @@ import { WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LIVE_SETTINGS } from './live'
+import { webm } from './made/webm'
 import { must } from './people'
 import { startsPoolers } from './pooler'
 import type { Pooler } from './pooler'
@@ -108,12 +109,7 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
 export async function appaAnswersFromAfar(live: Deployed, linkUrl: string): Promise<void> {
   const appa = live.browser(linkUrl)
   const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
-  const sent = await live.r2.phone(
-    'PUT',
-    uploadUrl,
-    { 'content-type': 'audio/webm', 'if-none-match': '*' },
-    new Uint8Array(2000).fill(7),
-  )
+  const sent = await live.r2.phone('PUT', uploadUrl, { 'content-type': 'audio/webm', 'if-none-match': '*' }, webm())
   expect(sent.status).toBe(200)
   must(await appa('answer', { audioId, aiAllowed: true }))
 }

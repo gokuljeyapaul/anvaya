@@ -5,6 +5,7 @@ import type { Call } from '../../../web/src/api/client'
 import { WEB_ORIGIN } from '../../support/api'
 import { openBrowser } from '../../support/browser'
 import { giveJudge } from '../../support/judge'
+import { LINK_SECRET } from '../../support/live'
 import { createStorage } from '../../support/storage'
 import type { Storage } from '../../support/storage'
 import type { RealDatabase } from './database'
@@ -37,16 +38,15 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
     problems,
     startServer(limits = {}) {
       const working: Promise<void>[] = []
-      const { app, tick } = createAnvaya(
-        { database: port, signIn, files, ai, email },
-        {
-          dailyLimitPaise: 7500,
-          ...limits,
-          webOrigin: WEB_ORIGIN,
-          report: (error) => problems.push(error),
-          background: (work) => working.push(work),
-        },
-      )
+      const settings = {
+        dailyLimitPaise: 7500,
+        ...limits,
+        webOrigin: WEB_ORIGIN,
+        linkSecret: LINK_SECRET,
+        report: (error: unknown) => problems.push(error),
+        background: (work: Promise<void>) => working.push(work),
+      }
+      const { app, tick } = createAnvaya({ database: port, signIn, files, ai, email }, settings)
       return {
         browser: (linkUrl) => openBrowser({ send: (request) => app.request(request), linkUrl }).call,
         tick,

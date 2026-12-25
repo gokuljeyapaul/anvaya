@@ -59,7 +59,7 @@ it('shows the website at every address but the API’s, and never the website as
   // Opening a page costs no database.
   expect(live.pooler.most()).toBe(0)
 
-  for (const path of ['/api', '/api/', '/api/nothing-here', '/api/answer']) {
+  for (const path of ['/api', '/api/', '/api/nothing-here', '/api/join']) {
     const answer = await live.visit(path)
     expect([path, answer.status, await answer.json()]).toEqual([path, 404, { error: 'not_found' }])
   }
