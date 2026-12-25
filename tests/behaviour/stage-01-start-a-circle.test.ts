@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ARJUN, arjunStartsACircle, FAMILY, must } from '../support/people'
+import { passkeyPerson } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -13,7 +14,10 @@ describe('1. Start a circle', () => {
     expect(world.problems).toEqual([])
   })
 
-  it('1.1 Arjun can start with Google, or with an email and password.', async () => {
+  it('1.1 Arjun can start with a passkey and only his name, with Google, or with an email and password.', async () => {
+    const { call: withPasskey } = await passkeyPerson(world, 'Arjun')
+    expect(must(await withPasskey('startCircle', FAMILY)).name).toBe('Raman family')
+
     const withPassword = world.browser()
     must(await withPassword('signUp', ARJUN))
     expect(must(await withPassword('startCircle', FAMILY)).name).toBe('Raman family')
