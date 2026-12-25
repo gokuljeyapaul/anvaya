@@ -5,7 +5,6 @@ import { ask, must } from '../support/people'
 import {
   block,
   found,
-  mark,
   NOT_FOUND,
   picturePost,
   postOf,
@@ -47,13 +46,12 @@ describe('reporting', () => {
 
   it('21.16 two people, or one with something serious, close it for everybody, and nobody is told by whom', async () => {
     const { world, arjun, meera, appa, circle } = family
-    // Little enough to be shared, but not nothing at all.
-    const SERIOUS = { child_sexual: 0.04, intimate: 0.1 }
     for (const category of ['child_sexual', 'intimate'] as const) {
-      const { postId } = await picturePost(family, mark(category, SERIOUS[category]))
+      const { postId } = await picturePost(family, `the garden, ${category}`)
       must(await report(meera.call, postOf(postId), category))
       expect(await seePost(appa.call, postId), category).toEqual(NOT_FOUND)
       await world.settle()
+      await world.tick()
       expect(await seePost(appa.call, postId), category).toEqual(NOT_FOUND)
     }
     const id = await writes(arjun.call, 'About both of them', [circle])
@@ -71,12 +69,14 @@ describe('reporting', () => {
     const harmless = await writes(arjun.call, 'Nothing is wrong with this', [circle])
     must(await report(meera.call, postOf(harmless), 'intimate'))
     must(await report(meera.call, { kind: 'person', id: arjun.id }, 'intimate'))
+    must(await report(meera.call, { kind: 'circle', id: circle.id }, 'intimate'))
     await world.settle()
     await world.tick()
     expect(must(await seePost(appa.call, harmless)).text).toBe('Nothing is wrong with this')
     expect(await seePost(meera.call, harmless)).toEqual(NOT_FOUND)
-    expect(must(await appa.call('seeCircle', { circleId: circle.id })).members.map(({ name }) => name)).toContain(
-      'Arjun',
+    const home = must(await appa.call('seeCircle', { circleId: circle.id }))
+    expect([home.name, ...home.members.map(({ name }) => name)]).toEqual(
+      expect.arrayContaining(['Raman family', 'Arjun']),
     )
   })
 
