@@ -38,7 +38,7 @@ export const REQUESTS: Record<string, Asked> = {
   startPasskey: is('POST /me/passkeys/options', 200),
   finishPasskey: is('POST /me/passkeys', 201),
   removePasskey: is('POST /me/passkeys/:passkeyId/closure', 204),
-  addPassword: is('PUT /me/password', 204),
+  addPassword: is('PUT /me/password', 200),
   newRecoveryCode: is('POST /me/recovery-codes', 201),
   seeVoice: is('GET /me/voice', 200),
   lendVoice: is('PUT /me/voice', 200),

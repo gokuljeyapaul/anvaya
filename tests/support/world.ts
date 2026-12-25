@@ -26,6 +26,8 @@ export interface World {
   beforeQuery: (sql: string) => void | Promise<void>
   /** How many rows each change touched at once: one number for every transaction, and every query outside one. */
   changed: number[]
+  /** The backend's own clock goes on by so many minutes. The database keeps its own. */
+  minutesLater: (minutes: number) => void
   /** Starts a second copy of the backend, as a new release does. Browsers reach that one from now on. */
   restart: () => void
   /** Unexpected errors. A passing use case leaves this empty. */
@@ -65,6 +67,8 @@ export interface World {
 }
 
 export interface WorldOptions {
+  /** What time the backend thinks it is. */
+  now?: () => Date
   /** False is HELPER=off. */
   hasHelper?: boolean
   /** A database with something in it already. Otherwise an empty one. */
@@ -121,9 +125,11 @@ export async function createWorld({
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
+  let ahead = 0
   const settings = {
     linkSecret: LINK_SECRET,
     ...chosen,
+    now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
@@ -175,6 +181,9 @@ export async function createWorld({
     queries,
     beforeQuery: () => undefined,
     changed,
+    minutesLater: (minutes) => {
+      ahead += minutes
+    },
     restart: () => {
       anvaya = createAnvaya(ports, settings)
     },

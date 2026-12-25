@@ -70,10 +70,10 @@ export const finishPasskey = (call: Call, name: string, passkey: PasskeyAnswer) 
 export const removePasskey = (call: Call, passkeyId: string, proof: Proof) =>
   send<object>(call, 'removePasskey', { passkeyId, proof })
 export const addPassword = (call: Call, login: { email: string; password: string }, proof: Proof) =>
-  send<object>(call, 'addPassword', { ...login, proof })
-/** The same request replaces a password. Only here is the recovery code a proof as well. */
+  send<{ recoveryCode: string | null }>(call, 'addPassword', { ...login, proof })
+/** The same request replaces a password, and the recovery code if there was one. Only here is the recovery code a proof as well. */
 export const changePassword = (call: Call, password: string, proof: Proof | { recoveryCode: string }) =>
-  send<object>(call, 'addPassword', { password, proof })
+  send<{ recoveryCode: string | null }>(call, 'addPassword', { password, proof })
 /** Every other phone. */
 export const signOutOthers = (call: Call) => send<object>(call, 'signOutOthers', {})
 export const newRecoveryCode = (call: Call, proof: Proof) =>
@@ -142,6 +142,8 @@ export async function joinWithPasskey(call: Call, token: string, phone = newPhon
   return started.ok ? finishJoin(call, token, await phone.create(started.data.options)) : started
 }
 
-/** Everything that was asked for, but not answered yet, gets this much older. */
-export const minutesPass = (world: Pick<World, 'db'>, minutes: number) =>
-  hoursPass(world.db, minutes / 60, ['passkey_challenge'])
+/** For what phones were asked to sign, whether it was answered or not. */
+export async function minutesPass(world: Pick<World, 'db' | 'minutesLater'>, minutes: number): Promise<void> {
+  world.minutesLater(minutes)
+  await hoursPass(world.db, minutes / 60, ['passkey_challenge'])
+}

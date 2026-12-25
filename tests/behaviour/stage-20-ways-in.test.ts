@@ -15,6 +15,7 @@ import {
   inviteByName,
   joinWithPasskey,
   minutesPass,
+  newRecoveryCode,
   passkeyPerson,
   proofBy,
   removePasskey,
@@ -162,13 +163,16 @@ describe('20. Ways in', () => {
     must(await signsUp(world.browser(undefined, HOME), 'Diya'))
   })
 
-  it('20.11 Someone signed in can choose a new password with a fresh proof, which signs out every other phone. They can also only sign those out.', async () => {
+  it('20.11 Someone signed in can choose a new password with a fresh proof. That signs out every other phone, and puts a new recovery code in place of the old one. They can also sign those phones out and change nothing else.', async () => {
     const [{ call }, tablet] = [await newPerson(world, 'Meera'), world.browser()]
     const login = { email: 'meera@example.com', password: PASSWORD }
     const comesIn = async (password: string) => must(await tablet('signIn', { ...login, password }))
     await comesIn(PASSWORD)
     expect(await changePassword(call, 'jasmine-by-the-well', { password: 'not-hers-at-all' })).toEqual(WRONG)
-    must(await changePassword(call, 'jasmine-by-the-well', { password: PASSWORD }))
+    const { recoveryCode: old } = must(await newRecoveryCode(call, { password: PASSWORD }))
+    const { recoveryCode } = must(await changePassword(call, 'jasmine-by-the-well', { password: PASSWORD }))
+    expect(await startRecovery(world.browser(), old)).toEqual(WRONG)
+    must(await startRecovery(world.browser(), recoveryCode ?? ''))
     expect(await waysIn(tablet)).toEqual(SIGNED_OUT)
     expect(await tablet('signIn', login)).toEqual(WRONG)
     await comesIn('jasmine-by-the-well')

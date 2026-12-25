@@ -127,6 +127,7 @@ it.each<[keyof typeof COMES_IN, keyof typeof THROWS_OUT, string[]]>([
   ['coming back with the recovery code', 'a reset', []],
   ['one more passkey', 'a reset', []],
   ['a new recovery code', 'a reset', []],
+  ['a new recovery code', 'another password', ['Lost']],
   ['a new recovery code', 'removing the passkey', []],
 ])('%s that was on its way opens nothing after %s', async (comes, goes, left) => {
   const lost = await lostPhone()
@@ -151,11 +152,14 @@ it.each<[keyof typeof COMES_IN, keyof typeof THROWS_OUT, string[]]>([
       .catch(() => undefined),
   ])
   letGo()
-  await late
+  const came = (await late) as { data?: { recoveryCode?: string } }
   expect(await gone).toMatchObject({ ok: true })
 
   expect((await seeProfile(lost.other)).ok).toBe(false)
   expect((await seeProfile(lost.thief)).ok).toBe(false)
+  for (const code of [lost.recoveryCode, came.data?.recoveryCode ?? 'none']) {
+    expect((await startRecovery(lost.other, code)).ok).toBe(false)
+  }
   const password = goes === 'removing the passkey' ? PASSWORD : NEW_PASSWORD
   const home = server.browser()
   must(await home('signIn', { ...MEERA, password }))
