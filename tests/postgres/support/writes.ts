@@ -3,11 +3,11 @@ import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Pool } from 'pg'
 import { hashToken } from '../../../api/src/access/secret-token'
 import type { Result } from '../../../web/src/api/client'
-import { createChild } from '../../support/children'
+import { createChild, removeChild } from '../../support/children'
 import { invite, leaveCircle, removeMember, send, setRole } from '../../support/circles'
 import type { Someone } from '../../support/circles'
 import { closeCircle } from '../../support/closing'
-import { writeTo } from '../../support/letters'
+import { sendLetter, writeTo } from '../../support/letters'
 import { changeMemory, createMemory, deleteMemory, put, shareMemory } from '../../support/memories'
 import { askFor, takeVoiceBack } from '../../support/readings'
 import { changePost, createPost, deletePost, sharePost, unsharePost } from '../../support/timelines'
@@ -37,6 +37,8 @@ export interface Family extends People {
   myPostId: string
   myMemoryId: string
   mySampleId: string
+  /** Ravi's own, in this circle. */
+  childId: string
   /** Ravi asked Appa, and gave him this link. */
   sentId: ThreadId
   linkUrl: string
@@ -46,6 +48,8 @@ export interface Family extends People {
 /** A family with one of everything, in a circle of its own. Made at once, since hundreds of them are needed. */
 export async function aFamily(pool: Pool, people: People): Promise<Family> {
   const token = crypto.randomUUID().replaceAll('-', '')
+  // One adult has only so many, and Ravi has one in every family that was made before.
+  await pool.query('delete from child')
   const { rows } = await pool.query<
     Omit<Family, keyof People | 'circle' | 'linkUrl' | 'invitationToken'> & { circleId: CircleId }
   >(MADE, [
@@ -88,6 +92,8 @@ const MADE = `
   invited as (
     insert into invitation (circle_id, invited_by, person_id, name, language, token_hash, expires_at)
     select home.id, $1, appa.id, 'Raman', 'ta-IN', $4, now() + interval '7 days' from home, appa returning 1),
+  kid as (
+    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   post as (insert into post (author_id, text) values ($2, 'The beach') returning id),
   shared as (insert into post_circle (post_id, circle_id) select post.id, home.id from post, home returning 1),
   my_post as (insert into post (author_id, text) values ($2, 'Only mine') returning id),
@@ -99,8 +105,8 @@ const MADE = `
     values (gen_random_uuid(), $2, 'voice_sample', 'audio/wav', 10, gen_random_uuid()::text, gen_random_uuid()::text, 'ready') returning id)
   select home.id as "circleId", appa.id as "appaId", asked.id as "threadId", sent.id as "sentId", story.id as "storyId",
          post.id as "postId", memory.id as "memoryId", my_post.id as "myPostId", my_memory.id as "myMemoryId",
-         sample.id as "mySampleId"
-    from home, appa, asked, sent, story, post, memory, my_post, my_memory, sample`
+         sample.id as "mySampleId", kid.id as "childId"
+    from home, appa, asked, sent, story, post, memory, my_post, my_memory, sample, kid`
 
 export type On = Pick<Server, 'browser'> & Pick<Outside, 'files'>
 export type Write = (family: Family, on: On) => Promise<Result<unknown>>
@@ -136,6 +142,11 @@ export const CORE_WRITES = {
     ravi.call('ask', { circleId: circle.id, tellerId: appaId, question: SAID, withoutJoining: true }),
   invite: ({ ravi, circle }) => invite(ravi.call, circle, `Diya-${crypto.randomUUID().slice(0, 8)}`),
   createChild: ({ ravi, circle }) => createChild(ravi.call, circle),
+  createPostForChild: ({ ravi, circle, childId }) =>
+    createPost(ravi.call, { text: 'Hello', circleIds: [circle.id], forChildId: childId }),
+  changePostForChild: ({ ravi, postId, childId }) => changePost(ravi.call, postId, { forChildId: childId }),
+  sendLetterForChild: ({ ravi, meera, circle, childId }) =>
+    sendLetter(ravi.call, circle, { to: { personId: meera.id }, text: 'Hello', forChildId: childId }),
   changeMember: ({ ravi, circle, appaId }) =>
     send(ravi.call, 'changeMember', { circleId: circle.id, personId: appaId, name: 'Raman Iyer' }),
   renameCircle: ({ ravi, circle }) => send(ravi.call, 'renameCircle', { circleId: circle.id, name: 'Iyer family' }),
@@ -155,6 +166,7 @@ export const UNDOINGS: Record<string, Write> = {
   unsharePost: ({ ravi, postId, circle }) => unsharePost(ravi.call, postId, circle),
   deleteMemory: ({ ravi, memoryId }) => deleteMemory(ravi.call, memoryId),
   deleteTurn: ({ meera, storyId }) => meera.call('deleteTurn', { turnId: storyId }),
+  removeChild: ({ ravi, childId }) => removeChild(ravi.call, childId),
   takeVoiceBack: ({ ravi }) => takeVoiceBack(ravi.call),
   leaveCircle: ({ ravi, circle }) => leaveCircle(ravi.call, circle),
   removeMember: ({ arjun, ravi, circle }) => removeMember(arjun.call, circle, ravi.id),

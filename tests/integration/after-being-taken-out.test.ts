@@ -17,7 +17,7 @@ import {
   seeMemory,
   unshareMemory,
 } from '../support/memories'
-import { appaIn, appaTellsAStory, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
+import { appaIn, appaTellsAStory, ARJUN, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import { everythingReadBy, idsIn } from '../support/reading-everything'
 import { changePost, deletePost, seePost, seesIn, unsharePost, writes } from '../support/timelines'
 
@@ -120,14 +120,17 @@ describe('a private link', () => {
     expect((await world.browser(arjuns.linkUrl)('seeQuestion', {})).ok).toBe(true)
   })
 
-  it('that was used still says that the story arrived, after its asker has gone', async () => {
+  it.each([
+    ['left', (arjun: Someone['call'], circle: Circle) => leaveCircle(arjun, circle)],
+    ['closed his account', (arjun: Someone['call']) => closeAccount(arjun, { password: ARJUN.password })],
+  ])('that was used still says that the story arrived, once its asker has %s', async (_how, goes) => {
     const { arjun, circle, linkUrl } = await appaTellsAStory(world)
     const meera = await relativeIn(world, circle, 'Meera')
     must(await setRole(arjun, circle, meera.id, 'core'))
     const { rows } = await world.db.query<{ id: string }>(
       'select media.id from media join turn on turn.audio_path = media.path',
     )
-    must(await leaveCircle(arjun, circle))
+    must((await goes(arjun, circle)) as never)
     const audioId = rows[0]?.id as never
     expect(await world.browser(linkUrl)('answer', { audioId, aiAllowed: true })).toMatchObject({ ok: true })
   })

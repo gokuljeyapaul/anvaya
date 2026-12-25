@@ -166,12 +166,12 @@ describe('saying whether that is Appa', () => {
     })
 
     it.each(['leaves the circle', 'closes his account'])('nothing opens because Arjun %s', async (how) => {
-      const { arjun, meera, circle, arjunId } = family
+      const { arjun, meera, circle } = family
       if (how === 'leaves the circle') must(await leaveCircle(arjun, circle))
       else must(await closeAccount(arjun, { password: ARJUN.password }))
       expect(await isOpen()).toBe(false)
       expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({
-        invitedBy: how === 'leaves the circle' ? arjunId : null,
+        invitedBy: null,
         confirmed: 'waiting',
       })
       must(await saysIsThem(meera.call, circle, appa.id, true))
