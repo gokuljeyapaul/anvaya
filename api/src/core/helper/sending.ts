@@ -26,7 +26,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
   async function record(talk: Conversation, kind: Kind, place: Place): Told {
     const { personId: to, circleId } = place
     if (!(await moveOn(db, talk, { step: 'recording', kind, to, circleId }))) return 'not_found'
-    return reply(talk.language, (say) => say.record(kind, calledAs(place)), { wants: 'recording' })
+    return reply(talk, (say) => say.record(kind, calledAs(place)), { wants: 'recording' })
   }
 
   /** Null when they have gone from that circle. */
@@ -41,7 +41,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
     const to = await nameOf(talk, waiting)
     if (to === null) return 'not_found'
     const { kind, pendingId: id } = waiting
-    return reply(talk.language, (say) => say[how](kind, to), { wants: 'yes', pending: { id, kind, to }, isAloud })
+    return reply(talk, (say) => say[how](kind, to), { wants: 'yes', pending: { id, kind, to }, isAloud })
   }
 
   const deliver = ({ personId }: Conversation, { kind, to, circleId, recordingId }: Waiting) => {
@@ -68,7 +68,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
     })
     if (typeof sent === 'string') return sent
     if (sent === null || 'cityNeeded' in sent) return 'invalid_request'
-    return reply(talk.language, (say) => say.sent(to))
+    return reply(talk, (say) => say.sent(to))
   }
 
   return {
@@ -80,7 +80,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
       if (!only || name === null) {
         if (named.length > 0) return 'said_not_them'
         if (!(await moveOn(db, talk, { step: 'words', kind }))) return 'not_found'
-        return reply(talk.language, (say) => say.forWhom)
+        return reply(talk, (say) => say.forWhom)
       }
       if (people.length === 1) return record(talk, kind, only)
       const offered = people.map(({ personId }) => personId)
@@ -90,7 +90,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
         name: calledAs(one),
         circleName: one.circleName,
       }))
-      return reply(talk.language, (say) => say.which(name), { wants: 'choice', choices })
+      return reply(talk, (say) => say.which(name), { wants: 'choice', choices })
     },
 
     /** Only one of those they were asked about. */
@@ -121,7 +121,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
       const { state } = talk
       if (state.step !== 'yes' || state.pendingId !== pendingId) return 'not_found'
       if (isYes) return send(talk, state)
-      return (await moveOn(db, talk, NOTHING_WANTED)) ? reply(talk.language, (say) => say.notSent) : 'not_found'
+      return (await moveOn(db, talk, NOTHING_WANTED)) ? reply(talk, (say) => say.notSent) : 'not_found'
     },
   }
 }

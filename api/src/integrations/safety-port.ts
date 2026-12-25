@@ -13,6 +13,7 @@ export type Chances = Record<SafetyCategory | 'orders', number>
 export interface Sound {
   path: string
   contentType: string
+  bytes: number
 }
 
 /** What is said in it. Nobody is shown that, and it isn't kept. */

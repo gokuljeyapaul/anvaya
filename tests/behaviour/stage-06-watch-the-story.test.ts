@@ -4,6 +4,7 @@ import { appaJoins, appaTellsAStory, cousinIn, must, storyIn } from '../support/
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 const NOTHING = { status: 'not_offered', scenes: [] }
 const [tooth, laugh] = TOOTH_SHOW.scenes as Record<string, unknown>[]
@@ -64,7 +65,7 @@ describe('6. Watch the story', () => {
 
     const appa = await appaJoins(world, asked)
     const directed = world.ai.calls.filter((call) => call === 'direct').length
-    const { audioId, uploadUrl } = must(await appa('startUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await appa('startUpload', WEBM))
     world.upload(uploadUrl)
     const reply = must(await appa('reply', { threadId: asked.thread.id, said: { kind: 'audio', audioId } }))
     await world.settle()

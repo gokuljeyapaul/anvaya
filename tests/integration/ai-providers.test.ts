@@ -49,8 +49,9 @@ async function transcriptWhenReady(jobId: string): Promise<Transcript> {
 }
 
 const heard = (async () => {
-  const audio = (await openAsBlob(STORY)).stream()
-  const { jobId } = await ai.speech.startTranscription({ audio, language: 'ta-IN', names: ['Arjun', 'Paati'] })
+  const recording = await openAsBlob(STORY)
+  const [audio, bytes] = [recording.stream(), recording.size]
+  const { jobId } = await ai.speech.startTranscription({ audio, bytes, language: 'ta-IN', names: ['Arjun', 'Paati'] })
   return { jobId, transcript: await transcriptWhenReady(jobId) }
 })()
 

@@ -6,6 +6,7 @@ import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
+import { forgetSpendingOf } from '../../jobs'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
@@ -94,6 +95,7 @@ export function createClosing(needs: CloseNeeds) {
   async function forgetThings(tx: DatabasePort, person: PersonId): Promise<PersonId[]> {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
+    await forgetSpendingOf(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)
@@ -188,7 +190,6 @@ async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<voi
   await tx.query('update circle_member set invited_by = null where invited_by = $1', [person])
   await tx.query('delete from member_confirmation where person_id = $1', [person])
   await tx.query('delete from call_name where $1 in (caller_id, person_id)', [person])
-  await tx.query('delete from relationship where $1 in (person_id, relative_id)', [person])
   await tx.query(
     `delete from circle_member where person_id = $1 and not exists (
        select 1 from thread

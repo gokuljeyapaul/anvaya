@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createSarvamSafety } from '../../api/src/integrations/sarvam'
 import { STILL_LISTENING } from '../../api/src/integrations/safety-port'
 
-const SOUND = { path: 'made-up', contentType: 'audio/wav' }
+const SOUND = { path: 'made-up', contentType: 'audio/wav', bytes: 12, bytes: WAV.length }
 const WAV = new TextEncoder().encode('RIFF\0\0\0\0WAVEfmt ')
 const HEARD = { text: 'I went.', transcript: 'um I, I went', sections: [], usage: { audio_duration_s: 61 } }
 const done = (result: object) => ({ job_state: 'Completed', result })

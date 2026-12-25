@@ -22,7 +22,8 @@ import { must } from '../support/people'
 
 /** Longer than a step may take before it counts as interrupted. */
 const HALF_AN_HOUR = 31
-const TEN_MINUTES = 500
+/** What a recording of less than a minute costs. */
+const A_MINUTE = 50
 const SECONDS_USED = 7
 
 let world: DraftWorld
@@ -62,7 +63,7 @@ describe('working on a draft', () => {
   it('pays once however long it takes, and counts only the seconds used', async () => {
     helpers.working = true
     const id = await begin()
-    expect(await spentIn(world)).toBe(TEN_MINUTES)
+    expect(await spentIn(world)).toBe(A_MINUTE)
     await catchUp(world, 25)
     expect(await see(id)).toMatchObject({ status: 'working' })
     helpers.working = false
@@ -144,7 +145,7 @@ describe('working on a draft', () => {
   })
 
   it('waits at the daily limit, says so, and goes on when there is money again', async () => {
-    await start(TEN_MINUTES + 50)
+    await start(A_MINUTE + 25)
     helpers.working = true
     const first = await begin()
     const second = await begin()

@@ -1,6 +1,7 @@
 import type { NewAccountsMax } from './access/new-accounts'
 import type { Keep } from './core/housekeeping'
 import type { TaleOnShelf } from './core/tales'
+import type { MediaSettings } from './media-limits'
 import type {
   AiPorts,
   CopiesPort,
@@ -24,12 +25,14 @@ export interface Ports {
   email: EmailPort | null
 }
 
-export interface Settings extends NewAccountsMax {
+export interface Settings extends NewAccountsMax, MediaSettings {
   webOrigin: string
   report: (error: unknown) => void
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
   linkSecret: string
   dailyLimitPaise: number
+  /** How much of it one person may use. */
+  dailySharePaise?: number
   /** What looking at what is shared may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
   safetyDailyLimitPaise?: number
   safetyPersonDailyPaise?: number
@@ -43,10 +46,6 @@ export interface Settings extends NewAccountsMax {
   circleCoreMax?: number
   /** How many things one person can say to the voice helper in a day. */
   helperDailyMax?: number
-  /** The biggest file of each kind, in MB. A handwritten page counts as a picture. */
-  mediaPictureMaxMb?: number
-  mediaVoiceMaxMb?: number
-  mediaVideoMaxMb?: number
   /** How far a letter by post gets in a day, and how many days it takes at most. */
   letterKmADay?: number
   letterDaysMax?: number

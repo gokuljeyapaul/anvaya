@@ -6,7 +6,7 @@ import { newPerson, relativeIn, send, startAlone } from './circles'
 import type { Someone } from './circles'
 import { sendLetter } from './letters'
 import type { LetterWorld } from './letters'
-import { VOICES } from './made/voices'
+import { VOICES, WEBM } from './made/voices'
 import { sends } from './media'
 import { ask, must } from './people'
 import type { World } from './world'
@@ -109,7 +109,7 @@ export const allowsAi = async (call: Call, granted = true) =>
 
 /** The short sound of somebody saying something to the helper. */
 export async function clip(world: World, call: Call): Promise<string> {
-  const { audioId, uploadUrl } = must(await call('startUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await call('startUpload', WEBM))
   world.upload(uploadUrl)
   return audioId
 }
@@ -191,7 +191,9 @@ export const EVERYTHING_BUT = [
   'helper_conversation',
   'helper_day',
   'media',
+  'upload_day',
   'spending',
+  'spending_share',
   'file_to_delete',
   'event',
   'job',

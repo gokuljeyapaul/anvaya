@@ -9,6 +9,7 @@ import type { Someone } from '../../support/circles'
 import { closeCircle } from '../../support/closing'
 import { LINK_SECRET } from '../../support/live'
 import { sendLetter, writeTo } from '../../support/letters'
+import { WEBM } from '../../support/made/voices'
 import { changeMemory, createMemory, deleteMemory, put, shareMemory } from '../../support/memories'
 import { askFor, takeVoiceBack } from '../../support/readings'
 import { changePost, createPost, deletePost, sharePost, unsharePost } from '../../support/timelines'
@@ -156,7 +157,7 @@ export const CORE_WRITES = {
   renameCircle: ({ ravi, circle }) => send(ravi.call, 'renameCircle', { circleId: circle.id, name: 'Iyer family' }),
   answerByLink: async ({ linkUrl }, { browser, files }) => {
     const holder = browser(linkUrl)
-    const started = await holder('startAnswerUpload', { contentType: 'audio/webm' })
+    const started = await holder('startAnswerUpload', WEBM)
     if (!started.ok) return started
     files.receive(started.data.uploadUrl)
     return holder('answer', { audioId: started.data.audioId, aiAllowed: true })

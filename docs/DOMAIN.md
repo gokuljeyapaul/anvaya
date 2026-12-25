@@ -70,14 +70,14 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | **Account**, **session**, **passkey**, **recovery code** | Ways to be known                                                                                                                                                                                     | A person                              |
 | **Person** (`me`)                                        | A name, language, city and picture                                                                                                                                                                   | Themselves                            |
-| **Consent**                                              | A yes or no to AI, and when. A lent voice is listed beside it, but `/me/voice` is the only way to say yes to that                                                                                    | A person                              |
+| **Consent**                                              | A yes or no to AI, and when. A no deletes what AI made of their stories. A lent voice is listed beside it, but `/me/voice` is the only way to say yes to that                                        | A person                              |
 | **Circle**                                               | A family                                                                                                                                                                                             | Its core members                      |
 | **Member**                                               | A person's place in a circle, with a role                                                                                                                                                            | The circle                            |
 | **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine. A yes is about one place: when the same account takes another, I am asked again                                                      | Me, for one member                    |
 | **Invitation**                                           | An open place for somebody. A list of them never shows a link or a secret. It ends when whoever invited them stops running the circle or closes their account. Taken back, it isn't emailed any more | The circle                            |
 | **Thread**                                               | One question, the story it got and the replies                                                                                                                                                       | Asker and teller                      |
 | **Turn**                                                 | One thing said in a thread, by voice or in writing                                                                                                                                                   | Whoever said it                       |
-| **Recording**                                            | The voice of a turn. Never changed                                                                                                                                                                   | Whoever spoke                         |
+| **Recording**                                            | The voice of a turn. Its sound is never changed                                                                                                                                                      | Whoever spoke                         |
 | **Show**                                                 | Puppets for one story                                                                                                                                                                                | The story                             |
 | **Kept word**                                            | A word somebody liked, in the teller's voice. Several people can keep the same one                                                                                                                   | Everybody who kept it, for the circle |
 | **Post**                                                 | Something told without being asked. Correcting when it happened doesn't change when it arrived. It can't be corrected while it is shared with a circle its owner is no longer in                     | Its owner                             |
@@ -192,24 +192,24 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Asking and telling
 
-|        | Address                          |                                               | Name                |
-| ------ | -------------------------------- | --------------------------------------------- | ------------------- |
-| GET    | /circles/{id}/threads            | `?waiting=true` for those without a story yet | `seeThreads`        |
-| POST   | /circles/{id}/threads            |                                               | `ask`               |
-| GET    | /threads/{id}                    |                                               | `seeThread`         |
-| DELETE | /threads/{id}/link               |                                               | `cancelLink`        |
-| POST   | /threads/{id}/turns              |                                               | `reply`             |
-| DELETE | /turns/{id}                      |                                               | `deleteTurn`        |
-| GET    | /turns/{id}/recording            |                                               | `play`              |
-| PUT    | /turns/{id}/speaker-confirmation |                                               | `confirmSpeaker`    |
-| GET    | /turns/{id}/show                 |                                               | `seeShow`           |
-| PUT    | /turns/{id}/show                 |                                               | `directShow`        |
-| POST   | /turns/{id}/words                |                                               | `keepWord`          |
-| DELETE | /words/{id}                      | Only one's own                                | `letWordGo`         |
-| POST   | /recordings                      |                                               | `startUpload`       |
-| GET    | /question                        |                                               | `seeQuestion`       |
-| POST   | /question/recordings             |                                               | `startAnswerUpload` |
-| PUT    | /question/answer                 | Sending the same one twice changes nothing    | `answer`            |
+|        | Address                          |                                                    | Name                |
+| ------ | -------------------------------- | -------------------------------------------------- | ------------------- |
+| GET    | /circles/{id}/threads            | `?waiting=true` for those without a story yet      | `seeThreads`        |
+| POST   | /circles/{id}/threads            |                                                    | `ask`               |
+| GET    | /threads/{id}                    |                                                    | `seeThread`         |
+| DELETE | /threads/{id}/link               |                                                    | `cancelLink`        |
+| POST   | /threads/{id}/turns              |                                                    | `reply`             |
+| DELETE | /turns/{id}                      |                                                    | `deleteTurn`        |
+| GET    | /turns/{id}/recording            |                                                    | `play`              |
+| PUT    | /turns/{id}/speaker-confirmation |                                                    | `confirmSpeaker`    |
+| GET    | /turns/{id}/show                 |                                                    | `seeShow`           |
+| PUT    | /turns/{id}/show                 |                                                    | `directShow`        |
+| POST   | /turns/{id}/words                |                                                    | `keepWord`          |
+| DELETE | /words/{id}                      | Only one's own                                     | `letWordGo`         |
+| POST   | /recordings                      | Says how big it is, as `/question/recordings` does | `startUpload`       |
+| GET    | /question                        |                                                    | `seeQuestion`       |
+| POST   | /question/recordings             |                                                    | `startAnswerUpload` |
+| PUT    | /question/answer                 | Sending the same one twice changes nothing         | `answer`            |
 
 ### Sharing
 

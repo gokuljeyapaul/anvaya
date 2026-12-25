@@ -14,6 +14,7 @@ import {
   writeTo,
 } from '../support/letters'
 import { appaJoins, arjunAsksAppa, must } from '../support/people'
+import { WEBM } from '../support/made/voices'
 
 const CROSSED_OUT = ['Ravi', 'the house']
 
@@ -61,7 +62,7 @@ it('a no to AI through a private link, arriving after Appa joined, leaves the ye
   const asked = await arjunAsksAppa(world)
   const { arjun, circle } = asked
   const link = world.browser(asked.linkUrl)
-  const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
   world.upload(uploadUrl)
   let letGo = (): void => undefined
   const held = new Promise<void>((resolve) => (letGo = resolve))

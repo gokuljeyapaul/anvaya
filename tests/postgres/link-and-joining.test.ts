@@ -5,6 +5,7 @@ import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
 import { joins } from '../support/invitations'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 let outside: Outside
@@ -26,7 +27,7 @@ it.each([true, false])(
     const personId = appaIn(asked.circle)
     const { circleId } = asked.thread
     const link = server.browser(asked.linkUrl)
-    const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
     outside.files.receive(uploadUrl)
     must(await asked.arjun('invite', { circleId, email: 'appa@example.com', who: { kind: 'already_here', personId } }))
     await server.settle()

@@ -1,4 +1,4 @@
-import type { TurnId } from '@anvaya/shared'
+import type { PersonId, TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import type { Ports, Settings } from './anvaya-needs'
 import { createCan } from './access/can'
@@ -8,7 +8,7 @@ import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
-import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { mediaLimits } from './media-limits'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -20,7 +20,7 @@ import {
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
-import type { CleanUp } from './core/housekeeping'
+import type { CleanUp, CleanUpInput } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
 import { readConsents, setConsent } from './core/consent'
@@ -46,11 +46,10 @@ import type { Modules } from './http/handlers'
 import { createIdentify } from './http/identify'
 import { createTakeOver } from './http/take-over'
 import { createIdentity } from './identity'
-import { createJobs } from './jobs'
+import { createJobs, DAILY_SHARE_PAISE } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import { withSafetyLimits } from './safety-settings'
-
 import type { DatabasePort } from './integrations/ports'
 
 export type { Ports, Settings } from './anvaya-needs'
@@ -60,7 +59,7 @@ export interface Anvaya {
   /** Retries and catches up. Called every few minutes. */
   tick: () => Promise<void>
   /** Clears what is no longer needed, or only says what would go. Never part of `tick`: a nightly run calls it. */
-  cleanUp: (input: { confirm: boolean; batch?: number }) => Promise<CleanUp>
+  cleanUp: (input: CleanUpInput) => Promise<CleanUp>
   /** Removes everybody and everything. Needs the exact name of this app. */
   wipe: (input: { appName: string }) => Promise<void>
 }
@@ -130,17 +129,22 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
   const shelf = createShelf(settings.tales)
-  const jobs = createJobs({ ...settings, db: database, files, ai, trash, tales: shelf })
+  const jobs = createJobs({
+    ...settings,
+    dailySharePaise: settings.dailySharePaise ?? DAILY_SHARE_PAISE,
+    db: database,
+    files,
+    ai,
+    trash,
+    tales: shelf,
+  })
   const media = createMedia({
     ...settings,
     db: database,
     files,
     trash,
-    limits: {
-      picture: settings.mediaPictureMaxMb ?? PICTURE_MAX_MB,
-      voice: settings.mediaVoiceMaxMb ?? VOICE_MAX_MB,
-      video: settings.mediaVideoMaxMb ?? VIDEO_MAX_MB,
-    },
+    now,
+    limits: mediaLimits(settings),
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
   })
@@ -214,18 +218,22 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
+  const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
+    forget: async () => {
+      await forgetConversationsOf(tx, personId)
+      await forgetWhatAiMadeOf(tx, trash, personId)
+    },
+    makeAgain: () => jobs.beginAgain(tx, personId),
+  })
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      const forget = async (tx: DatabasePort) => {
-        await forgetConversationsOf(tx, personId)
-        await forgetWhatAiMadeOf(tx, trash, personId)
-      }
-      await database.transaction((tx) => setConsent(tx, personId, choice, () => forget(tx)))
+      await database.transaction((tx) => setConsent(tx, personId, choice, whatAiMadeOf(tx, personId)))
       settings.background(trash.empty())
+      wake()
     },
   }
-  const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
+  const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
       identity,

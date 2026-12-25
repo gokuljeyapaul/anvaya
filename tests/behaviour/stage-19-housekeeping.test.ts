@@ -4,6 +4,7 @@ import { closeAccount, closeCircle } from '../support/closing'
 import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
 import {
+  clearsAll,
   clearedIn,
   countOf,
   daysPass,
@@ -79,13 +80,13 @@ describe('19. Housekeeping', () => {
     expect(world.files.stored.size).toBe(files - 5)
   })
 
-  it('19.4 It finds files that no record points to, and records whose file is missing. The first are removed after a day. The second are reported, never guessed at.', async () => {
+  it('19.4 It finds files that no record points to, and records whose file is missing. The first are removed after a day, but when more than 20, or more than one in ten, look lost, none is, until somebody confirms how many. The second are reported, never guessed at.', async () => {
     await world.files.lose('nobody/knows', 70)
     const { rows } = await world.db.query<{ path: string }>('select path from media where id = $1', [family.pictureId])
     await world.files.vanish(rows[0]?.path ?? '')
     expect(countOf(await world.cleanUp(), 'lostFiles')).toBe(0)
     await daysPass(world, 2)
-    const report = await world.cleanUp()
+    const report = await clearsAll(world)
     expect(lineOf(report, 'lostFiles')).toEqual({ kind: 'lostFiles', count: 1, bytes: 70 })
     expect(report.missingFiles).toBe(1)
     expect(world.files.stored.has('nobody/knows')).toBe(false)

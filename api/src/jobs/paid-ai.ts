@@ -1,4 +1,6 @@
 import { Transcript } from '@anvaya/shared'
+import type { Language, PersonId } from '@anvaya/shared'
+import { holdAiConsent } from '../core/consent'
 import { AiFailed } from '../integrations/ports'
 import type {
   AiPorts,
@@ -14,28 +16,36 @@ import type {
   TranslationPort,
   VoicePort,
 } from '../integrations/ports'
-import type { Spending } from './spending'
+import { minutesToPay } from './length'
+import type { Seconds } from './length'
+import { createSpending } from './spending'
+import type { DailyLimits, Spending } from './spending'
 
-/** The length isn't known until a recording has been transcribed, so this much is set aside first. */
-const RESERVED_MINUTES = 10
-const MINUTE_MS = 60_000
+/** They have said no since this work began. Nothing went wrong, and there is nothing left to do. */
+export class NoLongerAllowed extends Error {}
+
+type Started = Promise<{ jobId: string }>
+/** Opens a recording once it is paid for. `seconds` is how long we counted it to last. */
+interface Sound {
+  open: () => Promise<ReadableStream<Uint8Array>>
+  seconds: Seconds
+}
 
 export interface PaidAi extends StoryPort {
-  startTranscription: SpeechPort['startTranscription']
+  startTranscription: (input: Sound & Omit<Parameters<SpeechPort['startTranscription']>[0], 'audio'>) => Started
   /** Free: the transcription itself was paid for. */
   fetchTranscript: SpeechPort['fetchTranscript']
-  /** Counts the minutes really used, in the transaction that keeps the transcript, so they count only once. */
-  countMinutes: (tx: DatabasePort, transcript: Transcript) => Promise<void>
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
-  startTidying: DictationPort['startTidying']
+  startTidying: (input: Sound & { bytes: number; language: Language }) => Started
   /** Free, like everything that only looks or deletes. */
   fetchLetter: DictationPort['fetchLetter']
   forgetLetter: DictationPort['forgetLetter']
   /** Counts the seconds really used, in the transaction that keeps the letter. None for a job that was free. */
-  countSeconds: (tx: DatabasePort, seconds: number) => Promise<void>
-  startReading: PagesPort['startReading']
+  countSeconds: (tx: DatabasePort, used: number, seconds: Seconds) => Promise<void>
+  /** Opens the pages once they are paid for. */
+  startReading: (input: { pages: (() => Promise<ArrayBuffer>)[]; language: Language }) => Started
   fetchReading: PagesPort['fetchReading']
   translateLetter: TranslationPort['translate']
   readAloudAs: CloneVoicePort['readAloud']
@@ -43,12 +53,28 @@ export interface PaidAi extends StoryPort {
   helper: HelperPort | null
 }
 
-/** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
-export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
+export interface Payer {
+  /** Whose share of the day it is taken from. */
+  pays: PersonId | null
+  /** Whose words they are, and so who must have allowed AI. Null when they are nobody's, like a tale. */
+  allows: PersonId | null
+}
+export type AiFor = (payer: Payer) => PaidAi
+
+/** The only AI the job steps are given. Every call asks for the yes and pays first, so no step can forget either. */
+export function createPaidAi(db: DatabasePort, ai: AiPorts, limits: DailyLimits): AiFor {
+  return ({ pays, allows }) => {
+    const mayStill = async () => allows === null || (await holdAiConsent(db, allows))
+    return paidAi(ai, createSpending(db, limits, pays), mayStill)
+  }
+}
+
+function paidAi(ai: AiPorts, spending: Spending, mayStill: () => Promise<boolean>): PaidAi {
   const { speech, voice, spelling, story, judge, dictation, pages, translation, cloneVoice, helper, prices } = ai
 
   /** Sets the money aside, and gives it back if the call surely cost nothing. */
   async function pay<T>(paise: number, work: () => Promise<T>, wasFree = surelyFree): Promise<T> {
+    if (!(await mayStill())) throw new NoLongerAllowed()
     await spending.reserve(paise)
     try {
       return await work()
@@ -60,23 +86,20 @@ export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
   const forText = (text: string, perThousand: number) => Math.ceil((text.length * perThousand) / 1000)
 
   return {
-    startTranscription(input) {
+    startTranscription({ open, seconds, ...input }) {
       let started = false
       const beforeStart = async (jobId: string) => {
         await input.beforeStart?.(jobId)
         started = true
       }
       return pay(
-        RESERVED_MINUTES * prices.transcribePerMinute,
-        () => speech.startTranscription({ ...input, beforeStart }),
+        minutesToPay(seconds) * prices.transcribePerMinute,
+        async () =>
+          withSound(await toBegin(open), (audio) => speech.startTranscription({ ...input, audio, beforeStart })),
         (error) => !started || surelyFree(error),
       )
     },
     fetchTranscript: async (jobId) => Transcript.parse(await speech.fetchTranscript(jobId)),
-    countMinutes(tx, { words }) {
-      const minutes = Math.ceil((words.at(-1)?.endMs ?? 0) / MINUTE_MS)
-      return spending.correct((minutes - RESERVED_MINUTES) * prices.transcribePerMinute, tx)
-    },
     translate: (input) => pay(input.lines.length * prices.translatePerLine, () => story.translate(input)),
     transliterate: (input) =>
       pay(forText(input.text, prices.transliteratePerThousandCharacters), () => spelling.transliterate(input)),
@@ -84,12 +107,20 @@ export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
     suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
     judge: (transcript) => pay(prices.judgeStory, () => judge.story(transcript)),
     direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
-    startTidying: (input) => pay(RESERVED_MINUTES * prices.dictatePerMinute, () => dictation.startTidying(input)),
+    startTidying: ({ open, seconds, ...input }) =>
+      pay(minutesToPay(seconds) * prices.dictatePerMinute, async () =>
+        withSound(await toBegin(open), (audio) => dictation.startTidying({ ...input, audio })),
+      ),
     fetchLetter: (jobId) => dictation.fetchLetter(jobId),
     forgetLetter: (jobId) => dictation.forgetLetter(jobId),
-    countSeconds: (tx, seconds) =>
-      spending.correct(Math.ceil((seconds / 60 - RESERVED_MINUTES) * prices.dictatePerMinute), tx),
-    startReading: (input) => pay(input.pages.length * prices.readPage, () => pages.startReading(input)),
+    countSeconds: (tx, used, seconds) =>
+      spending.correct(Math.ceil((used / 60 - minutesToPay(seconds)) * prices.dictatePerMinute), tx),
+    startReading: ({ pages: all, language }) =>
+      pay(all.length * prices.readPage, async () => {
+        const opened: ArrayBuffer[] = []
+        for (const open of all) opened.push(await toBegin(open))
+        return pages.startReading({ pages: opened, language })
+      }),
     fetchReading: (jobId) => pages.fetchReading(jobId),
     translateLetter: (input) =>
       pay(forText(input.text, prices.translatePerThousandCharacters), () => translation.translate(input)),
@@ -104,4 +135,24 @@ export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
 
 function surelyFree(error: unknown): boolean {
   return error instanceof AiFailed && !error.failure.charged
+}
+
+/** Our own storage failed, so nothing has been asked of anybody yet. */
+async function toBegin<T>(open: () => Promise<T>): Promise<T> {
+  return open().catch((error: unknown) => {
+    throw new AiFailed(error instanceof Error ? error.name : 'unknown', { charged: false, next: 'retry' })
+  })
+}
+
+/** Closes it when nobody has listened to it after all, or the connection to storage would stay open. */
+async function withSound<T>(
+  audio: ReadableStream<Uint8Array>,
+  work: (audio: ReadableStream<Uint8Array>) => Promise<T>,
+): Promise<T> {
+  try {
+    return await work(audio)
+  } catch (error) {
+    await audio.cancel().catch(() => undefined)
+    throw error
+  }
 }

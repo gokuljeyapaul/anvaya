@@ -1,5 +1,6 @@
 import { join, number, readNumber, readText } from './bytes'
 import type { Bytes } from './bytes'
+import { icc } from './icc'
 import { exif, HIDDEN, XMP } from './hidden'
 import type { Picture } from './pictures'
 
@@ -22,7 +23,7 @@ export function jpeg({ orientation = 6, littleEndian = false, seen = '' } = {}):
     part(0xe0, 'JFIF\0', [1, 1, 0, 0, 1, 0, 1, 0, 0]),
     part(EXIF, 'Exif\0\0', exif(orientation, littleEndian)),
     part(EXIF, 'http://ns.adobe.com/xap/1.0/\0', XMP),
-    part(0xe2, 'ICC_PROFILE\0', [1, 1], 'how to show its colours'),
+    part(0xe2, 'ICC_PROFILE\0', [1, 1], icc()),
     part(0xe2, 'MPF\0', HIDDEN.extra),
     part(0xe7, HIDDEN.device),
     part(0xed, 'Photoshop 3.0\x008BIM\x04\x04\0\0', HIDDEN.author),
@@ -56,6 +57,8 @@ export function readJpeg(file: Uint8Array): Picture {
   return {
     pixels: join(...parts.filter((one) => !isApp(one) && one.marker !== COMMENT).map(({ whole }) => whole)),
     colours: COLOURS.filter((name) => parts.some((one) => isApp(one) && start(one).startsWith(name))),
+    profile:
+      parts.find((one) => one.marker === 0xe2 && start(one).startsWith('ICC_PROFILE'))?.data.subarray(14) ?? null,
     exif: parts.find((one) => one.marker === EXIF && start(one).startsWith('Exif'))?.data ?? null,
     words: parts.filter((one) => one.marker === COMMENT).map(() => 'comment'),
     rest: file.length - end,

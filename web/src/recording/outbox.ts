@@ -32,7 +32,7 @@ export interface Outbox {
 /** Keeps a recording on this phone until Anvaya confirms it arrived. */
 export function createOutbox(key: string, store: DraftStore, call: Call, put: PutFile): Outbox {
   async function upload({ recording, contentType }: Draft): Promise<{ audioId: string } | { failed: Failure }> {
-    const link = await call('startAnswerUpload', { contentType })
+    const link = await call('startAnswerUpload', { contentType, bytes: recording.size })
     if (!link.ok) return { failed: failureOf(link.error) }
     const { audioId, uploadUrl } = link.data
     return (await put(uploadUrl, recording, contentType)) ? { audioId } : { failed: 'waiting' }
@@ -60,6 +60,6 @@ export function createOutbox(key: string, store: DraftStore, call: Call, put: Pu
 
 type Failure = Extract<Delivery, 'waiting' | 'refused'>
 
-const LATER: (ErrorCode | 'offline')[] = ['offline', 'internal', 'too_many_tries']
+const LATER: (ErrorCode | 'offline')[] = ['offline', 'internal', 'too_many_tries', 'too_many_files']
 
 const failureOf = (error: ErrorCode | 'offline'): Failure => (LATER.includes(error) ? 'waiting' : 'refused')

@@ -30,6 +30,7 @@ function sarvamHearing(output: unknown = { language_code: 'ta-IN', words: [{ tex
   const start = (bytes: number[] | string) =>
     speech.startTranscription({
       audio: new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)]).stream(),
+      bytes: bytes.length,
       language: 'ta-IN',
       names: [],
     })

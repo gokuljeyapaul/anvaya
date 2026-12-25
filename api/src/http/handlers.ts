@@ -145,7 +145,7 @@ export function createHandlers({
       allow(await letters.remove(caller.personId, letterId), 'removed')
       return DONE
     },
-    readLetterIn: async (input) => orRefused(await letters.readIn(input)),
+    readLetterIn: async (input, { caller }) => orRefused(await letters.readIn(caller.personId, input)),
     seeLetterIn: async (input) => orMissing(await letters.seeIn(input)),
     startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
     seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
@@ -198,7 +198,7 @@ export function createHandlers({
       return orInvalid(await timelines.ofCircle(caller.personId, input))
     },
 
-    startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
+    startUpload: async (input, { caller }) => orRefused(await stories.startUpload(caller.personId, input)),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     seeThreads: async (which, { caller }) => orInvalid(await stories.threadsIn(caller.personId, which)),
     cancelLink: async ({ threadId }) => {
@@ -207,10 +207,10 @@ export function createHandlers({
     },
 
     seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
-    startAnswerUpload: async ({ contentType }, { caller }) => {
-      const upload = await stories.startAnswerUpload(caller, contentType)
+    startAnswerUpload: async (input, { caller }) => {
+      const upload = await stories.startAnswerUpload(caller, input)
       if (!upload) throw new AppError('link_unusable')
-      return upload
+      return orRefused(upload)
     },
     answer: async (input, { caller }) => {
       const answered = await stories.answer(caller, input)

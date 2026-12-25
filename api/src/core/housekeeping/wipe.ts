@@ -1,27 +1,30 @@
 import type { DatabasePort, FilesPort, SignInPort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import { listFiles } from './files'
+import { checkTheyBelongTogether, PAIR } from './pair'
 
 /** Typed in by whoever means it. */
 const APP_NAME = 'anvaya'
 
 /** Ours by name, so a table that something else keeps in the same database is never touched. */
 const TABLES = [
-  ...['person', 'circle', 'circle_member', 'relationship', 'call_name', 'invitation', 'consent'],
+  ...['person', 'circle', 'circle_member', 'call_name', 'invitation', 'consent'],
   ...['member_confirmation', 'passkey', 'passkey_challenge', 'recovery_code', 'known_phone'],
-  ...['thread', 'turn', 'link', 'heard', 'kept_word', 'word_keeper', 'show_choice', 'job', 'derived', 'spending'],
+  ...['thread', 'turn', 'link', 'heard', 'kept_word', 'word_keeper', 'show_choice', 'job', 'derived'],
+  ...['spending', 'spending_share', 'served'],
   ...['letter', 'letter_delivery', 'letter_media', 'letter_draft', 'letter_draft_media', 'letter_made', 'letter_job'],
   ...['memory', 'memory_circle', 'memory_thing'],
   ...['child', 'child_shelf', 'child_view'],
   ...['voice', 'voice_circle', 'reading', 'reading_job', 'helper_conversation', 'helper_day'],
   ...['session', 'password_reset', 'guess'],
-  ...['media', 'post', 'post_circle', 'post_media', 'timeline_key', 'event', 'file_to_delete', 'clean_up'],
+  ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key'],
+  ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
   ...['safety_check', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out'],
 ]
 
 export interface WipeNeeds {
   db: DatabasePort
-  files: Pick<FilesPort, 'list' | 'remove'>
+  files: Pick<FilesPort, 'list' | 'remove' | 'size' | 'read' | 'write'>
   signIn: Pick<SignInPort, 'removeEveryLogin'>
 }
 
@@ -39,12 +42,20 @@ export function createWipe({ db, files, signIn }: WipeNeeds) {
     if (failed.length > 0) throw failed[0]
   }
 
+  /** They stop belonging together at the same moment, so whatever fails after that, it can be run again. */
+  const removeRows = () =>
+    db.transaction(async (tx) => {
+      await tx.query(`truncate ${TABLES.join(', ')}`)
+      await files.remove([PAIR])
+    })
+
   return async ({ appName }: { appName: string }): Promise<void> => {
     if (appName !== APP_NAME) throw new PlainError('Nothing was wiped. That needs the exact name of this app.')
+    await checkTheyBelongTogether({ db, files }, false)
     const failed: string[] = []
     const attempt = (what: string, work: Promise<unknown>) =>
       work.catch((error: unknown) => failed.push(`${what} (${kindOf(error)})`))
-    await attempt('rows', db.query(`truncate ${TABLES.join(', ')}`))
+    await attempt('rows', removeRows())
     await attempt('logins', signIn.removeEveryLogin())
     await attempt('files', removeFiles())
     if (failed.length > 0) throw new PlainError(`Not everything could be wiped: ${failed.join(', ')}. Run it again.`)
