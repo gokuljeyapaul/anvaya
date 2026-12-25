@@ -67,6 +67,10 @@ export const mayHearIn = (id: string, viewer: Viewer) => `exists (
 export const sideOf = (viewer: Viewer) =>
   `(select near.id from (select thread.side_of as id) near where ${mayHearIn('near.id', viewer)})`
 
+/** When the circle first heard a story. A side is confirmed from the start, and only comes once it was found fine. */
+const cameAt = (turn: string) => `case when ${turn}.speaker_confirmed_at is not null
+  then greatest(${turn}.speaker_confirmed_at, ${turn}.created_at) end`
+
 /**
  * Since when a turn has been there for someone who may hear it, as SQL over `turn` and `thread`. The two people talking
  * heard it when it was said. For the rest of the circle a story arrives once its speaker is confirmed, and the
@@ -75,8 +79,8 @@ export const sideOf = (viewer: Viewer) =>
 export function heardSince(viewer: Viewer): string {
   return `case
     when ${isTheirOwn(viewer)} or ${isTalking(viewer)} then turn.created_at
-    else coalesce(turn.speaker_confirmed_at, (
-      select min(story.speaker_confirmed_at) from turn story where story.thread_id = thread.id
+    else coalesce(${cameAt('turn')}, (
+      select min(${cameAt('story')}) from turn story where story.thread_id = thread.id
     ) - interval '1 microsecond', turn.created_at)
   end`
 }
