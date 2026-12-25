@@ -12,3 +12,11 @@ export class HttpFailed extends AiFailed {
     this.status = status
   }
 }
+
+/** Something else to answer for one status. Every other error goes on. */
+export function whenStatus<T>(status: number, answer: () => T): (error: unknown) => T {
+  return (error) => {
+    if (error instanceof HttpFailed && error.status === status) return answer()
+    throw error
+  }
+}

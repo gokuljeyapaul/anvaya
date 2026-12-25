@@ -41,6 +41,8 @@ KEEP_QUIET_CIRCLES=never
 #   AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE, for stories
 #   AI_DICTATION, AI_PAGES and AI_TRANSLATION, for letters
 #   AI_CLONE_VOICE, for a story in someone's voice
+# AI_PAGES can also be off, so no picture of a page is ever sent. Sarvam keeps every page for up to 45 days, and we can't
+# delete one. So the live app sends pages only with AI_PAGES_KEPT_BY_SARVAM=accepted, once the family has been told.
 AI=rehearsal
 DAILY_LIMIT_INR=75
 SARVAM_API_KEY=
