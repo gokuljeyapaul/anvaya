@@ -1,4 +1,4 @@
-import { cp, mkdir, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -61,4 +61,10 @@ it('shows nothing else that is kept beside it', async () => {
 it('is never taken for the app, whose release asks this before it is done', async () => {
   expect((await get('/api/health')).status).toBe(404)
   expect((await get('/join')).status).toBe(404)
+})
+
+it('is called just Anvaya, because a tab cuts off anything longer', async () => {
+  const page = await readFile(`${TEASER}index.html`, 'utf8')
+  expect(/<title>(.*)<\/title>/.exec(page)?.[1]).toBe('Anvaya')
+  expect(page).toContain('<meta property="og:title" content="Anvaya" />')
 })
