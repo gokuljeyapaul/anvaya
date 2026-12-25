@@ -7,7 +7,7 @@
 - **You choose.** Before someone sends a story, they say whether it may be written down and translated. If they say no, the family still gets the recording, and no AI hears it.
 - **Your family's circle is the only audience.** Stories aren't public, and there is no feed.
 - **You can take it back.** The person who told a story can delete it. Everything made from it goes too.
-- **Your voice stays yours.** We won't copy a voice unless its owner agrees, and an AI voice is always labelled.
+- **Your voice stays yours.** We copy a voice only when its owner says yes themselves, signed in, with a sample recorded for this. They choose the circles, and can take it back at any time: the sample and everything read in their voice are then deleted. It reads only the old tales on our shelf, or their own story when they ask for it. An AI voice is always labelled.
 - **Children have no account.** A parent or guardian can keep a nickname and an age group for their own child, and nothing else. Nobody else in the family sees it. We never record a child or copy a child's voice, and neither the nickname nor the age group ever goes to an AI, an email or a log.
 - **A grown-up looks first.** A story reaches a child only after their own adult has seen exactly what the child will get. If it changes, it closes until they look again.
 - **No adverts, and we don't sell data.**
@@ -28,12 +28,12 @@ Private links, invitations and recovery codes are stored only in a scrambled for
 
 ## Who else will handle it
 
-| Service                                                 | What for                                                                                                                                                                                     |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. So do handwritten pages, spoken letters, and letters to be translated: only with their writer's yes. |
-| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                                                                                                                                 |
-| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                                                                                                                                 |
-| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                                                                                                                     |
+| Service                                                 | What for                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. So do handwritten pages, spoken letters, and letters to be translated: only with their writer's yes. A voice sample goes there each time something is read in that voice. We have not yet confirmed how long Sarvam keeps it. |
+| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                                                                                                                                                                                                                                                          |
+| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                                                                                                                                                                                                                                                          |
+| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                                                                                                                                                                                                                                              |
 
 All of them are built in. None holds anybody's data yet.
 

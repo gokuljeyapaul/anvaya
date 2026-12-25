@@ -4,6 +4,7 @@ import { newPerson, relativeIn } from '../support/circles'
 import { appaAnswers, appaIn, appaJoins, APPA_LOGIN, ask, must, QUESTION, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { closeAccount } from '../support/closing'
+import { saysIsThem } from '../support/confirming'
 import {
   askFor,
   deleteReading,
@@ -53,6 +54,7 @@ describe('a story somebody told, read aloud', () => {
     expect(voice).toMatchObject({ kind: 'copied', person: { personId: appaId() } })
     await world.settle()
     expect(voices.spoken.map(({ text }) => text).join(' ')).toBe(IN_TAMIL)
+    must(await saysIsThem(arjun, circle, appaId(), true))
     expect(await hears(world, arjun, id)).toBe(`copied(${IN_TAMIL})`)
     expect(world.problems).toEqual([])
   })

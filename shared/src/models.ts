@@ -89,9 +89,10 @@ export const Member = Person.extend({
   invitedBy: PersonId.nullable(),
   /**
    * Whether the person asking has said that this is really them. Null when there is nothing to say: only someone who was
-   * here before they joined could be somebody else.
+   * here before they joined could be somebody else. `invited` is for whoever invited them and hasn't said it yet: what
+   * is private between the two is open, but a copied voice isn't.
    */
-  confirmed: z.enum(['waiting', 'yes', 'no']).nullable(),
+  confirmed: z.enum(['invited', 'waiting', 'yes', 'no']).nullable(),
 })
 export type Member = z.infer<typeof Member>
 
