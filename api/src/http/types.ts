@@ -1,5 +1,5 @@
 import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
-import type { Caller, Can, LinkCaller, MemberCaller } from '../access/can'
+import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
 interface CallerByAccess {
   anyone: Caller
@@ -8,6 +8,7 @@ interface CallerByAccess {
   invited_member: MemberCaller
   signed_in: MemberCaller
   member: MemberCaller
+  child_view: ChildCaller
 }
 
 type Who<K extends EndpointName> = Contract[K]['access']['who']
@@ -33,6 +34,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */
+  takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
   /** Fails when the database can't be reached. */
   checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */

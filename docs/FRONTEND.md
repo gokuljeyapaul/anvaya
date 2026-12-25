@@ -110,9 +110,24 @@ When Appa joins a place that was kept for him, each member says for themselves w
 - `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
 - For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
 
+### Children
+
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else is ever told that the profile exists.
+
+- `seeChildren` lists the children they look after, and `seeChild` is one of them.
+- `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. `removeChild` deletes everything kept for the child.
+- `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
+- `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. Offer the preview again.
+- `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
+- In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
+- Show one thing at a time. No counts, no "next", and nothing that starts by itself.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
+- If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
+
 ### Soon
 
-Children's profiles and the voice helper are built or being built, and not on `main` yet. Leave room for them: a child's view that takes a grown-up's passkey or password to leave, and one large button on the home screen for the helper. [SPEC.md](../SPEC.md) has their rules, in stages 17 and 18.
+The voice helper is being built, and isn't on `main` yet. Leave room for one large button on the home screen. [SPEC.md](../SPEC.md) has its rules, in stage 18.
 
 ## The design
 

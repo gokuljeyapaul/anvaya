@@ -19,7 +19,7 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 
 ## 2. What they do
 
-What says **No** is agreed, and comes next. Children and the voice helper are built on branches of their own, and not on `main` yet.
+What says **No** is agreed, and comes next. The voice helper is built on a branch of its own, and not on `main` yet.
 
 |                                                                              | Who                   | Can they today?                        |
 | ---------------------------------------------------------------------------- | --------------------- | -------------------------------------- |
@@ -55,8 +55,8 @@ What says **No** is agreed, and comes next. Children and the voice helper are bu
 | Gather and share a memory                                                    | Owner                 | Yes                                    |
 | **Voices and children**                                                      |                       |                                        |
 | Lend a voice, take it back, have something read                              | Member                | Yes                                    |
-| Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Not on `main`                          |
-| See and hear the shelf                                                       | Child                 | Not on `main`                          |
+| Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes                                    |
+| See and hear the shelf                                                       | Child                 | Yes                                    |
 | Know what is new                                                             | Member                | Yes                                    |
 | Talk with the voice helper                                                   | Member                | Not on `main`                          |
 
@@ -104,7 +104,7 @@ What says **No** is agreed, and comes next. Children and the voice helper are bu
 
 ## 5. The addresses
 
-The last column has the name each request goes by in the contract. **Next** = agreed, but not built. Children and the helper join the contract when they reach `main`.
+The last column has the name each request goes by in the contract. **Next** = agreed, but not built. The helper joins the contract when it reaches `main`.
 
 ### Getting in
 
@@ -237,32 +237,32 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Voices, children and the helper
 
-|        | Address                                  |                        | Name            |
-| ------ | ---------------------------------------- | ---------------------- | --------------- |
-| GET    | /tales                                   |                        | `seeTales`      |
-| GET    | /circles/{id}/readings                   |                        | `seeReadings`   |
-| POST   | /circles/{id}/readings                   |                        | `askForReading` |
-| GET    | /readings/{id}                           |                        | `seeReading`    |
-| DELETE | /readings/{id}                           |                        | `deleteReading` |
-| GET    | /children                                |                        | Not on `main`   |
-| POST   | /children                                | `circleId` in the body | Not on `main`   |
-| GET    | /children/{id}                           |                        | Not on `main`   |
-| PUT    | /children/{id}                           |                        | Not on `main`   |
-| DELETE | /children/{id}                           |                        | Not on `main`   |
-| GET    | /children/{id}/stories                   |                        | Not on `main`   |
-| PUT    | /children/{id}/stories/{turnId}          |                        | Not on `main`   |
-| DELETE | /children/{id}/stories/{turnId}          |                        | Not on `main`   |
-| POST   | /children/{id}/previews                  |                        | Not on `main`   |
-| POST   | /child-sessions                          |                        | Not on `main`   |
-| GET    | /child-sessions/current                  |                        | Not on `main`   |
-| GET    | /child-sessions/current/stories          |                        | Not on `main`   |
-| GET    | /child-sessions/current/stories/{turnId} |                        | Not on `main`   |
-| POST   | /child-sessions/current/closure          |                        | Not on `main`   |
-| POST   | /child-sessions/current/closure/options  |                        | Not on `main`   |
-| GET    | /helper                                  |                        | Not on `main`   |
-| POST   | /helper/conversations                    |                        | Not on `main`   |
-| POST   | /helper/conversations/{id}/turns         |                        | Not on `main`   |
-| DELETE | /helper/conversations/{id}               |                        | Not on `main`   |
+|        | Address                                  |                        | Name                    |
+| ------ | ---------------------------------------- | ---------------------- | ----------------------- |
+| GET    | /tales                                   |                        | `seeTales`              |
+| GET    | /circles/{id}/readings                   |                        | `seeReadings`           |
+| POST   | /circles/{id}/readings                   |                        | `askForReading`         |
+| GET    | /readings/{id}                           |                        | `seeReading`            |
+| DELETE | /readings/{id}                           |                        | `deleteReading`         |
+| GET    | /children                                |                        | `seeChildren`           |
+| POST   | /children                                | `circleId` in the body | `createChild`           |
+| GET    | /children/{id}                           |                        | `seeChild`              |
+| PUT    | /children/{id}                           |                        | `updateChild`           |
+| DELETE | /children/{id}                           |                        | `removeChild`           |
+| GET    | /children/{id}/stories                   |                        | `seeShelf`              |
+| PUT    | /children/{id}/stories/{turnId}          |                        | `putOnShelf`            |
+| DELETE | /children/{id}/stories/{turnId}          |                        | `takeOffShelf`          |
+| POST   | /children/{id}/previews                  | Keeps nothing          | `previewForChild`       |
+| POST   | /child-sessions                          | `childId` in the body  | `openChildView`         |
+| GET    | /child-sessions/current                  |                        | `seeChildView`          |
+| GET    | /child-sessions/current/stories          |                        | `seeChildStories`       |
+| GET    | /child-sessions/current/stories/{turnId} |                        | `seeChildStory`         |
+| POST   | /child-sessions/current/closure          |                        | `leaveChildView`        |
+| POST   | /child-sessions/current/closure/options  |                        | `startLeavingChildView` |
+| GET    | /helper                                  |                        | Not on `main`           |
+| POST   | /helper/conversations                    |                        | Not on `main`           |
+| POST   | /helper/conversations/{id}/turns         |                        | Not on `main`           |
+| DELETE | /helper/conversations/{id}               |                        | Not on `main`           |
 
 ## 6. Where we don't go further, and why
 

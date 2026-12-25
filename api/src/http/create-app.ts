@@ -47,19 +47,23 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       const input = await readInput(c, endpoint)
       if (!handler) throw new AppError('not_ready')
 
+      const sessionToken = sessionTokenFrom(c.req.raw)
+      let session: string | null | undefined
       let isThere = false
       const output = await handler(input, {
         caller,
         invitation: invitationTokenFrom(c.req.raw),
-        sessionToken: sessionTokenFrom(c.req.raw),
+        sessionToken,
         address: addressOf(c.req.raw),
         setSession: (token) => {
-          writeSession(c, token)
+          session = token
         },
         wasThere: () => {
           isThere = true
         },
       })
+      if (session) await services.takeOver?.(caller, sessionToken, session)
+      if (session !== undefined) writeSession(c, session)
 
       // Parsing drops any field the contract does not declare.
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
@@ -106,9 +110,11 @@ async function checkRequest(c: HonoContext, webOrigin: string): Promise<void> {
 const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
-  if (access.who === 'anyone') return
+  // Comes first, so a phone in a child's hand is refused whatever isn't made for it, also what is added later.
+  checkChildView(access, caller)
+  if (access.who === 'anyone' || access.who === 'child_view') return
   if (access.who === 'link_holder') {
-    checkLink(caller, access.evenIfUsed ?? false)
+    checkLink(caller, access.evenIfUsed)
     return
   }
   if (access.who === 'invitation_holder' || access.who === 'invited_member') {
@@ -139,7 +145,12 @@ async function checkRules(
   for (const rule of new Set(rules.flatMap(([field, one]) => (field in sent ? [one] : [])))) await mustPass(rule)
 }
 
-function checkLink(caller: Caller, evenIfUsed: boolean): void {
+function checkChildView(access: Access, caller: Caller): void {
+  if ((caller.kind === 'child') === (access.who === 'child_view')) return
+  throw new AppError(caller.kind === 'child' ? 'child_view_open' : 'sign_in_required')
+}
+
+function checkLink(caller: Caller, evenIfUsed = false): void {
   if (caller.kind !== 'link') throw new AppError('sign_in_required')
   if (caller.used && !evenIfUsed) throw new AppError('link_unusable')
 }

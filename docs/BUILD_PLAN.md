@@ -42,7 +42,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 36   | Memories                                                                                                                                         | 15.1 to 15.3                   |
 | 37   | A story in someone's voice                                                                                                                       | 16.1 to 16.7                   |
 | 38   | The voice helper, our own                                                                                                                        | 18.1 to 18.7                   |
-| 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                   |
+| 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.6                   |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward

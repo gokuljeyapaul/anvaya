@@ -9,6 +9,8 @@ export const ERROR_STATUS = {
   wrong_origin: 403,
   // Whoever wrote or said it has not allowed AI.
   ai_not_allowed: 403,
+  // This phone is in a child's hand, until their adult proves who they are.
+  child_view_open: 403,
   // not_found is also used when something exists but isn't yours, so its existence stays private.
   not_found: 404,
   method_not_allowed: 405,
@@ -24,6 +26,12 @@ export const ERROR_STATUS = {
   // A letter by post, when nobody said where these people live.
   city_needed: 409,
   letter_landed: 409,
+  // Not a story told by voice, by someone the family has recognised, and judged gentle.
+  not_for_children: 409,
+  // It isn't what the adult saw, so they have to see it again.
+  look_again: 409,
+  // Someone with neither a password nor a passkey could never close a child's view.
+  way_in_needed: 409,
   // A recording that is still being cleaned. Asking again in a moment works.
   still_working: 409,
   // The family's own file.

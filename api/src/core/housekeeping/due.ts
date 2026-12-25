@@ -26,6 +26,8 @@ interface Rows {
   key: string
   /** Since when a row is over, as SQL. Null for one that isn't. */
   since: string
+  /** It goes as soon as it is over, however long the others of its kind are kept. */
+  atOnce?: true
 }
 
 /** What is only rows, with no files, and what nothing else depends on. This is the only place that says when it is over. */
@@ -35,6 +37,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
     { table: 'invitation', key: 'id', since: 'least(joined_at, declined_at, expires_at)' },
     { table: 'passkey_challenge', key: 'challenge_hash', since: 'expires_at' },
     { table: 'guess', key: 'key', since: 'ends_at' },
+    { table: 'child_view', key: 'session_hash', since: 'expires_at', atOnce: true },
   ],
   finishedWork: [{ table: 'job', key: 'id', since: `case when status = 'done' then finished_at end` }],
   failedWork: [
@@ -51,10 +54,10 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
 
 export const rowsOf = (kind: Kind): Rows[] => ROWS[kind] ?? []
 
-export async function countRows(db: DatabasePort, { table, since }: Rows, days: number): Promise<number> {
+export async function countRows(db: DatabasePort, { table, since, atOnce }: Rows, days: number): Promise<number> {
   const [found] = await db.query<{ count: number }>(
     `select count(*)::int as count from ${table} where ${olderThan(since)}`,
-    [asDays(days)],
+    [atOnce ? 0 : asDays(days)],
   )
   return found?.count ?? 0
 }
@@ -62,7 +65,7 @@ export async function countRows(db: DatabasePort, { table, since }: Rows, days: 
 /** One batch. What another clean-up is just clearing is left to it. */
 export async function deleteRows(
   db: DatabasePort,
-  { table, key, since }: Rows,
+  { table, key, since, atOnce }: Rows,
   days: number,
   batch: number,
 ): Promise<number> {
@@ -70,7 +73,7 @@ export async function deleteRows(
     `delete from ${table} where ${key} = any (array(
        select ${key} from ${table} where ${olderThan(since)} order by ${key} limit $2 for update skip locked))
      returning 1`,
-    [asDays(days), batch],
+    [atOnce ? 0 : asDays(days), batch],
   )
   return deleted.length
 }

@@ -10,6 +10,7 @@ const MOST = {
   address: 90,
   resetsForAccount: 5,
   ownPassword: 10,
+  leavingChildView: 10,
   recovery: 10,
   /** Not wrong tries, but how often something was asked of a phone and nobody signed in. It stops a full database. */
   asked: 300,
@@ -74,6 +75,11 @@ export function createGuessing({ db, linkSecret }: GuessingNeeds) {
     /** For somebody who is signed in, and has to show that it is really them. */
     ownPassword<T>(personId: PersonId, check: () => Promise<T | null>) {
       return guard([{ kind: 'ownPassword', of: personId }], check)
+    },
+
+    /** Counted apart, because it may be a child who guesses. That never locks the adult out of anything else. */
+    leavingChildView<T>(personId: PersonId, check: () => Promise<T | null>) {
+      return guard([{ kind: 'leavingChildView', of: personId }], check)
     },
 
     /** For a recovery code. Once there were too many wrong ones, the right one is refused as well. */

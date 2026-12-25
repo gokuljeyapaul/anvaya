@@ -23,6 +23,7 @@ const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
   // Both are needed.
   invited_member: [{ [SESSION]: [], [INVITATION]: [] }],
   signed_in: [{ [SESSION]: [] }],
+  child_view: [{ [SESSION]: [] }],
   member: [{ [SESSION]: [] }],
 }
 
