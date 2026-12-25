@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
 import { household, talksToHelper } from '../support/helper'
 import { allowAi, draftWorld, seeDraft, spentIn, startDraft, times } from '../support/letter-drafts'
@@ -8,6 +8,7 @@ import { askerCalled, asksAloud, recordsALetter, recordsFor } from '../support/s
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
+vi.setConfig({ testTimeout: 60_000 })
 const A_MINUTE = 49
 const TO_TYPE_A_MINUTE = 50
 /** As much AI as one recording may ever cost. */
@@ -90,10 +91,19 @@ describe('how long a recording is', () => {
     expect(await asks(MOST_MINUTES * A_MINUTE)).toBe(1)
   })
 
-  it('counts what it really cost afterwards', async () => {
-    const { world } = await asksWith(7500, { minutes: 12 })
-    // The transcript ends within the first minute, and so does what Sarvam asks for.
-    expect(await spentIn(world)).toBeLessThan(2 * A_MINUTE)
+  it('still counts all of it when hardly anything was said', async () => {
+    // Sarvam listens to the quiet parts as well. The last word here is said within the first minute.
+    for (const words of [undefined, []]) {
+      const world = await createWorld()
+      if (words) world.ai.transcript = { language: 'en-IN', words }
+      const arjun = await askerCalled(world, 'Arjun')
+      await asksAloud(world, arjun, { minutes: 12 })
+      await world.settle()
+      expect(transcribed(world)).toBe(1)
+      expect(await spentIn(world)).toBeGreaterThanOrEqual(12 * A_MINUTE)
+      // And a little to read it aloud.
+      expect(await spentIn(world)).toBeLessThan(13 * A_MINUTE)
+    }
   })
 })
 

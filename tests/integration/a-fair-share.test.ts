@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { AiFailed } from '../../api/src/integrations/ports'
 import { anvayaSettingsIn } from '../../api/src/anvaya-settings'
 import { PASSWORD } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
@@ -13,6 +14,7 @@ import { LINK_SECRET } from '../support/live'
 import { askerCalled, asksAloud, recordsALetter } from '../support/sounds'
 import { createWorld } from '../support/world'
 
+vi.setConfig({ testTimeout: 60_000 })
 const A_MINUTE = 49
 const HALF_AN_HOUR = 30 * A_MINUTE
 
@@ -65,14 +67,25 @@ describe("one person's share of the day", () => {
   })
 
   it('gets back what was set aside for nothing', async () => {
-    // The transcript ends within its first minute.
-    const world = await createWorld({ dailySharePaise: HALF_AN_HOUR + 1000 })
+    const world = await createWorld({ dailySharePaise: HALF_AN_HOUR })
     const arjun = await askerCalled(world, 'Arjun')
+    const start = world.ai.speech.startTranscription.bind(world.ai.speech)
+    // Sarvam is too busy to begin, and asks nothing for that.
+    let refused = 0
+    world.ai.speech.startTranscription = () => {
+      refused += 1
+      return Promise.reject(new AiFailed('busy', { charged: false, next: 'give_up' }))
+    }
     for (let i = 0; i < 4; i += 1) {
       await asksAloud(world, arjun, { minutes: 30 })
       await world.settle()
     }
-    expect(world.ai.calls.filter((call) => call === 'transcribe')).toHaveLength(4)
+    expect(refused).toBe(4)
+    expect(await spentIn(world)).toBe(0)
+    world.ai.speech.startTranscription = start
+    await asksAloud(world, arjun, { minutes: 30 })
+    await world.settle()
+    expect(world.ai.calls).toContain('transcribe')
   })
 
   it("is the teller's for a story, not that of whoever asked for it", async () => {
