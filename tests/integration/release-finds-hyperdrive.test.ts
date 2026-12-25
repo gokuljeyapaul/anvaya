@@ -32,8 +32,16 @@ describe('a release finds its connection by name', () => {
   }, SLOW)
 
   async function run(script: string, known: Partial<Known>, ...args: string[]) {
+    return runWith({}, script, known, ...args)
+  }
+  async function runWith(more: Record<string, string>, script: string, known: Partial<Known>, ...args: string[]) {
     await cloudflare.begin(known)
-    const env = { CLOUDFLARE_API_TOKEN: CLOUDFLARE.token, CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account, ...LIVE_SECRETS }
+    const env = {
+      CLOUDFLARE_API_TOKEN: CLOUDFLARE.token,
+      CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account,
+      ...LIVE_SECRETS,
+      ...more,
+    }
     const { status, stdout, stderr } = spawnSync(process.execPath, [join('scripts', script), ...args], {
       cwd: house,
       env: { PATH, HOME, ...cloudflare.env, ...env },
@@ -100,8 +108,34 @@ describe('a release finds its connection by name', () => {
       // Taking it away on GitHub has to take it away there too.
       expect(settings.secrets.required).toContain('ADMINS')
       expect(settings).toMatchObject({ hyperdrive: [{ binding: 'HYPERDRIVE', id: ours.id }] })
-      expect(JSON.parse(await readFile(join(house, 'some.json'), 'utf8'))).toEqual({ ...LIVE_SECRETS, ADMINS: '' })
+      expect(JSON.parse(await readFile(join(house, 'some.json'), 'utf8'))).toEqual({ ...LIVE_SECRETS, ADMINS: 'none' })
       expect(await textOf('deploy.yml')).not.toContain('HYPERDRIVE_ID')
+    },
+    SLOW,
+  )
+
+  it(
+    'names the admins as they were saved, and nobody when that is badly written, without saying what it was',
+    async () => {
+      const ids = [crypto.randomUUID(), crypto.randomUUID()].join(',')
+      const sent = async (ADMINS: string) => {
+        const { code, output } = await runWith(
+          { ADMINS },
+          PREPARE,
+          { hyperdrives: [ours] },
+          'api/wrangler.a.json',
+          'a.json',
+        )
+        expect(code, output).toBe(0)
+        const secrets = JSON.parse(await readFile(join(house, 'a.json'), 'utf8')) as { ADMINS: string }
+        return { ADMINS: secrets.ADMINS, output }
+      }
+      expect(await sent(ids)).toEqual({ ADMINS: ids, output: '' })
+      expect(await sent('')).toEqual({ ADMINS: 'none', output: '' })
+      const wrong = await sent('arjun@example.com')
+      expect(wrong.ADMINS).toBe('none')
+      expect(wrong.output).toContain('ADMINS is badly written')
+      expect(wrong.output).not.toContain('arjun')
     },
     SLOW,
   )

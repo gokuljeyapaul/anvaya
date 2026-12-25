@@ -94,7 +94,18 @@ export function createChecking(needs: CheckingNeeds) {
     })
     // An admin may have to hear of it.
     if (!isOpen) wake()
+    if (seen.about === 'child_sexual') await noteCopies(thing, check.content)
     return isOpen
+  }
+
+  /** It may be a copy of what is closed everywhere. Then that waits for this case too. */
+  async function noteCopies(which: Which, content: string): Promise<void> {
+    const [found] = await db.query<{ id: string }>(
+      `select id from admin_case where thing_id = $1 and content = $2 and why = 'child'`,
+      [which.id, content],
+    )
+    const thing = found && (await readThing(db, which))
+    if (thing) await looking.noteCopies(thing.files, found.id)
   }
 
   async function closeReported(tx: DatabasePort, thing: Thing, content: string): Promise<void> {
@@ -200,17 +211,10 @@ export function createChecking(needs: CheckingNeeds) {
   return {
     open,
     lookAgain,
-    closeEverywhere(shared: SharedFile[]): void {
+    closeEverywhere(shared: SharedFile[], caseId: string): void {
       background(
-        looking.closeEverywhere(shared).catch((error: unknown) => {
+        looking.closeEverywhere(shared, caseId).catch((error: unknown) => {
           report(new PlainError(`What was reported can come up again: ${kindOf(error)}`))
-        }),
-      )
-    },
-    openEverywhere(shared: SharedFile[]): void {
-      background(
-        looking.openEverywhere(shared).catch((error: unknown) => {
-          report(new PlainError(`What was let through stays closed elsewhere: ${kindOf(error)}`))
         }),
       )
     },

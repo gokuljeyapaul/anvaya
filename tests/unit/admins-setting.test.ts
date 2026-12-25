@@ -5,15 +5,14 @@ const [ONE, OTHER, THIRD] = [crypto.randomUUID(), crypto.randomUUID(), crypto.ra
 const read = (ADMINS?: string) => anvayaSettingsIn({ ADMINS }).admins
 
 it('names one or two accounts, or nobody', () => {
-  for (const nobody of [undefined, '', ' ']) expect(read(nobody)).toEqual([])
+  for (const nobody of [undefined, '', ' ', 'none']) expect(read(nobody)).toEqual([])
   expect(read(ONE)).toEqual([ONE])
   expect(read(`${ONE.toUpperCase()}, ${OTHER}`)).toEqual([ONE, OTHER])
 })
 
 it.each(['arjun@example.com', `${ONE},`, `${ONE},${ONE}`, `${ONE},${OTHER},${THIRD}`])(
-  'anything else stops the app from starting, without saying what it was: %s',
+  'anything badly written is nobody, and the app starts all the same: %s',
   (wrong) => {
-    expect(() => read(wrong)).toThrow('ADMINS must be')
-    expect(() => read(wrong)).not.toThrow(wrong)
+    expect(read(wrong)).toEqual([])
   },
 )

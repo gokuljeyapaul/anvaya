@@ -26,7 +26,7 @@ export interface ReportsNeeds {
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
-  closeEverywhere: (files: SharedFile[]) => void
+  closeEverywhere: (files: SharedFile[], caseId: string) => void
 }
 
 const DAILY_MAX = 10
@@ -63,22 +63,22 @@ export function createReports(needs: ReportsNeeds) {
   /** Closes it when that is enough. What an admin let through stays, but they hear that it is said to be about a child. */
   async function closeIfEnough(tx: DatabasePort, held: Held, category: SafetyCategory): Promise<Closed> {
     const { id, thing, seen, shown } = held
-    const kept = (await isOfAChild(tx, seen, shown)) ? seen.files : null
-    if (kept) await keepForThePolice(tx, seen)
+    const isChild = await isOfAChild(tx, seen, shown)
+    if (isChild) await keepForThePolice(tx, seen)
     if ((await decidedByAdmin(tx, thing.id, shown)) === 'open') {
       if (category === 'child_sexual') await tellOfReports(tx, tellAdmins, seen, shown)
       return { again: false, kept: null }
     }
-    if (kept && !isName(thing)) {
-      await tellOfReports(tx, tellAdmins, seen, shown)
-      await tx.query(
-        `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
-          where id = $1`,
-        [id],
-      )
-      return { again: false, kept }
-    }
-    return { again: await closeForReports(tx, held), kept }
+    if (!isChild) return { again: await closeForReports(tx, held), kept: null }
+    const caseId = await tellOfReports(tx, tellAdmins, seen, shown)
+    const kept = caseId === null ? null : { files: seen.files, caseId }
+    if (isName(thing)) return { again: await closeForReports(tx, held), kept }
+    await tx.query(
+      `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
+        where id = $1`,
+      [id],
+    )
+    return { again: false, kept }
   }
 
   /** True when it has to be looked at again. */
@@ -108,7 +108,7 @@ export function createReports(needs: ReportsNeeds) {
 
   function goOn(what: SafetyThing, { again, kept }: Closed): void {
     if (again) void look(what)
-    if (kept) closeEverywhere(kept)
+    if (kept) closeEverywhere(kept.files, kept.caseId)
   }
 
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
@@ -200,7 +200,7 @@ interface Closed {
   /** Whether it has to be looked at again. */
   again: boolean
   /** What is kept for the police, and must not come back. */
-  kept: SharedFile[] | null
+  kept: { files: SharedFile[]; caseId: string } | null
 }
 
 interface Held {

@@ -1,6 +1,7 @@
 import { signedWith } from '../../access/secret-token'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
+import { createClosedFiles } from './closed-files'
 import { createLooks } from './looks'
 import type { Begun } from './looks'
 import { createSafetyMoney, isTooLong, longestMinutes } from './money'
@@ -49,6 +50,7 @@ const FILM_BYTES_A_MINUTE = 8_000_000
 export function createLooking(needs: LookingNeeds) {
   const { db, files, safety, copies, linkSecret } = needs
   const looks = createLooks(db)
+  const closedFiles = createClosedFiles(db)
   const money = createSafetyMoney(db, needs)
   const { prices } = safety
   const most = longestMinutes(needs, prices)
@@ -107,6 +109,8 @@ export function createLooking(needs: LookingNeeds) {
     if (file.status === 'refused' || (isVoice(file) && file.seconds === null)) return CANT_BE_OPENED
     if (isVoice(file) && isTooLong(file.seconds, most)) throw new TooLongToShare()
     const print = await printOf(file)
+    const closed = await closedFiles.find(print)
+    if (closed) return closed
     const seePicture = (picture: TemporaryPicture | null) =>
       picture ? lookAt(payer, { kind: 'picture', picture }) : Promise.resolve(CANT_BE_OPENED)
     return looks.once(print, async (begun) => {
@@ -143,12 +147,12 @@ export function createLooking(needs: LookingNeeds) {
   return {
     most,
     /** Any of these files that comes up again is closed at once, whoever shares it. */
-    async closeEverywhere(shared: SharedFile[]): Promise<void> {
-      for (const file of shared) await looks.noteReported(await printOf(file))
+    async closeEverywhere(shared: SharedFile[], caseId: string): Promise<void> {
+      for (const file of shared) await closedFiles.add(await printOf(file), caseId)
     },
-    /** An admin has seen it, and people were wrong about it. */
-    async openEverywhere(shared: SharedFile[]): Promise<void> {
-      for (const file of shared) await looks.forgetReported(await printOf(file))
+    /** The case is about a copy, so what is closed everywhere waits for this one too. */
+    async noteCopies(shared: SharedFile[], caseId: string): Promise<void> {
+      for (const file of shared) await closedFiles.join(await printOf(file), caseId)
     },
     at({ kind, id, author, payer, words, files: shared }: Thing): Promise<Verdict> {
       const pays = payer ?? author

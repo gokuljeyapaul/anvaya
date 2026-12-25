@@ -1,7 +1,7 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
+import { closeName, contentOf, holdCheck, holdThing, openEverywhere, readThing } from '../safety'
 import type { Checking, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
@@ -12,8 +12,7 @@ export interface DecidingNeeds {
   db: DatabasePort
   linkSecret: string
   tellAdmins: TellAdmins
-  /** `openEverywhere` because the same files may be shared elsewhere too, where people's word had closed them. */
-  safety: Pick<Checking, 'open' | 'openEverywhere'>
+  safety: Pick<Checking, 'open' | 'closeEverywhere'>
   /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
   wake: () => void
 }
@@ -51,10 +50,14 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
     return true
   }
 
-  async function openCopies(caseId: string): Promise<void> {
-    const [what] = await db.query<Which>('select kind, thing_id as id from admin_case where id = $1', [caseId])
+  /** Copies of what a child case or an order is about are closed too, wherever they come up. */
+  async function closeCopies(caseId: string): Promise<void> {
+    const [what] = await db.query<Which>(
+      `select kind, thing_id as id from admin_case where id = $1 and why in ('child', 'order')`,
+      [caseId],
+    )
     const thing = what && (await readThing(db, what))
-    if (thing) safety.openEverywhere(thing.files)
+    if (thing) safety.closeEverywhere(thing.files, caseId)
   }
 
   return {
@@ -71,18 +74,19 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
           caseId,
           decision,
         ])
+        if (decision === 'open') await openEverywhere(tx, caseId)
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
       if (decided !== 'decided') return decided
-      if (decision === 'open') await openCopies(caseId)
+      if (decision === 'closed') await closeCopies(caseId)
       wake()
       return decided
     },
 
     /** Closed at once. Whoever is in it can't be the one who does that. */
-    takeOrder(admin: PersonId, what: SafetyThing): Promise<{ id: string } | NoCase> {
-      return db
+    async takeOrder(admin: PersonId, what: SafetyThing): Promise<{ id: string } | NoCase> {
+      const taken: { id: string } | NoCase = await db
         .transaction(async (tx) => {
           await holdThing(tx, what)
           if (!(await readThing(tx, what))?.isShared) return 'not_found'
@@ -103,6 +107,8 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
           if (error instanceof NotTheirs) return 'not_yours_to_decide'
           throw error
         })
+      if (typeof taken !== 'string') await closeCopies(taken.id)
+      return taken
     },
 
     /** By its author, about what it says now. Repeating it changes nothing, and nor does a third time. */

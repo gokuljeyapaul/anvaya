@@ -21,7 +21,7 @@ const TABLES = [
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
   ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out'],
   // Not what admins did: nobody can delete that.
-  ...['admin_case', 'admin_closure', 'admin_session'],
+  ...['admin_case', 'admin_closure', 'closed_file', 'admin_session'],
 ]
 
 export interface WipeNeeds {

@@ -16,6 +16,7 @@ import {
   lookAt,
   NOT_FOUND,
   onlyCase,
+  openAgain,
   picturePost,
   postOf,
   report,
@@ -210,4 +211,17 @@ it('an order works for names, and for words that nobody ever looked at', async (
   await world.db.query('delete from safety_check where post_id = $1', [id])
   must(await takeOrder(call, postOf(id)))
   expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+})
+
+it('opening an account again opens the one that was closed, also when the case is about somebody else by then', async () => {
+  const { world, arjun, meera } = family
+  const { call } = await admin(world)
+  await disputedPost(family)
+  const { id: caseId } = await onlyCase(call)
+  must(await shutDown(call, caseId, 'account', 'now'))
+  await world.db.query('update admin_case set author_id = $2 where id = $1', [caseId, meera.id])
+  expect(await shutDown(call, caseId, 'account', 'now')).toEqual(NOT_FOUND)
+  must(await openAgain(call, caseId, 'account'))
+  const { rows } = await world.db.query('select 1 from person where id = $1 and shut_at is null', [arjun.id])
+  expect(rows).toHaveLength(1)
 })

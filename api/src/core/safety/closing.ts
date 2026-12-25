@@ -55,14 +55,14 @@ export async function staysClosed(tx: DatabasePort, thing: Thing, content: strin
   return why === 'look' ? intimate > NOT_INTIMATE_UP_TO : why !== null
 }
 
-/** Only what somebody said is serious goes to an admin. The rest waits for its author. */
+/** Only what somebody said is serious goes to an admin, as this case. The rest waits for its author. */
 export async function tellOfReports(
   tx: DatabasePort,
   tellAdmins: TellAdmins,
   thing: Thing,
   content: string,
-): Promise<void> {
+): Promise<string | null> {
   const said = await reportsOf(tx, thing, content)
-  if (said.isOfAChild) await tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
-  else if (said.isIntimate) await tellAdmins(tx, { ...thing, content, about: 'intimate' }, 'reported')
+  if (said.isOfAChild) return tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
+  return said.isIntimate ? tellAdmins(tx, { ...thing, content, about: 'intimate' }, 'reported') : null
 }

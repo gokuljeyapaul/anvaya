@@ -402,7 +402,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
 - **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
 - **22.8** What an admin lets through appears, stays through later reports, and can be closed again.
-- **22.9** Nobody decides about what they made or reported, and being in the same circle is noted.
+- **22.9** Nobody decides about what they reported, an admin never sees a case about something of their own, and being in the same circle is noted.
 - **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
 - **22.11** Every look and decision is written down, quotes nothing, and nobody can change or delete it.
 - **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
@@ -415,7 +415,8 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
 - **A child case** shows in the list only that it is there. Opening it takes a second step, `mayShowAChild`. It stays when the post, the circle or the account has gone.
 - **Where it ends:** with the session of the family's app that it was opened in, also when that is ended from elsewhere, and while that phone is in a child's hand.
-- **About their own:** an admin never learns that something of theirs was reported or may involve a child. The other one does. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
+- **About their own:** for an admin there is no case about something of theirs, whatever the reason, their own disputes included. Only the other one sees it. In the family's app they read what every author reads.
+- **Copies:** a file that was reported as sexual with a child, or that an order is about, is closed wherever it comes up again. Letting one case through takes away only what that case closed. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
 - **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not. After an order, and where somebody said that it is about a child, changing it opens nothing: only an admin does.
 - **Said to be about a child, after an admin let exactly that through:** it stays, it is kept for the police, and both admins hear of it.
 - **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.

@@ -4,7 +4,7 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { contentOf, readThing } from '../safety'
 import type { SharedFile } from '../safety'
-import { findCase, isKeptFrom, SHOWN, WAITS } from './case'
+import { findCase, isTheirs, SHOWN, WAITS } from './case'
 import type { Case } from './case'
 import { createCopies } from './copies'
 import type { CopiesNeeds } from './copies'
@@ -24,7 +24,7 @@ export function createReading(needs: ReadingNeeds) {
   const copyOf = createCopies(needs)
   const see = async (admin: PersonId, caseId: string): Promise<AdminCase | null> => {
     const [found] = await db.query<AdminCase>(
-      `select ${SHOWN} from admin_case where id = $2 and not ${isKeptFrom('$1')}`,
+      `select ${SHOWN} from admin_case where id = $2 and not ${isTheirs('$1')}`,
       [admin, caseId],
     )
     return found ?? null

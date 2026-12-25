@@ -4,6 +4,7 @@ import { must } from '../support/people'
 import {
   admin,
   askWho,
+  casesOf,
   CHILD,
   decide,
   dispute,
@@ -15,6 +16,7 @@ import {
   postOf,
   report,
   safeFamily,
+  takeOrder,
   seeCases,
   twoAdmins,
 } from '../support/safety'
@@ -166,4 +168,29 @@ it('something about a child that was deleted before anybody had looked still bec
   const seen = must(await send<{ files: object[] }>(call, 'lookAtCase', { caseId: id, mayShowAChild: true }))
   expect(seen.files).toHaveLength(1)
   expect(must(await askWho(call, id, 'police_report')).people).toMatchObject([{ name: 'Arjun' }])
+})
+
+it('an order closes copies of the same picture too, and undoing it takes away only what it closed', async () => {
+  const { world, arjun, meera } = family
+  const { first, second } = await twoAdmins(world)
+  const share = async (seen: string) => {
+    const { postId } = await picturePost(family, seen)
+    await world.settle()
+    return postId
+  }
+  const isHeld = async (id: string) => 'check' in must(await seePost(arjun.call, id))
+  const ordered = await share('Mangoes')
+  const reported = await share('Mangoes')
+  const { id: order } = must(await takeOrder(first.call, postOf(ordered)))
+  await world.settle()
+  const copy = await share('Mangoes')
+  expect(must(await seePost(arjun.call, copy))).toMatchObject({ check: { status: 'held', about: null } })
+  expect(await isHeld(await share('Jackfruit'))).toBe(false)
+
+  must(await report(meera.call, postOf(reported), 'child_sexual'))
+  await world.settle()
+  must(await decide(second.call, order, 'open'))
+  expect(await isHeld(await share('Mangoes'))).toBe(true)
+  for (const { id, why } of await casesOf(second.call)) if (why === 'child') must(await decide(second.call, id, 'open'))
+  expect(await isHeld(await share('Mangoes'))).toBe(false)
 })

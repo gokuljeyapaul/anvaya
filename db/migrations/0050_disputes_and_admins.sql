@@ -39,10 +39,23 @@ create table admin_closure (
   case_id uuid not null references admin_case on delete cascade,
   of text not null check (of in ('account', 'circle')),
   state text not null default 'for_now' check (state in ('for_now', 'waits_for_the_other_admin', 'for_good')),
+  -- Whose account it closed. Points at nobody, as in `admin_case`. Null for a circle.
+  person_id uuid,
   -- Who asked for good first.
   asked_by uuid,
   primary key (case_id, of)
 );
+create index on admin_closure (person_id);
+
+-- What people reported as sexual with a child, or what an order is about, by the fingerprint of the file. It is closed
+-- wherever it comes up again, until every case it is in was let through.
+create table closed_file (
+  print text not null,
+  case_id uuid not null references admin_case on delete cascade,
+  is_of_a_child boolean not null,
+  primary key (print, case_id)
+);
+create index on closed_file (case_id);
 alter table person add column shut_at timestamptz;
 -- Everybody who was in the circle was taken out at this very moment, and comes back when it opens again.
 alter table circle add column shut_at timestamptz;
@@ -85,13 +98,14 @@ alter table event add constraint event_kind_check
 
 alter table admin_case enable row level security;
 alter table admin_closure enable row level security;
+alter table closed_file enable row level security;
 alter table admin_session enable row level security;
 alter table admin_record enable row level security;
 
 -- The login of the running app, where there is one already. It can add to what admins did, and not change it.
 do $$ declare ours text; begin
   if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
-  foreach ours in array array['admin_case', 'admin_closure', 'admin_session', 'admin_record'] loop
+  foreach ours in array array['admin_case', 'admin_closure', 'closed_file', 'admin_session', 'admin_record'] loop
     execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
     execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
   end loop;

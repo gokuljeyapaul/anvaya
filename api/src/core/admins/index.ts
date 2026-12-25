@@ -2,7 +2,7 @@ import type { AdminCase, Input, PersonId } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
-import { isKeptFrom } from './case'
+import { isTheirs } from './case'
 import { createClosures } from './closures'
 import { createDeciding } from './deciding'
 import type { DecidingNeeds } from './deciding'
@@ -45,7 +45,7 @@ export function createAdmins({ admins = [], ...others }: AdminsNeeds) {
       const named = await db.query<{ id: PersonId; loginId: string; why: AdminCase['why']; since: string }>(
         `select person.id, login_id as "loginId", why, opened_at::text as since from admin_case, person
           where admin_case.id = $2 and person.id = any($1::uuid[]) and login_id is not null
-            and not ${isKeptFrom('person.id')} order by person.id`,
+            and not ${isTheirs('person.id')} order by person.id`,
         [admins, caseId],
       )
       for (const { id, loginId, why, since } of named) {

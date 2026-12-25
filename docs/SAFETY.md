@@ -48,7 +48,7 @@ What was closed by reports opens again when they are taken back, or when its aut
 
 **The two admins** see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list. Nor can the login of the running app: the database refuses it. Whoever owns the database still could.
 
-They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported, and an admin isn't told when something of theirs was reported. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
+They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported, and an admin sees no case about anything of their own, whatever the reason. Only the other one does. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
 
 ## What we keep
 
@@ -65,7 +65,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - It counts a film's length only after hearing it, so one that is far longer than its size says can cost more than what was left of one person's share, once a day.
 - What was reported as sexual with a child is known by its exact file. A copy that was cut or saved anew isn't, nor is a file of more than 12 MB, nor a recording whose teller said yes to AI, because there the words are read.
 - All who answer through one person's links have one share of a day together. So one of them can keep the answers of the others closed until the next day.
-- One false report about a child closes that same file for everybody who shares it, until an admin lets it through.
+- One false report about a child closes that same file for everybody who shares it, until an admin lets it through. So does an order.
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.

@@ -15,12 +15,13 @@ export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
 export type { SharedFile, Which } from './things'
 export { contentOf, holdThing, readThing } from './things'
+export { openEverywhere } from './closed-files'
 export { closeName } from './opening'
 export { holdCheck } from './reports'
 
 /**
  * Whatever others may see is looked at first, and what they say about it afterwards.
- * Owns: safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case.
+ * Owns: safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case.
  */
 export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look' | 'closeEverywhere'>) {
   const { db } = needs
@@ -31,8 +32,8 @@ export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 
       ...needs,
       open: checking.open,
       look: (what) => checking.lookAgain(what),
-      closeEverywhere: (files) => {
-        checking.closeEverywhere(files)
+      closeEverywhere: (files, caseId) => {
+        checking.closeEverywhere(files, caseId)
       },
     }),
     blocks: createBlocks(db),
