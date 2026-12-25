@@ -12,7 +12,7 @@ import type { Asked } from '../support/people'
 import { safeFamily } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
 import { recordsFor } from '../support/sounds'
-import { createPost, sharePost } from '../support/timelines'
+import { changePost, createPost, seePost, sharePost } from '../support/timelines'
 import type { Call, Result } from '../../web/src/api/client'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -69,6 +69,17 @@ it('a post that was only for oneself is measured when it is shared, and a memory
   expect(await sharePost(arjun.call, id, circle)).toEqual(TOO_LONG)
   const things = [{ kind: 'media', id: await voice(family, 120) }]
   must(await createMemory(arjun.call, { title: 'The well', things, circleIds: [circle.id] }))
+})
+
+it('what others hear already stays when the limit goes down, and its words can still change', async () => {
+  const family = await safeFamily({ ...SHORT, messageMostSeconds: 90 })
+  const { world, arjun, meera, circle } = family
+  const mediaIds = [await voice(family, 80)]
+  const { id } = must(await createPost(arjun.call, { text: 'The wel', mediaIds, circleIds: [circle.id] }))
+  world.change(SHORT)
+  must(await changePost(arjun.call, id, { text: 'The well' }))
+  await world.settle()
+  expect(must(await seePost(meera.call, id)).text).toBe('The well')
 })
 
 it('a question or a reply is refused in the same way, and the same recording can still be sent', async () => {

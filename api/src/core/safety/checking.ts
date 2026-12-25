@@ -197,7 +197,8 @@ export function createChecking(needs: CheckingNeeds) {
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
       if (!thing?.isShared) return
-      if (looking.lengths.isRefused(thing)) throw new TooLongToShare()
+      const { isLongMessage, isTooDear } = looking.lengths
+      if (isTooDear(thing) || (isLongMessage(thing) && !(await wasOpen(tx, which)))) throw new TooLongToShare()
       const author = by ?? thing.author
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
@@ -265,6 +266,10 @@ function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean 
 }
 
 export type Checking = ReturnType<typeof createChecking>
+
+/** Others have it already, so a shorter limit comes too late for it. */
+const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
 
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>
