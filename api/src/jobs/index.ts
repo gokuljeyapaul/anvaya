@@ -4,6 +4,8 @@ import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
 import { createLetterWork } from './letters'
 import { createPaidAi } from './paid-ai'
+import { createReadingWork } from './readings'
+import type { Tales } from './readings'
 import {
   addJob,
   dropJobs,
@@ -25,13 +27,15 @@ import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
 
 export { beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
+export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
 export { SOUND_PLACE } from './steps'
 
 export interface JobsNeeds {
   db: DatabasePort
   files: FilesPort
   ai: AiPorts
-  trash: Pick<Trash, 'add'>
+  trash: Pick<Trash, 'add' | 'empty'>
+  tales: Tales
   dailyLimitPaise: number
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
@@ -56,10 +60,12 @@ export interface Jobs {
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
 
-/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived, letter_job, letter_made. */
-export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, background }: JobsNeeds): Jobs {
+/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived, letter_job, letter_made, reading_job. */
+export function createJobs(given: JobsNeeds): Jobs {
+  const { db, files, ai, trash, tales, dailyLimitPaise, report, background } = given
   const needs = { db, files, trash, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
   const workOnLetters = createLetterWork({ ...needs, report })
+  const workOnReadings = createReadingWork({ ...needs, tales, report })
 
   async function run(job: Job): Promise<void> {
     const turn = await turnForAi(db, job.turnId)
@@ -113,7 +119,9 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
     try {
       const round = await startRound(db)
       await workThrough(round)
-      await workOnLetters(round)
+      // A long tale takes minutes, and no letter should wait for it.
+      const both = await Promise.allSettled([workOnLetters(round), workOnReadings(round)])
+      for (const one of both) if (one.status === 'rejected') report(one.reason)
     } catch (error) {
       report(error)
     }

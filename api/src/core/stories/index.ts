@@ -16,10 +16,10 @@ import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { forgetTranslationsOf } from '../../jobs'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { MediaDoor, Recording, Refusal } from '../media'
+import { forgetWhatAiMadeOf } from '../readings'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
@@ -245,8 +245,11 @@ export function createStories(needs: StoriesNeeds) {
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
-          if (!teller.hasJoined)
-            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, forgetTranslationsOf)
+          if (!teller.hasJoined) {
+            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
+              forgetWhatAiMadeOf(tx, trash, teller.id),
+            )
+          }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'
         }

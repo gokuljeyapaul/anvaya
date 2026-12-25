@@ -80,8 +80,8 @@ Each is agreed in detail in its own pull request.
 | Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                        |
 | Letters translated | `POST /letters/:letterId/translations`                                                                                                                                      |
 | Memories           | `GET` `POST` `/memories`, `GET /circles/:circleId/memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`             |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                            |
-| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                     |
+| Voices             | `GET` `PUT` `DELETE` `/me/voice`, `GET /circles/:circleId/voices`. `PUT` is the only way to say yes                                                                         |
+| Stories read aloud | `GET /tales`, `GET` `POST` `/circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`. Asking twice gives the same one                                            |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |
 | Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                          |
 | Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                                   |

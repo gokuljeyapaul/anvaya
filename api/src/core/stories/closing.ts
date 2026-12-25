@@ -2,6 +2,7 @@ import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { forgetRecordings } from '../media'
+import { forgetReadingsOfTurns } from '../readings'
 import type { Trash } from '../trash'
 
 export interface ClosingNeeds {
@@ -86,6 +87,7 @@ async function forgetTurns(tx: DatabasePort, turnIds: TurnId[], { jobs, trash }:
     [turnIds],
   )
   await trash.add(tx, await jobs.soundsOf(tx, turnIds))
+  await forgetReadingsOfTurns(tx, trash, turnIds)
   await tx.query('delete from turn where id = any($1::uuid[])', [turnIds])
   await forgetRecordings(
     tx,

@@ -1,6 +1,6 @@
 import type { Person, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import type { Invitation } from './invitations'
+import type { Invitation } from './open-invitations'
 import { addMember, saveCallName, takePlace } from './places'
 
 /** How somebody comes into a circle with an invitation that has just been claimed. */
