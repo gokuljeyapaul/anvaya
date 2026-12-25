@@ -35,7 +35,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | See who is invited, and take an invitation back                              | Core member           | Yes             |
 | Say where somebody lives who hasn't joined                                   | Core member           | Yes             |
 | Correct the name or language of somebody who hasn't joined                   | Core member           | Yes             |
-| Add somebody without an account to a circle that is there already            | Core member           | Contract only   |
+| Add somebody without an account to a circle that is there already            | Core member           | Yes             |
 | Say "Yes, that's them"                                                       | Member                | Yes             |
 | Change what they call somebody, such as "Appa"                               | Member                | Yes             |
 | **Ask and tell**                                                             |                       |                 |
