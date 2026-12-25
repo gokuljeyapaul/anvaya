@@ -96,6 +96,8 @@ export interface CleanIndex {
   hidesTracks: boolean
   /** How its sound is played. Null when nobody can tell, or there is more than one. */
   sound: Played | null
+  /** How long it says that it lasts. Null for one that is recorded in pieces, which doesn't know. */
+  filmMs: number | null
 }
 
 /** Phones write the place as a track of its own, beside the picture and the sound, so only those two are kept. */
@@ -125,7 +127,21 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
     sounds: tracks.filter(({ plays }) => plays === 'soun').length,
     hidesTracks: kept.length < tracks.length,
     sound: sound && !another && playsOnce(bytes, sound.box) ? playedAs(bytes, sound.box) : null,
+    filmMs: lengthIn(bytes, boxes),
   }
+}
+
+/** Only what the file says. Good enough to keep films short, and never for what something costs. */
+function lengthIn(bytes: Bytes, boxes: Box[]): number | null {
+  const about = boxes.find(({ type }) => type === 'mvhd')
+  if (!about) return null
+  const isLong = numberAt(bytes, about.start, 1) === 1
+  const at = about.start + (isLong ? 20 : 12)
+  const size = isLong ? 8 : 4
+  if (at + 4 + size > about.end) throw new Unclean()
+  const [aSecond, length] = [numberAt(bytes, at, 4), numberAt(bytes, at + 4, size)]
+  const isSaid = aSecond > 0 && length > 0 && length < 2 ** (8 * size) - 1
+  return isSaid ? (length / aSecond) * 1000 : null
 }
 
 /** A list of edits can play the same minute again and again. A real recording has one, or one that only waits as well. */

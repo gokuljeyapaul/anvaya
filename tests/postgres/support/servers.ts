@@ -98,6 +98,8 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
       const settings = {
         dailyLimitPaise: 7500,
         dailySharePaise: limits.dailyLimitPaise ?? 7500,
+        messageMostSeconds: 3600,
+        storyMostSeconds: 3600,
         ...limits,
         webOrigin: WEB_ORIGIN,
         linkSecret: LINK_SECRET,

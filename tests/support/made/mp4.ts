@@ -20,6 +20,8 @@ export interface FilmOptions {
   /** Long times and addresses, for big files. */
   long?: boolean
   tracks?: Track[]
+  /** How long the file says it lasts, and how many of those it says make a second. */
+  lasts?: readonly [length: number, aSecond: number]
 }
 
 export function mp4({
@@ -27,6 +29,7 @@ export function mp4({
   index = 'last',
   long = false,
   tracks = ['vide', 'soun'],
+  lasts: [length, aSecond] = [1000, 1000],
 }: FilmOptions = {}): Bytes {
   const size = long ? 8 : 4
   const times = join([long ? 1 : 0, 0, 0, 0], number(FILMED_AT, size), number(FILMED_AT, size))
@@ -68,7 +71,7 @@ export function mp4({
     })
     return box(
       'moov',
-      box('mvhd', times, number(1000, 4), number(1000, size), new Uint8Array(76), number(tracks.length + 1, 4)),
+      box('mvhd', times, number(aSecond, 4), number(length, size), new Uint8Array(76), number(tracks.length + 1, 4)),
       ...all,
       box(
         'udta',

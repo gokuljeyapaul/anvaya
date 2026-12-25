@@ -1,15 +1,17 @@
 import type { PersonId } from '@anvaya/shared'
-import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
+import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { staysClosed } from './closing'
 import { lookAtLeft } from './left'
-import { createLooking, NotCleanedYet, NotWrittenYet, TooLongToShare } from './looking'
+import { createEverywhere } from './everywhere'
+import { restAfter, whatWentWrong } from './failures'
+import type { Rest } from './failures'
+import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
-import { isTooLong, NoMoneyForSafety, OLD_DAYS_GO } from './money'
-import { createEverywhere } from './everywhere'
+import { OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
@@ -223,9 +225,8 @@ export function createChecking(needs: CheckingNeeds) {
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
       if (!thing?.isShared) return
-      // Nobody may lose a story: the phone may hold the only copy. So that is kept, and closed.
-      const isStory = which.kind === 'turn'
-      if (!isStory && thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
+      const { isLongMessage, isTooDear } = looking.lengths
+      if (isTooDear(thing) || (isLongMessage(thing) && !(await wasOpen(tx, which)))) throw new TooLongToShare()
       const author = by ?? thing.author
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
@@ -259,28 +260,11 @@ export function createChecking(needs: CheckingNeeds) {
   }
 }
 
-interface Rest {
-  status: 'checking' | 'waiting' | 'too_long'
-  wait: string
-}
-
-/** Nothing is wrong: it only takes longer, or there is no money for it now. */
-function restAfter(error: unknown): Rest | null {
-  if (error instanceof NotCleanedYet || error instanceof NotWrittenYet) return { status: 'checking', wait: '1 minute' }
-  // One day somebody may allow more, and then it opens by itself.
-  if (error instanceof TooLongToShare) return { status: 'too_long', wait: '1 day' }
-  if (error instanceof NoMoneyForSafety) return { status: 'waiting', wait: '1 hour' }
-  const isListening = error instanceof AiFailed && error.name === STILL_LISTENING
-  return isListening ? { status: 'checking', wait: '30 seconds' } : null
-}
-
-function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean } {
-  if (error instanceof AiFailed) return { wasPaid: error.failure.charged, isHopeless: error.failure.next === 'give_up' }
-  // A provider that answers with nonsense was paid for it all the same.
-  return { wasPaid: kindOf(error) === 'UnusableAnswer', isHopeless: false }
-}
-
 export type Checking = ReturnType<typeof createChecking>
+
+/** Others have it already, so a shorter limit comes too late for it. */
+const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
 
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>
