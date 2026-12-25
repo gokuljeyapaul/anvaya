@@ -38,8 +38,8 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 32                      | Letters that are spoken, handwritten or translated                                                                                               | 14.6 to 14.8                    |
 | 33                      | Memories                                                                                                                                         | 15.1 to 15.3                    |
 | 34                      | A story in someone's voice                                                                                                                       | 16.1 to 16.6                    |
-| 35                      | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                    |
-| If time allows          | Voice Agents ask the question                                                                                                                    | None yet                        |
+| 35                      | The voice helper, with Voice Agents                                                                                                              | 18.1 to 18.7                    |
+| 36                      | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                    |
 | When the accounts exist | Supabase and R2                                                                                                                                  | Rerun against the real services |
 | Last                    | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2  |
 

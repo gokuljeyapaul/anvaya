@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 17 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 18 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has seventeen stages. Stages 1 to 10 follow one story. Stages 11 to 17 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has eighteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -177,6 +177,20 @@ Any adult member can lend their voice, so a story such as the Ramayana can be re
 
 Sarvam has no video generation, so the show is drawn from our own puppets. A video model could be added later through `integrations/`.
 
+### 18. The voice helper
+
+Paati presses one large button and talks: "Any new messages?", "Play the one from Arjun", "Send a message to Arjun". The helper answers in her language and does it for her. It is for anyone who finds screens hard. Every screen also works without it.
+
+- **18.1** It can check for news, play something, ask a question, record a message and send it, and nothing else. It can't delete, invite, remove, share, or change a setting or a consent.
+- **18.2** It can never do or see more than the person it is helping. It holds a pass for that person alone, which ends with the conversation.
+- **18.3** Before sending, it says who it is for and what it says, and waits for a clear yes. If two people could be meant, it asks which.
+- **18.4** A message goes in her own recorded voice. The helper never speaks as her.
+- **18.5** It listens only after she presses the button, shows that it is listening, and stops when she does or after a silence.
+- **18.6** It says it is a computer. It plays family messages but never makes up what one says.
+- **18.7** If it fails or the day's money runs out, the same buttons are still there.
+
+It is used only by someone who has allowed AI. The words in a message are never treated as instructions to the helper.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -253,7 +267,7 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 | Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | After the foundations |
 | Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | After the foundations |
 | Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | After the foundations |
-| Voice Agents                       | Asks the question in a conversation, for someone who can't use an app                                                                                                  | 3     | If time allows        |
+| Voice Agents                       | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters         |
 
 The rest are connected in one pull request after the foundations, so features only have to plug them in. **Connected** means our code has really called it and is tested against its real answer. **In use** means a family would meet it in the app. Paid tests are asked for first, and only made-up stories, pages and voices are sent.
 
@@ -293,13 +307,13 @@ Foundations come first, because everything else stands on them.
 1. **Runs on the build machine:** the whole backend with no account anywhere.
 2. **Foundations:** circles, profiles and who can see what (11), events and media (12), timelines (13).
 3. **What people do with them:** messages and letters (14), memories (15).
-4. **The magic:** a story in someone's voice (16), then children and the kids' puppet show (17).
+4. **The magic:** a story in someone's voice (16), the voice helper (18), then children and the kids' puppet show (17).
 5. **Going live:** Supabase and R2, as soon as the accounts exist.
 6. **Screens**, the demo video and the submission.
 
 **If time runs out,** cut from the end of step 4 and work backwards.
 
-**If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent.
+**If time allows:** dubbing, search by meaning, and a helper that phones a grandparent.
 
 ## Not in this version
 
