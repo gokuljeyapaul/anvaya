@@ -302,7 +302,7 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **20.8** Everything works without an email, from joining to closing the account.
 - **20.9** Up to 10 new accounts a day can be opened from one home, and up to 200 in all of Anvaya. Both numbers are settings. The second number never stops anybody with a good invitation.
 - **20.10** Whoever is refused for that can come back the next day. It never stops anybody who has an account from signing in.
-- **20.11** Someone signed in can choose a new password with a fresh proof, which signs out every other phone. They can also only sign those out.
+- **20.11** Someone signed in can choose a new password with a fresh proof. That signs out every other phone, and puts a new recovery code in place of the old one. They can also sign those phones out and change nothing else.
 - **20.12** Removing a passkey cancels the recovery code as well, and whoever looks at their ways in sees when theirs was made.
 - **20.13** However often strangers guess, they never lock somebody out of a phone that has signed in to that account before.
 

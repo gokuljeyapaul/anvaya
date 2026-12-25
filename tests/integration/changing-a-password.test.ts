@@ -8,10 +8,12 @@ import {
   newRecoveryCode,
   passkeyPerson,
   proofBy,
+  recoverWith,
   SIGNED_OUT,
   signInWith,
   signOutOthers,
   startRecovery,
+  waysIn,
   WRONG,
 } from '../support/passkeys'
 import { must } from '../support/people'
@@ -83,9 +85,37 @@ describe('somebody who is signed in', () => {
     expect(await changePassword(world.browser(), NEW_PASSWORD, { password: PASSWORD })).toEqual(SIGNED_OUT)
   })
 
+  it('gets a new recovery code when there was one, because whoever knew the old password may have made it', async () => {
+    const thief = world.browser()
+    must(await thief('signIn', MEERA))
+    const { recoveryCode: theirs } = must(await newRecoveryCode(thief, { password: PASSWORD }))
+    const { recoveryCode } = must(await changePassword(meera.call, NEW_PASSWORD, { password: PASSWORD }))
+    expect(await startRecovery(thief, theirs)).toEqual(WRONG)
+    expect(must(await recoverWith(world.browser(), recoveryCode ?? '')).person.id).toBe(meera.id)
+  })
+
+  it('gets none when there was none, and keeps their passkeys', async () => {
+    const { phone } = await addPhone(meera.call, 'Phone', { password: PASSWORD })
+    const changed = must(await changePassword(meera.call, NEW_PASSWORD, { password: PASSWORD }))
+    expect(changed).toEqual({ recoveryCode: null })
+    expect(must(await waysIn(meera.call))).toMatchObject({ hasRecoveryCode: false, recoveryCodeMadeAt: null })
+    must(await signInWith(world.browser(), phone))
+  })
+
+  it('keeps the code on paper when it was only a first password, or was refused', async () => {
+    const kamala = await passkeyPerson(world, 'Kamala')
+    const first = { email: 'kamala@example.com', password: PASSWORD }
+    const added = must(await addPassword(kamala.call, first, await proofBy(kamala, 'add_password')))
+    expect(added).toEqual({ recoveryCode: null })
+    expect(await changePassword(kamala.call, NEW_PASSWORD, { password: 'not-this-one' })).toEqual(WRONG)
+    must(await startRecovery(world.browser(), kamala.recoveryCode))
+  })
+
   it('uses up a recovery code by proving something with it', async () => {
     const code = must(await newRecoveryCode(meera.call, { password: PASSWORD }))
-    must(await changePassword(meera.call, NEW_PASSWORD, code))
+    const next = must(await changePassword(meera.call, NEW_PASSWORD, code)).recoveryCode
+    expect(next).not.toBe(code.recoveryCode)
+    must(await startRecovery(world.browser(), next ?? ''))
     expect(await changePassword(meera.call, 'another-new-password', code)).toEqual(WRONG)
     expect(await startRecovery(world.browser(), code.recoveryCode)).toEqual(WRONG)
   })
