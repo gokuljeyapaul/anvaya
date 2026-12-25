@@ -6,15 +6,25 @@ Tests ask whether our code works. These ask whether a family would be happy with
 
 ## Running them
 
-| Command              | What it does                                                                                              | Cost           |
-| -------------------- | --------------------------------------------------------------------------------------------------------- | -------------- |
-| `npm run evals`      | Scores recorded answers, with no network. Runs on every pull request. Add `-- --all` for every shortfall. | Free           |
-| `npm run evals:free` | Asks Ollama's reader and the judge again.                                                                 | Free           |
-| `npm run evals:live` | Shows what it would cost to ask Sarvam for what isn't recorded. Add `-- --yes` to spend it.               | Sarvam credits |
+| Command              | What it does                                                                                                   | Cost           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
+| `npm run evals`      | Scores recorded answers, with no network. Runs on every pull request. Add `-- --all` for every shortfall.      | Free           |
+| `npm run evals:free` | Asks Ollama's reader and the judge again.                                                                      | Free           |
+| `npm run evals:live` | Shows what it would cost to ask Sarvam for what isn't recorded. Add `-- --yes --most 7` to spend it, up to ₹7. | Sarvam credits |
 
-Name a job, a story or both to ask less: `npm run evals:live -- captions rasam`. A named case is asked again even if it is recorded. `-- --most-important` asks only the cases in `most-important.ts`. Asking about transcription needs ffmpeg.
+Name a job, a story or both to ask less: `npm run evals:live -- captions rasam`. What is recorded already is never asked again. Name several jobs to ask them all. `-- --most-important` asks only the cases in `most-important.ts`. Asking about transcription needs ffmpeg.
 
 After changing a prompt, its recordings are out of date and `npm run evals` fails until the question is asked again.
+
+### Paying only once
+
+- **There is always a limit.** `--most 7` counts every rupee in this run and all earlier ones on this machine, before GST. A question that would go past it isn't asked. Without `--most`, nothing is spent.
+- **Every answer is saved the moment it arrives,** in `evals/.asked`, which git ignores. Stop whenever you like, and run the same command again to go on. Ctrl+C once still fetches what is paid for.
+- **A paid question is sent once.** If its answer is lost on the way, it counts as spent and the run stops buying. Only `--ask-lost` asks it again.
+- **Dictate is told to forget** each letter once its answer is saved. Any it still holds are listed at the end.
+- **Keep `evals/.asked`** until the recordings are committed. Without it, the limit starts from zero again.
+
+`EVERY_TROUBLE=yes npx vitest run tests/integration/evals-paid-once.test.ts` rehearses a paid run with every failure at every step. It asks nobody anything.
 
 ## Reading the report
 
@@ -56,9 +66,9 @@ The stories were split by hand before Prism was asked anything:
 
 To choose the threshold:
 
-1. `npm run evals:live -- judging` shows the cost for the practice stories. Add `--yes` to ask.
+1. `npm run evals:live -- judging` shows the cost for the practice stories. Add `--yes` and a `--most` to ask.
 2. `npm run evals -- --chances` shows how likely Prism thought each mood. The threshold is applied after the answer, so trying another one costs nothing. Leave room around it: the same question can get a slightly different number.
-3. `npm run evals:live -- judging --held-back --yes` asks the rest, once.
+3. `npm run evals:live -- judging --held-back` with the same two asks the rest, once.
 
 Judging refuses to ask anything but Sarvam Prism, and each job in the next section refuses anything but its own product.
 
@@ -70,7 +80,7 @@ Judging refuses to ask anything but Sarvam Prism, and each job in the next secti
 
 Nothing has been asked yet. Marks and cases were settled first. Seven cases are for practice and eleven are held back, under the same rules as judging: settings may be chosen by looking at the practice ones only.
 
-`npm run evals:live -- pages` shows the cost of one job. Add `--yes` to spend it, and `--held-back` once its settings are final.
+`npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 
