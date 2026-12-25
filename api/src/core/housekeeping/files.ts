@@ -1,6 +1,6 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
 import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
-import { IS_A_PIECE, READING_PLACE, SOUND_PLACE } from '../../jobs'
+import { IS_A_NEW_SOUND, IS_A_PIECE, READING_PLACE } from '../../jobs'
 import { PAIR } from './pair'
 
 const PAGE = 1000
@@ -19,14 +19,14 @@ export async function listFiles(files: Pick<FilesPort, 'list'>): Promise<Listing
 
 /**
  * Of these files, the ones no record points to. Only true when asked after they were listed: a file's record is saved
- * before the file is, but for one read aloud. Its place belongs to the turn or the reading from the start.
+ * before the file is, but for one read aloud. Its job is there until it is saved, or its place belongs to the reading.
  */
 export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<string>> {
   const unknown = await db.query<{ path: string }>(
     `select listed.path from unnest($1::text[]) as listed (path)
       where not exists (select 1 from media where listed.path in (media.path, media.upload_path))
         and not exists (select 1 from turn where turn.audio_path = listed.path)
-        and not exists (select 1 from turn where ${SOUND_PLACE} = listed.path)
+        and not exists (select 1 from job where ${IS_A_NEW_SOUND('listed.path')})
         and not exists (select 1 from derived where kind = 'read_aloud' and content->>'path' = listed.path)
         and not exists (select 1 from reading where ${READING_PLACE} = listed.path)
         and not exists (select 1 from reading_job where ${IS_A_PIECE('listed.path')})

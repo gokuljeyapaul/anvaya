@@ -14,6 +14,7 @@ import type { Checking } from '../safety'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
+import { createDescribing } from './describing'
 import { cancelLinks, createLink, createLinkCount, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
@@ -38,8 +39,8 @@ export interface StoriesNeeds extends LinkNeeds, LinkCounting {
 /** Questions, answers and replies. Owns: thread, turn, link. */
 export function createStories(needs: StoriesNeeds) {
   const { db, files, webOrigin, jobs, media, wake, safety, trash, forgetUnneeded, background } = needs
-  const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
+  const { describe, readAloudOf } = createDescribing(needs)
   const countedLink = createLinkCount(needs)
 
   async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
@@ -128,22 +129,21 @@ export function createStories(needs: StoriesNeeds) {
           byLink && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
-        return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
+        return { thread: await readThread(tx, asker, thread.id, describe), ...link }
       }
       const saved = () => db.transaction(save)
       const asked = await (byLink ? countedLink(asker, saved) : saved())
       if (!asked || typeof asked === 'string') return asked
       await looked(...asked.thread.turns)
-      const seen = await findThread(db, asker, asked.thread.id, jobs.understandingOf)
+      const seen = await findThread(db, asker, asked.thread.id, describe)
       return { ...asked, thread: seen ?? asked.thread }
     },
 
-    seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
-      readThread(db, viewer, threadId, jobs.understandingOf),
+    seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> => readThread(db, viewer, threadId, describe),
 
-    confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, jobs.understandingOf),
+    confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
-    threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which),
+    threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),
 
@@ -174,13 +174,13 @@ export function createStories(needs: StoriesNeeds) {
           ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
           : await sentBefore(tx, { threadId, authorId: author, ...content })
         if (!id) return null
-        const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
+        const { turns } = await readThread(tx, author, threadId, describe)
         const turn = turns.find((added) => added.id === id)
         return turn ? { turn, isNew } : null
       })
       if (!replied || typeof replied === 'string') return replied
       await looked(replied.turn)
-      const seen = await findThread(db, author, threadId, jobs.understandingOf)
+      const seen = await findThread(db, author, threadId, describe)
       return { ...replied, turn: seen?.turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
@@ -199,7 +199,7 @@ export function createStories(needs: StoriesNeeds) {
       return turn.isReady ? files.playLink(turn.path) : 'still_working'
     },
 
-    seeQuestion: ({ threadId }: LinkCaller) => seeQuestion(db, threadId, jobs.readAloudOf, playUrl),
+    seeQuestion: ({ threadId }: LinkCaller) => seeQuestion(db, threadId, readAloudOf, files),
 
     /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
     startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {

@@ -1,6 +1,6 @@
 import type { Language, Output, ThreadId, TurnId } from '@anvaya/shared'
-import type { DatabasePort } from '../../integrations/ports'
-import type { Jobs } from '../../jobs'
+import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { ReadAloudOf } from './describing'
 
 /** Recordings from before there was a list of files have no row in it. */
 export const IS_READY = `not exists (select 1 from media where media.path = turn.audio_path and media.status <> 'ready')`
@@ -18,8 +18,8 @@ interface QuestionRow {
 export async function seeQuestion(
   db: DatabasePort,
   threadId: ThreadId,
-  readAloudOf: Jobs['readAloudOf'],
-  playUrl: (path: string | null) => Promise<string | null>,
+  readAloudOf: ReadAloudOf,
+  files: Pick<FilesPort, 'playLink'>,
 ): Promise<Output<'seeQuestion'>> {
   const [question] = await db.query<QuestionRow>(
     `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
@@ -36,12 +36,12 @@ export async function seeQuestion(
   )
   if (!question) throw new Error('A link has no question')
   const { audioPath, turnId, ...rest } = question
-  const readAloud = await readAloudOf(db, turnId)
+  const made = await readAloudOf(db, turnId)
   return {
     ...rest,
     threadId,
-    question: readAloud?.text ?? rest.question,
-    readAloudUrl: await playUrl(readAloud?.path ?? null),
-    originalUrl: await playUrl(audioPath),
+    question: made?.text ?? rest.question,
+    readAloudUrl: made?.url ?? null,
+    originalUrl: audioPath && (await files.playLink(audioPath)).url,
   }
 }
