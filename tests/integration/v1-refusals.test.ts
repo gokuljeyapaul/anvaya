@@ -70,6 +70,13 @@ describe('a refusal', () => {
   })
 })
 
+it('HEAD says what GET would, without the body, and needs no Origin', async () => {
+  const circle = { id: IDS.circle, name: 'Raman family', members: [] }
+  const { app } = testApp({ seeCircle: () => Promise.resolve(circle) }, allowed)
+  const response = await app.request(requestWith('HEAD', '/circles/:circleId', {}))
+  expect([response.status, await response.text()]).toEqual([200, ''])
+})
+
 describe('the wrong method at a right address', () => {
   const addresses = [...new Set(all.map(({ path }) => path))]
   const methodsAt = (path: string) => all.filter((one) => one.path === path).map(({ method }) => method)

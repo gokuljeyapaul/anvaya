@@ -33,7 +33,7 @@ it('sends what a page needs in its address, and nothing that was not asked for',
   const circle = { id: crypto.randomUUID() } as Parameters<typeof seeCircleTimeline>[1]
   await seeCircleTimeline(call, circle, { before: 'a+b/c=&d', limit: 5 })
   await seeCircleTimeline(call, circle, { before: undefined as never })
-  expect(asked.map(({ pathname }) => pathname)).toEqual(Array(2).fill(`/circles/${circle.id}/timeline`))
+  expect(asked.map(({ pathname }) => pathname)).toEqual(Array(2).fill(`/v1/circles/${circle.id}/timeline`))
   expect(Object.fromEntries(asked[0]?.searchParams ?? [])).toEqual({ before: 'a+b/c=&d', limit: '5' })
   expect(asked[1]?.search).toBe('')
 })

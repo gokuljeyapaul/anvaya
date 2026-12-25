@@ -1,0 +1,68 @@
+import { expect, it, vi } from 'vitest'
+import { newPerson } from '../support/circles'
+import { aFamily } from '../support/family'
+import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
+import { writeToAll } from '../support/letters'
+import { createMemory } from '../support/memories'
+import { must } from '../support/people'
+import { askFor } from '../support/readings'
+import { answerTo, everythingIn, REQUESTS } from '../support/requests'
+import { createWorld } from '../support/world'
+
+vi.setConfig({ testTimeout: 30_000 })
+
+/** Enough to be asked for properly, so that only whose it is can make a difference. */
+const SAID: Record<string, object> = {
+  closeCircle: { name: 'Raman family' },
+  setRole: { role: 'member' },
+  setMemberCity: { city: null },
+  confirmMember: { isThem: true },
+  invite: { who: { kind: 'new', name: 'Kamala', callName: 'Paati', language: 'ta-IN' } },
+  ask: { tellerId: crypto.randomUUID(), question: { kind: 'text', text: 'What was it like?' }, withoutJoining: false },
+  reply: { said: { kind: 'text', text: 'And then?' } },
+  keepWord: { word: 0 },
+  directShow: { status: 'off', keepScenes: [] },
+  sendLetter: { to: 'everyone', text: 'Hello', mediaIds: [], sendAs: 'now' },
+  readLetterIn: { language: 'ta-IN' },
+  changeMemory: { title: 'Mine now', text: null, happened: null, things: [] },
+  askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
+}
+const guarded = Object.entries(REQUESTS).filter(([name, { asks }]) => asks.includes('Id') && name !== 'removePasskey')
+
+it('what isn’t yours looks exactly like what isn’t there, in every byte and header', async () => {
+  const world = await createWorld()
+  const { arjun, meera, circle, threadId, storyId, postId, pictureId } = await aFamily(world)
+  await allowAi(arjun)
+  const memory = { title: 'The beach', text: null, happened: null, things: [], circleIds: [circle.id] }
+  const theirs: Record<string, string> = {
+    circleId: circle.id,
+    personId: meera.id,
+    threadId,
+    turnId: storyId,
+    postId,
+    mediaId: pictureId,
+    letterId: must(await writeToAll(arjun, circle, 'The mangoes came.')).id,
+    memoryId: must(await createMemory(arjun, memory)).id,
+    readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId } })).id,
+    draftId: must(await startDraft(arjun, [await showsPage(world, arjun)])).id,
+  }
+  const { call: stranger } = await newPerson(world, 'Somebody')
+  for (const [name, { asks }] of guarded) {
+    const params = [...asks.matchAll(/:(\w+)/g)].map(([, param = '']) => param)
+    const askWith = (idOf: (param: string) => string | undefined) =>
+      answerTo(world, stranger, name, {
+        ...SAID[name],
+        ...Object.fromEntries(params.map((param) => [param, idOf(param)])),
+      })
+    expect(
+      params.filter((param) => theirs[param] === undefined),
+      name,
+    ).toEqual([])
+    const [isTheirs, isNowhere] = [await askWith((param) => theirs[param]), await askWith(() => crypto.randomUUID())]
+    expect([name, isTheirs.status, isTheirs.headers.has('location')]).toEqual([name, 404, false])
+    expect(await everythingIn(isTheirs), name).toEqual(await everythingIn(isNowhere))
+  }
+  // And nothing came of it.
+  must(await arjun('seeCircle', { circleId: circle.id }))
+  expect(world.problems).toEqual([])
+})
