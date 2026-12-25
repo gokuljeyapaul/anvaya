@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Circle } from '@anvaya/shared'
-import type { Result } from '../../web/src/api/client'
+import type { Call, Result } from '../../web/src/api/client'
 import { leaveCircle, newPerson, PASSWORD, removeMember, setRole, startAlone } from '../support/circles'
 import type { Role, Someone } from '../support/circles'
 import { must } from '../support/people'
@@ -118,25 +118,46 @@ describe('two changes to a circle at the same moment', () => {
     }
   })
 
-  it.each(['invites first', 'loses the role first'])(
-    'someone inviting while they lose the right to: no door stays open when Meera %s',
-    async (first) => {
+  describe.each(['by email', 'as a link'] as const)('someone inviting %s while they lose the right to', (how) => {
+    it.each(['invites first', 'loses the role first'])('no door stays open when Meera %s', async (first) => {
+      const isFirst = first === 'invites first'
       const email = `diya-${crypto.randomUUID()}@example.com`
       const who = { kind: 'new', name: 'Diya', callName: 'Diya', language: 'en-IN' } as const
-      const changes = [
-        () => meera.call('invite', { circleId: circle.id, email, who }),
-        () => setRole(arjun.call, circle, meera.id, 'member'),
-      ]
-      const [one, other] = await together<unknown>(...(first === 'invites first' ? changes : changes.toReversed()))
-      const invite = first === 'invites first' ? one : other
-      expect(invite).toMatchObject(first === 'invites first' ? { ok: true } : REFUSED('not_found'))
+      const inviter = how === 'by email' ? meera.call : await withoutEmail(meera)
+      const links: (string | null)[] = []
+      const invite = async () => {
+        const invited = await inviter('invite', { circleId: circle.id, email, who })
+        if (invited.ok) links.push(invited.data.linkUrl)
+        return invited
+      }
+      const stepDown = () => setRole(arjun.call, circle, meera.id, 'member')
+      const results = await together<unknown>(...(isFirst ? [invite, stepDown] : [stepDown, invite]))
+      expect(results).toMatchObject(isFirst ? [{ ok: true }, { ok: true }] : [{ ok: true }, REFUSED('not_found')])
       await server.settle()
-      const token = tokenFor(email)
-      if (token !== null) expect(await server.browser()('seeInvitation', { token })).toEqual(REFUSED('link_unusable'))
-      expect(token === null).toBe(first !== 'invites first')
-    },
-  )
 
+      // An invitation that has ended may still have been sent, or not. A link given by hand always was.
+      const tokens = [...links.map((link) => tokenIn(link ?? '')), tokenFor(email)].filter((token) => token !== null)
+      if (!isFirst) expect(tokens).toEqual([])
+      else if (how === 'as a link') expect(tokens).toHaveLength(1)
+      for (const token of tokens) {
+        expect(await server.browser()('seeInvitation', { token })).toEqual(REFUSED('link_unusable'))
+        expect(await server.browser()('join', { token, password: PASSWORD })).toEqual(REFUSED('link_unusable'))
+      }
+      const { rows } = await database().pool.query(
+        'select expires_at > now() as open from invitation where email = $1',
+        [email],
+      )
+      expect(rows).toEqual(isFirst ? [{ open: false }] : [])
+    })
+  })
+
+  /** The same person, where Anvaya sends no email and shows the link instead. */
+  async function withoutEmail({ call }: Someone): Promise<Call> {
+    const { name } = must(await call('seeProfile', {}))
+    const other = outside.startServer({ sendsEmail: false }).browser()
+    must(await other('signIn', { email: `${name.toLowerCase()}@example.com`, password: PASSWORD }))
+    return other
+  }
   async function invited(
     { call }: Someone,
     email: string,
@@ -147,7 +168,9 @@ describe('two changes to a circle at the same moment', () => {
     return tokenFor(email) ?? ''
   }
   function tokenFor(email: string): string | null {
-    const text = outside.email.sent.findLast(({ to }) => to === email)?.text ?? ''
+    return tokenIn(outside.email.sent.findLast(({ to }) => to === email)?.text ?? '')
+  }
+  function tokenIn(text: string): string | null {
     return /\/join#([\w-]+)/.exec(text)?.[1] ?? null
   }
 })

@@ -22,7 +22,13 @@ export interface Outside {
   files: Storage
   problems: unknown[]
   /** One more copy of the backend. They share everything outside it, as copies of a Worker do. */
-  startServer: (settings?: { dailyLimitPaise?: number; circlePeopleMax?: number; circleCoreMax?: number }) => Server
+  startServer: (settings?: {
+    dailyLimitPaise?: number
+    circlePeopleMax?: number
+    circleCoreMax?: number
+    /** Otherwise links are shown to whoever invites. */
+    sendsEmail?: boolean
+  }) => Server
 }
 
 export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
@@ -36,7 +42,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
     email,
     files,
     problems,
-    startServer(limits = {}) {
+    startServer({ sendsEmail = true, ...limits } = {}) {
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
@@ -46,7 +52,10 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
         report: (error: unknown) => problems.push(error),
         background: (work: Promise<void>) => working.push(work),
       }
-      const { app, tick } = createAnvaya({ database: port, signIn, files, ai, email }, settings)
+      const { app, tick } = createAnvaya(
+        { database: port, signIn, files, ai, email: sendsEmail ? email : null },
+        settings,
+      )
       return {
         browser: (linkUrl) => openBrowser({ send: (request) => app.request(request), linkUrl }).call,
         tick,
