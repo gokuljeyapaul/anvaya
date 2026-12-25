@@ -2,6 +2,7 @@ import { KNOWN_GAPS } from '../known-gaps'
 import { MARKS } from '../marks'
 import type { Row } from '../marks'
 import type { Answered } from './ask'
+import { leftIn } from './disputes'
 import { checksFor, percent, scoreOf } from './score'
 
 interface Verdict {
@@ -59,7 +60,9 @@ function resultOf(row: Row, answered: Answered[], gate: boolean): Result | null 
   const score = scoreOf(recorded.flatMap((one) => checksFor(one, [row])))
   const verdict = gate ? judged(row, score) : { says: score >= mark ? 'pass' : 'under the mark', failed: false }
   const soFar = verdict.says === 'pass' && recorded.length < cases.length ? 'pass so far' : verdict.says
-  return { row, ...verdict, line: columns(title, count, percent(score), percent(mark), soFar) }
+  const left = leftIn(cases, [row]).length
+  const without = left === 0 ? '' : `, without ${String(left)} checks that wait for people`
+  return { row, ...verdict, line: columns(title, count, percent(score), percent(mark), soFar + without) }
 }
 
 function judged(row: Row, score: number): Verdict {

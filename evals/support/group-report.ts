@@ -4,6 +4,7 @@ import type { Group } from '../groups'
 import { MARKS } from '../marks'
 import type { Row } from '../marks'
 import type { Answered } from './ask'
+import { leftIn } from './disputes'
 import { nameOf } from './languages'
 import { checksFor, percent, rangeOf, scoreOf } from './score'
 import type { Range } from './score'
@@ -23,6 +24,8 @@ export interface GroupScore {
 }
 export interface Scored extends Score {
   range: Range
+  /** Checks that wait for people. */
+  left: number
   weakest: { language: Language; score: number; cases: number } | null
   below: Row[]
 }
@@ -43,7 +46,13 @@ function scoredOn(answered: Answered[], rows: Row[]): Scored | null {
   const all = scoreAll(answered, rows)
   if (!all) return null
   const below = rows.filter((row) => (scoreRow(answered, row)?.score ?? 1) < MARKS[row].mark)
-  return { ...all, range: rangeOf(all.score, all.cases), weakest: weakestOf(answered, rows), below }
+  return {
+    ...all,
+    range: rangeOf(all.score, all.cases),
+    weakest: weakestOf(answered, rows),
+    below,
+    left: leftIn(answered, rows).length,
+  }
 }
 
 /** Each case counts the same. Then no better than its worst row that must never fail. */
@@ -96,7 +105,10 @@ export function groupReport(title: string, answered: Answered[]): string {
 /** Outwards, so it never looks surer than it is. */
 export const likely = ({ low, high }: Range) => `${String(Math.floor(low * 100))}% to ${String(Math.ceil(high * 100))}%`
 
-export function noteOn({ heldBy, below }: Pick<Scored, 'heldBy' | 'below'>): string {
-  if (heldBy) return `no better than "${MARKS[heldBy].title}"`
-  return below.length === 0 ? '' : `below the mark: ${below.map((row) => MARKS[row].title).join('; ')}`
+export function noteOn({ heldBy, below, left }: Pick<Scored, 'heldBy' | 'below' | 'left'>): string {
+  return [
+    ...(heldBy ? [`no better than "${MARKS[heldBy].title}"`] : []),
+    ...(below.length > 0 ? [`below the mark: ${below.map((row) => MARKS[row].title).join('; ')}`] : []),
+    ...(left > 0 ? [`${String(left)} checks wait for people`] : []),
+  ].join('. ')
 }

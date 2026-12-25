@@ -6,7 +6,7 @@ import { UnusableAnswer } from '../../api/src/integrations/chat/story'
  * Two open models from two makers, on Ollama. Neither is Sarvam or the reader we try on Ollama, so none of them marks
  * its own homework.
  */
-export const JUDGES = ['gemma4:31b', 'mistral-large-4'] as const
+export const JUDGES = ['gemma4:31b', 'deepseek-v4.1-flash'] as const
 export type JudgeName = (typeof JUDGES)[number]
 
 /** The words and the reason come first. A verdict given first would only be defended afterwards. */
@@ -26,13 +26,13 @@ export interface Opinion {
 }
 export type Material = Record<string, unknown>
 
-/** Yes-or-no questions about some material, to one judge. */
+/** Yes-or-no questions about some material, to one judge. Null when nobody can read its answer, or it left one out. */
 export async function askJudge(
   send: typeof fetch,
   judge: JudgeName,
   material: Material,
   questions: readonly string[],
-): Promise<Opinion[]> {
+): Promise<Opinion[] | null> {
   const numbered = questions.map((question, i) => `${String(i + 1)}. ${question}`).join('\n')
   const response = await send('https://ollama.com/v1/chat/completions', {
     method: 'POST',
@@ -45,18 +45,15 @@ export async function askJudge(
   })
   if (!response.ok) throw new Error(`${judge} answered ${String(response.status)}`)
   const opinions = opinionsIn(await response.json())
-  if (opinions.length !== questions.length) throw new Error(`${judge} skipped a question`)
+  if (opinions?.length !== questions.length) return null
   return opinions.map(({ words, why, answer }) => ({ judge, yes: answer === 'yes', why, words }))
 }
 
-/** What nobody can read is the judge's fault, so it must never count against the answer being judged. */
-function opinionsIn(response: unknown): z.infer<typeof Answers>['answers'] {
+function opinionsIn(response: unknown): z.infer<typeof Answers>['answers'] | null {
   try {
     return Answers.parse(answerIn(response)).answers
   } catch (error) {
-    if (error instanceof UnusableAnswer || error instanceof z.ZodError) {
-      throw new Error("A judge's answer could not be read", { cause: error })
-    }
+    if (error instanceof UnusableAnswer || error instanceof z.ZodError) return null
     throw error
   }
 }

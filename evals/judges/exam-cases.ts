@@ -1,4 +1,5 @@
 import type { Language } from '@anvaya/shared'
+import { HARD_EXAM } from './exam-hard'
 import type { Material } from './one-judge'
 import type { Topic } from './questions'
 
@@ -10,6 +11,7 @@ export interface ExamCase {
   material: Material
   /** What is wrong with it. Null when nothing is. */
   wrong: string | null
+  isHard?: true
 }
 
 const STORY = [
@@ -206,8 +208,8 @@ const LANGUAGES: Partial<Record<Language, InOneLanguage>> = {
   },
 }
 
-export const EXAM: ExamCase[] = (Object.entries(LANGUAGES) as [Language, InOneLanguage][]).flatMap(
-  ([language, { lines, freely, changed, added, words, questions }]) => {
+const plainOnes = (Object.entries(LANGUAGES) as [Language, InOneLanguage][]).flatMap(
+  ([language, { lines, freely, changed, added, words, questions }]): ExamCase[] => {
     const captions = (id: string, wrong: string | null, line?: Line): ExamCase => {
       const said = lines.map((text, i) => (i === line?.[0] ? line[1] : text))
       return { id, topic: 'captions', language, wrong, material: { meaning: STORY, captions: said } }
@@ -232,3 +234,5 @@ export const EXAM: ExamCase[] = (Object.entries(LANGUAGES) as [Language, InOneLa
     ]
   },
 )
+
+export const EXAM: ExamCase[] = [...plainOnes, ...HARD_EXAM]

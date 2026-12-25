@@ -36,6 +36,11 @@ describe('two judges', () => {
     expect(await createPanel(ask, () => false)('meaning', material)).toMatchObject([{ yes: null }])
   })
 
+  it('leave it to people when one gives no usable answer', async () => {
+    const ask: AskOne = async (judge, ...rest) => (judge === SECOND ? null : saying({ [FIRST]: true })(judge, ...rest))
+    expect(await createPanel(ask, everybody)('meaning', material)).toMatchObject([{ yes: null }])
+  })
+
   it('leave a disputed answer out of the score, neither right nor wrong', async () => {
     const split = createPanel(saying({ [FIRST]: true, [SECOND]: false }), everybody)
     const checks = await checkCaptions(TOOTH, TOOTH.english, split)
@@ -72,7 +77,7 @@ describe('one judge', () => {
     ['no reason', { answers: [{ words: '', answer: 'yes' }] }],
     ['too few answers', { answers: [] }],
   ])('is never taken for a verdict when it says %s', async (_what, content) => {
-    await expect(askJudge(answering(content), FIRST, material, TOPICS.meaning)).rejects.toThrow()
+    expect(await askJudge(answering(content), FIRST, material, TOPICS.meaning)).toBeNull()
   })
 })
 

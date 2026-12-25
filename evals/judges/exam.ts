@@ -76,6 +76,8 @@ async function alone<T>(
 
 async function grade(send: Send, judge: JudgeName, one: ExamCase): Promise<Graded> {
   const opinions = await askJudge(send, judge, one.material, TOPICS[one.topic])
+  // Counted as wrong. A job couldn't have used it either.
+  if (!opinions) return { one, judge, accepted: one.wrong !== null, why: 'No usable answer' }
   const against = opinions.filter(({ yes }, i) => yes !== GOOD[one.topic][i])
   return { one, judge, accepted: against.length === 0, why: whyOf(against.length > 0 ? against : opinions) }
 }
@@ -83,9 +85,14 @@ const whyOf = (opinions: Opinion[]) => opinions.map(({ why, words }) => `${why} 
 
 async function compare(send: Send, judge: JudgeName, pair: Pair): Promise<Compared> {
   const { meaning, right, wrong } = pair
-  const [rightFirst] = await askJudge(send, judge, { meaning, first: right, second: wrong }, [COMPARE])
-  const [wrongFirst] = await askJudge(send, judge, { meaning, first: wrong, second: right }, [COMPARE])
-  return { pair, judge, chose: [rightFirst?.yes ? 'right' : 'wrong', wrongFirst?.yes ? 'wrong' : 'right'] }
+  const rightFirst = await askJudge(send, judge, { meaning, first: right, second: wrong }, [COMPARE])
+  const wrongFirst = await askJudge(send, judge, { meaning, first: wrong, second: right }, [COMPARE])
+  // No usable answer counts as the wrong one.
+  return {
+    pair,
+    judge,
+    chose: [rightFirst?.[0]?.yes ? 'right' : 'wrong', wrongFirst?.[0]?.yes === false ? 'right' : 'wrong'],
+  }
 }
 
 export interface Marks {

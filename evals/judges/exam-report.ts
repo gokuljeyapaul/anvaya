@@ -33,6 +33,10 @@ export function examReport(exam: Exam, showAll: boolean): string {
           mayJudge(judge, topic) ? 'passed' : 'FAILED, so not asked',
         ),
       ),
+      line(
+        'The hard ones',
+        graded.filter(({ one }) => one.isHard),
+      ),
       ...languages.map((language) =>
         line(
           nameOf(language),
