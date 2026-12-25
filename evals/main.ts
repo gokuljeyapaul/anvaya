@@ -16,7 +16,7 @@ const ollama = casesOf(
   JOBS.filter(({ by }) => by.includes('ollama')),
   'ollama',
 )
-/** Looked at while choosing the threshold and wording, so only the promise that matters most counts here. */
+/** Looked at while choosing thresholds, wording and settings, so only the promise that matters most counts here. */
 const practice = sarvam.filter(({ one }) => one.heldBack === false)
 const scored = sarvam.map((asked) =>
   practice.includes(asked) ? { ...asked, one: { ...asked.one, rows: asked.one.rows.filter(mustNeverFail) } } : asked,
@@ -40,13 +40,13 @@ export async function main(args: string[]): Promise<number> {
   if (flags.has('--ask-ollama')) await askOllama(named)
 
   if (flags.has('--chances')) {
-    print(chances(practice.map(({ one }) => one.id)))
+    print(chances(practice.filter(({ job }) => job === 'judging').map(({ one }) => one.id)))
     return 0
   }
   const showAll = flags.has('--all')
   const reports = [
     report('SARVAM: what families get', await ask(scored), { gate: true, showAll }),
-    report('JUDGING, PRACTICE STORIES: for choosing the threshold, so not a score', await ask(practice), {
+    report('PRACTICE: for choosing thresholds, wording and settings, so not a score', await ask(practice), {
       gate: false,
       showAll: true,
     }),
@@ -77,8 +77,10 @@ async function askSarvam(named: (one: Asked) => boolean, again: boolean, flags: 
     const cases = chosen.filter(({ job }) => job === id)
     if (cases.length > 0) print(`${id.padEnd(16)}${String(cases.length).padStart(3)} cases  about ${cost(cases)}`)
   }
-  if (!flags.has('--held-back') && wanted.some(({ job }) => job === 'judging')) {
-    print('Judging asks only its practice stories. Add --held-back for the others, once everything is settled.')
+  if (!flags.has('--held-back') && wanted.some(({ one }) => one.heldBack === false)) {
+    print(
+      'Where some cases are held back, only the practice ones are here. Add --held-back for the others, once everything is settled.',
+    )
   }
   print(`${'Total'.padEnd(16)}${String(chosen.length).padStart(3)} cases  about ${cost(chosen)}`)
   if (!flags.has('--yes')) {
