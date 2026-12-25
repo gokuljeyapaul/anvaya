@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { readChoices } from '../../api/src/choices'
 import { openProviders, refusalOf } from '../support/providers'
 import { R2_SETTINGS } from '../support/r2'
 import { SECRETS } from '../support/sarvam'
@@ -7,7 +8,15 @@ import { SUPABASE_SETTINGS } from '../support/supabase'
 import { temporaryFolders } from '../support/temporary'
 
 /** As close to the real thing as settings can get. Email has no live provider yet. */
-const LIVE = { APP_ENV: 'live', DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase', AI: 'sarvam', ...SECRETS }
+const LIVE = {
+  APP_ENV: 'live',
+  DATABASE: 'supabase',
+  FILES: 'r2',
+  SIGN_IN: 'supabase',
+  AI: 'sarvam',
+  AI_PAGES_KEPT_BY_SARVAM: 'accepted',
+  ...SECRETS,
+}
 
 const REAL = { DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase' }
 const { R2_BUCKET, ...R2_KEYS } = R2_SETTINGS
@@ -104,6 +113,48 @@ describe('choosing who does each job', () => {
       const refusal = await refusalOf(open, { ...LIVE, ...jobs })
       expect(refusal).toContain('live')
       for (const setting of Object.keys(jobs)) expect(refusal).toContain(setting)
+    })
+  })
+
+  // Sarvam keeps every page it reads for up to 45 days, and has no way to delete one.
+  describe('sending pages to Sarvam', () => {
+    const TOLD = 'AI_PAGES_KEPT_BY_SARVAM'
+
+    it.each([undefined, '', 'yes', 'true', 'Accepted', 'accepted '])(
+      'is refused in the live app until the family has been told: %j',
+      async (answer) => {
+        for (const chosen of [{}, { AI: 'rehearsal', AI_PAGES: 'sarvam' }]) {
+          const refusal = await refusalOf(open, { ...LIVE, ...chosen, [TOLD]: answer })
+          for (const part of [`${TOLD}=accepted`, 'AI_PAGES=off', '45 days', 'live']) expect(refusal).toContain(part)
+          for (const secret of Object.values(SECRETS)) expect(refusal).not.toContain(secret)
+        }
+      },
+    )
+
+    it('is not blamed once the family has been told, or when somebody else would read them', async () => {
+      expect(await refusalOf(open, LIVE)).not.toContain(TOLD)
+      const pretending = await refusalOf(open, { ...LIVE, AI_PAGES: 'rehearsal', [TOLD]: undefined })
+      expect(pretending).toContain('AI_PAGES=rehearsal')
+      expect(pretending).not.toContain(TOLD)
+    })
+
+    it('can be switched off, live or not, and then nobody needs to be told', async () => {
+      const refusal = await refusalOf(open, { ...LIVE, AI_PAGES: 'off', [TOLD]: undefined })
+      expect(refusal).toContain('EMAIL')
+      expect(refusal).not.toContain('AI_PAGES')
+      expect(() => readChoices({ AI_PAGES: 'off' })).not.toThrow()
+    })
+
+    it.each(['AI', 'AI_STORY', 'AI_DICTATION'])(
+      'is the only job that can be off, so %s=off is refused',
+      async (job) => {
+        const refusal = await refusalOf(open, { [job]: 'off' })
+        expect(refusal).toContain(`${job}=off is not a provider`)
+      },
+    )
+
+    it('needs no such answer while building, where every page is made up', () => {
+      expect(() => readChoices({ ...SECRETS, AI_PAGES: 'sarvam' })).not.toThrow()
     })
   })
 })

@@ -7,6 +7,7 @@ import type { Check, Job } from '../support/check'
 import type { Judge } from '../support/judge'
 import { checkCaptions, plainChecks } from './captions'
 import { checkJudgement } from './judging'
+import { GOOD, SPOILED } from './planted-products'
 import { checkQuestion, checkWords } from './suggestions'
 
 /** Mistakes put here on purpose. If one slips through, the other scores can't be trusted either. */
@@ -19,6 +20,16 @@ export const oldMistakes: Job = {
       rows: ['oldMistakes'],
       paise: 0,
       run: async ({ judge }) => [...withoutAJudge(), ...(await withAJudge(judge))],
+    },
+    {
+      id: 'planted-products',
+      rows: ['oldMistakes'],
+      paise: 0,
+      run: () =>
+        Promise.resolve([
+          ...SPOILED.map(({ what, checks }) => caught(what, checks)),
+          ...GOOD.map(({ what, checks }) => accepted(what, checks)),
+        ]),
     },
   ],
 }

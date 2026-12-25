@@ -77,6 +77,47 @@ export interface Suggestions {
   nextQuestion: string | null
 }
 
+export interface StillWorking {
+  status: 'working'
+}
+
+/** Writes down neatly what somebody said, without every "um". No call waits: whoever asks decides when to look again. */
+export interface DictationPort {
+  startTidying(input: { audio: ReadableStream; language: Language }): Promise<{ jobId: string }>
+  /** Only reads, so a letter isn't lost when saving it fails. `seconds` is how long the recording was, and its cost. */
+  fetchLetter(jobId: string): Promise<StillWorking | { status: 'done'; text: string; seconds: number }>
+  /** Once a letter is saved, or given up on. Safe to repeat. One that is still being written can't be deleted yet. */
+  forgetLetter(jobId: string): Promise<StillWorking | { status: 'forgotten' }>
+}
+
+export interface PagesPort {
+  /** Pictures of pages, already cleaned, in the order they are read. The same pages give the same job. */
+  startReading(input: { pages: ArrayBuffer[]; language: Language }): Promise<{ jobId: string }>
+  /** Gives every word of all of them, or fails. */
+  fetchReading(jobId: string): Promise<StillWorking | { status: 'done'; text: string }>
+}
+
+export interface TranslationPort {
+  /** For letters. A story stays with the reader who knows all of it. */
+  translate(input: { text: string; from: Language; to: Language }): Promise<string>
+}
+
+declare const agreed: unique symbol
+/** Proof that somebody lent their voice. Only `voiceConsent` in core/consent makes one, and a copy is refused. */
+export interface VoiceConsent {
+  readonly [agreed]: true
+}
+
+export interface CloneVoicePort {
+  /** The sample is a WAV of 15 seconds or less. It goes with every request, and is never kept as a saved voice. */
+  readAloud(input: {
+    sample: ArrayBuffer
+    text: string
+    language: Language
+    consent: VoiceConsent
+  }): Promise<{ audio: ArrayBuffer; contentType: string }>
+}
+
 /** In paise, rounded up. */
 export interface Prices {
   transcribePerMinute: number
@@ -86,6 +127,10 @@ export interface Prices {
   /** One reading of a whole story by the language model. */
   readStory: number
   judgeStory: number
+  dictatePerMinute: number
+  readPage: number
+  translatePerThousandCharacters: number
+  cloneVoicePerThousandCharacters: number
 }
 
 export interface AiPorts {
@@ -94,6 +139,10 @@ export interface AiPorts {
   spelling: SpellingPort
   story: StoryPort
   judge: JudgePort
+  dictation: DictationPort
+  pages: PagesPort
+  translation: TranslationPort
+  cloneVoice: CloneVoicePort
   prices: Prices
 }
 

@@ -169,7 +169,8 @@ it(
 )
 
 it('rehearsal answers every job too', async () => {
-  const ports = ['speech', 'voice', 'spelling', 'story', 'judge', 'prices']
+  const inUse = ['speech', 'voice', 'spelling', 'story', 'judge']
+  const ports = [...inUse, 'dictation', 'pages', 'translation', 'cloneVoice', 'prices']
   expect(Object.keys(rehearsal).toSorted()).toEqual(ports.toSorted())
   expect(await rehearsal.story.translate({ lines: ['a', 'b'], from: 'en-IN', to: 'ta-IN' })).toHaveLength(2)
   // So whoever builds the theatre sees a show without paying anybody.

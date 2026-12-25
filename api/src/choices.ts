@@ -27,14 +27,29 @@ const CHOICES = {
   AI_SPELLING: AI,
   AI_STORY: AI,
   AI_JUDGE: AI,
+  AI_DICTATION: AI,
+  /** Sarvam keeps every page for a while, so a family may want none sent. */
+  AI_PAGES: { ...AI, off: 'live' },
+  AI_TRANSLATION: AI,
+  AI_CLONE_VOICE: AI,
 } as const satisfies Record<string, Record<string, Kind>>
 
 type Setting = keyof typeof CHOICES
 type Choice<S extends Setting> = keyof (typeof CHOICES)[S] & string
 export type AiName = Choice<'AI'>
-export type AiSetting = 'AI_SPEECH' | 'AI_VOICE' | 'AI_SPELLING' | 'AI_STORY' | 'AI_JUDGE'
 
-const AI_SETTINGS: readonly AiSetting[] = ['AI_SPEECH', 'AI_VOICE', 'AI_SPELLING', 'AI_STORY', 'AI_JUDGE']
+const AI_SETTINGS = [
+  'AI_SPEECH',
+  'AI_VOICE',
+  'AI_SPELLING',
+  'AI_STORY',
+  'AI_JUDGE',
+  'AI_DICTATION',
+  'AI_PAGES',
+  'AI_TRANSLATION',
+  'AI_CLONE_VOICE',
+] as const satisfies readonly Setting[]
+export type AiSetting = (typeof AI_SETTINGS)[number]
 
 /** Who does each job. Refuses a name it doesn't know, and anything pretending in the live app. */
 export function readChoices(settings: Settings) {
@@ -44,12 +59,15 @@ export function readChoices(settings: Settings) {
     signIn: choiceOf(settings, 'SIGN_IN'),
     email: choiceOf(settings, 'EMAIL'),
   }
-  if (choiceOf(settings, 'APP_ENV') === 'live') refusePretending(settings)
+  if (choiceOf(settings, 'APP_ENV') === 'live') {
+    refuseUntoldPages(settings)
+    refusePretending(settings)
+  }
   return chosen
 }
 
 /** Each AI job follows its own setting, or else `AI`. */
-export function aiChoice(settings: Settings, job: AiSetting): AiName {
+export function aiChoice(settings: Settings, job: AiSetting): AiName | 'off' {
   return choiceOf(settings, aiSettingFor(settings, job))
 }
 
@@ -76,6 +94,16 @@ function choiceOf<S extends Setting>(settings: Settings, setting: S): Choice<S> 
   const problem = setting === 'APP_ENV' ? 'is not a way to run' : 'is not a provider'
   throw new WrongSetting(setting, wanted, `${problem}. Choose ${listOf(names)}.`)
 }
+
+/** Document AI has no way to delete a page, so a family must know before the first one is sent. */
+function refuseUntoldPages(settings: Settings): void {
+  if (aiChoice(settings, 'AI_PAGES') !== 'sarvam' || settings[PAGES_KEPT] === 'accepted') return
+  const problem =
+    'is not "accepted". In the live app, Sarvam would keep every page it reads for up to 45 days, and we cannot ' +
+    `delete one. Tell the family and set ${PAGES_KEPT}=accepted, or set AI_PAGES=off.`
+  throw new WrongSetting(PAGES_KEPT, '', problem, `${PAGES_KEPT} ${problem}`)
+}
+const PAGES_KEPT = 'AI_PAGES_KEPT_BY_SARVAM'
 
 function refusePretending(settings: Settings): void {
   const used = new Set<Setting>(['DATABASE', 'FILES', 'SIGN_IN', 'EMAIL'])
