@@ -96,12 +96,9 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
 | **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
 | **Agreement**                                            | That what I share is checked first, and since when                                                                                                                                                   | A person                              |
-| **Check**                                                | How something I share is doing: checking, waiting, held, disputed. Has no address, and is part of the thing                                                                                          | Whoever shared it                     |
-| **Dispute**                                              | "Look again", which lets an admin see this one thing                                                                                                                                                 | Whoever shared it                     |
+| **Check**                                                | How something I share is doing: checking, waiting, or held. Has no address, and is part of the thing                                                                                          | Whoever shared it                     |
 | **Report**                                               | "This shouldn't be here." Hides it from me until I take it back                                                                                                                                      | Whoever reported it                   |
 | **Block**                                                | Somebody who can't reach me directly                                                                                                                                                                 | Whoever blocked                       |
-| **Case**                                                 | One thing that waits for an admin, without whose it is                                                                                                                                               | The admins                            |
-| **Record**                                               | What an admin did, and when. Never changed                                                                                                                                                           | Nobody                                |
 
 ## 4. How a thing gets its address
 
@@ -278,13 +275,10 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Keeping safe
 
-In the contract, and not built yet.
-
 |        | Address                     |                                | Name             |
 | ------ | --------------------------- | ------------------------------ | ---------------- |
 | GET    | /me/agreement               |                                | `seeAgreement`   |
 | PUT    | /me/agreement               | Opening an account does it too | `agree`          |
-| POST   | /disputes                   | Says that an admin will see it | `dispute`        |
 | POST   | /reports                    |                                | `report`         |
 | GET    | /reports                    |                                | `seeReports`     |
 | DELETE | /reports/{id}               |                                | `takeBackReport` |
@@ -294,24 +288,6 @@ In the contract, and not built yet.
 | DELETE | /circles/{id}/posts/{id}    | Core member                    | `takeOutPost`    |
 | DELETE | /circles/{id}/memories/{id} | Core member                    | `takeOutMemory`  |
 | DELETE | /circles/{id}/turns/{id}    | Core member                    | `takeOutStory`   |
-
-### Admins
-
-In the contract, and not built yet.
-
-|        | Address                         |                                            | Name         |
-| ------ | ------------------------------- | ------------------------------------------ | ------------ |
-| POST   | /admin/sessions                 | Needs a proof. 15 minutes                  | `startAdmin` |
-| DELETE | /admin/sessions/current         |                                            | `endAdmin`   |
-| GET    | /admin/cases                    |                                            | `seeCases`   |
-| POST   | /admin/cases                    |                                            | `takeOrder`  |
-| GET    | /admin/cases/{id}               |                                            | `seeCase`    |
-| POST   | /admin/cases/{id}/looks         | Written down                               | `lookAtCase` |
-| POST   | /admin/cases/{id}/disclosures   | Child cases and orders only, with a reason | `askWhoItIs` |
-| PUT    | /admin/cases/{id}/decision      |                                            | `decideCase` |
-| PUT    | /admin/cases/{id}/closures/{of} | For now, or for good with both admins      | `shutDown`   |
-| DELETE | /admin/cases/{id}/closures/{of} |                                            | `openAgain`  |
-| GET    | /admin/records                  |                                            | `seeRecords` |
 
 ## 6. Where we don't go further, and why
 

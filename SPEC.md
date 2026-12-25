@@ -352,49 +352,6 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages say so. `agreed_at` on a person keeps when.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off.
 
-### 22. Disputes, and the two admins
-
-- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start.
-- **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
-- **22.3** To everybody else, every address of the admins looks as if it were not there.
-- **22.4** The list says only what is needed to decide, and nothing about whose it is.
-- **22.5** No admin hears of anything else but a child case, something serious that was reported, and an order.
-- **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
-- **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
-- **22.8** What an admin lets through appears, stays through later reports, and can be closed again.
-- **22.9** Nobody decides about what they made or reported, and being in the same circle is noted.
-- **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
-- **22.11** Every look and decision is written down, quotes nothing, and nobody can change or delete it.
-- **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
-
-**In detail**
-
-- **Who:** `ADMINS` is a secret with the ids of two accounts, never a name or an email in the repository. Both can do the same.
-- **Their session** has its own cookie, `__Host-admin`. `can()` has never heard of admins, so no mistake there can open a family to one.
-- **The message** goes to the email of their account, and says only that something waits.
-- **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
-
-### 23. The second look
-
-- **23.1** Only what the first look doubts is looked at again, by dearer models.
-- **23.2** It appears only when both models say it is fine, and our own code decides that.
-- **23.3** An answer that is not exactly what was asked for never lets anything through.
-- **23.4** Orders hidden in it never change how it ends.
-- **23.5** What is reported is looked at the same way: bad stays closed, fine comes back but not to who reported it.
-- **23.6** When the second look suspects something sexual with a child, no other model sees it. It waits for an admin, like any other child case.
-
-### 24. The nightly audit
-
-- **24.1** Every night looks again at what was nearly doubted, at old rules, at people often held, and at a few by chance.
-- **24.2** It has money of its own, goes on where it stopped, and never looks at the same thing again.
-- **24.3** What it finds is closed like anything else, and its author hears it.
-- **24.4** What admins decided is kept only as numbers, for whoever chooses the thresholds.
-
-**In detail**
-
-- **Settings:** `SAFETY_AUDIT_INR` (5 a night) and `SAFETY_AUDIT_PERCENT` (1). Often held means three times in 30 days.
-- **It learns** only from numbers: for each category, how sure the first look was, and what an admin decided. No family's words or pictures train a model or go into the repository. With few disputes the numbers say little, so a person chooses the thresholds.
-
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.

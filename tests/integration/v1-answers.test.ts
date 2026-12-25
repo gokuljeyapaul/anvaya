@@ -213,7 +213,7 @@ describe('how far it is', () => {
 
 describe('done, with nothing to say', () => {
   const quiet = Object.entries(REQUESTS).filter(
-    ([, { asks, gives }]) => gives === 204 && /^DELETE (?!\/invitation|\/admin)/.test(asks),
+    ([, { asks, gives }]) => gives === 204 && /^DELETE (?!\/invitation)/.test(asks),
   )
 
   it.each(quiet.map(([name]) => name))('%s is 204, and nothing more', async (name) => {

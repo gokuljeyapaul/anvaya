@@ -178,7 +178,6 @@ describe('who may call', () => {
       invited_member: [['apiKey cookie __Host-session', 'apiKey header x-anvaya-invitation']],
       signed_in: [['apiKey cookie __Host-session']],
       child_view: [['apiKey cookie __Host-session']],
-      admin: [['apiKey cookie __Host-admin']],
       member: [['apiKey cookie __Host-session']],
     }
     expect(
@@ -192,7 +191,6 @@ describe('who may call', () => {
     expect([linkTokenFrom(request), sessionTokenFrom(request)]).toEqual(['a-link', 'a-session'])
     const schemes = Object.values(document.components?.securitySchemes ?? {})
     expect(schemes.map(({ name }) => name).toSorted()).toEqual([
-      '__Host-admin',
       '__Host-session',
       'x-anvaya-invitation',
       'x-anvaya-link',

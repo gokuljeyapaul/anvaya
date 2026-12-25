@@ -1,7 +1,6 @@
 import type { z } from 'zod'
 import { accounts } from './contract/accounts'
 import { children } from './contract/children'
-import { admin } from './contract/admin'
 import { circles } from './contract/circles'
 import { helper } from './contract/helper'
 import { letters } from './contract/letters'
@@ -23,7 +22,6 @@ export const contract = {
   ...media,
   ...memories,
   ...passkeys,
-  ...admin,
   ...safety,
   ...stories,
   ...timelines,

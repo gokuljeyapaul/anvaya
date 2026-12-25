@@ -114,7 +114,6 @@ const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
   // Comes first, so a phone in a child's hand is refused whatever isn't made for it, also what is added later.
   checkChildView(access, caller)
-  checkAdmin(access)
   if (access.who === 'anyone' || access.who === 'child_view') return
   if (access.who === 'link_holder') {
     checkLink(caller, access.evenIfUsed)
@@ -146,11 +145,6 @@ async function checkRules(
   if (rules.length === 0) return
   const sent = await readJsonObject(c)
   for (const rule of new Set(rules.flatMap(([field, one]) => (field in sent ? [one] : [])))) await mustPass(rule)
-}
-
-/** Until there is a way to know an admin, nobody is one. */
-function checkAdmin(access: Access): void {
-  if (access.who === 'admin') throw new AppError('not_found')
 }
 
 function checkChildView(access: Access, caller: Caller): void {
