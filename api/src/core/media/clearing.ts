@@ -15,6 +15,7 @@ export async function dropMedia(tx: DatabasePort, trash: Bin, mediaId: string): 
   )
   if (dropped.length === 0) return false
   await tx.query('update person set picture_id = null where picture_id = $1', [mediaId])
+  await tx.query('delete from memory_thing where media_id = $1', [mediaId])
   await putInTrash(tx, trash, mediaId)
   return true
 }

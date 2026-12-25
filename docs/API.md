@@ -56,6 +56,12 @@ Someone may record an answer from a private link, join, and only then press send
 
 Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translation that means whoever wrote the letter, not whoever reads it.
 
+## Memories
+
+- A memory gathers posts, stories, letters and files under one title. Putting something in it never shows it to anybody new: each person sees only what they could open by itself. `someForOthers` says that something is hidden, though not what.
+- What waits for "Yes, that's them" is not even hinted at to the person it waits for.
+- `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted.
+
 ## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.
@@ -73,7 +79,7 @@ Each is agreed in detail in its own pull request.
 | Letters            | `POST /circles/:circleId/letters`, `GET /letters`, `GET` `DELETE` `/letters/:letterId`, `DELETE /letters/:letterId/copy`. By post, `city_needed` says whose city is missing |
 | Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                        |
 | Letters translated | `POST /letters/:letterId/translations`                                                                                                                                      |
-| Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`                                                        |
+| Memories           | `GET` `POST` `/memories`, `GET /circles/:circleId/memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`             |
 | Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                            |
 | Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                     |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |

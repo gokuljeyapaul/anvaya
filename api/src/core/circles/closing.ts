@@ -5,6 +5,7 @@ import { forgetConsentOf } from '../consent'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
 import { forgetMediaOf } from '../media'
+import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
@@ -87,6 +88,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetWordsOf(tx, person)
     await forgetConsentOf(tx, person)
     await forgetDraftsOf(tx, person)
+    await forgetMemoriesOf(tx, person)
     await forgetPostsOf(tx, person)
     const readers = await forgetLettersOf(tx, trash, person, now())
     await tx.query(

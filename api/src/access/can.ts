@@ -1,8 +1,9 @@
-import { CircleId, LetterDraftId, LetterId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
+import { CircleId, LetterDraftId, LetterId, MediaId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isTalking, isTheirOwn, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
+import { maySeeMemory } from './seeing-memories'
 import { maySeePost } from './seeing-posts'
 
 export interface MemberCaller {
@@ -60,6 +61,8 @@ const RULES: Record<Action, Rule> = {
   see_letter: isOpenLetter,
   take_back_letter: isSender,
   see_letter_draft: isDrafting,
+  see_memory: isShownMemory,
+  change_memory: isKeeper,
 }
 
 /** The only privacy check. */
@@ -143,7 +146,7 @@ async function isOwner({ db }: Asked, personId: PersonId, mediaId: string): Prom
   return rows.length > 0
 }
 
-/** Whoever can see the thing a file belongs to: a post, a letter, or a profile, which everyone in the same circle sees. */
+/** Whoever can see the thing a file belongs to: a post, a letter, a memory, or a profile, which everyone in the same circle sees. */
 async function maySee({ db, now }: Asked, personId: PersonId, mediaId: string): Promise<boolean> {
   if (await isOwner({ db, now }, personId, mediaId)) return true
   if (!MediaId.safeParse(mediaId).success) return false
@@ -153,6 +156,9 @@ async function maySee({ db, now }: Asked, personId: PersonId, mediaId: string): 
      union all
      select 1 from letter join letter_media on letter_media.letter_id = letter.id
       where letter_media.media_id = $1 and ${maySeeLetter('$2', '$3')}
+     union all
+     select 1 from memory join memory_thing on memory_thing.memory_id = memory.id
+      where memory_thing.media_id = $1 and ${maySeeMemory('$2')}
      union all
      select 1 from person owner
        join media on media.id = owner.picture_id and media.deleted_at is null
@@ -212,4 +218,19 @@ async function isSender({ db }: Asked, personId: PersonId, letterId: string): Pr
 async function isDrafting({ db }: Asked, personId: PersonId, draftId: string): Promise<boolean> {
   if (!LetterDraftId.safeParse(draftId).success) return false
   return (await db.query('select 1 from letter_draft where id = $1 and writer_id = $2', [draftId, personId])).length > 0
+}
+
+async function isShownMemory({ db }: Asked, personId: PersonId, memoryId: string): Promise<boolean> {
+  if (!MemoryId.safeParse(memoryId).success) return false
+  const rows = await db.query(`select 1 from memory where memory.id = $1 and ${maySeeMemory('$2')}`, [
+    memoryId,
+    personId,
+  ])
+  return rows.length > 0
+}
+
+/** Stays true after leaving every circle it is shared with. */
+async function isKeeper({ db }: Asked, personId: PersonId, memoryId: string): Promise<boolean> {
+  if (!MemoryId.safeParse(memoryId).success) return false
+  return (await db.query('select 1 from memory where id = $1 and owner_id = $2', [memoryId, personId])).length > 0
 }
