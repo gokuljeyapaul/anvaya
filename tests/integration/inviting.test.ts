@@ -9,6 +9,8 @@ import {
   PAATI,
   PAATI_LOGIN,
   storyIn,
+  appaIn,
+  authorOf,
 } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
@@ -31,7 +33,7 @@ describe('inviting', () => {
   })
 
   const inviteAppa = async () => {
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: APPA_LOGIN.email, who }))
     await world.settle()
     return invitationToken(world)
@@ -57,7 +59,7 @@ describe('inviting', () => {
 
     must(await accepts(appa, await inviteAppa()))
 
-    expect(await storyIn(asked)).toMatchObject({ id: story.id, authorId: me.id })
+    expect(await storyIn(asked)).toMatchObject({ id: story.id, author: { personId: me.id } })
     must(await appa('play', { turnId: story.id }))
     const { members } = must(await asked.arjun('seeCircle', { circleId: asked.circle.id }))
     expect(members.filter((member) => member.callName === 'Appa')).toEqual([expect.objectContaining({ id: me.id })])
@@ -72,12 +74,12 @@ describe('inviting', () => {
   })
 
   it('refuses an invitation meant for Appa from someone already in the circle', async () => {
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: ARJUN.email, who }))
     await world.settle()
 
     expect(await accepts(asked.arjun, invitationToken(world))).toEqual(UNUSABLE)
-    expect((await storyIn(asked)).authorId).toBe(asked.thread.tellerId)
+    expect(authorOf(await storyIn(asked)).personId).toBe(appaIn(asked.circle))
   })
 
   it('welcomes back someone who was removed', async () => {

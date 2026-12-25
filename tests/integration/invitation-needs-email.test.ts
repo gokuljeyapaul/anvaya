@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { invitationFor, invite, PASSWORD, send } from '../support/circles'
 import { inviteByName } from '../support/passkeys'
-import { arjunAsksAppa, must } from '../support/people'
+import { arjunAsksAppa, must, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 import { joins, seesInvitation } from '../support/invitations'
 
@@ -9,7 +9,7 @@ vi.setConfig({ testTimeout: 30_000 })
 
 it('an invitation says whether whoever joins has to give an email, and never which one it was sent to', async () => {
   const world = await createWorld()
-  const { arjun, circle, thread } = await arjunAsksAppa(world)
+  const { arjun, circle } = await arjunAsksAppa(world)
   const look = async (token: string) => must(await seesInvitation(world.browser(), token))
 
   must(await invite(arjun, circle, 'Meera'))
@@ -18,7 +18,7 @@ it('an invitation says whether whoever joins has to give an email, and never whi
   expect(seen).toMatchObject({ needsEmail: false })
   expect(JSON.stringify(seen)).not.toContain('meera@example.com')
 
-  const who = { kind: 'already_here', personId: thread.tellerId }
+  const who = { kind: 'already_here', personId: appaIn(circle) }
   const { linkUrl } = must(await send<{ linkUrl: string }>(arjun, 'invite', { circleId: circle.id, who }))
   const tokens = [await inviteByName(arjun, circle, 'Kamala'), linkUrl.split('#')[1] ?? '']
   for (const token of tokens) expect(await look(token)).toMatchObject({ needsEmail: true })

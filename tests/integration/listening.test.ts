@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
+import { appaTellsAStory, cousinIn, must, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -26,7 +26,7 @@ describe('listening and keeping', () => {
     must(await asked.arjun('confirmSpeaker', { turnId: first.id }))
     const { rows } = await world.db.query<{ id: string }>(
       `insert into turn (thread_id, author_id, kind, audio_path) values ($1, $2, 'story', 'x/y') returning id`,
-      [asked.thread.id, asked.thread.tellerId],
+      [asked.thread.id, appaIn(asked.circle)],
     )
     const second = rows[0]?.id ?? ''
     const cousin = await cousinIn(world, asked.circle)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appaAnswers, appaTellsAStory, arjunAsksAmma, must, storyIn } from '../support/people'
+import { appaAnswers, appaTellsAStory, arjunAsksAmma, must, storyIn, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 
 describe('4. Understand the story', () => {
@@ -12,7 +12,7 @@ describe('4. Understand the story', () => {
 
     const story = await storyIn(asked)
     expect(story.understanding).toMatchObject({ status: 'failed', transcript: null })
-    expect(must(await asked.arjun('play', { turnId: story.id })).url).toContain(asked.thread.tellerId)
+    expect(must(await asked.arjun('play', { turnId: story.id })).url).toContain(appaIn(asked.circle))
     // Each failure is reported, without a word of the story.
     expect(world.problems.length).toBeGreaterThan(0)
     expect(world.problems.map(String).join()).not.toContain('பல்')

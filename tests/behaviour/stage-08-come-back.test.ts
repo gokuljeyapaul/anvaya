@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openPage } from '../../web/src/navigation/open-page'
-import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, must, storyIn } from '../support/people'
+import { relativeIn } from '../support/circles'
+import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, ask, must, QUESTION, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { passkeyPerson, signInWith } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
-import { atHome } from '../support/home'
+import { atHome, daysPass, markHeard } from '../support/home'
 
 const NEW_PASSWORD = 'lamp-by-the-river'
 
@@ -28,7 +29,12 @@ describe('8. Come back', () => {
     expect(page.home.me.name).toBe('Arjun')
     expect(page.home.circles).toEqual([asked.circle])
     expect(page.home.news).toEqual([
-      expect.objectContaining({ kind: 'story', from: 'Appa', circleName: 'Raman family', threadId: asked.thread.id }),
+      expect.objectContaining({
+        kind: 'story',
+        from: { personId: appaIn(asked.circle), name: 'Appa' },
+        circleName: 'Raman family',
+        threadId: asked.thread.id,
+      }),
     ])
     expect(await openPage(world.browser(), '/')).toEqual({ show: 'sign_in', then: '/' })
   })
@@ -83,7 +89,7 @@ describe('8. Come back', () => {
     const appa = await appaJoins(world, asked)
     must(await appa('play', { turnId: story.id }))
 
-    must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: asked.thread.tellerId }))
+    must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: appaIn(asked.circle) }))
     expect(await appa('play', { turnId: story.id })).toEqual({ ok: false, error: 'not_found' })
     expect(must(await atHome(appa))).toMatchObject({ circles: [], news: [] })
 
@@ -98,5 +104,36 @@ describe('8. Come back', () => {
     const newBrowser = world.browser()
     expect(must(await signInWith(newBrowser, phone)).id).toBe(id)
     expect(await openPage(newBrowser, '/')).toMatchObject({ show: 'home' })
+  })
+
+  it('8.7 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.', async () => {
+    const { arjun, circle, thread } = asked
+    const { id: turnId } = await storyIn(asked)
+    const meera = await relativeIn(world, circle, 'Meera')
+    await daysPass(world, 3)
+    const kamala = await relativeIn(world, circle, 'Kamala')
+    const question = { circleId: circle.id, tellerId: kamala.id, question: QUESTION, withoutJoining: false }
+    const later = must(await ask(arjun, question)).thread.id
+    const told = must(await kamala.call('reply', { threadId: later, said: { kind: 'text', text: 'You hid the key.' } }))
+    must(await arjun('confirmSpeaker', { turnId: told.id }))
+    must(await arjun('confirmSpeaker', { turnId }))
+
+    const { news } = must(await atHome(meera.call))
+    expect(news.map(({ kind, threadId }) => [kind, threadId])).toEqual([
+      ['story', thread.id],
+      ['question', thread.id],
+      ['story', later],
+      ['question', later],
+    ])
+  })
+
+  it('8.8 Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.', async () => {
+    const { arjun, thread } = asked
+    const heard = await storyIn(asked)
+    const appa = await appaJoins(world, asked)
+    const said = { kind: 'text', text: 'And then she laughed.' } as const
+    const reply = must(await appa('reply', { threadId: thread.id, said }))
+    must(await markHeard(arjun, thread.id, heard.id))
+    expect(must(await atHome(arjun)).news).toMatchObject([{ kind: 'reply', turnId: reply.id }])
   })
 })

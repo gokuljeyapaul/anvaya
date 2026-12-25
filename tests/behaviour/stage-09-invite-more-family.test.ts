@@ -129,7 +129,7 @@ describe('9. Invite more family: someone who was here before they joined', () =>
     const kavya = await relativeIn(world, family.circle, 'Kavya')
     for (const call of [family.arjun, family.meera.call, kavya.call]) {
       const seen = await memberSeenBy(call, family.circle, appa.id)
-      expect(seen).toMatchObject({ joined: true, invitedBy: family.arjunId })
+      expect(seen).toMatchObject({ joined: true, invitedBy: { personId: family.arjunId, name: 'Arjun' } })
     }
   })
 

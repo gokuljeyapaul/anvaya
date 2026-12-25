@@ -1,15 +1,36 @@
-import type { Circle, NewsItem, Person } from '@anvaya/shared'
+import type { Circle, Named, NewsItem as Item, Person } from '@anvaya/shared'
 import type { Call, Result } from '../../web/src/api/client'
 import { send } from './circles'
+import { must } from './people'
+import type { World } from './world'
 
 export interface List<T> {
   items: T[]
   next: string | null
 }
+/** `arrivedAt` is when it was first there for the person looking, as on a timeline. */
+export type NewsItem = Omit<Item, 'createdAt' | 'from'> & { arrivedAt: string; from: Named }
 export type Paged = Partial<{ before: string; limit: number }>
 
 export const seeCircles = (call: Call) => send<List<Circle>>(call, 'seeCircles', {})
 export const seeNews = (call: Call, paging: Paged = {}) => send<List<NewsItem>>(call, 'seeNews', paging)
+
+/** Says that they have heard a thread up to this turn, and nothing after it. */
+export const markHeard = (call: Call, threadId: string, turnId: string) =>
+  send<object>(call, 'markHeard', { threadId, turnId })
+/** Opens a thread, and says that they have heard all that is there. */
+export async function hearsThread(call: Call, threadId: string): Promise<void> {
+  const { turns } = must(await send<{ turns: { id: string }[] }>(call, 'seeThread', { threadId }))
+  must(await markHeard(call, threadId, turns.at(-1)?.id ?? ''))
+}
+
+/** As if everything said so far had been said, and confirmed, this long ago. */
+export const daysPass = ({ db }: Pick<World, 'db'>, days: number) =>
+  db.query(
+    `update turn set created_at = created_at - $1 * interval '1 day',
+            speaker_confirmed_at = speaker_confirmed_at - $1 * interval '1 day'`,
+    [days],
+  )
 
 export interface AtHome {
   me: Person
