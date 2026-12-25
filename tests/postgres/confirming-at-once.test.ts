@@ -10,6 +10,7 @@ import { appaIn, FAMILY, must } from '../support/people'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { joins } from '../support/invitations'
 
 const database = realDatabase()
 const ROUNDS = 8
@@ -26,7 +27,8 @@ beforeEach(async () => {
   arjun = (await newPerson(server, 'Arjun')).call
   meera = await newPerson(server, 'Meera')
 })
-afterEach(() => {
+afterEach(async () => {
+  await outside.settle()
   expect(outside.problems).toEqual([])
 })
 
@@ -36,15 +38,15 @@ async function appaJoinsWithALetter(round: number) {
   const add = `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`
   await database().pool.query(add, [circle.id, meera.id])
   const { id: letterId } = must(await writeTo(meera.call, circle, { id: appaIn(circle) }, 'He must not know.'))
-  return { circle, letterId, appa: await joins(circle, appaIn(circle), `appa-${String(round)}@example.com`) }
+  return { circle, letterId, appa: await comesIn(circle, appaIn(circle), `appa-${String(round)}@example.com`) }
 }
 
-async function joins(circle: Circle, personId: PersonId, email: string): Promise<Someone> {
+async function comesIn(circle: Circle, personId: PersonId, email: string): Promise<Someone> {
   const call = server.browser()
   must(await arjun('invite', { circleId: circle.id, email, who: { kind: 'already_here', personId } }))
   await server.settle()
   const token = /\/join#([\w-]+)/.exec(outside.email.sent.findLast(({ to }) => to === email)?.text ?? '')?.[1] ?? ''
-  return { call, id: must(await call('join', { token, password: PASSWORD })).id }
+  return { call, id: must(await joins(call, token, { password: PASSWORD })).id }
 }
 
 it('Meera says yes while the circle closes: either he has her letter, or it was never delivered', async () => {

@@ -26,6 +26,8 @@ export interface Outside {
   email: FakeEmail
   files: Storage
   problems: unknown[]
+  /** Waits for all that any server still does. Tables emptied under it would cut it off, or meet it in a deadlock. */
+  settle: () => Promise<void>
   /** One more copy of the backend. They share everything outside it, as copies of a Worker do. */
   startServer: (
     settings?: Limits & {
@@ -41,6 +43,13 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
   const helper = giveHelper(ai)
   const signIn = createFakeSignIn()
   const problems: unknown[] = []
+  const begun = new Set<Promise<void>>()
+  function begins(work: Promise<void>): Promise<void> {
+    const ends = () => begun.delete(work)
+    begun.add(work)
+    work.then(ends, ends)
+    return work
+  }
 
   return {
     ai,
@@ -48,6 +57,9 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
     email,
     files,
     problems,
+    async settle() {
+      while (begun.size > 0) await Promise.all(begun)
+    },
     startServer({ sendsEmail = true, ...limits } = {}) {
       const working: Promise<void>[] = []
       const settings = {
@@ -56,7 +68,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
         webOrigin: WEB_ORIGIN,
         linkSecret: LINK_SECRET,
         report: (error: unknown) => problems.push(error),
-        background: (work: Promise<void>) => working.push(work),
+        background: (work: Promise<void>) => working.push(begins(work)),
       }
       const { app, tick } = createAnvaya(
         { database: port, signIn, files, ai, email: sendsEmail ? email : null },
@@ -64,7 +76,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
       )
       return {
         browser: (linkUrl) => openBrowser({ send: (request) => app.request(request), linkUrl }).call,
-        tick,
+        tick: () => begins(tick()),
         async settle() {
           while (working.length > 0) await Promise.all(working.splice(0))
         },

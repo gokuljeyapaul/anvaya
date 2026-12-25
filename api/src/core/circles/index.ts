@@ -1,12 +1,13 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
+import { isStillCore } from '../../access/core-member'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Trash } from '../trash'
 import { createMembers } from './members'
-import { addMember, saveCallName } from './places'
+import { addMember, lockCircle, saveCallName } from './places'
 import type { CircleLimits } from './places'
-import { seeCircle } from './see-circle'
+import { seeCircle, seeMember } from './see-circle'
 
 export interface CirclesNeeds {
   db: DatabasePort
@@ -49,6 +50,18 @@ export function createCircles(needs: CirclesNeeds) {
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
+    /** Null when they aren't in it. */
+    member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
+
+    /** For a core member. Null when they have stopped being one. */
+    rename(actor: PersonId, { circleId, name }: Input<'renameCircle'>): Promise<Circle | null> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return null
+        await tx.query('update circle set name = $2 where id = $1', [circleId, name])
+        return seeCircle(tx, actor, circleId)
+      })
+    },
 
     /** Noted at most once a day, and never who it was. Nobody waits for it. */
     noteOpened(circleId: CircleId): void {

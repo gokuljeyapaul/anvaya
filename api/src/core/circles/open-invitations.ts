@@ -1,4 +1,4 @@
-import type { CircleId, Language, PersonId } from '@anvaya/shared'
+import type { CircleId, Invited, Language, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { isoTime } from '../time'
 
@@ -41,4 +41,15 @@ export const OPEN = openWhere('invitation.token_hash = $1')
 export async function findOpen(db: DatabasePort, hash: string): Promise<Invitation | null> {
   const [invitation] = await db.query<Invitation>(OPEN, [hash])
   return invitation ?? null
+}
+
+/** For whoever runs the circle. An email is only for whoever typed it in. */
+export function readInvited(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Invited[]> {
+  return db.query<Invited>(
+    `select id, name, "expiresAt", case when "invitedBy" = $2 then email end as email,
+            case when "inviterName" is not null then
+              json_build_object('personId', "invitedBy", 'name', "inviterName") end as "invitedBy"
+       from (${openWhere('invitation.circle_id = $1')}) open order by name, id`,
+    [circleId, viewer],
+  )
 }

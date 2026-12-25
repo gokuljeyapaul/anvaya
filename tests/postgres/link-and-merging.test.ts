@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
 import type { Someone } from '../support/circles'
@@ -7,6 +7,7 @@ import type { Asked } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { accepts } from '../support/invitations'
 
 const database = realDatabase()
 
@@ -31,7 +32,11 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
     await server.settle()
     const token = /\/join#([\w-]+)/.exec(outside.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
-    join = () => appa.call('acceptInvitation', { token })
+    join = () => accepts(appa.call, token)
+  })
+  afterEach(async () => {
+    await outside.settle()
+    expect(outside.problems).toEqual([])
   })
 
   /** Keeps a row until both wait for it, in this order, and then lets go. */
@@ -64,7 +69,6 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
     const { rows } = await database().pool.query('select person_id, granted from consent')
     expect(rows).toEqual([{ person_id: appa.id, granted: false }])
-    expect(outside.problems).toEqual([])
   })
 
   it.each(['joining', 'recording'])(
@@ -79,7 +83,6 @@ describe('Appa joins with the account he has, at the moment his link is used', (
       expect(joined).toMatchObject({ ok: true })
       // Once he has joined, his link no longer opens.
       expect([undefined, 'link_unusable']).toContain(started?.ok === false ? started.error : undefined)
-      expect(outside.problems).toEqual([])
     },
   )
 })

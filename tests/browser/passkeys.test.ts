@@ -42,37 +42,37 @@ describe('in a real browser', () => {
   it('someone makes an account, signs out, and comes back without typing', async () => {
     await tab.open(`${origin}/`)
     const phone = await tab.addPhone()
-    const made = await tab.run(`create(${await optionsFrom('/accounts/passkey', KAMALA)})`)
+    const made = await tab.run(`create(${await optionsFrom('/accounts/passkey/options', KAMALA)})`)
     const passkey = { passkeyName: 'My phone', passkey: made }
-    const entered = await ask('POST', '/accounts/passkey/finish', { ...KAMALA, ...passkey })
-    expect(entered).toMatchObject({ status: 200, body: { person: { name: 'Kamala' } } })
+    const entered = await ask('POST', '/accounts/passkey', { ...KAMALA, ...passkey })
+    expect(entered).toMatchObject({ status: 201, body: { person: { name: 'Kamala' } } })
     expect((entered.body as Entered).recoveryCode).not.toBe('')
     expect(await phone.kept()).toBe(1)
-    expect((await ask('GET', '/home')).status).toBe(200)
+    expect((await ask('GET', '/me')).status).toBe(200)
     // Scripts on the page can't see the session.
     expect(await tab.run('document.cookie')).toBe('')
 
-    expect((await ask('DELETE', '/sessions/current')).status).toBe(200)
-    expect((await ask('GET', '/home')).status).toBe(401)
-    const used = await tab.run(`use(${await optionsFrom('/sessions/passkey')})`)
-    expect(await ask('POST', '/sessions/passkey/finish', { passkey: used })).toMatchObject({
+    expect((await ask('DELETE', '/sessions/current')).status).toBe(204)
+    expect((await ask('GET', '/me')).status).toBe(401)
+    const used = await tab.run(`use(${await optionsFrom('/sessions/passkey/options')})`)
+    expect(await ask('POST', '/sessions/passkey', { passkey: used })).toMatchObject({
       status: 200,
       body: { name: 'Kamala' },
     })
-    expect((await ask('GET', '/home')).status).toBe(200)
+    expect((await ask('GET', '/me')).status).toBe(200)
   })
 
   it('a phone that can’t check who holds it makes nothing', async () => {
     await tab.open(`${origin}/`)
     const phone = await tab.addPhone({ checks: false })
-    const options = await optionsFrom('/accounts/passkey', KAMALA)
+    const options = await optionsFrom('/accounts/passkey/options', KAMALA)
     expect(await tab.run(`create(${options}).then(() => 'made', ({ name }) => name)`)).toBe('NotAllowedError')
     expect(await phone.kept()).toBe(0)
   })
 
   it('a page at another address can’t use what we ask for', async () => {
     await tab.open(`${origin}/`)
-    const options = await optionsFrom('/accounts/passkey', KAMALA)
+    const options = await optionsFrom('/accounts/passkey/options', KAMALA)
     await tab.addPhone()
     await tab.open(origin.replace('localhost', '127.0.0.1') + '/')
     expect(await tab.run(`create(${options}).then(() => 'made', ({ name }) => name)`)).toBe('SecurityError')

@@ -14,7 +14,17 @@ import {
   WRITTEN,
 } from '../support/letter-drafts'
 import type { DraftWorld } from '../support/letter-drafts'
-import { goingTo, has, seeLetter, seeLetters, sendLetter, takeBack, twoWriters, writeTo } from '../support/letters'
+import {
+  goingTo,
+  has,
+  seeEnvelopes,
+  seeLetter,
+  seeLetters,
+  sendLetter,
+  takeBack,
+  twoWriters,
+  writeTo,
+} from '../support/letters'
 import type { Writers } from '../support/letters'
 import { opens } from '../support/media'
 import { must } from '../support/people'
@@ -45,7 +55,8 @@ describe('14. Messages and letters', () => {
     await arjunPosts()
     const { call } = family.meera
     const envelope = { id, from: { personId: family.arjun.id, name: 'Arjun' }, onItsWay: true, landsOn: '2027-01-13' }
-    expect(must(await seeLetters(call))).toEqual({ onTheWay: [envelope], items: [], next: null })
+    expect(must(await seeEnvelopes(call)).items).toEqual([envelope])
+    expect(must(await seeLetters(call)).items).toEqual([])
     expect(await seeLetter(call, id)).toEqual({ ok: false, error: 'not_found' })
   })
 

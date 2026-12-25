@@ -9,14 +9,14 @@ import type { FromDraft } from './drafts'
 import { createLanding } from './landing'
 import type { LandingNeeds } from './landing'
 import { NOBODYS } from './leaving'
-import { landedFor, readLetters } from './reading'
+import { landedFor, readEnvelopes, readLetters } from './reading'
 import { createTranslations } from './translations'
 import { landingsOf } from './when'
 import type { Correspondent, Landing, Landings, LetterTimes } from './when'
 
 export { forgetDraftsOf, forgetOldDrafts, oldDraft } from './drafts'
 export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters } from './leaving'
-export { readEnvelopes, readLetters } from './reading'
+export { readLetters } from './reading'
 export type { LandedLetter } from './reading'
 export type { LetterTimes } from './when'
 
@@ -132,6 +132,8 @@ export function createLetters(needs: LettersNeeds) {
     },
 
     see: (viewer: PersonId, letterId: LetterId) => see(viewer, letterId),
+    /** Still to land for them. Says nothing of what is inside. */
+    onTheWay: (reader: PersonId) => readEnvelopes(db, reader, now()),
 
     /** For its sender. Whoever would have told its reader is waited for, so it can't land and be gone as well. */
     async takeBack(letterId: LetterId): Promise<'taken_back' | 'letter_landed' | 'not_found'> {

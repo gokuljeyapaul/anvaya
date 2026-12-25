@@ -9,8 +9,11 @@ export const ERROR_STATUS = {
   wrong_origin: 403,
   // Whoever wrote or said it has not allowed AI.
   ai_not_allowed: 403,
+  // This phone is in a child's hand, until their adult proves who they are.
+  child_view_open: 403,
   // not_found is also used when something exists but isn't yours, so its existence stays private.
   not_found: 404,
+  method_not_allowed: 405,
   // The circle has to change first, then the same request can work.
   circle_full: 409,
   core_full: 409,
@@ -23,11 +26,25 @@ export const ERROR_STATUS = {
   // A letter by post, when nobody said where these people live.
   city_needed: 409,
   letter_landed: 409,
+  // Not a story told by voice, by someone the family has recognised, and judged gentle.
+  not_for_children: 409,
+  // It isn't what the adult saw, so they have to see it again.
+  look_again: 409,
+  // Someone with neither a password nor a passkey could never close a child's view.
+  way_in_needed: 409,
+  // A recording that is still being cleaned. Asking again in a moment works.
+  still_working: 409,
+  // The family's own file.
   file_too_big: 413,
+  // The request itself.
+  body_too_big: 413,
   file_type_refused: 415,
+  // What was sent doesn't say that it is JSON.
+  json_needed: 415,
   link_unusable: 410,
   too_many_tries: 429,
   internal: 500,
+  // Not set up here, or not built yet. Asking again won't help.
   not_ready: 501,
   // The voice helper can't listen or think now. Everything it does has a button too.
   helper_unavailable: 503,
@@ -37,9 +54,37 @@ export type ErrorCode = keyof typeof ERROR_STATUS
 
 const codes = Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]]
 
+/** The standard words for each status, from RFC 9110. */
+const TITLES: Record<(typeof ERROR_STATUS)[ErrorCode], string> = {
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  409: 'Conflict',
+  410: 'Gone',
+  413: 'Content Too Large',
+  415: 'Unsupported Media Type',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  501: 'Not Implemented',
+  503: 'Service Unavailable',
+}
+
+export const ERROR_CONTENT_TYPE = 'application/problem+json'
+
+/** How every refusal looks, as in RFC 9457. Nothing in it says which address was asked for, or names anybody. */
 export const ErrorBody = z.object({
-  error: z.enum(codes),
+  type: z.literal('about:blank'),
+  title: z.string(),
+  status: z.int(),
+  code: z.enum(codes),
   /** Whose city is needed. */
   people: z.array(PersonId).optional(),
 })
 export type ErrorBody = z.infer<typeof ErrorBody>
+
+export function errorBody(code: ErrorCode, people?: PersonId[]): ErrorBody & { status: keyof typeof TITLES } {
+  const status = ERROR_STATUS[code]
+  return { type: 'about:blank', title: TITLES[status], status, code, ...(people && { people }) }
+}

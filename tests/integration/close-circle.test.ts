@@ -9,6 +9,8 @@ import { appaIn, arjunAsksAppa, appaTellsAStory, ask, must, QUESTION } from '../
 import { seePost, sees, seesIn } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { seesInvitation } from '../support/invitations'
+import { atHome } from '../support/home'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -43,7 +45,7 @@ describe('closing a circle', () => {
     for (const call of [arjun, family.appa, meera.call]) {
       expect(await call('seeCircle', { circleId: circle.id })).toEqual(HIDDEN)
     }
-    expect((await world.browser()('seeInvitation', { token })).ok).toBe(false)
+    expect((await seesInvitation(world.browser(), token)).ok).toBe(false)
     expect((await world.browser(linkUrl)('seeQuestion', {})).ok).toBe(false)
   })
 
@@ -126,7 +128,7 @@ describe('closing a circle', () => {
     world = await createWorld()
     const { arjun, circle } = await arjunAsksAppa(world)
     must(await closeCircle(arjun, circle, NAME))
-    expect(must(await arjun('home', {})).circles).toEqual([])
+    expect(must(await atHome(arjun)).circles).toEqual([])
     expect(JSON.stringify(await everything(world))).not.toMatch(/Raman|Appa/)
   })
 

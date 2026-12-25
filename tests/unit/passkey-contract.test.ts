@@ -4,23 +4,25 @@ import { describe, expect, it } from 'vitest'
 
 const all = new Map(Object.entries<Endpoint>(contract))
 const anyone = { who: 'anyone' }
+/** Whoever holds the invitation. It is told by the address, as they are nobody yet. */
+const invited = {}
 const signedIn = { who: 'signed_in' }
 const A_PROOF = { password: 'coffee-before-dawn' }
 
 const PASSKEYS = [
-  ['startPasskeyAccount', 'POST', '/accounts/passkey', anyone],
-  ['finishPasskeyAccount', 'POST', '/accounts/passkey/finish', anyone],
-  ['startPasskeySignIn', 'POST', '/sessions/passkey', anyone],
-  ['finishPasskeySignIn', 'POST', '/sessions/passkey/finish', anyone],
-  ['startPasskeyJoin', 'POST', '/invitations/join/passkey', anyone],
-  ['finishPasskeyJoin', 'POST', '/invitations/join/passkey/finish', anyone],
-  ['startRecovery', 'POST', '/recoveries', anyone],
-  ['finishRecovery', 'POST', '/recoveries/finish', anyone],
+  ['startPasskeyAccount', 'POST', '/accounts/passkey/options', anyone],
+  ['finishPasskeyAccount', 'POST', '/accounts/passkey', anyone],
+  ['startPasskeySignIn', 'POST', '/sessions/passkey/options', anyone],
+  ['finishPasskeySignIn', 'POST', '/sessions/passkey', anyone],
+  ['startPasskeyJoin', 'POST', '/invitation/accounts/passkey/options', invited],
+  ['finishPasskeyJoin', 'POST', '/invitation/accounts/passkey', invited],
+  ['startRecovery', 'POST', '/recoveries/options', anyone],
+  ['finishRecovery', 'POST', '/recoveries', anyone],
   ['startProof', 'POST', '/me/proofs', signedIn],
   ['seeWaysIn', 'GET', '/me/ways-in', signedIn],
-  ['startPasskey', 'POST', '/me/passkeys', signedIn],
-  ['finishPasskey', 'POST', '/me/passkeys/finish', signedIn],
-  ['removePasskey', 'DELETE', '/me/passkeys/:passkeyId', signedIn],
+  ['startPasskey', 'POST', '/me/passkeys/options', signedIn],
+  ['finishPasskey', 'POST', '/me/passkeys', signedIn],
+  ['removePasskey', 'POST', '/me/passkeys/:passkeyId/closure', signedIn],
   ['addPassword', 'PUT', '/me/password', signedIn],
   ['newRecoveryCode', 'POST', '/me/recovery-codes', signedIn],
 ] as const

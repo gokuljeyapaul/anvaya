@@ -1,20 +1,29 @@
 import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
-import type { Caller, Can, LinkCaller, MemberCaller } from '../access/can'
+import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
 interface CallerByAccess {
   anyone: Caller
   link_holder: LinkCaller
+  invitation_holder: Caller
+  invited_member: MemberCaller
   signed_in: MemberCaller
   member: MemberCaller
+  child_view: ChildCaller
 }
 
+type Who<K extends EndpointName> = Contract[K]['access']['who']
+
 export interface Context<K extends EndpointName> {
-  caller: CallerByAccess[Contract[K]['access']['who']]
+  caller: CallerByAccess[Who<K>]
+  /** The secret of the invitation they hold. Nobody has looked yet whether it is good. */
+  invitation: Who<K> extends 'invitation_holder' | 'invited_member' ? string : string | null
   sessionToken: string | null
   /** Where on the internet the request came from. Never kept or logged. */
   address: string
   /** Pass null to sign out. */
   setSession: (token: string | null) => void
+  /** Says that nothing new was made, because the same was there already. */
+  wasThere: () => void
 }
 
 export type Handlers = {
@@ -25,6 +34,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */
+  takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
   /** Fails when the database can't be reached. */
   checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */

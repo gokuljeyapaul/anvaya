@@ -52,8 +52,8 @@ it('every answer, good or bad, tells browsers to be careful', async () => {
     code: await live.visit('/assets/index-B7x2.js'),
     api: await live.visit('/api/health'),
     nothing: await live.visit('/api/nothing-here'),
-    refused: await live.visit('/api/home'),
-    signUp: await live.visit('/api/accounts', { method: 'POST' }),
+    refused: await live.visit('/api/v1/me'),
+    signUp: await live.visit('/api/v1/accounts', { method: 'POST' }),
   }
   for (const [name, { headers }] of Object.entries(answers)) {
     const [, age] = /max-age=(\d+)/.exec(headers.get('strict-transport-security') ?? '') ?? []
@@ -72,7 +72,8 @@ it('nothing private is ever kept by a browser or on the way, and a new release a
   must(await signedUp('signUp', ARJUN))
   const cache = async (path: string, init?: RequestInit) =>
     (await live.visit(path, init)).headers.get('cache-control') ?? ''
-  for (const path of ['/api/home', '/api/health', '/api/nothing-here']) expect(await cache(path), path).toBe('no-store')
+  for (const path of ['/api/v1/me', '/api/health', '/api/nothing-here'])
+    expect(await cache(path), path).toBe('no-store')
   expect(await cache('/api/callbacks/speech', { method: 'POST', body: '{}' })).toBe('no-store')
 
   // The page names the code of its release, so it is asked for each time. The code itself never changes.
@@ -82,12 +83,12 @@ it('nothing private is ever kept by a browser or on the way, and a new release a
 
 it('the session belongs to our exact address, and to no neighbour on the same domain', async () => {
   const live = await deploy()
-  const answer = await live.visit('/api/accounts', {
+  const answer = await live.visit('/api/v1/accounts', {
     method: 'POST',
     headers: { origin: WEB_ORIGIN, 'content-type': 'application/json' },
     body: JSON.stringify(ARJUN),
   })
-  expect(answer.status).toBe(200)
+  expect(answer.status).toBe(201)
   const cookie = answer.headers.get('set-cookie') ?? ''
   expect(cookie).toMatch(/^__Host-session=/)
   expect(cookie).toMatch(/; Path=\/(?:;|$)/)

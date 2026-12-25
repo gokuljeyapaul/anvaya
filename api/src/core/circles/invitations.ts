@@ -5,7 +5,7 @@ import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/port
 import type { Messages } from '../messages'
 import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
-import { findOpen, OPEN, openWhere } from './open-invitations'
+import { findOpen, OPEN, openWhere, readInvited } from './open-invitations'
 import type { Invitation } from './open-invitations'
 import { hasRoom, lockCircle, takePlace } from './places'
 import type { CircleLimits } from './places'
@@ -164,6 +164,24 @@ export function createInvitations(needs: InvitationsNeeds) {
       return { linkUrl: null }
     },
 
+    /** Those who could still join. */
+    in: (viewer: PersonId, circleId: CircleId) => readInvited(db, viewer, circleId),
+
+    /** False when there is no such open one in this circle, or they have stopped being a core member. */
+    takeBack(actor: PersonId, { circleId, invitationId }: Input<'takeBackInvitation'>): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return false
+        const ended = await tx.query(
+          `update invitation set expires_at = now()
+            where id = $1 and circle_id = $2 and joined_at is null and declined_at is null and expires_at > now()
+            returning 1`,
+          [invitationId, circleId],
+        )
+        return ended.length > 0
+      })
+    },
+
     /** By email. One that was replaced, answered or has ended since is not sent any more. */
     async tell(id: string): Promise<void> {
       const [open] = await db.query<Invitation>(openWhere('invitation.id = $1'), [id])
@@ -173,12 +191,12 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** Only looks. Null when it is no longer good. */
-    async see({ token }: Input<'seeInvitation'>): Promise<Output<'seeInvitation'> | null> {
+    async see(token: string): Promise<Output<'seeInvitation'> | null> {
       const invitation = await findOpen(db, await hashToken(token))
       return invitation && { ...invitation, invitedBy: invitation.inviterName, needsEmail: invitation.email === null }
     },
 
-    async decline({ token }: Input<'declineInvitation'>): Promise<boolean> {
+    async decline(token: string): Promise<boolean> {
       const invitation = await findOpen(db, await hashToken(token))
       if (!invitation) return false
       const declined = await db.query(
@@ -189,7 +207,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone without an account. They say their email only when the invitation doesn't. */
-    async join({ token, email, password }: Input<'join'>): Promise<Joined> {
+    async join(token: string, { email, password }: Input<'join'>): Promise<Joined> {
       const invitation = await look(token)
       if (typeof invitation === 'string') return invitation
       const theirs = invitation.email ?? email
@@ -204,7 +222,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone signed in. One that came by email is no good to an account with another email. */
-    async accept(personId: PersonId, { token }: Input<'acceptInvitation'>): Promise<'accepted' | NoEntry> {
+    async accept(personId: PersonId, token: string): Promise<'accepted' | NoEntry> {
       const hash = await hashToken(token)
       const invitation = await findOpen(db, hash)
       if (!invitation || !(await mayBeFor(personId, invitation.email))) return 'link_unusable'

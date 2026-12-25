@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { Email, Language, Name, Password, Person, Profile } from '../models'
+import { Consent, Email, Language, Name, Password, Person, Profile } from '../models'
 import { UsedPasskey } from '../passkey'
-import { anyone, signedIn, none, Done, Token } from './parts'
+import { anyone, signedIn, listOf, none, Done, Token } from './parts'
 
 /** Signing in, and what each person says about themselves and agrees to. */
 export const accounts = endpoints({
@@ -10,6 +10,9 @@ export const accounts = endpoints({
   signUp: {
     method: 'POST',
     path: '/accounts',
+    summary: 'Open an account with an email and a password',
+    tag: 'Accounts',
+    statuses: [201],
     access: anyone,
     input: z.object({ name: Name, email: Email, password: Password, language: Language }),
     output: Person,
@@ -17,58 +20,76 @@ export const accounts = endpoints({
   signIn: {
     method: 'POST',
     path: '/sessions',
+    summary: 'Sign in with an email and a password',
+    tag: 'Accounts',
+    statuses: [200],
     access: anyone,
     input: z.object({ email: Email, password: z.string().min(1).max(128) }),
     output: Person,
   },
-  startGoogle: {
-    method: 'POST',
-    path: '/sessions/google',
-    access: anyone,
+  signOut: {
+    method: 'DELETE',
+    path: '/sessions/current',
+    summary: 'Sign out on this phone',
+    tag: 'Accounts',
+    statuses: [204],
+    access: signedIn,
     input: none,
-    output: z.object({ url: z.url() }),
+    output: Done,
   },
-  finishGoogle: {
-    method: 'POST',
-    path: '/sessions/google/finish',
-    access: anyone,
-    input: z.object({ code: z.string().min(1), state: z.string().min(1) }),
-    output: Person,
-  },
-  signOut: { method: 'DELETE', path: '/sessions/current', access: signedIn, input: none, output: Done },
   requestPasswordReset: {
     method: 'POST',
     path: '/password-resets',
+    summary: 'Ask for an email with a link to a new password',
+    tag: 'Accounts',
+    statuses: [204],
     access: anyone,
     input: z.object({ email: Email }),
     output: Done,
   },
   finishPasswordReset: {
     method: 'POST',
-    path: '/password-resets/finish',
+    path: '/password-resets/completion',
+    summary: 'Choose a new password with the link from that email',
+    tag: 'Accounts',
+    statuses: [204],
     access: anyone,
     input: z.object({ token: Token, password: Password }),
     output: Done,
   },
 
   // The profile of whoever is signed in
-  seeProfile: { method: 'GET', path: '/me', access: signedIn, input: none, output: Profile },
+  seeProfile: {
+    method: 'GET',
+    path: '/me',
+    summary: 'See your own profile',
+    tag: 'Accounts',
+    statuses: [200],
+    access: signedIn,
+    input: none,
+    output: Profile,
+  },
   updateProfile: {
     method: 'PUT',
     path: '/me',
+    summary: 'Change your own profile',
+    tag: 'Accounts',
+    statuses: [200],
     access: signedIn,
     input: Profile.omit({ id: true, joined: true }),
     output: Profile,
   },
-  /** Their password, a passkey asked for just this, or the email of someone who signs in with Google and has neither. */
+  /** Their password, or a passkey asked for just this. */
   closeAccount: {
-    method: 'DELETE',
-    path: '/me',
+    method: 'POST',
+    path: '/me/closure',
+    summary: 'Close your account, and delete what is yours',
+    tag: 'Accounts',
+    statuses: [204],
     access: signedIn,
     input: z
       .object({
         password: z.string().min(1).max(128).optional(),
-        email: Email.optional(),
         passkey: UsedPasskey.optional(),
       })
       .refine((proof) => Object.values<unknown>(proof).filter((one) => one !== undefined).length === 1),
@@ -76,9 +97,23 @@ export const accounts = endpoints({
   },
 
   // Consent. Lending a voice needs more than this: see `lendVoice`.
+  /** What they have answered. What they were never asked, or haven't answered, isn't there. */
+  seeConsents: {
+    method: 'GET',
+    path: '/me/consents',
+    summary: 'See what you said yes or no to, and when',
+    tag: 'Accounts',
+    statuses: [200],
+    access: signedIn,
+    input: none,
+    output: listOf(Consent),
+  },
   setConsent: {
     method: 'PUT',
-    path: '/consents/:kind',
+    path: '/me/consents/:kind',
+    summary: 'Allow AI for what you say and write, or stop allowing it',
+    tag: 'Accounts',
+    statuses: [204],
     access: signedIn,
     input: z.object({ kind: z.enum(['ai_processing']), granted: z.boolean() }),
     output: Done,

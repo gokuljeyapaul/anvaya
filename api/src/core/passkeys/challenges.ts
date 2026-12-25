@@ -2,9 +2,12 @@ import type { Change, NewPasskey, PersonId, UsedPasskey } from '@anvaya/shared'
 import { hashToken } from '../../access/secret-token'
 import type { AskedOfPhone, DatabasePort, PasskeyPort } from '../../integrations/ports'
 
+/** What a fresh proof is for. Leaving a child's view can be asked for only from inside it. */
+export type Proving = Change | 'leave_child_view'
+
 /** The one thing an answer is good for, and for whom. */
 export type Purpose =
-  'account' | 'sign_in' | `join/${string}` | `recover/${string}` | `add/${PersonId}` | `prove/${Change}/${PersonId}`
+  'account' | 'sign_in' | `join/${string}` | `recover/${string}` | `add/${PersonId}` | `prove/${Proving}/${PersonId}`
 
 /**
  * What phones were asked to sign and haven't answered yet. Only fingerprints are kept, so nobody can read here who has

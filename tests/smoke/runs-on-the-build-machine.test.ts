@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { TOOTH_STORY } from '../../api/src/integrations/fake'
 import { appaSends, listen, madeUpRecording, startsLocally, watchTerminal } from '../support/local'
 import { arjunAsksAppa, must, storyIn } from '../support/people'
+import { atHome } from '../support/home'
 
 const start = startsLocally()
 
@@ -23,7 +24,7 @@ it('a family can use Anvaya with no account anywhere, and it remembers them', as
     )
     const { url } = must(await asked.arjun('play', { turnId: story.id }))
     expect(Buffer.from((await listen(url)).bytes).equals(recording)).toBe(true)
-    return { story, home: must(await asked.arjun('home', {})) }
+    return { story, home: must(await atHome(asked.arjun)) }
   }
 
   const before = await checkEverything()

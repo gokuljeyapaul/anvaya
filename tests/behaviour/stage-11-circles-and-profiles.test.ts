@@ -14,6 +14,8 @@ import {
 import { appaIn, appaJoins, appaTellsAStory, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World, WorldOptions } from '../support/world'
+import { accepts } from '../support/invitations'
+import { atHome } from '../support/home'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const refusedAs = (error: string) => ({ ok: false, error })
@@ -49,9 +51,9 @@ describe('11. Circles and profiles', () => {
     const theirs = await relativeIn(world, circle, 'Meera')
     const hers = must(await startAlone(theirs.call, "Meera's side"))
     must(await invite(theirs.call, hers, 'Arjun'))
-    must(await arjun('acceptInvitation', { token: await invitationFor(world, 'Arjun') }))
+    must(await accepts(arjun, await invitationFor(world, 'Arjun')))
 
-    const { circles } = must(await arjun('home', {}))
+    const { circles } = must(await atHome(arjun))
     const roles = circles.map(({ name, members }) => [name, members.find((one) => one.name === 'Arjun')?.role])
     expect(roles).toEqual([
       ['Raman family', 'core'],
@@ -64,7 +66,7 @@ describe('11. Circles and profiles', () => {
   it('11.3 A circle always keeps at least one core member.', async () => {
     const { arjun, circle } = await arjunStartsACircle(world)
     const meera = await relativeIn(world, circle, 'Meera')
-    const me = must(await arjun('home', {})).me.id
+    const me = must(await atHome(arjun)).me.id
     const last = refusedAs('last_core_member')
 
     expect(await leaveCircle(arjun, circle)).toEqual(last)
@@ -108,14 +110,14 @@ describe('11. Circles and profiles', () => {
     const kavya = await relativeIn(world, hers, 'Kavya')
 
     const everything = JSON.stringify([
-      await kavya.call('home', {}),
+      await atHome(kavya.call),
       await kavya.call('seeCircle', { circleId: hers.id }),
-      await asked.arjun('home', {}),
+      await atHome(asked.arjun),
       await asked.arjun('seeCircle', { circleId: asked.circle.id }),
     ])
     expect(everything.match(/Lakeside cousins/g)).toHaveLength(2)
-    expect(JSON.stringify(await kavya.call('home', {}))).not.toMatch(/Raman|Arjun/)
-    expect(JSON.stringify(await asked.arjun('home', {}))).not.toMatch(/Lakeside|Kavya/)
+    expect(JSON.stringify(await atHome(kavya.call))).not.toMatch(/Raman|Arjun/)
+    expect(JSON.stringify(await atHome(asked.arjun))).not.toMatch(/Lakeside|Kavya/)
     const story = await storyIn(asked)
     for (const refusal of [
       await kavya.call('seeCircle', { circleId: asked.circle.id }),

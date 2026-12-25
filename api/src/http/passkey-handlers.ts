@@ -1,12 +1,12 @@
 import type { ErrorCode } from '@anvaya/shared'
 import type { EnteredWithCode, Passkeys } from '../core/passkeys'
 import { allow, DONE, enter, orRefused } from './results'
+import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
-/** `refuseLink` counts a link that is no good, wherever somebody tries one. */
 export function createPasskeyHandlers(
   { waysIn, ...passkeys }: Passkeys,
-  refuseLink: (address: string) => Promise<never>,
+  refuseLink: RefuseLink,
 ): Pick<Handlers, PasskeyEndpoint> {
   return {
     startPasskeyAccount: async (input, { address }) => orRefused(await passkeys.startAccount(input, address)),
@@ -16,12 +16,12 @@ export function createPasskeyHandlers(
     finishPasskeySignIn: async (input, { address, setSession }) =>
       enter(await passkeys.finishSignIn(input, address), setSession),
 
-    startPasskeyJoin: async (input, { address }) => {
-      const asked = await passkeys.startJoin(input)
+    startPasskeyJoin: async (_input, { address, invitation }) => {
+      const asked = await passkeys.startJoin(invitation)
       return asked === 'link_unusable' ? refuseLink(address) : orRefused(asked)
     },
-    finishPasskeyJoin: async (input, { address, setSession }) => {
-      const joined = await passkeys.finishJoin(input)
+    finishPasskeyJoin: async (input, { address, invitation, setSession }) => {
+      const joined = await passkeys.finishJoin(invitation, input)
       return joined === 'link_unusable' ? refuseLink(address) : enterWithCode(joined, setSession)
     },
     startRecovery: async (input, { address }) => orRefused(await passkeys.startRecovery(input, address)),

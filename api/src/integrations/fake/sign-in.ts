@@ -2,7 +2,7 @@ import type { SignInPort } from '../ports'
 
 interface Login {
   loginId: string
-  password: string | null
+  password: string
 }
 
 export interface FakeSignIn extends SignInPort {
@@ -48,30 +48,19 @@ export function createFakeSignIn(): FakeSignIn {
       for (const [session, owner] of sessions) if (owner === loginId && session !== but) sessions.delete(session)
       return Promise.resolve()
     },
-    hasPassword: (loginId) =>
-      Promise.resolve([...logins.values()].some((one) => one.loginId === loginId && one.password !== null)),
+    hasPassword: (loginId) => Promise.resolve([...logins.values()].some((one) => one.loginId === loginId)),
     addPassword(loginId, { email, password }) {
       const isTaken = logins.has(email) || [...logins.values()].some((one) => one.loginId === loginId)
       if (!isTaken) logins.set(email, { loginId, password })
       return Promise.resolve(!isTaken)
     },
-    startGoogle: () => Promise.resolve({ url: 'https://google.test/sign-in?state=state-1' }),
-    /** The code is the email, so a test can choose who is signing in. */
-    async finishGoogle({ code, state }) {
-      if (state !== 'state-1') return null
-      const login = logins.get(code) ?? { loginId: crypto.randomUUID(), password: null }
-      logins.set(code, login)
-      return { ...(await open(login.loginId)), name: 'Arjun' }
-    },
     emailOf(loginId) {
       const found = [...logins].find(([, login]) => login.loginId === loginId)
       return Promise.resolve(found?.[0] ?? null)
     },
-    prove(loginId, { password, email }) {
-      const [known, login] = [...logins].find(([, one]) => one.loginId === loginId) ?? []
-      if (known === undefined || !login) return Promise.resolve(null)
-      const isRight = login.password === null ? email === known : password === login.password
-      return Promise.resolve(isRight ? { email: known } : null)
+    prove(loginId, password) {
+      const found = [...logins].find(([, login]) => login.loginId === loginId && login.password === password)
+      return Promise.resolve(found ? { email: found[0] } : null)
     },
     removeLogin(loginId) {
       for (const [email, login] of logins) if (login.loginId === loginId) logins.delete(email)

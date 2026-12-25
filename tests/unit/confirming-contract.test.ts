@@ -2,18 +2,18 @@ import { contract, Delivery, ERROR_STATUS, Member } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { expect, it } from 'vitest'
 
-const confirm = () => new Map(Object.entries<Endpoint>(contract)).get('confirmMember')
+const confirm = () => new Map(Object.entries<Endpoint>(contract)).get('changeRelationship')
 
 it('offers one request for "Yes, that\'s them", "Not them", and changing one\'s mind', () => {
   expect(confirm()).toMatchObject({
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/confirmation',
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId/relationship',
     access: { who: 'member', action: 'see_circle', thing: 'circle' },
   })
 })
 
-it('takes a yes or a no, and nobody to say it for', () => {
-  expect(Object.keys(confirm()?.input.shape ?? {}).toSorted()).toEqual(['circleId', 'isThem', 'personId'])
+it('takes a yes or a no, or what to call them, and nobody to say it for', () => {
+  expect(Object.keys(confirm()?.input.shape ?? {}).toSorted()).toEqual(['callName', 'circleId', 'isThem', 'personId'])
   const input = { circleId: crypto.randomUUID(), personId: crypto.randomUUID() }
   expect(confirm()?.input.safeParse({ ...input, isThem: false }).success).toBe(true)
   for (const unclear of [input, { ...input, isThem: null }, { ...input, isThem: 'yes' }]) {

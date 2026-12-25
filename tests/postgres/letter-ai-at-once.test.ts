@@ -41,7 +41,8 @@ describe('letters, and what AI does for them, at the same moment', () => {
     ])
     await allowAi(arjun)
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
 

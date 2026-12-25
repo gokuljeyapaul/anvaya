@@ -23,7 +23,8 @@ describe('two workers at the same moment', () => {
     one = outside.startServer()
     other = outside.startServer()
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
 

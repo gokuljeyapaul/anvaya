@@ -7,6 +7,7 @@ import {
   has,
   letterWorld,
   removeLetter,
+  seeEnvelopes,
   seeLetter,
   seeLetters,
   sendLetter,
@@ -22,6 +23,7 @@ import { jpeg } from '../support/made/jpeg'
 import { deleteMedia, opens, seeMedia, sends, uploads } from '../support/media'
 import { arjunInvitesPaati, must, PAATI_LOGIN } from '../support/people'
 import { createPost } from '../support/timelines'
+import { accepts, joins } from '../support/invitations'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -29,7 +31,7 @@ const JPEG = { contentType: 'image/jpeg' }
 const MANGOES = 'The mangoes came.'
 
 it.each([
-  ['sendLetter', 'POST', '/circles/:circleId/letters', 'circle'],
+  ['sendLetter', 'POST', '/letters', 'circle'],
   ['seeLetter', 'GET', '/letters/:letterId', 'letter'],
   ['takeBackLetter', 'DELETE', '/letters/:letterId', 'letter'],
   ['removeLetter', 'DELETE', '/letters/:letterId/copy', 'letter'],
@@ -64,11 +66,11 @@ describe('sending a letter at once', () => {
     expect(must(await seeLetter(arjun.call, sent.id))).toEqual(sent)
     const received = { ...letter, deliveries: null }
     expect(must(await seeLetter(meera.call, sent.id))).toEqual(received)
-    expect(must(await seeLetters(meera.call))).toEqual({ onTheWay: [], items: [received], next: null })
-    const { items, onTheWay } = await timelineOf(meera.call)
+    expect(must(await seeLetters(meera.call))).toEqual({ items: [received], next: null })
+    expect(must(await seeEnvelopes(meera.call)).items).toEqual([])
+    const { items } = await timelineOf(meera.call)
     expect(items).toMatchObject([{ id: sent.id, kind: 'letter', arrivedAt: sentAt, from, circles: [] }])
     expect(items[0]?.letter).toEqual(received)
-    expect(onTheWay).toBeUndefined()
   })
 
   it('is on the timelines of those two only, never on that of the circle, and nobody else can open it', async () => {
@@ -254,8 +256,8 @@ describe("a letter to someone who hasn't joined", () => {
     await world.settle()
     const token = /\/join#([\w-]+)/.exec(world.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
     const call = before ?? world.browser()
-    if (before) must(await call('acceptInvitation', { token }))
-    else must(await call('join', { token, password: PAATI_LOGIN.password }))
+    if (before) must(await accepts(call, token))
+    else must(await joins(call, token, { password: PAATI_LOGIN.password }))
 
     expect(await has(call)).toEqual({ letters: ['Waiting for you'], coming: 1 })
     world.clock.pass({ days: 1 })
@@ -268,12 +270,7 @@ describe("a letter to someone who hasn't joined", () => {
     const { arjun, circle, appa } = await withAppa(world)
     must(await writeTo(arjun, circle, appa, 'Only for you'))
     const paati = world.browser()
-    must(
-      await paati('join', {
-        token: await arjunInvitesPaati(world, { arjun, circle }),
-        password: PAATI_LOGIN.password,
-      }),
-    )
+    must(await joins(paati, await arjunInvitesPaati(world, { arjun, circle }), { password: PAATI_LOGIN.password }))
     expect(await has(paati)).toEqual({ letters: [], coming: 0 })
   })
 })

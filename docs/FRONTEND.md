@@ -1,0 +1,171 @@
+# Building the screens
+
+For whoever builds the website, and their coding agent. The backend for almost everything below exists and is tested. [FEATURES.md](FEATURES.md) says what doesn't.
+
+## Start in five minutes
+
+You need the Node version in `.nvmrc`, and no keys. AI answers are made up, so nothing costs money.
+
+```sh
+npm install
+npm run dev:api   # one terminal: the backend, with its database in .data
+npm run dev:web   # another: http://localhost:5173
+```
+
+Invitations and password resets are printed in the first terminal. Delete `.data` to start again. Use made-up families only.
+
+## Asking the backend
+
+```ts
+import { createClient } from './api/client'
+
+const call = createClient({ baseUrl: '/api' })
+const circles = await call('seeCircles', {})
+if (circles.ok) show(circles.data.items)
+else if (circles.error === 'sign_in_required') openSignIn()
+```
+
+- Requests are called by name, such as `seeCircles` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
+- The client adds the version, `/v1`. Every request, as a list you can browse, is in [openapi.json](openapi.json), and [API.md](API.md) has the rules.
+- The client never throws. Without a connection the error is `offline`.
+- Signing in sets a cookie that the page can't read. There is no token to keep.
+- `sign_in_required` can come at any time. Send them to sign in, then back to where they were going. `web/src/navigation/open-page.ts` does this.
+- `not_found` also means "not yours". Say one thing for both.
+
+Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
+
+## Addresses the backend already links to
+
+Changing one of these breaks links that people hold. Whatever follows `#` is a secret: read it, then take it out of the address bar.
+
+| Address                 | Opens                                    | Signed in?                 |
+| ----------------------- | ---------------------------------------- | -------------------------- |
+| `/answer#token`         | One question, for whoever holds the link | No                         |
+| `/join#token`           | An invitation                            | No, or yes with an account |
+| `/threads/:threadId`    | A question with its story and replies    | Yes                        |
+| `/letters/:letterId`    | A letter                                 | Yes                        |
+| `/reset-password#token` | Choosing a new password                  | No                         |
+
+## The journeys
+
+### Getting in
+
+`startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. For an invitation, give the secret from its address to `createClient` as `invitationToken`. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
+
+Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button.
+
+### Home
+
+No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, and `markHeard` takes a thread out of it. `seeEnvelopes` has the letters on their way.
+
+### Appa answers
+
+**The most important screen.** He has no account, may be 70, and may hold an old phone.
+
+1. `seeQuestion`, with the link's secret given to `createClient` as `linkToken`. Play the question, and show its words in his language.
+2. Record with `web/src/recording/microphone.ts`. Let him listen, and record again.
+3. Ask whether Anvaya may write it down and translate it. Choose neither for him. No is a proper answer.
+4. Send through `web/src/recording/outbox.ts`, which keeps the recording on his phone until it has arrived.
+
+[API.md](API.md#answering-from-a-link-then-joining) has what to do when he joins first and sends afterwards.
+
+### Asking, listening and replying
+
+- `startUpload` and `ask`. Only a core member may let someone answer without joining. Share `linkUrl` with the phone's own share sheet.
+- `seeThread` gives the story and its replies, and `play` a short-lived address for the sound. **The original always plays**, whatever happened to the AI.
+- Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
+- `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is ready or has failed.
+- Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it. `letWordGo` is for a word that is `mine`, and it stays while anybody else keeps it.
+- `seeThreads` lists the questions of a circle, and with `waiting: true` only those without a story yet.
+- `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
+
+### Looking after a circle
+
+For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
+
+`seeConsents` has what somebody said yes to, for their settings.
+
+### "Yes, that's them"
+
+When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
+
+### Pictures, videos and voices
+
+`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
+
+### Timelines and posts
+
+`seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back.
+
+`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words or the date. When a post is `changed`, say so, though nobody can say when.
+
+`happened` may be only a year, or a month. Show just what is known.
+
+### Letters
+
+- `sendLetter` goes `now`, by `post`, or `at` a time. By post it takes days, as it really would between the two cities. For `city_needed`, ask where those people live.
+- Until it lands, the other person gets an envelope from `seeEnvelopes`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
+- `startLetterDraft` writes down a spoken letter, or types out a handwritten page. The writer always checks the words first. Keep the picture of the page next to them.
+- `readLetterIn` asks for a translation, and `seeLetterIn` says how it is going. Show the original beside it, because AI can get a person wrong.
+
+### Memories
+
+`createMemory` gathers posts, stories, letters and files under one title. It starts private, and `shareMemory` shows it to a circle. Everyone sees only what they could open anyway. When `someForOthers` is true, say that there is more they can't see, and not what.
+
+### A story in someone's voice
+
+- `lendVoice` is the only way to say yes. Show every promise in `VOICE_PROMISES`, and record a new sample for it. [API.md](API.md#lending-a-voice) has the steps. `takeVoiceBack` deletes the sample and everything read with it, so say so first.
+- `seeTales` lists the tales on our shelf, and `seeVoices` whose voice may be used in a circle. Show only what it gives, and don't hint at anybody else.
+- `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
+- For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
+
+### Children
+
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else is ever told that the profile exists.
+
+- `seeChildren` lists the children they look after, and `seeChild` is one of them.
+- `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. `removeChild` deletes everything kept for the child.
+- `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
+- `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
+- `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
+- In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
+- Show one thing at a time. No counts, no "next", and nothing that starts by itself.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
+- If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
+
+### The voice helper
+
+One large button on the home screen, for anybody who finds screens hard. Whatever it does can also be done without it. [API.md](API.md#the-voice-helper) has every step.
+
+- `seeHelper` says whether to show the button. Only somebody who has said yes to AI gets it.
+- `startHelper` opens a conversation, for 10 minutes on this phone. Show `says` and play `speech`, if there is any.
+- `web/src/helper/listening.ts` listens after a press, until the next press or a silence. Always show that it is listening. Never listen while something plays.
+- `tellHelper` sends what they said, recorded, chose or tapped. `wants` says what to show next.
+- At `yes`, play their own recording back, and show who it is for with a large yes and a large no. Nothing goes without one of those, or a spoken yes.
+- When `open` has something, open it as if they had tapped it.
+- For `helper_unavailable`, or when `wants` is `nothing`, go back to the ordinary buttons.
+- `endHelper` when they close it.
+
+## The design
+
+The design is ArunaSivaram's. Its files go in `docs/design/`. It decides how things look, their order, and the words. SPEC.md and the contract decide what they do. When the two disagree, bring it up in an issue. Don't quietly pick one.
+
+These differ from the first design, because they changed while it was being made:
+
+| In the first design                           | What the backend does                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| A story stays between two people              | The circle hears it, once whoever asked has said who is speaking        |
+| A code by email signs people in               | A passkey, or an email and password                                     |
+| Appa's link comes by WhatsApp                 | He gets a link, sent any way the family likes                           |
+| A child asks, and a parent ticks each message | A child sees only what a parent has put on their shelf. Asking can wait |
+| Each person has two languages                 | One each                                                                |
+| Relationships, such as "Meera's mother"       | Only what each person is called, such as "Paati". May be added          |
+| Private entries on a page of their own        | `seeTimeline` mixes them with the rest. A list may be added             |
+| One tap saves a story                         | `createMemory` with one thing in it. A shorter way may be added         |
+
+## Tests for screens
+
+Tests come first here too. Put the logic in plain files and test it in `tests/unit/`. What needs the real backend goes in `tests/integration/` or `tests/behaviour/`, with the real router: `tests/behaviour/stage-08-come-back.test.ts` shows how. What only a real browser can show goes in `tests/browser/`, which `npm run test:browser` runs. It isn't part of `npm run verify`.
+
+Then try it on a real iPhone and a real Android phone. Phones allow the microphone and passkeys only on a secure address, so that part waits until the site is live.

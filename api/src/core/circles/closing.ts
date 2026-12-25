@@ -1,6 +1,7 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
+import { forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
@@ -92,6 +93,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetPasskeysOf(tx, person)
+    await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)
     await forgetWhoAsked(tx, person)
     await forgetConsentOf(tx, person)
@@ -135,7 +137,7 @@ export type Closing = ReturnType<typeof createClosing>
 
 /**
  * The circle must be locked `for update` by now. Posts stay with their authors, and only stop being shared here.
- * Members, what they call each other and invitations go with the circle itself.
+ * Members, their children, what they call each other and invitations go with the circle itself.
  */
 export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: CircleNeeds): Promise<void> {
   const withoutLogin = await tx.query<{ id: PersonId }>(

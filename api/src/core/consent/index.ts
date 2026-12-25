@@ -1,10 +1,8 @@
-import type { PersonId } from '@anvaya/shared'
+import type { Consent, PersonId } from '@anvaya/shared'
 import type { DatabasePort, VoiceConsent } from '../../integrations/ports'
+import { isoTime } from '../time'
 
-interface Choice {
-  kind: 'ai_processing' | 'voice_cloning'
-  granted: boolean
-}
+type Choice = Pick<Consent, 'kind' | 'granted'>
 type ForgetWhatAiMade = (tx: DatabasePort, personId: PersonId) => Promise<void>
 
 /**
@@ -23,6 +21,14 @@ export async function setConsent(
     [personId, kind, granted],
   )
   if (kind === 'ai_processing' && !granted) await forgetWhatAiMade(tx, personId)
+}
+
+/** Everything they have answered. */
+export function readConsents(db: DatabasePort, personId: PersonId): Promise<Consent[]> {
+  return db.query<Consent>(
+    `select kind, granted, ${isoTime('changed_at')} as "changedAt" from consent where person_id = $1 order by kind`,
+    [personId],
+  )
 }
 
 /** Whether they allow AI. Until the transaction ends, they can't change their mind. */

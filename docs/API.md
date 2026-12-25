@@ -1,18 +1,68 @@
 # The API
 
-REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract/`, is the only place a request is described. The server's routes, the web client and every check are built from it.
+REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract/`, is the only place a request is described. The server's routes, the web client, every check and [openapi.json](openapi.json) are built from it.
+
+## The whole list
+
+[openapi.json](openapi.json) has every request, with what goes in, what comes out and how it can be refused. To read it, open [editor.swagger.io](https://editor.swagger.io), choose "File", then "Import file", and pick `docs/openapi.json`. Phone apps can have their client written from it.
+
+Don't edit it by hand. After a change to the contract, run `npm run openapi` and commit what it writes. A test fails when the two differ.
+
+## The version
+
+Every address in the contract is below `/v1`, so the website asks for `/api/v1/me`. The addresses on this page, in the contract and in the web client leave it out, because `API_VERSION` in `shared/` adds it in one place. What isn't in the contract has no version: `/health`, the address where Sarvam calls us back, and files.
+
+Within `v1` we may add:
+
+- a request
+- a field to an answer
+- something to send that may be left out
+
+Everything else needs a `v2` beside it, because a phone app that somebody installed months ago still asks the old way. That includes taking something away or renaming it, needing more than before, and changing what something means. It also includes a new value where an answer has a fixed list of them, such as a `status` or a `kind`. An app only knows the values from its own day, and gives up on an answer with any other.
 
 ## Rules
 
-1. **Addresses are things, not actions.** `POST /circles/:circleId/letters`, not `/sendLetter`.
-2. **`GET` changes nothing. `PUT` and `DELETE` can be repeated safely.**
+1. **Addresses are things, not actions.** [DOMAIN.md](DOMAIN.md) has the things, who they belong to, how each gets its address, and the whole list.
+2. **`GET` changes nothing that anybody asked to change. `PUT` and `DELETE` can be repeated safely.** Opening a circle or a thread does note that it was opened. Repeating `PUT /me/password` changes nothing more, but needs a new proof, because a proof with a passkey works once. Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
 3. **Every endpoint says who may call it.** `can()` runs before its code does.
 4. **"Not yours" and "doesn't exist" look the same:** `404 not_found`.
-5. **Errors are codes**, such as `circle_full`. The interface chooses the words.
+5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
 6. **Files never pass through the API.** It gives a short-lived address, and the phone sends the file straight to private storage.
 7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`, such as `waiting` or `ready`. The screen asks again.
-8. **Lists come in pages:** `?before=<cursor>&limit=20` gives `{ items, next }`. `next` is null at the end.
+8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one, such as a child's shelf, comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
+10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
+
+## When it works
+
+| Status | When                                                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before                    |
+| `201`  | Something new was made. When it has an address of its own, `Location` has it                                                 |
+| `202`  | It is being made: a letter draft, a translation or a reading. Ask again with `GET` until its `status` is `ready` or `failed` |
+| `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                            |
+
+`Location` is relative to the address that was asked for, such as `../../letters/<id>`.
+
+## When it doesn't work
+
+Every error looks like this, as `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
+
+```json
+{ "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
+```
+
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+
+The checks run in this order, and the first that fails is the answer:
+
+1. Is it too big? `413 body_too_big`
+2. Is there such an address? `404 not_found`. With another method? `405 method_not_allowed`, and `Allow` lists the ones there are
+3. Does it come from our own website or app? `403 wrong_origin`
+4. Is it JSON? `415 json_needed`
+5. Who is asking? `401 sign_in_required`, with `WWW-Authenticate: Session`. Also when the secret of a link or an invitation is missing. When a private link's secret is no good, `410 link_unusable`
+6. May they? `404 not_found`, exactly as if it didn't exist
+7. Is everything there, and in the right shape? `400 invalid_request`. An invitation's secret is only looked at after this, so its `410 link_unusable` comes last
 
 ## Running it while building
 
@@ -26,24 +76,46 @@ REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract
 
 A passkey takes two requests. The first gives `{ options }`, in the JSON that browsers and phone apps already read (`PublicKeyCredential.parseCreationOptionsFromJSON`). The phone's answer goes back as `passkey` in the second, in the JSON it already writes (`toJSON()`).
 
-- What is in `options` works once, for 5 minutes, and only for that request's own `/finish`.
-- A change to a way in carries `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code` or `close_account`. `DELETE /me` takes the same `passkey` in place of a password.
+- What is in `options` works once, for 5 minutes, and only for the same address without `/options`.
+- A change to a way in carries `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code` or `close_account`. `POST /me/closure` takes the same `passkey` in place of a password.
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
-- When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
+- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
+
+## Links and invitations
+
+What follows `#` in a private link or an invitation is its secret. It is sent as a header, `x-anvaya-link` for a question and `x-anvaya-invitation` for an invitation, so that it never ends up in an address or a log. `createClient` takes them as `linkToken` and `invitationToken`.
+
+An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
+
+A core member sees who is still invited with `GET /circles/:circleId/invitations`, which never shows a link or a secret. `email` is there only for whoever sent that invitation. After `DELETE /circles/:circleId/invitations/:invitationId` the link is `link_unusable`, and an email that hasn't gone yet never goes.
+
+## Changing some of a thing
+
+`PATCH` takes only what should change, and at least one field. What is left out stays as it was, and null takes something away. If one field is refused, nothing changes.
+
+- `PATCH /circles/:circleId/members/:personId` takes `role`. For somebody who hasn't joined, it also takes `name`, `language`, `city` and `timeZone`, and for anybody else those are `invalid_request`. A new `city` without its `timeZone` clears the old time zone, and a `timeZone` can't come alone.
+- `PATCH /circles/:circleId/members/:personId/relationship` takes `isThem`, `callName`, or both. Only the person who sent it ever sees either.
+- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline.
+
+## Lists that can be narrowed
+
+`GET /posts` and `GET /memories` have one's own. With `?private=true` they have only what is shared with nobody. `GET /circles/:circleId/threads?waiting=true` has only the questions without a story, as far as the person asking may know. A question is listed for somebody only once they may hear something in it.
+
+A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
 
 ## Answering from a link, then joining
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 
-1. Before they join, keep `threadId` from `GET /answer`, the `audioId`, and the recording itself.
-2. `POST /invitations/see` says `needsEmail`: true when joining with a password asks for an email. It never says which email an invitation was sent to.
-3. After joining, ask about AI and save it with `PUT /consents/ai_processing`. From now on only that counts.
+1. Before they join, keep `threadId` from `GET /question`, the `audioId`, and the recording itself.
+2. `GET /invitation` says `needsEmail`: true when joining with a password asks for an email. It never says which email an invitation was sent to.
+3. After joining, ask about AI and save it with `PUT /me/consents/ai_processing`. From now on only that counts.
 4. Send `POST /threads/:threadId/turns` with `{ "said": { "kind": "audio", "audioId": "…" } }`.
    - `not_found` can mean that whoever asked hasn't said "Yes, that's them" yet. Keep the recording and try again later.
-   - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /uploads`, and send the new `audioId`.
+   - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /recordings`, and send the new `audioId`.
    - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
 
 ## Letters that are spoken or handwritten
@@ -52,7 +124,7 @@ Someone may record an answer from a private link, join, and only then press send
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
 3. Send the letter with the `draftId` and the text they agreed to. A draft that isn't sent is cleared after a day.
 
-`POST /letters/:letterId/translations` with a `language` asks for a translation, and asking again says how it is going. Show it beside the letter, as made by AI.
+`PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.
 
 Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translation that means whoever wrote the letter, not whoever reads it.
 
@@ -71,25 +143,26 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 3. Every answer looks the same. Show `says`, and play `speech`, an MP3 in base64. When `speech` is null, the words on the screen have to do. Never listen while something plays.
 4. `wants` says what comes next. Each goes to `POST /helper/conversations/:conversationId/turns` as `turn`:
 
-| `wants`     | What the page does                                                                                                                                                                        | `turn`                                                  |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `words`     | They press the button and talk. Upload the sound with `POST /uploads`                                                                                                                     | `{ "kind": "said", "audioId": "…", "pendingId": null }` |
-| `choice`    | Show `choices`, with each circle's name. They tap one                                                                                                                                     | `{ "kind": "choice", "personId": "…" }`                 |
-| `recording` | They record their message. Upload it with `POST /media` as `voice`, then `POST /media/:mediaId/finish`, and ask `GET /media/:mediaId` until it is `ready`. The `mediaId` is the `audioId` | `{ "kind": "recording", "audioId": "…" }`               |
-| `yes`       | Play `speech`, then **their own recording**. Show who it is `to`, with a yes and a no button                                                                                              | `{ "kind": "tap", "pendingId": "…", "yes": true }`      |
-| `nothing`   | It is over. Close it                                                                                                                                                                      |                                                         |
+| `wants`     | What the page does                                                                                                                                                                                              | `turn`                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `words`     | They press the button and talk. Upload the sound with `POST /uploads`                                                                                                                                           | `{ "kind": "said", "audioId": "…", "pendingId": null }` |
+| `choice`    | Show `choices`, with each circle's name. They tap one                                                                                                                                                           | `{ "kind": "choice", "personId": "…" }`                 |
+| `recording` | They record their message. Upload it with `POST /media` as `voice`, then `PATCH /media/:mediaId` with `{ "status": "sent" }`, and ask `GET /media/:mediaId` until it is `ready`. The `mediaId` is the `audioId` | `{ "kind": "recording", "audioId": "…" }`               |
+| `yes`       | Play `speech`, then **their own recording**. Show who it is `to`, with a yes and a no button                                                                                                                    | `{ "kind": "tap", "pendingId": "…", "yes": true }`      |
+| `nothing`   | It is over. Close it                                                                                                                                                                                            |                                                         |
 
 5. At `yes`, they can also press the button and say it. That is a `said` whose `pendingId` is `pending.id`.
-6. `open` is something to play or show now, exactly as if they had tapped it. `news` is everything new. For a question, story or reply, `id` is the turn's, and `GET /home` has the same one with its thread. For a letter it is the letter's.
+6. `open` is something to play or show now, exactly as if they had tapped it. `news` is everything new. For a question, story or reply, `id` is the turn's, and `GET /me/news` has the same one with its thread. For a letter it is the letter's.
 7. `DELETE /helper/conversations/:conversationId` when they close it. If the page can't, it ends by itself.
 
 - At `words`, `choice` or `recording`, they may also just say something else they want.
 - The sound of what they say is deleted before anybody listens to it. To try again, upload it again.
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
-- `not_ready` means that a recording is still being looked at. Send the same `turn` a moment later.
+- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.
 - `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
 - Each person can say `HELPER_DAILY_MAX` things a day, which begins at midnight in India. After that, `says` mentions tomorrow and `wants` is `nothing`: show it and close. If a message waits, `wants` stays `yes`, and only the yes and no buttons still work. `speech` comes with it only the first time.
 - After as many openings in a day, the hello has no `speech` either. Show `says`.
+- In a child's view, all four requests are `child_view_open`. If the account closes meanwhile, it is `sign_in_required`.
 - While building, `HELPER=rehearsal` hears the same few phrases in turn: news, play, message, yes.
 
 ## Lending a voice
@@ -99,26 +172,11 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
 4. Always show that a reading was made by AI, and whose voice it copies.
 
-## What stages 11 to 20 add
+## A child's view
 
-Each is agreed in detail in its own pull request.
-
-| For                | Requests                                                                                                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile            | `GET` `PUT` `/me`                                                                                                                                                           |
-| Circle             | `PUT /circles/:circleId/members/:personId/role`, `PUT /circles/:circleId/members/:personId/confirmation`, `DELETE /circles/:circleId/membership`                            |
-| Passkeys           | `POST /accounts/passkey`, `POST /sessions/passkey`, `POST /invitations/join/passkey`, each followed by the same address with `/finish`                                      |
-| Recovery           | `POST /recoveries`, `POST /recoveries/finish`                                                                                                                               |
-| Ways in            | `GET /me/ways-in`, `POST /me/proofs`, `POST /me/passkeys`, `POST /me/passkeys/finish`, `DELETE /me/passkeys/:passkeyId`, `PUT /me/password`, `POST /me/recovery-codes`      |
-| Media              | `POST /media`, `POST /media/:mediaId/finish`, `GET` `DELETE` `/media/:mediaId`                                                                                              |
-| Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                                                                          |
-| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                                                                           |
-| Letters            | `POST /circles/:circleId/letters`, `GET /letters`, `GET` `DELETE` `/letters/:letterId`, `DELETE /letters/:letterId/copy`. By post, `city_needed` says whose city is missing |
-| Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                        |
-| Letters translated | `POST /letters/:letterId/translations`                                                                                                                                      |
-| Memories           | `GET` `POST` `/memories`, `GET /circles/:circleId/memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`             |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`, `GET /circles/:circleId/voices`. `PUT` is the only way to say yes                                                                         |
-| Stories read aloud | `GET /tales`, `GET` `POST` `/circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`. Asking twice gives the same one                                            |
-| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |
-| Voice helper       | `GET /helper`, `POST /helper/conversations`, `POST /helper/conversations/:conversationId/turns`, `DELETE /helper/conversations/:conversationId`                             |
-| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                                   |
+- `POST /children/:childId/previews` takes a `turnId` and a `title`, and answers `{ story, mark }`. It keeps nothing, so it has no address. `PUT /children/:childId/stories/:turnId` takes the same `title` and that `mark`. If anything has changed since, it is `look_again`. A story that isn't judged gentle is `not_for_children`.
+- `POST /child-sessions` takes a `childId`, and turns this session into the child's. Until it is left, every request except the five under `/child-sessions/current` is `403 child_view_open`, also signing in, private links and invitations. Only what is refused before anybody looks at who is asking stays the same for everyone, such as `405` and `415`. Someone with neither a password nor a passkey gets `way_in_needed`.
+- `POST /child-sessions/current/closure` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-sessions/current/closure/options`.
+- If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
+- Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
+- `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.

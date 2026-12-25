@@ -14,7 +14,7 @@ export interface EntryRow extends Omit<Entry, 'post' | 'letter' | 'memory'> {
   place: Place
 }
 
-/** Everything, or only one kind. `own_memories` are those the viewer made. */
+/** Everything, or only one kind. The `own_` ones are those the viewer made, and the `private_` ones what nobody else sees. */
 export type Shown = keyof typeof SHOWN
 
 interface Wanted {
@@ -70,11 +70,17 @@ const TURNS = `
     from turn join thread on thread.id = turn.thread_id
    where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)`
 
+const OWN_MEMORIES = `${MEMORIES} and memory.owner_id = $1`
+const OWN_POSTS = `${POSTS} and post.author_id = $1`
+
 const SHOWN = {
   everything: [POSTS, MEMORIES, TURNS, LETTERS].join(' union all '),
   letters: LETTERS,
   memories: MEMORIES,
-  own_memories: `${MEMORIES} and memory.owner_id = $1`,
+  own_memories: OWN_MEMORIES,
+  private_memories: `${OWN_MEMORIES} and not exists (select 1 from memory_circle where memory_id = memory.id)`,
+  own_posts: OWN_POSTS,
+  private_posts: `${OWN_POSTS} and not exists (select 1 from post_circle where post_id = post.id)`,
 }
 
 /** Which circles the entries on this page are shared with. */

@@ -106,7 +106,7 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
       if (talk.state.step !== 'recording') return 'invalid_request'
       const status = await media.statusToSend(talk.personId, audioId)
       if (status === null) return 'not_found'
-      if (status !== 'ready') return status === 'waiting' ? 'not_ready' : 'file_type_refused'
+      if (status !== 'ready') return status === 'waiting' ? 'still_working' : 'file_type_refused'
       const pendingId = PendingId.parse(crypto.randomUUID())
       const waiting: Waiting = { ...talk.state, step: 'yes', recordingId: MediaId.parse(audioId), pendingId }
       return (await moveOn(db, talk, waiting)) ? shallI(talk, waiting, 'shallISend') : 'not_found'

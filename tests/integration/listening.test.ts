@@ -3,6 +3,7 @@ import { appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { ourWords } from '../support/words'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -65,7 +66,7 @@ describe('listening and keeping', () => {
 
     expect(once.meaning).toBeNull()
     expect(must(await asked.arjun('keepWord', { turnId: story.id, word: 0 }))).toEqual(once)
-    expect(must(await asked.arjun('ourWords', { circleId: asked.circle.id })).words).toHaveLength(1)
+    expect(must(await ourWords(asked.arjun, asked.circle)).items).toHaveLength(1)
   })
 
   it('refuses a word that was never said', async () => {
@@ -78,7 +79,7 @@ describe('listening and keeping', () => {
     const story = await storyIn(asked)
     must(await asked.arjun('keepWord', { turnId: story.id, word: 1 }))
     const cousin = await cousinIn(world, asked.circle)
-    const seen = async () => must(await cousin('ourWords', { circleId: asked.circle.id })).words
+    const seen = async () => must(await ourWords(cousin, asked.circle)).items
 
     expect(await seen()).toEqual([])
     must(await asked.arjun('confirmSpeaker', { turnId: story.id }))

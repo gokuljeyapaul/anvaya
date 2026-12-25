@@ -22,7 +22,8 @@ interface Upload {
 
 export const startMedia = (call: Call, input: { kind: string; contentType: string; bytes: unknown }) =>
   send<Upload>(call, 'startMedia', input)
-export const finishMedia = (call: Call, mediaId: string) => send<Media>(call, 'finishMedia', { mediaId })
+export const finishMedia = (call: Call, mediaId: string) =>
+  send<Media>(call, 'finishMedia', { mediaId, status: 'sent' })
 export const seeMedia = (call: Call, mediaId: string) => send<SeenMedia>(call, 'seeMedia', { mediaId })
 export const deleteMedia = (call: Call, mediaId: string) => send<Output<'signOut'>>(call, 'deleteMedia', { mediaId })
 

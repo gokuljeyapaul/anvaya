@@ -4,6 +4,7 @@ import { createFakePlayer } from '../support/player'
 import { appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { letWordGo, ourWords } from '../support/words'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 
@@ -44,7 +45,7 @@ describe('5. Listen and keep', () => {
     if (!tapped) throw new Error('There is no word to tap')
 
     const kept = must(await asked.arjun('keepWord', { turnId: story.id, word: 1 }))
-    const { words } = must(await asked.arjun('ourWords', { circleId: asked.circle.id }))
+    const { items: words } = must(await ourWords(asked.arjun, asked.circle))
 
     expect(words).toEqual([kept])
     expect(kept).toMatchObject({ turnId: story.id, text: 'பல்', meaning: 'tooth', ...times(tapped) })
@@ -57,6 +58,23 @@ describe('5. Listen and keep', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(player.heard[0]?.[0]).toBe(tapped.startMs)
     expect(Math.abs((player.heard[0]?.[1] ?? 0) - tapped.endMs)).toBeLessThan(40)
+  })
+  it('5.3 Whoever kept a word can let it go.', async () => {
+    const asked = await appaTellsAStory(world)
+    await world.settle()
+    const { id: turnId } = await storyIn(asked)
+    must(await asked.arjun('confirmSpeaker', { turnId }))
+    const meera = await cousinIn(world, asked.circle)
+    const { id } = must(await asked.arjun('keepWord', { turnId, word: 1 }))
+
+    expect(must(await ourWords(meera, asked.circle)).items).toMatchObject([{ id, mine: false }])
+    expect(await letWordGo(meera, id)).toEqual(HIDDEN)
+    expect(must(await ourWords(asked.arjun, asked.circle)).items).toMatchObject([{ id, mine: true }])
+
+    must(await letWordGo(asked.arjun, id))
+    for (const call of [asked.arjun, meera]) expect(must(await ourWords(call, asked.circle)).items).toEqual([])
+    // The story it came from is as it was.
+    must(await asked.arjun('play', { turnId }))
   })
 })
 

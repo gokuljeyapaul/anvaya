@@ -42,6 +42,19 @@ export function createPosts({ db, media }: PostsNeeds) {
       })
     },
 
+    /** What isn't sent stays as it is, and so does its place on every timeline. */
+    async change(author: PersonId, { postId, text, happened }: Input<'changePost'>): Promise<Post | Refused> {
+      if (happened && isStillToCome(happened)) return 'invalid_request'
+      return db.transaction(async (tx) => {
+        const before = (await hold(tx, postId)) ? await see(author, postId, tx) : null
+        if (!before) return 'not_found'
+        const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
+        if (wanted.text === null && before.media.length === 0) return 'invalid_request'
+        await correct(tx, wanted)
+        return (await see(author, postId, tx)) ?? 'not_found'
+      })
+    },
+
     /** Its pictures and voices go with it. False when somebody else deleted it a moment ago. */
     async remove(postId: PostId): Promise<boolean> {
       const removed = await db.transaction(async (tx) => {
@@ -86,6 +99,16 @@ export type Posts = ReturnType<typeof createPosts>
 /** So it can't be deleted halfway through. */
 async function hold(tx: DatabasePort, postId: PostId): Promise<boolean> {
   return (await tx.query('select 1 from post where id = $1 for update', [postId])).length > 0
+}
+
+async function correct(tx: DatabasePort, { id, text, happened }: Post): Promise<void> {
+  await tx.query(
+    `update post set text = $2, happened_year = $3, happened_month = $4, happened_day = $5,
+            changed = changed or (text, happened_year, happened_month, happened_day)
+              is distinct from ($2::text, $3::integer, $4::integer, $5::integer)
+      where id = $1`,
+    [id, text, happened?.year ?? null, happened?.month ?? null, happened?.day ?? null],
+  )
 }
 
 async function addMedia(tx: DatabasePort, postId: PostId, mediaIds: MediaId[]): Promise<void> {

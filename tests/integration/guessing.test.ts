@@ -6,6 +6,8 @@ import { daysPassIn, everythingAndTries } from '../support/housekeeping'
 import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
+import { declines, joins, seesInvitation } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -42,7 +44,7 @@ describe('guessing a password', () => {
     expect(tries).toBeLessThanOrEqual(20)
     expect(await world.browser(undefined, address(1))('signIn', MEERA)).toEqual(TOO_MANY)
     // Whoever is signed in already notices nothing.
-    must(await meera('home', {}))
+    must(await atHome(meera))
 
     await daysPassIn(world.db, 1)
     must(await world.browser(undefined, address(1))('signIn', MEERA))
@@ -121,9 +123,9 @@ it('a whole family behind one address can sign in, ask and answer all day', asyn
 describe('guessing a private link', () => {
   const doors: [string, (call: (linkUrl?: string) => Call, n: number) => Promise<unknown>][] = [
     ['a question', (call, n) => call(`https://anvaya.test/answer#${token(n)}`)('seeQuestion', {})],
-    ['an invitation', (call, n) => call()('seeInvitation', { token: token(n) })],
-    ['joining', (call, n) => call()('join', { token: token(n), password: PASSWORD })],
-    ['saying no', (call, n) => call()('declineInvitation', { token: token(n) })],
+    ['an invitation', (call, n) => seesInvitation(call(), token(n))],
+    ['joining', (call, n) => joins(call(), token(n), { password: PASSWORD })],
+    ['saying no', (call, n) => declines(call(), token(n))],
     ['a new password', (call, n) => call()('finishPasswordReset', { token: token(n), password: PASSWORD })],
   ]
 
@@ -137,8 +139,8 @@ describe('guessing a private link', () => {
     const tries = await triesBeforeStop((n) => attempt(from(1), n))
     expect(tries).toBeGreaterThanOrEqual(5)
     expect(tries).toBeLessThanOrEqual(PLENTY)
-    must(await from(2)()('seeInvitation', { token: real }))
-    must(await from(2)()('join', { token: real, password: PASSWORD }))
+    must(await seesInvitation(from(2)(), real))
+    must(await joins(from(2)(), real, { password: PASSWORD }))
     expect(world.problems).toEqual([])
   })
 })

@@ -1,8 +1,21 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, PersonId } from '../ids'
-import { Circle, City, Email, Language, Name, NewsItem, Password, Person, Role, TimeZone, Timestamp } from '../models'
-import { anyone, signedIn, member, none, Done, Token } from './parts'
+import { CircleId, InvitationId, PersonId } from '../ids'
+import {
+  Circle,
+  City,
+  Email,
+  Invited,
+  Language,
+  Member,
+  Name,
+  Password,
+  Person,
+  Role,
+  TimeZone,
+  Timestamp,
+} from '../models'
+import { invitationHolder, signedIn, listOf, member, none, Done } from './parts'
 
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
 const Invitee = z.union([
@@ -10,19 +23,28 @@ const Invitee = z.union([
   z.object({ kind: z.literal('new'), name: Name, callName: Name, language: Language }),
 ])
 
+const InCircle = z.object({ circleId: CircleId, personId: PersonId })
+
 /** Circles, who is in them, and invitations. */
 export const circles = endpoints({
-  // Home and circles
-  home: {
+  /** Their own, oldest first. */
+  seeCircles: {
     method: 'GET',
-    path: '/home',
+    path: '/circles',
+    summary: 'See your circles, and who is in them',
+    tag: 'Circles',
+    statuses: [200],
     access: signedIn,
     input: none,
-    output: z.object({ me: Person, circles: z.array(Circle), news: z.array(NewsItem) }),
+    output: listOf(Circle),
   },
   startCircle: {
     method: 'POST',
     path: '/circles',
+    summary: 'Start a circle',
+    tag: 'Circles',
+    statuses: [201],
+    made: { at: '/circles/:circleId', from: 'id' },
     access: signedIn,
     input: z.object({ name: Name, teller: z.object({ name: Name, callName: Name, language: Language }).optional() }),
     output: Circle,
@@ -30,76 +52,167 @@ export const circles = endpoints({
   seeCircle: {
     method: 'GET',
     path: '/circles/:circleId',
+    summary: 'See a circle and who is in it',
+    tag: 'Circles',
+    statuses: [200],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
+    output: Circle,
+  },
+  renameCircle: {
+    method: 'PATCH',
+    path: '/circles/:circleId',
+    summary: 'Rename a circle',
+    tag: 'Circles',
+    statuses: [200],
+    access: member('rename_circle', 'circle'),
+    input: z.object({ circleId: CircleId, name: Name }),
     output: Circle,
   },
   /** The name exactly as it is, so nobody closes the wrong one. Everything in it goes, for everyone. */
   closeCircle: {
-    method: 'DELETE',
-    path: '/circles/:circleId',
+    method: 'POST',
+    path: '/circles/:circleId/closure',
+    summary: 'Close a circle for everyone, and delete what is in it',
+    tag: 'Circles',
+    statuses: [204],
     access: member('close_circle', 'circle'),
     input: z.object({ circleId: CircleId, name: z.string().max(80) }),
     output: Done,
   },
-  removeMember: {
-    method: 'DELETE',
-    path: '/circles/:circleId/members/:personId',
-    access: member('remove_member', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId }),
-    output: Done,
-  },
-  setRole: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/role',
-    access: member('set_role', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId, role: Role }),
-    output: Circle,
-  },
-  /** For someone who hasn't joined, and so can't say it themselves. Nobody is ever shown the time zone. */
-  setMemberCity: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/city',
-    access: member('set_member_city', 'circle'),
-    input: z.object({
-      circleId: CircleId,
-      personId: PersonId,
-      city: City.nullable(),
-      timeZone: TimeZone.nullable().default(null),
-    }),
-    output: Circle,
-  },
-  /** "Yes, that's them", or "Not them". Everyone says it for themselves, and can say it again. */
-  confirmMember: {
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/confirmation',
+  /** What the circle has them as, and what the person asking calls them. */
+  seeMembers: {
+    method: 'GET',
+    path: '/circles/:circleId/members',
+    summary: 'See who is in a circle',
+    tag: 'Circles',
+    statuses: [200],
     access: member('see_circle', 'circle'),
-    input: z.object({ circleId: CircleId, personId: PersonId, isThem: z.boolean() }),
-    output: Circle,
+    input: z.object({ circleId: CircleId }),
+    output: listOf(Member),
   },
   leaveCircle: {
     method: 'DELETE',
-    path: '/circles/:circleId/membership',
+    path: '/circles/:circleId/members/me',
+    summary: 'Leave a circle',
+    tag: 'Circles',
+    statuses: [204],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
     output: Done,
   },
+  seeMember: {
+    method: 'GET',
+    path: '/circles/:circleId/members/:personId',
+    summary: 'See one person in a circle',
+    tag: 'Circles',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: InCircle,
+    output: Member,
+  },
+  /**
+   * What isn't sent stays as it is, and when one of them is refused, all do. Everything but the role is only for
+   * someone who hasn't joined, and so can't say it themselves. A new city without its time zone clears the old one, because nobody
+   * is ever shown the time zone, and letters by post would land by the wrong clock.
+   */
+  changeMember: {
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId',
+    summary: `Choose a core member, or correct what is known of somebody who hasn't joined`,
+    tag: 'Circles',
+    statuses: [200],
+    access: {
+      ...member('change_member', 'circle'),
+      fields: {
+        role: 'set_role',
+        name: 'correct_member',
+        language: 'correct_member',
+        city: 'set_member_city',
+        timeZone: 'set_member_city',
+      },
+    },
+    input: InCircle.extend({
+      role: Role.optional(),
+      name: Name.optional(),
+      language: Language.optional(),
+      city: City.nullable().optional(),
+      timeZone: TimeZone.nullable().optional(),
+    })
+      .refine(({ role, name, language, city }) => [role, name, language, city].some((one) => one !== undefined))
+      .refine(({ city, timeZone }) => city !== undefined || timeZone === undefined),
+    output: Member,
+  },
+  /**
+   * Only theirs, whoever asks. "Yes, that's them", or "Not them", which can be said again. And what they call them, such
+   * as "Appa", or null for nothing.
+   */
+  changeRelationship: {
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId/relationship',
+    summary: `Say "Yes, that's them", or what you call somebody`,
+    tag: 'Circles',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: InCircle.extend({ isThem: z.boolean().optional(), callName: Name.nullable().optional() }).refine(
+      ({ isThem, callName }) => isThem !== undefined || callName !== undefined,
+    ),
+    output: Member,
+  },
+  removeMember: {
+    method: 'DELETE',
+    path: '/circles/:circleId/members/:personId',
+    summary: 'Take somebody out of a circle',
+    tag: 'Circles',
+    statuses: [204],
+    access: member('remove_member', 'circle'),
+    input: InCircle,
+    output: Done,
+  },
 
-  // Invitations. Looking changes nothing: only join and decline do.
+  // Invitations. Whoever holds one sends its secret in a header. Looking changes nothing.
+  /** Who has been asked, and could still join. */
+  seeInvitations: {
+    method: 'GET',
+    path: '/circles/:circleId/invitations',
+    summary: 'See who is invited to a circle',
+    tag: 'Invitations',
+    statuses: [200],
+    access: member('invite', 'circle'),
+    input: z.object({ circleId: CircleId }),
+    output: listOf(Invited),
+  },
+  /** Its link stops working, and an email that hasn't gone yet never goes. */
+  takeBackInvitation: {
+    method: 'DELETE',
+    path: '/circles/:circleId/invitations/:invitationId',
+    summary: 'Take an invitation back',
+    tag: 'Invitations',
+    statuses: [204],
+    access: member('invite', 'circle'),
+    input: z.object({ circleId: CircleId, invitationId: InvitationId }),
+    output: Done,
+  },
   /** Without an email, whoever invites them passes the link on. */
   invite: {
     method: 'POST',
     path: '/circles/:circleId/invitations',
+    summary: 'Invite somebody to a circle',
+    tag: 'Invitations',
+    statuses: [201],
     access: member('invite', 'circle'),
     input: z.object({ circleId: CircleId, email: Email.optional(), who: Invitee }),
     /** The link is there only when no email carries it, and never again. */
     output: Done.extend({ linkUrl: z.url().nullable() }),
   },
   seeInvitation: {
-    method: 'POST',
-    path: '/invitations/see',
-    access: anyone,
-    input: z.object({ token: Token }),
+    method: 'GET',
+    path: '/invitation',
+    summary: 'See who invites, and to which circle',
+    tag: 'Invitations',
+    statuses: [200],
+    access: invitationHolder,
+    input: none,
     output: z.object({
       invitedBy: Name,
       circleName: Name,
@@ -112,24 +225,33 @@ export const circles = endpoints({
   /** The email is theirs to say when the invitation has none, and never otherwise. */
   join: {
     method: 'POST',
-    path: '/invitations/join',
-    access: anyone,
-    input: z.object({ token: Token, password: Password, email: Email.optional() }),
+    path: '/invitation/accounts',
+    summary: 'Join from an invitation, with a new account and a password',
+    tag: 'Invitations',
+    statuses: [201],
+    access: invitationHolder,
+    input: z.object({ password: Password, email: Email.optional() }),
     output: Person,
   },
   /** For someone who already has an account. One with another email than the invited one is refused. */
   acceptInvitation: {
     method: 'POST',
-    path: '/invitations/accept',
-    access: signedIn,
-    input: z.object({ token: Token }),
+    path: '/invitation/membership',
+    summary: 'Join from an invitation, with the account you have',
+    tag: 'Invitations',
+    statuses: [204],
+    access: { who: 'invited_member' },
+    input: none,
     output: Done,
   },
   declineInvitation: {
-    method: 'POST',
-    path: '/invitations/decline',
-    access: anyone,
-    input: z.object({ token: Token }),
+    method: 'DELETE',
+    path: '/invitation',
+    summary: 'Say no to an invitation',
+    tag: 'Invitations',
+    statuses: [204],
+    access: invitationHolder,
+    input: none,
     output: Done,
   },
 })

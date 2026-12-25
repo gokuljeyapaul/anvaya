@@ -1,5 +1,6 @@
-import type { Input, PersonId } from '@anvaya/shared'
+import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
+import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
 import type { Letters } from '../core/letters'
@@ -15,12 +16,16 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createCircleHandlers } from './circle-handlers'
+import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
-import { allow, DONE, enter, orInvalid, orMissing, orRefused } from './results'
+import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
+import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  children: Children
   circles: Circles
   closing: Closing
   guessing: Guessing
@@ -39,11 +44,15 @@ export interface Modules {
   words: Words
   theatre: Theatre
   voices: Voices
-  consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
+  consent: {
+    see: (personId: PersonId) => Promise<Consent[]>
+    choose: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
+  }
 }
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  children,
   circles,
   closing,
   guessing,
@@ -64,19 +73,19 @@ export function createHandlers({
   voices,
   consent,
 }: Modules): Handlers {
-  const refuseLink = async (address: string): Promise<never> => {
+  const refuseLink: RefuseLink = async (address) => {
     throw new AppError((await guessing.isOneTooMany(address)) ? 'too_many_tries' : 'link_unusable')
   }
 
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
+    ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
+    ...createChildrenHandlers(children),
     ...createHelperHandlers(helper),
 
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
-    startGoogle: () => identity.startGoogle(),
-    finishGoogle: async (input, { setSession }) => enter(await identity.finishGoogle(input), setSession),
 
     signOut: async (_input, { sessionToken, setSession }) => {
       if (sessionToken !== null) await helper.endOnPhone(sessionToken)
@@ -102,62 +111,13 @@ export function createHandlers({
     },
     updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
-    home: async (_input, { caller: { personId } }) => {
-      const [me, mine, news] = await Promise.all([
-        identity.me(personId),
-        circles.of(personId),
-        stories.newsFor(personId),
-      ])
-      return { me, circles: mine, news }
-    },
-    startCircle: (input, { caller }) => circles.start(caller.personId, input),
-    seeCircle: ({ circleId }, { caller }) => {
-      circles.noteOpened(circleId)
-      return circles.see(caller.personId, circleId)
-    },
-    closeCircle: async (input, { caller }) => {
-      allow(await closing.circle(caller.personId, input), 'closed')
-      return DONE
-    },
-
-    removeMember: async (input, { caller }) => {
-      allow(await circles.remove(caller.personId, input), 'removed')
-      return DONE
-    },
-    setRole: async (input, { caller }) => orRefused(await circles.setRole(caller.personId, input)),
-    confirmMember: async (input, { caller }) => orRefused(await circles.confirm(caller.personId, input)),
-    setMemberCity: async (input, { caller }) => orRefused(await circles.setCity(caller.personId, input)),
-    leaveCircle: async ({ circleId }, { caller }) => {
-      allow(await circles.leave(caller.personId, circleId), 'removed')
-      return DONE
-    },
-
-    invite: async (input, { caller }) => ({
-      ...DONE,
-      ...orRefused(await invitations.invite(caller.personId, input)),
-    }),
-    seeInvitation: async (input, { address }) => (await invitations.see(input)) ?? refuseLink(address),
-    declineInvitation: async (input, { address }) => ((await invitations.decline(input)) ? DONE : refuseLink(address)),
-    acceptInvitation: async (input, { address, caller }) => {
-      const accepted = await invitations.accept(caller.personId, input)
-      if (accepted === 'link_unusable') return refuseLink(address)
-      allow(accepted, 'accepted')
-      return DONE
-    },
-    join: async (input, { address, setSession }) => {
-      const joined = await invitations.join(input)
-      if (joined === 'link_unusable') return refuseLink(address)
-      if (joined !== 'email_taken') return enter(joined, setSession)
-      // It may be the password that was wrong, so this is a way to guess one too.
-      return enter((await guessing.isOneTooMany(address)) ? 'too_many_tries' : null, setSession)
-    },
-
     sendLetter: async (input, { caller }) => {
       const sent = await letters.send(caller.personId, input)
       if (typeof sent === 'object' && 'cityNeeded' in sent) throw new AppError('city_needed', sent.cityNeeded)
       return orRefused(sent)
     },
     seeLetters: async (paging, { caller }) => orInvalid(await timelines.letters(caller.personId, paging)),
+    seeEnvelopes: async (_input, { caller }) => whole(await letters.onTheWay(caller.personId)),
     seeLetter: async ({ letterId }, { caller }) => orMissing(await letters.see(caller.personId, letterId)),
     takeBackLetter: async ({ letterId }) => {
       allow(await letters.takeBack(letterId), 'taken_back')
@@ -168,6 +128,7 @@ export function createHandlers({
       return DONE
     },
     readLetterIn: async (input) => orRefused(await letters.readIn(input)),
+    seeLetterIn: async (input) => orMissing(await letters.seeIn(input)),
     startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
     seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
 
@@ -198,6 +159,8 @@ export function createHandlers({
     },
 
     createPost: async (input, { caller }) => orInvalid(await posts.create(caller.personId, input)),
+    seePosts: async (which, { caller }) => orInvalid(await timelines.ownPosts(caller.personId, which)),
+    changePost: async (input, { caller }) => orRefused(await posts.change(caller.personId, input)),
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
     deletePost: async ({ postId }) => {
       if (!(await posts.remove(postId))) throw new AppError('not_found')
@@ -219,6 +182,7 @@ export function createHandlers({
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
+    seeThreads: async (which, { caller }) => orInvalid(await stories.threadsIn(caller.personId, which)),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
       return DONE
@@ -242,11 +206,16 @@ export function createHandlers({
       circles.noteOpened(thread.circleId)
       return thread
     },
+    seeNews: async (paging, { caller }) => orInvalid(await stories.newsFor(caller.personId, paging)),
     markHeard: async ({ threadId }, { caller }) => {
       await stories.markHeard(caller.personId, threadId)
       return DONE
     },
-    reply: async (input, { caller }) => orRefused(orInvalid(await stories.reply(caller.personId, input))),
+    reply: async (input, { caller, wasThere }) => {
+      const { turn, isNew } = orRefused(orInvalid(await stories.reply(caller.personId, input)))
+      if (!isNew) wasThere()
+      return turn
+    },
     deleteTurn: async ({ turnId }) => {
       await stories.deleteTurn(turnId)
       return DONE
@@ -259,8 +228,16 @@ export function createHandlers({
 
     confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),
 
-    keepWord: async (input, { caller }) => orInvalid(await words.keep(caller.personId, input)),
-    ourWords: ({ circleId }, { caller }) => words.ours(caller.personId, circleId),
+    keepWord: async (input, { caller, wasThere }) => {
+      const { word, isNew } = orInvalid(await words.keep(caller.personId, input))
+      if (!isNew) wasThere()
+      return word
+    },
+    letWordGo: async ({ wordId }, { caller }) => {
+      await words.letGo(caller.personId, wordId)
+      return DONE
+    },
+    ourWords: async ({ circleId }, { caller }) => whole(await words.ours(caller.personId, circleId)),
 
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
     directShow: async (input, { caller }) => orInvalid(await theatre.direct(caller.personId, input)),
@@ -271,9 +248,9 @@ export function createHandlers({
       await voices.takeBack(caller.personId)
       return DONE
     },
-    seeVoices: async ({ circleId }, { caller }) => ({ people: await voices.inCircle(caller.personId, circleId) }),
+    seeVoices: async ({ circleId }, { caller }) => whole(await voices.inCircle(caller.personId, circleId)),
 
-    seeTales: () => Promise.resolve({ tales: readings.tales() }),
+    seeTales: () => Promise.resolve(whole(readings.tales())),
     askForReading: async (input, { caller }) => orRefused(await readings.ask(caller.personId, input)),
     seeReadings: async (input, { caller }) => orInvalid(await readings.inCircle(caller.personId, input)),
     seeReading: async ({ readingId }, { caller }) => orMissing(await readings.see(caller.personId, readingId)),
@@ -282,8 +259,9 @@ export function createHandlers({
       return DONE
     },
 
+    seeConsents: async (_input, { caller }) => whole(await consent.see(caller.personId)),
     setConsent: async (input, { caller }) => {
-      await consent(caller.personId, input)
+      await consent.choose(caller.personId, input)
       return DONE
     },
   }

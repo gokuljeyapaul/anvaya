@@ -4,7 +4,7 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 20 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** most stages have a tested backend. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
@@ -30,7 +30,7 @@ The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 
 
 Arjun signs in, creates his family circle and adds Appa as a person.
 
-- **1.1** Arjun can start with a passkey and only his name, with Google, or with an email and password.
+- **1.1** Arjun can start with a passkey and only his name, or with an email and password.
 - **1.2** Appa exists in the circle before he has any login.
 
 ### 2. Ask a question
@@ -61,6 +61,7 @@ Arjun hears Appa with captions, taps a word to hear it again, and keeps it in Ou
 
 - **5.1** Only Arjun can hear the story until he confirms it's Appa.
 - **5.2** Tapping a word plays it in Appa's own voice.
+- **5.3** Whoever kept a word can let it go. It stays while anybody else keeps it.
 
 ### 6. Watch the story
 
@@ -130,7 +131,7 @@ Someone who told a story changes their mind. Their recording goes too, and a rep
 
 ### 11. Circles and profiles
 
-Arjun is a core member of one circle and an ordinary member of another. A core member runs a circle: they invite people by email, remove them and look after children's profiles.
+Arjun is a core member of one circle and an ordinary member of another. A core member runs a circle: they invite people by email, remove them, and can make profiles for their own children.
 
 - **11.1** A circle holds up to 15 people, and up to 5 of them can be core members. Both numbers are settings.
 - **11.2** One person can belong to many circles, and be a core member of several.
@@ -138,6 +139,11 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.4** Everyone has one profile: name, language, city and time zone, plus a picture if they like. The city is typed in, never taken from their phone.
 - **11.5** Being in two circles never shows one circle to the other.
 - **11.6** When asking a question, a core member chooses whether it can be answered from a private link without joining. If they don't choose it, the person must join first.
+- **11.7** A core member can rename a circle.
+- **11.8** A core member sees who is invited: their name, by whom, and until when, and the email only if they invited them. They can take an invitation back, and then its link is as dead as an unknown one.
+- **11.9** Each member chooses what they call another, and nobody else sees it.
+- **11.10** A core member can correct the name and language of somebody who hasn't joined, and of nobody who has.
+- **11.11** Everyone can see what they said yes to, and when.
 
 ### 12. Media
 
@@ -158,6 +164,8 @@ Everything that happens is an entry on a timeline. Each circle has one, and each
 - **13.4** Entries come in a steady order, a page at a time, with none missed or repeated when new ones arrive.
 - **13.5** Someone removed from a circle loses its entries at once, everywhere.
 - **13.6** Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.
+- **13.7** Whoever wrote a post can correct its words and when it happened, and others see that it was changed. They are never told when, and it keeps its place.
+- **13.8** Somebody can list only what they have kept private.
 
 ### 14. Messages and letters
 
@@ -198,13 +206,31 @@ Closed means that nobody is told there is such a voice: it isn't offered, and no
 
 ### 17. Children
 
-- **17.1** A child's profile always belongs to a core member who is their parent or guardian. It has no email, password or sign-in.
-- **17.2** That adult opens the child's view, which shows only what they approved for children.
-- **17.3** A child's voice is never copied.
-- **17.4** A story read aloud can come with a puppet show, only in a child's view. This is an alpha feature.
-- **17.5** Removing the child's profile removes everything kept for them.
+Arjun picks two of Appa's stories for his daughter, hands her his phone, and gets it back with everything else still his.
 
-Sarvam has no video generation, so the show is drawn from our own puppets. A video model could be added later through `integrations/`.
+- **17.1** A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.
+- **17.2** That adult opens the child's view, which shows only what they put there, one thing at a time, after seeing it as the child will. Only stories judged gentle can be put there.
+- **17.3** A child's voice is never copied, because Anvaya never records a child.
+- **17.4** A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.
+- **17.5** Removing the child's profile removes everything kept for them.
+- **17.6** Leaving the child's view takes the adult's own password or passkey. Until then, that phone can do nothing else.
+
+**In detail**
+
+- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists. Another parent makes a profile of their own.
+- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording. Neither ever goes to an AI, a log or an email.
+- **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
+- **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
+- **Seeing it first.** The preview is exactly what the child will get: title, teller, sound and scenes. It carries a mark, and only that mark puts the story on the shelf. If anything about it changes later, such as its scenes or its judgement, or if the adult can no longer hear it, the child can't open it until the adult has looked again.
+- **Taking it back.** When whoever told a story deletes it, it is gone from every shelf. The adult can take it off too.
+- **The child's view** turns the session on that one phone into one that can do five things: see whose shelf it is, see the shelf, open a story, and ask for and give the proof to leave. Everything else is refused by the server, also signing in, a private link and the voice helper, so reloading the page or typing an address changes nothing.
+- **Guessing the way out.** After ten wrong guesses the way out is closed until the next day (24 hours after the first guess), except with a passkey, or by removing the profile from another phone. These guesses are counted apart, so a child who guesses never locks the adult out of anything else.
+- **Signing in late changes nothing.** If a sign-in began before the view was opened and finishes after it, the phone stays in the child's view and the new session ends at once. An account or a place in a circle that was made this way stays, and its owner can sign in elsewhere.
+- **It never falls back to the adult's session.** If the profile goes while the view is open, the phone is signed out. What is kept of an open view goes 90 days after it was opened, when its session is surely over, whatever `KEEP_ENDED_LINKS` says. Someone who has neither a password nor a passkey can't open a child's view, because they couldn't close it.
+- **What isn't there:** messages, counts, streaks, likes, "next", or anything that starts by itself.
+- **What we can't promise.** Judging can be wrong, which is why an adult looks first. We also can't hear whether somebody records a child as a sample of "their own" voice: they must say that it is their own and that they are an adult (16.1).
+
+Sarvam has no video generation, so the show is drawn from our own puppets. Stories read aloud from our shelf of tales (16) can join the child's shelf later, by the same rules.
 
 ### 18. The voice helper
 
@@ -273,8 +299,8 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 
 **In detail**
 
-- **Ways in** are a passkey, a password, and Google. A recovery code isn't one: it is for when they are all lost.
-- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it. Someone with only Google can't add a passkey yet.
+- **Ways in** are a passkey and a password. There is no Google or other sign-in service. A recovery code isn't one: it is for when they are all lost.
+- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it.
 - **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out. The old passkeys stay in the list, so their owner can remove a lost one. Someone with an email can ask for a code too.
 - **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
 - **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.
@@ -337,12 +363,13 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Readings     | reading                                                                                                       |
 | Timelines    | timeline_key                                                                                                  |
 | Theatre      | show_choice                                                                                                   |
-| Words        | kept_word                                                                                                     |
+| Words        | kept_word, word_keeper                                                                                        |
 | Consent      | consent                                                                                                       |
 | Sessions     | session, password_reset                                                                                       |
 | Guessing     | guess                                                                                                         |
 | Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
+| Children     | child, child_shelf, child_view                                                                                |
 | Helper       | helper_conversation, helper_day                                                                               |
 | Housekeeping | clean_up                                                                                                      |
 

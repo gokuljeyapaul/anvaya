@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { accounts } from './contract/accounts'
+import { children } from './contract/children'
 import { circles } from './contract/circles'
 import { helper } from './contract/helper'
 import { letters } from './contract/letters'
@@ -13,6 +14,7 @@ import { voices } from './contract/voices'
 /** Every request the interface can make. The backend and the web client are both built from this. */
 export const contract = {
   ...accounts,
+  ...children,
   ...circles,
   ...helper,
   ...letters,

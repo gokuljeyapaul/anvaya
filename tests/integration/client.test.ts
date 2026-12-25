@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createClient } from '../../web/src/api/client'
 import { asArjun, IDS, testApp, WEB_ORIGIN } from '../support/api'
+import { problem } from '../support/problems'
 
 /** The real client talking to the real router, with no network between them. */
 function connect(...args: Parameters<typeof testApp>) {
@@ -39,7 +40,7 @@ describe('web client', () => {
   })
 
   it('hands back the reason for a refusal', async () => {
-    expect(await connect()('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await connect()('seeProfile', {})).toEqual({ ok: false, error: 'sign_in_required' })
   })
 
   it('sends the link token only to the answering endpoints', async () => {
@@ -47,15 +48,15 @@ describe('web client', () => {
     const spy: typeof fetch = (url, init) => {
       const request = new Request(url, init)
       seen.push([new URL(request.url).pathname, request.headers.get('x-anvaya-link')])
-      return Promise.resolve(Response.json({ error: 'not_ready' }, { status: 501 }))
+      return Promise.resolve(Response.json(problem(501, 'not_ready'), { status: 501 }))
     }
     const call = createClient({ baseUrl: 'https://api.anvaya.test', linkToken: 'link-token', fetch: spy })
     await call('seeQuestion', {})
-    await call('home', {})
+    await call('seeProfile', {})
 
     expect(seen).toEqual([
-      ['/answer', 'link-token'],
-      ['/home', null],
+      ['/v1/question', 'link-token'],
+      ['/v1/me', null],
     ])
   })
 
@@ -64,14 +65,14 @@ describe('web client', () => {
       baseUrl: 'https://api.anvaya.test',
       fetch: () => Promise.reject(new TypeError('failed')),
     })
-    expect(await call('home', {})).toEqual({ ok: false, error: 'offline' })
+    expect(await call('seeProfile', {})).toEqual({ ok: false, error: 'offline' })
   })
 
   it('treats an answer that breaks the contract as an internal error', async () => {
     const call = createClient({
       baseUrl: 'https://api.anvaya.test',
-      fetch: () => Promise.resolve(Response.json({ me: 'nobody' })),
+      fetch: () => Promise.resolve(Response.json({ name: 5 })),
     })
-    expect(await call('home', {})).toEqual({ ok: false, error: 'internal' })
+    expect(await call('seeProfile', {})).toEqual({ ok: false, error: 'internal' })
   })
 })

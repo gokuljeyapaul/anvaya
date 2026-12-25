@@ -11,7 +11,7 @@ it.each([
   ['deletePost', 'DELETE', '/posts/:postId', { who: 'member', thing: 'post' }],
   ['sharePost', 'PUT', '/posts/:postId/circles/:circleId', { who: 'member', thing: 'post' }],
   ['unsharePost', 'DELETE', '/posts/:postId/circles/:circleId', { who: 'member', thing: 'post' }],
-  ['seeTimeline', 'GET', '/timeline', { who: 'signed_in' }],
+  ['seeTimeline', 'GET', '/me/timeline', { who: 'signed_in' }],
   ['seeCircleTimeline', 'GET', '/circles/:circleId/timeline', { who: 'member', action: 'see_circle' }],
 ])('offers %s at %s %s', (name, method, path, access) => {
   expect(all.get(name)).toMatchObject({ method, path, access })
@@ -33,7 +33,7 @@ it('sends what a page needs in its address, and nothing that was not asked for',
   const circle = { id: crypto.randomUUID() } as Parameters<typeof seeCircleTimeline>[1]
   await seeCircleTimeline(call, circle, { before: 'a+b/c=&d', limit: 5 })
   await seeCircleTimeline(call, circle, { before: undefined as never })
-  expect(asked.map(({ pathname }) => pathname)).toEqual(Array(2).fill(`/circles/${circle.id}/timeline`))
+  expect(asked.map(({ pathname }) => pathname)).toEqual(Array(2).fill(`/v1/circles/${circle.id}/timeline`))
   expect(Object.fromEntries(asked[0]?.searchParams ?? [])).toEqual({ before: 'a+b/c=&d', limit: '5' })
   expect(asked[1]?.search).toBe('')
 })

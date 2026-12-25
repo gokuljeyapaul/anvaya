@@ -1,7 +1,7 @@
 import type { Scene, TurnId, Understanding } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
-import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
+import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
 import { createLetterWork } from './letters'
 import { createPaidAi } from './paid-ai'
 import type { PaidAi } from './paid-ai'
@@ -21,13 +21,13 @@ import {
   waitForMoney,
 } from './queue'
 import type { Job } from './queue'
-import { readResults, saveResult, scenesFor, soundsOf, understandingOf } from './results'
+import { gentleJudgementOf, readResults, saveResult, scenesFor, soundsOf, understandingOf } from './results'
 import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
 
 export { DailyLimitReached } from './spending'
-export { beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
+export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
 export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
 export { SOUND_PLACE } from './steps'
@@ -57,6 +57,8 @@ export interface Jobs {
   understandingOf: (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
   /** Null while the theatre is still to come. Empty when there is no show to offer. */
   scenesFor: (db: DatabasePort, turnId: TurnId) => Promise<Scene[] | null>
+  /** Null unless it was judged fit for a show, which is also what a child may hear. */
+  gentleJudgementOf: (db: DatabasePort, turnId: TurnId) => Promise<Judgement | null>
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
@@ -160,6 +162,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     },
     understandingOf,
     scenesFor,
+    gentleJudgementOf,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
     helper: needs.ai.helper && { ...needs.ai.helper, readAloud: needs.ai.readAloud },

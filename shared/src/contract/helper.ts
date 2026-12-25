@@ -13,6 +13,9 @@ export const helper = endpoints({
   seeHelper: {
     method: 'GET',
     path: '/helper',
+    summary: 'See whether there is a voice helper for you',
+    tag: 'Voice helper',
+    statuses: [200],
     access: signedIn,
     input: none,
     output: z.object({ isThere: z.boolean() }),
@@ -21,6 +24,9 @@ export const helper = endpoints({
   startHelper: {
     method: 'POST',
     path: '/helper/conversations',
+    summary: 'Start talking with the voice helper',
+    tag: 'Voice helper',
+    statuses: [201],
     access: signedIn,
     input: none,
     output: HelperReply.extend({ conversationId: HelperConversationId, endsAt: Timestamp }),
@@ -28,6 +34,9 @@ export const helper = endpoints({
   tellHelper: {
     method: 'POST',
     path: '/helper/conversations/:conversationId/turns',
+    summary: 'Tell the voice helper something, or answer it',
+    tag: 'Voice helper',
+    statuses: [200],
     access: signedIn,
     input: One.extend({ turn: HelperTurn }),
     output: HelperReply,
@@ -35,6 +44,9 @@ export const helper = endpoints({
   endHelper: {
     method: 'DELETE',
     path: '/helper/conversations/:conversationId',
+    summary: 'Stop talking with the voice helper',
+    tag: 'Voice helper',
+    statuses: [204],
     access: signedIn,
     input: One,
     output: Done,

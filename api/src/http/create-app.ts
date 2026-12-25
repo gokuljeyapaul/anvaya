@@ -1,14 +1,15 @@
-import { contract, ERROR_STATUS } from '@anvaya/shared'
-import type { Endpoint, EndpointName, ErrorBody } from '@anvaya/shared'
+import { API_VERSION, contract } from '@anvaya/shared'
+import type { Access, Action, Endpoint, EndpointName } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
+import { AccountClosed } from '../access/still-in'
 import { addressOf } from '../access/network'
-import { NotReady } from '../integrations/ports'
+import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
-import { SESSION_COOKIE, sessionTokenFrom } from './session'
+import { invitationTokenFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Context, Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
@@ -17,7 +18,7 @@ const MAX_BODY_BYTES = 64 * 1024
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: Omit<Context<EndpointName>, 'caller'> & { caller: Caller },
+  context: Omit<Context<EndpointName>, 'caller' | 'invitation'> & { caller: Caller; invitation: string | null },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -26,74 +27,138 @@ export function createApp(handlers: Handlers, services: Services): Hono {
 
   app.onError((error, c) => {
     if (error instanceof AppError) return refuse(c, error.code, error.people)
-    if (error instanceof NotReady) return refuse(c, 'not_ready')
+    if (error instanceof AccountClosed) return refuse(c, 'sign_in_required')
     services.report(error)
     return refuse(c, 'internal')
   })
   app.notFound((c) => refuse(c, 'not_found'))
-  app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'invalid_request') }))
+  app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'body_too_big') }))
   app.get('/health', async (c) => {
     await services.checkDatabase?.()
     return c.json({ ok: true })
   })
 
-  for (const name of Object.keys(contract) as EndpointName[]) {
+  const add = (name: EndpointName) => {
     const endpoint: Endpoint = contract[name]
     const handler = handlers[name] as AnyHandler | undefined
-    app.on(endpoint.method, endpoint.path, async (c) => {
-      checkOrigin(c, services.webOrigin)
+    app.on(endpoint.method, API_VERSION + endpoint.path, async (c) => {
+      // HEAD gets what GET would, without the body.
+      if (endpoint.method !== 'GET') await checkRequest(c, services.webOrigin)
       const caller = await services.identify(c.req.raw)
       await checkAccess(c, endpoint, caller, services)
       const input = await readInput(c, endpoint)
       if (!handler) throw new AppError('not_ready')
 
+      const sessionToken = sessionTokenFrom(c.req.raw)
+      let session: string | null | undefined
+      let isThere = false
       const output = await handler(input, {
         caller,
-        sessionToken: sessionTokenFrom(c.req.raw),
+        invitation: invitationTokenFrom(c.req.raw),
+        sessionToken,
         address: addressOf(c.req.raw),
         setSession: (token) => {
-          writeSession(c, token)
+          session = token
+        },
+        wasThere: () => {
+          isThere = true
         },
       })
+      if (session) await services.takeOver?.(caller, sessionToken, session)
+      if (session !== undefined) writeSession(c, session)
 
-      c.header('Cache-Control', 'no-store')
       // Parsing drops any field the contract does not declare.
-      return c.json(endpoint.output.parse(output) as object)
+      return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
     })
+  }
+  for (const [path, names] of addresses()) {
+    names.forEach(add)
+    refuseOtherMethods(app, path, names)
   }
   return app
 }
 
-function refuse(c: HonoContext, error: ErrorBody['error'], people?: ErrorBody['people']): Response {
-  c.header('Cache-Control', 'no-store')
-  return c.json({ error, people }, ERROR_STATUS[error])
+/** Each address with its requests. `/members/me` comes before `/members/:personId`, or "me" would be taken for an id. */
+function addresses(): [string, EndpointName[]][] {
+  const byPath = new Map<string, EndpointName[]>()
+  for (const name of Object.keys(contract) as EndpointName[]) {
+    const { path } = contract[name]
+    byPath.set(path, [...(byPath.get(path) ?? []), name])
+  }
+  // "~" comes after every letter.
+  const place = (path: string) => path.replaceAll(/:\w+/g, '~')
+  return [...byPath].sort(([one], [other]) => (place(one) < place(other) ? -1 : 1))
+}
+
+/** Said about the address alone, before anybody looks at who is asking or whether the thing exists. */
+function refuseOtherMethods(app: Hono, path: string, names: EndpointName[]): void {
+  const methods = names.map((name): string => contract[name].method)
+  const allowed = methods.flatMap((method) => (method === 'GET' ? ['GET', 'HEAD'] : [method]))
+  app.all(API_VERSION + path, (c) => {
+    c.header('Allow', allowed.join(', '))
+    return refuse(c, 'method_not_allowed')
+  })
 }
 
 /** Stops another website from making changes with a visitor's session. */
-function checkOrigin(c: HonoContext, webOrigin: string): void {
-  if (c.req.method !== 'GET' && c.req.header('origin') !== webOrigin) throw new AppError('wrong_origin')
+async function checkRequest(c: HonoContext, webOrigin: string): Promise<void> {
+  if (c.req.header('origin') !== webOrigin) throw new AppError('wrong_origin')
+  const [type = ''] = (c.req.header('content-type') ?? '').split(';')
+  if (type.trim().toLowerCase() !== 'application/json' && hasBody(c.req.method) && (await c.req.text()) !== '') {
+    throw new AppError('json_needed')
+  }
 }
+
+const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
-  if (access.who === 'anyone') return
+  // Comes first, so a phone in a child's hand is refused whatever isn't made for it, also what is added later.
+  checkChildView(access, caller)
+  if (access.who === 'anyone' || access.who === 'child_view') return
   if (access.who === 'link_holder') {
-    checkLink(caller, access.evenIfUsed ?? false)
+    checkLink(caller, access.evenIfUsed)
     return
   }
+  if (access.who === 'invitation_holder' || access.who === 'invited_member') {
+    if (invitationTokenFrom(c.req.raw) === null) throw new AppError('sign_in_required')
+  }
+  if (access.who === 'invitation_holder') return
   if (caller.kind !== 'member') throw new AppError('sign_in_required')
-  if (access.who === 'signed_in') return
-
-  const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
-  if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+  if (access.who === 'member') await checkRules(c, access, caller, services)
 }
 
-function checkLink(caller: Caller, evenIfUsed: boolean): void {
+async function checkRules(
+  c: HonoContext,
+  { action, thing: kind, param, fields = {} }: Extract<Access, { who: 'member' }>,
+  caller: Caller,
+  { can }: Services,
+): Promise<void> {
+  const id = c.req.param(param) ?? ((await readJsonObject(c)) as Record<string, unknown>)[param]
+  if (typeof id !== 'string') throw new AppError('invalid_request')
+  const mustPass = async (rule: Action) => {
+    if (!(await can(caller, rule, { kind, id }))) throw new AppError('not_found')
+  }
+
+  // First, so that whoever may not hears that before anything about what they sent.
+  await mustPass(action)
+  const rules = Object.entries(fields)
+  if (rules.length === 0) return
+  const sent = await readJsonObject(c)
+  for (const rule of new Set(rules.flatMap(([field, one]) => (field in sent ? [one] : [])))) await mustPass(rule)
+}
+
+function checkChildView(access: Access, caller: Caller): void {
+  if ((caller.kind === 'child') === (access.who === 'child_view')) return
+  throw new AppError(caller.kind === 'child' ? 'child_view_open' : 'sign_in_required')
+}
+
+function checkLink(caller: Caller, evenIfUsed = false): void {
   if (caller.kind !== 'link') throw new AppError('sign_in_required')
   if (caller.used && !evenIfUsed) throw new AppError('link_unusable')
 }
 
 async function readInput(c: HonoContext, endpoint: Endpoint): Promise<unknown> {
-  const given = endpoint.method === 'GET' ? c.req.query() : await readJsonObject(c)
+  const given = endpoint.method === 'GET' ? c.req.query() : hasBody(endpoint.method) ? await readJsonObject(c) : {}
   // Path parameters come last: they are what checkAccess approved.
   const result = endpoint.input.safeParse({ ...given, ...c.req.param() })
   if (!result.success) throw new AppError('invalid_request')

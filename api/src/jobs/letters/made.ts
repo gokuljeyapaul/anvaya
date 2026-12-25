@@ -52,7 +52,11 @@ export async function stopDrafts(tx: DatabasePort, draftIds: string[]): Promise<
  * Its writer must have allowed AI, and can't change their mind until the transaction ends. Null when the letter
  * has just gone.
  */
-export async function translationOf(tx: DatabasePort, letterId: LetterId, language: Language): Promise<Made | null> {
+export async function askForTranslation(
+  tx: DatabasePort,
+  letterId: LetterId,
+  language: Language,
+): Promise<Made | null> {
   // Whoever saves one holds the letter too. So it is either still being made, or already there.
   const held = await tx.query('select 1 from letter where id = $1 for no key update', [letterId])
   if (held.length === 0) return null
@@ -63,14 +67,19 @@ export async function translationOf(tx: DatabasePort, letterId: LetterId, langua
      on conflict (letter_id, language) do nothing`,
     [letterId, language],
   )
-  const [found] = await tx.query<Made>(
+  return (await translationOf(tx, letterId, language)) ?? NOTHING
+}
+
+/** Only looks. Null when nobody has asked for it, or it was forgotten since. */
+export async function translationOf(db: DatabasePort, letterId: LetterId, language: Language): Promise<Made | null> {
+  const [found] = await db.query<Made>(
     `select ${MADE} from letter
        left join letter_job job on job.letter_id = letter.id and job.language = $2
        left join letter_made made on made.letter_id = letter.id and made.language = $2
-      where letter.id = $1`,
+      where letter.id = $1 and coalesce(job.id, made.id) is not null`,
     [letterId, language],
   )
-  return found ?? NOTHING
+  return found ?? null
 }
 
 /**

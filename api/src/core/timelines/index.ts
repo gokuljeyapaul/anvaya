@@ -1,6 +1,6 @@
 import type { CircleId, Entry, EntryId, Input, Output, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { readEnvelopes, readLetters } from '../letters'
+import { readLetters } from '../letters'
 import { readMemories } from '../memories'
 import { readPosts } from '../posts'
 import { readEntries } from './entries'
@@ -54,18 +54,17 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
     })
   }
 
-  async function memoriesIn(viewer: PersonId, circleId: CircleId | null, paging: Input<'seeMemories'>) {
-    const show = circleId === null ? 'own_memories' : 'memories'
+  /** Only one kind of thing, by when each arrived. */
+  async function listed(show: Shown, viewer: PersonId, circleId: CircleId | null, paging: Input<'seeLetters'>) {
     const asked = { viewer, circleId, order: 'arrived', show, now: now() } as const
     const page = await readPage(asked, paging)
-    if (!page) return null
-    const items = await open(page.rows, viewer, asked.now)
-    return { items: items.flatMap(({ memory }) => memory ?? []), next: page.next }
+    return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
   }
 
-  /** Told once, at the top. */
-  const comingTo = (viewer: PersonId, at: Date, before: string | undefined) =>
-    before === undefined ? readEnvelopes(db, viewer, at) : Promise.resolve([])
+  async function memoriesIn(...asked: Parameters<typeof listed>): Promise<Output<'seeMemories'> | null> {
+    const page = await listed(...asked)
+    return page && { items: page.items.flatMap(({ memory }) => memory ?? []), next: page.next }
+  }
 
   return {
     /** One circle's. Null, here and below, when `before` isn't a place in this very timeline. */
@@ -78,30 +77,33 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
       return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
     },
 
-    /** Everything the viewer can see, and which letters are on their way to them. */
+    /** Everything the viewer can see. */
     async own(viewer: PersonId, { order, ...paging }: Input<'seeTimeline'>): Promise<Output<'seeTimeline'> | null> {
       const asked = { viewer, circleId: null, order, show: 'everything' as const, now: now() }
       const page = await readPage(asked, paging)
-      if (!page) return null
-      const onTheWay = await comingTo(viewer, asked.now, paging.before)
-      const items = await open(page.rows, viewer, asked.now)
-      return { items, next: page.next, ...(onTheWay.length > 0 ? { onTheWay } : {}) }
+      return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
     },
 
     async letters(viewer: PersonId, paging: Input<'seeLetters'>): Promise<Output<'seeLetters'> | null> {
-      const asked = { viewer, circleId: null, order: 'arrived', show: 'letters', now: now() } as const
-      const page = await readPage(asked, paging)
-      if (!page) return null
-      const onTheWay = await comingTo(viewer, asked.now, paging.before)
-      const items = await open(page.rows, viewer, asked.now)
-      return { onTheWay, items: items.flatMap(({ letter }) => letter ?? []), next: page.next }
+      const page = await listed('letters', viewer, null, paging)
+      return page && { items: page.items.flatMap(({ letter }) => letter ?? []), next: page.next }
+    },
+
+    /** Those someone wrote. */
+    async ownPosts(
+      viewer: PersonId,
+      { private: hidden, ...paging }: Input<'seePosts'>,
+    ): Promise<Output<'seePosts'> | null> {
+      const page = await listed(hidden ? 'private_posts' : 'own_posts', viewer, null, paging)
+      return page && { items: page.items.flatMap(({ post }) => post ?? []), next: page.next }
     },
 
     /** Those someone made. */
-    ownMemories: (viewer: PersonId, paging: Input<'seeMemories'>) => memoriesIn(viewer, null, paging),
+    ownMemories: (viewer: PersonId, { private: hidden, ...paging }: Input<'seeMemories'>) =>
+      memoriesIn(hidden ? 'private_memories' : 'own_memories', viewer, null, paging),
     /** Those shared with a circle, by when they were. */
     memoriesOfCircle: (viewer: PersonId, { circleId, ...paging }: Input<'seeCircleMemories'>) =>
-      memoriesIn(viewer, circleId, paging),
+      memoriesIn('memories', viewer, circleId, paging),
   }
 }
 

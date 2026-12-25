@@ -222,11 +222,6 @@ export interface DatabasePort {
   transaction<T>(work: (db: DatabasePort) => Promise<T>): Promise<T>
 }
 
-/** Something this provider can't do yet. */
-export class NotReady extends Error {
-  override readonly name = 'NotReady'
-}
-
 /** Passwords go in here and are never stored, logged or returned. */
 export interface SignInPort {
   /** Null when the email already has an account. */
@@ -248,24 +243,17 @@ export interface SignInPort {
   /** From now on they can sign in with these too, as the same login. False when the email has an account already. */
   addPassword(loginId: string, login: { email: string; password: string }): Promise<boolean>
   /**
-   * Asks someone who is signed in to show that it is really them: with their password, or only if they have none, with
-   * the email they sign in with. Gives back that email, or null when it's wrong. Never says why, and opens no session.
+   * Asks someone who is signed in to show that it is really them. Gives back the email they sign in with, or null when
+   * the password is wrong or they have none. Never says why, and opens no session.
    */
-  prove(loginId: string, proof: Proof): Promise<{ email: string } | null>
+  prove(loginId: string, password: string): Promise<{ email: string } | null>
   /** Ends its sessions too. Removing one that is gone already is fine. */
   removeLogin(loginId: string): Promise<void>
   /** Only for wiping everything. */
   removeEveryLogin(): Promise<void>
-  startGoogle(): Promise<{ url: string }>
-  finishGoogle(input: { code: string; state: string }): Promise<(SignedIn & { name: string }) | null>
   sendPasswordReset(email: string): Promise<void>
   /** Also ends every other session. False when the token is no longer good. */
   finishPasswordReset(input: { token: string; password: string }): Promise<boolean>
-}
-
-export interface Proof {
-  password?: string | undefined
-  email?: string | undefined
 }
 
 /** Something a phone is asked to sign, and the part of it that only this once is right. */

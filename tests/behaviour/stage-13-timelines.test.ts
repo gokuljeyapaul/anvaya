@@ -4,17 +4,21 @@ import { newPerson, relativeIn, removeMember, startAlone } from '../support/circ
 import type { Someone } from '../support/circles'
 import { appaAnswers, appaIn, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
 import {
+  changePost,
   everyPage,
   joins,
   seeCircleTimeline,
   seePost,
+  seePosts,
   sees,
   seesIn,
   seeTimeline,
   sharePost,
+  unsharePost,
   wordsOf,
   writes,
 } from '../support/timelines'
+import { createMemory, seeMemories } from '../support/memories'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -121,5 +125,44 @@ describe('13. Timelines', () => {
     const heard = must(await meera.call('seeThread', { threadId })).turns.map(({ id }) => id)
     expect(items.map(({ turn }) => turn?.turnId).toSorted()).toEqual(heard.toSorted())
     expect(await sees((await newPerson(world, 'Suresh')).call)).toEqual([])
+  })
+  it('13.7 Whoever wrote a post can correct its words and when it happened, and others see that it was changed.', async () => {
+    const postId = await writes(arjun, 'The house by the see', [family], { happened: { year: 1974 } })
+    await writes(arjun, 'Written later', [family])
+    const before = must(await seeTimeline(meera.call)).items
+    expect(before.map(({ post }) => post?.changed)).toEqual([false, false])
+    expect(await changePost(meera.call, postId, { text: 'Mine now' })).toEqual(HIDDEN)
+
+    must(await changePost(arjun, postId, { text: 'The house by the sea' }))
+    const happened = { year: 1975, month: 6 }
+    const own = must(await changePost(arjun, postId, { happened }))
+    expect(own).toMatchObject({ id: postId, text: 'The house by the sea', happened, changed: true })
+
+    expect(must(await seePost(meera.call, postId))).toEqual({ ...own, circles: null, createdAt: null })
+    const { items } = must(await seeTimeline(meera.call))
+    // It says that it was changed, never when, and it hasn't moved.
+    expect(items.map(({ id, arrivedAt }) => [id, arrivedAt])).toEqual(before.map((one) => [one.id, one.arrivedAt]))
+    expect(items[1]).toMatchObject({ happened, post: { text: 'The house by the sea', changed: true } })
+    expect(items[0]).toEqual(before[0])
+  })
+
+  it('13.8 Somebody can list only what they have kept private.', async () => {
+    const secret = await writes(arjun, 'Only for me')
+    const shared = await writes(arjun, 'For the family', [family])
+    await writes(meera.call, 'Only for Meera')
+    const hidden = must(await createMemory(arjun, { title: 'My recipes' })).id
+    const told = must(await createMemory(arjun, { title: 'The beach', circleIds: [family.id] })).id
+
+    const posts = async (which?: object) => must(await seePosts(arjun, which)).items.map(({ id }) => id)
+    const memories = async (which?: object) => must(await seeMemories(arjun, which)).items.map(({ id }) => id)
+    expect([await posts(), await memories()]).toEqual([
+      [shared, secret],
+      [told, hidden],
+    ])
+    expect([await posts({ private: true }), await memories({ private: true })]).toEqual([[secret], [hidden]])
+
+    must(await sharePost(arjun, secret, cousins))
+    must(await unsharePost(arjun, shared, family))
+    expect(await posts({ private: true })).toEqual([shared])
   })
 })

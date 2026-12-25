@@ -1,4 +1,5 @@
 import {
+  ChildId,
   CircleId,
   LetterDraftId,
   LetterId,
@@ -8,6 +9,7 @@ import {
   ReadingId,
   ThreadId,
   TurnId,
+  WordId,
 } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
@@ -30,9 +32,18 @@ export interface LinkCaller {
   threadId: ThreadId
   /** A story has already arrived through this link. */
   used: boolean
+  /** Whoever this phone is signed in as. The link never acts as them. */
+  signedInAs?: PersonId
 }
 
-export type Caller = MemberCaller | LinkCaller | { kind: 'stranger' }
+/** A phone in a child's hand. The session is the adult's, but it can do nothing that the adult can. */
+export interface ChildCaller {
+  kind: 'child'
+  childId: ChildId
+  guardianId: PersonId
+}
+
+export type Caller = MemberCaller | LinkCaller | ChildCaller | { kind: 'stranger' }
 
 export interface Thing {
   kind: ThingKind
@@ -57,11 +68,15 @@ const RULES: Record<Action, Rule> = {
   reply: mayAnswer,
   confirm_speaker: mayConfirm,
   keep_word: isAudible,
+  let_word_go: isKeepingWord,
   direct_show: mayTakePart,
   invite: isCore,
   remove_member: isCore,
+  change_member: isCore,
   set_role: isCore,
   set_member_city: isCore,
+  correct_member: isCore,
+  rename_circle: isCore,
   close_circle: isCore,
   delete: hasTold,
   see_media: maySee,
@@ -74,6 +89,8 @@ const RULES: Record<Action, Rule> = {
   see_letter_draft: isDrafting,
   see_memory: isShownMemory,
   change_memory: isKeeper,
+  add_child: isCore,
+  look_after: isGuardian,
   ask_for_reading: isInCircle,
   see_reading: isShownReading,
   delete_reading: isInReading,
@@ -247,6 +264,19 @@ async function isShownMemory({ db }: Asked, personId: PersonId, memoryId: string
 async function isKeeper({ db }: Asked, personId: PersonId, memoryId: string): Promise<boolean> {
   if (!MemoryId.safeParse(memoryId).success) return false
   return (await db.query('select 1 from memory where id = $1 and owner_id = $2', [memoryId, personId])).length > 0
+}
+
+/** Stays true after leaving the circle: letting go of it shows them nothing. */
+async function isKeepingWord({ db }: Asked, personId: PersonId, wordId: string): Promise<boolean> {
+  if (!WordId.safeParse(wordId).success) return false
+  const rows = await db.query('select 1 from word_keeper where word_id = $1 and person_id = $2', [wordId, personId])
+  return rows.length > 0
+}
+
+/** Nobody else, not even another core member, may know that the child is there. */
+async function isGuardian({ db }: Asked, personId: PersonId, childId: string): Promise<boolean> {
+  if (!ChildId.safeParse(childId).success) return false
+  return (await db.query('select 1 from child where id = $1 and guardian_id = $2', [childId, personId])).length > 0
 }
 
 async function isShownReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {

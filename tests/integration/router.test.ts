@@ -2,7 +2,8 @@ import { contract } from '@anvaya/shared'
 import type { Circle, Endpoint } from '@anvaya/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { AppError } from '../../api/src/http/app-error'
-import { asAppaWithLink, asArjun, IDS, testApp } from '../support/api'
+import { asAppaWithLink, asArjun, IDS, testApp, V1 } from '../support/api'
+import { expectProblem } from '../support/problems'
 
 const circle: Circle = { id: IDS.circle, name: 'Raman family', members: [] }
 const arjun = { identify: () => Promise.resolve(asArjun) }
@@ -16,8 +17,7 @@ describe('router: who gets in', () => {
     const { send } = testApp()
     const response = await send(e.method, e.path.replaceAll(/:\w+/g, IDS.circle), e.method === 'GET' ? undefined : {})
 
-    expect(response.status).toBe(401)
-    expect(await response.json()).toEqual({ error: 'sign_in_required' })
+    await expectProblem(response, 401, 'sign_in_required')
   })
 
   it('hides a circle from someone who may not see it, without running the handler', async () => {
@@ -38,11 +38,11 @@ describe('router: who gets in', () => {
   it('does not let a private link act as a sign-in', async () => {
     const services = { identify: () => Promise.resolve(asAppaWithLink), can: () => Promise.resolve(true) }
     expect((await testApp({}, services).send('GET', path)).status).toBe(401)
-    expect((await testApp({}, services).send('GET', '/home')).status).toBe(401)
+    expect((await testApp({}, services).send('GET', '/circles')).status).toBe(401)
   })
 
   it('does not let a signed-in person use a link endpoint', async () => {
-    expect((await testApp({}, allowed).send('GET', '/answer')).status).toBe(401)
+    expect((await testApp({}, allowed).send('GET', '/question')).status).toBe(401)
   })
 })
 
@@ -65,14 +65,13 @@ describe('router: what goes in and out', () => {
   it('refuses a body that does not match', async () => {
     const response = await testApp({}, allowed).send('POST', '/circles', { name: '' })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid_request' })
+    await expectProblem(response, 400, 'invalid_request')
   })
 
   it('refuses a body that is not JSON', async () => {
     const { app } = testApp({}, allowed)
     const headers = { origin: 'https://anvaya.test', 'content-type': 'application/json' }
-    expect((await app.request('/circles', { method: 'POST', headers, body: '{' })).status).toBe(400)
+    expect((await app.request(`${V1}/circles`, { method: 'POST', headers, body: '{' })).status).toBe(400)
   })
 
   it('uses the id in the path, even if the body names another', async () => {
@@ -94,8 +93,7 @@ describe('router: when things go wrong', () => {
     const seeCircle = () => Promise.reject(new AppError('link_unusable'))
     const response = await testApp({ seeCircle }, allowed).send('GET', path)
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toEqual({ error: 'link_unusable' })
+    await expectProblem(response, 410, 'link_unusable')
   })
 
   it('reports an unexpected error and tells the caller nothing about it', async () => {
@@ -103,8 +101,7 @@ describe('router: when things go wrong', () => {
     const { send, reported } = testApp({ seeCircle }, allowed)
     const response = await send('GET', path)
 
-    expect(response.status).toBe(500)
-    expect(await response.json()).toEqual({ error: 'internal' })
+    await expectProblem(response, 500, 'internal')
     expect(reported).toHaveLength(1)
   })
 
@@ -114,8 +111,7 @@ describe('router: when things go wrong', () => {
 
   it('answers an unknown address in the same shape', async () => {
     const response = await testApp().send('GET', '/nowhere')
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'not_found' })
+    await expectProblem(response, 404, 'not_found')
   })
 })
 

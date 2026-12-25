@@ -1,8 +1,19 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { AudioId, CircleId, PersonId, ThreadId, TurnId } from '../ids'
-import { AudioContentType, KeptWord, Language, Name, Show, Thread, Timestamp, Turn } from '../models'
-import { linkHolder, signedIn, member, none, Done } from './parts'
+import { AudioId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
+import {
+  AudioContentType,
+  KeptWord,
+  Language,
+  Name,
+  NewsItem,
+  Show,
+  Thread,
+  ThreadCard,
+  Timestamp,
+  Turn,
+} from '../models'
+import { linkHolder, listOf, signedIn, member, none, Only, Paging, Done } from './parts'
 
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
@@ -15,7 +26,16 @@ const Said = z.union([
 /** Asking, answering, listening, and what grows from a story. */
 export const stories = endpoints({
   // Asking
-  startUpload: { method: 'POST', path: '/uploads', access: signedIn, input: AudioType, output: Upload },
+  startUpload: {
+    method: 'POST',
+    path: '/recordings',
+    summary: 'Get an address to send a recording to',
+    tag: 'Stories',
+    statuses: [201],
+    access: signedIn,
+    input: AudioType,
+    output: Upload,
+  },
   /**
    * Only a core member may choose `withoutJoining`. Then `linkUrl` opens without signing in, but only for a
    * teller's first story. Otherwise it needs signing in, and `expiresAt` is null.
@@ -23,13 +43,31 @@ export const stories = endpoints({
   ask: {
     method: 'POST',
     path: '/circles/:circleId/threads',
+    summary: 'Ask somebody in a circle a question',
+    tag: 'Stories',
+    statuses: [201],
+    made: { at: '/threads/:threadId', from: 'thread.id' },
     access: member('ask', 'circle'),
     input: z.object({ circleId: CircleId, tellerId: PersonId, question: Said, withoutJoining: z.boolean() }),
     output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
   },
+  /** Those with something in them that this person may hear, the last one asked first. */
+  seeThreads: {
+    method: 'GET',
+    path: '/circles/:circleId/threads',
+    summary: 'See the questions of a circle, or only those that wait for a story',
+    tag: 'Stories',
+    statuses: [200],
+    access: member('see_circle', 'circle'),
+    input: Paging.extend({ circleId: CircleId, waiting: Only }),
+    output: listOf(ThreadCard),
+  },
   cancelLink: {
     method: 'DELETE',
     path: '/threads/:threadId/link',
+    summary: 'Cancel the private link to a question',
+    tag: 'Stories',
+    statuses: [204],
     access: member('cancel_link', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Done,
@@ -38,7 +76,10 @@ export const stories = endpoints({
   // Answering with a private link, without signing in
   seeQuestion: {
     method: 'GET',
-    path: '/answer',
+    path: '/question',
+    summary: 'See the question behind a private link',
+    tag: 'Private link',
+    statuses: [200],
     access: linkHolder,
     input: none,
     output: z.object({
@@ -52,10 +93,22 @@ export const stories = endpoints({
       originalUrl: z.url().nullable(),
     }),
   },
-  startAnswerUpload: { method: 'POST', path: '/answer/uploads', access: linkHolder, input: AudioType, output: Upload },
-  answer: {
+  startAnswerUpload: {
     method: 'POST',
-    path: '/answer',
+    path: '/question/recordings',
+    summary: 'Get an address to send the answer to',
+    tag: 'Private link',
+    statuses: [201],
+    access: linkHolder,
+    input: AudioType,
+    output: Upload,
+  },
+  answer: {
+    method: 'PUT',
+    path: '/question/answer',
+    summary: 'Answer the question behind a private link',
+    tag: 'Private link',
+    statuses: [204],
     access: { who: 'link_holder', evenIfUsed: true },
     input: z.object({ audioId: AudioId, aiAllowed: z.boolean() }),
     output: Done,
@@ -65,28 +118,51 @@ export const stories = endpoints({
   seeThread: {
     method: 'GET',
     path: '/threads/:threadId',
+    summary: 'See a question, its story and the replies',
+    tag: 'Stories',
+    statuses: [200],
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Thread,
   },
+  /** What others said that they may hear and haven't yet, the newest first. */
+  seeNews: {
+    method: 'GET',
+    path: '/me/news',
+    summary: `See what you haven't heard yet`,
+    tag: 'Stories',
+    statuses: [200],
+    access: signedIn,
+    input: Paging,
+    output: listOf(NewsItem),
+  },
   /** Everything in this thread is no longer new to this person. */
   markHeard: {
-    method: 'PUT',
-    path: '/threads/:threadId/heard',
+    method: 'DELETE',
+    path: '/me/news/:threadId',
+    summary: 'Say that you have heard what is new in a thread',
+    tag: 'Stories',
+    statuses: [204],
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Done,
   },
   play: {
     method: 'GET',
-    path: '/turns/:turnId/audio',
+    path: '/turns/:turnId/recording',
+    summary: 'Get a short-lived link to a recording',
+    tag: 'Stories',
+    statuses: [200],
     access: member('hear', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: PlayLink,
   },
   confirmSpeaker: {
-    method: 'POST',
-    path: '/turns/:turnId/speaker',
+    method: 'PUT',
+    path: '/turns/:turnId/speaker-confirmation',
+    summary: 'Say that a story was really told by them',
+    tag: 'Stories',
+    statuses: [200],
     access: member('confirm_speaker', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Turn,
@@ -94,6 +170,9 @@ export const stories = endpoints({
   reply: {
     method: 'POST',
     path: '/threads/:threadId/turns',
+    summary: 'Tell a story or reply, spoken or written',
+    tag: 'Stories',
+    statuses: [201, 200],
     access: member('reply', 'thread'),
     input: z.object({ threadId: ThreadId, said: Said }),
     output: Turn,
@@ -101,6 +180,9 @@ export const stories = endpoints({
   deleteTurn: {
     method: 'DELETE',
     path: '/turns/:turnId',
+    summary: 'Delete something you told',
+    tag: 'Stories',
+    statuses: [204],
     access: member('delete', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Done,
@@ -110,22 +192,42 @@ export const stories = endpoints({
   keepWord: {
     method: 'POST',
     path: '/turns/:turnId/words',
+    summary: 'Keep a word from a story',
+    tag: 'Words and shows',
+    statuses: [201, 200],
     access: member('keep_word', 'turn'),
     input: z.object({ turnId: TurnId, word: z.int().min(0) }),
     output: KeptWord,
   },
+  /** From their own side only. It stays while anybody else keeps it. */
+  letWordGo: {
+    method: 'DELETE',
+    path: '/words/:wordId',
+    summary: 'Stop keeping a word',
+    tag: 'Words and shows',
+    statuses: [204],
+    access: member('let_word_go', 'word'),
+    input: z.object({ wordId: WordId }),
+    output: Done,
+  },
   ourWords: {
     method: 'GET',
     path: '/circles/:circleId/words',
+    summary: 'See every word a circle has kept',
+    tag: 'Words and shows',
+    statuses: [200],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
-    output: z.object({ words: z.array(KeptWord) }),
+    output: listOf(KeptWord),
   },
 
   // The shadow theatre
   seeShow: {
     method: 'GET',
     path: '/turns/:turnId/show',
+    summary: 'See the shadow show made from a story',
+    tag: 'Words and shows',
+    statuses: [200],
     access: member('hear', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Show,
@@ -134,6 +236,9 @@ export const stories = endpoints({
   directShow: {
     method: 'PUT',
     path: '/turns/:turnId/show',
+    summary: 'Choose the scenes of a show, or turn it off',
+    tag: 'Words and shows',
+    statuses: [200],
     access: member('direct_show', 'turn'),
     input: z.object({ turnId: TurnId, status: z.enum(['approved', 'off']), keepScenes: z.array(z.int().min(0)) }),
     output: Show,

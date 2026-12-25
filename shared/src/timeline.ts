@@ -21,6 +21,8 @@ export const Post = z.object({
   /** In the order they were chosen. */
   media: z.array(Media),
   happened: Happened.nullable(),
+  /** Whether its words or its date were corrected since. Nobody is told when. */
+  changed: z.boolean(),
   /** Where it is shared. Null for everyone but its author. */
   circles: z.array(CircleId).nullable(),
   /** Null for everyone but its author: something old may have been shared only now. */
