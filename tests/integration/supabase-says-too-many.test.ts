@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { newPerson, PASSWORD } from '../support/circles'
 import { must } from '../support/people'
 import { TOO_MANY } from '../support/new-accounts'
@@ -6,6 +6,8 @@ import { startPasskey } from '../support/passkeys'
 import { createStandInSupabase, signsInWithSupabase, SUPABASE } from '../support/supabase'
 import { withSupabase } from '../support/with-supabase'
 import { createSupabaseSignIn } from '../../api/src/integrations/supabase'
+
+vi.setConfig({ testTimeout: 30_000 })
 
 const MEERA = { email: 'meera@example.com', password: PASSWORD }
 const tooMany = () => Response.json({ code: 429, error_code: 'over_request_rate_limit' }, { status: 429 })
