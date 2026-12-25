@@ -62,12 +62,12 @@ Never weaken a rule or a test to get a change through. If a rule is wrong, chang
 
 ## Where things go
 
-| You are adding                    | Put it in                                                            |
-| --------------------------------- | -------------------------------------------------------------------- |
-| A request, response or error      | `shared/src/`                                                        |
-| A rule about who may do something | `api/src/access/`                                                    |
-| What Anvaya does                  | `api/src/core/<module>/`, exported from its `index.ts`               |
-| A call to an outside service      | `api/src/integrations/<service>/`, behind an interface in `ports.ts` |
-| A table or column                 | The next numbered file in `db/migrations/`                           |
-| A visible word                    | `web/src/copy/`                                                      |
-| A screen                          | `web/src/screens/<name>/`                                            |
+| You are adding                    | Put it in                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A request, response or error      | `shared/src/`                                                                                          |
+| A rule about who may do something | `api/src/access/`                                                                                      |
+| What Anvaya does                  | `api/src/core/<module>/`, exported from its `index.ts`                                                 |
+| A call to an outside service      | `api/src/integrations/<service>/`, behind an interface in `ports.ts`                                   |
+| A table or column                 | The next numbered file in `db/migrations/`. A new table or sequence lets `anvaya_app` in, as 0033 does |
+| A visible word                    | `web/src/copy/`                                                                                        |
+| A screen                          | `web/src/screens/<name>/`                                                                              |

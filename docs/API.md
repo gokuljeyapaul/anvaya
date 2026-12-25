@@ -61,7 +61,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_many_files` means that this person has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -146,10 +146,25 @@ Someone may record an answer from a private link, join, and only then press send
    - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /recordings`, and send the new `audioId`.
    - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
 
+## Sending files
+
+`POST /recordings`, `POST /question/recordings` and `POST /media` each take `contentType` and `bytes`, and answer with an address to `PUT` the file to within an hour.
+
+- Send exactly as many bytes as you said, or the storage refuses them.
+- The address to play or see a file works for 10 minutes. Ask again for each play, and never keep it.
+- What comes back isn't the same file: hidden details are taken out, and the sound or picture stays as it was.
+
+## What AI makes of a story
+
+`understanding.status` is `waiting`, `ready`, `failed`, `daily_limit`, `too_long` or `unknown_length`. A recording of more than 30 minutes is kept and plays, and is `too_long` for the AI. With `unknown_length` nobody could tell how long it is, so it gets no AI either. Both go for a letter's draft too.
+
+`PUT /me/consents/ai_processing` with a no deletes what AI made of that person's stories. With a yes it is made again, except for a story that was told with a no.
+
 ## Letters and posts that are spoken or handwritten
 
 1. Upload one recording, or a picture of each page, as media. `POST /letter-drafts` with their `mediaIds` in order starts the work, and sends nothing to anyone in the family.
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
+   All pages together may have 25 MB. More is `file_too_big`.
 3. Send the letter, or make the post with `POST /posts`, with the `draftId` and the text they agreed to. The pages always go along, and a recording only when it is in `mediaIds`. `textFrom` then says where the words came from. A draft that isn't used is cleared after a day.
 
 `PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.
@@ -184,7 +199,7 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 7. `DELETE /helper/conversations/:conversationId` when they close it. If the page can't, it ends by itself. `not_found` then only means that it was over already.
 
 - At `words`, `choice` or `recording`, they may also just say something else they want, or "stop". Send it as a `said` whose `pendingId` is null. What they were told to record is then forgotten.
-- The sound of what they say is deleted before anybody listens to it. To try again, upload it again.
+- The sound of what they say is deleted before anybody listens to it. To try again, upload it again. It isn't listened to when it is longer than half a minute.
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
 - `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.
 - `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
