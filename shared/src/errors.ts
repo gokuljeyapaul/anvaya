@@ -29,6 +29,8 @@ export const ERROR_STATUS = {
   too_many_tries: 429,
   internal: 500,
   not_ready: 501,
+  // The voice helper can't listen or think now. Everything it does has a button too.
+  helper_unavailable: 503,
 } as const
 
 export type ErrorCode = keyof typeof ERROR_STATUS
