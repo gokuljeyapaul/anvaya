@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** draft. Nothing here is built yet.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 17 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has ten stages. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has seventeen stages. Stages 1 to 10 follow one story. Stages 11 to 17 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -20,8 +20,9 @@ The journey has ten stages. Each check has a number: 3.2 is the second check of 
 4. Only `integrations/` knows about Supabase, Sarvam or email.
 5. Paid calls need consent and room in the daily limit (₹75 to start).
 6. AI voices are always labelled. A person's voice is cloned only if they agree.
-7. No streaks, no endless feed, no adverts.
+7. No streaks, no endless feed, no adverts. A timeline comes in pages and has an end.
 8. No real family recordings, names or keys in the public repository.
+9. Limits such as circle size, file size and travel times are settings, not numbers in the code.
 
 ## The journey
 
@@ -103,6 +104,76 @@ Someone who told a story changes their mind. Their recording goes too, and a rep
 - **10.1** Deleting a story also deletes everything made from it, including scenes and kept words.
 - **10.2** Only the person who told a story can delete it.
 
+### 11. Circles and profiles
+
+Arjun is a core member of one circle and an ordinary member of another. A core member runs a circle: they invite people by email, remove them and look after children's profiles.
+
+- **11.1** A circle holds up to 15 people, and up to 5 of them can be core members. Both numbers are settings.
+- **11.2** One person can belong to many circles, and be a core member of several.
+- **11.3** A circle always keeps at least one core member.
+- **11.4** Everyone has one profile: name, language, city and time zone, plus a picture if they like. The city is typed in, never taken from their phone.
+- **11.5** Being in two circles never shows one circle to the other.
+- **11.6** When asking a question, a core member chooses whether it can be answered from a private link without joining. If they don't choose it, the person must join first.
+
+### 12. Media
+
+Voice, pictures, video and handwritten pages all go through one door.
+
+- **12.1** Only the kinds and sizes we allow are accepted, checked from the file itself and not its name.
+- **12.2** A file can be opened only by someone who can see the thing it belongs to, through an address that soon expires.
+- **12.3** The place a picture was taken, and other hidden details, are never shown to anyone else.
+- **12.4** Deleting something deletes its files.
+
+### 13. Timelines
+
+Everything that happens is an entry on a timeline. Each circle has one, and each person has their own.
+
+- **13.1** An entry has two dates: when it arrived, and when it happened if anyone knows. "1974" and "June 1974" are good enough.
+- **13.2** A personal timeline brings together everything its owner can see in all their circles, and their own private things.
+- **13.3** Something private is seen by nobody else until its owner shares it, and it can be shared with one circle and not another.
+- **13.4** Entries come in a steady order, a page at a time, with none missed or repeated when new ones arrive.
+- **13.5** Someone removed from a circle loses its entries at once, everywhere.
+- **13.6** Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.
+
+### 14. Messages and letters
+
+Anyone in a circle can send words, voice, a picture, a video or a photo of a handwritten page, to one person or to the whole circle. It can go now, at a chosen time, or as a letter that travels.
+
+- **14.1** A letter takes about as long as the post would between the two cities. Chennai to Singapore takes 3 days.
+- **14.2** Until it lands, the person it's for sees only that a letter is on its way and from whom. They can't see what's inside, even through the API.
+- **14.3** The sender can take it back until it lands.
+- **14.4** It lands once, at the right moment in any time zone, even if the server was asleep.
+- **14.5** If either person leaves the circle before it lands, it isn't delivered.
+
+### 15. Memories
+
+A memory gathers pictures, videos, stories and letters under a title. People choose what goes in, and nobody's face is recognised.
+
+- **15.1** A memory starts private, and its owner chooses which circles see it.
+- **15.2** Sharing a memory never shares something its owner couldn't share by itself.
+- **15.3** If something in it is deleted, it disappears from the memory too.
+
+### 16. A story in someone's voice
+
+Any adult member can lend their voice, so a story such as the Ramayana can be read in it.
+
+- **16.1** A voice is used only after that person has recorded a short sample for this purpose and said yes. A story, letter or post is never used as a sample.
+- **16.2** Without a yes, the story is read in a standard voice.
+- **16.3** It is always labelled as made by AI, and names whose voice it is.
+- **16.4** They can say no at any time. The sample and everything made with it are deleted.
+- **16.5** It reads only stories from our shelf. Nobody can type words for someone else's voice to say.
+- **16.6** The sample isn't kept as a saved voice at the AI company. It is sent with each request.
+
+### 17. Children
+
+- **17.1** A child's profile always belongs to a core member who is their parent or guardian. It has no email, password or sign-in.
+- **17.2** That adult opens the child's view, which shows only what they approved for children.
+- **17.3** A child's voice is never copied.
+- **17.4** A story read aloud can come with a puppet show, only in a child's view. This is an alpha feature.
+- **17.5** Removing the child's profile removes everything kept for them.
+
+Sarvam has no video generation, so the show is drawn from our own puppets. A video model could be added later through `integrations/`.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -164,15 +235,17 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 
 ## Build order
 
-| Day (IST) | Work                                                                         |
-| --------- | ---------------------------------------------------------------------------- |
-| Dec 25    | Stages 1 to 3, and one real recording through Saaras                         |
-| Dec 26    | Stages 4 and 5                                                               |
-| Dec 27    | Stages 7 and 8, then the "next" Sarvam uses                                  |
-| Dec 28    | Stage 6, only if stages 1 to 5 work on two real phones. Then basic 9 and 10. |
-| Dec 29    | Testing, demo video, submission. No new features.                            |
+Foundations come first, because everything else stands on them.
 
-**If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent. These gave up their place to the shadow theatre.
+1. **Foundations:** circles and profiles (11), media (12), timelines (13).
+2. **What people do with them:** messages and letters (14), memories (15).
+3. **The magic:** a story in someone's voice (16), then children and the kids' puppet show (17).
+4. **Going live:** real Supabase, as soon as the project exists.
+5. **Screens**, the demo video and the submission.
+
+**If time runs out,** cut from the end of step 3 and work backwards.
+
+**If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent.
 
 ## Not in this version
 
@@ -184,5 +257,7 @@ WhatsApp integration, phone apps, AI-generated images or video, live call record
 - How long Appa's question link lasts. 7 days is proposed, the same as invitations.
 - Whether the hackathon allows work begun before Dec 25.
 - How accurate word timings are for older speakers. Test on a real recording first.
+- How well Sarvam copies an older person's voice from 15 seconds. It is in beta.
+- Which short tellings of the Ramayana go on the shelf. They must be our own words, checked by a family.
 - Whether a 5-minute recording streams within Cloudflare's free limits.
 - Tamil wording needs a check by a fluent speaker.
