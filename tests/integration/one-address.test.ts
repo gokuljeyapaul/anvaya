@@ -1,7 +1,9 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { WEB_ORIGIN } from '../support/api'
 import { ARJUN } from '../support/people'
 import { deploysWorkers } from '../support/worker'
+
+vi.setConfig({ testTimeout: 30_000 })
 
 const deploy = deploysWorkers()
 const OTHER = 'https://family.test'

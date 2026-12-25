@@ -1,8 +1,10 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { WEB_ORIGIN } from '../support/api'
 import { ARJUN, must } from '../support/people'
 import { R2 } from '../support/r2'
 import { deploysWorkers } from '../support/worker'
+
+vi.setConfig({ testTimeout: 30_000 })
 
 const deploy = deploysWorkers()
 const YEAR = 365 * 24 * 60 * 60

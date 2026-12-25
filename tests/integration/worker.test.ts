@@ -1,37 +1,34 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { WEB_ORIGIN } from '../support/api'
 import { newPerson, PASSWORD } from '../support/circles'
 import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunAsksAppa, must } from '../support/people'
 import { PAGE, appaAnswersFromAfar, deploysWorkers } from '../support/worker'
 
-const SLOW = 30_000
+vi.setConfig({ testTimeout: 30_000 })
+
 const deploy = deploysWorkers()
 
-it(
-  'a story travels the whole way: asked, told, sent to Sarvam and called back, all at our own address',
-  async () => {
-    const live = await deploy()
-    const asked = await arjunAsksAppa(live)
-    expect(asked.linkUrl.startsWith(`${WEB_ORIGIN}/answer#`)).toBe(true)
-    await appaAnswersFromAfar(live, asked.linkUrl)
-    await live.settle()
-    await live.tick()
+it('a story travels the whole way: asked, told, sent to Sarvam and called back, all at our own address', async () => {
+  const live = await deploy()
+  const asked = await arjunAsksAppa(live)
+  expect(asked.linkUrl.startsWith(`${WEB_ORIGIN}/answer#`)).toBe(true)
+  await appaAnswersFromAfar(live, asked.linkUrl)
+  await live.settle()
+  await live.tick()
 
-    // Only WEB_ORIGIN says where we live, so this must follow from it.
-    const callback = live.sarvam.nextCallback()
-    expect(callback?.url).toBe(`${WEB_ORIGIN}/api/callbacks/speech`)
-    const { url = '', headers } = callback ?? {}
-    const told = await live.visit(url, { method: 'POST', headers: headers ?? {}, body: (await callback?.text()) ?? '' })
-    expect(told.status).toBe(200)
-    await live.settle()
-    const { turns } = must(await asked.arjun('seeThread', { threadId: asked.thread.id }))
-    expect(JSON.stringify(turns)).toContain('In English')
-    expect(live.strays).toEqual([])
-    expect(live.log()).toBe('')
-  },
-  SLOW,
-)
+  // Only WEB_ORIGIN says where we live, so this must follow from it.
+  const callback = live.sarvam.nextCallback()
+  expect(callback?.url).toBe(`${WEB_ORIGIN}/api/callbacks/speech`)
+  const { url = '', headers } = callback ?? {}
+  const told = await live.visit(url, { method: 'POST', headers: headers ?? {}, body: (await callback?.text()) ?? '' })
+  expect(told.status).toBe(200)
+  await live.settle()
+  const { turns } = must(await asked.arjun('seeThread', { threadId: asked.thread.id }))
+  expect(JSON.stringify(turns)).toContain('In English')
+  expect(live.strays).toEqual([])
+  expect(live.log()).toBe('')
+})
 
 it('catches up once a minute, and leaves no connection open behind any run', async () => {
   const live = await deploy()

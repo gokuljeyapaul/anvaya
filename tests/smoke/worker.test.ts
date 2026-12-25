@@ -11,6 +11,7 @@ import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunStartsACircle, must } from '../support/people'
 import { startsPoolers } from '../support/pooler'
 import { createStandInR2 } from '../support/r2'
+import { createStandInResend } from '../support/resend'
 import { createStandInSarvam } from '../support/sarvam'
 import { createStandInSupabase } from '../support/supabase'
 import { copyRepository } from '../support/terminal'
@@ -43,7 +44,8 @@ async function runsAtCloudflare() {
   const pooler = await startPooler(await createTestDatabase(), 'plain')
   const supabase = createStandInSupabase()
   const strays: string[] = []
-  const outside = outsideWith({ supabase, r2: createStandInR2(), sarvam: createStandInSarvam() }, strays)
+  const [r2, sarvam, resend] = [createStandInR2(), createStandInSarvam(), createStandInResend()]
+  const outside = outsideWith({ supabase, r2, sarvam, resend }, strays)
   vi.stubEnv('CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE', pooler.url())
   const { workerOptions } = readWorker(join(house, 'api/wrangler.jsonc'))
   // It is built already.

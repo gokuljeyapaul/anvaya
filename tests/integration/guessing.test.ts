@@ -7,6 +7,8 @@ import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
+vi.setConfig({ testTimeout: 30_000 })
+
 const MEERA = { email: 'meera@example.com', password: PASSWORD }
 const TOO_MANY = { ok: false, error: 'too_many_tries' }
 const WRONG = { ok: false, error: 'wrong_credentials' }

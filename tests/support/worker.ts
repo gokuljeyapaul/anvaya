@@ -9,6 +9,8 @@ import { startsPoolers } from './pooler'
 import type { Pooler } from './pooler'
 import { createStandInR2 } from './r2'
 import type { StandInR2 } from './r2'
+import { createStandInResend } from './resend'
+import type { StandInResend } from './resend'
 import { createStandInSarvam } from './sarvam'
 import type { StandInSarvam } from './sarvam'
 import { createStandInSupabase } from './supabase'
@@ -28,6 +30,7 @@ export interface Deployed {
   supabase: StandInSupabase
   r2: StandInR2
   sarvam: StandInSarvam
+  resend: StandInResend
   /** Requests for pages, pictures and code of the website. */
   pages: string[]
   /** Every request to anywhere else. */
@@ -56,10 +59,11 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
   })
   return async (settings = {}) => {
     const pooler = await startPooler(await createTestDatabase(), 'plain')
-    const [supabase, r2, sarvam] = [createStandInSupabase(), createStandInR2(), createStandInSarvam()]
+    const [supabase, r2] = [createStandInSupabase(), createStandInR2()]
+    const [sarvam, resend] = [createStandInSarvam(), createStandInResend()]
     const [pages, strays, logged]: [string[], string[], unknown[][]] = [[], [], []]
     const waiting: Promise<unknown>[] = []
-    vi.stubGlobal('fetch', outsideWith({ supabase, r2, sarvam }, strays))
+    vi.stubGlobal('fetch', outsideWith({ supabase, r2, sarvam, resend }, strays))
     for (const way of ['log', 'info', 'warn', 'error', 'debug'] as const) {
       vi.spyOn(console, way).mockImplementation((...said: unknown[]) => void logged.push(said))
     }
@@ -88,6 +92,7 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
       supabase,
       r2,
       sarvam,
+      resend,
       pages,
       strays,
       env,
@@ -129,15 +134,16 @@ function assetAt(path: string): Response {
     : new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8' } })
 }
 
-type Outside = Pick<Deployed, 'supabase' | 'r2' | 'sarvam'>
+type Outside = Pick<Deployed, 'supabase' | 'r2' | 'sarvam' | 'resend'>
 
 /** Nothing reaches the network, not even by mistake. */
-export function outsideWith({ supabase, r2, sarvam }: Outside, strays: string[]): typeof fetch {
+export function outsideWith({ supabase, r2, sarvam, resend }: Outside, strays: string[]): typeof fetch {
   return async (input, init) => {
     const { hostname } = new URL(input instanceof Request ? input.url : String(input))
     if (hostname.endsWith('.r2.cloudflarestorage.com')) return r2.send(input, init)
     if (hostname.endsWith('.supabase.co')) return supabase.send(input, init)
     if (hostname === 'api.sarvam.ai' || hostname === 'storage.test') return sarvam.send(input, init)
+    if (hostname === 'api.resend.com') return resend.send(input, init)
     strays.push(hostname)
     throw new Error('Asked somebody nobody knows')
   }

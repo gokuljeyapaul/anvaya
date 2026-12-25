@@ -35,7 +35,7 @@ describe('choosing who does each job', () => {
     ['DATABASE', 'mysql', ['memory', 'folder', 'supabase']],
     ['FILES', 'disk', ['memory', 'folder', 'r2']],
     ['SIGN_IN', 'nobody', ['rehearsal', 'supabase']],
-    ['EMAIL', 'post', ['rehearsal', 'off']],
+    ['EMAIL', 'post', ['rehearsal', 'off', 'resend']],
     ['APP_ENV', 'production', ['building', 'live']],
     ['DATABASE', 'constructor', ['memory', 'folder', 'supabase']],
   ])('refuses %s=%s, and says what it could be', async (setting, name, choices) => {

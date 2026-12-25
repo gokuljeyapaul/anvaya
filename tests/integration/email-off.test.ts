@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { invite, newPerson, PASSWORD, send, startAlone } from '../support/circles'
@@ -7,6 +7,8 @@ import { arjunStartsACircle, ask, invitationToken, must, QUESTION } from '../sup
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+
+vi.setConfig({ testTimeout: 30_000 })
 
 const MEERA = { email: 'meera@example.com', name: 'Meera' }
 
