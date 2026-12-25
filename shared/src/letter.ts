@@ -53,7 +53,7 @@ export const Letter = z.object({
 export type Letter = z.infer<typeof Letter>
 
 /** `daily_limit` waits until there is money again. `failed` means AI couldn't do it, and won't try again. */
-const MadeStatus = z.enum(['working', 'ready', 'failed', 'daily_limit'])
+const MadeStatus = z.enum(['waiting', 'ready', 'failed', 'daily_limit'])
 
 /** What AI made of something spoken or handwritten. Only its writer ever sees this. */
 export const LetterDraft = z.object({

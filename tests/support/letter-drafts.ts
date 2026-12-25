@@ -18,7 +18,7 @@ import type { World, WorldOptions } from './world'
 export interface LetterDraft {
   id: string
   /** `daily_limit` waits until there is money again. `failed` means it couldn't be typed out. */
-  status: 'working' | 'ready' | 'failed' | 'daily_limit'
+  status: 'waiting' | 'ready' | 'failed' | 'daily_limit'
   text: string | null
   media: Media[]
 }

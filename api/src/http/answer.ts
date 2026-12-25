@@ -3,7 +3,7 @@ import type { Endpoint, ErrorCode, PersonId } from '@anvaya/shared'
 import type { Context } from 'hono'
 
 /** For somebody who asks again later: it isn't there yet, but it will be. */
-const BEING_MADE: unknown[] = ['waiting', 'working', 'daily_limit']
+const BEING_MADE: unknown[] = ['waiting', 'daily_limit']
 
 /** `output` is checked by now. `wasThere` is what the handler said about something it would otherwise have made. */
 export function succeed(c: Context, endpoint: Endpoint, output: object, wasThere: boolean): Response {

@@ -67,9 +67,9 @@ describe('a letter that is spoken or handwritten', () => {
       world.helpers.working = true
       const recording = await speaks(world, arjun.call)
       const started = must(await startDraft(arjun.call, [recording]))
-      expect(started).toMatchObject({ status: 'working', text: null, media: [{ id: recording }] })
+      expect(started).toMatchObject({ status: 'waiting', text: null, media: [{ id: recording }] })
       await catchUp(world)
-      expect(must(await seeDraft(arjun.call, started.id))).toMatchObject({ status: 'working', text: null })
+      expect(must(await seeDraft(arjun.call, started.id))).toMatchObject({ status: 'waiting', text: null })
       world.helpers.working = false
       await catchUp(world)
       expect(must(await seeDraft(arjun.call, started.id))).toMatchObject({ status: 'ready', text: SPOKEN })

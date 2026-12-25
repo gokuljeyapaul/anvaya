@@ -29,7 +29,7 @@ interface Results {
 
 /**
  * False when the turn was deleted while AI was working on it, or its author said no to that. Until this is saved, they
- * can't change their mind.
+ * can't change their mind. Also when a sound was there already: the first one stays, so nobody loses a file.
  */
 export async function saveResult<K extends keyof Results>(
   db: DatabasePort,
@@ -37,12 +37,13 @@ export async function saveResult<K extends keyof Results>(
   kind: K,
   content: Results[K],
 ): Promise<boolean> {
+  const ifThere = kind === 'read_aloud' ? 'nothing' : 'update set content = excluded.content, created_at = now()'
   const saved = await db.query(
     `insert into derived (turn_id, kind, content)
      select turn.id, $2, $3::jsonb from turn
        join consent on consent.person_id = turn.author_id and consent.kind = 'ai_processing' and consent.granted
       where turn.id = $1 for key share of turn for share of consent
-     on conflict (turn_id, kind) do update set content = excluded.content, created_at = now()
+     on conflict (turn_id, kind) do ${ifThere}
      returning 1`,
     [turnId, kind, JSON.stringify(content)],
   )
@@ -79,26 +80,30 @@ export async function soundsOf(db: DatabasePort, turnIds: TurnId[]): Promise<str
   return rows.map(({ path }) => path)
 }
 
-/** Null when nothing was asked of AI, which is what happens without permission. */
-export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise<Understanding | null> {
+/**
+ * Null when nothing was asked of AI, which is what happens without permission. `withReadAloud` is false for somebody who
+ * may not know that there is such a thing, or how it is going.
+ */
+export async function understandingOf(
+  db: DatabasePort,
+  turnId: TurnId,
+  withReadAloud = true,
+): Promise<Understanding | null> {
   // The theatre is an extra: if it fails, the story is still understood.
-  const jobs = await db.query<{ status: JobStatus }>(`select status from job where turn_id = $1 and kind <> 'direct'`, [
-    turnId,
-  ])
-  const results = await readResults(db, turnId)
+  const jobs = await db.query<{ status: JobStatus }>(
+    `select status from job where turn_id = $1 and kind <> 'direct' and ($2 or kind <> 'read_aloud')`,
+    [turnId, withReadAloud],
+  )
+  const made = await readResults(db, turnId)
+  const results = withReadAloud ? made : withoutReadAloud(made)
   if (jobs.length === 0 && Object.keys(results).length === 0) return null
 
   const { transcript, translation, suggestions } = results
   return {
-    status: overall(new Set(jobs.map((job) => job.status)), results),
+    status: overall(new Set(jobs.map((job) => job.status)), withReadAloud ? isComplete(results) : Boolean(transcript)),
     transcript: transcript ?? null,
     translation: translation ?? [],
-    // Until a word is spelled, it is shown in its own letters.
-    wordsWorthKeeping: (suggestions?.wordsWorthKeeping ?? []).map(({ word, meaning, spelling }) => ({
-      word,
-      meaning,
-      spelling: spelling ?? transcript?.words[word]?.text ?? '',
-    })),
+    wordsWorthKeeping: spelled(results),
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
 }
@@ -119,6 +124,16 @@ export async function writtenDown(db: DatabasePort, turnId: TurnId): Promise<{ t
   return coming.length > 0 ? { text: null } : null
 }
 
+const withoutReadAloud = ({ read_aloud: _hidden, ...others }: Partial<Results>): Partial<Results> => others
+
+/** Until a word is spelled, it is shown in its own letters. */
+const spelled = ({ transcript, suggestions }: Partial<Results>): Understanding['wordsWorthKeeping'] =>
+  (suggestions?.wordsWorthKeeping ?? []).map(({ word, meaning, spelling }) => ({
+    word,
+    meaning,
+    spelling: spelling ?? transcript?.words[word]?.text ?? '',
+  }))
+
 /** Null unless it was judged fit for a show, which is also what a child may hear. */
 export async function gentleJudgementOf(db: DatabasePort, turnId: TurnId): Promise<Judgement | null> {
   const { judgement } = await readResults(db, turnId)
@@ -138,13 +153,13 @@ export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene
 }
 const STILL_COMING = new Set<JobStatus>(['waiting', 'running', 'daily_limit'])
 
-function overall(statuses: ReadonlySet<JobStatus>, results: Partial<Results>): Understanding['status'] {
+function overall(statuses: ReadonlySet<JobStatus>, isDone: boolean): Understanding['status'] {
   const whyNoAi = WITHOUT_AI.find((why) => statuses.has(why))
   if (whyNoAi) return whyNoAi
   if (statuses.has('failed')) return 'failed'
   if (statuses.has('daily_limit')) return 'daily_limit'
   if (statuses.has('waiting') || statuses.has('running')) return 'waiting'
-  return isComplete(results) ? 'ready' : 'failed'
+  return isDone ? 'ready' : 'failed'
 }
 
 /** Finished jobs are cleared after a while, so what they made has to say it. A question is only read aloud. */
