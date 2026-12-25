@@ -103,8 +103,7 @@ describe('links to files on the build machine', () => {
     expect(heard.status).toBe(200)
     expect(heard.headers.get('content-type')).toContain('audio/webm')
     expect(Buffer.from(heard.bytes).equals(recording)).toBe(true)
-    // The first to run also starts the server.
-  }, 30_000)
+  })
 
   it.each([
     ['bytes=0-1', 0, 2],

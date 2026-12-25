@@ -1,6 +1,7 @@
-import type { Circle, RequestInput } from '@anvaya/shared'
+import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  askUndecided,
   coreOf,
   invitationFor,
   invite,
@@ -270,7 +271,7 @@ describe('circles', () => {
     })
 
     it('must be chosen one way or the other', async () => {
-      expect(await house.arjun('ask', question() as RequestInput<'ask'>)).toEqual(refusedAs('invalid_request'))
+      expect(await askUndecided(house.arjun, question())).toEqual(refusedAs('invalid_request'))
     })
 
     it('never gives a private link to someone who has joined', async () => {

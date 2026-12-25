@@ -24,6 +24,8 @@ export const seeProfile = (call: Call) => send<Profile>(call, 'seeProfile', {})
 export const updateProfile = (call: Call, input: object) => send<Profile>(call, 'updateProfile', input)
 export const setRole = (call: Call, circle: Pick<Circle, 'id'>, personId: string, role: Role) =>
   send<Circle>(call, 'setRole', { circleId: circle.id, personId, role })
+/** Asks without saying whether a private link is fine. */
+export const askUndecided = (call: Call, question: object) => send<Output<'ask'>>(call, 'ask', question)
 export const leaveCircle = (call: Call, circle: Pick<Circle, 'id'>) =>
   send<Output<'removeMember'>>(call, 'leaveCircle', { circleId: circle.id })
 export const removeMember = (call: Call, circle: Pick<Circle, 'id'>, personId: PersonId) =>
@@ -33,8 +35,8 @@ export const removeMember = (call: Call, circle: Pick<Circle, 'id'>, personId: P
 export const startAlone = (call: Call, name: string) => send<Circle>(call, 'startCircle', { name })
 
 export const membersOf = async (call: Call, circle: Pick<Circle, 'id'>): Promise<Relative[]> => {
-  const seen = await call('seeCircle', { circleId: circle.id })
-  return seen.ok ? (seen.data.members as unknown as Relative[]) : []
+  const seen = await send<{ members: Relative[] }>(call, 'seeCircle', { circleId: circle.id })
+  return seen.ok ? seen.data.members : []
 }
 export const coreOf = async (call: Call, circle: Pick<Circle, 'id'>) =>
   (await membersOf(call, circle)).filter(({ role }) => role === 'core').map(({ name }) => name)
