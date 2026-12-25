@@ -15,6 +15,10 @@ import type { Storage } from './storage'
 
 export interface World {
   db: PGlite
+  /** Every query the backend has sent, in order. */
+  queries: string[]
+  /** Starts a second copy of the backend, as a new release does. Browsers reach that one from now on. */
+  restart: () => void
   /** Unexpected errors. A passing use case leaves this empty. */
   problems: unknown[]
   /** A new browser with no cookies. */
@@ -42,6 +46,8 @@ export interface World {
 }
 
 export interface WorldOptions {
+  /** A database with something in it already. Otherwise an empty one. */
+  db?: PGlite
   dailyLimitPaise?: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -55,8 +61,14 @@ export interface WorldOptions {
 }
 
 /** All of Anvaya with a real database and router. Only outside services are fake. */
-export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }: WorldOptions = {}): Promise<World> {
-  const db = await createTestDatabase()
+export async function createWorld({
+  db: given,
+  dailyLimitPaise = 7500,
+  outside,
+  ...limits
+}: WorldOptions = {}): Promise<World> {
+  const db = given ?? (await createTestDatabase())
+  const queries: string[] = []
   const problems: unknown[] = []
   const files = createStorage()
   const ai = createFakeAi()
@@ -71,8 +83,8 @@ export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }
     dailyLimitPaise,
     background: (work: Promise<void>) => working.push(work),
   }
-  const ports = { database: asPort(db), signIn, files, ai: outside?.ai ?? ai, email }
-  const { app, tick } = createAnvaya(ports, settings)
+  const ports = { database: asPort(db, queries), signIn, files, ai: outside?.ai ?? ai, email }
+  let { app, tick } = createAnvaya(ports, settings)
 
   const settle = async () => {
     for (;;) {
@@ -92,6 +104,10 @@ export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }
 
   return {
     db,
+    queries,
+    restart: () => {
+      ;({ app, tick } = createAnvaya(ports, settings))
+    },
     problems,
     browser,
     cookieOf: (call) => cookies.get(call)?.() ?? '',
@@ -115,9 +131,13 @@ export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }
   }
 }
 
-function asPort(db: PGlite | Transaction): DatabasePort {
+function asPort(db: PGlite | Transaction, queries: string[]): DatabasePort {
   return {
-    query: async <Row>(sql: string, params: readonly unknown[] = []) => (await db.query<Row>(sql, [...params])).rows,
-    transaction: (work) => ('transaction' in db ? db.transaction((tx) => work(asPort(tx))) : work(asPort(db))),
+    query: async <Row>(sql: string, params: readonly unknown[] = []) => {
+      queries.push(sql)
+      return (await db.query<Row>(sql, [...params])).rows
+    },
+    transaction: (work) =>
+      'transaction' in db ? db.transaction((tx) => work(asPort(tx, queries))) : work(asPort(db, queries)),
   }
 }

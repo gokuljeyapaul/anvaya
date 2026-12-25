@@ -1,7 +1,8 @@
-import { CircleId, MediaId, ThreadId, TurnId } from '@anvaya/shared'
+import { CircleId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { mayHear } from './hearing'
+import { maySeePost } from './seeing-posts'
 
 export interface MemberCaller {
   kind: 'member'
@@ -45,6 +46,8 @@ const RULES: Record<Action, Rule> = {
   delete: hasTold,
   see_media: maySee,
   change_media: isOwner,
+  see_post: isShownPost,
+  change_post: isAuthor,
 }
 
 /** The only privacy check. */
@@ -117,12 +120,15 @@ async function isOwner(db: DatabasePort, personId: PersonId, mediaId: string): P
   return rows.length > 0
 }
 
-/** Whoever can see the thing a file belongs to. So far that is a profile, seen by everyone in the same circle. */
+/** Whoever can see the thing a file belongs to: a post, or a profile, which everyone in the same circle sees. */
 async function maySee(db: DatabasePort, personId: PersonId, mediaId: string): Promise<boolean> {
   if (await isOwner(db, personId, mediaId)) return true
   if (!MediaId.safeParse(mediaId).success) return false
   const rows = await db.query(
-    `select 1 from person owner
+    `select 1 from post join post_media on post_media.post_id = post.id
+      where post_media.media_id = $1 and ${maySeePost('$2')}
+     union all
+     select 1 from person owner
        join media on media.id = owner.picture_id and media.deleted_at is null
        join circle_member theirs on theirs.person_id = owner.id and theirs.removed_at is null
        join circle_member mine on mine.circle_id = theirs.circle_id and mine.removed_at is null
@@ -130,6 +136,19 @@ async function maySee(db: DatabasePort, personId: PersonId, mediaId: string): Pr
     [mediaId, personId],
   )
   return rows.length > 0
+}
+
+async function isShownPost(db: DatabasePort, personId: PersonId, postId: string): Promise<boolean> {
+  if (!PostId.safeParse(postId).success) return false
+  return (
+    (await db.query(`select 1 from post where post.id = $1 and ${maySeePost('$2')}`, [postId, personId])).length > 0
+  )
+}
+
+/** Stays true after leaving every circle it is in. */
+async function isAuthor(db: DatabasePort, personId: PersonId, postId: string): Promise<boolean> {
+  if (!PostId.safeParse(postId).success) return false
+  return (await db.query('select 1 from post where id = $1 and author_id = $2', [postId, personId])).length > 0
 }
 
 /** Stays true after leaving a circle: a person's own words are always theirs to delete. */

@@ -1,8 +1,10 @@
 import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles, Invitations, Profiles } from '../core/circles'
 import type { MediaDoor } from '../core/media'
+import type { Posts } from '../core/posts'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
+import type { Timelines } from '../core/timelines'
 import type { Words } from '../core/words'
 import type { Identity, Session } from '../identity'
 import { AppError } from './app-error'
@@ -14,6 +16,8 @@ export interface Modules {
   identity: Identity
   invitations: Invitations
   media: MediaDoor
+  posts: Posts
+  timelines: Timelines
   stories: Stories
   words: Words
   theatre: Theatre
@@ -29,6 +33,8 @@ export function createHandlers({
   identity,
   invitations,
   media,
+  posts,
+  timelines,
   stories,
   words,
   theatre,
@@ -104,9 +110,27 @@ export function createHandlers({
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),
     seeMedia: ({ mediaId }) => media.see(mediaId),
     deleteMedia: async ({ mediaId }) => {
-      if (!(await media.remove(mediaId))) throw new AppError('not_found')
+      allow(await media.remove(mediaId), 'removed')
       return DONE
     },
+
+    createPost: async (input, { caller }) => orInvalid(await posts.create(caller.personId, input)),
+    seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
+    deletePost: async ({ postId }) => {
+      if (!(await posts.remove(postId))) throw new AppError('not_found')
+      return DONE
+    },
+    sharePost: async (input, { caller }) => {
+      allow(await posts.share(caller.personId, input), 'shared')
+      return DONE
+    },
+    unsharePost: async (input) => {
+      await posts.unshare(input)
+      return DONE
+    },
+    seeTimeline: async (paging, { caller }) => orInvalid(await timelines.see(caller.personId, null, paging)),
+    seeCircleTimeline: async ({ circleId, ...paging }, { caller }) =>
+      orInvalid(await timelines.see(caller.personId, circleId, paging)),
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
@@ -158,6 +182,12 @@ export function createHandlers({
 /** Null from a module means the request asked for something that can't be. */
 function orInvalid<T>(result: T | null): T {
   if (result === null) throw new AppError('invalid_request')
+  return result
+}
+
+/** Null from a module means it went away since can() looked. */
+function orMissing<T>(result: T | null): T {
+  if (result === null) throw new AppError('not_found')
   return result
 }
 

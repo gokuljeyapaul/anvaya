@@ -38,8 +38,15 @@ function splitInput(endpoint: Endpoint, input: object): { path: string; body: st
     rest.delete(param)
     return encodeURIComponent(value)
   })
+  if (endpoint.method === 'GET') return { path: path + queryOf(rest), body: null }
   const hasBody = endpoint.method === 'POST' || endpoint.method === 'PUT'
   return { path, body: hasBody ? JSON.stringify(Object.fromEntries(rest)) : null }
+}
+
+/** Whatever wasn't asked for is left out. */
+function queryOf(rest: Map<string, unknown>): string {
+  const given = [...rest].filter(([, value]) => value !== undefined).map(([name, value]) => [name, String(value)])
+  return given.length === 0 ? '' : `?${new URLSearchParams(given).toString()}`
 }
 
 async function readResult(endpoint: Endpoint, response: Response): Promise<Result<unknown>> {

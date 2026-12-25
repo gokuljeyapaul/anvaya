@@ -7,6 +7,9 @@ export const ThreadId = z.uuid().brand<'ThreadId'>()
 export const TurnId = z.uuid().brand<'TurnId'>()
 export const WordId = z.uuid().brand<'WordId'>()
 export const MediaId = z.uuid().brand<'MediaId'>()
+export const PostId = z.uuid().brand<'PostId'>()
+/** A post's or a turn's. */
+export const EntryId = z.uuid().brand<'EntryId'>()
 export const AudioId = z.uuid().brand<'AudioId'>()
 
 export type PersonId = z.infer<typeof PersonId>
@@ -15,4 +18,6 @@ export type ThreadId = z.infer<typeof ThreadId>
 export type TurnId = z.infer<typeof TurnId>
 export type WordId = z.infer<typeof WordId>
 export type MediaId = z.infer<typeof MediaId>
+export type PostId = z.infer<typeof PostId>
+export type EntryId = z.infer<typeof EntryId>
 export type AudioId = z.infer<typeof AudioId>

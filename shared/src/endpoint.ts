@@ -15,8 +15,10 @@ export type Action =
   | 'delete'
   | 'see_media'
   | 'change_media'
+  | 'see_post'
+  | 'change_post'
 
-export type ThingKind = 'circle' | 'thread' | 'turn' | 'media'
+export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
@@ -30,7 +32,7 @@ export interface Endpoint {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE'
   path: string
   access: Access
-  /** Path parameters and JSON body together. */
+  /** Path parameters together with the JSON body, or with what follows "?" for a GET. */
   input: z.ZodObject
   output: z.ZodType
 }

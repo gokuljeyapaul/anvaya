@@ -1,19 +1,22 @@
 import type { AudioContentType, Input, Media, MediaId, Output, PersonId } from '@anvaya/shared'
 import { AudioId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { createClearing, dropMedia } from './clearing'
+import { createClearing, dropMedia, removeMedia } from './clearing'
+import type { Removed } from './clearing'
 import { createLook } from './look'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
 import { whyNot } from './rules'
 import type { Refusal } from './rules'
 import { makeRoom } from './start'
+import { areFree } from './uses'
 
 export { dropRecording, handOverMedia } from './clearing'
 export type { Recording } from './recordings'
 export type { MediaLimits, Refusal } from './rules'
 
-const MEDIA = `id, kind, content_type as "contentType", coalesce(bytes, 0)::float8 as bytes, status`
+/** SQL over `media`, for the contract's Media. */
+export const MEDIA = `id, kind, content_type as "contentType", coalesce(bytes, 0)::float8 as bytes, status`
 
 /** Every file a family sends. Owns: media. */
 export function createMedia(needs: MediaNeeds) {
@@ -60,9 +63,9 @@ export function createMedia(needs: MediaNeeds) {
       return { ...media, url: link?.url ?? null, expiresAt: link?.expiresAt ?? null }
     },
 
-    /** False when somebody else deleted it a moment ago. */
-    async remove(mediaId: MediaId): Promise<boolean> {
-      const removed = await db.transaction((tx) => dropMedia(tx, trash, mediaId))
+    /** Not found when somebody else deleted it a moment ago. */
+    async remove(mediaId: MediaId): Promise<Removed> {
+      const removed = await db.transaction((tx) => removeMedia(tx, trash, mediaId))
       background(trash.empty())
       return removed
     },
@@ -73,14 +76,10 @@ export function createMedia(needs: MediaNeeds) {
     },
     recordings: createRecordings(needs),
 
-    /** Whether this can be somebody's picture. Holds on to it until the transaction ends. */
+    areFree,
     async mayBePicture(tx: DatabasePort, owner: PersonId, mediaId: MediaId): Promise<boolean> {
-      const found = await tx.query(
-        `select 1 from media where id = $1 and owner_id = $2 and kind = 'picture' and status = 'ready'
-            and deleted_at is null for share`,
-        [mediaId, owner],
-      )
-      return found.length > 0
+      if (!(await areFree(tx, owner, [mediaId]))) return false
+      return (await tx.query(`select 1 from media where id = $1 and kind = 'picture'`, [mediaId])).length > 0
     },
     drop: (tx: DatabasePort, mediaId: MediaId) => dropMedia(tx, trash, mediaId),
     emptyTrash: () => {

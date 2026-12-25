@@ -1,4 +1,5 @@
 import type { DatabasePort } from '../../integrations/ports'
+import { UNUSED } from './uses'
 
 /** How long files are kept. The only place that says so. */
 const KEEP_UNUSED = '1 day'
@@ -11,8 +12,7 @@ const MOST_AT_ONCE = 100
 const DUE = {
   /** Never finished, refused, or never put to use. */
   unused: `deleted_at is null and created_at < now() - interval '${KEEP_UNUSED}'
-    and not exists (select 1 from person where person.picture_id = media.id)
-    and not exists (select 1 from turn where turn.audio_path = media.path)`,
+    and ${UNUSED}`,
   /** Nothing can arrive through its link any more, so whatever came late can go. */
   uploadOver: `not upload_ended and (deleted_at is not null or status <> 'waiting')
     and greatest(created_at, coalesce(deleted_at, created_at)) < now() - interval '${KEEP_UPLOAD_OPEN}'`,
