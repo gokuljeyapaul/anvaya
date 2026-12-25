@@ -4,20 +4,20 @@
 
 Copyright © 2026 the makers of Anvaya. All rights reserved.
 
-You're welcome to read the code and run it to try it out. We haven't chosen an open-source licence yet, so please ask before reusing it. The Christmas and kitchen pictures were drawn for this project.
+You're welcome to read the code and run it to try it out. We haven't chosen an open-source licence yet, so please ask before reusing it. The poster, the kitchen and the cast cards were drawn for this project.
 
 ## Other people's names and logos
 
 Names and logos belong to their owners. We show them only to say what Anvaya is built with. None of these companies or projects sponsors or endorses Anvaya.
 
 - **Sarvam AI:** the Sarvam name and wordmark belong to Sarvam AI. The wordmark in `docs/images/kitchen.svg` is the official file, unaltered, used under their [brand guidelines](https://www.sarvam.ai/brand-guidelines).
-- **Node.js, TypeScript, Hono, Cloudflare Workers, PostgreSQL, React, Vite, Vitest and GitHub Actions:** trademarks of their respective owners. The icons come from [Simple Icons](https://simpleicons.org), which shares its files under CC0. That covers the files, not the trademarks.
+- **Node.js, TypeScript, Hono, Cloudflare Workers, PostgreSQL, React, Vite, Vitest and GitHub Actions:** trademarks of their respective owners. The icons come from [Simple Icons](https://simpleicons.org), which shares its files under CC0. That covers the files, not the trademarks. We show them in a single colour to match the pictures.
 
 If you own one of these marks and would like it changed or removed, [open an issue](https://github.com/gokuljeyapaul/anvaya/issues/new) and we'll do it.
 
 ## Lettering
 
-The lettering in the pictures is drawn from [Gloock](https://fonts.google.com/specimen/Gloock), shared under the SIL Open Font License 1.1.
+The lettering in the pictures is drawn from [Anton](https://fonts.google.com/specimen/Anton) and [Oswald](https://fonts.google.com/specimen/Oswald), both shared under the SIL Open Font License 1.1.
 
 ## Code from others
 
