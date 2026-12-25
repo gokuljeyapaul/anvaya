@@ -28,7 +28,7 @@ describe('version 1', () => {
   })
 
   it('says for each how it can go well', () => {
-    const now = all.map(([name, { statuses = [] }]) => [name, statuses.toSorted((a, b) => a - b)])
+    const now = all.map(([name, { statuses }]) => [name, statuses.toSorted((a, b) => a - b)])
     expect(Object.fromEntries(now)).toEqual(
       Object.fromEntries(Object.entries(REQUESTS).map(([name, one]) => [name, statusesOf(one)])),
     )
@@ -84,10 +84,9 @@ describe('every request, now and later', () => {
 
   it('goes well only in ways that suit what it is', () => {
     const SUITS = { GET: [200], PUT: [200, 204], DELETE: [204], POST: [200, 201, 202, 204] }
-    const odd = all.filter(([, { method, statuses = [], output }]) => {
+    const odd = all.filter(([, { method, statuses, output }]) => {
       const saysNothing = output instanceof z.ZodObject && Object.keys(output.shape).join() === 'done'
       return (
-        statuses.length === 0 ||
         statuses.some((one) => !SUITS[method].includes(one)) ||
         // 204 has no body, so nothing may be lost by it, and an answer never comes both ways.
         statuses.some((one) => (one === 204) !== saysNothing)
