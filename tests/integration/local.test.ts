@@ -143,7 +143,7 @@ describe('Anvaya on the build machine', () => {
   it(
     'finishes what it is doing before it closes, so nothing is stuck afterwards',
     async () => {
-      const local = await start({ DATABASE: 'folder' })
+      const local = await start()
       const asked = await arjunAsksAppa(local)
       await appaSends(local, asked.linkUrl, madeUpRecording(100), true)
       await local.restart()

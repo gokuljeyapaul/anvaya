@@ -7,7 +7,7 @@ const start = startsLocally()
 
 it('a family can use Anvaya with no account anywhere, and it remembers them', async () => {
   watchTerminal()
-  const local = await start({ DATABASE: 'folder' })
+  const local = await start()
   const recording = madeUpRecording()
   const asked = await arjunAsksAppa(local)
   await appaSends(local, asked.linkUrl, recording, true)

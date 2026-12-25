@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { openProviders, refusalOf } from '../support/providers'
 import { SECRETS } from '../support/sarvam'
+import { temporaryFolders } from '../support/temporary'
 
 /** As close to the real thing as settings can get. Email has no live provider yet. */
 const LIVE = { APP_ENV: 'live', DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase', AI: 'sarvam', ...SECRETS }
 
 describe('choosing who does each job', () => {
   const open = openProviders()
+  const newFolder = temporaryFolders()
 
   it.each([
     ['DATABASE', 'mysql', ['memory', 'folder', 'supabase']],
@@ -29,6 +31,15 @@ describe('choosing who does each job', () => {
     const refusal = await refusalOf(open, { [setting]: name })
     expect(refusal).toContain(`${setting}=${name}`)
     expect(refusal).toContain('not connected yet')
+  })
+
+  it.each([
+    ['folder', 'memory'],
+    ['memory', 'folder'],
+  ])('refuses DATABASE=%s with FILES=%s, because half of every story would vanish', async (database, files) => {
+    const refusal = await refusalOf(open, { DATABASE: database, FILES: files, DATA_FOLDER: await newFolder() })
+    expect(refusal).toContain(`DATABASE=${database}`)
+    expect(refusal).toContain(`FILES=${files}`)
   })
 
   it('still refuses a wrong choice of AI', async () => {
