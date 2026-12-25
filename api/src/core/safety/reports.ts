@@ -1,6 +1,7 @@
 import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } from '@anvaya/shared'
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
+import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -42,6 +43,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
     if (kind === 'memory') return can(caller, 'see_memory', { kind, id })
     if (kind === 'turn') return can(caller, 'hear', { kind, id })
     if (kind === 'circle') return can(caller, 'see_circle', { kind, id })
+    if (kind === 'thread') return (await can(caller, 'hear', { kind, id })) && readsTitle(db, personId, id)
     return shareACircle(db, personId, id)
   }
 
@@ -226,6 +228,15 @@ export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Safe
     shown: await contentOf(linkSecret, seen),
   }
 }
+
+/** One that somebody else gave. */
+const readsTitle = async (db: DatabasePort, personId: PersonId, threadId: string): Promise<boolean> =>
+  (
+    await db.query(`select 1 from thread where id = $1 and titled_by <> $2 and ${titleFor('$2')} = title`, [
+      threadId,
+      personId,
+    ])
+  ).length > 0
 
 /** Both are in it now. Nobody shares one with themselves. */
 export async function shareACircle(db: DatabasePort, one: PersonId, other: string): Promise<boolean> {

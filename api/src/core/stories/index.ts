@@ -11,10 +11,7 @@ import type {
   TurnId,
 } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
-import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
-import { holdOwnChild } from '../../access/own-child'
-import { isStillIn } from '../../access/still-in'
 import { hasBlocked, wasOpened } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
@@ -24,6 +21,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import type { Checking } from '../safety'
 import type { Trash } from '../trash'
+import { whyNotAsk } from './asking'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { createDescribing } from './describing'
@@ -32,6 +30,7 @@ import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
+import { createRenaming } from './title'
 import { confirmSpeaker, findThread, readThread } from './threads'
 
 export interface StoriesNeeds extends LinkNeeds, LinkCounting {
@@ -42,7 +41,7 @@ export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   /** Once it was looked at, work on it begins and the other person is told. */
-  safety: Pick<Checking, 'mark' | 'settled'>
+  safety: Pick<Checking, 'mark' | 'unmark' | 'settled'>
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
@@ -126,11 +125,8 @@ export function createStories(needs: StoriesNeeds) {
       const byLink = withoutJoining && (await mayUseLink(db, tellerId))
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
       const save = async (tx: DatabasePort) => {
-        if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
-        if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
-        if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
-        if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'
-        if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
+        const whyNot = await whyNotAsk(tx, asker, { circleId, tellerId, withoutJoining, forChildId })
+        if (whyNot) return whyNot
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
           `insert into thread (circle_id, asked_by, teller_id)
@@ -159,6 +155,7 @@ export function createStories(needs: StoriesNeeds) {
 
     confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
+    rename: createRenaming(needs, describe),
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),

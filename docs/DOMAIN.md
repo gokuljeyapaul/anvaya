@@ -43,7 +43,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | See the questions of a circle, and which still wait                          | Member                | Yes             |
 | Answer from a link                                                           | Link holder           | Yes             |
 | Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
-| Give a conversation a title, change it, take it away                         | Asker, teller         | Contract only   |
+| Give a conversation a title, change it, take it away                         | Asker, teller         | Yes             |
 | Keep a word                                                                  | Member                | Yes             |
 | Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
 | Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
