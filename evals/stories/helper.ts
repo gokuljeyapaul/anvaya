@@ -131,6 +131,14 @@ export const PHRASES: Phrase[] = [
   { ...later, id: 'a-stranger', language: 'en-IN', says: 'Send a message to Suresh', want: 'message', name: null },
   {
     ...later,
+    id: 'question-for-a-stranger',
+    language: 'en-IN',
+    says: 'I want to ask Gopal about his school days',
+    want: 'ask',
+    name: null,
+  },
+  {
+    ...later,
     id: 'tamil-enough',
     language: 'ta-IN',
     says: 'போதும்மா, வேற ஒண்ணும் வேண்டாம்',

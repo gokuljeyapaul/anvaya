@@ -90,7 +90,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
-**The voice helper** has twenty phrases, seven for practice and thirteen held back, with marks set before anything was asked. **None has been asked yet.** The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. **None has been asked yet.** The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 
