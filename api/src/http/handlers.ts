@@ -189,7 +189,11 @@ export function createHandlers({
     },
 
     seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
-    startAnswerUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
+    startAnswerUpload: async ({ contentType }, { caller }) => {
+      const upload = await stories.startAnswerUpload(caller, contentType)
+      if (!upload) throw new AppError('link_unusable')
+      return upload
+    },
     answer: async (input, { caller }) => {
       const answered = await stories.answer(caller, input)
       if (answered === 'recording_missing') throw new AppError('invalid_request')

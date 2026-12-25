@@ -52,6 +52,12 @@ export async function openLink(db: DatabasePort, token: string): Promise<LinkCal
   return link ? { kind: 'link', ...link } : null
 }
 
+/** Whoever a link's answer is from right now. */
+export async function tellerOf(db: DatabasePort, threadId: ThreadId): Promise<PersonId | null> {
+  const [thread] = await db.query<{ id: PersonId }>('select teller_id as id from thread where id = $1', [threadId])
+  return thread?.id ?? null
+}
+
 /**
  * Whoever a link's answer is from. They may have joined since they opened it, and then everything is their account's.
  * Until the transaction ends they can't join, so whoever is just doing that is waited for. Null when they or the thread
