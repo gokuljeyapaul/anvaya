@@ -53,5 +53,5 @@ Each is agreed in detail in its own pull request.
 | Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                       |
 | Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                          |
-| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                     |
+| Voice helper       | `GET /helper`, `POST /helper/conversations`, `POST /helper/conversations/:conversationId/turns`, `DELETE /helper/conversations/:conversationId`                        |
 | Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                              |
