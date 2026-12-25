@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Action, ThingKind } from '../endpoint'
 import { MediaId } from '../ids'
+import { canBeKept } from '../models'
 
 export const anyone = { who: 'anyone' } as const
 export const linkHolder = { who: 'link_holder' } as const
@@ -24,10 +25,11 @@ export const Text = z
   .string()
   .trim()
   .max(LONGEST_TEXT)
-  // A database can't keep this one character.
-  .refine((text) => !text.includes('\0'))
+  .refine(canBeKept)
   .transform((text) => (text === '' ? null : text))
   .nullable()
+/** A place in something, counted from 0. No list is longer than the database can count. */
+export const Position = z.int().min(0).max(2_147_483_647)
 export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
 
 /** Every list. `next` is null at the end, and always for a list that comes whole. */

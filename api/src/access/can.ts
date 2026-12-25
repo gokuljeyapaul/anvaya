@@ -15,6 +15,7 @@ import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isTalking, isTheirOwn, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
+import { maySeeMedia } from './seeing-media'
 import { maySeeMemory } from './seeing-memories'
 import { maySeePost } from './seeing-posts'
 import { maySeeReading } from './seeing-readings'
@@ -177,27 +178,13 @@ async function isOwner({ db }: Asked, personId: PersonId, mediaId: string): Prom
   return rows.length > 0
 }
 
-/** Whoever can see the thing a file belongs to: a post, a letter, a memory, or a profile, which everyone in the same circle sees. */
 async function maySee({ db, now }: Asked, personId: PersonId, mediaId: string): Promise<boolean> {
-  if (await isOwner({ db, now }, personId, mediaId)) return true
   if (!MediaId.safeParse(mediaId).success) return false
-  const rows = await db.query(
-    `select 1 from post join post_media on post_media.post_id = post.id
-      where post_media.media_id = $1 and ${maySeePost('$2')}
-     union all
-     select 1 from letter join letter_media on letter_media.letter_id = letter.id
-      where letter_media.media_id = $1 and ${maySeeLetter('$2', '$3')}
-     union all
-     select 1 from memory join memory_thing on memory_thing.memory_id = memory.id
-      where memory_thing.media_id = $1 and ${maySeeMemory('$2')}
-     union all
-     select 1 from person owner
-       join media on media.id = owner.picture_id and media.deleted_at is null
-       join circle_member theirs on theirs.person_id = owner.id and theirs.removed_at is null
-       join circle_member mine on mine.circle_id = theirs.circle_id and mine.removed_at is null
-      where owner.picture_id = $1 and mine.person_id = $2 limit 1`,
-    [mediaId, personId, now.toISOString()],
-  )
+  const rows = await db.query(`select 1 from media where media.id = $1 and ${maySeeMedia('$2', '$3')}`, [
+    mediaId,
+    personId,
+    now.toISOString(),
+  ])
   return rows.length > 0
 }
 

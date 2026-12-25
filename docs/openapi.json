@@ -1293,6 +1293,120 @@
         }
       }
     },
+    "/v1/children/{childId}/posts": {
+      "get": {
+        "operationId": "seeChildPosts",
+        "summary": "See the posts you made for a child",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Post"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v1/children/{childId}/previews": {
       "post": {
         "operationId": "previewForChild",
@@ -4269,6 +4383,9 @@
                   },
                   "draftId": {
                     "$ref": "#/components/schemas/LetterDraftId"
+                  },
+                  "forChildId": {
+                    "$ref": "#/components/schemas/ChildId"
                   }
                 },
                 "required": [
@@ -9082,7 +9199,7 @@
                   "word": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 2147483647
                   }
                 },
                 "required": [
@@ -9426,11 +9543,12 @@
                     ]
                   },
                   "keepScenes": {
+                    "maxItems": 50,
                     "type": "array",
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991
+                      "maximum": 2147483647
                     }
                   }
                 },
@@ -9548,6 +9666,12 @@
                     "items": {
                       "$ref": "#/components/schemas/CircleId"
                     }
+                  },
+                  "draftId": {
+                    "$ref": "#/components/schemas/LetterDraftId"
+                  },
+                  "forChildId": {
+                    "$ref": "#/components/schemas/ChildId"
                   }
                 },
                 "required": [
@@ -9820,7 +9944,7 @@
       },
       "patch": {
         "operationId": "changePost",
-        "summary": "Correct the words of a post, or when it happened",
+        "summary": "Correct the words of a post, when it happened, or which child it is for",
         "tags": [
           "Timelines"
         ],
@@ -9861,6 +9985,16 @@
                     "anyOf": [
                       {
                         "$ref": "#/components/schemas/Happened"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "forChildId": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/ChildId"
                       },
                       {
                         "type": "null"
@@ -11576,6 +11710,9 @@
           "from": {
             "$ref": "#/components/schemas/Named"
           },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
+          },
           "onItsWay": {
             "type": "boolean",
             "const": true
@@ -11591,6 +11728,20 @@
           "from",
           "onItsWay",
           "landsOn"
+        ]
+      },
+      "ForChild": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "childId": {
+            "$ref": "#/components/schemas/ChildId"
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "Happened": {
@@ -11609,7 +11760,7 @@
           "day": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 31
           }
         },
         "required": [
@@ -12034,6 +12185,9 @@
           "from": {
             "$ref": "#/components/schemas/Named"
           },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
+          },
           "to": {
             "anyOf": [
               {
@@ -12051,11 +12205,7 @@
             ]
           },
           "textFrom": {
-            "type": "string",
-            "enum": [
-              "speech",
-              "pages"
-            ]
+            "$ref": "#/components/schemas/TextFrom"
           },
           "media": {
             "type": "array",
@@ -12702,11 +12852,17 @@
               "name"
             ]
           },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
+          },
           "text": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "textFrom": {
+            "$ref": "#/components/schemas/TextFrom"
           },
           "media": {
             "type": "array",
@@ -13331,6 +13487,13 @@
         "required": [
           "id",
           "languages"
+        ]
+      },
+      "TextFrom": {
+        "type": "string",
+        "enum": [
+          "speech",
+          "pages"
         ]
       },
       "Thing": {
@@ -13977,6 +14140,7 @@
                     "must_join_first",
                     "said_not_them",
                     "last_way_in",
+                    "left_circle",
                     "media_in_use",
                     "city_needed",
                     "letter_landed",

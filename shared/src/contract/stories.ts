@@ -3,6 +3,7 @@ import { endpoints } from '../endpoint'
 import { AudioId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
 import {
   AudioContentType,
+  canBeKept,
   KeptWord,
   Language,
   Name,
@@ -13,13 +14,15 @@ import {
   Timestamp,
   Turn,
 } from '../models'
-import { linkHolder, listOf, signedIn, member, none, Only, Paging, Done } from './parts'
+import { linkHolder, listOf, signedIn, member, none, Only, Paging, Position, Done } from './parts'
 
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
 const AudioType = z.object({ contentType: AudioContentType })
+/** More than any show has. */
+const MOST_SCENES = 50
 const Said = z.union([
-  z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(1000) }),
+  z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(1000).refine(canBeKept) }),
   z.object({ kind: z.literal('audio'), audioId: AudioId }),
 ])
 
@@ -196,7 +199,7 @@ export const stories = endpoints({
     tag: 'Words and shows',
     statuses: [201, 200],
     access: member('keep_word', 'turn'),
-    input: z.object({ turnId: TurnId, word: z.int().min(0) }),
+    input: z.object({ turnId: TurnId, word: Position }),
     output: KeptWord,
   },
   /** From their own side only. It stays while anybody else keeps it. */
@@ -240,7 +243,11 @@ export const stories = endpoints({
     tag: 'Words and shows',
     statuses: [200],
     access: member('direct_show', 'turn'),
-    input: z.object({ turnId: TurnId, status: z.enum(['approved', 'off']), keepScenes: z.array(z.int().min(0)) }),
+    input: z.object({
+      turnId: TurnId,
+      status: z.enum(['approved', 'off']),
+      keepScenes: z.array(Position).max(MOST_SCENES),
+    }),
     output: Show,
   },
 })

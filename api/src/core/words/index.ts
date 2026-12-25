@@ -1,6 +1,6 @@
 import type { CircleId, Input, KeptWord, PersonId, TurnId, Understanding, WordId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
-import { holdCircles, mustStillBeHere } from '../../access/still-in'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
@@ -26,8 +26,7 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       const understanding = await jobs.understandingOf(db, turnId)
       if (!understanding?.transcript?.words[word]) return null
       const isNew = await db.transaction(async (tx) => {
-        await holdCircles(tx, await circlesWith(tx, turnId))
-        await mustStillBeHere(tx, keeper)
+        if (!(await stillMay(tx, keeper, 'keep_word', turnId))) return null
         // Written over with itself, so that nobody can let it go in between.
         const [kept] = await tx.query<{ id: WordId }>(
           `with told as (select id from turn where id = $1 for key share)
@@ -81,15 +80,6 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       return words
     },
   }
-}
-
-/** The one it was said in, or none when it has just gone. */
-async function circlesWith(tx: DatabasePort, turnId: TurnId): Promise<CircleId[]> {
-  const homes = await tx.query<{ id: CircleId }>(
-    'select circle_id as id from thread join turn on turn.thread_id = thread.id where turn.id = $1',
-    [turnId],
-  )
-  return homes.map(({ id }) => id)
 }
 
 /** For an account that closes. */

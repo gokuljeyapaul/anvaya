@@ -1,11 +1,16 @@
 import { z } from 'zod'
+import { ForChild } from './child'
 import { CircleId, EntryId, MemoryId, PersonId, PostId, ThreadId, TurnId } from './ids'
-import { Letter } from './letter'
+import { Letter, TextFrom } from './letter'
 import { Media, Name, Named, Timestamp } from './models'
 
 /** When something happened, as exactly as anyone knows: 1974, June 1974, or 2 June 1974. */
 export const Happened = z
-  .object({ year: z.int().min(1).max(9999), month: z.int().min(1).max(12).optional(), day: z.int().min(1).optional() })
+  .object({
+    year: z.int().min(1).max(9999),
+    month: z.int().min(1).max(12).optional(),
+    day: z.int().min(1).max(31).optional(),
+  })
   .refine(({ year, month, day }) => day === undefined || (month !== undefined && day <= daysIn(year, month)))
 export type Happened = z.infer<typeof Happened>
 
@@ -17,7 +22,10 @@ const Author = z.object({ personId: PersonId, name: Name })
 export const Post = z.object({
   id: PostId,
   author: Author,
+  /** The child its writer made it for. Left out when there is none, or once the profile has gone. */
+  forChild: ForChild.optional(),
   text: z.string().nullable(),
+  textFrom: TextFrom.optional(),
   /** In the order they were chosen. */
   media: z.array(Media),
   happened: Happened.nullable(),

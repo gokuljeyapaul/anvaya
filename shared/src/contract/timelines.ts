@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, PostId } from '../ids'
+import { ChildId, CircleId, LetterDraftId, PostId } from '../ids'
 import { Entry, Happened, Post } from '../timeline'
 import { Done, listOf, MediaIds, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
@@ -29,8 +29,12 @@ export const timelines = endpoints({
         mediaIds: MediaIds,
         happened: Happened.nullable(),
         circleIds: z.array(CircleId).max(MOST_CIRCLES),
+        /** Gone once the post is made. Its pages always go along, and a recording only when it is in `mediaIds`. */
+        draftId: LetterDraftId.optional(),
+        /** Their own child, whom they post it for. They stay its writer. */
+        forChildId: ChildId.optional(),
       })
-      .refine(({ text, mediaIds }) => text !== null || mediaIds.length > 0),
+      .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Post,
   },
   /** Their own, the last one written first. */
@@ -58,12 +62,17 @@ export const timelines = endpoints({
   changePost: {
     method: 'PATCH',
     path: '/posts/:postId',
-    summary: 'Correct the words of a post, or when it happened',
+    summary: 'Correct the words of a post, when it happened, or which child it is for',
     tag: 'Timelines',
     statuses: [200],
     access: member('change_post', 'post'),
-    input: One.extend({ text: Text.optional(), happened: Happened.nullable().optional() }).refine(
-      ({ text, happened }) => text !== undefined || happened !== undefined,
+    input: One.extend({
+      text: Text.optional(),
+      happened: Happened.nullable().optional(),
+      /** Null when it is for no child any more. */
+      forChildId: ChildId.nullable().optional(),
+    }).refine(
+      ({ text, happened, forChildId }) => text !== undefined || happened !== undefined || forChildId !== undefined,
     ),
     output: Post,
   },
