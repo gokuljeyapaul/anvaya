@@ -61,19 +61,25 @@ const anotherTrack = () => {
 /** AAC at 8,000 a second: 128 ms. */
 const FRAME = [0x01, 0x40, 0x22, 0x80]
 const FRAMES = Math.ceil((TRICK_MINUTES * MINUTE_MS) / 128)
-const [AAC_AT_8000, AAC_AT_96_000] = [
+const [AAC_AT_8000, AAC_AT_96_000, AAC_OF_SEVEN] = [
   [0x15, 0x88],
   [0x10, 0x08],
+  [0x15, 0xb8],
 ]
+/** What a decoder's description calls each kind of sound. */
+const [AAC, MP3] = [0x40, 0x6b]
+/** MP3 at 8,000 a second: 72 ms. */
+const MP3_FRAME = [0xff, 0xe3, 0x18, 0xc4, ...Array<number>(68).fill(0)]
 const part = (tag: number, ...content: (number[] | Uint8Array)[]) => {
   const all = join(...content)
   return join([tag, all.length], all)
 }
-const settings = (aac: number[]) =>
-  box('esds', number(0, 4), part(3, [0, 1, 0], part(4, [0x40, 0x15], new Uint8Array(11), part(5, aac)), part(6, [2])))
+const settings = (aac: number[], kind = AAC) =>
+  box('esds', number(0, 4), part(3, [0, 1, 0], part(4, [kind, 0x15], new Uint8Array(11), part(5, aac)), part(6, [2])))
 
 interface Mp4 {
   frames?: number
+  frame?: number[]
   /** How many frames it calls one. */
   packed?: number
   about: Bytes[]
@@ -81,11 +87,11 @@ interface Mp4 {
   old?: boolean
   edits?: Bytes[]
 }
-function mp4({ frames = FRAMES, packed = 1, about, old = false, edits = [] }: Mp4): Bytes {
+function mp4({ frames = FRAMES, frame = FRAME, packed = 1, about, old = false, edits = [] }: Mp4): Bytes {
   const samples = Math.ceil(frames / packed)
   const times = join(number(0, 4), number(0, 8))
   const start = box('ftyp', 'M4A ', number(512, 4), 'M4A ')
-  const film = box('mdat', ...Array<number[]>(samples * packed).fill(FRAME))
+  const film = box('mdat', ...Array<number[]>(samples * packed).fill(frame))
   const rate = number((old ? 44_100 : 8000) * 65_536, 4)
   const sound = box(
     'mp4a',
@@ -98,7 +104,7 @@ function mp4({ frames = FRAMES, packed = 1, about, old = false, edits = [] }: Mp
     box('stsd', number(0, 4), number(1, 4), sound),
     box('stts', number(0, 4), number(1, 4), number(samples, 4), number(1024, 4)),
     box('stsc', number(0, 4), number(1, 4), number(1, 4), number(samples, 4), number(1, 4)),
-    box('stsz', number(0, 4), number(FRAME.length * packed, 4), number(samples, 4)),
+    box('stsz', number(0, 4), number(frame.length * packed, 4), number(samples, 4)),
     box('stco', number(0, 4), number(1, 4), number(start.length + 8, 4)),
   )
   const long = number(samples * 1024, 4)
@@ -132,6 +138,15 @@ export const TRICKS = {
   'a WebM whose blocks write the number of their track in two bytes': ['audio/webm', longNumber],
   'a WebM with a second track of another kind': ['audio/webm', anotherTrack],
   'an MP4 that calls more frames one than AAC has room for': ['audio/mp4', () => packedAsOne(200)],
+  // Players go by the kind, and find every frame of MP3 in a packet by themselves.
+  'an MP4 with MP3 in it, and settings of AAC': [
+    'audio/mp4',
+    () => mp4({ frame: MP3_FRAME, frames: 37_500, packed: 10, about: [settings(AAC_AT_96_000, MP3)] }),
+  ],
+  'an MP4 that says it has seven channels, so that more frames fit in one': [
+    'audio/mp4',
+    () => mp4({ packed: 200, about: [settings(AAC_OF_SEVEN)] }),
+  ],
   'an MP4 with settings twice': ['audio/mp4', () => mp4({ about: [settings(AAC_AT_96_000), settings(AAC_AT_8000)] })],
   'an MP4 with its settings one box deeper': [
     'audio/mp4',

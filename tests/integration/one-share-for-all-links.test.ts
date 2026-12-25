@@ -58,6 +58,23 @@ it('and one part of the storage', async () => {
   expect(sent).toBeLessThanOrEqual(2 + CIRCLES - 1)
 })
 
+// Its room is for a story. One file after another that isn't sound would each be fetched and read, without an end.
+it('room for a story is not room for any number of files that are refused', async () => {
+  const world = await createWorld({ mediaDailyFilesMax: 2 })
+  const [link] = await linksOfAStranger(world)
+  if (!link) throw new Error('There is no link')
+  let sent = 0
+  for (let i = 0; i < 20; i += 1) {
+    const started = await link('startAnswerUpload', WEBM)
+    if (!started.ok) break
+    sent += 1
+    world.upload(started.data.uploadUrl, new Uint8Array(WEBM.bytes))
+    const answer = await link('answer', { audioId: started.data.audioId, aiAllowed: false })
+    expect(answer).toEqual({ ok: false, error: 'file_type_refused' })
+  }
+  expect(sent).toBeLessThan(20)
+})
+
 describe('how many private links one person makes', () => {
   const NO_MORE_TODAY = { ok: false, error: 'too_many_tries' }
 
