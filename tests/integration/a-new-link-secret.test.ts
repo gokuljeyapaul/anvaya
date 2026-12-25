@@ -75,7 +75,7 @@ it('nobody loses their way in, not even with only a passkey and a code on paper'
   expect(must(await seeProfile(call)).id).toBe(meera.id)
 })
 
-it('an invitation whose email could only be sent afterwards still opens', async () => {
+it('no email carries a link that is dead already, when it could only be sent afterwards', async () => {
   const { call } = await newPerson(before, 'Meera')
   const { id: circleId } = must(await startAlone(call, 'Family'))
   before.email.broken = true
@@ -86,6 +86,6 @@ it('an invitation whose email could only be sent afterwards still opens', async 
 
   await before.db.query("update event set next_try_at = now() - interval '1 minute'")
   await after.tick()
-  const [, token = 'none'] = /join#([\w-]+)/.exec(after.email.sent[0]?.text ?? '') ?? []
-  must(await seesInvitation(after.browser(), token))
+  expect(after.email.sent).toEqual([])
+  expect(after.problems).toEqual([])
 })
