@@ -99,7 +99,7 @@ export interface Anvaya {
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const identity = createIdentity({ ...settings, signIn, db: database, isClosing, sendsEmail: email !== null })
+  const identity = createIdentity({ ...settings, signIn, db: database, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const trash = createTrash({ ...settings, db: database, files })
   const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })

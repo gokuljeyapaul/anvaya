@@ -17,6 +17,8 @@ interface Login {
   id: string
   email: string
   password: string
+  /** Who made it, when that wasn't us: `google`, for one. */
+  from?: string
 }
 
 export interface StandInSupabase {
@@ -32,7 +34,14 @@ export interface StandInSupabase {
 export function createStandInSupabase(): StandInSupabase {
   const logins: Login[] = []
   const asked: string[] = []
-  const shown = ({ id, email }: Login) => ({ id, email, aud: 'authenticated', email_confirmed_at: 'now' })
+  const shown = ({ id, email, from: provider = 'email' }: Login) => ({
+    id,
+    email,
+    aud: 'authenticated',
+    email_confirmed_at: 'now',
+    app_metadata: { provider, providers: [provider] },
+    identities: [{ provider, user_id: id }],
+  })
   const refuse = (status: number, error_code: string, about = '') =>
     Response.json({ code: status, error_code, msg: `${error_code} ${about}` }, { status })
 

@@ -35,10 +35,9 @@ describe('inviting', () => {
     return invitationToken(world)
   }
 
-  it('lets someone who uses Google accept, and stays signed in as themselves', async () => {
+  it('lets someone who has an account accept, and stays signed in as themselves', async () => {
     const paati = world.browser()
-    must(await paati('startGoogle', {}))
-    const me = must(await paati('finishGoogle', { code: PAATI_LOGIN.email, state: 'state-1' }))
+    const me = must(await paati('signUp', { ...ARJUN, ...PAATI_LOGIN, name: 'Kamala' }))
     const token = await arjunInvitesPaati(world, asked)
 
     must(await paati('acceptInvitation', { token }))

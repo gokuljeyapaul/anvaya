@@ -6,7 +6,6 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
 import { addressOf } from '../access/network'
-import { NotReady } from '../integrations/ports'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
 import { SESSION_COOKIE, sessionTokenFrom } from './session'
@@ -27,7 +26,6 @@ export function createApp(handlers: Handlers, services: Services): Hono {
 
   app.onError((error, c) => {
     if (error instanceof AppError) return refuse(c, error.code, error.people)
-    if (error instanceof NotReady) return refuse(c, 'not_ready')
     services.report(error)
     return refuse(c, 'internal')
   })

@@ -27,26 +27,6 @@ export const accounts = endpoints({
     input: z.object({ email: Email, password: z.string().min(1).max(128) }),
     output: Person,
   },
-  startGoogle: {
-    method: 'POST',
-    path: '/sessions/google/options',
-    summary: 'Get the address where Google signs somebody in',
-    tag: 'Accounts',
-    statuses: [200],
-    access: anyone,
-    input: none,
-    output: z.object({ url: z.url() }),
-  },
-  finishGoogle: {
-    method: 'POST',
-    path: '/sessions/google',
-    summary: 'Sign in with what Google gave back',
-    tag: 'Accounts',
-    statuses: [200],
-    access: anyone,
-    input: z.object({ code: z.string().min(1), state: z.string().min(1) }),
-    output: Person,
-  },
   signOut: {
     method: 'DELETE',
     path: '/sessions/current',
@@ -99,7 +79,7 @@ export const accounts = endpoints({
     input: Profile.omit({ id: true, joined: true }),
     output: Profile,
   },
-  /** Their password, a passkey asked for just this, or the email of someone who signs in with Google and has neither. */
+  /** Their password, or a passkey asked for just this. */
   closeAccount: {
     method: 'POST',
     path: '/me/closure',
@@ -110,7 +90,6 @@ export const accounts = endpoints({
     input: z
       .object({
         password: z.string().min(1).max(128).optional(),
-        email: Email.optional(),
         passkey: UsedPasskey.optional(),
       })
       .refine((proof) => Object.values<unknown>(proof).filter((one) => one !== undefined).length === 1),
