@@ -80,6 +80,6 @@ function judged(row: Row, score: number): Verdict {
 
 function shortfalls({ checks, job, one }: Answered, rows: ReadonlySet<Row>): string[] {
   return checks
-    .filter(({ row, score }) => rows.has(row) && score < 1)
+    .filter(({ row, score }) => rows.has(row) && one.rows.includes(row) && score < 1)
     .map(({ what, answer }) => `\n  ${job}, ${one.id}\n    Wanted: ${what}\n    Got:    ${answer}`)
 }

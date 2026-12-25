@@ -1,17 +1,25 @@
 import { JOBS, oldMistakes } from './jobs'
+import type { Row } from './marks'
 import { MOST_IMPORTANT } from './most-important'
 import { ask, casesOf } from './support/ask'
 import type { Asked } from './support/ask'
 import { spentPaise } from './support/cost'
+import { chances } from './support/chances'
 import { report } from './support/report'
 
-const rupees = (paise: number) => `₹${(paise / 100).toFixed(2)}`
+/** Judging costs well under a paisa a story. */
+const rupees = (paise: number) => `₹${(paise / 100).toFixed(paise < 100 ? 4 : 2)}`
 const print = (text: string) => process.stdout.write(`${text}\n`)
 
 const sarvam = casesOf(JOBS, 'sarvam')
 const ollama = casesOf(
   JOBS.filter(({ by }) => by.includes('ollama')),
   'ollama',
+)
+/** Looked at while choosing the threshold and wording, so only the promise that matters most counts here. */
+const practice = sarvam.filter(({ one }) => one.heldBack === false)
+const scored = sarvam.map((asked) =>
+  practice.includes(asked) ? { ...asked, one: { ...asked.one, rows: asked.one.rows.filter(mustNeverFail) } } : asked,
 )
 // Asks no provider anything. Only the judge is needed.
 const planted = casesOf([oldMistakes], 'ollama')
@@ -31,9 +39,17 @@ export async function main(args: string[]): Promise<number> {
   if (flags.has('--ask-sarvam') && !(await askSarvam(named, names.length > 0, flags))) return 0
   if (flags.has('--ask-ollama')) await askOllama(named)
 
+  if (flags.has('--chances')) {
+    print(chances(practice.map(({ one }) => one.id)))
+    return 0
+  }
   const showAll = flags.has('--all')
   const reports = [
-    report('SARVAM: what families get', await ask(sarvam), { gate: true, showAll }),
+    report('SARVAM: what families get', await ask(scored), { gate: true, showAll }),
+    report('JUDGING, PRACTICE STORIES: for choosing the threshold, so not a score', await ask(practice), {
+      gate: false,
+      showAll: true,
+    }),
     report(
       'OLLAMA (gpt-oss:20b): not what families get. It shows that the scoring works, and never fails a build',
       await ask(ollama),
@@ -51,13 +67,18 @@ async function askSarvam(named: (one: Asked) => boolean, again: boolean, flags: 
   const wanted = sarvam
     .filter(named)
     .filter(({ job, one }) => !flags.has('--most-important') || MOST_IMPORTANT.has(`${job}/${one.id}`))
+    .filter(({ one }) => one.heldBack === undefined || one.heldBack === flags.has('--held-back'))
   const now = await ask(wanted)
-  const chosen = again
-    ? wanted
-    : now.filter(({ missing }) => missing === 'not recorded yet' || missing === 'out of date')
+  // A held-back story is asked once. Asking again and keeping the better answer would make it practice.
+  const chosen = now.filter(
+    ({ missing, one }) => (again && !one.heldBack) || missing === 'not recorded yet' || missing === 'out of date',
+  )
   for (const { id } of JOBS) {
     const cases = chosen.filter(({ job }) => job === id)
     if (cases.length > 0) print(`${id.padEnd(16)}${String(cases.length).padStart(3)} cases  about ${cost(cases)}`)
+  }
+  if (!flags.has('--held-back') && wanted.some(({ job }) => job === 'judging')) {
+    print('Judging asks only its practice stories. Add --held-back for the others, once everything is settled.')
   }
   print(`${'Total'.padEnd(16)}${String(chosen.length).padStart(3)} cases  about ${cost(chosen)}`)
   if (!flags.has('--yes')) {
@@ -79,4 +100,8 @@ async function askOllama(named: (one: Asked) => boolean): Promise<void> {
 
 function complain(answered: { problem?: string }[]): void {
   for (const { problem } of answered) if (problem) print(`Could not ask ${problem}`)
+}
+
+function mustNeverFail(row: Row): boolean {
+  return row === 'neverGentle'
 }

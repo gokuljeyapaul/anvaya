@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 17 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 18 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has seventeen stages. Stages 1 to 10 follow one story. Stages 11 to 17 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has eighteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -144,6 +144,9 @@ Anyone in a circle can send words, voice, a picture, a video or a photo of a han
 - **14.3** The sender can take it back until it lands.
 - **14.4** It lands once, at the right moment in any time zone, even if the server was asleep.
 - **14.5** If either person leaves the circle before it lands, it isn't delivered.
+- **14.6** Someone who can't or won't type can speak a letter. It is written neatly, and they see or hear it before it goes. Their recording can go with it.
+- **14.7** A handwritten page or recipe card can be read and typed out. The picture always stays beside it, because the reading may be wrong.
+- **14.8** A letter can be read in the reader's own language, with the original one tap away. A family's private letter is translated only if its writer has allowed AI.
 
 ### 15. Memories
 
@@ -174,18 +177,33 @@ Any adult member can lend their voice, so a story such as the Ramayana can be re
 
 Sarvam has no video generation, so the show is drawn from our own puppets. A video model could be added later through `integrations/`.
 
+### 18. The voice helper
+
+Paati presses one large button and talks: "Any new messages?", "Play the one from Arjun", "Send a message to Arjun". The helper answers in her language and does it for her. It is for anyone who finds screens hard. Every screen also works without it.
+
+- **18.1** It can check for news, play something, ask a question, record a message and send it, and nothing else. It can't delete, invite, remove, share, or change a setting or a consent.
+- **18.2** It can never do or see more than the person it is helping. It holds a pass for that person alone, which ends with the conversation.
+- **18.3** Before sending, it says who it is for and what it says, and waits for a clear yes. If two people could be meant, it asks which.
+- **18.4** A message goes in her own recorded voice. The helper never speaks as her.
+- **18.5** It listens only after she presses the button, shows that it is listening, and stops when she does or after a silence.
+- **18.6** It says it is a computer. It plays family messages but never makes up what one says.
+- **18.7** If it fails or the day's money runs out, the same buttons are still there.
+
+It is used only by someone who has allowed AI. The words in a message are never treated as instructions to the helper.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
 
 **Steps**
 
-1. Sarvam-105B reads the transcript once. It decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`), and suggests scenes. This comes after the captions, so the theatre never uses up money they need.
-2. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
-3. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
-4. The backend checks every scene and drops any that fails. If none is left, no show is offered.
-5. Arjun previews, removes scenes if he wants, and approves.
-6. The puppets move in time with the original recording.
+1. Sarvam Prism reads the transcript and picks its kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`). It gives a probability for each, and only a story it is very sure is gentle counts as `gentle`. This comes after the captions, so the theatre never uses up money they need.
+2. Only if a show can be offered does Sarvam-105B read it and suggest scenes, so no money goes on scenes nobody will see.
+3. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
+4. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
+5. The backend checks every scene and drops any that fails. If none is left, no show is offered.
+6. Arjun previews, removes scenes if he wants, and approves.
+7. The puppets move in time with the original recording.
 
 **A scene**
 
@@ -233,8 +251,25 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 - Cloudflare R2: every recording, picture and video, in private storage.
 - The API is REST, and its rules are in [API.md](docs/API.md).
 - Screens are one website, designed for a phone first and adapting to tablets and laptops. A phone app may come later and would use the same API, so nothing that matters may live only in the website.
-- Sarvam: Saaras v4, Bulbul v4 Flash, Sarvam-105B and transliteration first. Sarvam-105B also translates, because it reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md). Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
+- Sarvam does all the AI. Each product has a real job: see the table below.
 - If beta Bulbul access arrives, it replaces v4 Flash through one setting.
+
+### Which Sarvam product does what
+
+| Product                            | Its job                                                                                                                                                                | Stage | Status                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------- |
+| Sarvam 105B, through Token Factory | Translates a story, suggests words worth keeping and the next question, plans the puppet show. It reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md) | 4, 6  | In use                |
+| Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use                |
+| Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use                |
+| Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use                |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use                |
+| Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | After the foundations |
+| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | After the foundations |
+| Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | After the foundations |
+| Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | After the foundations |
+| Voice Agents                       | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters         |
+
+The rest are connected in one pull request after the foundations, so features only have to plug them in. **Connected** means our code has really called it and is tested against its real answer. **In use** means a family would meet it in the app. Paid tests are asked for first, and only made-up stories, pages and voices are sent.
 
 ### Providers
 
@@ -272,13 +307,13 @@ Foundations come first, because everything else stands on them.
 1. **Runs on the build machine:** the whole backend with no account anywhere.
 2. **Foundations:** circles, profiles and who can see what (11), events and media (12), timelines (13).
 3. **What people do with them:** messages and letters (14), memories (15).
-4. **The magic:** a story in someone's voice (16), then children and the kids' puppet show (17).
+4. **The magic:** a story in someone's voice (16), the voice helper (18), then children and the kids' puppet show (17).
 5. **Going live:** Supabase and R2, as soon as the accounts exist.
 6. **Screens**, the demo video and the submission.
 
 **If time runs out,** cut from the end of step 4 and work backwards.
 
-**If time allows:** dubbing, search by meaning, and the voice agent that phones a grandparent.
+**If time allows:** dubbing, search by meaning, and a helper that phones a grandparent.
 
 ## Not in this version
 

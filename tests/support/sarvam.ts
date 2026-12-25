@@ -1,5 +1,7 @@
 import { chooseAi } from '../../api/src/choose-ai'
+import { TOOTH_SHOW } from '../../api/src/integrations/fake'
 import type { AiPorts } from '../../api/src/integrations/ports'
+import { KINDS, MOODS, picked, prismAnswer } from './judge'
 
 export const SECRETS = {
   SARVAM_API_KEY: 'a-very-secret-key',
@@ -10,7 +12,17 @@ export const LINK = 'https://storage.test/private-link'
 const CHAT = '/v2/chat/completions'
 
 type Step =
-  'create' | 'upload-link' | 'upload' | 'start' | 'status' | 'download-link' | 'download' | 'speak' | 'spell' | Reading
+  | 'create'
+  | 'upload-link'
+  | 'upload'
+  | 'start'
+  | 'status'
+  | 'download-link'
+  | 'download'
+  | 'speak'
+  | 'spell'
+  | 'judge'
+  | Reading
 type Reading = 'translate' | 'suggest' | 'direct'
 
 interface Sent {
@@ -61,6 +73,7 @@ export function createStandInSarvam(settings: Record<string, string> = {}): Stan
     translate: modelReading,
     suggest: modelReading,
     direct: modelReading,
+    judge: (body) => prismAnswer(body, { kind: picked(KINDS, 'memory'), mood: picked(MOODS, 'gentle') }),
   }
 
   const send: typeof fetch = async (input, init) => {
@@ -101,7 +114,8 @@ export function modelReading(body: unknown) {
   const answers: Record<Reading, () => string> = {
     translate: () => JSON.stringify(askedToTranslate(body).map((line) => `In English: ${line}`)),
     suggest: () => '{"words":[{"word":1,"meaning":"tooth"}],"nextQuestion":"What did Paati say?"}',
-    direct: () => '{"kind":"memory","mood":"sad","scenes":[]}',
+    // Prism judges the mood, so what this says about it changes nothing.
+    direct: () => JSON.stringify({ kind: 'memory', mood: 'sad', scenes: TOOTH_SHOW.scenes }),
   }
   return chatAnswer(answers[readingOf(messagesIn(body).system)]())
 }
@@ -116,12 +130,19 @@ export function askedToTranslate(body: unknown): string[] {
   return (JSON.parse(messagesIn(body).user) as { translate: string[] }).translate
 }
 
+/** Jobs with an address of their own. */
+const JOBS = new Map<string, Step>([
+  ['/text-to-speech', 'speak'],
+  ['/transliterate', 'spell'],
+  ['/v2/systemone', 'judge'],
+])
+
 function stepOf(url: string, method: string, body: unknown): Step {
   if (!url.startsWith('https://api.sarvam.ai')) return method === 'PUT' ? 'upload' : 'download'
   const path = new URL(url).pathname
   if (path === CHAT) return readingOf(messagesIn(body).system)
-  if (path === '/text-to-speech') return 'speak'
-  if (path === '/transliterate') return 'spell'
+  const job = JOBS.get(path)
+  if (job) return job
   if (path.endsWith('/upload-files')) return 'upload-link'
   if (path.endsWith('/download-files')) return 'download-link'
   if (path.endsWith('/start')) return 'start'

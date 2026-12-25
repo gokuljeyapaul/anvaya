@@ -8,6 +8,8 @@ import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
+import { giveJudge } from './judge'
+import type { Judgement } from './judge'
 
 export interface World {
   db: PGlite
@@ -24,6 +26,8 @@ export interface World {
   /** The same, as the outbox sees it. */
   put: PutFile
   ai: FakeAi
+  /** Decides whether a story can become a show. */
+  judge: { says: Judgement }
   email: FakeEmail
   files: FakeFiles
   signIn: FakeSignIn
@@ -47,6 +51,7 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
   const problems: unknown[] = []
   const files = createFakeFiles()
   const ai = createFakeAi()
+  const judge = giveJudge(ai)
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
@@ -82,6 +87,7 @@ export async function createWorld({ dailyLimitPaise = 7500, outside }: WorldOpti
     browser,
     cookieOf: (call) => cookies.get(call)?.() ?? '',
     ai,
+    judge,
     email,
     files,
     signIn,
