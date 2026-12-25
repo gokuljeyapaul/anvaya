@@ -4,7 +4,7 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** most stages have a tested backend. Voices, children and the voice helper (16 to 18) are being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
+**Status:** most stages have a tested backend. Children and the voice helper (17 and 18) are being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
