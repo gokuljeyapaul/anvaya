@@ -13,6 +13,8 @@ import {
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { accepts, declines, joins, seesInvitation } from '../support/invitations'
+import { atHome } from '../support/home'
 
 const UNUSABLE = { ok: false, error: 'link_unusable' }
 
@@ -40,12 +42,12 @@ describe('inviting', () => {
     const me = must(await paati('signUp', { ...ARJUN, ...PAATI_LOGIN, name: 'Kamala' }))
     const token = await arjunInvitesPaati(world, asked)
 
-    must(await paati('acceptInvitation', { token }))
+    must(await accepts(paati, token))
 
     const { members } = must(await asked.arjun('seeCircle', { circleId: asked.circle.id }))
     expect(members).toContainEqual(expect.objectContaining({ id: me.id, callName: 'Paati' }))
-    expect(must(await paati('home', {})).circles).toHaveLength(1)
-    expect(await paati('acceptInvitation', { token })).toEqual(UNUSABLE)
+    expect(must(await atHome(paati)).circles).toHaveLength(1)
+    expect(await accepts(paati, token)).toEqual(UNUSABLE)
   })
 
   it('gives someone who already has an account the stories they told before', async () => {
@@ -53,7 +55,7 @@ describe('inviting', () => {
     const me = must(await appa('signUp', { ...ARJUN, ...APPA_LOGIN, name: 'Raman' }))
     const story = await storyIn(asked)
 
-    must(await appa('acceptInvitation', { token: await inviteAppa() }))
+    must(await accepts(appa, await inviteAppa()))
 
     expect(await storyIn(asked)).toMatchObject({ id: story.id, authorId: me.id })
     must(await appa('play', { turnId: story.id }))
@@ -74,28 +76,28 @@ describe('inviting', () => {
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: ARJUN.email, who }))
     await world.settle()
 
-    expect(await asked.arjun('acceptInvitation', { token: invitationToken(world) })).toEqual(UNUSABLE)
+    expect(await accepts(asked.arjun, invitationToken(world))).toEqual(UNUSABLE)
     expect((await storyIn(asked)).authorId).toBe(asked.thread.tellerId)
   })
 
   it('welcomes back someone who was removed', async () => {
     const paati = world.browser()
     const token = await arjunInvitesPaati(world, asked)
-    const me = must(await paati('join', { token, password: PAATI_LOGIN.password }))
+    const me = must(await joins(paati, token, { password: PAATI_LOGIN.password }))
     must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: me.id }))
 
-    must(await paati('acceptInvitation', { token: await arjunInvitesPaati(world, asked) }))
+    must(await accepts(paati, await arjunInvitesPaati(world, asked)))
 
-    expect(must(await paati('home', {})).circles).toHaveLength(1)
+    expect(must(await atHome(paati)).circles).toHaveLength(1)
   })
 
   it('needs a new invitation after a no', async () => {
     const first = await arjunInvitesPaati(world, asked)
-    must(await world.browser()('declineInvitation', { token: first }))
-    expect(await world.browser()('declineInvitation', { token: first })).toEqual(UNUSABLE)
-    expect(await world.browser()('seeInvitation', { token: first })).toEqual(UNUSABLE)
+    must(await declines(world.browser(), first))
+    expect(await declines(world.browser(), first)).toEqual(UNUSABLE)
+    expect(await seesInvitation(world.browser(), first)).toEqual(UNUSABLE)
 
     const second = await arjunInvitesPaati(world, asked)
-    expect(must(await world.browser()('seeInvitation', { token: second })).name).toBe(PAATI.name)
+    expect(must(await seesInvitation(world.browser(), second)).name).toBe(PAATI.name)
   })
 })

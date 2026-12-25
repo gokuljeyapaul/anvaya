@@ -52,7 +52,7 @@ it('every answer, good or bad, tells browsers to be careful', async () => {
     code: await live.visit('/assets/index-B7x2.js'),
     api: await live.visit('/api/health'),
     nothing: await live.visit('/api/nothing-here'),
-    refused: await live.visit('/api/v1/home'),
+    refused: await live.visit('/api/v1/me'),
     signUp: await live.visit('/api/v1/accounts', { method: 'POST' }),
   }
   for (const [name, { headers }] of Object.entries(answers)) {
@@ -72,7 +72,7 @@ it('nothing private is ever kept by a browser or on the way, and a new release a
   must(await signedUp('signUp', ARJUN))
   const cache = async (path: string, init?: RequestInit) =>
     (await live.visit(path, init)).headers.get('cache-control') ?? ''
-  for (const path of ['/api/v1/home', '/api/health', '/api/nothing-here'])
+  for (const path of ['/api/v1/me', '/api/health', '/api/nothing-here'])
     expect(await cache(path), path).toBe('no-store')
   expect(await cache('/api/callbacks/speech', { method: 'POST', body: '{}' })).toBe('no-store')
 

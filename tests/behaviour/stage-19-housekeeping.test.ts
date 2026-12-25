@@ -23,6 +23,7 @@ import { must } from '../support/people'
 import { sees } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const start = startsLocally()
 
@@ -66,7 +67,7 @@ describe('19. Housekeeping', () => {
     const files = world.files.stored.size
     let removed = 0
     world.files.beforeRemoving = async () => {
-      must(await family.arjun('home', {}))
+      must(await atHome(family.arjun))
       removed += 1
       if (removed > 2) throw new Error('Stopped')
     }
@@ -101,7 +102,7 @@ describe('19. Housekeeping', () => {
     const quiet = await aFamily(strict)
     await daysPass(strict, 366)
     expect(countOf(await strict.cleanUp(), 'quietCircles')).toBe(2)
-    expect(must(await quiet.arjun('home', {})).circles).toEqual([])
+    expect(must(await atHome(quiet.arjun)).circles).toEqual([])
   })
 
   it('19.6 Closing a circle removes everything in it, everywhere. So does closing an account, apart from what belongs to other people.', async () => {
@@ -113,7 +114,7 @@ describe('19. Housekeeping', () => {
     must(await closeCircle(arjun, circle, circle.name))
     must(await closeCircle(arjun, cousins, cousins.name))
     await world.settle()
-    expect(must(await arjun('home', {})).circles).toEqual([])
+    expect(must(await atHome(arjun)).circles).toEqual([])
     expect(await sees(arjun)).toEqual([])
     expect(world.files.stored.size).toBe(0)
   })

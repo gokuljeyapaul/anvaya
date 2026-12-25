@@ -16,6 +16,7 @@ import { firstOn, newPhone, SITE_ID } from '../support/software-passkey'
 import type { Trick } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -43,7 +44,7 @@ describe('signing in is refused', () => {
   async function isRefused(attempt: (call: ReturnType<World['browser']>) => Promise<unknown>): Promise<void> {
     const call = world.browser()
     expect(await attempt(call)).toEqual(WRONG)
-    expect(await call('home', {})).toEqual(SIGNED_OUT)
+    expect(await atHome(call)).toEqual(SIGNED_OUT)
     expect(world.problems).toEqual([])
     must(await signInWith(world.browser(), meera.phone))
   }
@@ -106,7 +107,7 @@ describe('making an account is refused', () => {
     const { options } = must(await startAccount(call, 'Meera'))
     expect(await finishAccount(call, 'Meera', await phone.create(options, trick))).toEqual(WRONG)
     expect((await world.db.query('select 1 from person')).rows).toEqual([])
-    expect(await call('home', {})).toEqual(SIGNED_OUT)
+    expect(await atHome(call)).toEqual(SIGNED_OUT)
     expect(world.problems).toEqual([])
   })
 

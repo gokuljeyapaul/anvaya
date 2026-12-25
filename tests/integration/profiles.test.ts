@@ -4,6 +4,7 @@ import { appaJoins, appaTellsAStory, must } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const GOOD = {
   name: 'Arjun',
@@ -67,9 +68,9 @@ describe('a profile', () => {
     const threadId = asked.thread.id
 
     const seen = JSON.stringify([
-      await meera.call('home', {}),
+      await atHome(meera.call),
       await meera.call('seeCircle', { circleId }),
-      await appa('home', {}),
+      await atHome(appa),
       await appa('seeThread', { threadId }),
     ])
     expect(seen).toContain('"country":"DE"')

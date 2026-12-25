@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { APPA_LOGIN, appaJoins, appaTellsAStory, must, QUESTION, storyIn, ask } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const REPLY = { kind: 'text', text: 'Is that why Paati laughed?' } as const
 
@@ -51,7 +52,7 @@ describe('7. Reply, and Appa joins', () => {
 
     const appa = await appaJoins(world, asked)
 
-    const me = must(await appa('home', {})).me
+    const me = must(await atHome(appa)).me
     expect(me).toMatchObject({ id: before.authorId, joined: true })
     must(await appa('play', { turnId: before.id }))
     expect((await storyIn(asked)).authorId).toBe(me.id)

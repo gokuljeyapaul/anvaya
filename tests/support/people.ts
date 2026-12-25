@@ -2,6 +2,7 @@ import type { Circle, Output, RequestInput, Turn } from '@anvaya/shared'
 import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
+import { joins } from './invitations'
 
 export const ARJUN = { name: 'Arjun', email: 'arjun@example.com', password: 'murukku-1996', language: 'en-IN' } as const
 export const FAMILY = {
@@ -106,7 +107,7 @@ export async function appaJoins(world: World, { arjun, thread }: Asked): Promise
   must(await arjun('invite', { circleId: thread.circleId, email: APPA_LOGIN.email, who }))
   await world.settle()
   const appa = world.browser()
-  must(await appa('join', { token: invitationToken(world), password: APPA_LOGIN.password }))
+  must(await joins(appa, invitationToken(world), { password: APPA_LOGIN.password }))
   return appa
 }
 

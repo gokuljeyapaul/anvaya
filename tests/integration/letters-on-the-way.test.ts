@@ -8,6 +8,7 @@ import {
   letterWorld,
   livesIn,
   removeLetter,
+  seeEnvelopes,
   seeLetter,
   seeLetters,
   sendLetter,
@@ -21,7 +22,7 @@ import type { LetterWorld, Writers } from '../support/letters'
 import { jpeg } from '../support/made/jpeg'
 import { opens, seeMedia, sends } from '../support/media'
 import { must } from '../support/people'
-import { createPost } from '../support/timelines'
+import { atHome } from '../support/home'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -84,7 +85,7 @@ describe('until it lands', () => {
   /** Everything Meera can ask for that doesn't promise to tell her about letters. */
   const elsewhere = async () => {
     const { meera, circle } = family
-    const seen = [await meera.call('home', {}), await meera.call('seeCircle', { circleId: circle.id })]
+    const seen = [await atHome(meera.call), await meera.call('seeCircle', { circleId: circle.id })]
     return JSON.stringify([...seen, await circleTimelineOf(meera.call, circle)])
   }
 
@@ -105,8 +106,9 @@ describe('until it lands', () => {
 
   it('shows only that it is coming, from whom, and the day', async () => {
     const { meera } = family
-    expect(must(await seeLetters(meera.call))).toEqual({ onTheWay: [envelope()], items: [], next: null })
-    expect(await timelineOf(meera.call)).toEqual({ onTheWay: [envelope()], items: [], next: null })
+    expect(must(await seeEnvelopes(meera.call))).toEqual({ items: [envelope()], next: null })
+    expect(must(await seeLetters(meera.call))).toEqual({ items: [], next: null })
+    expect(await timelineOf(meera.call)).toEqual({ items: [], next: null })
     expect(await seeLetter(meera.call, id)).toEqual(HIDDEN)
     expect(await seeMedia(meera.call, mediaId)).toEqual(HIDDEN)
     expect(await removeLetter(meera.call, id)).toEqual(HIDDEN)
@@ -117,7 +119,13 @@ describe('until it lands', () => {
   // Even fields the web client would throw away.
   it('says no more than that in the answer itself', async () => {
     const cookie = world.cookieOf(family.meera.call)
-    for (const path of ['/letters', '/me/timeline', '/letters?order=happened', '/me/timeline?order=happened']) {
+    for (const path of [
+      '/envelopes',
+      '/letters',
+      '/me/timeline',
+      '/letters?order=happened',
+      '/me/timeline?order=happened',
+    ]) {
       const response = await world.send('GET', path, { cookie })
       expect([path, response.status]).toEqual([path, 200])
       const answer = await response.text()
@@ -126,15 +134,12 @@ describe('until it lands', () => {
     }
   })
 
-  it('is told once, at the top, and not again on later pages', async () => {
-    const { meera } = family
-    for (const text of ['One', 'Two', 'Three']) must(await createPost(meera.call, { text }))
-    const first = await timelineOf(meera.call, { limit: 2 })
-    expect(first.onTheWay).toEqual([envelope()])
-    expect(first.items).toHaveLength(2)
-    const second = await timelineOf(meera.call, { limit: 2, before: first.next ?? '' })
-    expect(second.items).toHaveLength(1)
-    expect(second.onTheWay).toBeUndefined()
+  it('is told to nobody else, not even to whoever sent it', async () => {
+    const { arjun, circle } = family
+    const kavya = await relativeIn(world, circle, 'Kavya')
+    for (const { call } of [arjun, kavya]) {
+      expect(must(await seeEnvelopes(call))).toEqual({ items: [], next: null })
+    }
   })
 
   it('shows its sender all of it, on the day it was sent', async () => {
@@ -142,18 +147,17 @@ describe('until it lands', () => {
     const letter = must(await seeLetter(arjun.call, id))
     expect(letter).toMatchObject({ text: SECRET, media: [{ id: mediaId }], sentAt: '2027-01-10T06:30:00.000Z' })
     expect(letter.deliveries).toMatchObject([{ status: 'on_its_way', landsOn: '2027-01-13' }])
-    const { items, onTheWay } = await timelineOf(arjun.call)
+    const { items } = await timelineOf(arjun.call)
     expect(items).toMatchObject([{ id, kind: 'letter', arrivedAt: '2027-01-10T06:30:00.000Z' }])
     expect(items[0]?.letter).toEqual(letter)
-    expect(onTheWay).toBeUndefined()
     expect(await opens(world, arjun.call, mediaId)).not.toBeNull()
   })
 
   it('opens for its reader the moment it lands, dated then', async () => {
     const { meera } = family
     world.clock.set('2027-01-13T01:00:00.000Z')
-    const { items, onTheWay } = await timelineOf(meera.call)
-    expect(onTheWay).toBeUndefined()
+    const { items } = await timelineOf(meera.call)
+    expect(must(await seeEnvelopes(meera.call)).items).toEqual([])
     expect(items).toMatchObject([{ id, kind: 'letter', arrivedAt: '2027-01-13T01:00:00.000Z' }])
     expect(items[0]?.letter).toMatchObject({ text: SECRET, media: [{ id: mediaId }], deliveries: null })
     expect(await opens(world, meera.call, mediaId)).not.toBeNull()

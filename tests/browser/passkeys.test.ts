@@ -48,18 +48,18 @@ describe('in a real browser', () => {
     expect(entered).toMatchObject({ status: 201, body: { person: { name: 'Kamala' } } })
     expect((entered.body as Entered).recoveryCode).not.toBe('')
     expect(await phone.kept()).toBe(1)
-    expect((await ask('GET', '/home')).status).toBe(200)
+    expect((await ask('GET', '/me')).status).toBe(200)
     // Scripts on the page can't see the session.
     expect(await tab.run('document.cookie')).toBe('')
 
     expect((await ask('DELETE', '/sessions/current')).status).toBe(204)
-    expect((await ask('GET', '/home')).status).toBe(401)
+    expect((await ask('GET', '/me')).status).toBe(401)
     const used = await tab.run(`use(${await optionsFrom('/sessions/passkey/options')})`)
     expect(await ask('POST', '/sessions/passkey', { passkey: used })).toMatchObject({
       status: 200,
       body: { name: 'Kamala' },
     })
-    expect((await ask('GET', '/home')).status).toBe(200)
+    expect((await ask('GET', '/me')).status).toBe(200)
   })
 
   it('a phone that can’t check who holds it makes nothing', async () => {

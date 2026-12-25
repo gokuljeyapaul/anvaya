@@ -77,7 +77,7 @@ it('says it is well only when it can reach its database', async () => {
 /** Nothing is served, nothing outside is asked, and the log names the setting but shows no value. */
 async function refuses(settings: Record<string, unknown>, named: string): Promise<void> {
   const live = await deploy(settings)
-  await expectProblem(await live.visit('/api/v1/home'), 500, 'internal')
+  await expectProblem(await live.visit('/api/v1/me'), 500, 'internal')
   expect((await live.visit('/api/health')).status).toBeGreaterThanOrEqual(500)
   expect(live.log()).toContain(named)
   await live.tick().catch(() => undefined)
