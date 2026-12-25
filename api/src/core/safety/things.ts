@@ -114,7 +114,7 @@ export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'sho
   return thing ? { kind, id, ...thing } : null
 }
 
-/** Its circles come first, then the thing, then its check, always, so two at once can't wait for each other. */
+/** Its circles or its conversation come first, then the thing, then its check, always, so two at once can't wait for each other. */
 export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {
   if (kind === 'post' || kind === 'memory') {
     await tx.query(
@@ -122,6 +122,9 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
         order by id for key share`,
       [id],
     )
+  }
+  if (kind === 'turn') {
+    await tx.query('select 1 from thread where id = (select thread_id from turn where id = $1) for no key update', [id])
   }
   await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
 }
