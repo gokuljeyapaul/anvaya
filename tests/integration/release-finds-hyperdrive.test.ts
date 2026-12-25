@@ -14,7 +14,7 @@ const { PATH = '', HOME = '' } = process.env
 const ours: Hyperdrive = {
   id: 'made-up-hyperdrive-id',
   name: 'anvaya',
-  origin: { host: 'db.madeup.supabase.co', port: 5432, database: 'postgres', scheme: 'postgres', user: 'postgres' },
+  origin: { host: 'db.madeup.supabase.co', port: 5432, database: 'postgres', scheme: 'postgres', user: 'anvaya_app' },
   caching: { disabled: true },
   mtls: { ca_certificate_id: 'made-up-certificate', sslmode: 'verify-full' },
 }
@@ -56,6 +56,13 @@ describe('a release finds its connection by name', () => {
       expect(good.asked.map(({ method }) => method)).toEqual(['GET'])
       const unsafe = { ...ours, caching: { disabled: false } }
       expect((await run(CHECK, { hyperdrives: [somebodys, unsafe] })).code).toBe(1)
+      // Nobody releases an app that could change or drop every table.
+      for (const user of ['postgres', 'postgres.madeup', 'supabase_admin', 'not_anvaya_app']) {
+        const owner = { ...ours, origin: { ...ours.origin, user } }
+        expect((await run(CHECK, { hyperdrives: [somebodys, owner] })).code, user).toBe(1)
+      }
+      const pooled = { ...ours, origin: { ...ours.origin, user: 'anvaya_app.madeup' } }
+      expect((await run(CHECK, { hyperdrives: [somebodys, pooled] })).code).toBe(0)
     },
     SLOW,
   )

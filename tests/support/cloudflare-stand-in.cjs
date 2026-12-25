@@ -2,7 +2,8 @@
 // and lets every wait end at once. What it knows is in the file beside it, so that it outlives one script.
 /* global process, URL, Headers, Response */
 const { X509Certificate } = require('node:crypto')
-const { appendFileSync, readFileSync, writeFileSync } = require('node:fs')
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
+const { setsPassword } = require('./scram.cjs')
 
 const { STAND_IN_STATE: file } = process.env
 const know = () => JSON.parse(readFileSync(file, 'utf8'))
@@ -104,11 +105,22 @@ function hyperdrives(state, method, id, sent) {
   const refused = state.refuses[`${sent.origin.host}:${sent.origin.port}`]
   if (refused !== undefined) return [400, refused]
   const { password, ...origin } = sent.origin
-  if (password !== state.password) return [400, 2013]
+  if (!opens(state, origin.user, password)) return [400, 2013]
   if (method === 'POST' && state.hyperdrives.some(({ name }) => name === sent.name)) return [409, 2017]
   const saved = { ...sent, origin, id: id || 'made-up-hyperdrive-new', ...state.savesInstead }
   state.hyperdrives = [...state.hyperdrives.filter((one) => one.id !== id), saved]
   return [200, saved]
+}
+
+/** The app's own login has whatever password Set up gave it last. Any other is the owner's. */
+function opens(state, user, password) {
+  if (!/^anvaya_app(\.|$)/.test(user)) return password === state.password
+  if (!existsSync(`${file}.psql`)) return false
+  const given = readFileSync(`${file}.psql`, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line).sql)
+  return setsPassword(given.at(-1), password)
 }
 
 function bucket(state, asked, name, sent) {
