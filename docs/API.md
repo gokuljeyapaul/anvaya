@@ -90,5 +90,5 @@ Each is agreed in detail in its own pull request.
 | Voices             | `GET` `PUT` `DELETE` `/me/voice`, `GET /circles/:circleId/voices`. `PUT` is the only way to say yes                                                                         |
 | Stories read aloud | `GET /tales`, `GET` `POST` `/circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`. Asking twice gives the same one                                            |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |
-| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                          |
+| Voice helper       | `GET /helper`, `POST /helper/conversations`, `POST /helper/conversations/:conversationId/turns`, `DELETE /helper/conversations/:conversationId`                             |
 | Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                                   |

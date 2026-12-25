@@ -10,6 +10,8 @@ import { WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LINK_SECRET } from './live'
+import { giveHelper } from './helper'
+import type { GivenHelper } from './helper'
 import { giveJudge } from './judge'
 import type { Judgement } from './judge'
 import type { CleanUpReport, Housekeeper, Keep } from './housekeeping'
@@ -41,6 +43,8 @@ export interface World {
   ai: FakeAi
   /** Decides whether a story can become a show. */
   judge: { says: Judgement }
+  /** Hears what a test wants said to the voice helper. */
+  helper: GivenHelper
   email: FakeEmail
   files: Storage
   signIn: FakeSignIn
@@ -59,6 +63,8 @@ export interface World {
 }
 
 export interface WorldOptions {
+  /** False is HELPER=off. */
+  hasHelper?: boolean
   /** A database with something in it already. Otherwise an empty one. */
   db?: PGlite
   /** Another way to the same database. Otherwise directly. */
@@ -92,6 +98,7 @@ export async function createWorld({
   signIn: otherSignIn,
   email: otherEmail,
   dailyLimitPaise = 7500,
+  hasHelper = true,
   outside,
   ...chosen
 }: WorldOptions = {}): Promise<World> {
@@ -102,6 +109,7 @@ export async function createWorld({
   const files = createStorage()
   const ai = createFakeAi()
   const judge = giveJudge(ai)
+  const helper = giveHelper(ai, hasHelper)
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
@@ -167,6 +175,7 @@ export async function createWorld({
     cookieOf: (call) => cookies.get(call)?.() ?? '',
     ai,
     judge,
+    helper,
     email,
     files,
     signIn,
