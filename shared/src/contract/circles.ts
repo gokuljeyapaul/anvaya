@@ -68,7 +68,6 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId }),
     output: listOf(Member),
   },
-  /** Before `removeMember`, or "me" would be taken for somebody's id. */
   leaveCircle: {
     method: 'DELETE',
     path: '/circles/:circleId/members/me',

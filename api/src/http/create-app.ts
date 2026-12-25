@@ -1,5 +1,5 @@
 import { API_VERSION, contract } from '@anvaya/shared'
-import type { Access, Endpoint, EndpointName } from '@anvaya/shared'
+import type { Access, Action, Endpoint, EndpointName } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -36,7 +36,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
     return c.json({ ok: true })
   })
 
-  for (const name of Object.keys(contract) as EndpointName[]) {
+  const add = (name: EndpointName) => {
     const endpoint: Endpoint = contract[name]
     const handler = handlers[name] as AnyHandler | undefined
     app.on(endpoint.method, API_VERSION + endpoint.path, async (c) => {
@@ -65,23 +65,33 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
     })
   }
-  refuseOtherMethods(app)
+  for (const [path, names] of addresses()) {
+    names.forEach(add)
+    refuseOtherMethods(app, path, names)
+  }
   return app
 }
 
+/** Each address with its requests. `/members/me` comes before `/members/:personId`, or "me" would be taken for an id. */
+function addresses(): [string, EndpointName[]][] {
+  const byPath = new Map<string, EndpointName[]>()
+  for (const name of Object.keys(contract) as EndpointName[]) {
+    const { path } = contract[name]
+    byPath.set(path, [...(byPath.get(path) ?? []), name])
+  }
+  // "~" comes after every letter.
+  const place = (path: string) => path.replaceAll(/:\w+/g, '~')
+  return [...byPath].sort(([one], [other]) => (place(one) < place(other) ? -1 : 1))
+}
+
 /** Said about the address alone, before anybody looks at who is asking or whether the thing exists. */
-function refuseOtherMethods(app: Hono): void {
-  const allowed = new Map<string, string[]>()
-  for (const { method, path } of Object.values<Endpoint>(contract)) {
-    const others = allowed.get(path) ?? []
-    allowed.set(path, [...others, method, ...(method === 'GET' ? ['HEAD'] : [])])
-  }
-  for (const [path, methods] of allowed) {
-    app.all(API_VERSION + path, (c) => {
-      c.header('Allow', methods.join(', '))
-      return refuse(c, 'method_not_allowed')
-    })
-  }
+function refuseOtherMethods(app: Hono, path: string, names: EndpointName[]): void {
+  const methods = names.map((name): string => contract[name].method)
+  const allowed = methods.flatMap((method) => (method === 'GET' ? ['GET', 'HEAD'] : [method]))
+  app.all(API_VERSION + path, (c) => {
+    c.header('Allow', allowed.join(', '))
+    return refuse(c, 'method_not_allowed')
+  })
 }
 
 /** Stops another website from making changes with a visitor's session. */
@@ -115,16 +125,18 @@ async function checkRules(
   caller: Caller,
   { can }: Services,
 ): Promise<void> {
-  const inAddress = c.req.param(param)
-  // Read only when it decides something, so that whoever may not hears that before anything about what they sent.
-  const sent = inAddress === undefined || Object.keys(fields).length > 0 ? await readJsonObject(c) : {}
-  const id = inAddress ?? (sent as Record<string, unknown>)[param]
+  const id = c.req.param(param) ?? ((await readJsonObject(c)) as Record<string, unknown>)[param]
   if (typeof id !== 'string') throw new AppError('invalid_request')
-
-  const others = Object.entries(fields).flatMap(([field, rule]) => (field in sent ? [rule] : []))
-  for (const rule of new Set([action, ...others])) {
+  const mustPass = async (rule: Action) => {
     if (!(await can(caller, rule, { kind, id }))) throw new AppError('not_found')
   }
+
+  // First, so that whoever may not hears that before anything about what they sent.
+  await mustPass(action)
+  const rules = Object.entries(fields)
+  if (rules.length === 0) return
+  const sent = await readJsonObject(c)
+  for (const rule of new Set(rules.flatMap(([field, one]) => (field in sent ? [one] : [])))) await mustPass(rule)
 }
 
 function checkLink(caller: Caller, evenIfUsed: boolean): void {
