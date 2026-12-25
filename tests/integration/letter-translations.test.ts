@@ -99,6 +99,28 @@ describe('a letter in another language', () => {
     expect(helpers.steps).toEqual([])
   })
 
+  it('is deleted when the writer no longer allows AI, and can be made again if they do', async () => {
+    const { arjun, meera, circle } = family
+    const id = await toMeera()
+    const theirs = must(await writeTo(meera.call, circle, arjun, 'So sweet')).id
+    await allowAi(meera.call)
+    must(await inTamil(id))
+    must(await inTamil(theirs, arjun))
+    await catchUp(world)
+    await allowAi(arjun.call, false)
+    await world.settle()
+    expect(await inTamil(id)).toEqual(REFUSED)
+    expect(JSON.stringify(await everything(world))).not.toContain(IN_TAMIL)
+    // Another writer's stays.
+    expect(must(await inTamil(theirs, arjun)).text).toBe('[ta-IN] So sweet')
+
+    await allowAi(arjun.call)
+    expect(must(await inTamil(id))).toMatchObject({ status: 'working', text: null })
+    await catchUp(world)
+    expect(must(await inTamil(id)).text).toBe(IN_TAMIL)
+    expect(times(helpers, 'translate_letter')).toBe(3)
+  })
+
   it('is only for those who may read the letter, and only once it has landed', async () => {
     const { arjun, meera, circle } = family
     const kavya = await relativeIn(world, circle, 'Kavya')
