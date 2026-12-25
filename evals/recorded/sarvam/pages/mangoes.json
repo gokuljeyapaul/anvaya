@@ -1,0 +1,96 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/doc-ai/v1/job/parse [[\"file\",\"image/jpeg\",\"71155cc509ad668f2b241fa5914aece294671cb179b27e1b407676e90d298d24\"],[\"language\",\"en-IN\"],[\"content_type\",\"mixed\"],[\"output_format\",\"json\"]]",
+    "status": 201,
+    "answer": {
+      "$schema": "https://api.sarvam.ai/doc-ai/schemas/PublicStartJobResponse.json",
+      "job_id": "01a2abf1-f82b-7e75-9a9a-5844e858c717",
+      "status": "pending",
+      "run_id": "01a2abf1-f89e-7728-8c7b-a30a8b5db8d1"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/doc-ai/v1/job/01a2abf1-f82b-7e75-9a9a-5844e858c717/status",
+    "status": 200,
+    "answer": {
+      "$schema": "https://api.sarvam.ai/doc-ai/schemas/PublicJobBody.json",
+      "job_id": "01a2abf1-f82b-7e75-9a9a-5844e858c717",
+      "status": "completed",
+      "pipeline": "digitise",
+      "usage": {
+        "pages_total": 1,
+        "pages_processed": 1,
+        "pages_succeeded": 1,
+        "pages_failed": 0
+      },
+      "documents": [
+        {
+          "filename": "page-1.jpg",
+          "status": "completed",
+          "language": "en-IN"
+        }
+      ],
+      "created_at": "2026-12-25T06:44:51Z",
+      "updated_at": "2026-12-25T06:44:52Z"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/doc-ai/v1/job/01a2abf1-f82b-7e75-9a9a-5844e858c717/results",
+    "status": 200,
+    "answer": {
+      "job_id": "01a2abf1-f82b-7e75-9a9a-5844e858c717",
+      "type": "digitise",
+      "status": "completed",
+      "usage": {
+        "pages_total": 1,
+        "pages_processed": 1,
+        "pages_succeeded": 1,
+        "pages_failed": 0,
+        "pages_discarded": 0
+      },
+      "documents": [
+        {
+          "filename": "page-1.jpg",
+          "page_count": 1,
+          "status": "completed",
+          "language": "en-IN",
+          "partial": false,
+          "warnings": [],
+          "source_file": {
+            "url": "https://storage.test/removed",
+            "expires_at": "2026-12-25T09:15:09Z"
+          },
+          "pages": [
+            {
+              "page_num": 1,
+              "status": "completed",
+              "image_width": 1048,
+              "image_height": 1096,
+              "rotation_cw": 0,
+              "blocks": [
+                {
+                  "block_id": "p1-b1",
+                  "text": "Dear Meera,\nThe mangoes came on [Tuesday]\nWednesday,\n14 May. I kept 12 for you.\nKamala has the brass key.\nEat well.\nYour Thatha",
+                  "layout_tag": "paragraph",
+                  "reading_order": 1,
+                  "coordinates": {
+                    "x1": 0,
+                    "y1": 0,
+                    "x2": 1048,
+                    "y2": 1096
+                  },
+                  "bbox_norm": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
