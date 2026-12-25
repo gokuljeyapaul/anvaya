@@ -1,4 +1,4 @@
-import type { ChildId, ChildStoryCard, Input, Output, PersonId } from '@anvaya/shared'
+import type { ChildId, Input, Output, PersonId } from '@anvaya/shared'
 import type { ChildCaller } from '../../access/can'
 import { hashToken } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
@@ -7,7 +7,6 @@ import type { Passkeys } from '../passkeys'
 export interface ViewNeeds {
   db: DatabasePort
   waysIn: Pick<Passkeys['waysIn'], 'see' | 'startLeavingChildView' | 'proveToLeaveChildView'>
-  openOnes: (childId: ChildId) => Promise<ChildStoryCard[]>
 }
 
 type Taken = 'child_view_open' | 'sign_in_required'
@@ -16,7 +15,7 @@ type Taken = 'child_view_open' | 'sign_in_required'
  * A phone in a child's hand. The server keeps it so, because a page can be reloaded and an address typed: every request
  * is told apart by `identity.identify`.
  */
-export function createChildView({ db, waysIn, openOnes }: ViewNeeds) {
+export function createChildView({ db, waysIn }: ViewNeeds) {
   /** The one row a session can have decides: whoever writes it first wins, and the other finds it here. */
   async function whoTook(sessionHash: string): Promise<{ childId: ChildId | null } | null> {
     const [row] = await db.query<{ childId: ChildId | null }>(
@@ -70,9 +69,9 @@ export function createChildView({ db, waysIn, openOnes }: ViewNeeds) {
     },
 
     /** Null when the profile has just gone. */
-    async see({ childId }: ChildCaller): Promise<Output<'seeChildView'> | null> {
+    async see(childId: ChildId): Promise<Output<'seeChildView'> | null> {
       const [child] = await db.query<{ name: string }>('select name from child where id = $1', [childId])
-      return child ? { name: child.name, stories: await openOnes(childId) } : null
+      return child ?? null
     },
 
     startLeaving: ({ guardianId }: ChildCaller) => waysIn.startLeavingChildView(guardianId),

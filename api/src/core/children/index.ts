@@ -15,11 +15,10 @@ export type ChildrenNeeds = ChildStoriesNeeds &
 
 /** What an adult keeps for their own child, and what the child gets. Owns: child, child_shelf, child_view. */
 export function createChildren(needs: ChildrenNeeds) {
-  const shelf = createShelf({ ...needs, read: createReadForChild(needs) })
   return {
     profiles: createChildProfiles(needs.db),
-    shelf,
-    view: createChildView({ ...needs, openOnes: (childId) => shelf.openOnes(childId) }),
+    shelf: createShelf({ ...needs, read: createReadForChild(needs) }),
+    view: createChildView(needs),
   }
 }
 

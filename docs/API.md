@@ -127,9 +127,9 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 
 ## A child's view
 
-- `GET /children/:childId/preview?turnId=…&title=…` answers `{ story, mark }`. `PUT /children/:childId/stories/:turnId` takes the same `title` and that `mark`. If anything has changed since, it is `look_again`. A story that isn't judged gentle is `not_for_children`.
-- `POST /children/:childId/view` turns this session into the child's. Until it is left, every request except the four under `/child-view` is `403 child_view_open`, also signing in and private links. Only what is refused before anybody looks at who is asking stays the same for everyone, such as `405` and `415`. Someone with neither a password nor a passkey gets `way_in_needed`.
-- `POST /child-view/exit` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-view/exit/options`.
+- `POST /children/:childId/previews` takes a `turnId` and a `title`, and answers `{ story, mark }`. It keeps nothing, so it has no address. `PUT /children/:childId/stories/:turnId` takes the same `title` and that `mark`. If anything has changed since, it is `look_again`. A story that isn't judged gentle is `not_for_children`.
+- `POST /child-sessions` takes a `childId`, and turns this session into the child's. Until it is left, every request except the five under `/child-sessions/current` is `403 child_view_open`, also signing in, private links and invitations. Only what is refused before anybody looks at who is asking stays the same for everyone, such as `405` and `415`. Someone with neither a password nor a passkey gets `way_in_needed`.
+- `POST /child-sessions/current/closure` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-sessions/current/closure/options`.
 - If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
 - Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
 - `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.

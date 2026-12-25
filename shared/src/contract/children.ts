@@ -3,13 +3,14 @@ import { AgeBand, Child, ChildStory, ChildStoryCard, OnShelf, StoryTitle } from 
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, TurnId } from '../ids'
 import { Name } from '../models'
-import { childView, Done, member, none, signedIn } from './parts'
+import { childView, Done, listOf, member, none, signedIn } from './parts'
 import { Asked, Proven } from './passkeys'
 
 const About = z.object({ name: Name, ageBand: AgeBand })
 const OneChild = z.object({ childId: ChildId })
 const OneStory = OneChild.extend({ turnId: TurnId })
 const Titled = OneStory.extend({ title: StoryTitle })
+const ChildView = z.object({ name: Name })
 const lookAfter = member('look_after', 'child')
 
 /** A child's profile, their shelf, and a phone in their hand. */
@@ -17,17 +18,17 @@ export const children = endpoints({
   /** Only one's own, in every circle. */
   seeChildren: {
     method: 'GET',
-    path: '/me/children',
+    path: '/children',
     summary: 'See the children you look after',
     tag: 'Children',
     statuses: [200],
     access: signedIn,
     input: none,
-    output: z.object({ children: z.array(Child) }),
+    output: listOf(Child),
   },
   createChild: {
     method: 'POST',
-    path: '/circles/:circleId/children',
+    path: '/children',
     summary: 'Make a profile for your own child',
     tag: 'Children',
     statuses: [201],
@@ -70,11 +71,11 @@ export const children = endpoints({
 
   /** Exactly what the child will get. */
   previewForChild: {
-    method: 'GET',
-    path: '/children/:childId/preview',
+    method: 'POST',
+    path: '/children/:childId/previews',
     summary: 'See a story exactly as the child will get it',
     tag: 'Children',
-    statuses: [200],
+    statuses: [201],
     access: lookAfter,
     input: Titled,
     /** The mark says what was seen, and only it puts the story on the shelf. */
@@ -88,7 +89,7 @@ export const children = endpoints({
     statuses: [200],
     access: lookAfter,
     input: OneChild,
-    output: z.object({ stories: z.array(OnShelf) }),
+    output: listOf(OnShelf),
   },
   putOnShelf: {
     method: 'PUT',
@@ -111,30 +112,42 @@ export const children = endpoints({
     output: Done,
   },
 
-  /** From now on this phone can only do the four things below. */
+  /** From now on this phone can only do the five things below. */
   openChildView: {
     method: 'POST',
-    path: '/children/:childId/view',
+    path: '/child-sessions',
     summary: 'Hand this phone to a child, who can then do nothing else with it',
     tag: 'Children',
-    statuses: [204],
+    statuses: [201],
+    made: { at: '/child-sessions/current' },
     access: lookAfter,
     input: OneChild,
-    output: Done,
+    output: ChildView,
   },
   seeChildView: {
     method: 'GET',
-    path: '/child-view',
+    path: '/child-sessions/current',
+    summary: 'See whose phone this is, while a child holds it',
+    tag: 'Children',
+    statuses: [200],
+    access: childView,
+    input: none,
+    output: ChildView,
+  },
+  /** Without those that are closed, and the child isn't told that there are any. */
+  seeChildStories: {
+    method: 'GET',
+    path: '/child-sessions/current/stories',
     summary: "See the child's shelf, on the phone in their hand",
     tag: 'Children',
     statuses: [200],
     access: childView,
     input: none,
-    output: z.object({ name: Name, stories: z.array(ChildStoryCard) }),
+    output: listOf(ChildStoryCard),
   },
   seeChildStory: {
     method: 'GET',
-    path: '/child-view/stories/:turnId',
+    path: '/child-sessions/current/stories/:turnId',
     summary: "Get one story from the child's shelf, with its puppet show",
     tag: 'Children',
     statuses: [200],
@@ -145,7 +158,7 @@ export const children = endpoints({
   /** For an adult who leaves with a passkey. */
   startLeavingChildView: {
     method: 'POST',
-    path: '/child-view/exit/options',
+    path: '/child-sessions/current/closure/options',
     summary: "Get what a phone signs to leave the child's view",
     tag: 'Children',
     statuses: [200],
@@ -155,7 +168,7 @@ export const children = endpoints({
   },
   leaveChildView: {
     method: 'POST',
-    path: '/child-view/exit',
+    path: '/child-sessions/current/closure',
     summary: "Leave the child's view with the adult's password or passkey",
     tag: 'Children',
     statuses: [204],

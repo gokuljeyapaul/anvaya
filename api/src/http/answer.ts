@@ -21,8 +21,8 @@ function statusOf({ statuses }: Endpoint, output: object, wasThere: boolean) {
   return wasThere ? otherwise : usual
 }
 
-function addressOf({ at, from }: { at: string; from: string }, output: object): string {
-  return at.replace(/:\w+/, encodeURIComponent(String(valueAt(output, from))))
+function addressOf({ at, from }: NonNullable<Endpoint['made']>, output: object): string {
+  return from === undefined ? at : at.replace(/:\w+/, encodeURIComponent(String(valueAt(output, from))))
 }
 
 const valueAt = (output: object, field: string) =>

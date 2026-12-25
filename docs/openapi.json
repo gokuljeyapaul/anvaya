@@ -759,7 +759,7 @@
         }
       }
     },
-    "/v1/me/children": {
+    "/v1/children": {
       "get": {
         "operationId": "seeChildren",
         "summary": "See the children you look after",
@@ -779,15 +779,22 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "children": {
+                    "items": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/Child"
                       }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "children"
+                    "items",
+                    "next"
                   ]
                 }
               }
@@ -830,9 +837,7 @@
             "$ref": "#/components/responses/NotImplemented"
           }
         }
-      }
-    },
-    "/v1/circles/{circleId}/children": {
+      },
       "post": {
         "operationId": "createChild",
         "summary": "Make a profile for your own child",
@@ -842,16 +847,6 @@
         "security": [
           {
             "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "circleId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CircleId"
-            }
           }
         ],
         "requestBody": {
@@ -867,6 +862,9 @@
                   "ageBand": {
                     "$ref": "#/components/schemas/AgeBand"
                   },
+                  "circleId": {
+                    "$ref": "#/components/schemas/CircleId"
+                  },
                   "iAmTheirGuardian": {
                     "type": "boolean",
                     "const": true
@@ -875,6 +873,7 @@
                 "required": [
                   "name",
                   "ageBand",
+                  "circleId",
                   "iAmTheirGuardian"
                 ]
               }
@@ -1166,8 +1165,8 @@
         }
       }
     },
-    "/v1/children/{childId}/preview": {
-      "get": {
+    "/v1/children/{childId}/previews": {
+      "post": {
         "operationId": "previewForChild",
         "summary": "See a story exactly as the child will get it",
         "tags": [
@@ -1186,27 +1185,33 @@
             "schema": {
               "$ref": "#/components/schemas/ChildId"
             }
-          },
-          {
-            "name": "turnId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/TurnId"
-            }
-          },
-          {
-            "name": "title",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/StoryTitle"
-            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turnId": {
+                    "$ref": "#/components/schemas/TurnId"
+                  },
+                  "title": {
+                    "$ref": "#/components/schemas/StoryTitle"
+                  }
+                },
+                "required": [
+                  "turnId",
+                  "title"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Here it is.",
+          "201": {
+            "description": "Made.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1296,15 +1301,22 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "stories": {
+                    "items": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/OnShelf"
                       }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "stories"
+                    "items",
+                    "next"
                   ]
                 }
               }
@@ -1517,7 +1529,7 @@
         }
       }
     },
-    "/v1/children/{childId}/view": {
+    "/v1/child-sessions": {
       "post": {
         "operationId": "openChildView",
         "summary": "Hand this phone to a child, who can then do nothing else with it",
@@ -1529,74 +1541,35 @@
             "session": []
           }
         ],
-        "parameters": [
-          {
-            "name": "childId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/ChildId"
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "childId": {
+                    "$ref": "#/components/schemas/ChildId"
+                  }
+                },
+                "required": [
+                  "childId"
+                ]
+              }
             }
           }
-        ],
+        },
         "responses": {
-          "204": {
-            "description": "Done. There is nothing more to say."
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/child-view": {
-      "get": {
-        "operationId": "seeChildView",
-        "summary": "See the child's shelf, on the phone in their hand",
-        "tags": [
-          "Children"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Here it is.",
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1604,17 +1577,10 @@
                   "properties": {
                     "name": {
                       "$ref": "#/components/schemas/StoryTitle"
-                    },
-                    "stories": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/ChildStoryCard"
-                      }
                     }
                   },
                   "required": [
-                    "name",
-                    "stories"
+                    "name"
                   ]
                 }
               }
@@ -1659,7 +1625,157 @@
         }
       }
     },
-    "/v1/child-view/stories/{turnId}": {
+    "/v1/child-sessions/current": {
+      "get": {
+        "operationId": "seeChildView",
+        "summary": "See whose phone this is, while a child holds it",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "$ref": "#/components/schemas/StoryTitle"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/stories": {
+      "get": {
+        "operationId": "seeChildStories",
+        "summary": "See the child's shelf, on the phone in their hand",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ChildStoryCard"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/stories/{turnId}": {
       "get": {
         "operationId": "seeChildStory",
         "summary": "Get one story from the child's shelf, with its puppet show",
@@ -1731,7 +1847,7 @@
         }
       }
     },
-    "/v1/child-view/exit/options": {
+    "/v1/child-sessions/current/closure/options": {
       "post": {
         "operationId": "startLeavingChildView",
         "summary": "Get what a phone signs to leave the child's view",
@@ -1801,7 +1917,7 @@
         }
       }
     },
-    "/v1/child-view/exit": {
+    "/v1/child-sessions/current/closure": {
       "post": {
         "operationId": "leaveChildView",
         "summary": "Leave the child's view with the adult's password or passkey",

@@ -88,8 +88,8 @@ export interface Endpoint {
    * there already, and `[202, 200]` is 202 for as long as it is being made.
    */
   statuses: readonly [200] | readonly [201] | readonly [204] | readonly [201, 200] | readonly [202, 200]
-  /** Where to find what this made, and which field of the answer has its id. */
-  made?: { at: string; from: string }
+  /** Where to find what this made, and which field of the answer has its id. One without an id has no `from`. */
+  made?: { at: string; from?: string }
   access: Access
   /** Path parameters, together with the JSON body of a POST, PUT or PATCH, or with what follows "?" for a GET. */
   input: z.ZodObject
