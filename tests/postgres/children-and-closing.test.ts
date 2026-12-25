@@ -4,6 +4,7 @@ import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
+import { whileClosing } from './support/in-line'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
 
@@ -45,6 +46,20 @@ it('opening a child’s view and closing the account never wait for each other',
     }
   }
 }, 60_000)
+
+it('a child’s view opened while the account closes is refused, and neither waits for the other', async () => {
+  const { call, id } = await newPerson(outside.startServer(), 'Meera')
+  const child = must(await createChild(call, must(await startAlone(call, 'Raman family'))))
+  let isOpen = true
+  await whileClosing(
+    database(),
+    id,
+    async () => must(await closeAccount(call, { password: PASSWORD })),
+    async () => (isOpen = (await openView(call, child.id)).ok),
+  )
+  expect(isOpen).toBe(false)
+  expect(await left()).toEqual([])
+})
 
 /** Somebody without an account told it, and it was confirmed and judged gentle. */
 async function gentleStoryIn(circleId: string, askedBy: string): Promise<string> {

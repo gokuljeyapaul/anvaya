@@ -19,3 +19,24 @@ export async function inLine(
   }).finally(() => Promise.allSettled(under))
   await Promise.all(under)
 }
+
+/**
+ * Stops an account that is closing where it has deleted its circle and waits for the person themselves. Then something
+ * else begins, and has to wait as well. In the wrong order, each of the two would now wait for the other.
+ */
+export async function whileClosing(
+  { pool, heldUp }: RealDatabase,
+  personId: string,
+  closes: Change,
+  begins: Change,
+): Promise<void> {
+  const under: Promise<unknown>[] = []
+  await transaction(pool, async (tx) => {
+    await tx.query('select 1 from person where id = $1 for key share', [personId])
+    under.push(closes())
+    await heldUp(1)
+    under.push(begins())
+    await heldUp(2)
+  }).finally(() => Promise.allSettled(under))
+  await Promise.all(under)
+}
