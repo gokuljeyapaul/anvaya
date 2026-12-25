@@ -3,15 +3,17 @@
 <p align="center">
   <img src="docs/images/label-ready.svg" alt="Ready: nope" height="28">
   <img src="docs/images/label-screens.svg" alt="Screens: 0" height="28">
-  <img src="docs/images/label-tests.svg" alt="Tests: 371" height="28">
+  <img src="docs/images/label-tests.svg" alt="Tests: over 2,000" height="28">
   <img src="docs/images/label-versions.svg" alt="Versions of the story: at least 4" height="28">
 </p>
+
+<p align="center">🎬 <b><a href="https://anvaya.dabll.ing">Watch the teaser</a></b>. One minute. Bring a laddoo.</p>
 
 **It's Christmas. Call home.** Have the cake. Let someone tell you that story for the ninth time, and this time, listen to the end.
 
 🎬 Appa has a story. He's told it nine times.<br>
-🙄 Amma was there. That isn't what happened.<br>
-🧓 Paati knows what really happened. Nobody has asked her.<br>
+🙄 Aai was there. That isn't what happened.<br>
+🧓 Nonna knows what really happened. Nobody has asked her.<br>
 📞 You could ask her. There's a phone in your hand.
 
 <details>
@@ -71,7 +73,7 @@ npm install
 npm test
 ```
 
-There's nothing to look at yet. The tests are having a lovely time.
+There's only the teaser to look at so far. The tests are having a lovely time.
 
 ---
 

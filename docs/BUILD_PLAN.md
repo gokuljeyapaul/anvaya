@@ -17,7 +17,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 11   | README: where Anvaya stands, and what the hackathon asks for                                                                                     | None                           |
 | 12   | Every change goes through a pull request                                                                                                         | None                           |
 | 13   | Real Sarvam, with a setting that chooses who does each AI job                                                                                    | Rerun against the real service |
-| 14   | A quiet README. The real one comes with the screens and the demo                                                                                 | None                           |
+| 14   | A quiet README. The real one comes with the screens and the teaser                                                                               | None                           |
 | 15   | Evals for every AI job                                                                                                                           | None                           |
 | 16   | Keep a scene when the model only tidied his spelling                                                                                             | 6.1                            |
 | 17   | A Christmas line in the README                                                                                                                   | None                           |
