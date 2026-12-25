@@ -4,6 +4,7 @@ import { NotRecorded, recordedService } from '../../tests/support/recorded'
 import { chooseAi } from '../../api/src/choose-ai'
 import type { AiPorts, SpeechPort } from '../../api/src/integrations/ports'
 import { metered } from './cost'
+import { guarded } from './guard'
 import { createJudge } from './judge'
 import type { Judge } from './judge'
 
@@ -86,17 +87,8 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
 }
 
 function allowed({ provider, job, askProvider }: Asking, send: typeof fetch): typeof fetch {
-  const checked = job === 'judging' ? onlyPrism(send) : send
+  const checked = guarded(job, send)
   return provider === 'sarvam' && askProvider ? metered(checked) : checked
-}
-
-/** Judging has a budget for Sarvam Prism alone, so nothing dearer can be asked by mistake. */
-function onlyPrism(send: typeof fetch): typeof fetch {
-  return (input, init) => {
-    const model = typeof init?.body === 'string' ? (JSON.parse(init.body) as { model?: string }).model : undefined
-    if (model !== 'sarvam-prism') return Promise.reject(new Error('Judging may ask only Sarvam Prism'))
-    return send(input, init)
-  }
 }
 
 function recordingIn(folder: URL, id: string, recording: boolean): ReturnType<typeof recordedService> {
