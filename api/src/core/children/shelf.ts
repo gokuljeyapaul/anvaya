@@ -40,12 +40,10 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
     return typeof story !== 'string' && story.seen === seen ? story : null
   }
 
-  /** Everything there, or only one story. */
-  const keptOn = (childId: ChildId, only: TurnId | null = null) =>
+  const everythingOn = (childId: ChildId) =>
     db.query<Kept>(
-      `select turn_id as "turnId", title, seen from child_shelf
-        where child_id = $1 and ($2::uuid is null or turn_id = $2) order by added_at, turn_id`,
-      [childId, only],
+      'select turn_id as "turnId", title, seen from child_shelf where child_id = $1 order by added_at, turn_id',
+      [childId],
     )
 
   return {
@@ -78,13 +76,13 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
     },
 
     async see(childId: ChildId): Promise<OnShelf[]> {
-      const all = await keptOn(childId)
+      const all = await everythingOn(childId)
       return Promise.all(all.map(async (kept) => ({ ...kept, isOpen: (await openOne(childId, kept)) !== null })))
     },
 
     /** For the child, who isn't told that anything is closed. */
     async openOnes(childId: ChildId): Promise<ChildStoryCard[]> {
-      const all = await keptOn(childId)
+      const all = await everythingOn(childId)
       const cards = await Promise.all(
         all.map(async ({ turnId, title, seen }) => {
           const story = await openOne(childId, { turnId, title, seen })
@@ -95,7 +93,7 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
     },
 
     async open(childId: ChildId, turnId: TurnId): Promise<ChildStory | NoSound> {
-      const [kept] = await keptOn(childId, turnId)
+      const kept = (await everythingOn(childId)).find((one) => one.turnId === turnId)
       const story = kept && (await openOne(childId, kept))
       return story ? withSound(kept, story) : 'not_found'
     },

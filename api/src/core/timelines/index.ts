@@ -55,13 +55,13 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
     })
   }
 
-  /** By when each arrived, unless another order is asked for. */
+  /** Only one kind of thing, by when each arrived. */
   async function listed(
     show: Shown,
     viewer: PersonId,
     circleId: CircleId | null,
     paging: Input<'seeLetters'>,
-    of: Partial<Pick<Asked, 'childId' | 'order'>> = {},
+    of: Pick<Asked, 'childId'> = {},
   ) {
     const asked = { viewer, circleId, order: 'arrived', show, now: now(), ...of } as const
     const page = await readPage(asked, paging)
@@ -75,12 +75,21 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
 
   return {
     /** One circle's. Null, here and below, when `before` isn't a place in this very timeline. */
-    ofCircle: (viewer: PersonId, { circleId, order, ...paging }: Input<'seeCircleTimeline'>) =>
-      listed('everything', viewer, circleId, paging, { order }),
+    async ofCircle(
+      viewer: PersonId,
+      { circleId, order, ...paging }: Input<'seeCircleTimeline'>,
+    ): Promise<Output<'seeCircleTimeline'> | null> {
+      const asked = { viewer, circleId, order, show: 'everything' as const, now: now() }
+      const page = await readPage(asked, paging)
+      return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
+    },
 
     /** Everything the viewer can see. */
-    own: (viewer: PersonId, { order, ...paging }: Input<'seeTimeline'>) =>
-      listed('everything', viewer, null, paging, { order }),
+    async own(viewer: PersonId, { order, ...paging }: Input<'seeTimeline'>): Promise<Output<'seeTimeline'> | null> {
+      const asked = { viewer, circleId: null, order, show: 'everything' as const, now: now() }
+      const page = await readPage(asked, paging)
+      return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
+    },
 
     async letters(viewer: PersonId, paging: Input<'seeLetters'>): Promise<Output<'seeLetters'> | null> {
       const page = await listed('letters', viewer, null, paging)
