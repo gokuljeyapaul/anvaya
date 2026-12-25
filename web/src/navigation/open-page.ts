@@ -13,19 +13,46 @@ export type Page =
   | { show: 'thread'; thread: Thread }
   /** `then` is where to go afterwards. */
   | { show: 'sign_in'; then: string }
+  /** The `/reset-password` page. `token` comes from the URL query string. */
+  | { show: 'reset_password'; token: string | null }
+  /** The `/join` page. `token` comes from the URL query string. */
+  | { show: 'join'; token: string | null }
+  /** The `/answer` page. `token` is the private link token from the URL query string. */
+  | { show: 'answer'; token: string | null }
+  /** `/circle` — the family member list. */
+  | { show: 'circle' }
+  /** `/ask` — pick a person and record or type a question. */
+  | { show: 'ask' }
+  /** `/timeline` — the family timeline grouped by day. */
+  | { show: 'timeline' }
+  /** `/cocoon` — the private journal. */
+  | { show: 'cocoon' }
+  /** `/show` — the shadow puppet show. */
+  | { show: 'show' }
   /** Says the same thing whether it is someone else's or was never there. */
   | { show: 'nothing_here' }
   | { show: 'try_again' }
 
 const THREAD = /^\/threads\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
 
+const STATIC: Partial<Record<string, Page>> = {
+  '/circle': { show: 'circle' },
+  '/ask': { show: 'ask' },
+  '/timeline': { show: 'timeline' },
+  '/cocoon': { show: 'cocoon' },
+  '/show': { show: 'show' },
+}
+
 /** Decides what someone sees when they open Anvaya, or a link into it. Only known pages open. */
-export async function openPage(call: Call, path: string): Promise<Page> {
+export async function openPage(call: Call, path: string, search = ''): Promise<Page> {
+  const params = new URLSearchParams(search)
+  const staticPage = STATIC[path]
+  if (staticPage !== undefined) return staticPage
   if (path === '/') return openHome(call)
-  const threadId = THREAD.exec(path)?.[1]
-  if (threadId === undefined) return { show: 'nothing_here' }
-  const thread = await call('seeThread', { threadId })
-  return thread.ok ? { show: 'thread', thread: thread.data } : refused(thread.error, path)
+  if (path === '/reset-password') return { show: 'reset_password', token: params.get('token') }
+  if (path === '/join') return { show: 'join', token: params.get('token') }
+  if (path === '/answer') return { show: 'answer', token: params.get('t') }
+  return openThread(call, path)
 }
 
 async function openHome(call: Call): Promise<Page> {
@@ -34,6 +61,13 @@ async function openHome(call: Call): Promise<Page> {
   if (!circles.ok) return refused(circles.error, '/')
   if (!news.ok) return refused(news.error, '/')
   return { show: 'home', home: { me: me.data, circles: circles.data.items, news: news.data.items } }
+}
+
+async function openThread(call: Call, path: string): Promise<Page> {
+  const threadId = THREAD.exec(path)?.[1]
+  if (threadId === undefined) return { show: 'nothing_here' }
+  const thread = await call('seeThread', { threadId })
+  return thread.ok ? { show: 'thread', thread: thread.data } : refused(thread.error, path)
 }
 
 function refused(error: Extract<Result<unknown>, { ok: false }>['error'], path: string): Page {

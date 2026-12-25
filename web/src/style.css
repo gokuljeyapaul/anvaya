@@ -1,0 +1,283 @@
+/* Design tokens from docs/design/SCREENS.md */
+:root {
+  --ink: #133e36;
+  --soft-ink: #426157;
+  --paper: #faf8f0;
+  --card: #fffefb;
+  --pale-green: #e8f0e9;
+  --line: #e1e1d6;
+  --clay: #b24d27;
+
+  --radius-card: 23px;
+  --radius-button: 14px;
+
+  --touch: 48px;
+  --body-size: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--body-size);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: normal;
+  line-height: 1.2;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+/* Tamil and Hindi text needs more breathing room */
+[lang='ta'],
+[lang='hi'] {
+  line-height: 1.8;
+}
+
+/* Page layout: stacked on phone, picture + panel side by side on laptop */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.page-bar {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.page-bar-name {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.125rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.page-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .page-body {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.page-picture {
+  background: var(--pale-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+
+@media (min-width: 768px) {
+  .page-picture {
+    min-height: unset;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
+.page-panel {
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (min-width: 768px) {
+  .page-panel {
+    padding: 48px 40px;
+    max-width: 480px;
+  }
+}
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 24px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 24px;
+  border-radius: var(--radius-button);
+  font-size: var(--body-size);
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--clay);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--soft-ink);
+}
+
+/* Form fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  color: var(--soft-ink);
+  font-weight: 500;
+}
+
+.field-input {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font-size: var(--body-size);
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--card);
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+
+.field-input:focus {
+  border-color: var(--ink);
+}
+
+.field-input[aria-invalid='true'] {
+  border-color: var(--clay);
+}
+
+.field-textarea {
+  resize: vertical;
+  min-height: 96px;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.field-error {
+  font-size: 0.875rem;
+  color: var(--clay);
+}
+
+/* Shared states */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 24px;
+  text-align: center;
+  flex: 1;
+}
+
+.state-heading {
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+
+.state-body {
+  color: var(--soft-ink);
+  max-width: 320px;
+}
+
+/* Loading pulse */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.loading-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--soft-ink);
+  animation: pulse 1.4s ease-in-out infinite;
+  display: inline-block;
+  margin: 0 4px;
+}
+
+.loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+.loading-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Stub screens (S1 placeholders) */
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--soft-ink);
+  flex: 1;
+}
+
+.stub h2 {
+  color: var(--ink);
+}
