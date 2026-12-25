@@ -3,6 +3,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { readLetters } from '../letters'
 import { readMemories } from '../memories'
 import { readPosts } from '../posts'
+import { readGatherings } from '../stories'
 import { readEntries } from './entries'
 import type { EntryRow, Place, Shown } from './entries'
 import { createPlaces } from './places'
@@ -35,23 +36,27 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
     const found = await readEntries(db, { ...asked, from, count: limit + 1 })
     const rows = found.slice(0, limit)
     const last = found.length > limit ? rows.at(-1) : undefined
-    return { rows, next: last ? await places.write(timeline, last.place) : null }
+    const upTo = from ? from[3] : rows[0]?.place[1]
+    return { rows, upTo, next: last ? await places.write(timeline, [...last.place, upTo]) : null }
   }
 
-  async function open(rows: EntryRow[], viewer: PersonId, at: Date): Promise<Entry[]> {
-    const idsOf = (kind: Entry['kind']) => rows.filter((row) => row.kind === kind).map(({ id }) => id)
-    const [posts, letters, memories] = await Promise.all([
+  async function open(rows: EntryRow[], viewer: PersonId, at: Date, upTo?: string): Promise<Entry[]> {
+    const idsOf = (kind: EntryRow['kind']) => rows.filter((row) => row.kind === kind).map(({ id }) => id)
+    const [posts, letters, memories, gatherings] = await Promise.all([
       readPosts(db, viewer, idsOf('post')).then(byId),
       readLetters(db, viewer, idsOf('letter'), at).then(byId),
       readMemories(db, viewer, idsOf('memory')).then(byId),
+      readGatherings(db, viewer, idsOf('gathering'), upTo ?? null),
     ])
-    return rows.flatMap(({ place: _place, ...row }) => {
+    return rows.flatMap(({ place: _place, kind, ...row }): Entry[] => {
+      const gathering = gatherings.get(row.id)
       const post = posts.get(row.id) ?? null
       const letter = letters.get(row.id) ?? null
       const memory = memories.get(row.id) ?? null
-      // Taken back or deleted while we were looking. A turn is only named here, and opened by itself.
-      const isGone = row.turn === null && !(post ?? letter ?? memory)
-      return isGone ? [] : [{ ...row, post, letter, memory }]
+      if (gathering) return [{ ...row, ...gathering, post, letter, memory }]
+      // Taken back or deleted while we were looking.
+      const isGone = kind === 'gathering' || !(post ?? letter ?? memory)
+      return isGone ? [] : [{ ...row, kind, post, letter, memory, turn: null }]
     })
   }
 
@@ -65,7 +70,7 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
   ) {
     const asked = { viewer, circleId, order: 'arrived', show, now: now(), ...of } as const
     const page = await readPage(asked, paging)
-    return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
+    return page && { items: await open(page.rows, viewer, asked.now, page.upTo), next: page.next }
   }
 
   async function memoriesIn(...asked: Parameters<typeof listed>): Promise<Output<'seeMemories'> | null> {
