@@ -312,6 +312,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Events       | event                                                                                            |
 | Posts        | post, post_circle, post_media                                                                    |
 | Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                          |
+| Memories     | memory, memory_circle, memory_thing                                                              |
 | Timelines    | timeline_key                                                                                     |
 | Theatre      | show_choice                                                                                      |
 | Words        | kept_word                                                                                        |

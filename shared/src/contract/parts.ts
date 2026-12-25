@@ -14,6 +14,8 @@ export const Token = z.string().min(32).max(256)
 
 const LONGEST_TEXT = 5000
 const MOST_MEDIA = 10
+/** How many circles something can be shared with at once. */
+export const MOST_CIRCLES = 50
 
 /** Something somebody wrote. Nothing but spaces counts as nothing. */
 export const Text = z

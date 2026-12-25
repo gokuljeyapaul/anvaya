@@ -1,0 +1,46 @@
+import { isTalking, mayHear } from './hearing'
+import { maySeeLetter, waitsForItsSender } from './seeing-letters'
+import { maySeePost } from './seeing-posts'
+import type { Param, Viewer } from './viewer'
+
+/**
+ * Who may open a memory, as SQL over `memory`. The one definition: can() and every list use it.
+ * Its owner always may. Others may while they are in a circle it is shared with. So may they open the files put
+ * straight into it, but nothing else that is in it.
+ */
+export function maySeeMemory(viewer: Param): string {
+  return `memory.id in (
+    select own.id from memory own where own.owner_id = ${viewer}
+    union all
+    select shared.memory_id from memory_circle shared
+      join circle_member viewer on viewer.circle_id = shared.circle_id
+     where viewer.person_id = ${viewer} and viewer.removed_at is null
+  )`
+}
+
+/**
+ * Whether someone could open a thing in a memory by itself, as SQL over `memory_thing`, with `post`, `turn`, `thread`
+ * and `letter` joined where it has one. It asks the same rules as those things themselves, so a memory can never show
+ * more. A file put straight into it goes wherever the memory goes.
+ */
+export function maySeeThing(viewer: Viewer, nowParam: Param): string {
+  return `case
+    when memory_thing.post_id is not null then ${maySeePost(viewer)}
+    when memory_thing.turn_id is not null then ${mayHear(viewer)}
+    when memory_thing.letter_id is not null then ${maySeeLetter(viewer, nowParam)}
+    else true end`
+}
+
+/**
+ * Whether a thing in a memory is between this person and somebody who has yet to say "Yes, that's them", as SQL like the
+ * one above. They are never told that there is such a thing, not even after "Not them".
+ */
+export function waitsForThem(viewer: Param): string {
+  return `case
+    when memory_thing.turn_id is not null then
+      ${viewer} in (thread.asked_by, thread.teller_id) and not ${isTalking(viewer)}
+    when memory_thing.letter_id is not null then exists (
+      select 1 from letter_delivery mine
+       where mine.letter_id = letter.id and mine.person_id = ${viewer} and ${waitsForItsSender('mine')})
+    else false end`
+}
