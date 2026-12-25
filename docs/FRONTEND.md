@@ -134,9 +134,18 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
 - If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
 
-### Soon
+### The voice helper
 
-The voice helper is being built, and isn't on `main` yet. Leave room for one large button on the home screen. [SPEC.md](../SPEC.md) has its rules, in stage 18.
+One large button on the home screen, for anybody who finds screens hard. Whatever it does can also be done without it. [API.md](API.md#the-voice-helper) has every step.
+
+- `seeHelper` says whether to show the button. Only somebody who has said yes to AI gets it.
+- `startHelper` opens a conversation, for 10 minutes on this phone. Show `says` and play `speech`, if there is any.
+- `web/src/helper/listening.ts` listens after a press, until the next press or a silence. Always show that it is listening. Never listen while something plays.
+- `tellHelper` sends what they said, recorded, chose or tapped. `wants` says what to show next.
+- At `yes`, play their own recording back, and show who it is for with a large yes and a large no. Nothing goes without one of those, or a spoken yes.
+- When `open` has something, open it as if they had tapped it.
+- For `helper_unavailable`, or when `wants` is `nothing`, go back to the ordinary buttons.
+- `endHelper` when they close it.
 
 ## The design
 

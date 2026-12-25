@@ -46,6 +46,8 @@ export const ERROR_STATUS = {
   internal: 500,
   // Not set up here, or not built yet. Asking again won't help.
   not_ready: 501,
+  // The voice helper can't listen or think now. Everything it does has a button too.
+  helper_unavailable: 503,
 } as const
 
 export type ErrorCode = keyof typeof ERROR_STATUS
@@ -66,6 +68,7 @@ const TITLES: Record<(typeof ERROR_STATUS)[ErrorCode], string> = {
   429: 'Too Many Requests',
   500: 'Internal Server Error',
   501: 'Not Implemented',
+  503: 'Service Unavailable',
 }
 
 export const ERROR_CONTENT_TYPE = 'application/problem+json'

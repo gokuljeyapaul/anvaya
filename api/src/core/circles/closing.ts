@@ -3,6 +3,7 @@ import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
+import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
 import { forgetMediaOf } from '../media'
@@ -89,6 +90,8 @@ export function createClosing(needs: CloseNeeds) {
    * Gives back whom they wrote to.
    */
   async function forgetThings(tx: DatabasePort, person: PersonId, email: string | null): Promise<PersonId[]> {
+    await forgetConversationsOf(tx, person)
+    await forgetShareOf(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)

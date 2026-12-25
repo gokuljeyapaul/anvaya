@@ -1,4 +1,4 @@
-import type { Envelope, Letter, PersonId } from '@anvaya/shared'
+import type { Envelope, Letter, LetterId, PersonId } from '@anvaya/shared'
 import { hasLanded, isOnItsWay, maySeeLetter, waitsForItsSender } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import { MEDIA } from '../media'
@@ -49,5 +49,31 @@ export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Dat
       where coming.person_id = $1 and ${isOnItsWay('coming', '$2')} and not ${waitsForItsSender('coming')}
       order by coming.lands_on, letter.id`,
     [viewer, now.toISOString()],
+  )
+}
+
+export interface LandedLetter {
+  id: LetterId
+  /** As the reader calls them. Null once they have closed their account. */
+  from: string | null
+  landedAt: string
+}
+const MOST_LANDED = 50
+
+export async function landedFor(
+  db: DatabasePort,
+  reader: PersonId,
+  { since, now }: { since: Date; now: Date },
+): Promise<LandedLetter[]> {
+  return db.query<LandedLetter>(
+    `select letter.id, coalesce(called.name, person.name) as "from", ${isoTime('landed.lands_at')} as "landedAt"
+       from letter_delivery landed
+       join letter on letter.id = landed.letter_id
+       join person on person.id = letter.from_id
+       left join call_name called
+         on called.circle_id = letter.circle_id and called.caller_id = $1 and called.person_id = person.id
+      where landed.person_id = $1 and landed.lands_at > $3::timestamptz and ${maySeeLetter('$1', '$2')}
+      order by landed.lands_at desc, letter.id limit ${String(MOST_LANDED)}`,
+    [reader, now.toISOString(), since.toISOString()],
   )
 }

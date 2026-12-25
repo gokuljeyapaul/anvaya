@@ -22,7 +22,7 @@ const noHttp = ['(?:^|/)http(?:/|$)', 'Only http/ knows about requests and respo
 export const boundaries = [
   rule(['shared/src/**/*.ts'], onlyPackages('zod'), ['(?:api|web)/', 'Agreements depend on nothing else.']),
   rule(['api/src/{access,core,events,identity,jobs}/**/*.ts'], onlyPackages('@anvaya/shared'), noVendors, noHttp, [
-    '(?:^|/)(?:circles|stories|words|consent|messages|trash|theatre|media|posts|timelines|housekeeping|letters|cities|passkeys|children|voices|readings|tales)/',
+    '(?:^|/)(?:circles|stories|words|consent|messages|trash|theatre|media|posts|timelines|housekeeping|letters|cities|passkeys|children|voices|readings|tales|helper)/',
     'Use another module through its index.',
   ]),
   rule(

@@ -9,7 +9,7 @@ import type { FromDraft } from './drafts'
 import { createLanding } from './landing'
 import type { LandingNeeds } from './landing'
 import { NOBODYS } from './leaving'
-import { readEnvelopes, readLetters } from './reading'
+import { landedFor, readEnvelopes, readLetters } from './reading'
 import { createTranslations } from './translations'
 import { landingsOf } from './when'
 import type { Correspondent, Landing, Landings, LetterTimes } from './when'
@@ -17,6 +17,7 @@ import type { Correspondent, Landing, Landings, LetterTimes } from './when'
 export { forgetDraftsOf, forgetOldDrafts, oldDraft } from './drafts'
 export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters } from './leaving'
 export { readLetters } from './reading'
+export type { LandedLetter } from './reading'
 export type { LetterTimes } from './when'
 
 export interface LettersNeeds extends LandingNeeds {
@@ -171,6 +172,9 @@ export function createLetters(needs: LettersNeeds) {
       media.emptyTrash()
       return outcome
     },
+
+    /** Those that landed for them since then, the newest first. */
+    landedFor: (reader: PersonId, since: Date) => landedFor(db, reader, { since, now: now() }),
 
     startDraft: drafts.start,
     seeDraft: (draftId: LetterDraftId) => drafts.see(draftId),

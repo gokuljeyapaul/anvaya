@@ -28,6 +28,9 @@ export const MARKS = {
   letterFacts: { title: 'Letters: names, numbers, meaning', mark: 0.95 },
   letterWarmth: { title: 'Letters: respect and warmth', mark: 0.9 },
   copiedVoice: { title: 'Reading in a copied voice', mark: 0.9 },
+  // A wrong pick wastes her time, and she still has to say yes before anything goes.
+  helperPicks: { title: 'Voice helper: does what was asked', mark: 0.9 },
+  helperDoubt: { title: 'Voice helper: asks again when in doubt', mark: 0.9 },
   oldMistakes: { title: 'Planted mistakes are caught', mark: 1 },
 } as const
 

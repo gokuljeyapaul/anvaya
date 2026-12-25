@@ -14,6 +14,7 @@ import {
   createProfiles,
   forgetUnneeded,
 } from './core/circles'
+import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, Keep } from './core/housekeeping'
 import { createLetters } from './core/letters'
@@ -67,6 +68,8 @@ export interface Settings {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** How many things one person can say to the voice helper in a day. */
+  helperDailyMax?: number
   /** The biggest file of each kind, in MB. A handwritten page counts as a picture. */
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
@@ -207,12 +210,16 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      await database.transaction((tx) =>
-        setConsent(tx, personId, choice, () => forgetWhatAiMadeOf(tx, trash, personId)),
-      )
+      const forget = async (tx: DatabasePort) => {
+        await forgetConversationsOf(tx, personId)
+        await forgetWhatAiMadeOf(tx, trash, personId)
+      }
+      await database.transaction((tx) => setConsent(tx, personId, choice, () => forget(tx)))
       settings.background(trash.empty())
     },
   }
+  const can = createCan(database, now)
+  const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
   const app = createApp(
     createHandlers({
       identity,
@@ -221,6 +228,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       circles,
       closing,
       guessing,
+      helper,
       invitations,
       letters,
       media,
@@ -238,7 +246,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     {
       ...settings,
       checkDatabase: () => database.query('select 1'),
-      can: createCan(database, now),
+      can,
       identify: createIdentify({ identity, stories, guessing }),
       takeOver: createTakeOver({ identity, view: children.view }),
     },
@@ -247,6 +255,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const tick = async () => {
     await work()
     await media.clearLateUploads().catch(settings.report)
+    await helper.clearEnded().catch(settings.report)
     await trash.empty()
   }
   const housekeeping = createHousekeeping({

@@ -2,6 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
+import type { Helper } from '../core/helper'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
@@ -17,6 +18,7 @@ import type { Identity } from '../identity'
 import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
+import { createHelperHandlers } from './helper-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
@@ -27,6 +29,7 @@ export interface Modules {
   circles: Circles
   closing: Closing
   guessing: Guessing
+  helper: Helper
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -53,6 +56,7 @@ export function createHandlers({
   circles,
   closing,
   guessing,
+  helper,
   profiles,
   identity,
   invitations,
@@ -77,12 +81,14 @@ export function createHandlers({
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
     ...createChildrenHandlers(children),
+    ...createHelperHandlers(helper),
 
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
 
     signOut: async (_input, { sessionToken, setSession }) => {
+      if (sessionToken !== null) await helper.endOnPhone(sessionToken)
       await identity.signOut(sessionToken)
       setSession(null)
       return DONE

@@ -5,12 +5,11 @@ import { AiFailed } from '../ports'
 import type { SpeechPort } from '../ports'
 import { LONGEST_WAIT_MS } from './client'
 import type { CallSarvam, SarvamNeeds } from './client'
+import { keyterms } from './names'
 import { typeOf } from './sound'
 
 const JOBS = '/speech-to-text/job/v1'
 const RECORDING = 'recording'
-const MOST_NAMES = 50
-const LONGEST_NAME = 64
 
 export interface CallbackSettings {
   callbackUrl: string
@@ -43,7 +42,7 @@ export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeed
           mode: 'transcribe',
           language_code: language,
           timestamp_granularity: 'word',
-          keyterms: names.filter((name) => name.length <= LONGEST_NAME).slice(0, MOST_NAMES),
+          keyterms: keyterms(names),
         },
         callback: { url: callback.callbackUrl, auth_token: callback.callbackToken },
       })) as { job_id: string }

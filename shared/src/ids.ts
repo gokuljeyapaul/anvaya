@@ -15,6 +15,9 @@ export const MemoryId = z.uuid().brand<'MemoryId'>()
 export const ReadingId = z.uuid().brand<'ReadingId'>()
 /** A post's, a letter's, a memory's or a turn's. */
 export const EntryId = z.uuid().brand<'EntryId'>()
+export const HelperConversationId = z.uuid().brand<'HelperConversationId'>()
+/** One message that waits for a yes. */
+export const PendingId = z.uuid().brand<'PendingId'>()
 export const PasskeyId = z.uuid().brand<'PasskeyId'>()
 export const ChildId = z.uuid().brand<'ChildId'>()
 export const AudioId = z.uuid().brand<'AudioId'>()
@@ -32,6 +35,8 @@ export type LetterDraftId = z.infer<typeof LetterDraftId>
 export type MemoryId = z.infer<typeof MemoryId>
 export type ReadingId = z.infer<typeof ReadingId>
 export type EntryId = z.infer<typeof EntryId>
+export type HelperConversationId = z.infer<typeof HelperConversationId>
+export type PendingId = z.infer<typeof PendingId>
 export type PasskeyId = z.infer<typeof PasskeyId>
 export type ChildId = z.infer<typeof ChildId>
 export type AudioId = z.infer<typeof AudioId>

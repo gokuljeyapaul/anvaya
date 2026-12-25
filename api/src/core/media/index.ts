@@ -3,6 +3,7 @@ import { AudioId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClearing, dropMedia, removeMedia } from './clearing'
 import type { Removed } from './clearing'
+import { createClips } from './clips'
 import { createLook } from './look'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
@@ -31,6 +32,7 @@ export function createMedia(needs: MediaNeeds) {
     return media
   }
 
+  const recordings = createRecordings(needs)
   return {
     async start(owner: PersonId, promised: Input<'startMedia'>): Promise<Output<'startMedia'> | Refusal> {
       const refusal = whyNot(limits, promised)
@@ -80,7 +82,8 @@ export function createMedia(needs: MediaNeeds) {
       const room = await makeRoom({ db: tx, files }, { ownerId: owner, kind: 'voice', contentType, bytes: null })
       return { audioId: AudioId.parse(room.mediaId), uploadUrl: room.url, expiresAt: room.expiresAt }
     },
-    recordings: createRecordings(needs),
+    recordings,
+    ...createClips({ ...needs, recordings }),
 
     areFree,
     isFreeSample: (tx: DatabasePort, owner: PersonId, mediaId: MediaId) => areFree(tx, owner, [mediaId], true),
