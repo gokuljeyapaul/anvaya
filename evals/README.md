@@ -49,6 +49,7 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 | Pages           | Document AI reads a picture of a page. Its words, then its names and amounts alone. A crossed-out word must be gone, even if it is marked, nothing may be made up for an ink blot, and orders on a page are only words. |
 | Letters         | Sarvam Translate. Names, numbers and what is meant, then respect and warmth: a grandfather is never spoken to like a child.                                                                                             |
 | Copied voice    | Saaras writes down what the copied voice said. Letters are compared with the text.                                                                                                                                      |
+| Voice helper    | Sarvam-105B is given one phrase and the names of a family. It must pick the right thing and the right name, or say it isn't sure. Hearing isn't scored.                                                                 |
 | Spelling        | Close to how a family would spell it.                                                                                                                                                                                   |
 
 The judge is `gemma4:31b`, on Ollama. It answers only yes or no. "Planted mistakes" checks that the scoring and the judge still catch the mistakes we have seen.
@@ -88,6 +89,8 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 - **Crossed-out words still rest on two pages,** and Sarvam did something different on each. On `mangoes` it put the word in square brackets, which its docs don't mention, and our rule takes it off. On `rain-in-kerala` it left the word out itself, so nobody can be asked about it, and our rule had nothing to do. So the rule for brackets rests on one computer-drawn page.
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
+
+**The voice helper** has sixteen phrases, six for practice and ten held back, with marks set before anything was asked. **None has been asked yet.** The same agent wrote these phrases and the instructions they score, so somebody else should read them before money is spent. Whether it hears an elder well can only be tried with real voices.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 

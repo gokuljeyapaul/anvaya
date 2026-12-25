@@ -3,6 +3,7 @@ import { captions } from './captions'
 import { copiedVoice } from './copied-voice'
 import { dictation } from './dictation'
 import { directing } from './directing'
+import { helper } from './helper'
 import { judging } from './judging'
 import { letters } from './letters'
 import { oldMistakes } from './old-mistakes'
@@ -24,5 +25,6 @@ export const JOBS: Job[] = [
   pages,
   letters,
   copiedVoice,
+  helper,
 ]
 export { oldMistakes }

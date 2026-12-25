@@ -3,6 +3,7 @@ const ALLOWED: Record<string, RegExp> = {
   judging: /^\/v2\/systemone$/u,
   dictation: /^\/(text-to-speech|v2\/dictate\/jobs(\/[^/]+)?)$/u,
   pages: /^\/doc-ai\/v1\/job\/(parse|[^/]+\/(status|results))$/u,
+  helper: /^\/v2\/chat\/completions$/u,
   letters: /^\/translate$/u,
   'copied-voice': /^\/(voices\/clone|speech-to-text\/job\/v1.*)$/u,
 }
