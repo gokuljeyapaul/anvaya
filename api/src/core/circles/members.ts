@@ -2,6 +2,7 @@ import type { CircleId, Input, Member, PersonId, Role } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
+import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
@@ -95,6 +96,7 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
       personId,
     ])
     await endInvitations(tx, circleId, personId)
+    await forgetChildrenOf(tx, personId, circleId)
     await stopLetters(tx, { circleId, personId, now: now() })
     await endVoiceIn(tx, trash, personId, circleId)
     return 'removed'
@@ -115,7 +117,9 @@ async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId
     personId,
     role,
   ])
-  if (role === 'member') await endInvitations(tx, circleId, personId)
+  if (role === 'core') return
+  await endInvitations(tx, circleId, personId)
+  await forgetChildrenOf(tx, personId, circleId)
 }
 
 async function couldBeSomebodyElse(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {

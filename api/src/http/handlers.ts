@@ -1,5 +1,6 @@
 import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
+import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
@@ -15,12 +16,14 @@ import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
+import { createChildrenHandlers } from './children-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  children: Children
   circles: Circles
   closing: Closing
   guessing: Guessing
@@ -46,6 +49,7 @@ export interface Modules {
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  children,
   circles,
   closing,
   guessing,
@@ -72,6 +76,7 @@ export function createHandlers({
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
+    ...createChildrenHandlers(children),
 
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>

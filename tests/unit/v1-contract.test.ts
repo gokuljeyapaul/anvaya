@@ -61,7 +61,7 @@ describe('every request, now and later', () => {
   })
 
   it('names many things in the plural, and single ones only when there is just one', () => {
-    const isMany = (word: string) => word.endsWith('s') || word === 'media'
+    const isMany = (word: string) => word.endsWith('s') || ['media', 'children'].includes(word)
     const odd = all.flatMap(([, { path }]) => {
       const segments = segmentsOf(path)
       return segments.filter((one, at) => {
@@ -96,6 +96,7 @@ describe('every request, now and later', () => {
 
   /** Each belongs to the one thing that is asked for. */
   const PARTS = [
+    'seeChildStory.scenes',
     'seeCircle.members',
     'seeLetter.deliveries',
     'seeLetter.media',
@@ -113,11 +114,14 @@ describe('every request, now and later', () => {
   /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
   const SHORT = new Set([
     'ourWords',
+    'seeChildStories',
+    'seeChildren',
     'seeCircles',
     'seeConsents',
     'seeEnvelopes',
     'seeInvitations',
     'seeMembers',
+    'seeShelf',
     'seeTales',
     'seeVoices',
   ])

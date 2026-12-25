@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest'
+import { createChild, KAVYA } from '../support/children'
 import { invite, newPerson } from '../support/circles'
-import { seeInvitations } from '../support/invited'
 import { aFamily } from '../support/family'
+import { seeInvitations } from '../support/invited'
 import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
 import { writeToAll } from '../support/letters'
 import { createMemory } from '../support/memories'
@@ -28,11 +29,24 @@ const SAID: Record<string, object> = {
   readLetterIn: { language: 'ta-IN' },
   seeLetterIn: { language: 'ta-IN' },
   finishMedia: { status: 'sent' },
+  previewForChild: { title: 'Mine' },
   changeMemory: { title: 'Mine now', text: null, happened: null, things: [] },
+  createChild: KAVYA,
+  updateChild: { name: 'Mine', ageBand: '4-6' },
+  putOnShelf: { title: 'Mine', mark: 'seen' },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
 }
+/** These name what they are about in the body, and that is guarded all the same. */
+const IN_BODY: Record<string, string[]> = {
+  sendLetter: ['circleId'],
+  createChild: ['circleId'],
+  openChildView: ['childId'],
+  previewForChild: ['childId', 'turnId'],
+}
+/** A stranger's phone isn't a child's. What a child's phone can't open is in child-in-v1.test.ts. */
+const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory']
 const isGuarded = ([name, { asks }]: [string, { asks: string }]) =>
-  name === 'sendLetter' || (asks.includes('Id') && name !== 'removePasskey')
+  name in IN_BODY || (asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name))
 const guarded = Object.entries(REQUESTS).filter(isGuarded)
 
 it('what isn’t yours looks exactly like what isn’t there, in every byte and header', async () => {
@@ -54,12 +68,12 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
     letterId: must(await writeToAll(arjun, circle, 'The mangoes came.')).id,
     memoryId: must(await createMemory(arjun, memory)).id,
     readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId }, language: 'ta-IN' })).id,
+    childId: must(await createChild(arjun, circle)).id,
     draftId: must(await startDraft(arjun, [await showsPage(world, arjun)])).id,
   }
   const { call: stranger } = await newPerson(world, 'Somebody')
   for (const [name, { asks }] of guarded) {
-    // A letter names its circle in what it says, and that is guarded all the same.
-    const params = name === 'sendLetter' ? ['circleId'] : [...asks.matchAll(/:(\w+Id)/g)].map(([, param = '']) => param)
+    const params = IN_BODY[name] ?? [...asks.matchAll(/:(\w+Id)/g)].map(([, param = '']) => param)
     const askWith = (idOf: (param: string) => string | undefined) =>
       answerTo(world, stranger, name, {
         ...SAID[name],

@@ -29,12 +29,14 @@ export type Action =
   | 'see_letter_draft'
   | 'see_memory'
   | 'change_memory'
+  | 'add_child'
+  | 'look_after'
   | 'ask_for_reading'
   | 'see_reading'
   | 'delete_reading'
 
 export type ThingKind =
-  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading' | 'word'
+  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading' | 'word' | 'child'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
@@ -46,6 +48,8 @@ export type Access =
   /** Both that, and signed in. */
   | { who: 'invited_member' }
   | { who: 'signed_in' }
+  /** A phone in a child's hand. It can call nothing else, not even what anyone can. */
+  | { who: 'child_view' }
   /**
    * `param` names the thing, in the address or else in the body. When some fields have a rule of their own, can() is
    * asked that too for each one that is sent.
@@ -62,6 +66,7 @@ export const API_VERSION = '/v1'
 /** The groups in docs/openapi.json. */
 export type Tag =
   | 'Accounts'
+  | 'Children'
   | 'Circles'
   | 'Invitations'
   | 'Letters'
@@ -86,8 +91,8 @@ export interface Endpoint {
    * there already, and `[202, 200]` is 202 for as long as it is being made.
    */
   statuses: readonly [200] | readonly [201] | readonly [204] | readonly [201, 200] | readonly [202, 200]
-  /** Where to find what this made, and which field of the answer has its id. */
-  made?: { at: string; from: string }
+  /** Where to find what this made, and which field of the answer has its id. One without an id has no `from`. */
+  made?: { at: string; from?: string }
   access: Access
   /** Path parameters, together with the JSON body of a POST, PUT or PATCH, or with what follows "?" for a GET. */
   input: z.ZodObject

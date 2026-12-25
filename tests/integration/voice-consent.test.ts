@@ -36,10 +36,10 @@ describe('proof that somebody lent their voice', () => {
     expect(await voiceConsent(family.db, crypto.randomUUID())).toBeNull()
   })
 
-  // A child's profile never has a sign-in (17.1). So nobody can say yes for a child, whatever the table holds.
-  it('never exists for a child', async () => {
-    const child = await family.person({ joined: false })
-    await family.says(child, true)
-    expect(await voiceConsent(family.db, child)).toBeNull()
+  // They can't have said it themselves. A child isn't even a person here: see child-profiles.test.ts.
+  it('never exists for someone who has never signed in', async () => {
+    const appa = await family.person({ joined: false })
+    await family.says(appa, true)
+    expect(await voiceConsent(family.db, appa)).toBeNull()
   })
 })

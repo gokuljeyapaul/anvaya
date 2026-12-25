@@ -8,7 +8,7 @@ import { temporaryFolders } from '../support/temporary'
 
 const MIGRATIONS = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 /** The last change while a word had only one keeper. */
-const LAST = '0020'
+const LAST = '0021'
 const newFolder = temporaryFolders()
 
 it('a word kept before several people could keep it still has its keeper', async () => {

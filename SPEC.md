@@ -4,7 +4,7 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** most stages have a tested backend. Children and the voice helper (17 and 18) are being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
+**Status:** most stages have a tested backend. The voice helper (18) is being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
@@ -131,7 +131,7 @@ Someone who told a story changes their mind. Their recording goes too, and a rep
 
 ### 11. Circles and profiles
 
-Arjun is a core member of one circle and an ordinary member of another. A core member runs a circle: they invite people by email, remove them and look after children's profiles.
+Arjun is a core member of one circle and an ordinary member of another. A core member runs a circle: they invite people by email, remove them, and can make profiles for their own children.
 
 - **11.1** A circle holds up to 15 people, and up to 5 of them can be core members. Both numbers are settings.
 - **11.2** One person can belong to many circles, and be a core member of several.
@@ -206,13 +206,31 @@ Closed means that nobody is told there is such a voice: it isn't offered, and no
 
 ### 17. Children
 
-- **17.1** A child's profile always belongs to a core member who is their parent or guardian. It has no email, password or sign-in.
-- **17.2** That adult opens the child's view, which shows only what they approved for children.
-- **17.3** A child's voice is never copied.
-- **17.4** A story read aloud can come with a puppet show, only in a child's view. This is an alpha feature.
-- **17.5** Removing the child's profile removes everything kept for them.
+Arjun picks two of Appa's stories for his daughter, hands her his phone, and gets it back with everything else still his.
 
-Sarvam has no video generation, so the show is drawn from our own puppets. A video model could be added later through `integrations/`.
+- **17.1** A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.
+- **17.2** That adult opens the child's view, which shows only what they put there, one thing at a time, after seeing it as the child will. Only stories judged gentle can be put there.
+- **17.3** A child's voice is never copied, because Anvaya never records a child.
+- **17.4** A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.
+- **17.5** Removing the child's profile removes everything kept for them.
+- **17.6** Leaving the child's view takes the adult's own password or passkey. Until then, that phone can do nothing else.
+
+**In detail**
+
+- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists. Another parent makes a profile of their own.
+- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording. Neither ever goes to an AI, a log or an email.
+- **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
+- **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
+- **Seeing it first.** The preview is exactly what the child will get: title, teller, sound and scenes. It carries a mark, and only that mark puts the story on the shelf. If anything about it changes later, such as its scenes or its judgement, or if the adult can no longer hear it, the child can't open it until the adult has looked again.
+- **Taking it back.** When whoever told a story deletes it, it is gone from every shelf. The adult can take it off too.
+- **The child's view** turns the session on that one phone into one that can do five things: see whose shelf it is, see the shelf, open a story, and ask for and give the proof to leave. Everything else is refused by the server, also signing in, a private link and the voice helper, so reloading the page or typing an address changes nothing.
+- **Guessing the way out.** After ten wrong guesses the way out is closed until the next day (24 hours after the first guess), except with a passkey, or by removing the profile from another phone. These guesses are counted apart, so a child who guesses never locks the adult out of anything else.
+- **Signing in late changes nothing.** If a sign-in began before the view was opened and finishes after it, the phone stays in the child's view and the new session ends at once. An account or a place in a circle that was made this way stays, and its owner can sign in elsewhere.
+- **It never falls back to the adult's session.** If the profile goes while the view is open, the phone is signed out. What is kept of an open view goes 90 days after it was opened, when its session is surely over, whatever `KEEP_ENDED_LINKS` says. Someone who has neither a password nor a passkey can't open a child's view, because they couldn't close it.
+- **What isn't there:** messages, counts, streaks, likes, "next", or anything that starts by itself.
+- **What we can't promise.** Judging can be wrong, which is why an adult looks first. We also can't hear whether somebody records a child as a sample of "their own" voice: they must say that it is their own and that they are an adult (16.1).
+
+Sarvam has no video generation, so the show is drawn from our own puppets. Stories read aloud from our shelf of tales (16) can join the child's shelf later, by the same rules.
 
 ### 18. The voice helper
 
@@ -336,6 +354,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Guessing     | guess                                                                                                         |
 | Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
+| Children     | child, child_shelf, child_view                                                                                |
 | Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.

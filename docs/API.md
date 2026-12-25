@@ -29,7 +29,7 @@ Everything else needs a `v2` beside it, because a phone app that somebody instal
 5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
 6. **Files never pass through the API.** It gives a short-lived address, and the phone sends the file straight to private storage.
 7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`, such as `waiting` or `ready`. The screen asks again.
-8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
+8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one, such as a child's shelf, comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
 
@@ -140,3 +140,12 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
 3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
 4. Always show that a reading was made by AI, and whose voice it copies.
+
+## A child's view
+
+- `POST /children/:childId/previews` takes a `turnId` and a `title`, and answers `{ story, mark }`. It keeps nothing, so it has no address. `PUT /children/:childId/stories/:turnId` takes the same `title` and that `mark`. If anything has changed since, it is `look_again`. A story that isn't judged gentle is `not_for_children`.
+- `POST /child-sessions` takes a `childId`, and turns this session into the child's. Until it is left, every request except the five under `/child-sessions/current` is `403 child_view_open`, also signing in, private links and invitations. Only what is refused before anybody looks at who is asking stays the same for everyone, such as `405` and `415`. Someone with neither a password nor a passkey gets `way_in_needed`.
+- `POST /child-sessions/current/closure` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-sessions/current/closure/options`.
+- If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
+- Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
+- `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.

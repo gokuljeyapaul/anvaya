@@ -3,6 +3,8 @@ import type { Endpoint } from '@anvaya/shared'
 import { describe, expect, it } from 'vitest'
 
 const all = Object.entries<Endpoint>(contract)
+/** What is made for a circle or a child names it in what is sent. */
+const IN_BODY = ['createChild', 'openChildView', 'sendLetter']
 
 describe('the contract', () => {
   it('has one endpoint for each method and path', () => {
@@ -20,12 +22,12 @@ describe('the contract', () => {
     (name, e) => {
       if (e.access.who !== 'member') throw new Error('filtered above')
       expect(Object.keys(e.input.shape)).toContain(e.access.param)
-      if (name !== 'sendLetter') expect(e.path).toContain(`:${e.access.param}`)
+      if (!IN_BODY.includes(name)) expect(e.path).toContain(`:${e.access.param}`)
     },
   )
 
   it('lets only these through without an account or a link', () => {
-    const known = ['invited_member', 'link_holder', 'member', 'signed_in']
+    const known = ['child_view', 'invited_member', 'link_holder', 'member', 'signed_in']
     const open = all.filter(([, e]) => !known.includes(e.access.who)).map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
