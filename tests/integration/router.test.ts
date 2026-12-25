@@ -11,9 +11,7 @@ const allowed = { ...arjun, can: () => Promise.resolve(true) }
 const path = `/circles/${IDS.circle}`
 
 describe('router: who gets in', () => {
-  const guarded = Object.entries<Endpoint>(contract).filter(([, e]) =>
-    ['link_holder', 'member', 'signed_in'].includes(e.access.who),
-  )
+  const guarded = Object.entries<Endpoint>(contract).filter(([, e]) => e.access.who !== 'anyone')
 
   it.each(guarded)('%s refuses a stranger', async (_name, e) => {
     const { send } = testApp()

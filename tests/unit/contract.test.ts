@@ -25,7 +25,7 @@ describe('the contract', () => {
   )
 
   it('lets only these through without an account or a link', () => {
-    const known = ['link_holder', 'member', 'signed_in']
+    const known = ['invited_member', 'link_holder', 'member', 'signed_in']
     const open = all.filter(([, e]) => !known.includes(e.access.who)).map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
