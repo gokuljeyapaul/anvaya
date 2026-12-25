@@ -53,6 +53,12 @@ export interface StoryPort {
   direct(transcript: Transcript): Promise<Direction>
 }
 
+/** Decides what kind of story it is, and whether it is gentle enough for a show. */
+export interface JudgePort {
+  /** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. */
+  judge(transcript: Transcript): Promise<{ kind: string; mood: string }>
+}
+
 /** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. A model may still say anything else. */
 export interface Direction {
   kind: string
@@ -74,6 +80,7 @@ export interface Prices {
   readAloudPerThousandCharacters: number
   /** One reading of a whole story by the language model. */
   readStory: number
+  judgeStory: number
 }
 
 export interface AiPorts {
@@ -81,6 +88,7 @@ export interface AiPorts {
   voice: VoicePort
   spelling: SpellingPort
   story: StoryPort
+  judge: JudgePort
   prices: Prices
 }
 

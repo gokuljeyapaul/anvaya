@@ -2,6 +2,7 @@ import type { AiPorts, Prices } from '../ports'
 import { answerIn, asMessages, createStoryReader } from '../chat'
 import { createClient } from './client'
 import type { SarvamNeeds } from './client'
+import { createJudge } from './judge'
 import { createSpeech } from './speech'
 import type { CallbackSettings } from './speech'
 import { createSpelling } from './spelling'
@@ -14,6 +15,8 @@ export const sarvamPrices: Prices = {
   transliteratePerThousandCharacters: 200,
   readAloudPerThousandCharacters: 200,
   readStory: 40,
+  // INR 4 for a million tokens. This is enough for 5000, and a long story with our questions is less.
+  judgeStory: 2,
 }
 
 const MOST_WRITING = 16_000
@@ -24,6 +27,7 @@ export function createSarvam(needs: SarvamNeeds & CallbackSettings): Omit<AiPort
     speech: createSpeech(call, needs),
     voice: createVoice(call),
     spelling: createSpelling(call),
+    judge: createJudge(call),
     // With "medium" it thinks first. Without that, it mistook a tooth for a toothpick.
     story: createStoryReader(async (input) =>
       answerIn(

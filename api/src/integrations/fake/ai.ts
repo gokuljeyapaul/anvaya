@@ -79,6 +79,7 @@ export function createFakeAi(): FakeAi {
       transliteratePerThousandCharacters: 200,
       readAloudPerThousandCharacters: 200,
       readStory: 100,
+      judgeStory: 2,
     },
     speech: {
       async startTranscription({ beforeStart }) {
@@ -115,6 +116,9 @@ export function createFakeAi(): FakeAi {
           nextQuestion: 'What did Paati say?',
         }),
       direct: () => answer('direct', fake.direction),
+    },
+    judge: {
+      judge: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
     },
   }
   return fake
