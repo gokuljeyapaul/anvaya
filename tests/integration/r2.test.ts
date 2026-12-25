@@ -97,7 +97,7 @@ describe('private files in R2', () => {
 
   it.each([
     ['upload', HOUR_MS],
-    ['play', 10 * 60_000],
+    ['play', 5 * 60_000],
   ] as const)('the link to %s ends when it says it does, within %i ms', async (kind, most) => {
     await write(bytes(10), 'raman/another-story')
     const upload = { path: PATH, contentType: 'image/jpeg', bytes: 10 }
