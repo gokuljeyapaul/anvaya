@@ -16,6 +16,7 @@ import { createAsking } from './asking'
 import type { AskingNeeds } from './asking'
 import { createDescribing } from './describing'
 import { createGathering } from './gathering'
+import { sideHint } from './hint'
 import { cancelLinks, holdTeller, openLink, tellerOf, useLink } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
@@ -60,6 +61,7 @@ export function createStories(needs: StoriesNeeds) {
     ...createAsking(needs, describe),
     ...createSides(needs, describe),
     ...createGathering(needs, describe),
+    sideHint: (writer: PersonId, asked: Input<'seeSideHint'>) => sideHint(needs, writer, asked),
     openLink: (token: string) => openLink(db, needs.linkSecret, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
@@ -189,6 +191,7 @@ const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonI
     )
   ).length > 0
 
+export { readGatherings } from './cards'
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'

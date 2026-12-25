@@ -216,6 +216,9 @@ export function createHandlers({
       if (!isNew) wasThere()
       return turn
     },
+    seeSideHint: async (input, { caller }) => ({
+      soundsLikeItsOwn: await stories.sideHint(caller.personId, input),
+    }),
     leaveGathering: async ({ threadId }, { caller }) => {
       allow(await stories.leaveGathering(caller.personId, threadId), 'left')
       return DONE

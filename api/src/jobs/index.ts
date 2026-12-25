@@ -3,7 +3,7 @@ import { isFine } from '../access/safe'
 import { holdAiConsent } from '../core/consent'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
-import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
+import type { AiPorts, Beside, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
 import { createLetterWork } from './letters'
 import { whyNoAi } from './length'
 import { createPaidAi, NoLongerAllowed } from './paid-ai'
@@ -87,6 +87,8 @@ export interface Jobs {
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
+  /** Asked for at once, and paid for by the writer. No when they said no to AI, when there is no money or it fails. */
+  soundsLikeItsOwn: (writer: PersonId, input: Beside) => Promise<boolean>
   /** For somebody talking to the voice helper, who can't wait for a job. Every call pays first. Null when there is none. */
   helperFor: ((person: PersonId) => HelperAi) | null
 }
@@ -186,6 +188,16 @@ export function createJobs(given: JobsNeeds): Jobs {
     return { ...helper, readAloud }
   }
 
+  const soundsLikeItsOwn = (writer: PersonId, input: Beside) =>
+    aiFor({ pays: writer, allows: writer })
+      .judgeSide(input)
+      .catch((error: unknown) => {
+        const isUsual = error instanceof DailyLimitReached || error instanceof NoLongerAllowed
+        // Only its kind, because it may quote what somebody hasn't even sent.
+        if (!isUsual) report(new Error(`A hint failed: ${error instanceof Error ? error.name : 'unknown'}`))
+        return false
+      })
+
   const tick = async (): Promise<void> => {
     try {
       const round = await startRound(db)
@@ -254,6 +266,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     gentleJudgementOf,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
+    soundsLikeItsOwn,
     helperFor: ai.helper && helperFor,
   }
 }
