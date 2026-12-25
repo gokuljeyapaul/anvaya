@@ -144,6 +144,9 @@ Anyone in a circle can send words, voice, a picture, a video or a photo of a han
 - **14.3** The sender can take it back until it lands.
 - **14.4** It lands once, at the right moment in any time zone, even if the server was asleep.
 - **14.5** If either person leaves the circle before it lands, it isn't delivered.
+- **14.6** Someone who can't or won't type can speak a letter. It is written neatly, and they see or hear it before it goes. Their recording can go with it.
+- **14.7** A handwritten page or recipe card can be read and typed out. The picture always stays beside it, because the reading may be wrong.
+- **14.8** A letter can be read in the reader's own language, with the original one tap away. A family's private letter is translated only if its writer has allowed AI.
 
 ### 15. Memories
 
@@ -181,11 +184,12 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 **Steps**
 
 1. Sarvam-105B reads the transcript once. It decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`), and suggests scenes. This comes after the captions, so the theatre never uses up money they need.
-2. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
-3. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
-4. The backend checks every scene and drops any that fails. If none is left, no show is offered.
-5. Arjun previews, removes scenes if he wants, and approves.
-6. The puppets move in time with the original recording.
+2. Sarvam Prism judges the kind and mood, because that is a choice and not a piece of writing. It gives a probability, and only a story it is very sure is gentle counts as `gentle`. This comes first, so no money goes on scenes for a story that won't have a show.
+3. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
+4. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
+5. The backend checks every scene and drops any that fails. If none is left, no show is offered.
+6. Arjun previews, removes scenes if he wants, and approves.
+7. The puppets move in time with the original recording.
 
 **A scene**
 
@@ -233,8 +237,25 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 - Cloudflare R2: every recording, picture and video, in private storage.
 - The API is REST, and its rules are in [API.md](docs/API.md).
 - Screens are one website, designed for a phone first and adapting to tablets and laptops. A phone app may come later and would use the same API, so nothing that matters may live only in the website.
-- Sarvam: Saaras v4, Bulbul v4 Flash, Sarvam-105B and transliteration first. Sarvam-105B also translates, because it reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md). Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
+- Sarvam does all the AI. Each product has a real job: see the table below.
 - If beta Bulbul access arrives, it replaces v4 Flash through one setting.
+
+### Which Sarvam product does what
+
+| Product                            | Its job                                                                                                                                                                | Stage | Status         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | -------------- |
+| Sarvam 105B, through Token Factory | Translates a story, suggests words worth keeping and the next question, plans the puppet show. It reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md) | 4, 6  | In use         |
+| Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use         |
+| Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use         |
+| Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use         |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | Next           |
+| Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | With letters   |
+| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | With letters   |
+| Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | With letters   |
+| Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | With voices    |
+| Voice Agents                       | Asks the question in a conversation, for someone who can't use an app                                                                                                  | 3     | If time allows |
+
+We say we use a product only once the app really does. Paid tests are asked for first.
 
 ### Providers
 

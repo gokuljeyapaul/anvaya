@@ -29,13 +29,16 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 23                      | Links to the new home, nishthara/anvaya                                     | None                            |
 | 24                      | The spec for circles, timelines, letters, voices and children               | None                            |
 | 25                      | The backend runs on the build machine                                       | None                            |
-| 26                      | Circles and profiles                                                        | 11.1 to 11.6                    |
-| 27                      | Events and media                                                            | 12.1 to 12.4                    |
-| 28                      | Timelines                                                                   | 13.1 to 13.6                    |
-| 29                      | Messages and letters                                                        | 14.1 to 14.5                    |
-| 30                      | Memories                                                                    | 15.1 to 15.3                    |
-| 31                      | A story in someone's voice                                                  | 16.1 to 16.6                    |
-| 32                      | Children and the kids' puppet show                                          | 17.1 to 17.5                    |
+| 26                      | Sarvam Prism judges whether a story is gentle                               | Improves 6.3                    |
+| 27                      | Circles and profiles                                                        | 11.1 to 11.6                    |
+| 28                      | Events and media                                                            | 12.1 to 12.4                    |
+| 29                      | Timelines                                                                   | 13.1 to 13.6                    |
+| 30                      | Messages and letters, sent and travelling                                   | 14.1 to 14.5                    |
+| 31                      | Letters with Dictate, Document AI and Sarvam Translate                      | 14.6 to 14.8                    |
+| 32                      | Memories                                                                    | 15.1 to 15.3                    |
+| 33                      | A story in someone's voice, with voice cloning                              | 16.1 to 16.6                    |
+| 34                      | Children and the kids' puppet show                                          | 17.1 to 17.5                    |
+| If time allows          | Voice Agents ask the question                                               | None yet                        |
 | When the accounts exist | Supabase and R2                                                             | Rerun against the real services |
 | Last                    | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2  |
 
@@ -56,7 +59,7 @@ Known gaps, each owned by a later pull request.
 | Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                               | Interface                                                        |
 | The website's client must ask for `/api`, and needs pages at `/reset-password` and `/sign-in/google`. Printed links already point there         | Interface                                                        |
 | The sign-in cookie hasn't been tried in Safari on `localhost`                                                                                   | Interface                                                        |
-| There is no limit yet on the size of an upload                                                                                                  | PR 27, media                                                     |
+| There is no limit yet on the size of an upload                                                                                                  | PR 28, media                                                     |
 
 ## How a pull request is built
 
