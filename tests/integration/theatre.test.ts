@@ -61,7 +61,7 @@ describe('directing a show', () => {
   })
 
   it('refuses to approve a show that was never offered', async () => {
-    world.ai.direction = { ...world.ai.direction, mood: 'sad' }
+    world.judge.says = { kind: 'memory', mood: 'sad' }
     await world.settle()
     const { id: turnId } = await storyIn(asked)
 
