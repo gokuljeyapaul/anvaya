@@ -59,6 +59,12 @@ export function createHelper(needs: HelperNeeds) {
   const share = createShare(needs)
   const findNow = (talker: Talker, id: HelperConversationId) => find(db, { ...talker, id, now: now() })
 
+  /** It may be gone because their account closed meanwhile. Then they are told to sign in. */
+  async function gone(personId: PersonId): Promise<'not_found'> {
+    await mustStillBeHere(db, personId)
+    return 'not_found'
+  }
+
   async function tell(talker: Talker, { conversationId, turn }: Input<'tellHelper'>): Told {
     const talk = await findNow(talker, conversationId)
     if (!talk) return 'not_found'
@@ -176,7 +182,7 @@ export function createHelper(needs: HelperNeeds) {
       })
       if (id === null) return 'ai_not_allowed'
       const talk = await findNow({ personId, sessionToken }, id)
-      if (!talk) return 'not_found'
+      if (!talk) return gone(personId)
       const isAloud = await share.open(personId)
       return {
         conversationId: id,
@@ -187,9 +193,7 @@ export function createHelper(needs: HelperNeeds) {
 
     async tell(talker: Talker, input: Input<'tellHelper'>): Told {
       const told = await tell(talker, input)
-      // It may be gone because their account closed meanwhile.
-      if (told === 'not_found') await mustStillBeHere(db, talker.personId)
-      return told
+      return told === 'not_found' ? gone(talker.personId) : told
     },
 
     /** The same answer when it isn't theirs as when it is over already. */
