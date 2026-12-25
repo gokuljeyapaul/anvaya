@@ -52,7 +52,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -84,7 +84,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`. Removing any other passkey also ends the recovery code. `GET /me/ways-in` has `recoveryCodeMadeAt`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
-- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
+- When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`. When the same account later takes another place that was kept for somebody, every yes is asked for again, and a no stays.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
 ## How many new accounts
@@ -115,7 +115,7 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 
 - `PATCH /circles/:circleId/members/:personId` takes `role`. For somebody who hasn't joined, it also takes `name`, `language`, `city` and `timeZone`, and for anybody else those are `invalid_request`. A new `city` without its `timeZone` clears the old time zone, and a `timeZone` can't come alone.
 - `PATCH /circles/:circleId/members/:personId/relationship` takes `isThem`, `callName`, or both. Only the person who sent it ever sees either.
-- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline.
+- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline. While it is shared with a circle its writer has left or was taken out of, it is `left_circle`. `DELETE /posts/:postId/circles/:circleId` takes it out of there, and then it can change. Deleting it always works. Memories are the same.
 
 ## Lists that can be narrowed
 
@@ -124,6 +124,8 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
 
 ## Answering from a link, then joining
+
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 
@@ -135,11 +137,11 @@ Someone may record an answer from a private link, join, and only then press send
    - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /recordings`, and send the new `audioId`.
    - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
 
-## Letters that are spoken or handwritten
+## Letters and posts that are spoken or handwritten
 
 1. Upload one recording, or a picture of each page, as media. `POST /letter-drafts` with their `mediaIds` in order starts the work, and sends nothing to anyone in the family.
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
-3. Send the letter with the `draftId` and the text they agreed to. A draft that isn't sent is cleared after a day.
+3. Send the letter, or make the post with `POST /posts`, with the `draftId` and the text they agreed to. The pages always go along, and a recording only when it is in `mediaIds`. `textFrom` then says where the words came from. A draft that isn't used is cleared after a day.
 
 `PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.
 
@@ -188,6 +190,17 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
 3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
 4. Always show that a reading was made by AI, and whose voice it copies.
+
+## For a child
+
+An adult can post, or send a letter, for a child whose profile they keep: `POST /posts` and `POST /letters` take `forChildId`. The adult is still its writer, so everything about who may see, change or delete it stays the same. It can go to any circle the adult may post in.
+
+- Whoever may see the post, the letter or its envelope gets `forChild: { name }`. Only that adult also gets `childId`. Without a child, there is no `forChild`.
+- `PATCH /posts/:postId` with `forChildId` changes which child it is for, and null takes the child off. Neither counts as `changed`.
+- `GET /children/:childId/posts` lists the adult's own posts for that child, the private ones too. Letters aren't in it.
+- A child that isn't theirs is `not_found`, exactly like one that never was, and nothing is made.
+- When the profile goes, posts and letters stay the adult's own, without `forChild`. That includes a letter on its way.
+- Turning a child's recording or page into text sends it to Sarvam, as any draft does, and only when the adult asks with `POST /letter-drafts`. Posting the recording itself sends it nowhere.
 
 ## A child's view
 

@@ -5,7 +5,7 @@ import { newPerson, relativeIn, send, startAlone, updateProfile } from './circle
 import type { Someone } from './circles'
 import type { Media } from './media'
 import { seeCircleTimeline, seeTimeline } from './timelines'
-import type { Entry, Page, Paging } from './timelines'
+import type { Entry, ForChild, Page, Paging } from './timelines'
 import { createWorld } from './world'
 import type { World, WorldOptions } from './world'
 import type { List } from './home'
@@ -21,6 +21,7 @@ export interface Envelope {
   onItsWay: true
   /** A day, such as 2027-01-13. */
   landsOn: string
+  forChild?: ForChild
 }
 export interface Delivery {
   person: Who
@@ -43,6 +44,7 @@ export interface Letter {
   deliveries: Delivery[] | null
   /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
   textFrom?: 'speech' | 'pages'
+  forChild?: ForChild
 }
 /** `letter` is null for any other kind. */
 export type LetterEntry = Entry & { letter: Letter | null }
@@ -52,6 +54,7 @@ export type SendAs = 'now' | 'post' | { at: string }
 export type Written = Partial<{ to: { personId: string } | 'everyone'; text: string | null; mediaIds: string[] }> & {
   sendAs?: unknown
   draftId?: string
+  forChildId?: string
 }
 type Home = Pick<Circle, 'id'>
 type Person = Pick<Someone, 'id'>

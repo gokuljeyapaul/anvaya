@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ForChild } from './child'
 import { LetterDraftId, LetterId } from './ids'
 import { Language, Media, Named, Timestamp } from './models'
 
@@ -8,6 +9,8 @@ const Day = z.iso.date()
 export const Envelope = z.object({
   id: LetterId,
   from: Named,
+  /** The child its writer made it for. Left out when there is none, or once the profile has gone. */
+  forChild: ForChild.optional(),
   onItsWay: z.literal(true),
   /** The day it is then where they live. */
   landsOn: Day,
@@ -25,15 +28,20 @@ export const Delivery = z.object({
 })
 export type Delivery = z.infer<typeof Delivery>
 
+/** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
+export const TextFrom = z.enum(['speech', 'pages'])
+export type TextFrom = z.infer<typeof TextFrom>
+
 /** An open letter. */
 export const Letter = z.object({
   id: LetterId,
   from: Named,
+  /** The child its writer made it for. Left out when there is none, or once the profile has gone. */
+  forChild: ForChild.optional(),
   /** Null when it is for everyone in the circle. */
   to: Named.nullable(),
   text: z.string().nullable(),
-  /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
-  textFrom: z.enum(['speech', 'pages']).optional(),
+  textFrom: TextFrom.optional(),
   /** In the order they were chosen. */
   media: z.array(Media),
   sentAt: Timestamp,

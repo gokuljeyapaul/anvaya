@@ -213,7 +213,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     wake,
   })
 
-  const posts = createPosts({ db: database, media })
+  const posts = createPosts({ db: database, media, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now })
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)

@@ -129,6 +129,7 @@ export const REQUESTS: Record<string, Asked> = {
   seeChild: is('GET /children/:childId', 200),
   updateChild: is('PUT /children/:childId', 200),
   removeChild: is('DELETE /children/:childId', 204),
+  seeChildPosts: is('GET /children/:childId/posts', 200),
   previewForChild: is('POST /children/:childId/previews', 201),
   seeShelf: is('GET /children/:childId/stories', 200),
   putOnShelf: is('PUT /children/:childId/stories/:turnId', 204),

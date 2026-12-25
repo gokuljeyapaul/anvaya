@@ -86,7 +86,7 @@ export function createHandlers({
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
-    ...createChildrenHandlers(children),
+    ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
@@ -171,7 +171,7 @@ export function createHandlers({
       return DONE
     },
 
-    createPost: async (input, { caller }) => orInvalid(await posts.create(caller.personId, input)),
+    createPost: async (input, { caller }) => orRefused(await posts.create(caller.personId, input)),
     seePosts: async (which, { caller }) => orInvalid(await timelines.ownPosts(caller.personId, which)),
     changePost: async (input, { caller }) => orRefused(await posts.change(caller.personId, input)),
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
@@ -221,7 +221,7 @@ export function createHandlers({
     },
     seeNews: async (paging, { caller }) => orInvalid(await stories.newsFor(caller.personId, paging)),
     markHeard: async ({ threadId }, { caller }) => {
-      await stories.markHeard(caller.personId, threadId)
+      if (!(await stories.markHeard(caller.personId, threadId))) throw new AppError('not_found')
       return DONE
     },
     reply: async (input, { caller, wasThere }) => {
@@ -239,7 +239,8 @@ export function createHandlers({
       return orRefused(link)
     },
 
-    confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),
+    confirmSpeaker: async ({ turnId }, { caller }) =>
+      orRefused(orInvalid(await stories.confirmSpeaker(caller.personId, turnId))),
 
     keepWord: async (input, { caller, wasThere }) => {
       const { word, isNew } = orInvalid(await words.keep(caller.personId, input))
@@ -253,7 +254,7 @@ export function createHandlers({
     ourWords: async ({ circleId }, { caller }) => whole(await words.ours(caller.personId, circleId)),
 
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
-    directShow: async (input, { caller }) => orInvalid(await theatre.direct(caller.personId, input)),
+    directShow: async (input, { caller }) => orRefused(orInvalid(await theatre.direct(caller.personId, input))),
 
     seeVoice: async (_input, { caller }) => ({ voice: await voices.see(caller.personId) }),
     lendVoice: async (input, { caller }) => ({ voice: orInvalid(await voices.lend(caller.personId, input)) }),
