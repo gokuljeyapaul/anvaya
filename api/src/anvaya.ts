@@ -1,6 +1,8 @@
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
+import { createGuessing } from './access/guessing'
+import { addressOf } from './access/network'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
@@ -47,6 +49,8 @@ export interface Ports {
 export interface Settings {
   webOrigin: string
   report: (error: unknown) => void
+  /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
+  linkSecret: string
   dailyLimitPaise: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -82,6 +86,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const identity = createIdentity({ ...settings, signIn, db: database, isClosing, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })
   const circles = createCircles({ ...settings, db: database, limits, now })
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits, isClosing })
@@ -157,8 +162,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     const linkToken = linkTokenFrom(request)
     if (linkToken === null) return identity.identify(sessionTokenFrom(request))
     const holder = await stories.openLink(linkToken)
-    if (!holder) throw new AppError('link_unusable')
-    return holder
+    if (holder) return holder
+    throw new AppError((await guessing.isOneTooMany(addressOf(request))) ? 'too_many_tries' : 'link_unusable')
   }
 
   const posts = createPosts({ db: database, media })
@@ -172,6 +177,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       profiles,
       circles,
       closing,
+      guessing,
       invitations,
       letters,
       media,

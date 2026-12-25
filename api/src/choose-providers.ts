@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
-import { readChoices, settingOr, WrongSetting } from './choices'
+import { readChoices, settingOr, webOriginIn, WrongSetting } from './choices'
 import type { Settings } from './choices'
 import { connectDatabase, connectFiles, connectSignIn } from './connect-live'
 import { sendResetWith } from './reset-email'
@@ -69,8 +69,6 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
     throw error
   }
 }
-
-export const webOriginIn = (settings: Settings) => settingOr(settings, 'WEB_ORIGIN', 'http://localhost:5173')
 
 export const migrationsIn = (settings: Settings) =>
   resolve(PROJECT, settingOr(settings, 'MIGRATIONS_FOLDER', 'db/migrations'))

@@ -78,6 +78,8 @@ export function settingOr(settings: Settings, name: string, otherwise: string): 
   return value === undefined || value === '' ? otherwise : value
 }
 
+export const webOriginIn = (settings: Settings) => settingOr(settings, 'WEB_ORIGIN', 'http://localhost:5173')
+
 export function needed(settings: Settings, name: string): string {
   const value = settings[name]
   if (!value) throw new WrongSetting(name, '', 'is missing.', `Missing setting: ${name}`)

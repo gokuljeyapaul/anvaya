@@ -21,6 +21,7 @@ export const ERROR_STATUS = {
   file_too_big: 413,
   file_type_refused: 415,
   link_unusable: 410,
+  too_many_tries: 429,
   internal: 500,
   not_ready: 501,
 } as const

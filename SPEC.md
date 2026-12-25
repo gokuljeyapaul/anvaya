@@ -208,7 +208,7 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 | ----------------------------------------------- | --------------------- | ------------- |
 | Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
 | Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
-| Links and invitations, after they end           | `KEEP_ENDED_LINKS`    | 30 days       |
+| Links, invitations and wrong tries, once over   | `KEEP_ENDED_LINKS`    | 30 days       |
 | Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
 | Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
 | Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
@@ -269,6 +269,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Words        | kept_word                                                               |
 | Consent      | consent                                                                 |
 | Sessions     | session, password_reset                                                 |
+| Guessing     | guess                                                                   |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
 | Housekeeping | clean_up                                                                |
 

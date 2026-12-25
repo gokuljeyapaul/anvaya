@@ -11,6 +11,8 @@ interface CallerByAccess {
 export interface Context<K extends EndpointName> {
   caller: CallerByAccess[Contract[K]['access']['who']]
   sessionToken: string | null
+  /** Where on the internet the request came from. Never kept or logged. */
+  address: string
   /** Pass null to sign out. */
   setSession: (token: string | null) => void
 }

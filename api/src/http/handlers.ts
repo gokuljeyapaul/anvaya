@@ -1,4 +1,5 @@
 import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
+import type { Guessing } from '../access/guessing'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
@@ -14,6 +15,7 @@ import type { Handlers } from './types'
 export interface Modules {
   circles: Circles
   closing: Closing
+  guessing: Guessing
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -33,6 +35,7 @@ const DONE = { done: true } as const
 export function createHandlers({
   circles,
   closing,
+  guessing,
   profiles,
   identity,
   invitations,
@@ -45,9 +48,14 @@ export function createHandlers({
   theatre,
   consent,
 }: Modules): Handlers {
+  const refuseLink = async (address: string): Promise<never> => {
+    throw new AppError((await guessing.isOneTooMany(address)) ? 'too_many_tries' : 'link_unusable')
+  }
+
   return {
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
-    signIn: async (input, { setSession }) => enter(await identity.signIn(input), setSession),
+    signIn: async (input, { address, setSession }) =>
+      enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
     startGoogle: () => identity.startGoogle(),
     finishGoogle: async (input, { setSession }) => enter(await identity.finishGoogle(input), setSession),
 
@@ -56,19 +64,20 @@ export function createHandlers({
       setSession(null)
       return DONE
     },
-    requestPasswordReset: ({ email }) => {
+    requestPasswordReset: async ({ email }, { address }) => {
+      if (!identity.sendsEmail) throw new AppError('not_ready')
+      if (!(await guessing.mayAskForReset(email, address))) throw new AppError('too_many_tries')
       identity.requestPasswordReset(email)
-      return Promise.resolve(DONE)
-    },
-    finishPasswordReset: async (input) => {
-      if (!(await identity.finishPasswordReset(input))) throw new AppError('link_unusable')
       return DONE
     },
+    finishPasswordReset: async (input, { address }) =>
+      (await identity.finishPasswordReset(input)) ? DONE : refuseLink(address),
 
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async (proof, { caller: { personId }, setSession }) => {
-      const proved = await identity.prove(personId, proof)
-      if (!proved) throw new AppError('wrong_credentials')
+      const proved = await guessing.ownPassword(personId, () => identity.prove(personId, proof))
+      if (proved === null) throw new AppError('wrong_credentials')
+      if (proved === 'too_many_tries') throw new AppError(proved)
       allow(await closing.account(personId, proved.email), 'closed')
       setSession(null)
       return DONE
@@ -108,22 +117,20 @@ export function createHandlers({
       ...DONE,
       ...orRefused(await invitations.invite(caller.personId, input)),
     }),
-    seeInvitation: async (input) => {
-      const invitation = await invitations.see(input)
-      if (!invitation) throw new AppError('link_unusable')
-      return invitation
-    },
-    declineInvitation: async (input) => {
-      if (!(await invitations.decline(input))) throw new AppError('link_unusable')
+    seeInvitation: async (input, { address }) => (await invitations.see(input)) ?? refuseLink(address),
+    declineInvitation: async (input, { address }) => ((await invitations.decline(input)) ? DONE : refuseLink(address)),
+    acceptInvitation: async (input, { address, caller }) => {
+      const accepted = await invitations.accept(caller.personId, input)
+      if (accepted === 'link_unusable') return refuseLink(address)
+      allow(accepted, 'accepted')
       return DONE
     },
-    acceptInvitation: async (input, { caller }) => {
-      allow(await invitations.accept(caller.personId, input), 'accepted')
-      return DONE
-    },
-    join: async (input, { setSession }) => {
+    join: async (input, { address, setSession }) => {
       const joined = await invitations.join(input)
-      return enter(joined === 'email_taken' ? null : orRefused(joined), setSession)
+      if (joined === 'link_unusable') return refuseLink(address)
+      if (joined !== 'email_taken') return enter(joined, setSession)
+      // It may be the password that was wrong, so this is a way to guess one too.
+      return enter((await guessing.isOneTooMany(address)) ? 'too_many_tries' : null, setSession)
     },
 
     sendLetter: async (input, { caller }) => {
@@ -243,7 +250,8 @@ function allow<Done extends string>(result: Done | ErrorCode, done: Done): void 
   if (result !== done) throw new AppError(result as ErrorCode)
 }
 
-function enter(session: Session | null, setSession: (token: string) => void): Person {
+function enter(session: Session | ErrorCode | null, setSession: (token: string) => void): Person {
+  if (typeof session === 'string') throw new AppError(session)
   if (!session) throw new AppError('wrong_credentials')
   setSession(session.token)
   return session.person

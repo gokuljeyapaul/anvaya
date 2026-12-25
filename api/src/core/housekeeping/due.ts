@@ -26,6 +26,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
   endedLinks: [
     { table: 'link', key: 'id', since: 'least(used_at, cancelled_at, expires_at)' },
     { table: 'invitation', key: 'id', since: 'least(joined_at, declined_at, expires_at)' },
+    { table: 'guess', key: 'key', since: 'ends_at' },
   ],
   finishedWork: [{ table: 'job', key: 'id', since: `case when status = 'done' then finished_at end` }],
   failedWork: [

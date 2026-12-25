@@ -1,6 +1,5 @@
 import type { Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
-import { NotReady } from '../integrations/ports'
 import type { DatabasePort, SignInPort } from '../integrations/ports'
 
 export interface Session {
@@ -26,6 +25,8 @@ const PERSON = 'id, name, language, login_id is not null as joined'
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
 export function createIdentity({ signIn, db, report, background, isClosing, sendsEmail }: IdentityNeeds) {
   return {
+    sendsEmail,
+
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
       const person = login && (await findPerson(db, login.loginId))
@@ -76,7 +77,6 @@ export function createIdentity({ signIn, db, report, background, isClosing, send
 
     /** Answers at once whatever the email, so neither the reply nor its timing says who has an account. */
     requestPasswordReset(email: string): void {
-      if (!sendsEmail) throw new NotReady()
       background(
         signIn.sendPasswordReset(email).catch((error: unknown) => {
           // The original error may name the address.
