@@ -7,7 +7,6 @@ import { forgetTranslationsOf } from '../../jobs'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { MediaDoor, Recording, Refusal } from '../media'
-import type { Messages } from '../messages'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
@@ -23,7 +22,8 @@ export interface StoriesNeeds {
   media: Pick<MediaDoor, 'startRecording' | 'recordings'>
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
-  messages: Pick<Messages, 'somethingWaiting'>
+  /** Part of the same transaction, so the other person is told once, and only about what was really saved. */
+  noteLeft: (tx: DatabasePort, turnId: TurnId) => Promise<void>
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
@@ -31,7 +31,7 @@ export interface StoriesNeeds {
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
 export function createStories(needs: StoriesNeeds) {
-  const { db, files, webOrigin, jobs, media, wake, messages, trash, forgetUnneeded, background } = needs
+  const { db, files, webOrigin, jobs, media, wake, noteLeft, trash, forgetUnneeded, background } = needs
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
 
@@ -42,6 +42,7 @@ export function createStories(needs: StoriesNeeds) {
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.begin(tx, turn.id)
+    await noteLeft(tx, turn.id)
     return turn.id
   }
 
@@ -55,12 +56,6 @@ export function createStories(needs: StoriesNeeds) {
   /** One recording belongs to one turn. */
   const mayUse = async (tx: DatabasePort, { recording }: Said) =>
     recording === null || (await recordings.use(tx, recording))
-
-  /** What happens once a turn is safely stored. Nobody waits for it. */
-  function after(threadId: ThreadId, author: PersonId): void {
-    wake()
-    messages.somethingWaiting(threadId, author)
-  }
 
   return {
     startUpload: media.startRecording,
@@ -97,7 +92,7 @@ export function createStories(needs: StoriesNeeds) {
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      if (asked && asked !== 'not_found') after(asked.thread.id, asker)
+      if (asked && asked !== 'not_found') wake()
       return asked
     },
 
@@ -137,7 +132,7 @@ export function createStories(needs: StoriesNeeds) {
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
         return turns.find((added) => added.id === id) ?? null
       })
-      if (turn) after(threadId, author)
+      if (turn) wake()
       return turn
     },
 
@@ -207,7 +202,7 @@ export function createStories(needs: StoriesNeeds) {
         ])
         return same.length > 0 ? 'saved' : 'recording_missing'
       })
-      if (answered === 'saved') after(threadId, personId)
+      if (answered === 'saved') wake()
       return answered
     },
   }

@@ -16,6 +16,8 @@
 - Recordings and written questions, and what is made from them, such as captions.
 - One sign-in cookie. There are no advertising or tracking cookies.
 
+To stop people guessing passwords and links, we count attempts under a scrambled form of the email or internet address, and clear those counts.
+
 Private links and invitations expire. We store only a scrambled form of them, never the links themselves.
 
 ## Who else will handle it
@@ -23,10 +25,11 @@ Private links and invitations expire. We store only a scrambled form of them, ne
 | Service                                                 | What for                                                                                |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. |
-| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app                                                                         |
-| [Supabase](https://supabase.com/privacy)                | Sign-in, the database and recordings. Planned, not connected yet.                       |
+| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                            |
+| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                            |
+| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                |
 
-An email service will be added to this list once we choose one.
+All of them are built in. None holds anybody's data yet.
 
 ## In this repository
 

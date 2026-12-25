@@ -42,8 +42,11 @@ export interface Pooler {
   dropAll: () => void
 }
 
-/** Encrypted Postgres behind a pooler that shares one connection: nothing outlives a transaction. */
-export function startsPoolers(): (db: PGlite, certificate?: Certificate) => Promise<Pooler> {
+/**
+ * Encrypted Postgres behind a pooler that shares one connection: nothing outlives a transaction.
+ * `plain` is how a Worker reaches Hyperdrive, inside Cloudflare. Hyperdrive itself does the encrypting.
+ */
+export function startsPoolers(): (db: PGlite, certificate?: Certificate | 'plain') => Promise<Pooler> {
   const closing: (() => Promise<void>)[] = []
   afterAll(() => Promise.all(closing.map((close) => close())))
   return async (db, certificate = makeCertificate('localhost')) => {
@@ -53,13 +56,13 @@ export function startsPoolers(): (db: PGlite, certificate?: Certificate) => Prom
   }
 }
 
-async function startPooler(db: PGlite, certificate: Certificate) {
+async function startPooler(db: PGlite, certificate: Certificate | 'plain') {
   await db.waitReady
   const sockets = new Set<Socket>()
   const [queries, named, toldTooEarly]: [string[], string[], string[]] = [[], [], []]
   let [breaking, breakingAfter, most]: [string | null, string | null, number] = [null, null, 0]
 
-  function serve(socket: TLSSocket): void {
+  function serve(socket: Socket): void {
     const reader = createReader()
     let phase: 'hello' | 'password' | 'ready' = 'hello'
     let giveBack: (() => void) | null = null
@@ -154,6 +157,10 @@ async function startPooler(db: PGlite, certificate: Certificate) {
     sockets.add(plain)
     most = Math.max(most, sockets.size)
     plain.on('close', () => sockets.delete(plain)).on('error', () => undefined)
+    if (certificate === 'plain') {
+      serve(plain)
+      return
+    }
     plain.once('data', (first: Buffer) => {
       if (first.length !== 8 || first.readInt32BE(4) !== SSL_REQUEST) {
         toldTooEarly.push(first.toString('utf8'))
@@ -174,7 +181,7 @@ async function startPooler(db: PGlite, certificate: Certificate) {
     db,
     url: (end = '', password = DATABASE_PASSWORD) =>
       `postgresql://${USER}:${password}@localhost:${String(port)}/postgres${end}`,
-    certificate: certificate.cert,
+    certificate: certificate === 'plain' ? '' : certificate.cert,
     queries,
     named,
     open: () => sockets.size,

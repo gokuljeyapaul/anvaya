@@ -20,7 +20,8 @@ const CHOICES = {
   DATABASE: { memory: 'building', folder: 'building', supabase: 'live' },
   FILES: { memory: 'building', folder: 'building', r2: 'live' },
   SIGN_IN: { rehearsal: 'building', supabase: 'live' },
-  EMAIL: { rehearsal: 'building' },
+  /** With `off`, whoever invites somebody passes the link on, and nobody can choose a new password. */
+  EMAIL: { rehearsal: 'building', off: 'live', resend: 'live' },
   AI,
   AI_SPEECH: AI,
   AI_VOICE: AI,
@@ -76,6 +77,8 @@ export function settingOr(settings: Settings, name: string, otherwise: string): 
   const value = settings[name]
   return value === undefined || value === '' ? otherwise : value
 }
+
+export const webOriginIn = (settings: Settings) => settingOr(settings, 'WEB_ORIGIN', 'http://localhost:5173')
 
 export function needed(settings: Settings, name: string): string {
   const value = settings[name]

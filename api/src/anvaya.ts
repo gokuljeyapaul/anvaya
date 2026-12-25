@@ -1,6 +1,9 @@
+import type { TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
+import { createGuessing } from './access/guessing'
+import { addressOf } from './access/network'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
@@ -26,6 +29,7 @@ import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
+import type { EventKind } from './events'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
@@ -41,12 +45,15 @@ export interface Ports {
   signIn: SignInPort
   files: FilesPort
   ai: AiPorts
-  email: EmailPort
+  /** Null when nobody sends any. */
+  email: EmailPort | null
 }
 
 export interface Settings {
   webOrigin: string
   report: (error: unknown) => void
+  /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
+  linkSecret: string
   dailyLimitPaise: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -80,11 +87,25 @@ export interface Anvaya {
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const identity = createIdentity({ ...settings, signIn, db: database, isClosing })
+  const identity = createIdentity({ ...settings, signIn, db: database, isClosing, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })
   const circles = createCircles({ ...settings, db: database, limits, now })
+  /** While nobody sends email, nothing waits for the day somebody does. */
+  const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
+    if (email !== null) await saveEvent(tx, kind, thingId)
+  }
   const messages = createMessages({ ...settings, db: database, email, signIn })
-  const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits, isClosing })
+  const invitations = createInvitations({
+    ...settings,
+    db: database,
+    signIn,
+    messages,
+    limits,
+    isClosing,
+    noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
+    wake,
+  })
   const trash = createTrash({ ...settings, db: database, files })
   const jobs = createJobs({ ...settings, db: database, files, ai, trash })
   const media = createMedia({
@@ -106,7 +127,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     media,
     messages,
     times: { kmADay: settings.letterKmADay ?? KM_A_DAY, daysMax: settings.letterDaysMax ?? DAYS_MAX },
-    noteLanded: (tx, deliveryId) => saveEvent(tx, 'letter_landed', deliveryId),
+    noteLanded: (tx, deliveryId) => noteForEmail(tx, 'letter_landed', deliveryId),
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
     wake,
   })
@@ -117,6 +138,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       media_arrived: media.look,
       account_closed: (loginId) => identity.forgetLogin(loginId),
       letter_landed: (deliveryId) => letters.tell(deliveryId),
+      invited: (invitationId) => invitations.tell(invitationId),
+      something_left: (turnId) => messages.somethingLeft(turnId as TurnId),
     },
   })
   /** Events come first, because a job may need what they make. */
@@ -136,7 +159,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     jobs,
     media,
     wake,
-    messages,
+    noteLeft: async (tx, turnId) => {
+      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
+    },
     trash,
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })
@@ -155,8 +180,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     const linkToken = linkTokenFrom(request)
     if (linkToken === null) return identity.identify(sessionTokenFrom(request))
     const holder = await stories.openLink(linkToken)
-    if (!holder) throw new AppError('link_unusable')
-    return holder
+    if (holder) return holder
+    throw new AppError((await guessing.isOneTooMany(addressOf(request))) ? 'too_many_tries' : 'link_unusable')
   }
 
   const posts = createPosts({ db: database, media })
@@ -172,6 +197,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       profiles,
       circles,
       closing,
+      guessing,
       invitations,
       letters,
       media,
@@ -185,6 +211,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     }),
     {
       ...settings,
+      checkDatabase: () => database.query('select 1'),
       can: createCan(database, now),
       identify,
     },

@@ -5,10 +5,11 @@ import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
+import { addressOf } from '../access/network'
 import { NotReady } from '../integrations/ports'
 import { AppError } from './app-error'
 import { SESSION_COOKIE, sessionTokenFrom } from './session'
-import type { Handlers, Services } from './types'
+import type { Context, Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
 const MAX_BODY_BYTES = 64 * 1024
@@ -16,7 +17,7 @@ const MAX_BODY_BYTES = 64 * 1024
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: { caller: Caller; sessionToken: string | null; setSession: (token: string | null) => void },
+  context: Omit<Context<EndpointName>, 'caller'> & { caller: Caller },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -31,7 +32,10 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   })
   app.notFound((c) => refuse(c, 'not_found'))
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'invalid_request') }))
-  app.get('/health', (c) => c.json({ ok: true }))
+  app.get('/health', async (c) => {
+    await services.checkDatabase?.()
+    return c.json({ ok: true })
+  })
 
   for (const name of Object.keys(contract) as EndpointName[]) {
     const endpoint: Endpoint = contract[name]
@@ -46,6 +50,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       const output = await handler(input, {
         caller,
         sessionToken: sessionTokenFrom(c.req.raw),
+        address: addressOf(c.req.raw),
         setSession: (token) => {
           writeSession(c, token)
         },

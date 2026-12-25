@@ -14,6 +14,7 @@ export interface IdentityNeeds {
   background: (work: Promise<void>) => void
   /** Whether the account behind a login has closed, and the login itself is still to go. */
   isClosing: (loginId: string) => Promise<boolean>
+  sendsEmail: boolean
 }
 
 /** Google doesn't say which language someone reads, so they start here and can change it. */
@@ -22,8 +23,10 @@ const FIRST_LANGUAGE: Language = 'en-IN'
 const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity({ signIn, db, report, background, isClosing }: IdentityNeeds) {
+export function createIdentity({ signIn, db, report, background, isClosing, sendsEmail }: IdentityNeeds) {
   return {
+    sendsEmail,
+
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
       const person = login && (await findPerson(db, login.loginId))

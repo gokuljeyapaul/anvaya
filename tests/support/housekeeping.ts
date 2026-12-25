@@ -64,8 +64,16 @@ export async function daysPassIn(db: Pick<PGlite, 'query' | 'exec'>, days: numbe
   await db.exec([...move(FAR), ...move(-FAR - days)].join('\n'))
 }
 
+/** Counts wrong tries, so it changes even when nothing else may. */
+const TRIES = 'guess'
+
 /** Every row of every table, and every file. */
 export async function everything(world: Pick<World, 'db' | 'files'>): Promise<Record<string, string[]>> {
+  const all = await everythingAndTries(world)
+  return Object.fromEntries(Object.entries(all).filter(([name]) => name !== TRIES))
+}
+
+export async function everythingAndTries(world: Pick<World, 'db' | 'files'>): Promise<Record<string, string[]>> {
   const { rows } = await world.db.query<{ name: string }>(
     `select tablename as name from pg_tables where schemaname = 'public' order by 1`,
   )
@@ -81,7 +89,7 @@ export async function everything(world: Pick<World, 'db' | 'files'>): Promise<Re
 
 /** The tables that have something in them. */
 export async function tablesInUse(world: World): Promise<string[]> {
-  const all = Object.entries(await everything(world))
+  const all = Object.entries(await everythingAndTries(world))
   return all.filter(([name, rows]) => name !== 'files' && rows.length > 0).map(([name]) => name)
 }
 
