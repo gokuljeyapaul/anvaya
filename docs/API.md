@@ -78,7 +78,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 
 - What is in `options` works once, for 5 minutes, and only for the same address without `/options`.
 - A change to a way in carries `proof`: `{ password }` or `{ passkey }`. So do `POST /me/closure` and `POST /circles/:circleId/closure`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code`, `close_account` or `close_circle`.
-- `PUT /me/password` adds the first password, and then needs an `email`, or replaces the one there is. A different email than theirs is `invalid_request`. Only here `proof` can also be `{ recoveryCode }`, which uses the code up. Replacing it signs out every other phone, as `DELETE /sessions` does by itself, and ends the recovery code. The answer is `{ recoveryCode }`: a new one if there was one before, or null. It is never shown again.
+- `PUT /me/password` adds the first password, and then needs an `email`, or replaces the one there is. A different email than theirs is `invalid_request`. Only here `proof` can also be `{ recoveryCode }`, which uses the code up. Replacing it signs out every other phone, as `DELETE /sessions` does by itself, ends the recovery code, and ends every link for a new password that was sent before. The answer is `{ recoveryCode }`: a new one if there was one before, or null. It is never shown again.
 - A password can have at most 72 bytes in UTF-8. A longer one is `400 password_too_long` wherever it is chosen. Where it is only typed to come in, it is simply wrong.
 - `POST /password-resets/completion` ends every session, every passkey and the recovery code.
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
@@ -95,7 +95,7 @@ Joining with an invitation counts too, but only the limit for one connection can
 
 ## Wrong tries
 
-Too many wrong tries in a day are `429 too_many_tries`, without saying until when. They are counted for the account, and for the internet connection. A connection has its own count for each of these: passwords, private links and invitations, recovery codes, emails that already have an account, and requests for a new password.
+Too many wrong tries in a day are `429 too_many_tries`, without saying until when. They are counted for the account, and for the internet connection. A connection has its own count for each of these: passwords, private links and invitations, recovery codes, emails that already have an account, and requests for a new password. The right recovery code always works. A new password can be asked for 3 times a day for the same email from one connection, and 20 times in all, whether or not that email has an account.
 
 After somebody came in with a password, the phone gets a second cookie, `__Host-phone`. It proves nothing and opens nothing. It only means that wrong tries made elsewhere don't stop this phone from signing in to that account. Joining with an email that already has a login counts exactly like signing in, and answers `wrong_credentials`.
 

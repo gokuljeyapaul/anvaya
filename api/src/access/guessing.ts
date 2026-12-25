@@ -11,7 +11,9 @@ const MOST = {
   knownPhone: 10,
   /** Apart from passwords, so that wrong links keep nobody behind the same connection from signing in. */
   link: 90,
-  resetsForAccount: 5,
+  /** So few that nobody fills somebody's inbox, and enough in all that strangers can't use them up from one place. */
+  resetsForAccountFromAddress: 3,
+  resetsForAccount: 20,
   resetsFromAddress: 90,
   /** How often one is told that an email has an account already. */
   takenEmail: 30,
@@ -38,6 +40,13 @@ export function createGuessing(counting: Counting) {
   /** Only a wrong answer, which is null, counts. */
   const guard = <T>(limits: Limit[], check: () => Promise<T | null>) =>
     counting.within<T | null>(limits, check, (answer) => answer === null)
+
+  /** For something that nobody can guess, however long they try. The right one always works. */
+  async function onlyWrong<T>(limits: Limit[], check: () => Promise<T | null>): Promise<T | 'too_many_tries' | null> {
+    const answer = await check()
+    if (answer !== null) return answer
+    return (await counting.take(limits)) === null ? 'too_many_tries' : null
+  }
 
   const ofAccount = (account: string, address: string) => [
     one('account', account),
@@ -70,9 +79,14 @@ export function createGuessing(counting: Counting) {
       return guard([one('leavingChildView', personId)], check)
     },
 
-    /** For a recovery code. Once there were too many wrong ones, the right one is refused as well. */
+    /** For a recovery code, from somebody who isn't signed in. */
     recovery<T>(address: string, check: () => Promise<T | null>) {
-      return guard(from('recovery', address), check)
+      return onlyWrong(from('recovery', address), check)
+    },
+
+    /** The same from somebody who is. A wrong one counts like a wrong password of theirs. */
+    ownCode<T>(personId: PersonId, check: () => Promise<T | null>) {
+      return onlyWrong([one('ownPassword', personId)], check)
     },
 
     /** For giving an account an email. Null says that it has one already, so this would tell who is here. */
@@ -82,7 +96,12 @@ export function createGuessing(counting: Counting) {
 
     /** Every request counts, because each one sends an email. */
     async mayAskForReset(email: string, address: string): Promise<boolean> {
-      const limits = [one('resetsForAccount', email.toLowerCase()), ...from('resetsFromAddress', address)]
+      const account = email.toLowerCase()
+      const limits = [
+        one('resetsForAccount', account),
+        ...from('resetsForAccountFromAddress', address, `/${account}`),
+        ...from('resetsFromAddress', address),
+      ]
       return (await counting.take(limits)) !== null
     },
 

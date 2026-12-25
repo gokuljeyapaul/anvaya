@@ -60,6 +60,7 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
       if (!login) return
       await sendReset(login.email, `${webOrigin}/reset-password#${await sessions.newReset(login.id)}`)
     },
+    endPasswordResets: (loginId, tx) => sessions.endResets(loginId, tx),
     finishPasswordReset: ({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) =>
       sessions.useReset(token, (tx, loginId) => also({ loginId, tx }, () => logins.setPassword(loginId, password))),
   }

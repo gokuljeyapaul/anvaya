@@ -11,7 +11,7 @@ import type { Prove, Unproven } from './proving'
 export interface PasswordsNeeds {
   db: DatabasePort
   signIn: SignInPort
-  guessing: Pick<Guessing, 'ownPassword' | 'newEmail' | 'startAgain'>
+  guessing: Pick<Guessing, 'ownCode' | 'newEmail' | 'startAgain'>
   phones: Pick<KnownPhones, 'find' | 'forgetOthers' | 'remember'>
 }
 
@@ -53,7 +53,7 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
         .length > 0
         ? true
         : null
-    const proved = await guessing.ownPassword(personId, isRight)
+    const proved = await guessing.ownCode(personId, isRight)
     if (proved === 'too_many_tries') return proved
     return proved && me ? me : 'wrong_credentials'
   }
@@ -65,6 +65,8 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
     choose: (tx: DatabasePort) => Promise<{ email: string; endsCode: boolean } | null>,
   ): Promise<Written | null> {
     return db.transaction(async (tx) => {
+      // Before anything else is held, because whoever uses such a link holds that first as well.
+      await signIn.endPasswordResets(me.loginId, tx)
       if (!(await holdMyself(tx, me))) return null
       const [code] = await tx.query<{ hash: string }>(
         'select code_hash as hash from recovery_code where person_id = $1',

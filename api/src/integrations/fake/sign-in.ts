@@ -83,6 +83,11 @@ export function createFakeSignIn(): FakeSignIn {
       if (logins.has(email)) resets.push({ email, token: crypto.randomUUID() })
       return Promise.resolve()
     },
+    endPasswordResets(loginId) {
+      const others = resets.filter(({ email }) => logins.get(email)?.loginId !== loginId)
+      resets.splice(0, resets.length, ...others)
+      return Promise.resolve()
+    },
     async finishPasswordReset({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) {
       const index = resets.findIndex((reset) => reset.token === token)
       const [reset] = index < 0 ? [] : resets.splice(index, 1)

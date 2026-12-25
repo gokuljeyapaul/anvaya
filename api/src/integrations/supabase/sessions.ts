@@ -44,6 +44,10 @@ export function createSessions(db: DatabasePort) {
       return token
     },
 
+    async endResets(loginId: string, tx = db) {
+      await tx.query('delete from password_reset where login_id = $1', [loginId])
+    },
+
     /** Uses up every link this person has. When `work` fails, all of them still work. False for one that is no good. */
     useReset: (token: string, work: (tx: DatabasePort, loginId: string) => Promise<boolean>) =>
       db.transaction(async (tx) => {
