@@ -43,7 +43,7 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
     mediaId: pictureId,
     letterId: must(await writeToAll(arjun, circle, 'The mangoes came.')).id,
     memoryId: must(await createMemory(arjun, memory)).id,
-    readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId } })).id,
+    readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId }, language: 'ta-IN' })).id,
     draftId: must(await startDraft(arjun, [await showsPage(world, arjun)])).id,
   }
   const { call: stranger } = await newPerson(world, 'Somebody')
