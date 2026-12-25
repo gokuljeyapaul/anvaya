@@ -6,7 +6,7 @@ import type { PaidAi } from './paid-ai'
 import type { JobKind } from './queue'
 import { readResults, saveResult } from './results'
 import type { Suggested } from './results'
-import { scenesOf } from './scenes'
+import { canBeAShow, scenesOf } from './scenes'
 
 /** As many as the model is asked for. Each one is paid to be spelled. */
 const MOST_WORDS = 5
@@ -71,7 +71,13 @@ export const STEPS: Record<JobKind, Step> = {
 
   async direct({ db, ai }, turn) {
     const transcript = await transcriptOf(db, turn.id)
-    await saveResult(db, turn.id, 'scenes', scenesOf(transcript.words, await ai.direct(transcript)))
+    let { judgement } = await readResults(db, turn.id)
+    if (!judgement) {
+      judgement = await ai.judge(transcript)
+      await saveResult(db, turn.id, 'judgement', judgement)
+    }
+    const scenes = canBeAShow(judgement) ? scenesOf(transcript.words, await ai.direct(transcript)) : []
+    await saveResult(db, turn.id, 'scenes', scenes)
     return 'done'
   },
 

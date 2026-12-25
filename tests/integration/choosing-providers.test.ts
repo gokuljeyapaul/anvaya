@@ -57,6 +57,7 @@ describe('choosing who does each job', () => {
       ['AI', 'rehearsal'],
       ['AI_STORY', 'ollama'],
       ['AI_VOICE', 'rehearsal'],
+      ['AI_JUDGE', 'rehearsal'],
     ])('refuses %s=%s by name, and blames nothing that is fine', async (setting, name) => {
       const ollama = { OLLAMA_API_KEY: 'a-secret-key', OLLAMA_MODEL: 'some-model' }
       const refusal = await refusalOf(open, { ...LIVE, ...ollama, [setting]: name })

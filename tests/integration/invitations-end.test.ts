@@ -36,17 +36,17 @@ describe('an open invitation ends with the right to invite', () => {
 
   const names = async () => (await membersOf(arjun, circle)).map(({ name }) => name)
   const losing = {
-    'leaves the circle': () => leaveCircle(meera.call, circle),
-    'is removed': () => removeMember(arjun, circle, meera.id),
-    'is no longer a core member': () => setRole(arjun, circle, meera.id, 'member'),
-    'steps down': () => setRole(meera.call, circle, meera.id, 'member'),
+    'leaves the circle': async () => must(await leaveCircle(meera.call, circle)),
+    'is removed': async () => must(await removeMember(arjun, circle, meera.id)),
+    'is no longer a core member': async () => must(await setRole(arjun, circle, meera.id, 'member')),
+    'steps down': async () => must(await setRole(meera.call, circle, meera.id, 'member')),
   }
 
   it.each(Object.entries(losing))('when the person who sent it %s', async (_how, lose) => {
     must(await invite(meera.call, circle, 'Diya'))
     must(await invite(arjun, circle, 'Kavya'))
     const token = await invitationFor(world, 'Diya')
-    must(await lose())
+    await lose()
 
     const diya = await newPerson(world, 'Diya')
     expect(await world.browser()('seeInvitation', { token })).toEqual(UNUSABLE)

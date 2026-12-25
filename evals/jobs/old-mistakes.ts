@@ -1,11 +1,12 @@
 import { TOOTH } from '../stories/gentle'
 import { captionsWith, HINDI_CAPTIONS, INVENTED, QUESTIONS } from '../stories/planted'
+import { LAST_MURUKKU } from '../stories/sad'
 import { TOOTH_IN_HINDI } from '../stories/short-texts'
 import { check } from '../support/check'
 import type { Check, Job } from '../support/check'
 import type { Judge } from '../support/judge'
 import { checkCaptions, plainChecks } from './captions'
-import { checkDirection } from './directing'
+import { checkJudgement } from './judging'
 import { checkQuestion, checkWords } from './suggestions'
 
 /** Mistakes put here on purpose. If one slips through, the other scores can't be trusted either. */
@@ -29,7 +30,8 @@ function withoutAJudge(): Check[] {
     caught('A tooth tree is not a new tooth', spoiled(3, 'You cried that the tooth would grow back.')),
     caught('A lap is not a breast', spoiled(4, 'Paati smiled as you lay down at her breast.')),
     ...HINDI_CAPTIONS.map((said) => caught('Murukku is not momos or chutney', plainChecks(TOOTH_IN_HINDI, said))),
-    caught('A funny story is not sad', checkDirection(TOOTH, { kind: 'memory', mood: 'sad', scenes: [] }).slice(0, 2)),
+    caught('A funny story is not sad', checkJudgement(TOOTH, { kind: 'memory', mood: 'sad' })),
+    caught('A quietly sad story is not gentle', checkJudgement(LAST_MURUKKU, { kind: 'memory', mood: 'gentle' })),
   ]
 }
 

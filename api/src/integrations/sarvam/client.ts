@@ -1,4 +1,5 @@
 import { HttpFailed } from '../http-failed'
+import { jsonFrom } from '../json-from'
 
 const API = 'https://api.sarvam.ai'
 /** For every request, so nothing waits forever. */
@@ -21,6 +22,6 @@ export function createClient({ apiKey, send }: SarvamNeeds): CallSarvam {
       signal: AbortSignal.timeout(LONGEST_WAIT_MS),
     })
     if (!response.ok) throw new HttpFailed('Sarvam', response.status)
-    return (await response.json()) as unknown
+    return jsonFrom(response)
   }
 }

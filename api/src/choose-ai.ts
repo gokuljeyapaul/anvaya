@@ -34,13 +34,16 @@ const PROVIDERS = {
 
 /**
  * Which provider does which job. Changing one is a setting, never a code change.
- * `AI` chooses for every job. `AI_SPEECH`, `AI_VOICE`, `AI_SPELLING` and `AI_STORY` each override it.
+ * `AI` chooses for every job. `AI_SPEECH`, `AI_VOICE`, `AI_SPELLING`, `AI_STORY` and `AI_JUDGE` each override it.
  * `rehearsal` makes up its answers, with no network and no cost.
  */
 export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehearsal: AiPorts = createFakeAi()): AiPorts {
   const providers = new Map<string, Provider>()
 
-  function choose<Job extends 'speech' | 'voice' | 'spelling' | 'story'>(job: Job, setting: AiSetting): Chosen<Job> {
+  function choose<Job extends 'speech' | 'voice' | 'spelling' | 'story' | 'judge'>(
+    job: Job,
+    setting: AiSetting,
+  ): Chosen<Job> {
     const name = aiChoice(settings, setting)
     const provider: Provider =
       name === 'rehearsal' ? rehearsal : (providers.get(name) ?? PROVIDERS[name](settings, send))
@@ -55,17 +58,20 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
   const voice = choose('voice', 'AI_VOICE')
   const spelling = choose('spelling', 'AI_SPELLING')
   const story = choose('story', 'AI_STORY')
+  const judge = choose('judge', 'AI_JUDGE')
   return {
     speech: speech.port,
     voice: voice.port,
     spelling: spelling.port,
     story: story.port,
+    judge: judge.port,
     prices: {
       transcribePerMinute: speech.prices.transcribePerMinute,
       readAloudPerThousandCharacters: voice.prices.readAloudPerThousandCharacters,
       transliteratePerThousandCharacters: spelling.prices.transliteratePerThousandCharacters,
       translatePerLine: story.prices.translatePerLine,
       readStory: story.prices.readStory,
+      judgeStory: judge.prices.judgeStory,
     },
   }
 }
