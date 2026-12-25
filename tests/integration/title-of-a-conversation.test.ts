@@ -1,7 +1,8 @@
 import type { Thread } from '@anvaya/shared'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { relativeIn } from '../support/circles'
+import { PASSWORD, relativeIn } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { closeAccount } from '../support/closing'
 import { asks, renames, seeThread, tells, titleFor } from '../support/conversations'
 import { must } from '../support/people'
 import { BAD, block, found, holdBack, NOT_FOUND, report, safeFamily, takeBackReport } from '../support/safety'
@@ -147,6 +148,20 @@ it('whoever blocked the one who gave it doesn’t read it, and everybody else do
   must(await block(arjun.call, meera))
   expect(await titleFor(arjun.call, thread)).toBeUndefined()
   expect(await titleFor(appa.call, thread)).toBe('By the sea')
+})
+
+it('a title goes with the account of whoever gave it, and so does one that waits', async () => {
+  const { world, meera, appa } = family
+  must(await renames(meera.call, thread, 'By the sea'))
+  await world.settle()
+  must(await renames(meera.call, thread, `By the ${BAD}`))
+  await world.settle()
+  expect(await titleFor(appa.call, thread)).toBe('By the sea')
+  must(await closeAccount(meera.call, { password: PASSWORD }))
+  expect(await titleFor(appa.call, thread)).toBeUndefined()
+  expect((await world.db.query('select title, titled_by, wanted_title from thread')).rows).toEqual([
+    { title: null, titled_by: null, wanted_title: null },
+  ])
 })
 
 it('a title is some words, and not too many', async () => {
