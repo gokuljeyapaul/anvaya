@@ -147,7 +147,7 @@ describe('guessing a private link', () => {
 })
 
 describe('asking for a new password', () => {
-  it('sends one person only a few, wherever they are asked for, and answers alike for everybody', async () => {
+  it('sends one person only so many, wherever they are asked for, and answers alike for everybody', async () => {
     const { world } = await meeraLivesHere()
     const askFor = async (email: string, first: number) => {
       const said: string[] = []
@@ -158,9 +158,22 @@ describe('asking for a new password', () => {
       return said
     }
     const known = await askFor(MEERA.email, 0)
-    expect(world.signIn.resets.length).toBeGreaterThanOrEqual(1)
-    expect(world.signIn.resets.length).toBeLessThanOrEqual(5)
+    expect(world.signIn.resets).toHaveLength(20)
     expect(await askFor('nobody@example.com', 300)).toEqual(known)
+  })
+
+  it.each<[string, (n: number) => string, number]>([
+    ['one connection', () => address(1), 3],
+    ['many lines rented as one', (n) => `2001:db8:7:${n.toString(16)}::1`, 15],
+  ])('by a stranger on %s never keeps the person themselves from asking', async (_what, from, most) => {
+    const { world } = await meeraLivesHere()
+    const asks = (at: string) => world.browser(undefined, at)('requestPasswordReset', { email: MEERA.email })
+    expect(await triesBeforeStop((n) => asks(from(n)))).toBe(most)
+    // Refused ones don't use up anything either.
+    for (let n = 0; n < 20; n += 1) expect(await asks(from(n))).toEqual(TOO_MANY)
+    must(await asks(address(2)))
+    await world.settle()
+    expect(world.signIn.resets).toHaveLength(most + 1)
   })
 
   it('stops for one address that asks for many people', async () => {

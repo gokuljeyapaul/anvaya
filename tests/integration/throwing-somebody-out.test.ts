@@ -5,6 +5,7 @@ import { daysPassIn } from '../support/housekeeping'
 import { joins } from '../support/invitations'
 import {
   addPhone,
+  changePassword,
   newRecoveryCode,
   passkeyPerson,
   proofBy,
@@ -13,6 +14,7 @@ import {
   SIGNED_OUT,
   signInWith,
   startRecovery,
+  UNUSABLE,
   waysIn,
   WRONG,
 } from '../support/passkeys'
@@ -86,6 +88,29 @@ describe('a new password by email', () => {
     must(await seeProfile(meera.call))
     must(await signInWith(world.browser(), phone))
     must(await startRecovery(world.browser(), recoveryCode))
+  })
+
+  it('works no more with a link from before another password was chosen, but others keep theirs', async () => {
+    const [meera, kamala] = [await newPerson(world, 'Meera'), await newPerson(world, 'Kamala')]
+    const old = [await live.asksForReset(world.browser(), MEERA.email)]
+    old.push(await live.asksForReset(world.browser(), MEERA.email))
+    const hers = await live.asksForReset(world.browser(), 'kamala@example.com')
+    must(await changePassword(meera.call, NEW_PASSWORD, { password: PASSWORD }))
+    for (const token of old) {
+      const answer = await world.browser()('finishPasswordReset', { token, password: 'the-thiefs-own' })
+      expect(answer).toEqual(UNUSABLE)
+    }
+    must(await seeProfile(meera.call))
+    must(await kamala.call('finishPasswordReset', { token: hers, password: NEW_PASSWORD }))
+    // One that is asked for afterwards is good.
+    await live.resets(world.browser(), MEERA.email, 'tea-in-the-garden')
+  })
+
+  it('still works after another password was refused', async () => {
+    const meera = await newPerson(world, 'Meera')
+    const token = await live.asksForReset(world.browser(), MEERA.email)
+    expect(await changePassword(meera.call, NEW_PASSWORD, { password: 'not-this-one' })).toEqual(WRONG)
+    must(await world.browser()('finishPasswordReset', { token, password: NEW_PASSWORD }))
   })
 })
 
