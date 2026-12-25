@@ -48,7 +48,10 @@ it.each<[string, () => Promise<unknown>]>([
   ['leaves the circle', () => leaveCircle(family.meera.call, family.circle)],
   ['is taken out', () => removeMember(family.arjun.call, family.circle, family.meera.id)],
   ['stops being a core member', () => setRole(family.arjun.call, family.circle, family.meera.id, 'member')],
-  ['sees the circle close', () => closeCircle(family.arjun.call, family.circle, family.circle.name)],
+  [
+    'sees the circle close',
+    () => closeCircle(family.arjun.call, family.circle, family.circle.name, { password: PASSWORD }),
+  ],
 ])('when the adult %s, what they posted stays theirs, and no copy of the nickname is left', async (_how, goes) => {
   expect(await goes()).toMatchObject({ ok: true })
   await world.settle()

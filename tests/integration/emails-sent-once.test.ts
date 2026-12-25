@@ -102,9 +102,10 @@ describe('an email', () => {
     })
     await repeatEvents(world.db)
     await other.tick()
-    const tokens = resend.asked.map(({ mail }) => tokenIn(mail.text))
-    expect(new Set(tokens).size).toBe(2)
-    for (const { id } of rows) expect(tokens.join()).not.toContain(id)
+    // With another secret the link comes out differently. So it isn't the one that was kept, and nothing is sent.
+    expect(resend.asked).toHaveLength(1)
+    const token = tokenIn(resend.asked[0]?.mail.text)
+    for (const { id } of rows) expect(token).not.toContain(id)
   })
 
   it('to an address that can’t be is tried once, and the report names nobody', async () => {
