@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
-import { arjunAsksAppa, ARJUN, invitationToken, must } from '../support/people'
+import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
 
 const ORDERS = [
@@ -59,3 +59,28 @@ it.each(ORDERS)(
     expect(world.problems).toEqual([])
   },
 )
+
+it('Appa joins just before we look for his recording: it is found in his account', async () => {
+  const world = await createWorld()
+  const asked = await arjunAsksAppa(world)
+  const appa = await newPerson(world, 'Appa')
+  const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+  must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
+  await world.settle()
+  const invitation = { token: invitationToken(world) }
+  const link = world.browser(asked.linkUrl)
+  const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+  world.upload(uploadUrl)
+
+  let hasJoined = false
+  world.beforeQuery = async (sql) => {
+    if (hasJoined || !/from media\b/.test(sql)) return
+    hasJoined = true
+    must(await appa.call('acceptInvitation', invitation))
+  }
+  expect(await link('answer', { audioId, aiAllowed: true })).toMatchObject({ ok: true })
+  expect(hasJoined).toBe(true)
+  await world.settle()
+  expect((await storyIn(asked)).authorId).toBe(appa.id)
+  expect(world.problems).toEqual([])
+})
