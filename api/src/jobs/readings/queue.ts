@@ -7,10 +7,12 @@ export interface ReadingJob {
   pieces: number
   takes: number
   misses: number
+  /** Given up on, because it kept interrupting whoever took it. It would otherwise come back for ever. */
+  isOver: boolean
 }
 
 const MOST_MISSES = 5
-const JOB = 'reading_id as "readingId", pieces, takes, misses'
+const JOB = `reading_id as "readingId", pieces, takes, misses, status = 'failed' as "isOver"`
 /** Expects the reading's id and takes as $1 and $2. */
 const STILL_MINE = `reading_id = $1 and takes = $2 and status = 'running'`
 /** Longer than any one piece takes, and each piece starts this over. */
@@ -54,24 +56,18 @@ export async function filesOfReadings(tx: DatabasePort, ids: ReadingId[]): Promi
   ]
 }
 
-/** One that keeps interrupting its worker would otherwise come back for ever. */
-export async function giveUpStuck(db: DatabasePort): Promise<void> {
-  await db.query(
-    `update reading_job set status = 'failed', finished_at = now() where ${STUCK} and misses >= ${String(MOST_MISSES)}`,
-  )
-}
-
 /** Takes the next one. Two workers never take the same one, and each runs at most once per round. */
 export async function takeReadingJob(db: DatabasePort, round: string): Promise<ReadingJob | null> {
   const [job] = await db.query<ReadingJob>(
     `update reading_job
-        set status = 'running', started_at = clock_timestamp(), takes = takes + 1, misses = misses + 1
+        set status = case when misses < $2 then 'running' else 'failed' end, started_at = clock_timestamp(),
+            finished_at = case when misses < $2 then null else now() end, takes = takes + 1, misses = misses + 1
       where reading_id = (
         select reading_id from reading_job
          where (status in ('waiting', 'daily_limit') or ${STUCK}) and (started_at is null or started_at < $1::timestamptz)
          order by created_at, reading_id limit 1 for update skip locked)
      returning ${JOB}`,
-    [round],
+    [round, MOST_MISSES],
   )
   return job ?? null
 }

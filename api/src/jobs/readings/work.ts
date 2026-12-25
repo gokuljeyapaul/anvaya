@@ -9,7 +9,6 @@ import { piecesOf } from './pieces'
 import {
   finishReading,
   giveUp,
-  giveUpStuck,
   isGone,
   notePiece,
   pieceOf,
@@ -107,7 +106,8 @@ export function createReadingWork({ db, files, trash, ai, tales, report }: Readi
   }
 
   return async (round: string): Promise<void> => {
-    await giveUpStuck(db)
-    for (let job = await takeReadingJob(db, round); job; job = await takeReadingJob(db, round)) await attempt(job)
+    for (let job = await takeReadingJob(db, round); job; job = await takeReadingJob(db, round)) {
+      if (!job.isOver) await attempt(job)
+    }
   }
 }

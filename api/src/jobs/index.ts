@@ -119,8 +119,9 @@ export function createJobs(given: JobsNeeds): Jobs {
     try {
       const round = await startRound(db)
       await workThrough(round)
-      await workOnLetters(round)
-      await workOnReadings(round)
+      // A long tale takes minutes, and no letter should wait for it.
+      const both = await Promise.allSettled([workOnLetters(round), workOnReadings(round)])
+      for (const one of both) if (one.status === 'rejected') report(one.reason)
     } catch (error) {
       report(error)
     }
