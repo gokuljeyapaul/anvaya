@@ -1,5 +1,13 @@
 import type { DatabasePort } from './ports'
 
+/** Whoever checks passwords for us has had too many tries. Named after them. */
+export class TooManyTries extends Error {
+  constructor(service: string) {
+    super(`${service} has had too many tries`)
+    this.name = `${service}TooManyTries`
+  }
+}
+
 /**
  * Something that has to happen together with choosing a new password: `choose` does that, and gives back their email, or
  * null when there is no such login. `tx` is null where passwords are kept apart from our database.
