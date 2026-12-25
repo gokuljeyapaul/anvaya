@@ -65,7 +65,7 @@ So go and ask. Ask your grandparents. Ask the uncle who gets it wrong and the au
 You'll need [Node](https://nodejs.org) 22 or newer. No keys and no accounts: it uses made-up answers unless `AI` in `api/.dev.vars` says otherwise.
 
 ```sh
-git clone https://github.com/gokuljeyapaul/anvaya.git
+git clone https://github.com/nishthara/anvaya.git
 cd anvaya
 npm install
 npm test
