@@ -19,7 +19,8 @@ export interface Post {
   text: string | null
   media: Media[]
   happened: Happened | null
-  circles?: string[] | null
+  /** Null for everyone but its author. */
+  circles: string[] | null
   createdAt: string
 }
 export interface Entry {

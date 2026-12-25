@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import { newPerson, relativeIn, removeMember, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { watchTerminal } from '../support/local'
 import { appaIn, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import {
   deletePost,
@@ -122,6 +123,27 @@ describe('pages of a timeline', () => {
     const before = await nextOf(seeTimeline(arjun, { limit: 1 }))
     world.restart()
     expect(await sees(arjun, { before })).toEqual(['Day 2', 'Day 1'])
+  })
+
+  it('are signed with a key of our own, made when first needed and shown to nobody', async () => {
+    const printed = watchTerminal()
+    await many(2)
+    // Two pages at once, before there is a key: both must go on working.
+    const both = await Promise.all([1, 2].map(() => nextOf(seeTimeline(arjun, { limit: 1 }))))
+    for (const before of both) must(await seeTimeline(arjun, { before }))
+
+    const { rows } = await world.db.query<{ name: string }>(
+      `select tablename as name from pg_tables where schemaname = 'public' and tablename ~ 'key|secret'`,
+    )
+    expect(rows, 'a table for the key').toHaveLength(1)
+    const kept = (await world.db.query(`select * from ${rows[0]?.name ?? ''}`)).rows
+    expect(kept).toHaveLength(1)
+    const secrets = Object.values(kept[0] as object).filter(
+      (value) => String(value).length >= 32 && !(value instanceof Date),
+    )
+    expect(secrets.length).toBeGreaterThan(0)
+    const shown = printed() + both.join(' ') + JSON.stringify(must(await seeTimeline(arjun, { limit: 1 })))
+    for (const secret of secrets) expect(shown).not.toContain(String(secret))
   })
 
   it('lead nowhere else: not to another person, timeline or order', async () => {

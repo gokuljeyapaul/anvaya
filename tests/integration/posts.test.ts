@@ -49,11 +49,9 @@ describe('posts', () => {
     })
     expect(must(await seePost(meera.call, post.id))).toEqual(post)
 
-    const { circles, ...shown } = must(await seePost(arjun, post.id))
-    expect(circles ?? []).toEqual([])
-    expect(shown).toEqual({ ...post, circles: undefined })
+    expect(must(await seePost(arjun, post.id))).toEqual({ ...post, circles: null })
     const [entry] = must(await seeTimeline(arjun)).items
-    expect(entry?.post?.circles ?? []).toEqual([])
+    expect(entry?.post).toEqual({ ...post, circles: null })
   })
 
   const REFUSED: [string, { text?: string; circleIds?: string[]; mediaIds?: string[] }][] = [
@@ -96,7 +94,7 @@ describe('posts', () => {
       const then = new Date(Date.now() + ms)
       return { year: then.getUTCFullYear(), month: then.getUTCMonth() + 1, day: then.getUTCDate() }
     }
-    // Two days on is the future everywhere. Tomorrow has already begun for someone further east.
+    // Tomorrow has already begun for someone further east, so one day ahead is fine.
     const { year, month, day } = datesAfter(2 * DAY_MS)
     const nextMonth = datesAfter(32 * DAY_MS)
     for (const happened of [
@@ -106,9 +104,20 @@ describe('posts', () => {
     ]) {
       expect(await createPost(arjun, { text: 'Hello', happened }), JSON.stringify(happened)).toEqual(INVALID)
     }
-    for (const happened of [datesAfter(0), { year: datesAfter(0).year }, { year: 1972, month: 2, day: 29 }]) {
+    for (const happened of [
+      datesAfter(0),
+      datesAfter(DAY_MS),
+      { year: datesAfter(0).year },
+      { year: 1972, month: 2, day: 29 },
+    ]) {
       expect(must(await createPost(arjun, { text: 'Hello', happened })).happened).toEqual(happened)
     }
+  })
+
+  it('hold up to 5000 characters', async () => {
+    const longest = 'அ'.repeat(5000)
+    expect(must(await createPost(arjun, { text: ` ${longest} ` })).text).toBe(longest)
+    expect(await createPost(arjun, { text: `${longest}அ` })).toEqual(INVALID)
   })
 
   it('can be shared and taken back, as often as someone presses', async () => {
@@ -144,10 +153,10 @@ describe('posts', () => {
     const postId = await writes(meera.call, 'My own words')
     const cousins = must(await startAlone(arjun, 'Cousins'))
     for (const circle of [cousins, { id: crypto.randomUUID() as Circle['id'] }]) {
-      expect((await sharePost(meera.call, postId, circle)).ok).toBe(false)
+      expect(await sharePost(meera.call, postId, circle)).toEqual(INVALID)
     }
     must(await leaveCircle(meera.call, family))
-    expect((await sharePost(meera.call, postId, family)).ok).toBe(false)
+    expect(await sharePost(meera.call, postId, family)).toEqual(INVALID)
     expect(await createPost(meera.call, { text: 'Still here?', circleIds: [family.id] })).toEqual(INVALID)
     expect(must(await seePost(meera.call, postId)).circles).toEqual([])
     expect(await sees(arjun)).toEqual([])

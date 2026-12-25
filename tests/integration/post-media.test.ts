@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AudioId } from '@anvaya/shared'
 import type { Circle } from '@anvaya/shared'
 import { newPerson, relativeIn, removeMember, updateProfile } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { hoursPass } from '../support/events'
+import { madeUpRecording } from '../support/local'
 import { jpeg } from '../support/made/jpeg'
 import { png } from '../support/made/png'
 import { VOICES } from '../support/made/voices'
 import { webm } from '../support/made/webm'
 import { deleteMedia, opens, seeMedia, sends, uploads } from '../support/media'
-import { arjunStartsACircle, must } from '../support/people'
+import { appaIn, arjunStartsACircle, ask, must } from '../support/people'
 import {
   createPost,
   deletePost,
@@ -125,40 +127,51 @@ describe('media in a post', () => {
     expect(await seeMedia(meera.call, mediaId)).toEqual(HIDDEN)
   })
 
-  // Whether one picture may be used twice is open. Losing it from the second place is not.
-  describe('used in two places never disappears from one because of the other', () => {
-    it('two posts', async () => {
+  describe('belongs to one place', () => {
+    const stillThere = async (mediaId: string) => {
+      await world.settle()
+      expect(await opens(world, meera.call, mediaId)).not.toBeNull()
+    }
+
+    it('and not to a second post', async () => {
       const mediaIds = [await picture()]
-      const first = await writes(arjun, 'Look', [family], { mediaIds })
-      const second = await createPost(arjun, { text: 'Look again', mediaIds, circleIds: [family.id] })
-      must(await deletePost(arjun, first))
-      await world.settle()
-      if (second.ok) expect(await opens(world, meera.call, mediaIds[0] ?? '')).not.toBeNull()
-      else expect(second).toEqual(INVALID)
+      await writes(arjun, 'Look', [family], { mediaIds })
+      expect(await createPost(arjun, { text: 'Look again', mediaIds })).toEqual(INVALID)
+      expect(await sees(arjun)).toEqual(['Look'])
+      await stillThere(mediaIds[0] ?? '')
+
+      const another = await picture()
+      expect(await createPost(arjun, { mediaIds: [another, another] })).toEqual(INVALID)
     })
 
-    it('a post, and then a profile', async () => {
-      const mediaId = await picture()
-      const postId = await writes(arjun, 'Me', [family], { mediaIds: [mediaId] })
-      const used = await updateProfile(arjun, { ...ME, pictureId: mediaId })
-      if (!used.ok) {
-        expect(used).toEqual(INVALID)
-        return
-      }
-      must(await updateProfile(arjun, { ...ME, pictureId: null }))
-      await world.settle()
-      expect(await opens(world, meera.call, mediaId)).not.toBeNull()
-      must(await deletePost(arjun, postId))
+    it('and not to a question and a post', async () => {
+      const voice = { kind: 'voice', contentType: 'audio/webm' }
+      const [posted, asked] = [
+        await sends(world, arjun, madeUpRecording(), voice),
+        await sends(world, arjun, madeUpRecording(), voice),
+      ]
+      await writes(arjun, 'Listen', [family], { mediaIds: [posted] })
+      const asks = (audioId: string) =>
+        ask(arjun, {
+          circleId: family.id,
+          tellerId: appaIn(family),
+          question: { kind: 'audio', audioId: AudioId.parse(audioId) },
+          withoutJoining: true,
+        })
+      expect(await asks(posted)).toEqual(INVALID)
+      must(await asks(asked))
+      expect(await createPost(arjun, { mediaIds: [asked] })).toEqual(INVALID)
+      await stillThere(posted)
     })
 
-    it('a profile, and then a post', async () => {
-      const mediaId = await picture()
-      must(await updateProfile(arjun, { ...ME, pictureId: mediaId }))
-      const post = await createPost(arjun, { text: 'Me', mediaIds: [mediaId], circleIds: [family.id] })
-      if (post.ok) must(await deletePost(arjun, post.data.id))
-      else expect(post).toEqual(INVALID)
-      await world.settle()
-      expect(await opens(world, meera.call, mediaId)).not.toBeNull()
+    it('and not to a profile after a post, or a post after a profile', async () => {
+      const [posted, me] = [await picture(), await picture()]
+      await writes(arjun, 'Me', [family], { mediaIds: [posted] })
+      must(await updateProfile(arjun, { ...ME, pictureId: me }))
+      expect(await updateProfile(arjun, { ...ME, pictureId: posted })).toEqual(INVALID)
+      expect(await createPost(arjun, { text: 'Me again', mediaIds: [me] })).toEqual(INVALID)
+      await stillThere(posted)
+      await stillThere(me)
     })
   })
 })
