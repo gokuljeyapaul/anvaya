@@ -79,3 +79,23 @@ describe('what was read aloud, after a no to AI from whoever said it', () => {
     expect(fresh.problems).toEqual([])
   })
 })
+
+it('a new yes before the old sound could be deleted: the new one still plays once that is done', async () => {
+  const world = await createWorld()
+  const { arjun, appa, asks } = await talkers(world)
+  const { id } = await asks()
+  await world.settle()
+  world.files.stuck = true
+  await allowAi(arjun, false)
+  await world.settle()
+  await allowAi(arjun)
+  await world.settle()
+  world.files.stuck = false
+  for (let n = 0; n < 3; n += 1) {
+    await world.tick()
+    await world.settle()
+  }
+  const { readAloud } = await turnFor(appa, id)
+  expect(readAloud?.text).toBe(IN_TAMIL)
+  expect(await world.files.open(readAloud?.url ?? '')).not.toBeNull()
+})
