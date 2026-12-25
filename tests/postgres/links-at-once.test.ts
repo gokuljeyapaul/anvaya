@@ -49,7 +49,8 @@ it('one link sending many recordings at the same moment gets no further than its
 })
 
 it('all links of one person answered at the same moment have one share of AI', async () => {
-  const limits = { dailyLimitPaise: 100 * HALF_AN_HOUR, dailySharePaise: HALF_AN_HOUR }
+  const safety = { safetyPersonDailyPaise: 50_000, safetyDailyLimitPaise: 50_000 }
+  const limits = { dailyLimitPaise: 100 * HALF_AN_HOUR, dailySharePaise: HALF_AN_HOUR, ...safety }
   const [one, two] = [outside.startServer(limits), outside.startServer(limits)]
   const { call } = await newPerson(one, 'Stranger')
   const links = await linksOf(one, call)

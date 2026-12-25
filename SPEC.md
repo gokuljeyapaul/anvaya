@@ -255,7 +255,7 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 **In detail**
 
 - **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists, until that adult posts or sends something for them. Another parent makes a profile of their own.
-- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email.
+- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email, and the check of what is shared (21) isn't given them either. What the adult writes themselves is checked as it is, also when they name the child in it.
 - **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in. The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
 - **A child's recording** is a file like any other of the adult's. Turning it into text sends it to Sarvam, as with any draft, and only when the adult asks for it and has allowed AI.
 - **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
@@ -359,6 +359,39 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
 - Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
 
+### 21. Safe to share
+
+Whatever somebody shares is looked at before anybody else sees it. Why, what it costs and what it can't do is in [docs/SAFETY.md](docs/SAFETY.md).
+
+- **21.1** All words are checked before anybody else sees them. Posts, letters, questions, replies, memories, names of people and circles, and the name in an invitation.
+- **21.2** So is every picture, voice and film.
+- **21.3** What somebody keeps for themselves is checked only when it is first shared.
+- **21.4** Until it is checked, only its author sees it, as being checked, and for everybody else it is not there.
+- **21.5** What is fine comes to the top when it can be seen, so nobody misses it. Its place is when it could first be seen. When it happened stays as its author said.
+- **21.6** When in doubt it stays closed, and its author hears why and can change it or take it back. Once it is closed, its pictures and films open for nobody any more, and its words and voices only for its author. That is so whatever the reason, so its author can't tell a child case from anything else that people reported. Nobody else can tell that there is anything.
+- **21.7** The same words or file are never paid for twice, and only what is new is checked. A fingerprint made with our own secret remembers them, not the words.
+- **21.8** Somebody who writes of hurting themselves is never held, and only they are shown where to find help.
+- **21.9** Anything sexual that may involve a child is closed at once, and never deleted by anybody. Nor is it sent to any other model. Its author hears only that it is held.
+- **21.10** A voice is written down for the check, even without a yes to AI, and those words are used for nothing else and thrown away. With a yes, a story is written down once, for the check and for everything else.
+- **21.11** What nobody can open to look at stays closed.
+- **21.12** Without money, or while the service is down, things wait and say so, and nothing goes through. There is an amount a day for everybody, and a share for each person. One fifth of everybody's is only for words, so an ordinary message still opens when others have shared a lot. The AI for stories has other money.
+- **21.13** Only how it went is kept, never a word of it.
+- **21.14** Whoever was here before has to agree once, and new people hear it when they open an account.
+- **21.15** What somebody reports is hidden from them at once, until they take that back.
+- **21.16** Two people close it for everybody, and so does one with something serious, but nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes. What was reported as sexual with a child stays closed until an admin decides. An intimate picture or film stays closed while it is still in there, whatever the words beside it say, until the report is taken back. Whoever reported something can still say that it is more serious, but not less. Only words reported as intimate open again for the others, when the first look finds nothing at all of that in them. Names, and the picture of a person, always need two.
+- **21.17** Reports are no weapon: only for what reached you, once each, and at most 10 a day.
+- **21.18** Whoever is blocked reaches nobody directly, and never finds out. Directly means a letter, a question or a reply. What they share with the circle is hidden from whoever blocked them.
+- **21.19** A core member can take a post, memory or story out of their circle, and its author keeps it.
+
+**In detail**
+
+- **Where it lives:** in the definitions of who may see a thing in `api/src/access`, so no list has to remember it. `check` on a thing is only ever sent to its author.
+- **How long sharing waits:** up to 3 seconds for the first look, so mostly nobody ever reads "being checked". After that the answer says `checking`, and the check goes on by itself.
+- **After a change:** a post, letter or memory is closed again until its new part was checked. For the name or picture of a person or a circle, others go on seeing the one before, and "?" when there was none.
+- **Sure enough:** clearly fine is a chance of at most 0.2 for everything, and at most 0.05 for anything sexual with a child. These are first guesses, to be measured with `evals/stories/safety.ts` before a family uses it.
+- **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words. `agreed_at` on a person keeps when, for everybody with an account.
+- **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off. With ₹5 a day, the longest recording or film that can be shared has 9 minutes. ₹16 allow half an hour.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -422,6 +455,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                                        |
 | Helper       | helper_conversation, helper_day                                                                                                       |
+| Safety       | safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case                                         |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
@@ -444,9 +478,10 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 | Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use    |
 | Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use    |
 | Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use    |
-| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use    |
+| Clef, through Token Factory        | Looks at pictures and stills of films before others see them                                                                                                           | 21    | Not tried |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability. Looks at all words before others see them                                                | 6     | In use    |
 | Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | Connected |
-| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | Connected |
+| Dictate                            | Turns a spoken letter into a neatly written one. Writes down every voice, only for the check                                                                           | 14    | Connected |
 | Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | Connected |
 | Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | Connected |
 | Saaras, 105B and Bulbul together   | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | In use    |
@@ -465,6 +500,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 | Sign-in  | `rehearsal`                                             | `supabase`        |
 | Email    | `rehearsal`                                             | `off` or `resend` |
 | AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`          |
+| Safety   | `rehearsal`, which finds only marks that a test planted | `sarvam`          |
 
 - The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
 - Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.

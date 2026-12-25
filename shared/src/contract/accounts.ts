@@ -86,7 +86,7 @@ export const accounts = endpoints({
     tag: 'Accounts',
     statuses: [200],
     access: signedIn,
-    input: Profile.omit({ id: true, joined: true }).extend({ name: NewName }),
+    input: Profile.omit({ id: true, joined: true, check: true }).extend({ name: NewName }),
     output: Profile,
   },
   /** Their password, or a passkey asked for just this. */

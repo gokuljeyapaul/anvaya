@@ -69,7 +69,7 @@ const RULES: Record<Action, Rule> = {
   confirm_speaker: mayConfirm,
   keep_word: isAudible,
   let_word_go: isKeepingWord,
-  direct_show: mayTakePart,
+  direct_show: mayDirect,
   invite: isCore,
   remove_member: isCore,
   change_member: isCore,
@@ -94,6 +94,7 @@ const RULES: Record<Action, Rule> = {
   ask_for_reading: isInCircle,
   see_reading: isShownReading,
   delete_reading: isInReading,
+  take_out: isCore,
 }
 
 /** The only privacy check. */
@@ -126,7 +127,12 @@ async function isAsker({ db }: Asked, personId: PersonId, threadOrTurnId: string
 
 /** The one who asked, unless whoever answered has yet to say that it is really them. */
 async function mayConfirm(asked: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
-  return (await isAsker(asked, personId, threadOrTurnId)) && (await mayTakePart(asked, personId, threadOrTurnId))
+  return (await isAsker(asked, personId, threadOrTurnId)) && (await mayDirect(asked, personId, threadOrTurnId))
+}
+
+/** One of the two people talking, for something that they can hear. */
+async function mayDirect(asked: Asked, personId: PersonId, turnId: string): Promise<boolean> {
+  return (await mayTakePart(asked, personId, turnId)) && (await isAudible(asked, personId, turnId))
 }
 
 /** For a thread, true when there is anything in it this person may hear. */

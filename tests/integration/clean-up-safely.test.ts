@@ -35,6 +35,8 @@ describe('a clean-up', () => {
       insert into invitation (circle_id, invited_by, email, token_hash, expires_at, name, call_name, language)
         select circle.id, person.id, 'kavya@example.com', repeat(n::text, 64), now(), 'Kavya', 'Kavya', 'ta-IN'
           from circle, person, generate_series(1, 2) n where circle.name = 'Gone quiet' and person.name = 'Diya'`)
+    // What was looked at when the names were given is a record too.
+    await world.db.exec('truncate safety_look')
     await daysPass(world, 100)
     for (let i = 0; i < 2; i += 1) await uploads(world, diya, jpeg(), JPEG)
     for (const path of ['0/lost', 'zz/lost']) await world.files.lose(path, 50)

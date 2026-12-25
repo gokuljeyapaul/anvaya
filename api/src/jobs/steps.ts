@@ -121,7 +121,8 @@ function worthKeeping({ words }: Transcript, suggested: Suggestions['words']): S
 export const firstStepOf = (audioPath: string | null): JobKind => (audioPath === null ? 'read_aloud' : 'transcribe')
 
 /** What a finished transcript makes possible. */
-export function stepsAfterTranscript(turnKind: 'question' | 'story' | 'reply'): JobKind[] {
+export type TurnKind = 'question' | 'story' | 'reply'
+export function stepsAfterTranscript(turnKind: TurnKind): JobKind[] {
   if (turnKind === 'question') return ['read_aloud']
   // A quick reply isn't a story to act out.
   return turnKind === 'story' ? ['translate', 'suggest', 'direct'] : ['translate', 'suggest']

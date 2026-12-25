@@ -5,6 +5,8 @@ import type { DatabasePort } from '../../integrations/ports'
 import { orUnusable } from '../letters'
 import type { Letters } from '../letters'
 import type { MediaDoor } from '../media'
+import { isTakenOut } from '../safety'
+import type { Checking } from '../safety'
 import { isStillToCome } from './happened'
 import { readPosts } from './reading'
 
@@ -15,13 +17,21 @@ export interface PostsNeeds {
   db: DatabasePort
   media: Pick<MediaDoor, 'drop' | 'emptyTrash'>
   contentsOf: Letters['contentsOf']
+  safety: Pick<Checking, 'mark' | 'settled'>
 }
 
 /** What people write for themselves and their circles. Owns: post, post_circle, post_media. */
-export function createPosts({ db, media, contentsOf }: PostsNeeds) {
+export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
   async function see(viewer: PersonId, postId: PostId, on: DatabasePort = db): Promise<Post | null> {
     const [post] = await readPosts(on, viewer, [postId])
     return post ?? null
+  }
+
+  /** As it is once it was looked at, or while it still is. */
+  async function checked(author: PersonId, changed: Post | Refused | 'left_circle') {
+    if (typeof changed === 'string' || changed.circles?.length === 0) return changed
+    await safety.settled({ kind: 'post', id: changed.id })
+    return (await see(author, changed.id)) ?? 'not_found'
   }
 
   async function holdToChange(tx: DatabasePort, author: PersonId, postId: PostId) {
@@ -34,7 +44,7 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
     see: (viewer: PersonId, postId: PostId) => see(viewer, postId),
 
     /** Nothing is made unless all of it can be as asked. */
-    async create(author: PersonId, input: Input<'createPost'>): Promise<Post | Refused> {
+    async create(author: PersonId, input: Input<'createPost'>) {
       const { text, happened, circleIds, forChildId } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const create = async (tx: DatabasePort): Promise<Post | Refused> => {
@@ -50,23 +60,21 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
         if (!post) throw new Error('An insert returned no id')
         await addMedia(tx, post.id, mediaIds)
         await shareWith(tx, post.id, circleIds)
+        await safety.mark(tx, { kind: 'post', id: post.id })
         return (await see(author, post.id, tx)) ?? 'not_found'
       }
       const created = await db.transaction(create).catch(orUnusable)
       if (input.draftId !== undefined) media.emptyTrash()
-      return created
+      return checked(author, created)
     },
 
     /**
      * What isn't sent stays as it is, and so does its place on every timeline. `left_circle` while it is shared with a
      * circle its author is no longer in.
      */
-    async change(
-      author: PersonId,
-      { postId, text, happened, forChildId }: Input<'changePost'>,
-    ): Promise<Post | Refused | 'left_circle'> {
+    async change(author: PersonId, { postId, text, happened, forChildId }: Input<'changePost'>) {
       if (happened && isStillToCome(happened)) return 'invalid_request'
-      return db.transaction(async (tx) => {
+      const changed = await db.transaction(async (tx) => {
         await holdEveryPlaceOf(tx, author)
         if (!(await holdOwnChild(tx, author, { forChildId, circleIds: [] }))) return 'not_found'
         const before = await holdToChange(tx, author, postId)
@@ -77,8 +85,10 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
         if (forChildId !== undefined) {
           await tx.query('update post set child_id = $2 where id = $1', [postId, forChildId])
         }
+        await safety.mark(tx, { kind: 'post', id: postId })
         return (await see(author, postId, tx)) ?? 'not_found'
       })
+      return checked(author, changed)
     },
 
     /** Its pictures and voices go with it. False when somebody else deleted it a moment ago. */
@@ -98,13 +108,18 @@ export function createPosts({ db, media, contentsOf }: PostsNeeds) {
     },
 
     /** Sharing it again changes nothing, not even when it arrived. */
-    share(author: PersonId, { postId, circleId }: Input<'sharePost'>): Promise<'shared' | Refused> {
-      return db.transaction(async (tx) => {
+    async share(author: PersonId, { postId, circleId }: Input<'sharePost'>): Promise<'shared' | 'taken_out' | Refused> {
+      const which = { kind: 'post', id: postId } as const
+      const shared = await db.transaction(async (tx) => {
         if (!(await isStillIn(tx, author, [circleId]))) return 'invalid_request'
         if (!(await hold(tx, postId))) return 'not_found'
+        if (await isTakenOut(tx, which, [circleId])) return 'taken_out'
         await shareWith(tx, postId, [circleId])
+        await safety.mark(tx, which)
         return 'shared'
       })
+      if (shared === 'shared') await safety.settled(which)
+      return shared
     },
 
     /** Also from a circle its author has left. */

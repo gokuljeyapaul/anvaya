@@ -1,54 +1,94 @@
-import type { Input, MediaId, PersonId, Profile } from '@anvaya/shared'
+import type { City, Input, MediaId, PersonId, Profile } from '@anvaya/shared'
 import { AccountClosed, mustStillBeHere } from '../../access/still-in'
+import { checkFor, OWN_CITY } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { leaveOutCheck } from '../for-child'
+import type { Unchecked } from '../for-child'
 import type { MediaDoor } from '../media'
+import type { Checking } from '../safety'
 
-export const CITY = `case when person.city_name is not null
-  then json_build_object('name', person.city_name, 'country', person.city_country) end`
-
-const PROFILE = `person.id, person.name, person.language, person.login_id is not null as joined, ${CITY} as city,
-  person.time_zone as "timeZone", person.picture_id as "pictureId"`
+/** Only for themselves: others read what stands in the row until the new one was looked at. */
+const PROFILE = `person.id, coalesce(person.wanted_name, person.name) as name, person.language, person.login_id is not null as joined, ${OWN_CITY} as city,
+  person.time_zone as "timeZone", coalesce(person.wanted_picture_id, person.picture_id) as "pictureId",
+  ${checkFor({ kind: 'person', id: 'person.id' }, 'person.id')} as check`
 
 /** What each person says about themselves. Only they see their time zone. */
-export function createProfiles(db: DatabasePort, media: Pick<MediaDoor, 'mayBePicture' | 'drop' | 'emptyTrash'>) {
+export function createProfiles(
+  db: DatabasePort,
+  media: Pick<MediaDoor, 'mayBePicture' | 'drop' | 'emptyTrash'>,
+  safety: Pick<Checking, 'mark' | 'settled'>,
+) {
+  const see = async (personId: PersonId) =>
+    only(await db.query<Unchecked<Profile>>(`select ${PROFILE} from person where id = $1`, [personId]))
   const mayChange = async (tx: DatabasePort, owner: PersonId, from: MediaId | null, to: MediaId | null) =>
     to === null || to === from || (await media.mayBePicture(tx, owner, to))
 
   return {
-    see: async (personId: PersonId) =>
-      only(await db.query<Profile>(`select ${PROFILE} from person where id = $1`, [personId])),
+    see,
 
     /** Null when the picture isn't a ready one of their own, or is used elsewhere. The one it replaces is deleted. */
     async update(personId: PersonId, wanted: Input<'updateProfile'>): Promise<Profile | null> {
       const { name, language, city, timeZone, pictureId } = wanted
       const updated = await db.transaction(async (tx) => {
         await mustStillBeHere(tx, personId)
-        const [before] = await tx.query<{ pictureId: MediaId | null }>(
-          'select picture_id as "pictureId" from person where id = $1 for no key update',
+        const [before] = await tx.query<Shown>(
+          `select picture_id as shown, wanted_picture_id as wanted, coalesce(wanted_name, name) as name, ${OWN_CITY} as city
+             from person where id = $1 for no key update`,
           [personId],
         )
-        const old = before?.pictureId ?? null
+        if (!before) throw new Error('A signed-in person disappeared')
+        const { old, isNamed, isPictured, over } = changesIn(before, name, pictureId)
         if (!(await mayChange(tx, personId, old, pictureId))) return null
-        const profile = only(
-          await tx.query<Profile>(
-            `update person set name = $2, language = $3, city_name = $4, city_country = $5, time_zone = $6,
-                    picture_id = $7
-              where id = $1 returning ${PROFILE}`,
-            [personId, name, language, city?.name ?? null, city?.country ?? null, timeZone, pictureId],
-          ),
+        await tx.query(
+          `update person set wanted_name = case when $2::boolean then $3 else wanted_name end, language = $4,
+                  time_zone = $5, wanted_picture_id = case when $6::boolean then $7::uuid else wanted_picture_id end
+            where id = $1`,
+          [personId, isNamed, name, language, timeZone, isPictured, pictureId],
         )
-        if (old !== null && old !== pictureId) await media.drop(tx, old)
-        return profile
+        await wantCity(tx, personId, city)
+        for (const id of over) if (id !== null) await media.drop(tx, id)
+        const isChanged = isNamed || pictureId !== old || !isSame(before.city, city)
+        if (isChanged) await safety.mark(tx, { kind: 'person', id: personId }, personId)
+        return { isChanged }
       })
       media.emptyTrash()
-      return updated
+      if (!updated) return null
+      if (updated.isChanged) await safety.settled({ kind: 'person', id: personId })
+      return see(personId)
     },
   }
 }
 
 export type Profiles = ReturnType<typeof createProfiles>
 
-function only([profile]: Profile[]): Profile {
+function changesIn({ name, shown, wanted }: Shown, newName: string, picture: MediaId | null) {
+  const old = wanted ?? shown
+  const isPictured = picture !== null && picture !== old
+  // The one that others see stays until the new one was looked at.
+  const over = picture === null ? [wanted, shown] : isPictured ? [wanted] : []
+  return { old, isNamed: newName !== name, isPictured, over }
+}
+
+const isSame = (one: City | null, other: City | null) => one?.name === other?.name && one?.country === other?.country
+
+/** Others read the one before until this one was looked at. None at all needs no look. */
+export async function wantCity(tx: DatabasePort, personId: PersonId, city: City | null): Promise<void> {
+  await tx.query(
+    `update person set wanted_city = $2::jsonb, city_name = case when $2::jsonb is not null then city_name end,
+            city_country = case when $2::jsonb is not null then city_country end
+      where id = $1`,
+    [personId, city && JSON.stringify({ name: city.name, country: city.country })],
+  )
+}
+
+interface Shown {
+  name: string
+  city: City | null
+  shown: MediaId | null
+  wanted: MediaId | null
+}
+
+function only([profile]: Unchecked<Profile>[]): Profile {
   if (!profile?.joined) throw new AccountClosed()
-  return profile
+  return leaveOutCheck(profile)
 }

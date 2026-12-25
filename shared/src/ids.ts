@@ -23,6 +23,7 @@ export const HelperConversationId = uuid().brand<'HelperConversationId'>()
 export const PendingId = uuid().brand<'PendingId'>()
 export const PasskeyId = uuid().brand<'PasskeyId'>()
 export const ChildId = uuid().brand<'ChildId'>()
+export const ReportId = uuid().brand<'ReportId'>()
 export const AudioId = uuid().brand<'AudioId'>()
 
 export type PersonId = z.infer<typeof PersonId>
@@ -42,4 +43,5 @@ export type HelperConversationId = z.infer<typeof HelperConversationId>
 export type PendingId = z.infer<typeof PendingId>
 export type PasskeyId = z.infer<typeof PasskeyId>
 export type ChildId = z.infer<typeof ChildId>
+export type ReportId = z.infer<typeof ReportId>
 export type AudioId = z.infer<typeof AudioId>

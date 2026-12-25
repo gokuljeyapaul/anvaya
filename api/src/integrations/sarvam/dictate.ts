@@ -16,8 +16,10 @@ interface Job {
   error?: { code?: string } | null
   result?: Result | null
 }
-interface Result {
+export interface Result {
   text?: unknown
+  /** Before it was tidied. */
+  transcript?: unknown
   degraded?: string | null
   sections?: { degraded?: string | null }[]
   usage?: { audio_duration_s?: unknown }
@@ -27,30 +29,49 @@ interface Result {
 export function createDictation(call: CallSarvam): DictationPort {
   return {
     async startTidying({ audio, bytes, language }) {
-      const made = await whileOpen(audio, ({ type, content }) => {
-        const file = { name: `letter.${type.replace('audio/', '')}`, type, content, bytes }
-        const { body, headers } = sizedForm({ fields: { language_code: codeFor(language) }, file })
-        return call(JOBS, body, { headers })
-      })
-      const { job_id: jobId } = (made ?? {}) as { job_id?: unknown }
-      if (typeof jobId !== 'string') throw new UnusableAnswer()
-      return { jobId }
+      return { jobId: await startJob(call, { audio, bytes }, codeFor(language)) }
     },
 
     async fetchLetter(jobId) {
-      const job = ((await call(pathOf(jobId)).catch(whenStatus(404, unknownJob))) ?? {}) as Job
-      if (WORKING.includes(job.job_state ?? '')) return { status: 'working' }
-      if (job.job_state === 'Failed') throw failureOf(job.error?.code)
-      if (job.job_state !== 'Completed' || !job.result) throw new UnusableAnswer()
-      return { status: 'done', ...letterIn(job.result) }
+      const job = await readJob(call, jobId)
+      return job.status === 'done' ? { status: 'done', ...letterIn(job.result) } : job
     },
 
     /** Otherwise Sarvam keeps it for a week. */
-    async forgetLetter(jobId) {
-      const forget = call(pathOf(jobId), undefined, { method: 'DELETE' }).then(() => FORGOTTEN)
-      return forget.catch(whenStatus(404, () => FORGOTTEN)).catch(whenStatus(409, () => ({ status: 'working' })))
-    },
+    forgetLetter: (jobId) => forgetJob(call, jobId),
   }
+}
+
+interface Sound {
+  audio: ReadableStream<Uint8Array>
+  bytes: number
+}
+
+export async function startJob(call: CallSarvam, { audio, bytes }: Sound, language: string): Promise<string> {
+  const made = await whileOpen(audio, ({ type, content }) => {
+    const file = { name: `letter.${type.replace('audio/', '')}`, type, content, bytes }
+    const { body, headers } = sizedForm({ fields: { language_code: language }, file })
+    return call(JOBS, body, { headers })
+  })
+  const { job_id: jobId } = (made ?? {}) as { job_id?: unknown }
+  if (typeof jobId !== 'string') throw new UnusableAnswer()
+  return jobId
+}
+
+export async function readJob(
+  call: CallSarvam,
+  jobId: string,
+): Promise<{ status: 'working' } | { status: 'done'; result: Result }> {
+  const job = ((await call(pathOf(jobId)).catch(whenStatus(404, unknownJob))) ?? {}) as Job
+  if (WORKING.includes(job.job_state ?? '')) return { status: 'working' }
+  if (job.job_state === 'Failed') throw failureOf(job.error?.code)
+  if (job.job_state !== 'Completed' || !job.result) throw new UnusableAnswer()
+  return { status: 'done', result: job.result }
+}
+
+export function forgetJob(call: CallSarvam, jobId: string): ReturnType<DictationPort['forgetLetter']> {
+  const forget = call(pathOf(jobId), undefined, { method: 'DELETE' }).then(() => FORGOTTEN)
+  return forget.catch(whenStatus(404, () => FORGOTTEN)).catch(whenStatus(409, () => ({ status: 'working' })))
 }
 
 const FORGOTTEN = { status: 'forgotten' } as const

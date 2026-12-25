@@ -231,11 +231,12 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
 
-Four of those hold down what the AI costs:
+Some of those hold down what the AI costs:
 
 - `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
 - `DAILY_SHARE_INR` is how much of that one person's things may cost in a day. With 20 of 75, four people can use up a day, so raise both before a demo.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
+- `SAFETY_DAILY_LIMIT_INR` is what looking at everything that is shared may cost in a day, and `SAFETY_PERSON_DAILY_INR` one person's part of that. It is apart from the first. One person's part also says how long a recording or film can be: 9 minutes with ₹5, and half an hour with ₹16. Longer stories are kept closed, and open within a day after you raise it. When it is used up, new things wait until the next day, and only their author sees them. There is no way to switch the look off, so without `SARVAM_API_KEY` nothing can be shared, and **Deploy** stops and says so.
 - `LINKS_DAILY_MAX` is how many private links one person can make in a day. All who answer through them have one share together, beside that person's own.
 
 `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
@@ -287,6 +288,7 @@ No real account existed while this was built. The first run is the first real te
 - Whether Supabase counts wrong passwords for each visitor once **IP address forwarding** is on. Its documentation says so. We never asked the real service.
 - Sending a file from a phone to the bucket.
 - Sarvam calling back when a story is written down.
+- Looking at what is shared: Sarvam's answers for words, pictures and voices, and Cloudflare's small copies and stills (`IMAGES` and `MEDIA` in `api/wrangler.jsonc`). Before a family comes, share made-up words, a picture, a voice and a film, and see that each arrives.
 - Email through Resend.
 
 Button and page names were taken from Cloudflare's and Supabase's documents where we had them, and from memory for the rest. If one has another name, look for the nearest.

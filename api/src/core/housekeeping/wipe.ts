@@ -19,6 +19,7 @@ const TABLES = [
   ...['session', 'password_reset', 'guess'],
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key'],
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
+  ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out'],
 ]
 
 export interface WipeNeeds {
@@ -31,7 +32,11 @@ export interface WipeNeeds {
 export function createWipe({ db, files, signIn }: WipeNeeds) {
   async function removeFiles(): Promise<void> {
     const failed: unknown[] = []
+    // What the police may need stays, here too. Only somebody who may decide that can take it out of the database.
+    const kept = await db.query<{ path: string }>('select unnest(paths) as path from child_case')
+    const keep = new Set(kept.map(({ path }) => path))
     for (const path of (await listFiles(files)).keys()) {
+      if (keep.has(path)) continue
       await files.remove([path]).catch((error: unknown) => failed.push(error))
     }
     if (failed.length > 0) throw failed[0]

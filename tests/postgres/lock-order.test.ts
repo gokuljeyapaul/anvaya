@@ -29,6 +29,8 @@ beforeAll(async () => {
     meera: await newPerson(server, 'Meera'),
     diya: await newPerson(server, 'Diya'),
   }
+  // Their names are still being looked at, and the tables are emptied next.
+  await outside.settle()
 })
 beforeEach(() => database().pool.query('truncate circle, post, memory, letter cascade'))
 afterEach(async () => {
@@ -94,7 +96,8 @@ it.each(LOCKING_MOST)(
     }
     expect(stuck).toEqual({})
   },
-  60_000,
+  // What is shared is looked at too, so there are twice as many places to stop at.
+  240_000,
 )
 
 it.each(Object.entries(CHANGES))(

@@ -4,6 +4,7 @@ import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { closeAccount } from '../support/closing'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
+import { allFoundFine } from './support/found-fine'
 import { whileClosing } from './support/in-line'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
@@ -37,6 +38,7 @@ async function storyIn(circleId: string, askedBy: string): Promise<string> {
     id,
     JSON.stringify({ language: 'ta-IN', words }),
   ])
+  await allFoundFine(database().pool)
   return id
 }
 

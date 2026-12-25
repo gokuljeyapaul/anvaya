@@ -1,10 +1,12 @@
 import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
+import { hasBlocked, OWN_CITY } from '../../access/safe'
 import { holdOwnChild } from '../../access/own-child'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
+import type { Checking } from '../safety'
 import { createDrafts, orUnusable } from './drafts'
 import { createLanding } from './landing'
 import type { LandingNeeds } from './landing'
@@ -24,25 +26,31 @@ export type { LetterTimes } from './when'
 export interface LettersNeeds extends LandingNeeds {
   media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'bytesOf' | 'drop' | 'emptyTrash'>
   times: LetterTimes
+  safety: Pick<Checking, 'mark' | 'settled'>
   /** Of these people, removes whoever nothing needs any more. */
   forgetUnneeded: (tx: DatabasePort, personIds: PersonId[]) => Promise<void>
   /** Has the landed ones noticed now, and not only at the next catch-up. */
   wake: () => void
 }
 
-type Sent = Letter | 'not_found' | 'said_not_them' | Exclude<Landings, Landing[]>
+type Sent = Letter | 'not_found' | 'said_not_them' | 'you_blocked_them' | Exclude<Landings, Landing[]>
 
 /**
  * Letters, on their way and landed. Only `now` says what time it is here, never the database.
  * Owns: letter, letter_delivery, letter_media, letter_draft, letter_draft_media.
  */
 export function createLetters(needs: LettersNeeds) {
-  const { db, now, media, times, forgetUnneeded, wake } = needs
+  const { db, now, media, times, safety, forgetUnneeded, wake } = needs
   const drafts = createDrafts(needs)
 
   async function see(viewer: PersonId, letterId: LetterId, on: DatabasePort = db): Promise<Letter | null> {
     const [letter] = await readLetters(on, viewer, [letterId], now())
     return letter ?? null
+  }
+
+  async function whyNotTo(tx: DatabasePort, circleId: CircleId, writer: PersonId, reader: PersonId) {
+    if (await saidNotThem(tx, { circleId, writer, reader })) return 'said_not_them'
+    return (await hasBlocked(tx, writer, reader)) ? 'you_blocked_them' : null
   }
 
   /** Files and all, as if it had never been. */
@@ -75,9 +83,8 @@ export function createLetters(needs: LettersNeeds) {
         await mustStillBeHere(tx, sender)
         const readers = people.filter(({ id }) => id !== sender && (to === 'everyone' || to.personId === id))
         if (readers.length === 0) return 'invalid_request'
-        if (to !== 'everyone' && (await saidNotThem(tx, { circleId, writer: sender, reader: to.personId }))) {
-          return 'said_not_them'
-        }
+        const refusal = to === 'everyone' ? null : await whyNotTo(tx, circleId, sender, to.personId)
+        if (refusal) return refusal
 
         const sentAt = now()
         const landings = landingsOf(sendAs, { sender: me, readers, sentAt, times })
@@ -101,14 +108,17 @@ export function createLetters(needs: LettersNeeds) {
         if (!letter) throw new Error('An insert returned no id')
         await address(tx, letter.id, landings)
         await enclose(tx, letter.id, contents.mediaIds)
+        await safety.mark(tx, { kind: 'letter', id: letter.id })
         const saved = await see(sender, letter.id, tx)
         if (!saved) throw new Error('A letter disappeared while being sent')
         return saved
       }
       const sent = await db.transaction(send).catch(orUnusable)
-      if (sendAs === 'now') wake()
       if (input.draftId !== undefined) media.emptyTrash()
-      return sent
+      if (typeof sent === 'string' || !('id' in sent)) return sent
+      await safety.settled({ kind: 'letter', id: sent.id })
+      if (sendAs === 'now') wake()
+      return (await see(sender, sent.id)) ?? sent
     },
 
     see: (viewer: PersonId, letterId: LetterId) => see(viewer, letterId),
@@ -172,8 +182,7 @@ async function holdPeople(tx: DatabasePort, circleId: CircleId): Promise<Corresp
   await holdCircles(tx, [circleId])
   return tx.query<Correspondent>(
     `select person.id, person.time_zone as "timeZone",
-            case when person.city_name is not null
-              then json_build_object('name', person.city_name, 'country', person.city_country) end as city
+            ${OWN_CITY} as city
        from circle_member member join person on person.id = member.person_id
       where member.circle_id = $1 and member.removed_at is null
       order by member.person_id for share of member`,

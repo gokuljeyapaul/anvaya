@@ -13,6 +13,7 @@ Every coding agent can start from [AGENTS.md](../AGENTS.md). Most read it by the
 | Every request, for Swagger and other tools   | [openapi.json](openapi.json), made from the contract                         |
 | How the parts fit together                   | [ARCHITECTURE.md](ARCHITECTURE.md)                                           |
 | Why something looks odd                      | [DECISIONS.md](DECISIONS.md)                                                 |
+| How unsafe things are kept out               | [SAFETY.md](SAFETY.md)                                                       |
 | Branches, pull requests, and who owns what   | [WORKFLOW.md](WORKFLOW.md)                                                   |
 | The order of work, and known gaps            | [BUILD_PLAN.md](BUILD_PLAN.md)                                               |
 | How to put it online                         | [GOING_LIVE.md](GOING_LIVE.md)                                               |

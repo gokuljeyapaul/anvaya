@@ -1,4 +1,5 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
+import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
 import { IS_A_NEW_SOUND, IS_A_PIECE, READING_PLACE } from '../../jobs'
 import { PAIR } from './pair'
 
@@ -29,6 +30,8 @@ export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<
         and not exists (select 1 from derived where kind = 'read_aloud' and content->>'path' = listed.path)
         and not exists (select 1 from reading where ${READING_PLACE} = listed.path)
         and not exists (select 1 from reading_job where ${IS_A_PIECE('listed.path')})
+        and not ${isKeptForThePolice('listed.path')}
+        and not ${waitsForALook('listed.path')}
         and not exists (select 1 from file_to_delete where file_to_delete.path = listed.path)`,
     [paths],
   )

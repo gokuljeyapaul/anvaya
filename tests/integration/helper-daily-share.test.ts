@@ -195,7 +195,8 @@ describe('how much she talked', () => {
       .map(([table]) => table)
 
   it('is not kept after the next day', async () => {
-    const before = await tablesAbout(family.paati)
+    // Nor is what checking her name cost.
+    const before = (await tablesAbout(family.paati)).filter((table) => table !== 'safety_spending')
     await isToldKindly(await usesItUp())
     await dayPasses()
     await world.tick()

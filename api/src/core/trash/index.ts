@@ -1,4 +1,5 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
 import { kindOf, PlainError } from '../plain-error'
 
 /** Together, because Cloudflare lets each run of ours ask others only a few times. */
@@ -29,7 +30,7 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       for (const path of paths) {
         // Listing it again makes it new. A file written while the old one was being removed would otherwise stay.
         await tx.query(
-          `insert into file_to_delete (path, created_at) values ($1, clock_timestamp())
+          `insert into file_to_delete (path, created_at) select $1, clock_timestamp() where not ${isKeptForThePolice('$1')}
            on conflict (path) do update set created_at = excluded.created_at`,
           [path],
         )
@@ -39,7 +40,8 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       const failed: unknown[] = []
       const listed = await db
         .query<Listed>(
-          'select path, created_at::text as "listedAt" from file_to_delete order by file_to_delete.created_at, path',
+          `select path, created_at::text as "listedAt" from file_to_delete where not ${waitsForALook('path')}
+            order by file_to_delete.created_at, path`,
         )
         .catch((error: unknown) => {
           failed.push(error)

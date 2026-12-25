@@ -3,17 +3,19 @@ import { isStillCore } from '../../access/core-member'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
+import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { createMembers } from './members'
 import { addMember, lockCircle, saveCallName } from './places'
 import type { CircleLimits } from './places'
-import { seeCircle, seeMember } from './see-circle'
+import { findCircle, seeCircle, seeMember } from './see-circle'
 
 export interface CirclesNeeds {
   db: DatabasePort
   limits: CircleLimits
   trash: Trash
   now: () => Date
+  safety: Pick<Checking, 'mark' | 'settled'>
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
 }
@@ -25,13 +27,18 @@ const TODAY = `(now() at time zone 'utc')::date`
  * Owns: person, circle, circle_member, call_name, invitation, member_confirmation.
  */
 export function createCircles(needs: CirclesNeeds) {
-  const { db, background, report } = needs
+  const { db, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
-      return db.transaction(async (tx) => {
+    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
+      const { circleId, named } = await db.transaction(async (tx) => {
         await mustStillBeHere(tx, starter)
-        const circleId = await insertedId<CircleId>(tx, 'insert into circle (name) values ($1) returning id', [name])
+        const circleId = await insertedId<CircleId>(
+          tx,
+          "insert into circle (name, wanted_name) values ('?', $1) returning id",
+          [name],
+        )
+        const named: Which[] = [{ kind: 'circle', id: circleId }]
         await tx.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`, [
           circleId,
           starter,
@@ -39,28 +46,37 @@ export function createCircles(needs: CirclesNeeds) {
         if (teller) {
           const personId = await insertedId<PersonId>(
             tx,
-            'insert into person (name, language) values ($1, $2) returning id',
+            "insert into person (name, wanted_name, language) values ('?', $1, $2) returning id",
             [teller.name, teller.language],
           )
           await addMember(tx, { circleId, personId, invitedBy: null })
           await saveCallName(tx, { circleId, callerId: starter, personId, name: teller.callName })
+          named.push({ kind: 'person', id: personId })
         }
-        return seeCircle(tx, starter, circleId)
+        for (const which of named) await safety.mark(tx, which, starter)
+        return { circleId, named }
       })
+      await safety.settled(...named)
+      return seeCircle(db, starter, circleId)
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
     /** Null when they aren't in it. */
     member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 
-    /** For a core member. Null when they have stopped being one. */
-    rename(actor: PersonId, { circleId, name }: Input<'renameCircle'>): Promise<Circle | null> {
-      return db.transaction(async (tx) => {
+    /** For a core member. Null when they have stopped being one, or it has just been closed. */
+    async rename(actor: PersonId, { circleId, name }: Input<'renameCircle'>): Promise<Circle | null> {
+      const which = { kind: 'circle', id: circleId } as const
+      const isRenamed = await db.transaction(async (tx) => {
         await lockCircle(tx, circleId)
-        if (!(await isStillCore(tx, actor, circleId))) return null
-        await tx.query('update circle set name = $2 where id = $1', [circleId, name])
-        return seeCircle(tx, actor, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return false
+        await tx.query('update circle set wanted_name = $2 where id = $1', [circleId, name])
+        await safety.mark(tx, which, actor)
+        return true
       })
+      if (!isRenamed) return null
+      await safety.settled(which)
+      return findCircle(db, actor, circleId)
     },
 
     /** Noted at most once a day, and never who it was. Nobody waits for it. */

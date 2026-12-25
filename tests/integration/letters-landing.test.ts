@@ -74,7 +74,8 @@ describe('landing', () => {
     const { arjun, meera, circle } = family
     await world.db.query(
       `with sent as (insert into letter (from_id, circle_id, to_everyone, text, sent_at)
-                     select $1, $2, false, 'One of many', $4 from generate_series(1, 230) returning id)
+                     select $1, $2, false, 'One of many', $4 from generate_series(1, 230) returning id),
+            looked as (insert into safety_check (letter_id, content, status, opened_at) select id, '', 'fine', now() from sent)
        insert into letter_delivery (letter_id, person_id, lands_at, lands_on) select id, $3, $4, $4 from sent`,
       [arjun.id, circle.id, meera.id, world.clock.now().toISOString()],
     )

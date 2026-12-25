@@ -4,6 +4,7 @@ import { handOverConsent, holdAiConsent } from '../consent'
 import { handOverLetters } from '../letters'
 import { handOverMedia } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
+import { handOverSafety } from '../safety'
 import { handOverStories } from '../stories'
 import type { Trash } from '../trash'
 
@@ -19,6 +20,7 @@ export async function replace(
   await handOverStories(tx, before, now)
   await handOverLetters(tx, before, now)
   await handOverMedia(tx, before, now)
+  await handOverSafety(tx, before, now)
   await handOverConsent(tx, before, now)
   await tx.query(
     `insert into call_name (circle_id, caller_id, person_id, name)
@@ -38,7 +40,7 @@ async function handOverCity(tx: DatabasePort, before: PersonId, now: PersonId): 
   await tx.query(
     `update person set city_name = said.city_name, city_country = said.city_country,
             time_zone = coalesce(person.time_zone, said.time_zone)
-       from person said where said.id = $1 and person.id = $2 and person.city_name is null`,
+       from person said where said.id = $1 and person.id = $2 and person.city_name is null and person.wanted_city is null`,
     [before, now],
   )
 }

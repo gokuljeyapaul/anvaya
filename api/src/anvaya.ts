@@ -1,15 +1,14 @@
 import type { PersonId, TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
+import type { Ports, Settings } from './anvaya-needs'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
-import type { NewAccountsMax } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
-import type { MediaSettings } from './media-limits'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -21,18 +20,18 @@ import {
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
-import type { CleanUp, CleanUpInput, Keep } from './core/housekeeping'
+import type { CleanUp, CleanUpInput } from './core/housekeeping'
 import { createLetters } from './core/letters'
-import { createMedia } from './core/media'
+import { createMedia, dropMedia } from './core/media'
 import { readConsents, setConsent } from './core/consent'
 import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
 import { createReadings, forgetWhatAiMadeOf } from './core/readings'
-import { createStories, type LinksMax } from './core/stories'
+import { createSafety } from './core/safety'
+import { createStories } from './core/stories'
 import { createShelf } from './core/tales'
-import type { TaleOnShelf } from './core/tales'
 import { createTheatre } from './core/theatre'
 import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
@@ -50,45 +49,10 @@ import { createIdentity } from './identity'
 import { createJobs, DAILY_SHARE_PAISE } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
-import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
+import { withSafetyLimits } from './safety-settings'
+import type { DatabasePort } from './integrations/ports'
 
-export interface Ports {
-  database: DatabasePort
-  signIn: SignInPort
-  files: FilesPort
-  ai: AiPorts
-  /** Null when nobody sends any. */
-  email: EmailPort | null
-}
-
-export interface Settings extends NewAccountsMax, MediaSettings, LinksMax {
-  webOrigin: string
-  report: (error: unknown) => void
-  /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
-  linkSecret: string
-  dailyLimitPaise: number
-  /** How much of it one person may use. */
-  dailySharePaise?: number
-  /** The site that passkeys belong to, and who may use them. Our own website, when nothing is said. */
-  passkeySiteId?: string
-  passkeyOrigins?: string[]
-  /** How many people a circle holds, and how many of them can be core members. */
-  circlePeopleMax?: number
-  circleCoreMax?: number
-  /** How many things one person can say to the voice helper in a day. */
-  helperDailyMax?: number
-  /** How far a letter by post gets in a day, and how many days it takes at most. */
-  letterKmADay?: number
-  letterDaysMax?: number
-  /** What stands on our shelf, to be read aloud. Our own tales unless a test brings others. */
-  tales?: TaleOnShelf[]
-  /** For how many days things are kept, or `never` cleared. Each has a length of its own to start with. */
-  keep?: Partial<Keep>
-  /** Lets work go on after the answer has been sent. */
-  background: (work: Promise<void>) => void
-  /** What time it is. Everything about letters asks this. */
-  now?: () => Date
-}
+export type { Ports, Settings } from './anvaya-needs'
 
 export interface Anvaya {
   app: Hono
@@ -101,22 +65,45 @@ export interface Anvaya {
 }
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
-export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
+export function createAnvaya({ database, signIn, files, ai, email, ...forSafety }: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const identity = createIdentity({ ...settings, signIn, db: database, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const trash = createTrash({ ...settings, db: database, files })
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
   const guessing = createGuessing(counting)
   const newAccounts = createNewAccounts(counting, settings)
   const phones = createKnownPhones({ ...settings, db: database })
-  const circles = createCircles({ ...settings, db: database, limits, trash, now })
   /** While nobody sends email, nothing waits for the day somebody does. */
   const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
     if (email !== null) await saveEvent(tx, kind, thingId)
   }
   const messages = createMessages({ ...settings, db: database, email, signIn })
+  const can = createCan(database, now)
+  const safety = createSafety({
+    ...withSafetyLimits(settings),
+    ...forSafety,
+    db: database,
+    files,
+    counting,
+    can,
+    now,
+    cleanFiles: () => events.tick(),
+    wake: () => {
+      settings.background(work().then(() => trash.empty()))
+    },
+    beginJobs: (tx, turnId) => jobs.begin(tx, turnId),
+    writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
+    forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
+    countSeconds: (voice) => media.recordings.countSeconds(voice),
+    noteLeft: async (tx, turnId) => {
+      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
+    },
+    noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
+    dropMedia: (tx, mediaId) => dropMedia(tx, trash, mediaId),
+  })
+  const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
+  const circles = createCircles({ ...settings, db: database, limits, trash, now, safety })
   const invitations = createInvitations({
     ...settings,
     db: database,
@@ -128,7 +115,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     counting,
     trash,
     isClosing,
-    noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
+    safety,
     wake,
   })
   const passkeys = createPasskeys({
@@ -139,6 +126,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     newAccounts,
     phones,
     invitations,
+    safety,
     now,
     enterAs: (loginId, began) => identity.enterAs(loginId, began),
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
@@ -152,6 +140,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     ai,
     trash,
     tales: shelf,
+    noteTried: (turnId) => void safety.lookAgain({ kind: 'turn', id: turnId }),
   })
   const media = createMedia({
     ...settings,
@@ -168,6 +157,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     now,
     media,
     messages,
+    safety,
     times: { kmADay: settings.letterKmADay ?? KM_A_DAY, daysMax: settings.letterDaysMax ?? DAYS_MAX },
     noteLanded: (tx, deliveryId) => noteForEmail(tx, 'letter_landed', deliveryId),
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
@@ -184,8 +174,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       something_left: (turnId) => messages.somethingLeft(turnId as TurnId),
     },
   })
-  /** Events come first, because a job may need what they make. */
+  /** What was just let through may be a letter to tell somebody about, or a story to work on. Events come before jobs, because a job may need what they make. */
   async function work(): Promise<void> {
+    await safety.tick()
     await letters.noteLandings().catch(settings.report)
     await events.tick()
     await jobs.tick()
@@ -193,7 +184,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   function wake(): void {
     settings.background(work())
   }
-  const profiles = createProfiles(database, media)
+  const profiles = createProfiles(database, media, safety)
   const stories = createStories({
     ...settings,
     db: database,
@@ -202,9 +193,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     media,
     counting,
     wake,
-    noteLeft: async (tx, turnId) => {
-      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
-    },
+    safety,
     trash,
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })
@@ -218,12 +207,19 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     wake,
   })
 
-  const posts = createPosts({ db: database, media, contentsOf: letters.contentsOf })
-  const memories = createMemories({ db: database, media, now })
+  const posts = createPosts({ db: database, media, safety, contentsOf: letters.contentsOf })
+  const memories = createMemories({ db: database, media, now, safety })
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
-  const children = createChildren({ ...settings, db: database, jobs, theatre, stories, waysIn: passkeys.waysIn })
+  const children = createChildren({
+    ...settings,
+    db: database,
+    jobs,
+    theatre,
+    stories,
+    waysIn: passkeys.waysIn,
+  })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
   const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
@@ -241,7 +237,6 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       wake()
     },
   }
-  const can = createCan(database, now)
   const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
@@ -262,6 +257,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       posts,
       timelines,
       readings,
+      safety,
       stories,
       words,
       theatre,

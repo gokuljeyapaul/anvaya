@@ -1,6 +1,9 @@
 import type { Input, Output, PersonId, ThreadCard, TurnId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { leaveOutCheck } from '../for-child'
+import type { Unchecked } from '../for-child'
 import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -22,12 +25,14 @@ export async function readThreads(
 ): Promise<Output<'seeThreads'> | null> {
   const from = placeIn(before)
   if (from === undefined) return null
-  const rows = await db.query<Omit<ThreadCard, 'readAloud'> & Place & { questionId: TurnId | null }>(
+  const rows = await db.query<Unchecked<Omit<ThreadCard, 'readAloud'>> & Place & { questionId: TurnId | null }>(
     `with card as (
        select thread.id, thread.circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
               ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
               (${heard(`turn.kind = 'question'`, 'turn.id')} limit 1) as "questionId",
-              not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place
+              not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place,
+              (select ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} from turn
+                where turn.thread_id = thread.id and turn.kind = 'question' order by turn.created_at limit 1) as check
          from thread
          join person asker on asker.id = thread.asked_by
          join person teller on teller.id = thread.teller_id
@@ -40,7 +45,7 @@ export async function readThreads(
   const items: ThreadCard[] = []
   for (const { questionId, ...card } of shown) {
     const isForThem = questionId !== null && card.teller.personId === viewer
-    items.push({ ...card, readAloud: isForThem ? await readAloudOf(db, questionId) : null })
+    items.push({ ...leaveOutCheck(card), readAloud: isForThem ? await readAloudOf(db, questionId) : null })
   }
   return { items, next }
 }

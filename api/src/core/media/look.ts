@@ -1,6 +1,6 @@
 import type { MediaKind } from '@anvaya/shared'
 import type { FilesPort } from '../../integrations/ports'
-import { clean, isReally, Unclean } from './cleaning'
+import { clean, isReally, secondsOf, Unclean } from './cleaning'
 import type { Bytes, Cleaned, Upload } from './cleaning'
 import { dropLateCopy } from './clearing'
 import type { MediaNeeds } from './needs'
@@ -50,7 +50,7 @@ export function createLook({ db, files, trash, limits }: MediaNeeds) {
     try {
       const { bytes, content, heard } = result
       await files.writeStream({ path, contentType, bytes, content })
-      return { bytes, seconds: heard.ms === null ? null : Math.ceil(heard.ms / 1000) }
+      return { bytes, seconds: secondsOf(heard) }
     } catch (error) {
       if (wasRefused()) return null
       throw error

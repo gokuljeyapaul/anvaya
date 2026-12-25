@@ -1,8 +1,14 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
-import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
-import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
+import {
+  createFakeAi,
+  createFakeCopies,
+  createFakeEmail,
+  createFakeSafety,
+  createFakeSignIn,
+} from '../../api/src/integrations/fake'
+import type { FakeAi, FakeCopies, FakeEmail, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
@@ -49,6 +55,12 @@ export interface World {
   judge: { says: Judgement }
   /** Hears what a test wants said to the voice helper. */
   helper: GivenHelper
+  /** Looks at what is about to be shared. Thinks everything is fine, but for planted marks. */
+  safety: FakeSafety
+  /** Smaller copies of pictures, and stills of films. */
+  copies: FakeCopies
+  /** Starts again with other settings, as a new release does. */
+  change: (settings: WorldOptions) => void
   email: FakeEmail
   files: Storage
   signIn: FakeSignIn
@@ -67,6 +79,11 @@ export interface World {
 }
 
 export interface WorldOptions {
+  /** What looking at things may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
+  safetyDailyLimitPaise?: number
+  safetyPersonDailyPaise?: number
+  /** How long sharing waits for the first look before it answers `checking`. Otherwise long, for a slow machine. */
+  safetyWaitMs?: number
   /** What time the backend thinks it is. */
   now?: () => Date
   /** False is HELPER=off. */
@@ -134,11 +151,14 @@ export async function createWorld({
   const helper = giveHelper(ai, hasHelper)
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
+  const safety = createFakeSafety()
+  const copies = createFakeCopies(files)
   const working: Promise<void>[] = []
   let ahead = 0
   const settings = {
     linkSecret: LINK_SECRET,
     dailySharePaise: dailyLimitPaise,
+    safetyWaitMs: 60_000,
     ...chosen,
     now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,
@@ -159,6 +179,8 @@ export async function createWorld({
       ),
     signIn: otherSignIn ?? signIn,
     files,
+    safety,
+    copies,
     ai: outside?.ai ?? ai,
     email: otherEmail === undefined ? email : (otherEmail as unknown as EmailPort),
   }
@@ -205,6 +227,12 @@ export async function createWorld({
     ai,
     judge,
     helper,
+    safety,
+    copies,
+    change: (other) => {
+      Object.assign(settings, other)
+      world.restart()
+    },
     email,
     files,
     signIn,

@@ -13,7 +13,7 @@ export function isOpenBetween({ circle, viewer, other }: Between): string {
 /**
  * Whether someone may know of a copied voice, as SQL. The one definition. When its owner took a place that was already
  * there, it could be anybody's voice under that name. So it is closed until this listener has said "Yes, that's them"
- * themselves, which inviting them is not.
+ * themselves, which inviting them is not. Whoever blocked somebody doesn't hear their voice either.
  */
 export function isVoiceOpenTo({
   circle,
@@ -24,7 +24,8 @@ export function isVoiceOpenTo({
   owner: string
   listener: string
 }): string {
-  return isKnown({ circle, viewer: owner, other: listener, ifSaid: 'said.is_them and said.said_themselves' })
+  const isKnownTo = isKnown({ circle, viewer: owner, other: listener, ifSaid: 'said.is_them and said.said_themselves' })
+  return `(${isKnownTo} and not exists (select 1 from block where by_id = ${listener} and block.person_id = ${owner}))`
 }
 
 interface Between {

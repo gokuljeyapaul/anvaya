@@ -22,6 +22,9 @@
     "run_worker_first": true,
   },
   // A release puts the real id in its place.
+  // Smaller pictures and stills of films, for looking at what is shared. Not tried yet.
+  "images": { "binding": "IMAGES" },
+  "media": { "binding": "MEDIA" },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "from-the-release" }],
   // Our own reports. A note of every request would hold private links.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
@@ -50,6 +53,9 @@
     "AI": "sarvam",
     "AI_PAGES": "off",
     "DAILY_LIMIT_INR": "75",
+    // For looking at what is shared before others see it. SAFETY follows AI, and can't be off.
+    "SAFETY_DAILY_LIMIT_INR": "25",
+    "SAFETY_PERSON_DAILY_INR": "5",
     "DAILY_SHARE_INR": "20",
     "HELPER_DAILY_MAX": "40",
     "LINKS_DAILY_MAX": "10",

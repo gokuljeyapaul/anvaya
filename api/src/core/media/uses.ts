@@ -2,7 +2,7 @@ import type { MediaId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 
 /** One file belongs to one place. These say which, as SQL over `media`. */
-const IN_A_PROFILE = 'exists (select 1 from person where person.picture_id = media.id)'
+const IN_A_PROFILE = 'exists (select 1 from person where media.id in (person.picture_id, person.wanted_picture_id))'
 const IN_A_TURN = 'exists (select 1 from turn where turn.audio_path = media.path)'
 const IN_A_POST = 'exists (select 1 from post_media where post_media.media_id = media.id)'
 const IN_A_LETTER = 'exists (select 1 from letter_media where letter_media.media_id = media.id)'

@@ -1,5 +1,6 @@
 import type { LetterId, PersonId } from '@anvaya/shared'
-import { maySeeLetter } from '../../access/seeing-letters'
+import { isFine } from '../../access/safe'
+import { hasLanded, maySeeLetter } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 
@@ -12,6 +13,9 @@ export interface LandingNeeds {
 }
 
 const MOST_AT_ONCE = 100
+/** One that was closed meanwhile isn't there to be told about. */
+const IS_NEW = `told_at is null and ${hasLanded('letter_delivery', '$1')}
+  and ${isFine({ kind: 'letter', id: 'letter_delivery.letter_id' })}`
 
 /** Nothing waits for this: a letter has landed when the clock says so. It is only for telling people. */
 export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
@@ -22,7 +26,7 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
         `update letter_delivery set told_at = $1
           where id in (
             select id from letter_delivery
-             where told_at is null and stopped_at is null and lands_at <= $1
+             where ${IS_NEW}
              order by lands_at, id limit $2 for update skip locked)
          returning id`,
         [now().toISOString(), MOST_AT_ONCE],
@@ -34,6 +38,9 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
 
   return {
     async noteLandings(): Promise<void> {
+      // Every minute asks. So nothing more is asked while nothing has landed.
+      const landed = await db.query(`select 1 from letter_delivery where ${IS_NEW} limit 1`, [now().toISOString()])
+      if (landed.length === 0) return
       while ((await noteSome()) === MOST_AT_ONCE);
     },
 

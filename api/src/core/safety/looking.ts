@@ -1,0 +1,178 @@
+import { signedWith } from '../../access/secret-token'
+import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
+import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
+import { createLooks } from './looks'
+import type { Begun } from './looks'
+import { createSafetyMoney, isTooLong, longestMinutes } from './money'
+import type { SafetyLimits } from './money'
+import { CANT_BE_OPENED, verdictOf } from './rules'
+import type { Verdict } from './rules'
+import type { SharedFile, Thing } from './things'
+
+export interface LookingNeeds extends SafetyLimits {
+  db: DatabasePort
+  files: Pick<FilesPort, 'read'>
+  safety: SafetyPort
+  copies: CopiesPort
+  linkSecret: string
+  /**
+   * What AI writes down of a turn anyway, because its author said yes to that. `text` is null while it is still coming.
+   * Null when nobody writes it down, so that we have to listen ourselves.
+   */
+  writtenDown: (turnId: string) => Promise<{ text: string | null } | null>
+  /** How long a voice lasts, that came before anybody counted that. Null when nobody can. */
+  countSeconds: (voice: SharedFile) => Promise<number | null>
+}
+
+/** Somebody else is just writing down what is said. */
+export class NotWrittenYet extends Error {
+  override readonly name = 'NotWrittenYet'
+}
+
+/** Checking it would take more than one person's share of a day. */
+export class TooLongToShare extends Error {
+  override readonly name = 'TooLongToShare'
+}
+
+/** We are still making the copy that others may see. */
+export class NotCleanedYet extends Error {
+  override readonly name = 'NotCleanedYet'
+}
+
+const FINE: Verdict = { verdict: 'fine', about: null, help: false, sure: 0, intimate: 0 }
+/** A bigger file is known by its place, because reading all of it would take a Worker's whole memory. */
+const READ_UP_TO_BYTES = 12_000_000
+/** How long a film lasts at least, most of the time. */
+const FILM_BYTES_A_MINUTE = 8_000_000
+
+/** Looks at each part of a thing, and pays for each only once. Stops at the first that isn't fine. */
+export function createLooking(needs: LookingNeeds) {
+  const { db, files, safety, copies, linkSecret } = needs
+  const looks = createLooks(db)
+  const money = createSafetyMoney(db, needs)
+  const { prices } = safety
+  const most = longestMinutes(needs, prices)
+
+  const lookAt = (payer: string | null, part: Part) =>
+    money.pay(
+      payer,
+      part.kind === 'words'
+        ? { paise: prices.lookAtWords, isForWords: true }
+        : { paise: prices.lookAtPicture, isForWords: false },
+      async () => verdictOf(await safety.look(part)),
+    )
+
+  async function printOf({ path, kind, bytes }: SharedFile): Promise<string> {
+    const what = bytes > READ_UP_TO_BYTES ? path : hexOf(await digestOf(await files.read(path)))
+    return signedWith(linkSecret, `safety/${kind}/${what}`)
+  }
+
+  /**
+   * What we counted ourselves is what a voice costs, whatever the service says. Nobody knows how long a film lasts
+   * before it was heard. So all that is left of the day is set aside for it, up to the longest, and the rest comes back.
+   */
+  async function costOf(payer: string | null, { kind, seconds, bytes }: SharedFile): Promise<number> {
+    const minutes = Math.ceil(kind === 'video' ? bytes / FILM_BYTES_A_MINUTE : (seconds ?? 0) / 60) || 1
+    const paise = kind === 'video' ? await money.left(payer) : 0
+    return Math.min(most * prices.listenPerMinute, Math.max(paise, minutes * prices.listenPerMinute))
+  }
+
+  async function listen(payer: string | null, file: SharedFile, print: string, begun: Begun): Promise<string> {
+    const { jobId } = begun
+    const paise = jobId === null ? await costOf(payer, file) : begun.paidToday
+    const work = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id, paise ?? 0) })
+    try {
+      const { text, seconds } = await (jobId === null && paise !== null
+        ? money.pay(payer, { paise, isForWords: false }, work)
+        : work())
+      await looks.noteHeard(print, text)
+      const cost = Math.ceil((seconds * prices.listenPerMinute) / 60)
+      if (file.kind === 'video' && paise !== null) await money.correct(payer, cost - paise)
+      return text
+    } catch (error) {
+      if (!(error instanceof AiFailed && error.name === STILL_LISTENING)) await looks.noteListening(print, null, 0)
+      throw error
+    }
+  }
+
+  async function hear(payer: string | null, file: SharedFile, print: string, begun: Begun): Promise<Verdict> {
+    const text = begun.heard ?? (await listen(payer, file, print, begun))
+    return text.trim() === '' ? FINE : lookAt(payer, { kind: 'words', text })
+  }
+
+  async function lookAtFile(payer: string | null, found: SharedFile): Promise<Verdict> {
+    if (found.status === 'waiting') throw new NotCleanedYet()
+    const file = isVoice(found) ? { ...found, seconds: found.seconds ?? (await needs.countSeconds(found)) } : found
+    // What nobody could count is never paid for by guessing.
+    if (file.status === 'refused' || (isVoice(file) && file.seconds === null)) return CANT_BE_OPENED
+    if (isVoice(file) && isTooLong(file.seconds, most)) throw new TooLongToShare()
+    const print = await printOf(file)
+    const seePicture = (picture: TemporaryPicture | null) =>
+      picture ? lookAt(payer, { kind: 'picture', picture }) : Promise.resolve(CANT_BE_OPENED)
+    return looks.once(print, async (begun) => {
+      if (isVoice(file)) return hear(payer, file, print, begun)
+      if (file.kind !== 'video') return seePicture(await copies.smaller(file.path))
+      // Its pictures come first, so whoever goes on with the sound has found those fine.
+      if (begun.jobId !== null || begun.heard !== null) return hear(payer, file, print, begun)
+      const stills = await copies.stills(file.path, most * 60)
+      if (!stills || stills.length === 0) return CANT_BE_OPENED
+      // Each by itself, so that none is paid again when the money ends before the sound.
+      return untilNotFine([
+        ...stills.map((still) => async () => {
+          const ofStill = await signedWith(linkSecret, `safety/still/${hexOf(await digestOf(still.bytes))}`)
+          return looks.once(ofStill, () => seePicture(still))
+        }),
+        () => hear(payer, file, print, begun),
+      ])
+    })
+  }
+
+  async function lookAtWords(payer: string | null, text: string): Promise<Verdict> {
+    const print = await signedWith(linkSecret, `safety/words/${text}`)
+    return looks.once(print, () => lookAt(payer, { kind: 'words', text }))
+  }
+
+  /** With a yes to AI, a story is written down once: for this, and for all that is made of it. */
+  async function lookAtTurn(payer: string | null, id: string, files: SharedFile[]): Promise<Verdict> {
+    const written = files.length > 0 ? await needs.writtenDown(id) : null
+    if (written?.text === null) throw new NotWrittenYet()
+    if (written?.text?.trim()) return lookAtWords(payer, written.text)
+    return untilNotFine(files.map((file) => () => lookAtFile(payer, file)))
+  }
+
+  return {
+    most,
+    /** Any of these files that comes up again is closed at once, whoever shares it. */
+    async closeEverywhere(shared: SharedFile[]): Promise<void> {
+      for (const file of shared) await looks.noteReported(await printOf(file))
+    },
+    at({ kind, id, author, payer, words, files: shared }: Thing): Promise<Verdict> {
+      const pays = payer ?? author
+      return untilNotFine([
+        ...words.map((text) => () => lookAtWords(pays, text)),
+        ...(kind === 'turn'
+          ? [() => lookAtTurn(pays, id, shared)]
+          : shared.map((file) => () => lookAtFile(pays, file))),
+      ])
+    },
+  }
+}
+
+const isVoice = ({ kind }: SharedFile) => kind === 'voice' || kind === 'voice_sample'
+
+async function untilNotFine(looks: (() => Promise<Verdict>)[]): Promise<Verdict> {
+  let [help, intimate] = [false, 0]
+  for (const look of looks) {
+    const seen = await look()
+    help ||= seen.help
+    intimate = Math.max(intimate, seen.intimate)
+    if (seen.verdict !== 'fine') return { ...seen, help, intimate }
+  }
+  return { ...FINE, help, intimate }
+}
+
+const digestOf = async (content: ReadableStream | ArrayBuffer) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', await new Response(content).arrayBuffer()))
+const hexOf = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+export type Looking = ReturnType<typeof createLooking>

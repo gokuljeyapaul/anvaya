@@ -1,14 +1,20 @@
 import type { Circle, CircleId, Member, PersonId } from '@anvaya/shared'
+import { checkFor, cityFor, maySeePictureOf, nameFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { leaveOutCheck } from '../for-child'
+import type { Unchecked } from '../for-child'
 import { named } from '../named'
-import { CITY } from './profiles'
 
 /** The circle as one person sees it: names like "Appa" belong to whoever is looking. */
-export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle> {
-  const [circle] = await db.query<{ name: string }>('select name from circle where id = $1', [circleId])
-  if (!circle) throw new Error('A circle disappeared while being read')
+export async function findCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle | null> {
+  const [circle] = await db.query<Unchecked<Omit<Circle, 'members'>>>(
+    `select id, ${nameFor('circle', '$2')} as name, ${checkFor({ kind: 'circle', id: 'circle.id' }, '$2')} as check
+       from circle where id = $1`,
+    [circleId, viewer],
+  )
+  if (!circle) return null
 
-  return { id: circleId, name: circle.name, members: await readMembers(db, viewer, circleId) }
+  return { ...leaveOutCheck(circle), members: await readMembers(db, viewer, circleId) }
 }
 
 /** The same for one of them. Null when they aren't in it. */
@@ -28,8 +34,8 @@ function readMembers(
   only: PersonId | null = null,
 ): Promise<Member[]> {
   return db.query<Member>(
-    `select person.id, person.name, person.language, person.login_id is not null as joined, ${CITY} as city,
-            person.picture_id as "pictureId",
+    `select person.id, ${nameFor('person', '$2')} as name, person.language, person.login_id is not null as joined, ${cityFor('$2')} as city,
+            case when ${maySeePictureOf('person.id', '$2')} then person.picture_id end as "pictureId",
             member.role, called.name as "callName", case when host.id is not null then ${named('host')} end as "invitedBy",
             case when member.was_here_before and person.login_id is not null and person.id <> $2 then
               case when said.is_them is null then 'waiting' when not said.is_them then 'no'
@@ -47,4 +53,10 @@ function readMembers(
       order by member.role <> 'core', person.name, person.id`,
     [circleId, viewer, only],
   )
+}
+
+export async function seeCircle(...which: Parameters<typeof findCircle>): Promise<Circle> {
+  const circle = await findCircle(...which)
+  if (!circle) throw new Error('A circle disappeared while being read')
+  return circle
 }

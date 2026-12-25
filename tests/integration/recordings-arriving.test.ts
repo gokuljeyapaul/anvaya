@@ -49,6 +49,7 @@ describe('a recording that is not what it says', () => {
     expect(world.ai.calls).toEqual([])
 
     must(await appaSends(VOICES['audio/webm']?.() ?? file))
+    await world.settle()
     await storyIn(asked)
   })
 
@@ -70,6 +71,8 @@ describe('a recording that is not what it says', () => {
     must(await appaSends(mp4({ brand: 'M4A ', tracks: ['soun'] }), 'audio/mp4'))
     await world.settle()
     await world.tick()
+    // Nobody can count how long this made-up one is, so the look at it holds it.
+    await world.db.query(`update safety_check set status = 'fine'`)
 
     const { url } = must(await asked.arjun('play', { turnId: (await storyIn(asked)).id }))
     const opened = await world.files.open(url)

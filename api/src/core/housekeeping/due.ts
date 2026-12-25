@@ -48,6 +48,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
   ],
   records: [
     { table: 'spending', key: 'day', since: 'day' },
+    { table: 'safety_look', key: 'print', since: 'began_at' },
     { table: 'clean_up', key: 'id', since: 'made_at' },
   ],
 }

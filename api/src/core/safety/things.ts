@@ -1,0 +1,133 @@
+import type { MediaKind, PersonId } from '@anvaya/shared'
+import type { CheckedKind } from '../../access/safe'
+import { signedWith } from '../../access/secret-token'
+import type { DatabasePort } from '../../integrations/ports'
+
+export interface Which {
+  kind: CheckedKind
+  id: string
+}
+
+export interface Thing extends Which {
+  /** Null for a name, which says nothing about who gave it. */
+  author: PersonId | null
+  /** Whose part of the day pays for the look, when that isn't its author. */
+  payer?: string | null
+  /** Each is looked at by itself, so a name that is on many things is paid once. */
+  words: string[]
+  files: SharedFile[]
+  /** Somebody else could see it. */
+  isShared: boolean
+}
+
+export interface SharedFile {
+  /** Null for a recording from before there was a list of files. */
+  id: string | null
+  path: string
+  kind: MediaKind
+  contentType: string
+  status: 'waiting' | 'ready' | 'refused'
+  bytes: number
+  /** How long a recording lasts, if anybody could count that. */
+  seconds: number | null
+  /** Where the phone put it. */
+  uploadPath: string | null
+}
+
+const FILE = `json_build_object('id', media.id, 'path', media.path, 'kind', media.kind,
+  'contentType', media.content_type, 'status', media.status, 'bytes', coalesce(media.bytes, 0)::float8,
+  'seconds', media.seconds, 'uploadPath', media.upload_path)`
+const filesIn = (table: string, which: string) =>
+  `(select json_agg(${FILE} order by place) from ${table} join media on media.id = ${table}.media_id where ${which})`
+const pictureIn = (id: string) => `(select json_agg(${FILE}) from media where media.id = ${id})`
+
+interface Parts {
+  words: string
+  files: string
+}
+/** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
+const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; isShared?: string; shown?: Parts }> = {
+  post: {
+    author: 'post.author_id',
+    words: 'post.text',
+    files: filesIn('post_media', 'post_media.post_id = post.id'),
+    isShared: 'exists (select 1 from post_circle where post_id = post.id)',
+  },
+  letter: {
+    author: 'letter.from_id',
+    words: 'letter.text',
+    files: filesIn('letter_media', 'letter_media.letter_id = letter.id'),
+  },
+  memory: {
+    author: 'memory.owner_id',
+    words: `concat_ws(E'\\n\\n', memory.title, memory.text)`,
+    files: filesIn('memory_thing', 'memory_thing.memory_id = memory.id'),
+    isShared: 'exists (select 1 from memory_circle where memory_id = memory.id)',
+  },
+  turn: {
+    author: 'turn.author_id',
+    // All who answer through the links of one person have one part together, beside that person's own.
+    payer: `(select md5('links/' || thread.asked_by)::uuid from thread join person teller on teller.id = turn.author_id
+      where thread.id = turn.thread_id and teller.login_id is null)`,
+    // A private link greets whoever opens it by what the asker calls them.
+    words: `turn.text, (
+      select called.name from thread join call_name called on called.circle_id = thread.circle_id
+         and called.caller_id = thread.asked_by and called.person_id = thread.teller_id
+       where thread.id = turn.thread_id and turn.kind = 'question')`,
+    files: `(select json_agg(coalesce(
+        (select ${FILE} from media where media.path = said.path),
+        json_build_object('id', null, 'path', said.path, 'kind', 'voice', 'contentType', 'audio/webm',
+                          'status', 'ready', 'bytes', 0, 'seconds', null, 'uploadPath', null)))
+       from (select turn.audio_path as path) said where said.path is not null)`,
+  },
+  person: {
+    author: 'null::uuid',
+    words: `coalesce(person.wanted_name, person.name), coalesce(person.wanted_city->>'name', person.city_name)`,
+    files: pictureIn('coalesce(person.wanted_picture_id, person.picture_id)'),
+    shown: { words: 'person.name, person.city_name', files: pictureIn('person.picture_id') },
+  },
+  circle: {
+    author: 'null::uuid',
+    words: 'coalesce(circle.wanted_name, circle.name)',
+    files: 'null::json',
+    shown: { words: 'circle.name', files: 'null::json' },
+  },
+  invitation: {
+    author: 'invitation.invited_by',
+    words: `coalesce((select person.name from person where person.id = invitation.person_id), invitation.name),
+      invitation.call_name`,
+    files: 'null::json',
+  },
+}
+
+/** Null when it has gone. */
+export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
+  const { author, payer = 'null', isShared = 'true', shown, ...newest } = LOOKED_AT[kind]
+  const { words, files } = (as && shown) ?? newest
+  const [thing] = await db.query<Omit<Thing, keyof Which>>(
+    `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}], null)) as words,
+            coalesce(${files}, '[]') as files, ${isShared} as "isShared"
+       from ${kind} where ${kind}.id = $1`,
+    [id],
+  )
+  return thing ? { kind, id, ...thing } : null
+}
+
+/** Its circles or its conversation come first, then the thing, then its check, always, so two at once can't wait for each other. */
+export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+  if (kind === 'post' || kind === 'memory') {
+    await tx.query(
+      `select 1 from circle where id in (select circle_id from ${kind}_circle where ${kind}_id = $1)
+        order by id for key share`,
+      [id],
+    )
+  }
+  if (kind === 'turn') {
+    await tx.query('select 1 from thread where id = (select thread_id from turn where id = $1) for no key update', [id])
+  }
+  await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
+}
+
+/** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
+export const contentOf = (secret: string, { words, files }: Thing) =>
+  signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)

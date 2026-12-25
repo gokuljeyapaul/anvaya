@@ -101,6 +101,29 @@ For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitatio
 
 When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him, and again when `confirmed` goes back to `waiting`: then his account has taken another person's place.
 
+### What is shared is checked first
+
+Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens**, in the form for opening an account, when joining, and on the page for answering from a private link, above the button for recording:
+
+> Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.
+
+- Whoever opens an account agrees by doing so. For somebody from before, sharing answers `check_needed` and nothing is saved. Show the same words, call `agree`, and send it again. `seeAgreement` says since when.
+- Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
+  - `checking`: "Being checked. It appears by itself." Ask again after a few seconds.
+  - `waiting`: "We can't check it right now. It appears as soon as we could."
+  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Offer to change it or take it back.
+- **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
+- `too_long_to_share` is for a recording or film of more than 9 minutes in a post, a letter or a memory. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. Show how long somebody has been recording, and warn at 8 minutes.
+- A story, a question or a reply is never refused for that. With its teller's yes to AI, up to half an hour is checked like any other. Else, `check` is `too_long`: "Your story is safe with us. It is too long for us to check, so your family can't hear it yet." It still plays for its teller. Somebody without an account can't look, so say that before they send more than 9 minutes without a yes to AI.
+- `still_working` as an answer to `reply` means that their own story or question in this conversation is still being checked, or is closed. Say "Your story is still being checked. You can write again after that.", and keep what they wrote or recorded on the screen. When its `check` is `held`, say instead that they can write again once they took that story back.
+- A picture or film in something whose `check` is `held` is `not_found`, for its author too. Show a grey tile in its place, with the words for `held`, and never as an error.
+- A story with a yes to AI is written down before it is checked, so it is `checking` for a minute.
+- A new city shows to others once it was checked, like a name. A letter by post counts with it at once.
+- A person or a circle may be called "?" until a first name was checked.
+- `report` hides something at once. `seeReports` and `takeBackReport` bring it back, but nothing that anybody reported as `child_sexual`: say before that only an admin can open it again. `too_many_tries` is after 10 in a day.
+- `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see their picture or what they share there." Sending to somebody you blocked is `you_blocked_them`.
+- A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
+
 ### Pictures, videos and voices
 
 `startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.

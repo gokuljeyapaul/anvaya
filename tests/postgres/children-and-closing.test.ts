@@ -4,6 +4,7 @@ import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
+import { allFoundFine } from './support/found-fine'
 import { whileClosing } from './support/in-line'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
@@ -74,6 +75,7 @@ async function gentleStoryIn(circleId: string, askedBy: string): Promise<string>
   const id = rows[0]?.id ?? ''
   const judged = JSON.stringify({ kind: 'memory', mood: 'gentle' })
   await database().pool.query(`insert into derived (turn_id, kind, content) values ($1, 'judgement', $2)`, [id, judged])
+  await allFoundFine(database().pool)
   return id
 }
 

@@ -48,8 +48,10 @@ const IN_BODY: Record<string, string[]> = {
 }
 /** A stranger's phone isn't a child's. What a child's phone can't open is in child-in-v1.test.ts. */
 const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory']
+/** Blocking and reports have checks of their own: 21.17 and 21.18. */
+const SAFETY = /\/(blocks|reports)\b/
 const isGuarded = ([name, { asks }]: [string, { asks: string }]) =>
-  name in IN_BODY || (asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name))
+  name in IN_BODY || (asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name) && !SAFETY.test(asks))
 const guarded = Object.entries(REQUESTS).filter(isGuarded)
 
 it('what isn’t yours looks exactly like what isn’t there, in every byte and header', async () => {

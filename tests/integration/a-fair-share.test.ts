@@ -18,6 +18,8 @@ import { createWorld } from '../support/world'
 vi.setConfig({ testTimeout: 60_000 })
 const A_MINUTE = 49
 const HALF_AN_HOUR = 30 * A_MINUTE
+/** For looking at all of it first, which isn't what this is about. */
+const ENOUGH = { safetyPersonDailyPaise: 20_000, safetyDailyLimitPaise: 40_000 }
 
 /** What one person made can't use up the day of everybody else. */
 describe("one person's share of the day", () => {
@@ -33,7 +35,7 @@ describe("one person's share of the day", () => {
   })
 
   it('runs out for a stranger, and leaves the rest for a family', async () => {
-    const world = await createWorld({ dailySharePaise: 2000 })
+    const world = await createWorld({ ...ENOUGH, dailySharePaise: 2000 })
     const [stranger, arjun] = [await askerCalled(world, 'Stranger'), await askerCalled(world, 'Arjun')]
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: 30 * 60_000 }] }
     for (let i = 0; i < 6; i += 1) await asksAloud(world, stranger, { minutes: 30 })
@@ -56,7 +58,7 @@ describe("one person's share of the day", () => {
   })
 
   it('never makes the day itself bigger', async () => {
-    const world = await createWorld({ dailyLimitPaise: 2 * HALF_AN_HOUR, dailySharePaise: HALF_AN_HOUR })
+    const world = await createWorld({ ...ENOUGH, dailyLimitPaise: 2 * HALF_AN_HOUR, dailySharePaise: HALF_AN_HOUR })
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: 30 * 60_000 }] }
     for (const name of ['Arjun', 'Meera', 'Kavya', 'Diya']) {
       await asksAloud(world, await askerCalled(world, name), { minutes: 30 })
@@ -68,7 +70,7 @@ describe("one person's share of the day", () => {
   })
 
   it('gets back what was set aside for nothing', async () => {
-    const world = await createWorld({ dailySharePaise: HALF_AN_HOUR })
+    const world = await createWorld({ ...ENOUGH, dailySharePaise: HALF_AN_HOUR })
     const arjun = await askerCalled(world, 'Arjun')
     const start = world.ai.speech.startTranscription.bind(world.ai.speech)
     // Sarvam is too busy to begin, and asks nothing for that.
@@ -90,7 +92,7 @@ describe("one person's share of the day", () => {
   })
 
   it("is the teller's for a story, not that of whoever asked for it", async () => {
-    const world = await createWorld({ dailySharePaise: HALF_AN_HOUR })
+    const world = await createWorld({ ...ENOUGH, dailySharePaise: HALF_AN_HOUR })
     world.ai.transcript = { language: 'ta-IN', words: [{ text: 'x', startMs: 0, endMs: 30 * 60_000 }] }
     const asked = await arjunAsksAppa(world)
     const appa = world.browser(asked.linkUrl)
@@ -180,7 +182,7 @@ describe("one person's share of the day", () => {
   })
 
   it('belongs to whoever talks to the helper', async () => {
-    const world = await createWorld({ dailySharePaise: 60 })
+    const world = await createWorld({ ...ENOUGH, dailySharePaise: 60 })
     const { paati, meera } = await household(world)
     await allowsAi(meera.call)
     const talks = async ({ call }: typeof paati, often: number) => {
@@ -199,7 +201,7 @@ describe("one person's share of the day", () => {
   })
 
   it('is not given again, and nothing is forgotten, when they close their account', async () => {
-    const world = await createWorld({ dailySharePaise: 2000 })
+    const world = await createWorld({ ...ENOUGH, dailySharePaise: 2000 })
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: 30 * 60_000 }] }
     const stranger = await askerCalled(world, 'Stranger')
     await asksAloud(world, stranger, { minutes: 30 })

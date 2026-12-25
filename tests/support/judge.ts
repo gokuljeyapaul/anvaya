@@ -48,6 +48,13 @@ export function picked(options: string[], choice: string, probability = 1) {
 /** Prism's whole answer, under whatever names the questions were given. */
 export function prismAnswer(body: unknown, answers: { kind?: unknown; mood?: unknown }) {
   const { questions } = body as { questions: Record<string, { criteria: Record<string, string> }> }
+  // Whether it is safe to share. It is.
+  if ('orders' in questions) {
+    const no = { type: 'choice', choice: 'no', confidence: 0.99, probabilities: { yes: 0.01, no: 0.99 } }
+    return {
+      answers: Object.fromEntries(Object.keys(questions).map((id) => [id, no] as const)) as Record<string, unknown>,
+    }
+  }
   const named = Object.entries(questions).map(([id, { criteria }]) => [
     id,
     'gentle' in criteria ? answers.mood : answers.kind,

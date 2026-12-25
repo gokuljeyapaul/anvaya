@@ -5,6 +5,8 @@ import type { NewAccounts } from '../../access/new-accounts'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Session } from '../../identity'
 import type { Invitations } from '../circles'
+import { addPerson } from '../safety'
+import type { Checking } from '../safety'
 import type { Challenges } from './challenges'
 import { fingerprintOfCode, giveNewCode } from './codes'
 import { findMyself, holdMyself, savePasskey } from './keeping'
@@ -20,6 +22,7 @@ export interface AccountsNeeds {
   invitations: Pick<Invitations, 'look' | 'joinAs'>
   /** Opens a session for a login. Null when nobody uses it any more, or its ways in have changed since. */
   enterAs: (loginId: string, changed: number) => Promise<Session | null>
+  safety: Pick<Checking, 'mark' | 'settled'>
   report: (error: unknown) => void
 }
 
@@ -31,7 +34,7 @@ type NoEntry = 'link_unusable' | 'circle_full'
 
 /** For someone who isn't signed in: a new account, signing in, joining, and coming back with a code. */
 export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
-  const { db, signIn, guessing, phones, newAccounts, invitations, enterAs, report } = needs
+  const { db, signIn, guessing, phones, newAccounts, invitations, enterAs, safety, report } = needs
   // Ours, and not from the service behind the sign-in port, which never hears of them.
   const newLoginId = () => crypto.randomUUID()
 
@@ -43,15 +46,12 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
   async function makeAccount({ passkey, passkeyName, name, language }: Input<'finishPasskeyAccount'>) {
     const made = await challenges.readNew(passkey, 'account')
     if (!made) return 'wrong_credentials'
-    const recoveryCode = await db.transaction(async (tx) => {
-      const [person] = await tx.query<{ id: PersonId }>(
-        'insert into person (login_id, name, language) values ($1, $2, $3) returning id',
-        [made.loginId, name, language],
-      )
-      if (!person) throw new Error('An insert returned no person')
-      await savePasskey(tx, { personId: person.id, passkey: made, name: passkeyName })
-      return giveNewCode(tx, person.id)
+    const { id, recoveryCode } = await db.transaction(async (tx) => {
+      const { id } = await addPerson(tx, safety, { loginId: made.loginId, name, language })
+      await savePasskey(tx, { personId: id, passkey: made, name: passkeyName })
+      return { id, recoveryCode: await giveNewCode(tx, id) }
     })
+    await safety.settled({ kind: 'person', id })
     return { loginId: made.loginId, recoveryCode }
   }
 

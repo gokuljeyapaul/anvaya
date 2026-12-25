@@ -121,7 +121,7 @@ export async function tellsAStory(
   const tellerId = by ?? (await anElderIn(world, circle))
   const question = { circleId: circle.id, tellerId, question: QUESTION, withoutJoining: true }
   const { thread, linkUrl } = must(await ask(arjun.call, question))
-  await appaAnswers(world, linkUrl, aiAllowed)
+  await appaAnswers(world, linkUrl, aiAllowed, false)
   await world.settle()
   const { turns } = must(await arjun.call('seeThread', { threadId: thread.id }))
   const story = turns.find(({ kind }) => kind === 'story')

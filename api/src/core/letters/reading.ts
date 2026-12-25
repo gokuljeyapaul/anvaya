@@ -1,5 +1,6 @@
 import type { Envelope, Letter, LetterId, PersonId } from '@anvaya/shared'
-import { hasLanded, isOnItsWay, maySeeLetter, waitsForItsSender } from '../../access/seeing-letters'
+import { hasLanded, isComing, maySeeLetter, waitsForItsSender } from '../../access/seeing-letters'
+import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
@@ -20,6 +21,7 @@ export async function readLetters(
   const letters = await db.query<Found<Letter>>(
     `select letter.id, letter.text, letter.text_from as "textFrom", ${isoTime('letter.sent_at')} as "sentAt",
             ${forChild('letter', '$1')} as "forChild",
+            ${checkFor({ kind: 'letter', id: 'letter.id' }, '$1')} as check,
             (select ${NAMED} from person where person.id = letter.from_id) as "from",
             case when not letter.to_everyone then
               (select ${NAMED} from letter_delivery join person on person.id = person_id
@@ -50,7 +52,7 @@ export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Dat
        from letter_delivery coming
        join letter on letter.id = coming.letter_id
        join person on person.id = letter.from_id
-      where coming.person_id = $1 and ${isOnItsWay('coming', '$2')} and not ${waitsForItsSender('coming')}
+      where coming.person_id = $1 and ${isComing('coming', '$1', '$2')}
       order by coming.lands_on, letter.id`,
     [viewer, now.toISOString()],
   )

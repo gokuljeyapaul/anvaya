@@ -6,8 +6,9 @@ import { addMember, saveCallName, takePlace } from './places'
 /** How somebody comes into a circle with an invitation that has just been claimed. */
 
 export async function addNewcomer(tx: DatabasePort, invitation: Invitation, loginId: string): Promise<Person> {
+  // The name was looked at with the invitation, and whoever joins has just read that everything is checked.
   const [person] = await tx.query<Person>(
-    `insert into person (login_id, name, language) values ($1, $2, $3) returning id, name, language, true as joined`,
+    `insert into person (login_id, name, language, agreed_at) values ($1, $2, $3, now()) returning id, name, language, true as joined`,
     [loginId, invitation.name, invitation.language],
   )
   if (!person) throw new Error('An insert returned no person')
@@ -21,11 +22,13 @@ export async function giveLogin(tx: DatabasePort, { circleId, personId, invitedB
   // Their place comes before they do, as when somebody writes to them, so the two can't wait for each other.
   await takePlace(tx, { circleId, personId, invitedBy })
   const [person] = await tx.query<Person>(
-    `update person set login_id = $2 where id = $1 and login_id is null
+    `update person set login_id = $2, agreed_at = now() where id = $1 and login_id is null
      returning id, name, language, true as joined`,
     [personId, loginId],
   )
   if (!person) throw new Error('A place was taken twice')
+  // From now on it is their own name, whoever gave it to them.
+  await tx.query('update safety_check set author_id = person_id where person_id = $1', [personId])
   return person
 }
 

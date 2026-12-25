@@ -1,6 +1,12 @@
 import { createAnvaya } from '../../../api/src/anvaya'
-import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../../api/src/integrations/fake'
-import type { FakeAi, FakeEmail } from '../../../api/src/integrations/fake'
+import {
+  createFakeAi,
+  createFakeCopies,
+  createFakeEmail,
+  createFakeSafety,
+  createFakeSignIn,
+} from '../../../api/src/integrations/fake'
+import type { FakeAi, FakeEmail, FakeSafety } from '../../../api/src/integrations/fake'
 import type { SignInPort } from '../../../api/src/integrations/ports'
 import type { Call } from '../../../web/src/api/client'
 import { WEB_ORIGIN } from '../../support/api'
@@ -30,11 +36,15 @@ type Limits = Pick<
   | 'circlePeopleMax'
   | 'circleCoreMax'
   | 'tales'
+  | 'safetyWaitMs'
+  | 'safetyDailyLimitPaise'
+  | 'safetyPersonDailyPaise'
 >
 
 export interface Outside {
   ai: FakeAi
   helper: ReturnType<typeof giveHelper>
+  safety: FakeSafety
   email: FakeEmail
   files: Storage
   problems: unknown[]
@@ -61,6 +71,7 @@ function nextAddress(): string {
 
 export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: SignInPort = createFakeSignIn()): Outside {
   const [ai, email, files] = [createFakeAi(), createFakeEmail(), createStorage()]
+  const [safety, copies] = [createFakeSafety(), createFakeCopies(files)]
   giveJudge(ai)
   const helper = giveHelper(ai)
   const problems: unknown[] = []
@@ -75,6 +86,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
   return {
     ai,
     helper,
+    safety,
     email,
     files,
     problems,
@@ -92,10 +104,9 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
         report: (error: unknown) => problems.push(error),
         background: (work: Promise<void>) => working.push(begins(work)),
       }
-      const { app, tick } = createAnvaya(
-        { database: port, signIn, files, ai, email: sendsEmail ? email : null },
-        settings,
-      )
+      // Held by a name, so that what isn't used yet still compiles.
+      const ports = { database: port, signIn, files, ai, safety, copies, email: sendsEmail ? email : null }
+      const { app, tick } = createAnvaya(ports, settings)
       return {
         browser: (linkUrl, address = nextAddress()) => {
           const send = (request: Request) => {

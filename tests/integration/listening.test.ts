@@ -29,6 +29,7 @@ describe('listening and keeping', () => {
       [asked.thread.id, appaIn(asked.circle)],
     )
     const second = rows[0]?.id ?? ''
+    await world.db.query(`insert into safety_check (turn_id, content, status) values ($1, '', 'fine')`, [second])
     const cousin = await cousinIn(world, asked.circle)
 
     const seen = must(await cousin('seeThread', { threadId: asked.thread.id }))

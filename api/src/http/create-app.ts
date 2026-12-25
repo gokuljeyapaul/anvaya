@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
 import { AccountClosed } from '../access/still-in'
+import { CheckNeeded, TooLongToShare } from '../core/safety'
 import { addressOf } from '../access/network'
 import { TooManyTries } from '../integrations/ports'
 import { refuse, succeed } from './answer'
@@ -31,6 +32,8 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   app.onError((error, c) => {
     if (error instanceof AppError) return refuse(c, error.code, error.people)
     if (error instanceof AccountClosed) return refuse(c, 'sign_in_required')
+    if (error instanceof CheckNeeded) return refuse(c, 'check_needed')
+    if (error instanceof TooLongToShare) return refuse(c, 'too_long_to_share')
     // Even too many tries, because a setting there may be missing.
     services.report(error)
     return refuse(c, error instanceof TooManyTries ? 'too_many_tries' : 'internal')

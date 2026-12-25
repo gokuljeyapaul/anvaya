@@ -61,7 +61,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -211,7 +211,7 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 - At `words`, `choice` or `recording`, they may also just say something else they want, or "stop". Send it as a `said` whose `pendingId` is null. What they were told to record is then forgotten.
 - The sound of what they say is deleted before anybody listens to it. To try again, upload it again. It isn't listened to when it is longer than half a minute.
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
-- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.
+- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later. From `reply` it can also mean that their own story or question in this conversation was never open to the other. Then they write again once it is, or after deleting it.
 - `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
 - Each person can say `HELPER_DAILY_MAX` things a day, which begins at midnight in India. After that, `says` mentions tomorrow and `wants` is `nothing`: show it and close. If a message waits, `wants` stays `yes`, and only the yes and no buttons still work. `speech` comes with it only the first time.
 - After as many openings in a day, the hello has no `speech` either. Show `says`.
@@ -235,6 +235,13 @@ An adult can post, or send a letter, for a child whose profile they keep: `POST 
 - A child that isn't theirs is `not_found`, exactly like one that never was, and nothing is made.
 - When the profile goes, posts and letters stay the adult's own, without `forChild`. That includes a letter on its way.
 - Turning a child's recording or page into text sends it to Sarvam, as any draft does, and only when the adult asks with `POST /letter-drafts`. Posting the recording itself sends it nowhere.
+
+## What is checked first
+
+- Anything of one's own that others may see can have a `check`: `{ status, about, help }`. Nobody else is ever sent one, and for them it is `404 not_found` until it is fine. [FRONTEND.md](FRONTEND.md#what-is-shared-is-checked-first) says what to show.
+- Sharing waits up to 3 seconds for the check. Afterwards it goes on by itself, so ask for the thing again.
+- `POST /reports` takes a `what`, `{ kind, id }`, and a `category`. Only what reached you can be reported.
+- `PUT /blocks/:personId` says nothing to them. What they send you is `201` for them as always, and never arrives.
 
 ## A child's view
 

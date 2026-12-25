@@ -23,7 +23,8 @@ describe('a recording that is longer than it seems', () => {
     await world.tick()
     expect(world.ai.calls, `it plays for ${String(TRICK_MINUTES)} minutes`).toEqual([])
     expect(await spentIn(world)).toBe(0)
-    if (answered.ok) expect((await storyIn(asked)).understanding?.status).toMatch(/too_long|unknown_length/)
+    // Nobody can look at it either, so only its teller hears it.
+    if (answered.ok) await expect(storyIn(asked)).rejects.toThrow('no story')
     else expect(answered.error).toBe('file_type_refused')
   })
 

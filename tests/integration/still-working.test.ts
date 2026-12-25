@@ -8,7 +8,7 @@ import { createWorld } from '../support/world'
 import { M4A } from '../support/made/voices'
 
 it('a recording that is still being cleaned says so, and is there a moment later', async () => {
-  const world = await createWorld()
+  const world = await createWorld({ safetyWaitMs: 20 })
   const { arjun, circle } = await arjunStartsACircle(world)
   const { call: stranger } = await newPerson(world, 'Somebody')
   const { audioId, uploadUrl } = must(await arjun('startUpload', M4A))
