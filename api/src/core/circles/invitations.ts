@@ -2,6 +2,7 @@ import type { CircleId, Input, Output, Person, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { NewAccounts } from '../../access/new-accounts'
 import { hashToken, signedWith } from '../../access/secret-token'
+import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 import type { Trash } from '../trash'
@@ -242,6 +243,7 @@ export function createInvitations(needs: InvitationsNeeds) {
         if (already.length > 0) return 'link_unusable'
         const mine = await claim(tx, hash)
         if (typeof mine === 'string') return mine
+        await mustStillBeHere(tx, personId)
         await welcome(tx, mine, personId)
         if (mine.personId === null) return 'accepted'
         await takePlace(tx, { ...mine, personId })
@@ -261,10 +263,11 @@ export function createInvitations(needs: InvitationsNeeds) {
   }
 
   async function emailOf(personId: PersonId): Promise<string | null> {
-    const [person] = await db.query<{ loginId: string }>('select login_id as "loginId" from person where id = $1', [
-      personId,
-    ])
-    if (!person) throw new Error('A signed-in person disappeared')
+    const [person] = await db.query<{ loginId: string | null }>(
+      'select login_id as "loginId" from person where id = $1',
+      [personId],
+    )
+    if (!person?.loginId) throw new AccountClosed()
     return (await signIn.emailOf(person.loginId))?.toLowerCase() ?? null
   }
 }
