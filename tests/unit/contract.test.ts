@@ -27,7 +27,6 @@ describe('the contract', () => {
     const open = all.filter(([, e]) => e.access.who === 'anyone').map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
-      'finishGoogle',
       'finishPasskeyAccount',
       'finishPasskeyJoin',
       'finishPasskeySignIn',
@@ -38,7 +37,6 @@ describe('the contract', () => {
       'seeInvitation',
       'signIn',
       'signUp',
-      'startGoogle',
       'startPasskeyAccount',
       'startPasskeyJoin',
       'startPasskeySignIn',

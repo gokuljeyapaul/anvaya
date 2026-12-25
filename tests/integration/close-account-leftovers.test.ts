@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { PASSWORD, seeProfile, setRole, startAlone, updateProfile } from '../support/circles'
+import { PASSWORD, seeProfile, setRole, updateProfile } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { hoursPass } from '../support/events'
 import { aFamily } from '../support/family'
@@ -145,14 +145,10 @@ describe('while the sign-in service is down', () => {
     expectNothingPrivate(shown, [family.meera.id, 'Meera'])
   })
 
-  it('Google cannot open it again either', async () => {
-    const google = { code: 'kavya@example.com', state: 'state-1' }
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', google))
-    must(await startAlone(kavya, 'Only Kavya'))
-    must(await closeAccount(kavya, { email: 'kavya@example.com' }))
+  it('signing up again with the same email does not open it either', async () => {
+    must(await closeAccount(family.meera.call, { password: PASSWORD }))
     const before = (await everything(world)).person
-    expect((await world.browser()('finishGoogle', google)).ok).toBe(false)
+    expect(await world.browser()('signUp', { ...ARJUN, ...MEERA })).toEqual(WRONG)
     expect((await everything(world)).person).toEqual(before)
   })
 

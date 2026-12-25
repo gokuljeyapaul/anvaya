@@ -38,7 +38,7 @@ describe('version 1', () => {
 /** What there is only one of. Anything else in an address is more than one. */
 const ONE_OF_A_KIND = new Set(
   `me home question answer voice child-view timeline membership copy link heard audio show city role confirmation
-   speaker-confirmation password current passkey google completion lookup acceptance refusal closure removal exit
+   speaker-confirmation password current passkey completion lookup acceptance refusal closure removal exit
    ways-in`.split(/\s+/),
 )
 const VERBS = new Set(

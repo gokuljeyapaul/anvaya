@@ -203,12 +203,4 @@ describe('ways in', () => {
       must(await world.browser()('signIn', MEERA))
     })
   })
-
-  it('someone with only Google can’t add one yet: knowing their email proves nothing', async () => {
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', { code: 'kavya@example.com', state: 'state-1' }))
-    const refused = await startPasskey(kavya, { email: 'kavya@example.com' } as unknown as { password: string })
-    expect(refused).toEqual({ ok: false, error: 'invalid_request' })
-    expect(await startPasskey(kavya, { password: 'kavya@example.com' })).toEqual(WRONG)
-  })
 })
