@@ -108,7 +108,7 @@ export function createChecking(needs: CheckingNeeds) {
   }
 
   /**
-   * Something in it went, such as a child's nickname. What is left is looked at the next time. When nobody else may see
+   * Something in it went, such as a file. What is left is looked at the next time. When nobody else may see
    * it any more, its look ends, and sharing it again begins another.
    */
   async function noteContent(which: Which): Promise<void> {
