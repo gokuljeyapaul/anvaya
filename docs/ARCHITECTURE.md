@@ -26,7 +26,7 @@ flowchart LR
 | `api/src/integrations/` | The outside services, each behind an interface in `ports.ts`                                                    |
 | `api/src/worker/`       | How it runs on Cloudflare                                                                                       |
 | `db/migrations/`        | The database, as numbered SQL files that only move forward                                                      |
-| `tests/`                | `unit`, `integration`, `behaviour` (one for each check in SPEC.md), `smoke`, `postgres` and `browser`           |
+| `tests/`                | `unit`, `integration`, `behaviour` (SPEC.md), `journeys` (use cases), `smoke`, `postgres` and `browser`         |
 | `teaser/`               | One page for the address until the app is there. A Worker of its own, without code                              |
 | `evals/`                | Whether the AI's answers are any good                                                                           |
 
