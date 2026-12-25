@@ -12387,6 +12387,7 @@
             "enum": [
               "checking",
               "waiting",
+              "too_long",
               "held",
               "fine"
             ]

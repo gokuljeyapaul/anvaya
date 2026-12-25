@@ -16,10 +16,11 @@ export type SafetyCategory = z.infer<typeof SafetyCategory>
 
 /**
  * What only its author hears about something that isn't there for anybody else. Left out once it is, unless there is
- * help to show. `waiting` is for money or for Sarvam. `held` stays closed: they can take it back, change it.
+ * help to show. `waiting` is for money or for Sarvam. `too_long`
+ * is kept, but costs more to check than one person may use in a day. `held` stays closed: they can take it back, change it.
  */
 export const Check = z.object({
-  status: z.enum(['checking', 'waiting', 'held', 'fine']),
+  status: z.enum(['checking', 'waiting', 'too_long', 'held', 'fine']),
   /** Only when it is `held`, and null when nobody could look at it at all, or when we don't say. */
   about: SafetyCategory.nullable(),
   /** Show them where to find help, kindly, whatever the status. Nobody else is told. */

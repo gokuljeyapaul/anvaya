@@ -23,9 +23,10 @@ create table safety_check (
   author_id uuid,
   -- A fingerprint of what is in it, made with our secret. Another one means that it has to be looked at again.
   content text not null,
-  -- `unsure` waits for a second look. `reported` was fine, until people said that it isn't. `for_admin` was reported as
+  -- `too_long` costs more to check than one person may use in a day, and is tried again every day. `unsure` waits for a
+  -- second look. `reported` was fine, until people said that it isn't. `for_admin` was reported as
   -- sexual with a child, and only an admin gets it out of there.
-  status text not null check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'for_admin', 'fine')),
+  status text not null check (status in ('checking', 'waiting', 'too_long', 'unsure', 'held', 'reported', 'for_admin', 'fine')),
   about text,
   help boolean not null default false,
   -- When others last stopped seeing it, or were to see it first.
@@ -43,7 +44,7 @@ create table safety_check (
     check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, invitation_id) = 1)
 );
 create index on safety_check (author_id);
-create index on safety_check (next_try_at) where status in ('checking', 'waiting');
+create index on safety_check (next_try_at) where status in ('checking', 'waiting', 'too_long');
 
 -- What was deleted or changed before anybody had looked at it. It goes after that look, and its files with it, unless
 -- they have to be kept.
