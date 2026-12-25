@@ -22,12 +22,12 @@ Private links and invitations expire. We store only a scrambled form of them, ne
 
 ## Who else will handle it
 
-| Service                                                 | What for                                                                                |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. |
-| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                            |
-| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                            |
-| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                |
+| Service                                                 | What for                                                                                                                                                                                     |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. So do handwritten pages, spoken letters, and letters to be translated: only with their writer's yes. |
+| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                                                                                                                                 |
+| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                                                                                                                                 |
+| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                                                                                                                     |
 
 All of them are built in. None holds anybody's data yet.
 
