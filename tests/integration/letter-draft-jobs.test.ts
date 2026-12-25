@@ -64,7 +64,7 @@ describe('working on a draft', () => {
     const id = await begin()
     expect(await spentIn(world)).toBe(TEN_MINUTES)
     await catchUp(world, 25)
-    expect(await see(id)).toMatchObject({ status: 'working' })
+    expect(await see(id)).toMatchObject({ status: 'waiting' })
     helpers.working = false
     await catchUp(world)
     expect(await see(id)).toMatchObject({ status: 'ready', text: SPOKEN })
@@ -149,7 +149,7 @@ describe('working on a draft', () => {
     const first = await begin()
     const second = await begin()
     await catchUp(world, 5)
-    expect([(await see(first)).status, (await see(second)).status]).toEqual(['working', 'daily_limit'])
+    expect([(await see(first)).status, (await see(second)).status]).toEqual(['waiting', 'daily_limit'])
     expect(times(helpers, 'start_letter')).toBe(1)
     helpers.working = false
     await catchUp(world, 4)

@@ -2,6 +2,7 @@ import { contract } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaIn, arjunAsksAppa, must, QUESTION, ask } from '../support/people'
+import { cardFor, IN_TAMIL, talkers, turnFor } from '../support/own-language'
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -57,5 +58,17 @@ describe('2. Ask a question', () => {
     must(await expired('seeQuestion', {}))
     await world.db.exec(`update link set expires_at = now() - interval '1 second'`)
     expect(await expired('startAnswerUpload', recording)).toEqual(unusable)
+  })
+
+  it('2.3 Someone with an account sees and hears what was said to them in their own language too, and nobody else can tell.', async () => {
+    const { arjun, appa, meera, circle, asks } = await talkers(world)
+    const { id } = await asks()
+    await world.settle()
+    const question = await turnFor(appa, id)
+    expect(question).toMatchObject({ text: QUESTION.text, readAloud: { text: IN_TAMIL } })
+    expect(await world.files.open(question.readAloud?.url ?? '')).not.toBeNull()
+    expect((await cardFor(appa, circle, id))?.readAloud?.text).toBe(IN_TAMIL)
+    expect(await turnFor(arjun, id)).toMatchObject({ readAloud: null, understanding: null })
+    expect(await cardFor(meera.call, circle, id)).toBeUndefined()
   })
 })

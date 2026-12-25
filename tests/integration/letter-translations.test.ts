@@ -53,7 +53,7 @@ describe('a letter in another language', () => {
   it('is made once, kept, and leaves the original as it was', async () => {
     const id = await toMeera()
     expect(times(helpers, 'translate_letter')).toBe(0)
-    expect(must(await inTamil(id))).toEqual({ language: 'ta-IN', status: 'working', text: null })
+    expect(must(await inTamil(id))).toEqual({ language: 'ta-IN', status: 'waiting', text: null })
     await catchUp(world)
     for (let time = 0; time < 3; time += 1) {
       expect(must(await inTamil(id))).toEqual({ language: 'ta-IN', status: 'ready', text: IN_TAMIL })
@@ -115,7 +115,7 @@ describe('a letter in another language', () => {
     expect(must(await inTamil(theirs, arjun)).text).toBe('[ta-IN] So sweet')
 
     await allowAi(arjun.call)
-    expect(must(await inTamil(id))).toMatchObject({ status: 'working', text: null })
+    expect(must(await inTamil(id))).toMatchObject({ status: 'waiting', text: null })
     await catchUp(world)
     expect(must(await inTamil(id)).text).toBe(IN_TAMIL)
     expect(times(helpers, 'translate_letter')).toBe(3)

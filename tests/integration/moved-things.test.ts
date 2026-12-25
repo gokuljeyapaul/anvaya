@@ -64,7 +64,7 @@ describe('how a letter in another language is going', () => {
     expect(times(world.helpers, 'translate_letter')).toBe(0)
 
     must(await readLetterIn(family.meera.call, id, 'ta-IN'))
-    expect(must(await look())).toEqual({ language: 'ta-IN', status: 'working', text: null })
+    expect(must(await look())).toEqual({ language: 'ta-IN', status: 'waiting', text: null })
     await catchUp(world)
     expect(must(await look())).toEqual({ language: 'ta-IN', status: 'ready', text: `[ta-IN] ${MANGOES}` })
     expect(await look('hi-IN')).toEqual(HIDDEN)

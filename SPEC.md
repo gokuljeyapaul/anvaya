@@ -39,6 +39,7 @@ Arjun records or types a question. It is translated and read aloud in Appa's lan
 
 - **2.1** Appa's private link opens only this question.
 - **2.2** A cancelled or expired link can't be used to record.
+- **2.3** Someone with an account sees and hears what was said to them in their own language too, and nobody else can tell.
 
 ### 3. Appa answers
 
