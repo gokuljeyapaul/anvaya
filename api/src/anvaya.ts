@@ -219,7 +219,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       ...settings,
       checkDatabase: () => database.query('select 1'),
       can: createCan(database, now),
-      identify: createIdentify({ identity, view: children.view, stories, guessing }),
+      identify: createIdentify({ identity, stories, guessing }),
     },
   )
   addCallbacks(app, ai.speech, jobs)

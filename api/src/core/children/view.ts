@@ -10,21 +10,12 @@ export interface ViewNeeds {
   openOnes: (childId: ChildId) => Promise<ChildStoryCard[]>
 }
 
-/** A phone in a child's hand. The server keeps it so, because a page can be reloaded and an address typed. */
+/**
+ * A phone in a child's hand. The server keeps it so, because a page can be reloaded and an address typed: every request
+ * is told apart by `identity.identify`.
+ */
 export function createChildView({ db, waysIn, openOnes }: ViewNeeds) {
   return {
-    /** Null when this phone is in nobody's hand but its owner's. `over` once the profile has gone. */
-    async on(sessionToken: string): Promise<ChildCaller | 'over' | null> {
-      const [view] = await db.query<{ childId: ChildId | null; guardianId: PersonId | null }>(
-        `select child.id as "childId", child.guardian_id as "guardianId"
-           from child_view left join child on child.id = child_view.child_id where session_hash = $1`,
-        [await hashToken(sessionToken)],
-      )
-      if (!view) return null
-      const { childId, guardianId } = view
-      return childId && guardianId ? { kind: 'child', childId, guardianId } : 'over'
-    },
-
     /** Someone with only Google has nothing to prove themselves with here, so they could never get out. */
     async open(
       guardianId: PersonId,
@@ -34,7 +25,8 @@ export function createChildView({ db, waysIn, openOnes }: ViewNeeds) {
       const { passkeys, hasPassword } = await waysIn.see(guardianId)
       if (!hasPassword && passkeys.length === 0) return 'way_in_needed'
       const opened = await db.query(
-        `insert into child_view (session_hash, child_id) select $1, id from child where id = $2 for key share
+        `insert into child_view (session_hash, guardian_id, child_id)
+         select $1, guardian_id, id from child where id = $2 for key share
          on conflict (session_hash) do update set child_id = excluded.child_id returning 1`,
         [await hashToken(sessionToken), childId],
       )

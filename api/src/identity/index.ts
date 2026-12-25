@@ -1,5 +1,6 @@
-import type { Input, Language, Person, PersonId } from '@anvaya/shared'
+import type { ChildId, Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
+import { hashToken } from '../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
 
 export interface Session {
@@ -37,8 +38,7 @@ export function createIdentity({ signIn, db, report, background, isClosing, send
 
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
-      const person = login && (await findPerson(db, login.loginId))
-      return person ? { kind: 'member', personId: person.id } : { kind: 'stranger' }
+      return login && sessionToken !== null ? readCaller(db, login.loginId, sessionToken) : { kind: 'stranger' }
     },
 
     async signUp({ name, language, email, password }: Input<'signUp'>): Promise<Session | null> {
@@ -104,6 +104,28 @@ export function createIdentity({ signIn, db, report, background, isClosing, send
 }
 
 export type Identity = ReturnType<typeof createIdentity>
+
+/**
+ * Every request starts with this, so it is one query, and whoever has no child's view open pays nothing for it. Once a
+ * child's profile has gone, the phone in their hand is signed out. It never falls back to the adult.
+ */
+async function readCaller(db: DatabasePort, loginId: string, sessionToken: string): Promise<Caller> {
+  const found = await db.query<{ personId: PersonId; inView: string | null; childId: ChildId | null }>(
+    `select person.id as "personId", child_view.session_hash as "inView", child_view.child_id as "childId"
+       from person left join child_view on child_view.guardian_id = person.id
+      where person.login_id = $1`,
+    [loginId],
+  )
+  const [{ personId, inView } = {}] = found
+  if (personId === undefined) return { kind: 'stranger' }
+  if (inView === null) return { kind: 'member', personId }
+
+  const session = await hashToken(sessionToken)
+  const view = found.find((one) => one.inView === session)
+  if (!view) return { kind: 'member', personId }
+  const { childId } = view
+  return childId === null ? { kind: 'stranger' } : { kind: 'child', childId, guardianId: personId }
+}
 
 async function findPerson(db: DatabasePort, loginId: string): Promise<Person | null> {
   const [person] = await db.query<Person>(`select ${PERSON} from person where login_id = $1`, [loginId])

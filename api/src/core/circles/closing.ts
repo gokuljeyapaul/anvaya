@@ -1,7 +1,7 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
-import { forgetChildrenOf } from '../children'
+import { forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
@@ -86,7 +86,7 @@ export function createClosing(needs: CloseNeeds) {
    */
   async function forgetThings(tx: DatabasePort, person: PersonId, email: string | null): Promise<PersonId[]> {
     await forgetPasskeysOf(tx, person)
-    await forgetChildrenOf(tx, person)
+    await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)
     await forgetConsentOf(tx, person)
     await forgetDraftsOf(tx, person)
