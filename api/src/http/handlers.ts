@@ -265,7 +265,7 @@ export function createHandlers({
       await voices.takeBack(caller.personId)
       return DONE
     },
-    seeVoices: async ({ circleId }) => ({ people: await voices.inCircle(circleId) }),
+    seeVoices: async ({ circleId }, { caller }) => ({ people: await voices.inCircle(caller.personId, circleId) }),
 
     seeTales: () => Promise.resolve({ tales: readings.tales() }),
     askForReading: async (input, { caller }) => orRefused(await readings.ask(caller.personId, input)),

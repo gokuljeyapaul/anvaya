@@ -1,5 +1,6 @@
 import type { Input, PersonId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { isVoiceOpenTo } from '../../access/knowing'
 import { isStillIn } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { wordsOfStory } from '../../jobs'
@@ -35,19 +36,23 @@ export async function mayRead(tx: DatabasePort, shelf: Shelf, asker: PersonId, a
 }
 
 /**
- * Whose voice it will be, or `of: null` for the standard one, also when this person hasn't lent theirs here. Null when
- * they aren't in the circle.
+ * Whose voice it will be, or `of: null` for the standard one, also when this person hasn't lent theirs here, or it is
+ * closed to whoever asks, who can't tell which. Null when they aren't in the circle.
  */
 export async function voiceFor(
   tx: DatabasePort,
+  asker: PersonId,
   { circleId, voiceOf }: Asked,
 ): Promise<{ of: PersonId | null } | null> {
   if (voiceOf === null) return { of: null }
   if (!(await isStillIn(tx, voiceOf, [circleId]))) return null
   // Until the transaction ends, they can't take it back.
-  const lent = await tx.query('select 1 from voice_circle where person_id = $1 and circle_id = $2 for key share', [
-    voiceOf,
-    circleId,
-  ])
+  const lent = await tx.query(
+    `select 1 from voice_circle
+      where person_id = $1 and circle_id = $2
+        and ${isVoiceOpenTo({ circle: 'voice_circle.circle_id', owner: 'voice_circle.person_id', listener: '$3' })}
+        for key share of voice_circle`,
+    [voiceOf, circleId, asker],
+  )
   return { of: lent.length > 0 && (await voiceConsent(tx, voiceOf)) ? voiceOf : null }
 }

@@ -38,7 +38,7 @@ export async function addMember(
 
 /**
  * For someone who joins as a person who is in the circle already. From now on everybody is asked whether it is really
- * them. Whoever invited them counts as having said yes.
+ * them. For what is private between them, whoever invited them counts as having said yes.
  */
 export async function takePlace(
   tx: DatabasePort,
@@ -49,16 +49,23 @@ export async function takePlace(
     [circleId, personId, invitedBy],
   )
   // They may have left since, and be the one who comes back with it.
-  if (invitedBy !== personId) await saveConfirmation(tx, { circleId, personId, saidBy: invitedBy, isThem: true })
+  if (invitedBy === personId) return
+  // What they have said themselves, yes or no, still counts.
+  await tx.query(
+    `insert into member_confirmation (circle_id, person_id, said_by, is_them, said_themselves)
+     values ($1, $2, $3, true, false) on conflict (circle_id, person_id, said_by) do nothing`,
+    [circleId, personId, invitedBy],
+  )
 }
 
+/** Said by themselves, whether or not they invited them. */
 export async function saveConfirmation(
   tx: DatabasePort,
   { circleId, personId, saidBy, isThem }: { circleId: CircleId; personId: PersonId; saidBy: PersonId; isThem: boolean },
 ): Promise<void> {
   await tx.query(
-    `insert into member_confirmation (circle_id, person_id, said_by, is_them) values ($1, $2, $3, $4)
-     on conflict (circle_id, person_id, said_by) do update set is_them = excluded.is_them`,
+    `insert into member_confirmation (circle_id, person_id, said_by, is_them, said_themselves) values ($1, $2, $3, $4, true)
+     on conflict (circle_id, person_id, said_by) do update set is_them = excluded.is_them, said_themselves = true`,
     [circleId, personId, saidBy, isThem],
   )
 }

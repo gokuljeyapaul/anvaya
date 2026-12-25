@@ -1,4 +1,5 @@
 import type { CircleId, Input, LentVoice, MediaId, PersonId } from '@anvaya/shared'
+import { isVoiceOpenTo } from '../../access/knowing'
 import { isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { setConsent } from '../consent'
@@ -51,12 +52,15 @@ export function createVoices({ db, media, trash, background }: VoicesNeeds) {
       background(trash.empty())
     },
 
-    inCircle: (circleId: CircleId) =>
+    /** Only those this person may know of. */
+    inCircle: (viewer: PersonId, circleId: CircleId) =>
       db.query<{ personId: PersonId; name: string }>(
         `select person.id as "personId", person.name
            from voice_circle join person on person.id = voice_circle.person_id
-          where voice_circle.circle_id = $1 order by person.name, person.id`,
-        [circleId],
+          where voice_circle.circle_id = $1
+            and ${isVoiceOpenTo({ circle: 'voice_circle.circle_id', owner: 'person.id', listener: '$2' })}
+          order by person.name, person.id`,
+        [circleId, viewer],
       ),
   }
 }

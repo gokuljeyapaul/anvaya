@@ -40,7 +40,7 @@ export function createReadings({ db, files, shelf, trash, wake, background }: Re
       const reading = await db.transaction(async (tx) => {
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (!(await mayRead(tx, shelf, asker, input))) return 'invalid_request'
-        const voice = await voiceFor(tx, input)
+        const voice = await voiceFor(tx, asker, input)
         if (!voice) return 'invalid_request'
 
         const [saved] = await tx.query<{ id: ReadingId }>(
