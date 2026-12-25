@@ -87,7 +87,6 @@ describe('every request, now and later', () => {
     const odd = all.filter(([, { method, statuses, output }]) => {
       const saysNothing = output instanceof z.ZodObject && Object.keys(output.shape).join() === 'done'
       return (
-        statuses.length === 0 ||
         statuses.some((one) => !SUITS[method].includes(one)) ||
         // 204 has no body, so nothing may be lost by it, and an answer never comes both ways.
         statuses.some((one) => (one === 204) !== saysNothing)

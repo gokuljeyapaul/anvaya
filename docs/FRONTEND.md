@@ -26,12 +26,13 @@ else if (home.error === 'sign_in_required') openSignIn()
 ```
 
 - Requests are called by name, such as `home` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
+- The client adds the version, `/v1`. Every request, as a list you can browse, is in [openapi.json](openapi.json), and [API.md](API.md) has the rules.
 - The client never throws. Without a connection the error is `offline`.
 - Signing in sets a cookie that the page can't read. There is no token to keep.
 - `sign_in_required` can come at any time. Send them to sign in, then back to where they were going. `web/src/navigation/open-page.ts` does this.
 - `not_found` also means "not yours". Say one thing for both.
 
-Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`.
+Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
 
 ## Addresses the backend already links to
 
