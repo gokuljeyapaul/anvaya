@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, membersOf, newPerson, PASSWORD, send } from '../support/circles'
 import { daysPassIn, everything } from '../support/housekeeping'
-import { appaJoins, arjunAsksAppa, arjunStartsACircle, appaAnswers, must } from '../support/people'
+import { appaJoins, arjunAsksAppa, arjunStartsACircle, appaAnswers, must, appaIn } from '../support/people'
 import { finishJoin, inviteByName, joinWithPasskey, passkeyPerson, signInWith } from '../support/passkeys'
 import { startJoin, UNUSABLE } from '../support/passkeys'
 import { newPhone } from '../support/software-passkey'
@@ -159,13 +159,13 @@ describe('someone who told a story before joining', () => {
     const world = await createWorld()
     const asked = await arjunAsksAppa(world)
     await appaAnswers(world, asked.linkUrl)
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
     await world.settle()
     const token = /\/join#([\w-]+)/.exec(world.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
     const appa = world.browser()
     const { person } = must(await joinWithPasskey(appa, token))
-    expect(person.id).toBe(asked.thread.tellerId)
+    expect(person.id).toBe(appaIn(asked.circle))
     const { turns } = must(await appa('seeThread', { threadId: asked.thread.id }))
     must(await appa('deleteTurn', { turnId: turns.find(({ kind }) => kind === 'story')?.id ?? asked.thread.id }))
     expect(world.problems).toEqual([])
@@ -176,7 +176,7 @@ describe('someone who told a story before joining', () => {
     const asked = await arjunAsksAppa(world)
     await appaAnswers(world, asked.linkUrl)
     await appaJoins(world, asked)
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     const again = await asked.arjun('invite', { circleId: asked.circle.id, email: 'arjun-two@example.com', who })
     expect(again).toEqual({ ok: false, error: 'invalid_request' })
   })

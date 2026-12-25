@@ -77,8 +77,6 @@ export function createLooking(needs: LookingNeeds) {
   }
 
   return {
-    forgetOldDays: () => money.forgetOldDays(),
-
     at: ({ author: payer, words, files: shared }: Thing): Promise<Verdict> =>
       untilNotFine([
         ...words.map((text) => async () => {

@@ -5,7 +5,7 @@ import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { createLooking, NotCleanedYet } from './looking'
 import type { LookingNeeds } from './looking'
-import { NoMoneyForSafety } from './money'
+import { NoMoneyForSafety, OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { hasEnoughReports } from './reports'
@@ -19,7 +19,7 @@ export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   safetyWaitMs: number
   /** Makes the copies of files that have just arrived. */
   cleanFiles: () => Promise<void>
-  /** Starts work on what was just opened. Nobody waits for it. */
+  /** Starts work on what was just opened, and clears what it replaced. Nobody waits for it. */
   wake: () => void
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
@@ -183,7 +183,6 @@ export function createChecking(needs: CheckingNeeds) {
     async tick(): Promise<void> {
       try {
         for (let due = await takeDue(db); due; due = await takeDue(db)) await look(due)
-        await looking.forgetOldDays()
       } catch (error) {
         report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
       }
@@ -205,10 +204,11 @@ function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean 
 
 export type Checking = ReturnType<typeof createChecking>
 
-/** Nobody else takes the same one meanwhile, so this always ends. */
+/** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 async function takeDue(db: DatabasePort): Promise<Which | null> {
   const [due] = await db.query<Which>(
-    `update safety_check set next_try_at = now() + $1::interval
+    `with gone as (${OLD_DAYS_GO})
+     update safety_check set next_try_at = now() + $1::interval
       where id = (select id from safety_check where ${PENDING} and next_try_at <= now()
                    order by closed_since, id limit 1 for update skip locked)
      returning kind, thing_id as id`,

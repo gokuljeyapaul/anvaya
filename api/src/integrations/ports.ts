@@ -5,6 +5,7 @@ export type { CopiesPort, TemporaryPicture } from './copies-port'
 export { STILL_LISTENING } from './safety-port'
 export type { Chances, Part, SafetyPort } from './safety-port'
 export type { HelperPort, Understood } from './helper-port'
+export { TooManyTries } from './sign-in-port'
 export type { SignedIn, SignInPort, WhileChoosing } from './sign-in-port'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */

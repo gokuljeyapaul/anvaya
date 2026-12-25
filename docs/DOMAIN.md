@@ -149,7 +149,7 @@ The last column has the name each request goes by in the contract.
 | PUT    | /me/password              |                                                          | `addPassword`     |
 | GET    | /me/timeline              |                                                          | `seeTimeline`     |
 | GET    | /me/news                  |                                                          | `seeNews`         |
-| DELETE | /me/news/{threadId}       | Once heard, it isn't news                                | `markHeard`       |
+| PUT    | /me/news/{threadId}       | Up to which turn one has heard it. That much isn't news  | `markHeard`       |
 | GET    | /me/voice                 |                                                          | `seeVoice`        |
 | PUT    | /me/voice                 | The only way to say yes                                  | `lendVoice`       |
 | DELETE | /me/voice                 |                                                          | `takeVoiceBack`   |

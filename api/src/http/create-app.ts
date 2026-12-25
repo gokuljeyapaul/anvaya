@@ -8,6 +8,7 @@ import type { Caller } from '../access/can'
 import { AccountClosed } from '../access/still-in'
 import { CheckNeeded } from '../core/safety'
 import { addressOf } from '../access/network'
+import { TooManyTries } from '../integrations/ports'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
 import { invitationTokenFrom, PHONE_COOKIE, phoneFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
@@ -32,8 +33,9 @@ export function createApp(handlers: Handlers, services: Services): Hono {
     if (error instanceof AppError) return refuse(c, error.code, error.people)
     if (error instanceof AccountClosed) return refuse(c, 'sign_in_required')
     if (error instanceof CheckNeeded) return refuse(c, 'check_needed')
+    // Even too many tries, because a setting there may be missing.
     services.report(error)
-    return refuse(c, 'internal')
+    return refuse(c, error instanceof TooManyTries ? 'too_many_tries' : 'internal')
   })
   app.notFound((c) => refuse(c, 'not_found'))
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'body_too_big') }))

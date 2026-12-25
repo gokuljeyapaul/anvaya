@@ -83,4 +83,23 @@ describe('changing a memory while something in it is being deleted', () => {
     expect(rows).toHaveLength(1)
     expect([...outside.files.stored]).toEqual([])
   })
+
+  it('from two phones, each with a new picture: one of them has to look again, and no picture is lost', async () => {
+    const pictures = [await picture(), await picture()]
+    const memory = must(await createMemory(arjun, { title: 'Summer', things: [] }))
+    const { id, changedAt } = memory
+    const changed: Result<Memory>[] = []
+    const adds = (one: Put) => async () =>
+      changed.push(await changeMemory(arjun, id, { title: 'Summer', things: [one], changedAt }))
+    await inLine(database(), { table: 'memory', id }, ...pictures.map(adds))
+    await server.settle()
+
+    const won = changed.findIndex(({ ok }) => ok)
+    const refused = changed.filter(({ ok }) => !ok)
+    expect(refused).toEqual([{ ok: false, error: 'look_again' }])
+    const seen = must(await seeMemory(arjun, id))
+    expect(changed[won]).toEqual({ ok: true, data: seen })
+    expect(seen.things).toHaveLength(1)
+    expect(outside.files.stored.size).toBe(2)
+  })
 })

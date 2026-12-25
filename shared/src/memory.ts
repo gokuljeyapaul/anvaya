@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { LetterId, MediaId, PostId, ThreadId, TurnId } from './ids'
 import { Letter } from './letter'
-import { Media } from './models'
+import { Media, Timestamp } from './models'
 import { MemoryCard, Post } from './timeline'
 
 /** Something to put in a memory. `media` is the owner's own file, which then belongs to the memory. */
@@ -29,5 +29,7 @@ export const Memory = MemoryCard.extend({
   things: z.array(Thing),
   /** The owner can see something here that the person looking can't. Never says what, or how much. */
   someForOthers: z.boolean(),
+  /** What `changeMemory` has to be given back. Null for everyone but its owner. */
+  changedAt: Timestamp.nullable(),
 })
 export type Memory = z.infer<typeof Memory>

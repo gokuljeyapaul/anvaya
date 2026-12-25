@@ -33,6 +33,8 @@ export interface Memory extends MemoryCard {
   things: Thing[]
   /** The owner can see something here that the person looking can't. Never says what, or how much. */
   someForOthers: boolean
+  /** What `changeMemory` has to be given back. Null for everyone but its owner, like `createdAt`. */
+  changedAt: string | null
 }
 export interface MemoryPage {
   items: MemoryCard[]
@@ -45,8 +47,12 @@ const EMPTY = { text: null, happened: null, things: [] }
 export const createMemory = (call: Call, memory: object) =>
   send<Memory>(call, 'createMemory', { ...EMPTY, circleIds: [], ...memory })
 /** Everything at once: what is left out here is taken out of the memory. */
-export const changeMemory = (call: Call, memoryId: string, memory: object) =>
-  send<Memory>(call, 'changeMemory', { memoryId, ...EMPTY, ...memory })
+export async function changeMemory(call: Call, memoryId: string, memory: object) {
+  const seen = await seeMemory(call, memoryId)
+  // Somebody who can't see it, or isn't told when it was changed, makes something up.
+  const changedAt = (seen.ok ? seen.data.changedAt : null) ?? new Date().toISOString()
+  return send<Memory>(call, 'changeMemory', { memoryId, ...EMPTY, changedAt, ...memory })
+}
 export const seeMemory = (call: Call, memoryId: string) => send<Memory>(call, 'seeMemory', { memoryId })
 export const deleteMemory = (call: Call, memoryId: string) => send<object>(call, 'deleteMemory', { memoryId })
 export const shareMemory = (call: Call, memoryId: string, { id }: Home) =>

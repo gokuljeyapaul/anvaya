@@ -91,7 +91,7 @@ describe('sending', () => {
     expect(await talking.records()).toMatchObject({ pending: { kind: 'question', to: 'Meera' } })
     await talking.says('Yes')
     const { items: news } = must(await family.meera.call('seeNews', {}))
-    expect(news).toMatchObject([{ kind: 'question', from: 'Kamala' }])
+    expect(news).toMatchObject([{ kind: 'question', from: { name: 'Kamala' } }])
     const [question] = news
     const seen = question && must(await family.meera.call('seeThread', { threadId: question.threadId }))
     expect(seen?.turns).toMatchObject([{ kind: 'question', text: null, hasAudio: true }])

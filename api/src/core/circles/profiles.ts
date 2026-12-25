@@ -1,5 +1,5 @@
 import type { Input, MediaId, PersonId, Profile } from '@anvaya/shared'
-import { mustStillBeHere } from '../../access/still-in'
+import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
@@ -80,6 +80,6 @@ interface Shown {
 }
 
 function only([profile]: Unchecked<Profile>[]): Profile {
-  if (!profile) throw new Error('A signed-in person disappeared')
+  if (!profile?.joined) throw new AccountClosed()
   return leaveOutCheck(profile)
 }

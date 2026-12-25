@@ -5,13 +5,14 @@ import { sharedCheck } from '../../access/safe'
 import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
 import { MEDIA } from '../media'
+import { named } from '../named'
 import { isoTime } from '../time'
 import { happened } from './happened'
 
 /** Posts as one person may see them, in no particular order. Any they may not see are left out. */
 export async function readPosts(db: DatabasePort, viewer: PersonId, postIds: string[]): Promise<Post[]> {
   const posts = await db.query<Found<Post>>(
-    `select post.id, json_build_object('personId', author.id, 'name', author.name) as author, post.text, post.changed,
+    `select post.id, ${named('author')} as author, post.text, post.changed,
             post.text_from as "textFrom",
             ${forChild('post', '$1')} as "forChild",
             ${sharedCheck('post', '$1')} as check, ${happened('post')} as happened, case when post.author_id = $1 then ${isoTime('post.created_at')} end as "createdAt",

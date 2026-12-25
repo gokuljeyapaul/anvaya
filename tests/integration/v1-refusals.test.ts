@@ -142,10 +142,10 @@ describe('a body', () => {
 
   it('isn’t needed, nor what kind it is, when there is nothing to say', async () => {
     const handler = vi.fn(() => Promise.resolve({ done: true as const }))
-    const { app } = testApp({ signOut: handler, markHeard: handler }, allowed)
+    const { app } = testApp({ signOut: handler, deleteTurn: handler }, allowed)
     for (const [method, path] of [
       ['DELETE', '/sessions/current'],
-      ['DELETE', `/me/news/${IDS.thread}`],
+      ['DELETE', `/turns/${IDS.turn}`],
     ] as const) {
       expect((await app.request(requestWith(method, path, { origin: WEB_ORIGIN }))).status).toBe(204)
     }

@@ -64,3 +64,24 @@ it('a number that no database could hold is refused', async () => {
   const answer = await answerTo(world, arjun, 'directShow', { turnId: storyId, status: 'off', keepScenes: [1e12] })
   expect(answer.status).toBe(400)
 })
+
+it('a name with a character that no database can keep is refused, whoever or whatever it is for', async () => {
+  const { arjun, circle, meera } = await aFamily(world)
+  const name = 'Ra\0man'
+  const person = { name, callName: 'Appa', language: 'ta-IN' }
+  for (const [what, input] of [
+    ['updateProfile', { name, language: 'en-IN', city: null, timeZone: null, pictureId: null }],
+    [
+      'updateProfile',
+      { name: 'Arjun', language: 'en-IN', city: { name, country: 'IN' }, timeZone: null, pictureId: null },
+    ],
+    ['startCircle', { name }],
+    ['startCircle', { name: 'Raman family', teller: person }],
+    ['renameCircle', { circleId: circle.id, name }],
+    ['invite', { circleId: circle.id, who: { kind: 'new', ...person } }],
+    ['changeRelationship', { circleId: circle.id, personId: meera.id, callName: name }],
+    ['createChild', { circleId: circle.id, name, ageBand: '4-6', iAmTheirGuardian: true }],
+  ] as const) {
+    expect((await answerTo(world, arjun, what, input)).status, `${what} ${JSON.stringify(input)}`).toBe(400)
+  }
+})

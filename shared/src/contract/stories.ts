@@ -128,7 +128,7 @@ export const stories = endpoints({
     input: z.object({ threadId: ThreadId }),
     output: Thread,
   },
-  /** What others said that they may hear and haven't yet, the newest first. */
+  /** What others said that they may hear and haven't yet, the last to reach them first. */
   seeNews: {
     method: 'GET',
     path: '/me/news',
@@ -139,15 +139,15 @@ export const stories = endpoints({
     input: Paging,
     output: listOf(NewsItem),
   },
-  /** Everything in this thread is no longer new to this person. */
+  /** This turn, and what reached them before it, is no longer new. `turnId` is the last one the screen showed them. */
   markHeard: {
-    method: 'DELETE',
+    method: 'PUT',
     path: '/me/news/:threadId',
-    summary: 'Say that you have heard what is new in a thread',
+    summary: 'Say how far you have heard a thread',
     tag: 'Stories',
     statuses: [204],
     access: member('hear', 'thread'),
-    input: z.object({ threadId: ThreadId }),
+    input: z.object({ threadId: ThreadId, turnId: TurnId }),
     output: Done,
   },
   play: {
