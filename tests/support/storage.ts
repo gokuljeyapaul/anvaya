@@ -12,6 +12,15 @@ export interface Opened {
   contentType: string
 }
 
+export interface StoredFile {
+  path: string
+  bytes: number
+  storedAt: string
+}
+
+/** Real storage gives as many as it likes, up to what was asked for. */
+const PAGE = 3
+
 export interface Storage extends FilesPort {
   /** The phone finishing an upload. A file that is already there is never replaced. */
   receive: (uploadUrl: string, file?: Bytes) => void
@@ -25,6 +34,22 @@ export interface Storage extends FilesPort {
   looked: string[]
   /** True while files can't be removed. */
   stuck: boolean
+  /** Files that can't be removed, while others can. */
+  stuckOn: Set<string>
+  /** True while the files can't be listed. */
+  unlisted: boolean
+  /** Runs just after a page of files was listed, before anyone has seen it. */
+  afterListing: () => Promise<void>
+  /** Runs just before a file is removed. */
+  beforeRemoving: () => Promise<void>
+  /** A page at a time, in order. A page may be shorter than was asked for. An empty one is the end. */
+  list: (page: { after?: string; limit: number }) => Promise<StoredFile[]>
+  /** A file nobody knows about. */
+  lose: (path: string, bytes?: number) => Promise<void>
+  /** A file that disappears, as if somebody had removed it by hand. */
+  vanish: (path: string) => Promise<void>
+  /** Makes every file this much older. */
+  age: (ms: number) => void
   /** Files nobody can read for now. */
   unreadable: Set<string>
   /** Runs just before our own code writes a file. */
@@ -37,11 +62,17 @@ export interface Storage extends FilesPort {
 export function createStorage(): Storage {
   const shelf = createMemoryShelf()
   const stored = new Set<string>()
+  const kept = new Map<string, { bytes: number; at: number }>()
+  const stuckOn = new Set<string>()
   const [written, looked]: [string[], string[]] = [[], []]
   const unreadable = new Set<string>()
   const promised = new Map<string, string>()
   let arriving: Promise<unknown> = Promise.resolve()
 
+  const forget = (path: string) => {
+    stored.delete(path)
+    kept.delete(path)
+  }
   const files = createLocalFiles({
     ...shelf,
     async find(path) {
@@ -55,15 +86,17 @@ export function createStorage(): Storage {
       await storage.beforeWriting()
       const isNew = await shelf.keep(file, replace)
       if (isNew) stored.add(file.path)
+      if (isNew || replace) kept.set(file.path, { bytes: (await shelf.find(file.path))?.size ?? 0, at: Date.now() })
       written.push(file.path)
       await storage.afterWriting(file.path)
       return isNew
     },
     async remove(path) {
-      if (storage.stuck) throw new Error(`Could not remove ${path}`)
+      await storage.beforeRemoving()
+      if (storage.stuck || stuckOn.has(path)) throw new Error(`Could not remove ${path}`)
       await arriving
       await shelf.remove(path)
-      stored.delete(path)
+      forget(path)
     },
   })
   const link = (url: string) => Promise.resolve({ url, expiresAt: new Date(Date.now() + HOUR_MS).toISOString() })
@@ -73,7 +106,11 @@ export function createStorage(): Storage {
     written,
     looked,
     unreadable,
+    stuckOn,
     stuck: false,
+    unlisted: false,
+    afterListing: () => Promise.resolve(),
+    beforeRemoving: () => Promise.resolve(),
     beforeWriting: () => Promise.resolve(),
     afterWriting: () => Promise.resolve(),
     uploadLink: ({ path, contentType }: { path: string; contentType: string }) => {
@@ -88,7 +125,31 @@ export function createStorage(): Storage {
       const bytes = file ?? VOICES[contentType]?.() ?? new Uint8Array(1)
       if (stored.has(path)) return
       stored.add(path)
+      kept.set(path, { bytes: bytes.length, at: Date.now() })
       arriving = arriving.then(() => shelf.keep({ path, contentType, content: new Blob([bytes]).stream() }, false))
+    },
+    async list({ after = '', limit }: { after?: string; limit: number }) {
+      if (storage.unlisted) throw new Error(`Could not list ${[...kept.keys()].join(', ')}`)
+      const page = [...kept]
+        .filter(([path]) => path > after)
+        .toSorted(([one], [other]) => (one < other ? -1 : 1))
+        .slice(0, Math.min(limit, PAGE))
+        .map(([path, { bytes, at }]) => ({ path, bytes, storedAt: new Date(at).toISOString() }))
+      await storage.afterListing()
+      return page
+    },
+    async lose(path: string, bytes = 1) {
+      await shelf.keep({ path, contentType: 'image/jpeg', content: new Blob([new Uint8Array(bytes)]).stream() }, false)
+      stored.add(path)
+      kept.set(path, { bytes, at: Date.now() })
+    },
+    async vanish(path: string) {
+      await arriving
+      await shelf.remove(path)
+      forget(path)
+    },
+    age: (ms: number) => {
+      for (const file of kept.values()) file.at -= ms
     },
     async open(playUrl: string) {
       await arriving
