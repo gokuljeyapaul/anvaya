@@ -20,9 +20,11 @@ beforeEach(async () => {
 afterEach(() => {
   expect(outside.problems).toEqual([])
 })
-const left = async () =>
-  (await database().pool.query('select child_id::text as id from child_shelf union all select id::text from child'))
-    .rows
+const left = async (): Promise<string[]> => {
+  const all = 'select child_id::text as id from child_shelf union all select id::text from child'
+  const { rows } = await database().pool.query<{ id: string }>(all)
+  return rows.map(({ id }) => id)
+}
 const many = <T>(work: () => Promise<T>) => Promise.all(Array.from({ length: AT_ONCE }, work))
 
 it('opening a child’s view and closing the account never wait for each other', async () => {
