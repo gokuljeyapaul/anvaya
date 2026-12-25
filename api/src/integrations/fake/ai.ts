@@ -135,7 +135,7 @@ export function createFakeAi(): FakeAi {
     },
     pages: {
       startReading: () => answer('read_pages', { jobId: crypto.randomUUID() }),
-      fetchReading: () => looking('reading', { status: 'done', text: 'Page 1' }),
+      fetchReading: () => looking('reading', { status: 'done', text: 'Page 1', doubtful: [] }),
     },
     translation: {
       translate: ({ text, to }) => answer('translate_letter', `[${to}] ${text}`),
