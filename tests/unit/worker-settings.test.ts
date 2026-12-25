@@ -80,7 +80,7 @@ it('chooses only real services, with no email and no pages sent to Sarvam to beg
 })
 
 it('says how many new accounts there can be in a day', () => {
-  expect(settings.vars).toMatchObject({ NEW_ACCOUNTS_DAILY_MAX: '200' })
+  expect(settings.vars).toMatchObject({ NEW_ACCOUNTS_DAILY_MAX: '200', NEW_ACCOUNTS_NETWORK_MAX: '10' })
 })
 
 it('names every secret, so none can be forgotten, and writes none of them down', () => {

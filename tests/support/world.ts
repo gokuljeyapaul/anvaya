@@ -78,6 +78,8 @@ export interface WorldOptions {
   dailyLimitPaise?: number
   /** How many new accounts all of Anvaya can have in a day. */
   newAccountsDailyMax?: number
+  /** How many of them can come from one network. */
+  newAccountsNetworkMax?: number
   /** How many things one person can say to the voice helper in a day. */
   helperDailyMax?: number
   /** How many people a circle holds, and how many of them can be core members. */

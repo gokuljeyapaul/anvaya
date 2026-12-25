@@ -74,6 +74,20 @@ describe('new accounts from one home', () => {
   })
 })
 
+it('from one home can be more or fewer than ten, when it is set so', async () => {
+  world = await createWorld({ newAccountsNetworkMax: FROM_ONE_HOME + 2 })
+  ;({ arjun, circle } = await arjunStartsACircle(world))
+  await moveIn(world, HOME, FROM_ONE_HOME + 1)
+  must(await joinWithPasskey(atHome(), await inviteByName(arjun, circle, 'Kamala')))
+  expect(await signsUp(atHome(), 'Diya')).toEqual(TOO_MANY)
+  expect(await joinWithPasskey(atHome(), await inviteByName(arjun, circle, 'Diya'))).toEqual(TOO_MANY)
+
+  world = await createWorld({ newAccountsNetworkMax: 1 })
+  await moveIn(world, HOME, 1)
+  expect(await startAccount(atHome(), 'Diya')).toEqual(TOO_MANY)
+  must(await signsUp(elsewhere(), 'Diya'))
+})
+
 it('trying in vain, or starting and giving up, counts for nothing', async () => {
   const phone = newPhone()
   const wrong = await phone.create(must(await startAccount(atHome(), 'Kamala')).options, {
