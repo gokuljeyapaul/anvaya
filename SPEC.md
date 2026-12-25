@@ -367,13 +367,13 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **21.7** The same words or file are never paid for twice, and only what is new is checked. A fingerprint made with our own secret remembers them, not the words.
 - **21.8** Somebody who writes of hurting themselves is never held, and only they are shown where to find help.
 - **21.9** Anything sexual that may involve a child is closed at once, and never deleted by anybody. Nor is it sent to any other model. Its author hears only that it is held.
-- **21.10** A voice is written down only for the check, even without a yes to AI, and the words are thrown away.
+- **21.10** A voice is written down for the check, even without a yes to AI, and those words are used for nothing else and thrown away. With a yes, a story is written down once, for the check and for everything else.
 - **21.11** What nobody can open to look at stays closed.
 - **21.12** Without money, or while the service is down, things wait and say so, and nothing goes through. There is an amount a day for everybody, and a share for each person. The AI for stories has other money.
 - **21.13** Only how it went is kept, never a word of it.
 - **21.14** Whoever was here before has to agree once, and new people hear it when they open an account.
 - **21.15** What somebody reports is hidden from them at once, until they take that back.
-- **21.16** Two people, or one with something serious, close it for everybody, and nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes.
+- **21.16** Two people close it for everybody, and so does one with something serious, but nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes. What was reported as sexual with a child stays closed until an admin decides. An intimate picture or film stays closed until its author changes it or the report is taken back. Only words reported as intimate open again for the others, when the first look finds nothing at all of that in them. Names, and the picture of a person, always need two.
 - **21.17** Reports are no weapon: only for what reached you, once each, and at most 10 a day.
 - **21.18** Whoever is blocked reaches nobody directly, and never finds out. Directly means a letter, a question or a reply. What they share with the circle is hidden from whoever blocked them.
 - **21.19** A core member can take a post, memory or story out of their circle, and its author keeps it.
