@@ -12,6 +12,7 @@ import { CircleScreen } from './screens/circle/CircleScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
 import { ResetPasswordScreen } from './screens/home/ResetPasswordScreen'
 import { SignInScreen } from './screens/home/SignInScreen'
+import { SignUpScreen } from './screens/home/SignUpScreen'
 import { JoinScreen } from './screens/join/JoinScreen'
 import { ListenScreen } from './screens/listen/ListenScreen'
 import { TimelineScreen } from './screens/timeline/TimelineScreen'
@@ -28,6 +29,7 @@ function load(setPage: (p: Page) => void) {
 function renderContent(page: Page) {
   if (page.show === 'home') return <HomeScreen home={page.home} />
   if (page.show === 'sign_in') return <SignInScreen then={page.then} />
+  if (page.show === 'sign_up') return <SignUpScreen />
   if (page.show === 'reset_password') return <ResetPasswordScreen token={page.token} />
   if (page.show === 'join') return <JoinScreen token={page.token} />
   if (page.show === 'answer') return <AnswerScreen token={page.token} />

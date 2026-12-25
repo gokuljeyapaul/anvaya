@@ -29,6 +29,8 @@ export type Page =
   | { show: 'cocoon' }
   /** `/show` — the shadow puppet show. */
   | { show: 'show' }
+  /** `/sign-up` — create a new account. */
+  | { show: 'sign_up' }
   /** Says the same thing whether it is someone else's or was never there. */
   | { show: 'nothing_here' }
   | { show: 'try_again' }
@@ -49,6 +51,7 @@ export async function openPage(call: Call, path: string, search = ''): Promise<P
   const staticPage = STATIC[path]
   if (staticPage !== undefined) return staticPage
   if (path === '/') return openHome(call)
+  if (path === '/sign-up') return { show: 'sign_up' }
   if (path === '/reset-password') return { show: 'reset_password', token: params.get('token') }
   if (path === '/join') return { show: 'join', token: params.get('token') }
   if (path === '/answer') return { show: 'answer', token: params.get('t') }
