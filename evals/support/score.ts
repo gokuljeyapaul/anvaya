@@ -12,7 +12,7 @@ export function scoreOf(checks: Check[]): number {
 
 /** What counts for these rows. A practice case is only in the rows that it may count for. */
 export const checksFor = ({ checks, one }: Answered, rows: readonly Row[]): Check[] =>
-  checks.filter(({ row }) => rows.includes(row) && one.rows.includes(row))
+  checks.filter(({ row, dispute }) => !dispute && rows.includes(row) && one.rows.includes(row))
 
 export interface Range {
   low: number

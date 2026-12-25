@@ -1,10 +1,14 @@
 import { JOBS, oldMistakes } from './jobs'
 import type { Row } from './marks'
 import { askSarvam } from './live'
+import { sitExam } from './judges/exam'
+import { examReport } from './judges/exam-report'
 import { optionsFrom } from './options'
+import type { Options } from './options'
 import { ask, casesOf } from './support/ask'
 import type { Asked } from './support/ask'
 import { chances } from './support/chances'
+import { disputeReport } from './support/disputes'
 import { groupReport } from './support/group-report'
 import { report } from './support/report'
 
@@ -30,7 +34,7 @@ export async function main(args: string[]): Promise<number> {
     print(options)
     return 1
   }
-  const { flags, isNamed, isPart, partOf } = options
+  const { flags, isNamed } = options
   if (flags.has('--ask-sarvam') && !(await askSarvam(options))) return 0
   if (flags.has('--ask-ollama')) await askOllama(isNamed)
 
@@ -38,32 +42,40 @@ export async function main(args: string[]): Promise<number> {
     print(chances(practice.filter(({ job }) => job === 'judging').map(({ one }) => one.id)))
     return 0
   }
+  return scoreAll(options)
+}
+
+async function scoreAll({ flags, isPart, partOf }: Options): Promise<number> {
   const showAll = flags.has('--all')
-  const families = await ask(partOf(scored))
   // Marks and floors were set for all the cases together, so a part of them passes or fails nothing.
   const gate = !isPart
+  const families = await ask(partOf(scored))
+  const [practised, free, itself] = [await ask(partOf(practice)), await ask(partOf(ollama)), await ask(partOf(planted))]
   const reports = [
     report('SARVAM: what families get', families, { gate, showAll }),
-    report('PRACTICE: for choosing thresholds, wording and settings, so not a score', await ask(partOf(practice)), {
+    report('PRACTICE: for choosing thresholds, wording and settings, so not a score', practised, {
       gate: false,
       showAll: true,
     }),
     report(
       'OLLAMA (gpt-oss:20b): not what families get. It shows that the scoring works, and never fails a build',
-      await ask(partOf(ollama)),
+      free,
       { gate: false, showAll },
     ),
-    report('THE EVALS THEMSELVES', await ask(partOf(planted)), { gate, showAll }),
+    report('THE EVALS THEMSELVES', itself, { gate, showAll }),
   ]
   print(groupReport('WHAT A FAMILY WOULD FEEL, by Sarvam', families))
   if (isPart) print('  Only a part of the cases, so nothing passes or fails here.')
   for (const { text, isEmpty } of reports) if (!isEmpty) print(text)
+  print(examReport(await sitExam(), showAll))
+  print(disputeReport([...families, ...free, ...itself], showAll))
   if (!showAll) print('\nTo see everything that fell short: npm run evals -- --all')
   return reports.some(({ failed }) => failed) ? 1 : 0
 }
 
-/** Free. Asks Ollama's reader again, and the judge about every answer that is recorded. */
+/** Free. The judges sit their exam, then judge every answer that is recorded. Nothing is asked twice. */
 async function askOllama(named: (one: Asked) => boolean): Promise<void> {
+  await sitExam({ complain: (problem) => print(`Could not ask ${problem}`) })
   complain(await ask(ollama.filter(named), { askProvider: true, askJudge: true }))
   complain(await ask([...sarvam, ...planted].filter(named), { askProvider: false, askJudge: true }))
 }

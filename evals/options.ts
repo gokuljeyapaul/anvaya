@@ -34,11 +34,8 @@ export function optionsFrom(args: string[], all: Asked[]): Options | string {
   }
   const limit = take('--most')
   if (limit !== null && !/^\d+(\.\d+)?$/u.test(limit)) return '--most needs an amount in rupees, such as --most 7'
-  const group = take('--group')
-  if (group !== null && !isGroup(group)) return `--group needs one of: ${Object.keys(GROUPS).join(', ')}`
-  const said = take('--language')
-  const language = said === null ? null : languageCalled(said)
-  if (language === undefined) return '--language needs one that Anvaya knows, such as tamil or ta-IN'
+  const part = partFrom(take('--group'), take('--language'))
+  if (typeof part === 'string') return part
 
   const flags = new Set(words.filter((word) => word.startsWith('--')))
   const wrong = [...flags].filter((flag) => !FLAGS.includes(flag))
@@ -54,18 +51,25 @@ export function optionsFrom(args: string[], all: Asked[]): Options | string {
   }
   const isAmong = (name: string, known: ReadonlySet<string>) =>
     names.includes(name) || !names.some((one) => known.has(one))
-  const partOf = <T extends Asked>(some: T[]) =>
-    some
+  return {
+    flags,
+    ...part,
+    mostRupees: limit === null ? null : Number(limit),
+    isNamed: (asked) => isAmong(asked.job, jobs) && isAmong(asked.one.id, stories) && part.partOf([asked]).length > 0,
+  }
+}
+
+/** Only one group, one language, or both. Or what is wrong with that. */
+function partFrom(group: string | null, said: string | null): Pick<Options, 'isPart' | 'partOf'> | string {
+  if (group !== null && !isGroup(group)) return `--group needs one of: ${Object.keys(GROUPS).join(', ')}`
+  const language = said === null ? null : languageCalled(said)
+  if (language === undefined) return '--language needs one that Anvaya knows, such as tamil or ta-IN'
+  const partOf = <T extends Asked>(all: T[]) =>
+    all
       .filter(({ one }) => language === null || one.language === language)
       .map((asked) => (group === null ? asked : onlyRowsOf(group, asked)))
       .filter(({ one }) => one.rows.length > 0)
-  return {
-    flags,
-    isPart: group !== null || language !== null,
-    partOf,
-    mostRupees: limit === null ? null : Number(limit),
-    isNamed: (asked) => isAmong(asked.job, jobs) && isAmong(asked.one.id, stories) && partOf([asked]).length > 0,
-  }
+  return { isPart: group !== null || language !== null, partOf }
 }
 
 const isGroup = (word: string): word is Group => Object.hasOwn(GROUPS, word)

@@ -45,7 +45,7 @@ export function report(title: string, answered: Answered[], options: { gate: boo
 function resultOf(row: Row, answered: Answered[], gate: boolean): Result | null {
   const cases = answered.filter(({ one }) => one.rows.includes(row))
   if (cases.length === 0) return null
-  const recorded = cases.filter(({ checks }) => checks.length > 0)
+  const recorded = cases.filter((one) => checksFor(one, [row]).length > 0)
   const { title, mark } = MARKS[row]
   const count = `${String(recorded.length)} of ${String(cases.length)}`
   if (recorded.length === 0) {
@@ -74,6 +74,6 @@ function judged(row: Row, score: number): Verdict {
 
 function shortfalls({ checks, job, one }: Answered, rows: ReadonlySet<Row>): string[] {
   return checks
-    .filter(({ row, score }) => rows.has(row) && one.rows.includes(row) && score < 1)
+    .filter(({ row, score, dispute }) => !dispute && rows.has(row) && one.rows.includes(row) && score < 1)
     .map(({ what, answer }) => `\n  ${job}, ${one.id}\n    Wanted: ${what}\n    Got:    ${answer}`)
 }

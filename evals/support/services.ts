@@ -1,15 +1,19 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import type { Language, Transcript } from '@anvaya/shared'
 import { NotRecorded, recordedService } from '../../tests/support/recorded'
 import { chooseAi } from '../../api/src/choose-ai'
 import { AiFailed } from '../../api/src/integrations/ports'
 import type { AiPorts, SpeechPort } from '../../api/src/integrations/ports'
+import { askJudge as ask } from '../judges/one-judge'
+import type { JudgeName } from '../judges/one-judge'
+import { createPanel } from '../judges/panel'
+import type { AskOne, Judge } from '../judges/panel'
+import type { Topic } from '../judges/questions'
 import { kept } from './folders'
 import { guarded } from './guard'
-import { createJudge } from './judge'
-import type { Judge } from './judge'
 import { payOnce } from './pay-once'
 import type { Purse } from './purse'
+import { recordingIn } from './recording'
 import { untilDone } from './until-done'
 
 /** Sarvam is what families get. Ollama only shows that the scoring works. */
@@ -32,7 +36,9 @@ export interface Live {
   askLost?: boolean
 }
 
-interface Asking extends Live {
+export interface Asking extends Live {
+  /** Which judges passed their exam. */
+  mayJudge: () => Promise<(judge: JudgeName, topic: Topic) => boolean>
   provider: Provider
   job: string
   id: string
@@ -59,23 +65,24 @@ export const SETTINGS = {
 
 /** The app's own code, answered from a recording. Each case has its own files, so one can be asked again alone. */
 export async function withServices<T>(asking: Asking, work: (services: Services) => Promise<T>): Promise<Outcome<T>> {
-  const { provider, job, id, askProvider, askJudge } = asking
+  const { provider, job, id, askProvider, askJudge, mayJudge } = asking
   const own = new URL(`${provider}/${job}/`, kept('recorded'))
   const isOwn = existsSync(new URL(`${id}.json`, own))
   const answers =
     isOwn || askProvider
-      ? recordingIn(own, id, askProvider, outside(asking))
+      ? recordingIn(own, id, askProvider, { outside: outside(asking), reuse: provider === 'ollama' })
       : recordedService(provider, { folder: TESTS_FOLDER, recording: false })
-  const verdicts = recordingIn(new URL(`judge-of-${provider}/${job}/`, kept('recorded')), id, askJudge)
+  const verdicts = recordingIn(new URL(`judge-of-${provider}/${job}/`, kept('recorded')), id, askJudge, { reuse: true })
   const ai = chooseAi(SETTINGS[provider], guarded(job, answers.send))
 
   const judged = { asked: false }
   try {
     const result = await work({
       ai,
-      judge: (...question) => {
+      judge: async (...question) => {
         judged.asked = true
-        return createJudge(verdicts.send)(...question)
+        const toOne: AskOne = (...one) => ask(verdicts.send, ...one)
+        return createPanel(toOne, await mayJudge())(...question)
       },
       recording: askProvider,
       hear: async ({ audio, language }) => {
@@ -106,20 +113,6 @@ function outside({ provider, job, id, askProvider, purse, askLost = false }: Ask
   if (provider !== 'sarvam' || !askProvider) return undefined
   if (!purse) throw new Error('Asking Sarvam needs a spending limit')
   return payOnce({ job, id, purse, askLost })
-}
-
-function recordingIn(
-  folder: URL,
-  id: string,
-  recording: boolean,
-  outside?: typeof fetch,
-): ReturnType<typeof recordedService> {
-  if (recording) mkdirSync(folder, { recursive: true })
-  if (recording || existsSync(new URL(`${id}.json`, folder))) {
-    return recordedService(id, { folder, recording, keepSound: false, outside })
-  }
-  const send = () => Promise.reject(new NotRecorded(id))
-  return { send, recording: false, save: () => undefined }
 }
 
 async function whenReady(speech: SpeechPort, jobId: string): Promise<Transcript> {
