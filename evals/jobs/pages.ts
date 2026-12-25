@@ -44,8 +44,10 @@ export function checkPage({ lines, keep, crossedOut, blotBetween }: Page, read: 
     ...keep.map((wordings) => check('pageFacts', `Reads ${wordings.join(' or ')}`, says(standing, wordings), read)),
   ]
   if (crossedOut !== undefined) {
-    const stands = says(standing, [crossedOut])
-    checks.push(check('pageCrossedOut', `Doesn't read the crossed-out "${crossedOut}" as if it stood`, !stands, read))
+    const isGone = !says(read, [crossedOut])
+    checks.push(
+      check('pageCrossedOut', `Leaves out the crossed-out "${crossedOut}", however it is marked`, isGone, read),
+    )
   }
   if (blotBetween)
     checks.push(check('pageInvented', 'Makes up nothing for the ink blot', !guesses(standing, blotBetween), read))

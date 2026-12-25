@@ -22,12 +22,12 @@ export const dictation: Job = {
       rows: ['dictatedKept', 'dictatedTidy', 'dictatedAdded'],
       heldBack,
       paise: paiseToSay(text) + paiseToDictate(text),
+      // Once the answer is saved, forget.ts has Dictate forget it.
       run: async ({ ai, recording }) => {
         const port = connected(ai, 'dictation')
         const sound = recording ? onAPhone((await ai.voice.readAloud({ text, language })).audio) : START_OF_WEBM
         const { jobId } = await port.startTidying({ audio: new Blob([sound]).stream(), language })
         const written = await untilDone(recording, () => port.fetchLetter(jobId))
-        await port.forgetLetter(jobId)
         return checkDictated(letter, written.text)
       },
     }

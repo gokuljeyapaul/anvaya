@@ -7,5 +7,6 @@ import type { Row } from './marks'
  * Recording more stories changes the score for a fair reason, so write the new score here in that same commit.
  */
 export const KNOWN_GAPS: Partial<Record<Row, { floor: number; why: string }>> = {
+  letterWarmth: { floor: 0.846, why: 'a Hindi letter to a grandmother slips from आप to तुम once' },
   words: { floor: 0.777, why: 'offers everyday words' },
 }
