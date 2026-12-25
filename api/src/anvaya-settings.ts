@@ -7,6 +7,7 @@ import { keepIn } from './keep'
 import { letterTimesIn } from './letter-times'
 import { linkSecretIn } from './link-secret'
 import { mediaLimitsIn } from './media-limits'
+import { safetyLimitsIn } from './safety-settings'
 import { passkeySettingsIn } from './passkey-settings'
 
 /** Everything about Anvaya itself that is a setting. A wrong one throws, so nothing starts with it. */
@@ -14,6 +15,7 @@ export function anvayaSettingsIn(settings: Settings) {
   return {
     ...circleLimitsIn(settings),
     ...mediaLimitsIn(settings),
+    ...safetyLimitsIn(settings),
     ...letterTimesIn(settings),
     ...passkeySettingsIn(settings),
     newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),

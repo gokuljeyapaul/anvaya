@@ -4,6 +4,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
 import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
+import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { lockCircle, saveCallName, saveConfirmation } from './places'
@@ -20,11 +21,12 @@ export interface MembersNeeds {
   limits: CircleLimits
   trash: Trash
   now: () => Date
+  safety: Pick<Checking, 'mark' | 'settled'>
   background: (work: Promise<void>) => void
 }
 
 /** Who runs a circle, who somebody is, and who goes. Every change locks the circle first. */
-export function createMembers({ db, limits, trash, now, background }: MembersNeeds) {
+export function createMembers({ db, limits, trash, now, safety, background }: MembersNeeds) {
   /** Their voice goes with them, so files may have to go too. */
   async function andTheirFiles(change: Promise<Removed>): Promise<Removed> {
     const removed = await change
@@ -34,8 +36,9 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
 
   return {
     /** Everything that was sent, or nothing. So whatever could refuse comes before the first change. */
-    change(actor: PersonId, { circleId, personId, ...asked }: Input<'changeMember'>): Promise<MemberChanged> {
-      return db.transaction(async (tx) => {
+    async change(actor: PersonId, { circleId, personId, ...asked }: Input<'changeMember'>): Promise<MemberChanged> {
+      const which = { kind: 'person', id: personId } as const
+      const changed = await db.transaction<MemberChanged>(async (tx) => {
         await lockCircle(tx, circleId)
         if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
         const member = await findMember(tx, circleId, personId)
@@ -44,15 +47,20 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
         const refused = role && (await whyNotRole(tx, circleId, member, role))
         if (refused) return refused
         if (!(await saveAbout(tx, personId, asked))) return 'invalid_request'
+        if (asked.name !== undefined) await safety.mark(tx, which, actor)
         if (role) await saveRole(tx, circleId, personId, role)
         return (await seeMember(tx, actor, { circleId, personId })) ?? 'not_found'
       })
+      if (typeof changed === 'string' || asked.name === undefined) return changed
+      await safety.settled(which)
+      return (await seeMember(db, actor, { circleId, personId })) ?? 'not_found'
     },
 
     /** What they call somebody, and "Yes, that's them" or "Not them" of someone who was here before they joined. */
-    relate(viewer: PersonId, input: Input<'changeRelationship'>): Promise<Related> {
+    async relate(viewer: PersonId, input: Input<'changeRelationship'>): Promise<Related> {
       const { circleId, personId, isThem, callName } = input
-      return db.transaction(async (tx) => {
+      let greeted: Which[] = []
+      const related = await db.transaction<Related>(async (tx) => {
         // While the circle is held it can't close, so a letter is either opened here or never delivered.
         if (!(await isStillIn(tx, viewer, [circleId]))) return 'not_found'
         if (!(await findMember(tx, circleId, personId))) return 'not_found'
@@ -62,8 +70,12 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
           await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
         }
         if (callName !== undefined) await saveCallName(tx, { circleId, callerId: viewer, personId, name: callName })
+        if (callName !== undefined) greeted = await questionsStillOpen(tx, { circleId, viewer, personId })
+        for (const which of greeted) await safety.mark(tx, which)
         return (await seeMember(tx, viewer, { circleId, personId })) ?? 'not_found'
       })
+      if (typeof related !== 'string') await safety.settled(...greeted)
+      return related
     },
 
     /** Ends their access at once. */
@@ -111,6 +123,21 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
 
 export type Members = ReturnType<typeof createMembers>
 
+/** A private link greets them by that name, and shows it to whoever holds the link. */
+function questionsStillOpen(
+  tx: DatabasePort,
+  { circleId, viewer, personId }: { circleId: CircleId; viewer: PersonId; personId: PersonId },
+): Promise<Which[]> {
+  return tx.query<Which>(
+    `select 'turn' as kind, turn.id from turn join thread on thread.id = turn.thread_id
+      where thread.circle_id = $1 and thread.asked_by = $2 and thread.teller_id = $3 and turn.kind = 'question'
+        and exists (select 1 from link where link.thread_id = thread.id and used_at is null
+                       and cancelled_at is null and expires_at > now())
+      order by turn.id`,
+    [circleId, viewer, personId],
+  )
+}
+
 async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId, role: Role): Promise<void> {
   await tx.query('update circle_member set role = $3 where circle_id = $1 and person_id = $2', [
     circleId,
@@ -140,7 +167,7 @@ async function saveAbout(
 ): Promise<boolean> {
   if ([name, language, city].every((one) => one === undefined)) return true
   const changed = await tx.query(
-    `update person set name = coalesce($2, name), language = coalesce($3, language),
+    `update person set wanted_name = coalesce($2, wanted_name), language = coalesce($3, language),
             city_name = case when $4::boolean then $5 else city_name end,
             city_country = case when $4::boolean then $6 else city_country end,
             time_zone = case when $4::boolean then $7 else time_zone end

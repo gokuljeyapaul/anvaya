@@ -1,10 +1,11 @@
 import { createAnvaya } from '../anvaya'
 import type { Anvaya, Ports } from '../anvaya'
 import { anvayaSettingsIn } from '../anvaya-settings'
+import { chooseSafety } from '../choose-safety'
 import { chooseAi } from '../choose-ai'
 import { needed, readChoices } from '../choices'
 import type { Settings } from '../choices'
-import { connectEmail, connectFiles, connectHyperdrive, connectSignIn } from '../connect-live'
+import { connectCopies, connectEmail, connectFiles, connectHyperdrive, connectSignIn } from '../connect-live'
 import type { DatabasePort } from '../integrations/ports'
 import { sendResetWith } from '../reset-email'
 import { report } from './log'
@@ -33,13 +34,13 @@ export async function withAnvaya<T>(env: Env, run: Run, work: (anvaya: Anvaya) =
     await close().catch(report)
   }
   try {
-    return await work(createAnvaya(livePorts(settings, database), { ...chosen, report, background }))
+    return await work(createAnvaya(livePorts(settings, database, env), { ...chosen, report, background }))
   } finally {
     run.waitUntil(afterwards())
   }
 }
 
-function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: DatabasePort): Ports {
+function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: DatabasePort, env: Env): Ports {
   // Called on its own, because a Worker's fetch refuses to be anybody's method.
   const send: typeof fetch = (input, init) => fetch(input, init)
   const email = settings.EMAIL === 'resend' ? connectEmail(settings, send) : null
@@ -48,5 +49,15 @@ function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: Databa
     webOrigin: settings.WEB_ORIGIN,
     sendReset: sendResetWith(email),
   })
-  return { database, signIn, files: connectFiles(settings, send), ai: chooseAi(settings, send), email }
+  const files = connectFiles(settings, send)
+  return {
+    database,
+    signIn,
+    files,
+    // First, because without its key nothing could be shared at all.
+    safety: chooseSafety(settings, send, files),
+    copies: connectCopies(files, { images: env.IMAGES, media: env.MEDIA }),
+    ai: chooseAi(settings, send),
+    email,
+  }
 }

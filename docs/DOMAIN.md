@@ -58,11 +58,11 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
-| **Keep safe** | | |
-| Agree that what they share is checked first | Member | Yes |
-| Report something, see their reports, take one back | Whoever received it | Yes |
-| Block somebody, stop blocking | Member | Yes |
-| Take a post, memory or story out of a circle | Core member | Yes |
+| **Keep safe**                                                                |                       |                 |
+| Agree that what they share is checked first                                  | Member                | Yes             |
+| Report something, see their reports, take one back                           | Whoever received it   | Yes             |
+| Block somebody, stop blocking                                                | Member                | Yes             |
+| Take a post, memory or story out of a circle                                 | Core member           | Yes             |
 
 ## 3. The things
 
@@ -96,7 +96,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
 | **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
 | **Agreement**                                            | That what I share is checked first, and since when                                                                                                                                                   | A person                              |
-| **Check**                                                | How something I share is doing: checking, waiting, or held. Has no address, and is part of the thing                                                                                          | Whoever shared it                     |
+| **Check**                                                | How something I share is doing: checking, waiting, or held. Has no address, and is part of the thing                                                                                                 | Whoever shared it                     |
 | **Report**                                               | "This shouldn't be here." Hides it from me until I take it back                                                                                                                                      | Whoever reported it                   |
 | **Block**                                                | Somebody who can't reach me directly                                                                                                                                                                 | Whoever blocked                       |
 

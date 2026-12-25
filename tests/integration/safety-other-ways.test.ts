@@ -13,7 +13,7 @@ import { createWorld } from '../support/world'
 const UNUSABLE = { ok: false, error: 'link_unusable' }
 
 it('a private link shows no question before it is checked, and answers as if it were no link', async () => {
-  const world = await createWorld({ safetyWaitMs: 20 })
+  const world = await createWorld()
   const { arjun, circle } = await arjunStartsACircle(world)
   const question = { kind: 'text', text: `Why did you ${DOUBTFUL}` } as const
   const input = { circleId: circle.id, tellerId: appaIn(circle), withoutJoining: true }
@@ -38,7 +38,7 @@ it('nobody is emailed or shown an invitation with a name that is held', async ()
 })
 
 it('a reply is not there for the other one until it is checked, nor in their news', async () => {
-  const world = await createWorld({ safetyWaitMs: 20 })
+  const world = await createWorld()
   const asked = await appaTellsAStory(world)
   await world.settle()
   must(await asked.arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
@@ -53,7 +53,7 @@ it('a reply is not there for the other one until it is checked, nor in their new
 })
 
 it('a story told by voice is held like anything else, and nothing is made of it', async () => {
-  const world = await createWorld({ safetyWaitMs: 20 })
+  const world = await createWorld()
   world.safety.hears = `I will find you ${BAD}`
   const asked = await appaTellsAStory(world)
   await world.settle()

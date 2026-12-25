@@ -1,0 +1,67 @@
+import type { PersonId } from '@anvaya/shared'
+import { AiFailed } from '../../integrations/ports'
+import type { DatabasePort } from '../../integrations/ports'
+
+export interface SafetyLimits {
+  /** For everybody together, and for one person. */
+  safetyDailyLimitPaise: number
+  safetyPersonDailyPaise: number
+}
+
+export class NoMoneyForSafety extends Error {
+  override readonly name = 'NoMoneyForSafety'
+}
+
+const EVERYBODY = '00000000-0000-0000-0000-000000000000'
+const TODAY = `(now() at time zone 'Asia/Kolkata')::date`
+
+/** Apart from the money for stories, so that neither uses up the other. Owns: safety_spending. */
+export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
+  /** One statement, so two at the same moment can't both take the last of it. */
+  async function take(tx: DatabasePort, who: string, paise: number, most: number, firstCounts: boolean) {
+    const taken = await tx.query(
+      `insert into safety_spending (day, person_id, paise) select ${TODAY}, $1::uuid, $2::int
+        where $2::int <= $3::int or ($4::boolean and $3::int > 0)
+       on conflict (day, person_id) do update set paise = safety_spending.paise + excluded.paise
+        where safety_spending.paise + excluded.paise <= $3::int or ($4::boolean and safety_spending.paise = 0)
+       returning 1`,
+      [who, paise, most, firstCounts],
+    )
+    if (taken.length === 0) throw new NoMoneyForSafety()
+  }
+
+  const correct = (person: PersonId | null, paise: number) =>
+    db.query(
+      `update safety_spending set paise = greatest(0, paise + $2::int)
+        where day = ${TODAY} and person_id = any($1::uuid[])`,
+      [[person, EVERYBODY].filter((one) => one !== null), paise],
+    )
+
+  return {
+    correct,
+
+    /**
+     * Pays first, and takes it back if the call surely cost nothing. The first thing of somebody's day may cost more than
+     * their share, or a long recording could never be sent.
+     */
+    async pay<T>(person: PersonId | null, paise: number, work: () => Promise<T>): Promise<T> {
+      await db.transaction(async (tx) => {
+        // Their share first, always, so two can't wait for each other.
+        if (person !== null) await take(tx, person, paise, limits.safetyPersonDailyPaise, true)
+        await take(tx, EVERYBODY, paise, limits.safetyDailyLimitPaise, false)
+      })
+      try {
+        return await work()
+      } catch (error) {
+        if (error instanceof AiFailed && !error.failure.charged) await correct(person, -paise)
+        throw error
+      }
+    },
+
+    async forgetOldDays(): Promise<void> {
+      await db.query(`delete from safety_spending where day < ${TODAY}`)
+    },
+  }
+}
+
+export type SafetyMoney = ReturnType<typeof createSafetyMoney>

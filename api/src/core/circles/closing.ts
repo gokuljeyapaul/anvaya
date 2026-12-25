@@ -10,6 +10,7 @@ import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
 import { forgetWhoAsked } from '../readings'
+import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
 import type { Trash } from '../trash'
@@ -41,11 +42,12 @@ export function createClosing(needs: CloseNeeds) {
       { circleId, name }: Omit<Input<'closeCircle'>, 'proof'>,
     ): Promise<'closed' | 'not_found' | 'invalid_request'> {
       const outcome = await db.transaction(async (tx) => {
-        const [circle] = await tx.query<{ name: string }>('select name from circle where id = $1 for update', [
-          circleId,
-        ])
+        const [circle] = await tx.query<{ names: (string | null)[] }>(
+          'select array[name, wanted_name] as names from circle where id = $1 for update',
+          [circleId],
+        )
         if (!circle || !(await isStillCore(tx, actor, circleId))) return 'not_found'
-        if (circle.name !== name) return 'invalid_request'
+        if (!circle.names.includes(name)) return 'invalid_request'
         await closeCircle(tx, circleId, needs)
         return 'closed'
       })
@@ -103,10 +105,11 @@ export function createClosing(needs: CloseNeeds) {
     const readers = await forgetLettersOf(tx, trash, person, now())
     await tx.query(
       `update person set name = null, login_id = null, city_name = null, city_country = null, time_zone = null,
-              picture_id = null
+              picture_id = null, wanted_name = null, wanted_picture_id = null, agreed_at = null
         where id = $1`,
       [person],
     )
+    await forgetSafetyOf(tx, person)
     await forgetMediaOf(tx, trash, person)
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])

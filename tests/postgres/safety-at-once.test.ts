@@ -51,7 +51,7 @@ it('many things at once never cost more than the day allows', async () => {
   const first = outside.startServer()
   const { arjun, meera, circle } = await threeRelatives(first)
   await outside.settle()
-  await database().pool.query('truncate spending')
+  await database().pool.query('truncate safety_spending')
   outside.safety.asked = []
   const second = outside.startServer({ safetyDailyLimitPaise: limit, safetyWaitMs: 20 })
   const phone = second.browser()

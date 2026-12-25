@@ -182,8 +182,8 @@ describe('checking', () => {
 
     const [path] = world.copies.opened
     must(await deletePost(arjun.call, postId))
-    must(await arjun.call('closeCircle', { circleId: circle.id, name: 'Raman family' }))
-    must(await arjun.call('closeAccount', { password: PASSWORD }))
+    must(await arjun.call('closeCircle', { circleId: circle.id, name: 'Raman family', proof: { password: PASSWORD } }))
+    must(await arjun.call('closeAccount', { proof: { password: PASSWORD } }))
     await daysPass(world, 400)
     await world.cleanUp()
     expect([...world.files.stored]).toContain(path)

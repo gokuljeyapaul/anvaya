@@ -1,4 +1,5 @@
 import type { CircleId, Invited, Language, PersonId } from '@anvaya/shared'
+import { isFine, isSafeFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { isoTime } from '../time'
 
@@ -18,8 +19,10 @@ export interface Invitation {
   expiresAt: string
 }
 
-/** As SQL: those that are still good. */
-export const openWhere = (which: string) => `
+const LOOKED_AT = isFine({ kind: 'invitation', id: 'invitation.id' })
+
+/** As SQL: those that are still good. Nobody is asked in by one before it was looked at. */
+export const openWhere = (which: string, visible = LOOKED_AT) => `
   select invitation.id, invitation.circle_id as "circleId", circle.name as "circleName",
          invitation.invited_by as "invitedBy", inviter.name as "inviterName", invitation.email,
          invitation.person_id as "personId", coalesce(person.name, invitation.name) as name,
@@ -29,7 +32,7 @@ export const openWhere = (which: string) => `
     join circle on circle.id = invitation.circle_id
     join person inviter on inviter.id = invitation.invited_by
     left join person on person.id = invitation.person_id
-   where ${which} and invitation.expires_at > now()
+   where ${which} and ${visible} and invitation.expires_at > now()
      and invitation.joined_at is null and invitation.declined_at is null
      and (invitation.person_id is null or (person.login_id is null and exists (
            select 1 from circle_member member
@@ -49,7 +52,7 @@ export function readInvited(db: DatabasePort, viewer: PersonId, circleId: Circle
     `select id, name, "expiresAt", case when "invitedBy" = $2 then email end as email,
             case when "inviterName" is not null then
               json_build_object('personId', "invitedBy", 'name', "inviterName") end as "invitedBy"
-       from (${openWhere('invitation.circle_id = $1')}) open order by name, id`,
+       from (${openWhere('invitation.circle_id = $1', isSafeFor({ kind: 'invitation', id: 'invitation.id', author: 'invitation.invited_by' }, '$2'))}) open order by name, id`,
     [circleId, viewer],
   )
 }

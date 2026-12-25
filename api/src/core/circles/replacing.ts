@@ -4,6 +4,7 @@ import { handOverConsent, holdAiConsent } from '../consent'
 import { handOverLetters } from '../letters'
 import { handOverMedia } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
+import { handOverSafety } from '../safety'
 import { handOverStories } from '../stories'
 import type { Trash } from '../trash'
 
@@ -19,6 +20,7 @@ export async function replace(
   await handOverStories(tx, before, now)
   await handOverLetters(tx, before, now)
   await handOverMedia(tx, before, now)
+  await handOverSafety(tx, before, now)
   await handOverConsent(tx, before, now)
   await tx.query(
     `insert into call_name (circle_id, caller_id, person_id, name)

@@ -1,5 +1,5 @@
 import type { LetterId, PersonId } from '@anvaya/shared'
-import { maySeeLetter } from '../../access/seeing-letters'
+import { hasLanded, maySeeLetter } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 
@@ -22,7 +22,7 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
         `update letter_delivery set told_at = $1
           where id in (
             select id from letter_delivery
-             where told_at is null and stopped_at is null and lands_at <= $1
+             where told_at is null and ${hasLanded('letter_delivery', '$1')}
              order by lands_at, id limit $2 for update skip locked)
          returning id`,
         [now().toISOString(), MOST_AT_ONCE],

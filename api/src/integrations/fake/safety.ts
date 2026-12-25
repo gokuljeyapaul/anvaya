@@ -2,9 +2,9 @@ import { SafetyCategory } from '@anvaya/shared'
 import type { CopiesPort } from '../copies-port'
 import { AiFailed } from '../ports'
 import type { FilesPort } from '../ports'
-import type { Chances, Opinion, Part, SafetyPort, SafetyPrices } from '../safety-port'
+import type { Chances, Part, SafetyPort, SafetyPrices } from '../safety-port'
 
-type Pass = 'listen' | 'look' | 'judge' | 'challenge'
+type Pass = 'listen' | 'look'
 
 export interface Asked {
   pass: Pass
@@ -19,18 +19,15 @@ export interface FakeSafety extends SafetyPort {
   asked: Asked[]
   /** The passes that are down. */
   broken: Set<Pass>
-  /** Waits for this before the first pass answers. */
+  /** Waits for this before a look answers. */
   before: () => Promise<void>
-  /** What the second pass answers instead, however wrong. */
-  answers: Partial<{ judge: unknown; challenge: unknown }>
   /** What is said in every recording. */
   hears: string
 }
 
 /**
  * Sees only marks that were planted, in words or among the bytes of a picture, so nothing indecent is ever needed:
- * `[[violence:0.5]]` for the first pass, `[[judge:hold]]` and `[[challenge:against]]` for the second. Without a mark,
- * everything is fine and everybody agrees.
+ * `[[violence:0.5]]`. Without a mark, everything is fine.
  */
 export function createFakeSafety(): FakeSafety {
   const isUp = (pass: Pass) => {
@@ -44,35 +41,17 @@ export function createFakeSafety(): FakeSafety {
     return answer(content)
   }
   const fake: FakeSafety = {
-    prices: { listenPerMinute: 50, lookAtWords: 1, lookAtPicture: 5, judge: 10, challenge: 10 },
+    prices: { listenPerMinute: 50, lookAtWords: 1, lookAtPicture: 5 },
     asked: [],
     broken: new Set(),
     before: () => Promise.resolve(),
-    answers: {},
     hears: 'A tree grew where we buried your tooth.',
     listen: ({ path }) => {
       fake.asked.push({ pass: 'listen', kind: 'sound', content: path })
       isUp('listen')
-      return Promise.resolve(fake.hears)
+      return Promise.resolve({ text: fake.hears, seconds: 20 })
     },
     look: (part) => ask('look', part, chancesIn),
-    judge: (part, doubts) =>
-      ask('judge', part, (content) => {
-        const about = doubts[0] ?? null
-        const holds = content.includes('[[judge:hold]]')
-        const opinion: Opinion = holds
-          ? { verdict: 'hold', about, reasons: ['meant_to_harm'] }
-          : { verdict: 'fine', about: null, reasons: ['family_life'] }
-        return ('judge' in fake.answers ? fake.answers.judge : opinion) as Opinion
-      }),
-    challenge: (part) =>
-      ask('challenge', part, (content) => {
-        const agrees = !content.includes('[[challenge:against]]')
-        const answer = { agrees, reasons: agrees ? [] : ['cannot_tell'] }
-        return ('challenge' in fake.answers ? fake.answers.challenge : answer) as Awaited<
-          ReturnType<SafetyPort['challenge']>
-        >
-      }),
   }
   return fake
 }

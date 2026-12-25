@@ -11,6 +11,7 @@ import type { Memories } from '../core/memories'
 import type { Passkeys } from '../core/passkeys'
 import type { Posts } from '../core/posts'
 import type { Readings } from '../core/readings'
+import type { Safety } from '../core/safety'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
@@ -21,6 +22,7 @@ import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
+import { createSafetyHandlers } from './safety-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
@@ -44,6 +46,7 @@ export interface Modules {
   posts: Posts
   timelines: Timelines
   readings: Readings
+  safety: Safety
   stories: Stories
   words: Words
   theatre: Theatre
@@ -73,6 +76,7 @@ export function createHandlers({
   posts,
   timelines,
   readings,
+  safety,
   stories,
   words,
   theatre,
@@ -88,6 +92,7 @@ export function createHandlers({
     ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
+    ...createSafetyHandlers(safety),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))

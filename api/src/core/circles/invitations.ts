@@ -6,6 +6,7 @@ import type { NewAccounts } from '../../access/new-accounts'
 import { hashOfLink, signedWith } from '../../access/secret-token'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
+import type { Checking } from '../safety'
 import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
 import { createJoinWithLogin } from './joining-with-login'
@@ -22,8 +23,8 @@ export interface InvitationsNeeds {
   messages: Pick<Messages, 'invitation' | 'sendsEmail'>
   webOrigin: string
   linkSecret: string
-  /** Part of the same transaction, so an invitation and its email can't exist without each other. */
-  noteInvited: (tx: DatabasePort, invitationId: string) => Promise<void>
+  /** Once it was looked at, its email goes out. */
+  safety: Pick<Checking, 'mark' | 'settled'>
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   limits: CircleLimits
@@ -51,7 +52,7 @@ const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
 export function createInvitations(needs: InvitationsNeeds) {
   const { db, signIn, messages, webOrigin, linkSecret, limits, newAccounts } = needs
-  const { noteInvited, wake, trash, background, counting } = needs
+  const { safety, wake, trash, background, counting } = needs
 
   /** Made anew each time from our secret, so an email that is tried again has the same link, which is never stored. */
   const tokenOf = (invitationId: string) => signedWith(linkSecret, `invitation/${invitationId}`)
@@ -136,10 +137,11 @@ export function createInvitations(needs: InvitationsNeeds) {
           newcomer?.language ?? null,
         ],
       )
-      if (to !== null) await noteInvited(tx, id)
+      await safety.mark(tx, { kind: 'invitation', id })
       return null
     })
     if (refused) return refused
+    await safety.settled({ kind: 'invitation', id })
     if (to === null || !messages.sendsEmail) return { linkUrl: await linkTo(id) }
     wake()
     return { linkUrl: null }

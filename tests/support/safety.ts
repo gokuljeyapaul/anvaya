@@ -30,7 +30,7 @@ export const CATEGORIES = [
 ] as const satisfies SafetyCategory[]
 
 /** How likely the first look finds something. */
-export const mark = (about: SafetyCategory, sure: number) => `[[${about}:${String(sure)}]] [[judge:hold]]`
+export const mark = (about: SafetyCategory, sure: number) => `[[${about}:${String(sure)}]]`
 export const BAD = mark('violence', 0.97)
 /** Not clearly fine, so nobody else may see it. */
 export const DOUBTFUL = mark('threats', 0.5)
@@ -80,7 +80,7 @@ export interface SafeFamily {
 /** Three relatives with accounts, all in one circle that Arjun runs. */
 /** `settings` begin the day after everybody is there, so that nothing was spent on them yet. */
 export async function safeFamily(settings?: WorldOptions): Promise<SafeFamily> {
-  const world = await createWorld({ safetyWaitMs: 20 })
+  const world = await createWorld()
   const arjun = await newPerson(world, 'Arjun')
   const circle = must(await startAlone(arjun.call, 'Raman family'))
   const meera = await relativeIn(world, circle, 'Meera')
@@ -101,8 +101,10 @@ export function holdBack({ world }: Pick<SafeFamily, 'world'>): () => void {
     letGo = resolve
   })
   world.safety.before = () => held
+  world.change({ safetyWaitMs: 20 })
   return () => {
     letGo?.()
+    world.change({ safetyWaitMs: 3000 })
     world.safety.before = () => Promise.resolve()
   }
 }

@@ -1,4 +1,5 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { isKeptForThePolice } from '../safety/child-case'
 import { kindOf, PlainError } from '../plain-error'
 
 /** Together, because Cloudflare lets each run of ours ask others only a few times. */
@@ -29,7 +30,7 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       for (const path of paths) {
         // Listing it again makes it new. A file written while the old one was being removed would otherwise stay.
         await tx.query(
-          `insert into file_to_delete (path, created_at) values ($1, clock_timestamp())
+          `insert into file_to_delete (path, created_at) select $1, clock_timestamp() where not ${isKeptForThePolice('$1')}
            on conflict (path) do update set created_at = excluded.created_at`,
           [path],
         )

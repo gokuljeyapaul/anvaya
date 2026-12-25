@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
 import { AccountClosed } from '../access/still-in'
+import { CheckNeeded } from '../core/safety'
 import { addressOf } from '../access/network'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
@@ -30,6 +31,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   app.onError((error, c) => {
     if (error instanceof AppError) return refuse(c, error.code, error.people)
     if (error instanceof AccountClosed) return refuse(c, 'sign_in_required')
+    if (error instanceof CheckNeeded) return refuse(c, 'check_needed')
     services.report(error)
     return refuse(c, 'internal')
   })

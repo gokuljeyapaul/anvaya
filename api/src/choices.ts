@@ -33,6 +33,8 @@ const CHOICES = {
   AI_PAGES: { ...AI, off: 'live' },
   AI_TRANSLATION: AI,
   AI_CLONE_VOICE: AI,
+  /** Looks at whatever others may see, before they do. It can't be turned off. */
+  SAFETY: { rehearsal: 'building', sarvam: 'live' },
   /** The voice helper. With `off`, everything it does still has its button. */
   HELPER: { rehearsal: 'building', sarvam: 'live', off: 'live' },
 } as const satisfies Record<string, Record<string, Kind>>
@@ -73,6 +75,12 @@ export function readChoices(settings: Settings) {
 /** Each AI job follows its own setting, or else `AI`. */
 export function aiChoice(settings: Settings, job: AiSetting): AiName | 'off' {
   return choiceOf(settings, aiSettingFor(settings, job))
+}
+
+/** Follows `AI`, unless it has a choice of its own. Ollama can't do it, so building with that only pretends. */
+export function safetyChoice(settings: Settings): Choice<'SAFETY'> {
+  if (settings.SAFETY) return choiceOf(settings, 'SAFETY')
+  return choiceOf(settings, 'AI') === 'sarvam' ? 'sarvam' : 'rehearsal'
 }
 
 /** An empty setting counts as none. */
@@ -134,6 +142,7 @@ function refusePretending(settings: Settings): void {
     const kinds: Record<string, Kind> = CHOICES[setting]
     return kinds[choiceOf(settings, setting)] !== 'live'
   })
+  if (safetyChoice(settings) === 'rehearsal') pretending.push('SAFETY')
   if (pretending.length === 0) return
   const named = pretending.map((setting) => `${setting}=${settingOr(settings, setting, '(nothing chosen)')}`)
   const problem = 'needs a live provider for every job. These are not:'

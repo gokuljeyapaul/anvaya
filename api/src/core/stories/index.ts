@@ -15,12 +15,14 @@ import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
 import { isStillIn } from '../../access/still-in'
+import { hasBlocked } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
+import type { Checking } from '../safety'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
@@ -37,8 +39,8 @@ export interface StoriesNeeds extends LinkNeeds {
   media: Pick<MediaDoor, 'startRecording' | 'recordings'>
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
-  /** Part of the same transaction, so the other person is told once, and only about what was really saved. */
-  noteLeft: (tx: DatabasePort, turnId: TurnId) => Promise<void>
+  /** Once it was looked at, work on it begins and the other person is told. */
+  safety: Pick<Checking, 'mark' | 'settled'>
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
@@ -46,7 +48,7 @@ export interface StoriesNeeds extends LinkNeeds {
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
 export function createStories(needs: StoriesNeeds) {
-  const { db, files, webOrigin, jobs, media, wake, noteLeft, trash, forgetUnneeded, background } = needs
+  const { db, files, webOrigin, jobs, media, wake, safety, trash, forgetUnneeded, background } = needs
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
 
@@ -56,8 +58,7 @@ export function createStories(needs: StoriesNeeds) {
       [threadId, authorId, kind, recording?.path ?? null, text],
     )
     if (!turn) throw new Error('An insert returned no id')
-    await jobs.begin(tx, turn.id)
-    await noteLeft(tx, turn.id)
+    await safety.mark(tx, { kind: 'turn', id: turn.id })
     return turn.id
   }
 
@@ -93,6 +94,12 @@ export function createStories(needs: StoriesNeeds) {
     return turn?.id ?? null
   }
 
+  /** What follows from it needs more than a look, so there is still work to do. */
+  async function looked(turns: Pick<Turn, 'id'>[]): Promise<void> {
+    await safety.settled(...turns.map(({ id }) => ({ kind: 'turn', id }) as const))
+    wake()
+  }
+
   return {
     startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
     openLink: (token: string) => openLink(db, needs.linkSecret, token),
@@ -106,13 +113,14 @@ export function createStories(needs: StoriesNeeds) {
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | null> {
+    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | 'you_blocked_them' | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
+        if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
@@ -130,8 +138,9 @@ export function createStories(needs: StoriesNeeds) {
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      if (asked && typeof asked !== 'string') wake()
-      return asked
+      if (!asked || typeof asked === 'string') return asked
+      await looked(asked.thread.turns)
+      return { ...asked, thread: await readThread(db, asker, asked.thread.id, jobs.understandingOf) }
     },
 
     seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
@@ -150,7 +159,7 @@ export function createStories(needs: StoriesNeeds) {
     async reply(
       author: PersonId,
       { threadId, said }: Input<'reply'>,
-    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'not_found' | 'said_not_them' | null> {
+    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'not_found' | 'said_not_them' | 'you_blocked_them' | null> {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
       const replied = await db.transaction(async (tx) => {
@@ -164,6 +173,7 @@ export function createStories(needs: StoriesNeeds) {
         )
         if (!thread) return null
         if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
+        if (await hasBlocked(tx, author, thread.reader)) return 'you_blocked_them'
         const isNew = await mayUse(tx, content)
         const id = isNew
           ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
@@ -173,8 +183,10 @@ export function createStories(needs: StoriesNeeds) {
         const turn = turns.find((added) => added.id === id)
         return turn ? { turn, isNew } : null
       })
-      if (replied && typeof replied !== 'string') wake()
-      return replied
+      if (!replied || typeof replied === 'string') return replied
+      await looked([replied.turn])
+      const { turns } = await readThread(db, author, threadId, jobs.understandingOf)
+      return { ...replied, turn: turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
     async deleteTurn(turnId: TurnId): Promise<void> {
@@ -245,14 +257,14 @@ export function createStories(needs: StoriesNeeds) {
               forgetWhatAiMadeOf(tx, trash, teller.id),
             )
           }
-          await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
-          return 'saved'
+          return { id: await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null }) }
         }
         const same = await sentBefore(tx, { threadId, authorId: teller.id, recording })
-        return same ? 'saved' : 'recording_missing'
+        return same ? { id: same } : 'recording_missing'
       })
-      if (answered === 'saved') wake()
-      return answered
+      if (typeof answered === 'string') return answered
+      background(looked([answered]))
+      return 'saved'
     },
   }
 }

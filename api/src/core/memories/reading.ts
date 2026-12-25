@@ -1,16 +1,19 @@
 import type { Media, Memory, MemoryCard, MemoryId, PersonId, Put, Thing } from '@anvaya/shared'
 import { maySeeMemory, maySeeThing, waitsForThem } from '../../access/seeing-memories'
+import { sharedCheck } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { leaveOutCheck } from '../for-child'
+import type { Unchecked } from '../for-child'
 import { readLetters } from '../letters'
 import { MEDIA } from '../media'
 import { happened, readPosts } from '../posts'
 import { isoTime } from '../time'
 
 /** Memories as one person may see them, in no particular order and without what is in them. Any they may not see are left out. */
-export function readMemories(db: DatabasePort, viewer: PersonId, memoryIds: string[]): Promise<MemoryCard[]> {
-  return db.query<MemoryCard>(
+export async function readMemories(db: DatabasePort, viewer: PersonId, memoryIds: string[]): Promise<MemoryCard[]> {
+  const memories = await db.query<Unchecked<MemoryCard>>(
     `select memory.id, json_build_object('personId', owner.id, 'name', owner.name) as owner, memory.title, memory.text,
-            ${happened('memory')} as happened,
+            ${sharedCheck('memory', '$1')} as check, ${happened('memory')} as happened,
             case when memory.owner_id = $1 then ${isoTime('memory.created_at')} end as "createdAt",
             case when memory.owner_id = $1 then
               (select coalesce(json_agg(circle_id order by shared_at, circle_id), '[]')
@@ -19,6 +22,7 @@ export function readMemories(db: DatabasePort, viewer: PersonId, memoryIds: stri
       where memory.id = any($2::uuid[]) and ${maySeeMemory('$1')}`,
     [viewer, memoryIds],
   )
+  return memories.map(leaveOutCheck)
 }
 
 /** One of them, with everything in it that this person may see. */

@@ -1,18 +1,26 @@
 import { isOpenBetween } from './knowing'
+import { isFine, isSafeFor } from './safe'
 import type { Param, Viewer } from './viewer'
 
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
- * when a worker has already told its reader does it count as landed on a server whose clock is behind.
+ * when a worker has already told its reader does it count as landed on a server whose clock is behind. It never lands
+ * before it was looked at.
  */
 export function hasLanded(delivery: string, nowParam: Param): string {
-  return `(${delivery}.stopped_at is null
+  return `(${delivery}.stopped_at is null and ${isFine({ kind: 'letter', id: `${delivery}.letter_id` })}
     and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
 }
 
+/** Its reader may not know of it yet: see `isComing`. */
 export function isOnItsWay(delivery: string, nowParam: Param): string {
-  return `(${delivery}.stopped_at is null and ${delivery}.told_at is null
-    and ${delivery}.lands_at > ${nowParam}::timestamptz)`
+  return `(${delivery}.stopped_at is null and not ${hasLanded(delivery, nowParam)})`
+}
+
+/** Whether its reader may know that something is on its way to them, as SQL over `letter` and a delivery of it. */
+export function isComing(delivery: string, viewer: Viewer, nowParam: Param): string {
+  return `(${isOnItsWay(delivery, nowParam)} and not ${waitsForItsSender(delivery)}
+    and ${isSafeFor({ kind: 'letter', id: 'letter.id', author: 'letter.from_id' }, viewer)})`
 }
 
 /** As SQL over a letter and a delivery of it, under these names. What is for everyone has nothing to wait for. */
@@ -31,7 +39,7 @@ export function waitsForItsSender(delivery: string, letter = 'letter'): string {
  * A letter to everyone belongs to the circle, so its readers see it while they are in there.
  */
 export function maySeeLetter(viewer: Viewer, nowParam: Param): string {
-  return `letter.id in (
+  return `(letter.id in (
     select own.id from letter own where own.from_id = ${viewer} and own.removed_at is null
     union all
     select mine.letter_id from letter_delivery mine join letter theirs on theirs.id = mine.letter_id
@@ -40,5 +48,5 @@ export function maySeeLetter(viewer: Viewer, nowParam: Param): string {
        and (not theirs.to_everyone or exists (
          select 1 from circle_member viewer
           where viewer.circle_id = theirs.circle_id and viewer.person_id = ${viewer} and viewer.removed_at is null))
-  )`
+  ) and ${isSafeFor({ kind: 'letter', id: 'letter.id', author: 'letter.from_id' }, viewer)})`
 }

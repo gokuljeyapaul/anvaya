@@ -1,4 +1,5 @@
 import { isOpenBetween } from './knowing'
+import { isFine, isSafeFor } from './safe'
 import type { Viewer } from './viewer'
 
 /**
@@ -15,10 +16,16 @@ export function isTheirOwn(viewer: Viewer): string {
   return `(thread.asked_by = ${viewer} and turn.author_id = ${viewer})`
 }
 
+/** As SQL over a turn under this name, and `thread`. */
+const isTakenOut = (turn: string) => `exists (
+  select 1 from taken_out join safety_check story_check on story_check.id = taken_out.check_id
+   where story_check.turn_id = ${turn}.id and taken_out.circle_id = thread.circle_id)`
+
 /**
  * Who may hear a turn, as SQL over `turn` and `thread`. The one definition: can() and every list use it.
  * The two people talking hear everything. The rest of the circle hears a story once its speaker is confirmed,
- * and then the question it answers. Nobody hears anything after leaving the circle.
+ * and then the question it answers, unless a core member took it out. Nobody hears anything after leaving the circle, or
+ * before it was looked at, but for whoever said it.
  */
 export function mayHear(viewer: Viewer): string {
   return `(
@@ -27,10 +34,13 @@ export function mayHear(viewer: Viewer): string {
     and (
       ${isTheirOwn(viewer)}
       or ${isTalking(viewer)}
-      or turn.speaker_confirmed_by is not null
+      or (turn.speaker_confirmed_by is not null and not ${isTakenOut('turn')})
       or (turn.kind = 'question' and exists (
-           select 1 from turn story where story.thread_id = thread.id and story.speaker_confirmed_by is not null))
+           select 1 from turn story
+            where story.thread_id = thread.id and story.speaker_confirmed_by is not null
+              and not ${isTakenOut('story')} and ${isFine({ kind: 'turn', id: 'story.id' })}))
     )
+    and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }
 

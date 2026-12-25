@@ -2,11 +2,12 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
-import { readChoices, settingOr, webOriginIn, WrongSetting } from './choices'
+import { chooseSafety } from './choose-safety'
+import { readChoices, safetyChoice, settingOr, webOriginIn, WrongSetting } from './choices'
 import type { Settings } from './choices'
-import { connectDatabase, connectEmail, connectFiles, connectSignIn } from './connect-live'
+import { connectCopies, connectDatabase, connectEmail, connectFiles, connectSignIn } from './connect-live'
 import { sendResetWith } from './reset-email'
-import { createFakeAi } from './integrations/fake'
+import { createFakeAi, createFakeCopies } from './integrations/fake'
 import {
   createFolderShelf,
   createLocalFiles,
@@ -69,7 +70,10 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
     }
     const signIn =
       chosen.signIn === 'supabase' ? connectSignIn(settings, send, needs) : await createRehearsalSignIn(needs)
-    return { ...storage, signIn, email, ai, nextCallback: rehearsal.nextCallback, close }
+    const { files } = storage
+    const safety = chooseSafety(settings, send, files)
+    const copies = safetyChoice(settings) === 'rehearsal' ? createFakeCopies(files) : connectCopies(files)
+    return { ...storage, signIn, email, ai, safety, copies, nextCallback: rehearsal.nextCallback, close }
   } catch (error) {
     await close()
     throw error

@@ -11,6 +11,9 @@ import { createSpeech } from './speech'
 import type { CallbackSettings } from './speech'
 import { createSpelling } from './spelling'
 import { createTranslation } from './translate'
+import type { SafetyPort } from '../safety-port'
+import type { FilesPort } from '../ports'
+import { createSafetyLook } from './safety'
 import { createVoice } from './voice'
 
 /** From docs.sarvam.ai on 25 December 2026. The story prices are upper estimates of what the model writes. */
@@ -30,6 +33,14 @@ export const sarvamPrices: Prices = {
   // About 600 tokens with the names of a large family, and a short answer.
   understand: 2,
 }
+
+/** Prism costs INR 4 for a million tokens, and most of ours are the questions. How many Clef counts for a picture isn't said. */
+const SAFETY_PRICES: SafetyPort['prices'] = { listenPerMinute: 50, lookAtWords: 2, lookAtPicture: 5 }
+
+export const createSarvamSafety = (needs: SarvamNeeds, files: Pick<FilesPort, 'read'>): SafetyPort => ({
+  ...createSafetyLook(createClient(needs), files),
+  prices: SAFETY_PRICES,
+})
 
 const MOST_WRITING = 16_000
 

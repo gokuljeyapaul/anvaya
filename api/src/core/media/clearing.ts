@@ -15,6 +15,7 @@ export async function dropMedia(tx: DatabasePort, trash: Bin, mediaId: string): 
   )
   if (dropped.length === 0) return false
   await tx.query('update person set picture_id = null where picture_id = $1', [mediaId])
+  await tx.query('update person set wanted_picture_id = null where wanted_picture_id = $1', [mediaId])
   await tx.query('delete from memory_thing where media_id = $1', [mediaId])
   await putInTrash(tx, trash, mediaId)
   return true
@@ -30,7 +31,9 @@ export type Removed = 'removed' | 'media_in_use' | 'not_found'
 
 /** Comes before the file itself, as it does when choosing a picture, so the two can't wait for each other. */
 async function holdProfile(tx: DatabasePort, mediaId: string): Promise<void> {
-  await tx.query('select 1 from person where picture_id = $1 for no key update', [mediaId])
+  await tx.query('select 1 from person where $1 in (picture_id, wanted_picture_id) order by id for no key update', [
+    mediaId,
+  ])
 }
 
 /** Its copy was made while somebody deleted it, or closed the circle or account it was in. Then the copy goes too. */

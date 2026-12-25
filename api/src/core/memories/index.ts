@@ -2,6 +2,8 @@ import type { CircleId, Input, Memory, MemoryId, PersonId } from '@anvaya/shared
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillToCome } from '../posts'
+import { isTakenOut } from '../safety'
+import type { Checking } from '../safety'
 import { readMemory } from './reading'
 import { filesLeftOut, filesOf, mayPut, putIn } from './things'
 import type { MediaNeeds } from './things'
@@ -12,16 +14,24 @@ export interface MemoriesNeeds {
   db: DatabasePort
   media: MediaNeeds
   now: () => Date
+  safety: Pick<Checking, 'mark' | 'settled'>
 }
 
 type Refused = 'not_found' | 'invalid_request'
 
 /** What people gather under a title, for themselves and their circles. Owns: memory, memory_circle, memory_thing. */
-export function createMemories({ db, media, now }: MemoriesNeeds) {
+export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
   async function readOwn(tx: DatabasePort, owner: PersonId, memoryId: MemoryId): Promise<Memory> {
     const memory = await readMemory(tx, owner, memoryId, now())
     if (!memory) throw new Error('A memory disappeared while being saved')
     return memory
+  }
+
+  /** As it is once it was looked at, or while it still is. */
+  async function checked<No extends string>(owner: PersonId, changed: Memory | No): Promise<Memory | No> {
+    if (typeof changed === 'string' || changed.circles?.length === 0) return changed
+    await safety.settled({ kind: 'memory', id: changed.id })
+    return (await readMemory(db, owner, changed.id, now())) ?? changed
   }
 
   return {
@@ -31,7 +41,7 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
     async create(owner: PersonId, input: Input<'createMemory'>): Promise<Memory | 'invalid_request'> {
       const { happened, things, circleIds } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
-      return db.transaction(async (tx) => {
+      const created = await db.transaction(async (tx) => {
         await holdEveryPlaceOf(tx, owner)
         if (!(await isStillIn(tx, owner, circleIds))) return 'invalid_request'
         await mustStillBeHere(tx, owner)
@@ -46,8 +56,10 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
         if (!memory) throw new Error('An insert returned no id')
         await putIn(tx, memory.id, things)
         await shareWith(tx, memory.id, circleIds)
+        await safety.mark(tx, { kind: 'memory', id: memory.id })
         return readOwn(tx, owner, memory.id)
       })
+      return checked(owner, created)
     },
 
     /**
@@ -73,10 +85,11 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
         )
         await putIn(tx, memoryId, things)
         for (const id of leftOut) await media.drop(tx, id)
+        await safety.mark(tx, { kind: 'memory', id: memoryId })
         return readOwn(tx, owner, memoryId)
       })
       media.emptyTrash()
-      return outcome
+      return checked(owner, outcome)
     },
 
     /** Its own files go with it. Everything else in it stays where it was. False when it was already deleted. */
@@ -94,13 +107,21 @@ export function createMemories({ db, media, now }: MemoriesNeeds) {
     },
 
     /** Sharing it again changes nothing, not even when it arrived. */
-    share(owner: PersonId, { memoryId, circleId }: Input<'shareMemory'>): Promise<'shared' | Refused> {
-      return db.transaction(async (tx) => {
+    async share(
+      owner: PersonId,
+      { memoryId, circleId }: Input<'shareMemory'>,
+    ): Promise<'shared' | 'taken_out' | Refused> {
+      const which = { kind: 'memory', id: memoryId } as const
+      const shared = await db.transaction(async (tx) => {
         if (!(await isStillIn(tx, owner, [circleId]))) return 'invalid_request'
         if (!(await hold(tx, memoryId))) return 'not_found'
+        if (await isTakenOut(tx, which, [circleId])) return 'taken_out'
         await shareWith(tx, memoryId, [circleId])
+        await safety.mark(tx, which)
         return 'shared'
       })
+      if (shared === 'shared') await safety.settled(which)
+      return shared
     },
 
     /** Also from a circle its owner has left. */

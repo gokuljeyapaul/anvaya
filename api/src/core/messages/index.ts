@@ -1,5 +1,5 @@
 import type { LetterId, TurnId } from '@anvaya/shared'
-import { isTalking } from '../../access/hearing'
+import { isTalking, mayHear } from '../../access/hearing'
 import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/ports'
 
 export interface MessagesNeeds {
@@ -110,7 +110,7 @@ async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> 
          on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
        left join call_name called on called.circle_id = thread.circle_id
         and called.caller_id = other.id and called.person_id = author.id
-      where turn.id = $1 and other.login_id is not null and ${isTalking('other.id')}`,
+      where turn.id = $1 and other.login_id is not null and ${isTalking('other.id')} and ${mayHear('other.id')}`,
     [turnId],
   )
   return other ?? null

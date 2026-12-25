@@ -1,7 +1,7 @@
-/** A JPEG small enough to send, in memory only. Never kept. */
+/** Small enough to send, in memory only. Never kept. */
 export interface TemporaryPicture {
   bytes: ArrayBuffer
-  contentType: 'image/jpeg'
+  contentType: 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
 /** What a Worker can't do by itself with a file in private storage. */

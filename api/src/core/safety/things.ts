@@ -1,0 +1,102 @@
+import type { MediaKind, PersonId } from '@anvaya/shared'
+import type { CheckedKind } from '../../access/safe'
+import { signedWith } from '../../access/secret-token'
+import type { DatabasePort } from '../../integrations/ports'
+
+export interface Which {
+  kind: CheckedKind
+  id: string
+}
+
+export interface Thing extends Which {
+  /** Null for a name, which says nothing about who gave it. */
+  author: PersonId | null
+  /** Each is looked at by itself, so a name that is on many things is paid once. */
+  words: string[]
+  files: SharedFile[]
+  /** Somebody else could see it. */
+  isShared: boolean
+}
+
+export interface SharedFile {
+  /** Null for a recording from before there was a list of files. */
+  id: string | null
+  path: string
+  kind: MediaKind
+  contentType: string
+  status: 'waiting' | 'ready' | 'refused'
+  bytes: number
+}
+
+const FILE = `json_build_object('id', media.id, 'path', media.path, 'kind', media.kind,
+  'contentType', media.content_type, 'status', media.status, 'bytes', coalesce(media.bytes, 0)::float8)`
+const filesIn = (table: string, which: string) =>
+  `(select json_agg(${FILE} order by place) from ${table} join media on media.id = ${table}.media_id where ${which})`
+const NICKNAME = (table: string) => `(select name from child where child.id = ${table}.child_id)`
+
+/** Everything that others would see of each kind, as SQL. */
+const LOOKED_AT: Record<CheckedKind, { author: string; words: string; files: string; isShared?: string }> = {
+  post: {
+    author: 'post.author_id',
+    words: `post.text, ${NICKNAME('post')}`,
+    files: filesIn('post_media', 'post_media.post_id = post.id'),
+    isShared: 'exists (select 1 from post_circle where post_id = post.id)',
+  },
+  letter: {
+    author: 'letter.from_id',
+    words: `letter.text, ${NICKNAME('letter')}`,
+    files: filesIn('letter_media', 'letter_media.letter_id = letter.id'),
+  },
+  memory: {
+    author: 'memory.owner_id',
+    words: `concat_ws(E'\\n\\n', memory.title, memory.text)`,
+    files: filesIn('memory_thing', 'memory_thing.memory_id = memory.id'),
+    isShared: 'exists (select 1 from memory_circle where memory_id = memory.id)',
+  },
+  turn: {
+    author: 'turn.author_id',
+    // A private link greets whoever opens it by what the asker calls them.
+    words: `turn.text, (
+      select called.name from thread join call_name called on called.circle_id = thread.circle_id
+         and called.caller_id = thread.asked_by and called.person_id = thread.teller_id
+       where thread.id = turn.thread_id and turn.kind = 'question')`,
+    files: `(select json_agg(coalesce(
+        (select ${FILE} from media where media.path = said.path),
+        json_build_object('id', null, 'path', said.path, 'kind', 'voice', 'contentType', 'audio/webm',
+                          'status', 'ready', 'bytes', 0)))
+       from (select turn.audio_path as path) said where said.path is not null)`,
+  },
+  person: {
+    author: 'null::uuid',
+    words: 'coalesce(person.wanted_name, person.name)',
+    files: `(select json_agg(${FILE}) from media where media.id = coalesce(person.wanted_picture_id, person.picture_id))`,
+  },
+  circle: { author: 'null::uuid', words: 'coalesce(circle.wanted_name, circle.name)', files: 'null::json' },
+  invitation: {
+    author: 'invitation.invited_by',
+    words: `coalesce((select coalesce(person.wanted_name, person.name) from person where person.id = invitation.person_id),
+      invitation.name), invitation.call_name`,
+    files: 'null::json',
+  },
+}
+
+/** Null when it has gone. */
+export async function readThing(db: DatabasePort, { kind, id }: Which): Promise<Thing | null> {
+  const { author, words, files, isShared = 'true' } = LOOKED_AT[kind]
+  const [thing] = await db.query<Omit<Thing, keyof Which>>(
+    `select ${author} as author, to_json(array_remove(array[${words}], null)) as words,
+            coalesce(${files}, '[]') as files, ${isShared} as "isShared"
+       from ${kind} where ${kind}.id = $1`,
+    [id],
+  )
+  return thing ? { kind, id, ...thing } : null
+}
+
+/** The thing comes before its check, always, so two at once can't wait for each other. */
+export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+  await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
+}
+
+/** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
+export const contentOf = (secret: string, { words, files }: Thing) =>
+  signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)

@@ -1,6 +1,9 @@
 import { needed, neededAddress, settingOr } from './choices'
 import type { Settings } from './choices'
 import type { DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
+import { createCloudflareCopies } from './integrations/cloudflare'
+import type { Bindings } from './integrations/cloudflare'
+import type { CopiesPort } from './integrations/copies-port'
 import { createR2Files } from './integrations/r2'
 import { createResendEmail } from './integrations/resend'
 import { createHyperdriveDatabase, createSupabaseDatabase, createSupabaseSignIn } from './integrations/supabase'
@@ -32,6 +35,10 @@ export function connectFiles(settings: Settings, send: typeof fetch): FilesPort 
     send,
   })
 }
+
+/** Only a Worker has these two. Without them, small pictures are looked at as they are, and no film can be shared. */
+export const connectCopies = (files: Pick<FilesPort, 'read' | 'size'>, bindings: Bindings = {}): CopiesPort =>
+  createCloudflareCopies(files, bindings)
 
 export function connectEmail(settings: Settings, send: typeof fetch): EmailPort {
   return createResendEmail({

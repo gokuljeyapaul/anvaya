@@ -55,7 +55,7 @@ it('sends Clef a picture inside the request, never an address', async () => {
   const { safety, sent } = await safetyWith(saysNo)
   const picture = { bytes: new Uint8Array([1, 2, 3]).buffer, contentType: 'image/jpeg' } as const
   await safety.look({ kind: 'picture', picture })
-  expect(sent[0]).toMatchObject({ model: 'sarvam-clef', images: ['data:image/jpeg;base64,AQID'] })
+  expect(sent[0]).toMatchObject({ model: 'clef', images: ['data:image/jpeg;base64,AQID'] })
 })
 
 const yes = (probabilities: object) => ({ type: 'choice', choice: 'yes', confidence: 1, probabilities })
@@ -69,15 +69,4 @@ it.each([
   const refused = await safety.look({ kind: 'words', text: WORDS }).catch((error: unknown) => error)
   expect(refused).toMatchObject({ name: 'UnusableAnswer' })
   expect(String(refused)).not.toContain('knee')
-})
-
-it('asks one model for the second look and another to argue against it', async () => {
-  const content = JSON.stringify({ verdict: 'fine', about: null, reasons: ['medical'], agrees: true })
-  const answer = () => Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] })
-  const { safety, sent } = await safetyWith(answer)
-  const part = { kind: 'words', text: WORDS } as const
-  const opinion = await safety.judge(part, ['violence'])
-  await safety.challenge(part, opinion)
-  expect(opinion).toEqual({ verdict: 'fine', about: null, reasons: ['medical'] })
-  expect(new Set(sent.map(({ model }) => model)).size).toBe(2)
 })

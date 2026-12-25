@@ -1,8 +1,10 @@
 import { isTooLong } from '@anvaya/shared'
-import type { ChildId, Input, Language, Person, PersonId } from '@anvaya/shared'
+import type { ChildId, Input, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
 import { hashToken } from '../access/secret-token'
 import { lastChange } from '../access/way-in-changes'
+import { addPerson } from '../core/safety'
+import type { Checking } from '../core/safety'
 import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
 
 export interface Session {
@@ -16,12 +18,13 @@ export interface IdentityNeeds {
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
   sendsEmail: boolean
+  safety: Pick<Checking, 'mark' | 'settled'>
 }
 
-const PERSON = 'id, name, language, login_id is not null as joined'
+const PERSON = 'id, coalesce(wanted_name, name) as name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity({ signIn, db, report, background, sendsEmail }: IdentityNeeds) {
+export function createIdentity({ signIn, db, report, background, sendsEmail, safety }: IdentityNeeds) {
   /** `began` is the number of the last change to anybody's ways in when they were checked. */
   async function enter({ loginId, sessionToken }: SignedIn, began: number): Promise<Session | null> {
     const found = await findPerson(db, loginId)
@@ -44,7 +47,9 @@ export function createIdentity({ signIn, db, report, background, sendsEmail }: I
       const login = await signIn.signUp({ email, password })
       if (!login) return null
       try {
-        return { person: await addPerson(db, login.loginId, name, language), token: login.sessionToken }
+        const person = await db.transaction((tx) => addPerson(tx, safety, { loginId: login.loginId, name, language }))
+        await safety.settled({ kind: 'person', id: person.id })
+        return { person, token: login.sessionToken }
       } catch (error) {
         // A login without a person could never sign in, or sign up again.
         await signIn.removeLogin(login.loginId).catch(report)
@@ -117,13 +122,4 @@ async function findPerson(db: DatabasePort, loginId: string): Promise<{ person: 
   if (!found) return null
   const { changed, ...person } = found
   return { person, changed }
-}
-
-async function addPerson(db: DatabasePort, loginId: string, name: string, language: Language): Promise<Person> {
-  const [person] = await db.query<Person>(
-    `insert into person (login_id, name, language) values ($1, $2, $3) returning ${PERSON}`,
-    [loginId, name, language],
-  )
-  if (!person) throw new Error('A person disappeared while being created')
-  return person
 }

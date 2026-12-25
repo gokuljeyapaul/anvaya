@@ -18,7 +18,9 @@ const EMAIL = process.env.EMAIL || config.vars.EMAIL
 const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : [])]
 const missing = names.filter((name) => !process.env[name])
 
-if (missing.length > 0) stop(`Not saved: ${missing.join(', ')}`)
+const NOTHING_SHARED = '. Without SARVAM_API_KEY nothing could be shared, because nobody could look at it first.'
+if (missing.length > 0)
+  stop(`Not saved: ${missing.join(', ')}${missing.includes('SARVAM_API_KEY') ? NOTHING_SHARED : ''}`)
 if (!['off', 'resend'].includes(EMAIL)) stop('EMAIL must be off or resend.')
 const [hyperdrive, ...others] = (await ourHyperdrives()) ?? []
 if (hyperdrive === undefined || others.length > 0)

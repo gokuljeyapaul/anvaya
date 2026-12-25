@@ -1,7 +1,10 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
+import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { leaveOutCheck } from '../for-child'
+import type { Unchecked } from '../for-child'
 import { isoTime } from '../time'
 
 export type Describe = (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
@@ -19,17 +22,17 @@ export async function readThread(
   )
   if (!thread) throw new Error('A thread disappeared while being read')
 
-  const rows = await db.query<Omit<Turn, 'understanding'>>(
+  const rows = await db.query<Unchecked<Omit<Turn, 'understanding'>>>(
     `select turn.id, turn.thread_id as "threadId", turn.author_id as "authorId", turn.kind, turn.text,
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
-            ${isoTime('turn.created_at')} as "createdAt"
+            ${isoTime('turn.created_at')} as "createdAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
        from turn join thread on thread.id = turn.thread_id
       where thread.id = $1 and ${mayHear('$2')}
       order by turn.created_at, turn.id`,
     [threadId, viewer],
   )
   const turns: Turn[] = []
-  for (const row of rows) turns.push({ ...row, understanding: await describe(db, row.id) })
+  for (const row of rows) turns.push({ ...leaveOutCheck(row), understanding: await describe(db, row.id) })
   return { ...thread, turns }
 }
 

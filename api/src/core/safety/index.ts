@@ -1,0 +1,44 @@
+import type { Agreement, PersonId } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
+import { isoTime } from '../time'
+import { createBlocks } from './blocks'
+import { createChecking } from './checking'
+import type { CheckingNeeds } from './checking'
+import { createReports } from './reports'
+import type { ReportsNeeds } from './reports'
+import { createTakingOut } from './taking-out'
+
+export { CheckNeeded } from './checking'
+export type { Checking } from './checking'
+export { forgetSafetyOf, handOverSafety } from './forgetting'
+export { addPerson } from './new-person'
+export { isTakenOut } from './taking-out'
+export type { Which } from './things'
+
+/**
+ * Whatever others may see is looked at first, and what they say about it afterwards.
+ * Owns: safety_check, safety_look, safety_spending, report, block, taken_out, child_case.
+ */
+export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'contentOf'>) {
+  const { db } = needs
+  const checking = createChecking(needs)
+  return {
+    ...checking,
+    reports: createReports({ ...needs, open: checking.open }),
+    blocks: createBlocks(db),
+    takingOut: createTakingOut(db),
+
+    async agreement(personId: PersonId): Promise<Agreement> {
+      const [person] = await db.query<Agreement>(
+        `select ${isoTime('agreed_at')} as "agreedAt" from person where id = $1`,
+        [personId],
+      )
+      return person ?? { agreedAt: null }
+    },
+    agree: async (personId: PersonId): Promise<void> => {
+      await db.query('update person set agreed_at = coalesce(agreed_at, now()) where id = $1', [personId])
+    },
+  }
+}
+
+export type Safety = ReturnType<typeof createSafety>

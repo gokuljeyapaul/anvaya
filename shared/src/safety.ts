@@ -41,4 +41,3 @@ export type Report = z.infer<typeof Report>
 /** That whatever they share is checked first, and by whom. Not the yes to AI, which is about everything else. */
 export const Agreement = z.object({ agreedAt: z.iso.datetime().nullable() })
 export type Agreement = z.infer<typeof Agreement>
-
