@@ -3,6 +3,7 @@ import { newPerson } from '../support/circles'
 import { household, talksToHelper } from '../support/helper'
 import { allowAi, draftWorld, seeDraft, spentIn, startDraft, times } from '../support/letter-drafts'
 import { SOUND_TYPES, SPOKEN } from '../support/made/sound'
+import { sends } from '../support/media'
 import { appaAnswers, arjunAsksAppa, must, storyIn } from '../support/people'
 import { askerCalled, asksAloud, recordsALetter, recordsFor } from '../support/sounds'
 import { createWorld } from '../support/world'
@@ -23,6 +24,13 @@ async function asksWith(dailyLimitPaise: number, how: Parameters<typeof recordsF
   await world.settle()
   const { turns } = must(await arjun.call('seeThread', { threadId: asked.threadId }))
   return { world, arjun, ...asked, status: turns[0]?.understanding?.status }
+}
+
+/** A sound that a WebM may hold, and that we don't know how to count. */
+function nobodyKnows(minutes = 1) {
+  const file = SPOKEN['audio/webm']({ minutes })
+  file.set(new TextEncoder().encode('A_FLAC'), Buffer.from(file).indexOf('A_OPUS'))
+  return file
 }
 
 describe('how long a recording is', () => {
@@ -70,25 +78,25 @@ describe('how long a recording is', () => {
     must(await asked.arjun('play', { turnId: id }))
   })
 
-  it('sets the most aside when nobody can tell', async () => {
-    // A sound that a WebM may hold, and that we don't know how to count.
-    const file = SPOKEN['audio/webm']({ minutes: 1 })
-    const at = Buffer.from(file).indexOf('A_OPUS')
-    file.set(new TextEncoder().encode('A_FLAC'), at)
-    const asks = async (dailyLimitPaise: number) => {
-      const world = await createWorld({ dailyLimitPaise })
-      const asked = await arjunAsksAppa(world)
-      const appa = world.browser(asked.linkUrl)
-      const { audioId, uploadUrl } = must(
-        await appa('startAnswerUpload', { contentType: 'audio/webm', bytes: file.length }),
-      )
-      world.upload(uploadUrl, file)
-      must(await appa('answer', { audioId, aiAllowed: true }))
-      await world.settle()
-      return transcribed(world)
-    }
-    expect(await asks(MOST_MINUTES * A_MINUTE - 1)).toBe(0)
-    expect(await asks(MOST_MINUTES * A_MINUTE)).toBe(1)
+  it('is not guessed when nobody can tell: it still plays, gets no AI, and says so', async () => {
+    const file = nobodyKnows()
+    const world = await createWorld()
+    const asked = await arjunAsksAppa(world)
+    const appa = world.browser(asked.linkUrl)
+    const { audioId, uploadUrl } = must(
+      await appa('startAnswerUpload', { contentType: 'audio/webm', bytes: file.length }),
+    )
+    world.upload(uploadUrl, file)
+    must(await appa('answer', { audioId, aiAllowed: true }))
+    await world.settle()
+    await world.tick()
+    const { id, understanding } = await storyIn(asked)
+    expect(understanding).toMatchObject({ status: 'unknown_length', transcript: null, translation: [] })
+    expect(world.ai.calls).toEqual([])
+    expect(await spentIn(world)).toBe(0)
+    const { url } = must(await asked.arjun('play', { turnId: id }))
+    expect((await world.files.open(url))?.bytes.length).toBeGreaterThan(1000)
+    expect(world.problems).toEqual([])
   })
 
   it('still counts all of it when hardly anything was said', async () => {
@@ -129,6 +137,18 @@ describe('how long a letter is', () => {
     expect(draft).toMatchObject({ status: 'too_long', text: null })
     expect(await spentIn(world)).toBe(0)
   })
+
+  it('is not guessed when nobody can tell, and it says so', async () => {
+    const world = await draftWorld()
+    const { call } = await newPerson(world, 'Paati')
+    await allowAi(call)
+    const mediaId = await sends(world, call, nobodyKnows(), { kind: 'voice', contentType: 'audio/webm' })
+    const { id } = must(await startDraft(call, [mediaId]))
+    await world.settle()
+    expect(times(world.helpers, 'start_letter')).toBe(0)
+    expect(must(await seeDraft(call, id))).toMatchObject({ status: 'unknown_length', text: null })
+    expect(await spentIn(world)).toBe(0)
+  })
 })
 
 describe('what somebody says to the helper', () => {
@@ -141,6 +161,21 @@ describe('what somebody says to the helper', () => {
     world.helper.words.push('Any new messages?')
     await talking.tell({ kind: 'said', audioId, pendingId: null })
     expect(world.helper.heard).toEqual([])
+  })
+
+  it('is not listened to when nobody can tell how long it is', async () => {
+    const world = await createWorld()
+    const { paati } = await household(world)
+    const talking = await talksToHelper(world, paati.call)
+    const file = nobodyKnows()
+    const { audioId, uploadUrl } = must(
+      await paati.call('startUpload', { contentType: 'audio/webm', bytes: file.length }),
+    )
+    world.upload(uploadUrl, file)
+    world.helper.words.push('Any new messages?')
+    await talking.tell({ kind: 'said', audioId, pendingId: null })
+    expect(world.helper.heard).toEqual([])
+    expect(await spentIn(world)).toBe(0)
   })
 })
 

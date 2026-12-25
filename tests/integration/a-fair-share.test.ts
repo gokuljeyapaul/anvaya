@@ -5,8 +5,9 @@ import { PASSWORD } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { allowsAi, clip, household, startHelper, tellHelper } from '../support/helper'
 import { daysPass } from '../support/housekeeping'
-import { allowAi, draftWorld, spentIn, startDraft, times } from '../support/letter-drafts'
-import { newPerson } from '../support/circles'
+import { allowAi, catchUp, draftWorld, readLetterIn, spentIn, startDraft, times } from '../support/letter-drafts'
+import { newPerson, relativeIn } from '../support/circles'
+import { twoWriters, writeTo, writeToAll } from '../support/letters'
 import { SPOKEN } from '../support/made/sound'
 import { arjunAsksAppa, must } from '../support/people'
 import { askFor, LONG, readingWorld, SHORT } from '../support/readings'
@@ -124,6 +125,40 @@ describe("one person's share of the day", () => {
     expect(await dictates(paati)).toBe(1)
     expect(await dictates(paati)).toBe(1)
     expect(await dictates(meera)).toBe(2)
+  })
+
+  it("is the reader's for a letter in another language", async () => {
+    const family = async (options: Parameters<typeof draftWorld>[0]) => {
+      const world = await draftWorld(options)
+      const writers = await twoWriters(world)
+      const kavya = await relativeIn(world, writers.circle, 'Kavya')
+      await allowAi(writers.arjun.call)
+      await allowAi(writers.meera.call)
+      const reads = async ({ call }: Pick<typeof kavya, 'call'>, id: string) => {
+        must(await readLetterIn(call, id, 'ta-IN'))
+        await catchUp(world)
+        return must(await readLetterIn(call, id, 'ta-IN')).status
+      }
+      return { world, ...writers, kavya, reads }
+    }
+    const LETTER = 'The mangoes came, and I thought of you.'
+    const first = await family({})
+    const { id } = must(await writeToAll(first.arjun.call, first.circle, LETTER))
+    expect(await first.reads(first.meera, id)).toBe('ready')
+    const one = await spentIn(first.world)
+    expect(one).toBeGreaterThan(0)
+
+    const { arjun, meera, kavya, circle, reads } = await family({ dailySharePaise: one })
+    const letters: string[] = []
+    for (let i = 0; i < 2; i += 1) letters.push(must(await writeToAll(arjun.call, circle, LETTER)).id)
+    const [a = '', b = ''] = letters
+    expect(await reads(meera, a)).toBe('ready')
+    expect(await reads(meera, b)).toBe('daily_limit')
+    // Somebody else who asks isn't held up by that.
+    expect(await reads(kavya, b)).toBe('ready')
+    // And it cost the writer nothing.
+    const { id: reply } = must(await writeTo(meera.call, circle, arjun, LETTER))
+    expect(await reads(arjun, reply)).toBe('ready')
   })
 
   it('belongs to whoever asked for a tale to be read', async () => {

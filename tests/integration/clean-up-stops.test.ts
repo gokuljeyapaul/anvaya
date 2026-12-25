@@ -34,7 +34,7 @@ describe('a clean-up that finds many lost files', () => {
   const left = () => [...world.files.stored].filter((path) => path.startsWith('gone/')).length
 
   it.each([
-    ['one of a few', 5, 1],
+    ['four of a few', 5, 4],
     ['more than a tenth', 89, 11],
     ['more than 20, however many there are', 250, 21],
   ])('removes none of them, and says how many: %s', async (_what, there, lost) => {
@@ -58,12 +58,50 @@ describe('a clean-up that finds many lost files', () => {
   })
 
   it.each([
+    // A broken upload now and then is nothing to stop for, however small the family.
+    ['three of a few', 1, 3],
     ['a tenth', 90, 10],
     ['20 of many', 250, 20],
   ])('removes them by itself when they are no more than usual: %s', async (_what, there, lost) => {
     await house(there, lost)
     await world.cleanUp()
     expect(left()).toBe(0)
+    expect(world.problems).toEqual([])
+  })
+
+  /** Files that were sent a month after anything that the database knows. */
+  async function lostLater(there: number, lost: number) {
+    await house(there, 0)
+    await daysPass(world, 30)
+    for (let i = 0; i < lost; i += 1) await world.files.lose(`gone/${String(i)}`)
+    await daysPass(world, 2)
+  }
+
+  it.each([
+    ['one of many', 200, 1],
+    ['three of a few', 5, 3],
+    ['the only one, and the database knows of none', 0, 1],
+  ])('stops for files that are much newer than anything in the database: %s', async (_what, there, lost) => {
+    await lostLater(there, lost)
+    expect(countOf(await world.cleanUp(SHOW), 'lostFiles')).toBe(lost)
+    await world.cleanUp()
+    expect(left()).toBe(lost)
+    expect(world.problems.map(String).join('\n')).toContain(String(lost))
+
+    world.problems.length = 0
+    await world.cleanUp({ confirm: true, lost })
+    expect(left()).toBe(0)
+    expect(world.problems).toEqual([])
+  })
+
+  it('does not stop for a quiet family, where only our own id is new', async () => {
+    await house(30, 0)
+    await daysPass(world, 40)
+    await world.cleanUp()
+    await world.db.query('delete from media where path = any($1)', [known.slice(0, 2)])
+    await daysPass(world, 2)
+    await world.cleanUp()
+    expect(world.files.stored.size).toBe(28)
     expect(world.problems).toEqual([])
   })
 
