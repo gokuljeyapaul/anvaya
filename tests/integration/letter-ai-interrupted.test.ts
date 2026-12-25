@@ -78,7 +78,7 @@ describe('a worker that dies after a dictation has started, before its id is sav
     const id = await begin()
     await hasDone('start_letter')
     await anotherWorker(10)
-    expect(await see(id)).toMatchObject({ status: 'working' })
+    expect(await see(id)).toMatchObject({ status: 'waiting' })
     for (let time = 0; time < 5; time += 1) await anotherWorker()
     expect(await see(id)).toMatchObject({ status: 'failed', text: null })
     expect(times(helpers, 'start_letter')).toBe(1)

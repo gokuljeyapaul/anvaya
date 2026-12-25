@@ -36,7 +36,7 @@ So every app, whoever writes it, follows two rules from its first day:
 4. **"Not yours" and "doesn't exist" look the same:** `404 not_found`.
 5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
 6. **Files never pass through the API.** It gives a short-lived address, and the phone sends the file straight to private storage.
-7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`, such as `waiting` or `ready`. The screen asks again.
+7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`. `waiting` means that it is being made, so the screen asks again. `daily_limit` means that the day's money is used up, and that it goes on by itself on another day. `ready` and `failed` are the end.
 8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one, such as a child's shelf, comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
@@ -44,12 +44,12 @@ So every app, whoever writes it, follows two rules from its first day:
 
 ## When it works
 
-| Status | When                                                                                                                         |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before                    |
-| `201`  | Something new was made. When it has an address of its own, `Location` has it                                                 |
-| `202`  | It is being made: a letter draft, a translation or a reading. Ask again with `GET` until its `status` is `ready` or `failed` |
-| `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                            |
+| Status | When                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before                                               |
+| `201`  | Something new was made. When it has an address of its own, `Location` has it                                                                            |
+| `202`  | It is being made: a letter draft, a translation or a reading. Ask again with `GET` while its `status` is `waiting`. With `daily_limit`, ask another day |
+| `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                                                       |
 
 `Location` is relative to the address that was asked for, such as `../../letters/<id>`.
 
@@ -146,6 +146,16 @@ Someone may record an answer from a private link, join, and only then press send
    - `invalid_request` can mean that the file never arrived, or waited unsent for over a day and was cleared. Upload the kept recording again with `POST /recordings`, and send the new `audioId`.
    - Sending the same recording to the same thread again answers with the same turn, so it is safe when no answer came back.
 
+## In the listener's language
+
+A turn has `readAloud`: `{ text, url, expiresAt }`, the words in the language of whoever it was said to, and the sound of them. It is there for a question, and for a reply or a story that was typed. Always show that AI made it. What was spoken as a story or a reply has `understanding.translation` instead.
+
+- Only that one person gets it. It is null for whoever said it, for the rest of the circle, and until it is made.
+- Nor does `understanding` tell anybody else about it: for something typed it is null, and for a spoken question it is only about writing it down.
+- A question in `GET /circles/:circleId/threads` has the same `readAloud`. `GET /question` gives the words and the sound to whoever holds its private link.
+
+A private link is only for somebody's first story. When they are asked again, `linkUrl` needs signing in and `expiresAt` is null, whatever `withoutJoining` said. That isn't an error, so the screen has to say that they need to join.
+
 ## Sending files
 
 `POST /recordings`, `POST /question/recordings` and `POST /media` each take `contentType` and `bytes`, and answer with an address to `PUT` the file to within an hour.
@@ -158,7 +168,7 @@ Someone may record an answer from a private link, join, and only then press send
 
 `understanding.status` is `waiting`, `ready`, `failed`, `daily_limit`, `too_long` or `unknown_length`. A recording of more than 30 minutes is kept and plays, and is `too_long` for the AI. With `unknown_length` nobody could tell how long it is, so it gets no AI either. Both go for a letter's draft too.
 
-`PUT /me/consents/ai_processing` with a no deletes what AI made of that person's stories. With a yes it is made again, except for a story that was told with a no.
+`PUT /me/consents/ai_processing` with a no deletes what AI made of what that person said, `readAloud` too. With a yes it is made again, except for a story that was told with a no.
 
 ## Letters and posts that are spoken or handwritten
 

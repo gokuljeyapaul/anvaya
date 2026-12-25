@@ -155,7 +155,10 @@ export const Media = z.object({
 })
 export type Media = z.infer<typeof Media>
 
-/** Set apart from the original, because it is made by AI and can fail or be remade. Null when nobody allowed it. */
+/**
+ * Set apart from the original, because it is made by AI and can fail or be remade. Null when nobody allowed it.
+ * Reading aloud shows here only for whoever it was made for. So something typed has none for anybody else.
+ */
 export const Understanding = z.object({
   /**
    * With `too_long`, the recording is longer than half an hour, and with `unknown_length` we can't tell. It plays, and
@@ -169,6 +172,10 @@ export const Understanding = z.object({
 })
 export type Understanding = z.infer<typeof Understanding>
 
+/** Made by AI: say so. The words in the language of whoever they were for, and the sound of them. */
+export const ReadAloud = z.object({ text: z.string(), url: z.url(), expiresAt: Timestamp })
+export type ReadAloud = z.infer<typeof ReadAloud>
+
 export const Turn = z.object({
   id: TurnId,
   threadId: ThreadId,
@@ -178,6 +185,8 @@ export const Turn = z.object({
   hasAudio: z.boolean(),
   speakerConfirmed: z.boolean(),
   understanding: Understanding.nullable(),
+  /** Of something typed, or of a spoken question. Only for the one it was said to, and null until it is made. */
+  readAloud: ReadAloud.nullable(),
   createdAt: Timestamp,
 })
 export type Turn = z.infer<typeof Turn>
@@ -200,6 +209,8 @@ export const ThreadCard = z.object({
   askedAt: Timestamp,
   /** Null when it was only spoken. */
   question: z.string().nullable(),
+  /** The question in the teller's language. Null for everybody else, and until it is made. */
+  readAloud: ReadAloud.nullable(),
   /** No story yet, as far as the person looking may know. */
   waiting: z.boolean(),
 })

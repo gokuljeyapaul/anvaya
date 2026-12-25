@@ -12393,7 +12393,7 @@
           "status": {
             "type": "string",
             "enum": [
-              "working",
+              "waiting",
               "ready",
               "failed",
               "daily_limit",
@@ -12447,7 +12447,7 @@
           "status": {
             "type": "string",
             "enum": [
-              "working",
+              "waiting",
               "ready",
               "failed",
               "daily_limit"
@@ -13164,6 +13164,26 @@
           }
         ]
       },
+      "ReadAloud": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "text",
+          "url",
+          "expiresAt"
+        ]
+      },
       "Reading": {
         "type": "object",
         "properties": {
@@ -13722,6 +13742,16 @@
               "null"
             ]
           },
+          "readAloud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadAloud"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "waiting": {
             "type": "boolean"
           }
@@ -13733,6 +13763,7 @@
           "teller",
           "askedAt",
           "question",
+          "readAloud",
           "waiting"
         ]
       },
@@ -13847,6 +13878,16 @@
               }
             ]
           },
+          "readAloud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadAloud"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "$ref": "#/components/schemas/Timestamp"
           }
@@ -13860,6 +13901,7 @@
           "hasAudio",
           "speakerConfirmed",
           "understanding",
+          "readAloud",
           "createdAt"
         ]
       },

@@ -13,7 +13,7 @@ export interface Made<Status = LetterDraft['status']> {
 
 /** Expects `job` and `made` to be joined, each at most once. */
 const MADE = `case when made.id is not null then 'ready'
-                   when job.status in ('waiting', 'running') then 'working'
+                   when job.status in ('waiting', 'running') then 'waiting'
                    else coalesce(job.status, 'failed') end as status,
   made.text, coalesce(made.doubtful, '{}') as doubtful,
   coalesce(job.status in ('waiting', 'daily_limit') and job.wait_until <= now(), false) as "isDue"`
