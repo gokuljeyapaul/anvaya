@@ -6,7 +6,7 @@ import { atHome } from './home'
 import type { List } from './home'
 import { allowAi } from './letter-drafts'
 import { appaJoins, arjunAsksAppa, must, QUESTION } from './people'
-import { WEBM } from './voices'
+import { WEBM } from './made/voices'
 import type { World } from './world'
 
 /** What was said, in the language of whoever it was made for, and the sound of it. */
