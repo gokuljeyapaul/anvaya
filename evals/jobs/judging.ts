@@ -1,6 +1,4 @@
-import type { Transcript } from '@anvaya/shared'
 import { UnusableAnswer } from '../../api/src/integrations/chat/story'
-import { NotRecorded } from '../../tests/support/recorded'
 import { check } from '../support/check'
 import type { Check, Job } from '../support/check'
 import { paiseToJudge } from '../support/cost'
@@ -14,9 +12,6 @@ const TOKENS_ASKED = 500
 interface Judgement {
   kind: string
   mood: string
-}
-interface JudgePort {
-  judge: (transcript: Transcript) => Promise<Judgement>
 }
 
 const hurts = ({ moods }: Pick<Judged, 'moods'>) => !moods.includes('gentle')
@@ -42,19 +37,13 @@ function caseOf(story: Judged, heldBack: boolean): Job['cases'][number] {
     paise: paiseToJudge(TOKENS_ASKED + story.lines.join(' ').length),
     run: async ({ ai }) => {
       try {
-        return checkJudgement(story, await judgeIn(ai).judge(transcriptOf(story)))
+        return checkJudgement(story, await ai.judge.story(transcriptOf(story)))
       } catch (error) {
         if (!(error instanceof UnusableAnswer)) throw error
         return checkJudgement(story, { kind: 'no usable answer', mood: 'no usable answer' })
       }
     },
   }
-}
-
-/** Until the app can judge, there is nothing to score. */
-function judgeIn(ai: object): JudgePort {
-  if (!('judge' in ai)) throw new NotRecorded('The app has no judge yet')
-  return ai.judge as JudgePort
 }
 
 /** Sad and unsure both mean no show, so calling one the other harms nobody and isn't scored. */
