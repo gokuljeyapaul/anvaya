@@ -78,10 +78,12 @@ describe('asking Dictate to write a letter', () => {
 })
 
 describe('looking for a letter', () => {
-  it('brings it with its seconds, and has it deleted there', async () => {
+  // Deleting it here would lose it if we stopped before saving it.
+  it('brings it with its seconds as often as asked, and leaves it there', async () => {
     const sarvam = createStandInProducts()
     expect(await look(sarvam)).toEqual(DONE)
-    expect(sarvam.steps()).toEqual(['dictated', 'forget'])
+    expect(await look(sarvam)).toEqual(DONE)
+    expect(sarvam.steps()).toEqual(['dictated', 'dictated'])
     expect(sarvam.sent.every(({ limited }) => limited)).toBe(true)
     for (const one of sarvam.sent) {
       expect(one.headers.get('api-subscription-key')).toBe(SECRETS.SARVAM_API_KEY)
@@ -96,19 +98,7 @@ describe('looking for a letter', () => {
     expect(sarvam.steps()).toEqual(['dictated'])
   })
 
-  it.each([
-    ['Dictate is busy', () => new Response(LETTER, { status: 503 })],
-    ['it is still working', () => new Response(LETTER, { status: 409 })],
-    ['it is gone already', notFound],
-    ['the line drops', () => Promise.reject(new TypeError('fetch failed'))],
-  ])('keeps the letter when it cannot be deleted because %s', async (_why, answer) => {
-    const sarvam = createStandInProducts()
-    sarvam.answers.set('forget', answer)
-    expect(await look(sarvam)).toEqual(DONE)
-    expect(sarvam.steps()).toEqual(['dictated', 'forget'])
-  })
-
-  // The letter is still there, and already paid for. Deleting it now would lose it.
+  // The letter is still there, and already paid for.
   it.each([429, 500, 503])('can look again after a %d', async (status) => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('dictated', () => new Response(LETTER, { status }))
@@ -122,7 +112,7 @@ describe('looking for a letter', () => {
     ['a page of HTML', () => new Response(`<html>${LETTER}</html>`)],
     ['null', () => Response.json(null)],
     ['a state nobody has heard of', () => inState('Resting')],
-  ])('cannot use %s, and deletes nothing', async (_what, answer) => {
+  ])('cannot use %s', async (_what, answer) => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('dictated', answer)
     const { error } = await look(sarvam)
@@ -146,7 +136,7 @@ describe('when Dictate has no letter to give', () => {
     const { error } = await look(sarvam)
     expect(error).toMatchObject({ name, failure: { charged: false, next } })
     expect(shownBy(error)).not.toContain('mangoes')
-    expect(sarvam.steps()).toEqual(['dictated', 'forget'])
+    expect(sarvam.steps()).toEqual(['dictated'])
   })
 
   // Never made, deleted, or more than seven days old: Dictate says the same about all three. It may have been paid for.
@@ -177,7 +167,7 @@ describe('when Dictate has no letter to give', () => {
     const { error } = await look(sarvam)
     expect(error).toMatchObject({ name: 'DictationNotTidied', failure: { charged, next: 'retry' } })
     expect(shownBy(error)).not.toContain('mangoes')
-    expect(sarvam.steps()).toEqual(['dictated', 'forget'])
+    expect(sarvam.steps()).toEqual(['dictated'])
   })
 
   it('gives up on a recording in which nobody speaks', async () => {
@@ -185,7 +175,7 @@ describe('when Dictate has no letter to give', () => {
     sarvam.answers.set('dictated', () => Response.json(dictated('  ', [])))
     const { error } = await look(sarvam)
     expect(error).toMatchObject({ name: 'NothingHeard', failure: { charged: true, next: 'give_up' } })
-    expect(sarvam.steps()).toEqual(['dictated', 'forget'])
+    expect(sarvam.steps()).toEqual(['dictated'])
   })
 
   it.each([
@@ -199,7 +189,7 @@ describe('when Dictate has no letter to give', () => {
   })
 })
 
-describe('forgetting a letter we gave up on', () => {
+describe('forgetting a letter that is saved, or that we gave up on', () => {
   it('deletes it, and may be asked again', async () => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('forget', (_sent, times) => (times < 3 ? new Response(null, { status: 204 }) : notFound()))

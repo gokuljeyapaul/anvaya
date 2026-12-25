@@ -14,9 +14,9 @@ export interface Products {
   /** Writes down neatly what somebody said. Every call is short: whoever asks decides when to look again. */
   dictation: {
     startTidying: (input: { audio: ReadableStream; language: Language }) => Promise<{ jobId: string }>
-    /** Has the letter deleted there once it is here, so a second look finds nothing. */
+    /** Only reads. Whoever saves the letter has it forgotten afterwards, so nothing is lost if we stop in between. */
     fetchLetter: (jobId: string) => Promise<StillWorking | Letter>
-    /** For a letter we gave up on. Safe to repeat. A job that is still working can't be deleted yet. */
+    /** Once a letter is saved, or we gave up on it. Safe to repeat. A job that is still working can't be deleted yet. */
     forgetLetter: (jobId: string) => Promise<StillWorking | { status: 'forgotten' }>
   }
   /** Reads cleaned pictures of handwritten pages, in the order they are given. Every call is short here too. */

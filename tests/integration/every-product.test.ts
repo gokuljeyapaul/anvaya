@@ -160,3 +160,14 @@ describe('looking for finished work', () => {
     expect(sent).toEqual([])
   })
 })
+
+it('sends nothing when pages are switched off, and every other job still works', async () => {
+  const { ai, sent, steps } = createStandInProducts({ AI_PAGES: 'off' })
+  const pages = productIn(ai, 'pages')
+  const off = { name: 'PagesAreOff', failure: { charged: false, next: 'give_up' } }
+  expect((await atOnce(() => jobs.pages(ai))).error).toMatchObject(off)
+  expect((await atOnce(() => pages.fetchReading('pages-1'))).error).toMatchObject(off)
+  expect(sent).toEqual([])
+  await atOnce(() => jobs.dictation(ai))
+  expect(steps()).toEqual(['dictate'])
+})

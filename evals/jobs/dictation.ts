@@ -26,7 +26,9 @@ export const dictation: Job = {
         const port = connected(ai, 'dictation')
         const sound = recording ? onAPhone((await ai.voice.readAloud({ text, language })).audio) : START_OF_WEBM
         const { jobId } = await port.startTidying({ audio: new Blob([sound]).stream(), language })
-        return checkDictated(letter, (await untilDone(recording, () => port.fetchLetter(jobId))).text)
+        const written = await untilDone(recording, () => port.fetchLetter(jobId))
+        await port.forgetLetter(jobId)
+        return checkDictated(letter, written.text)
       },
     }
   }),

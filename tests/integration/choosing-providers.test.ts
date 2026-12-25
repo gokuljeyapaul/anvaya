@@ -93,7 +93,7 @@ describe('choosing who does each job', () => {
       async (answer) => {
         for (const chosen of [{}, { AI: 'rehearsal', AI_PAGES: 'sarvam' }]) {
           const refusal = await refusalOf(open, { ...LIVE, ...chosen, [TOLD]: answer })
-          for (const part of [`${TOLD}=accepted`, '45 days', 'live']) expect(refusal).toContain(part)
+          for (const part of [`${TOLD}=accepted`, 'AI_PAGES=off', '45 days', 'live']) expect(refusal).toContain(part)
           for (const secret of Object.values(SECRETS)) expect(refusal).not.toContain(secret)
         }
       },
@@ -105,6 +105,21 @@ describe('choosing who does each job', () => {
       expect(pretending).toContain('AI_PAGES=rehearsal')
       expect(pretending).not.toContain(TOLD)
     })
+
+    it('can be switched off, live or not, and then nobody needs to be told', async () => {
+      const refusal = await refusalOf(open, { ...LIVE, AI_PAGES: 'off', [TOLD]: undefined })
+      expect(refusal).toContain('EMAIL')
+      expect(refusal).not.toContain('AI_PAGES')
+      expect(() => readChoices({ AI_PAGES: 'off' })).not.toThrow()
+    })
+
+    it.each(['AI', 'AI_STORY', 'AI_DICTATION'])(
+      'is the only job that can be off, so %s=off is refused',
+      async (job) => {
+        const refusal = await refusalOf(open, { [job]: 'off' })
+        expect(refusal).toContain(`${job}=off is not a provider`)
+      },
+    )
 
     it('needs no such answer while building, where every page is made up', () => {
       expect(() => readChoices({ ...SECRETS, AI_PAGES: 'sarvam' })).not.toThrow()
