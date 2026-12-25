@@ -41,7 +41,7 @@ it('nothing is served at any other address, even for somebody who says they come
     body: JSON.stringify(ARJUN),
     redirect: 'manual',
   } as const
-  for (const path of ['/api/accounts', '/anvaya/api/accounts', '/accounts']) {
+  for (const path of ['/api/v1/accounts', '/anvaya/api/v1/accounts', '/v1/accounts']) {
     const answer = await live.visit(OTHER + path, init)
     expect([302, 404], path).toContain(answer.status)
     expect(answer.headers.get('set-cookie')).toBeNull()

@@ -11,7 +11,7 @@ it.each([
   ['deletePost', 'DELETE', '/posts/:postId', { who: 'member', thing: 'post' }],
   ['sharePost', 'PUT', '/posts/:postId/circles/:circleId', { who: 'member', thing: 'post' }],
   ['unsharePost', 'DELETE', '/posts/:postId/circles/:circleId', { who: 'member', thing: 'post' }],
-  ['seeTimeline', 'GET', '/timeline', { who: 'signed_in' }],
+  ['seeTimeline', 'GET', '/me/timeline', { who: 'signed_in' }],
   ['seeCircleTimeline', 'GET', '/circles/:circleId/timeline', { who: 'member', action: 'see_circle' }],
 ])('offers %s at %s %s', (name, method, path, access) => {
   expect(all.get(name)).toMatchObject({ method, path, access })

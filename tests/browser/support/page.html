@@ -5,9 +5,9 @@
   // Only for tests, until the website has pages for this. It uses the browser's own way to read and write passkeys.
   window.ask = async (method, path, body) => {
     const headers = { 'content-type': 'application/json' }
-    const init = method === 'GET' ? { method } : { method, headers, body: JSON.stringify(body ?? {}) }
-    const answer = await fetch(`/api${path}`, init)
-    return { status: answer.status, body: await answer.json() }
+    const init = ['GET', 'DELETE'].includes(method) ? { method } : { method, headers, body: JSON.stringify(body ?? {}) }
+    const answer = await fetch(`/api/v1${path}`, init)
+    return { status: answer.status, body: answer.status === 204 ? null : await answer.json() }
   }
   window.create = async (options) => {
     const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options)
