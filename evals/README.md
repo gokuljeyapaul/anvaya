@@ -99,6 +99,8 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 - "Call Arjun, I want to talk to him now" became a message to Arjun. Nothing goes without a yes.
 - The other four were right, one of them in Tamil. The first answer took 1.1 seconds, and the others about 0.4.
 
+Since then the instructions were made clearer, so these seven recordings are out of date, and `npm run evals` fails until all of it is asked again. After "Who is it for?", a name alone no longer needs the model.
+
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 
 | Page             | Script     | Font         | Made by                  |

@@ -143,7 +143,7 @@ One large button on the home screen, for anybody who finds screens hard. Whateve
 - `web/src/helper/listening.ts` listens after a press, until the next press or a silence. Always show that it is listening. Never listen while something plays.
 - `tellHelper` sends what they said, recorded, chose or tapped. `wants` says what to show next.
 - At `yes`, play their own recording back, and show who it is for with a large yes and a large no. Nothing goes without one of those, or a spoken yes.
-- When `open` has something, open it as if they had tapped it.
+- When `open` has something, open it as if they had tapped it. The helper may have misunderstood, and marks nothing as heard. So call `markHeard` only once they have really listened, never because it was opened.
 - For `helper_unavailable`, or when `wants` is `nothing`, go back to the ordinary buttons.
 - `endHelper` when they close it.
 
