@@ -22,8 +22,7 @@ export async function startSite(): Promise<Site> {
     }
     void passOn(api, request)
       .then(async (answer) => {
-        const cookie = answer.headers.get('set-cookie')
-        const headers = { 'content-type': 'application/json', ...(cookie === null ? {} : { 'set-cookie': cookie }) }
+        const headers = { 'content-type': 'application/json', 'set-cookie': answer.headers.getSetCookie() }
         response.writeHead(answer.status, headers).end(await answer.text())
       })
       .catch(() => {
