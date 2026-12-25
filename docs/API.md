@@ -52,7 +52,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -83,6 +83,12 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
 - When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
+
+## How many new accounts
+
+Up to 10 new accounts a day can be opened from one internet connection, and up to 200 in all of Anvaya. After that, opening an account answers `429 too_many_tries` until the next day. A passkey account is refused at its start already, so the phone never keeps a passkey that opens nothing.
+
+Joining with an invitation counts too, but only the 10 can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in or accepting an invitation.
 
 ## Links and invitations
 

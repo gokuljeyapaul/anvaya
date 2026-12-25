@@ -52,6 +52,8 @@ Changing one of these breaks links that people hold. Whatever follows `#` is a s
 
 `startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. For an invitation, give the secret from its address to `createClient` as `invitationToken`. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
 
+Opening an account can answer `too_many_tries`, from `signUp`, `startPasskeyAccount` or `finishPasskeyAccount`. Say "Too many new accounts today. Please try again tomorrow." With a good invitation, `join`, `startPasskeyJoin` and `finishPasskeyJoin` answer it only when too many accounts came from the same internet connection. Then say that mobile data works too, and that the invitation is still good.
+
 Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button.
 
 ### Home
@@ -124,7 +126,7 @@ When Appa joins a place that was kept for him, each member says for themselves w
 A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else is ever told that the profile exists.
 
 - `seeChildren` lists the children they look after, and `seeChild` is one of them.
-- `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. `removeChild` deletes everything kept for the child.
+- `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
