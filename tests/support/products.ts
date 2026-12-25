@@ -1,14 +1,16 @@
+import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { expect, vi } from 'vitest'
 import * as consent from '../../api/src/core/consent'
 import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
 import { createTestDatabase } from './database'
+import { missingFrom } from './product-types'
 import type { Product, Products } from './product-types'
 
 export type { Product }
 
 export function productIn<P extends Product>(ai: AiPorts, name: P): Products[P] {
   const found = new Map<string, unknown>(Object.entries(ai)).get(name)
-  expect(found, `ai.${name}`).toBeDefined()
+  expect(missingFrom(found, name), `ai.${name} still lacks`).toEqual([])
   return found as Products[P]
 }
 
@@ -38,13 +40,18 @@ export function voiceConsent(db: DatabasePort, personId: string): Promise<unknow
   return (found as (db: DatabasePort, personId: string) => Promise<unknown>)(db, personId)
 }
 
-/** Only the parts of the database that reading a consent needs. */
-export async function consentDatabase() {
+/** An empty database with real transactions. */
+export async function emptyDatabase(): Promise<DatabasePort> {
   const pg = await createTestDatabase()
-  const db: DatabasePort = {
-    query: async <Row>(sql: string, params: readonly unknown[] = []) => (await pg.query<Row>(sql, [...params])).rows,
-    transaction: (work) => work(db),
-  }
+  const asPort = (one: PGlite | Transaction): DatabasePort => ({
+    query: async <Row>(sql: string, params: readonly unknown[] = []) => (await one.query<Row>(sql, [...params])).rows,
+    transaction: (work) => ('transaction' in one ? one.transaction((tx) => work(asPort(tx))) : work(asPort(one))),
+  })
+  return asPort(pg)
+}
+
+export async function consentDatabase() {
+  const db = await emptyDatabase()
   /** Somebody who joined, unless told otherwise. A child's profile never has a sign-in. */
   const person = async ({ joined = true } = {}) => {
     const [row] = await db.query<{ id: string }>(
@@ -74,23 +81,22 @@ export async function aYes(): Promise<unknown> {
 
 export type Ended<T> = { value: T; error?: undefined } | { error: unknown; value?: undefined }
 
-const A_SECOND = 1000
-const THREE_HOURS = 3 * 60 * 60
+const LONG_ENOUGH_MS = 2000
 
-/** Lets hours pass in a moment, so waiting for a job takes no time. Fails when it would wait for ever. */
-export async function inNoTime<T>(start: () => Promise<T>): Promise<Ended<T>> {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+/** Every call is one short piece of work. One that pauses to look again would hold up everybody's jobs. */
+export async function atOnce<T>(start: () => Promise<T>): Promise<Ended<T>> {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   try {
     const ended: { how?: Ended<T> } = {}
     void start().then(
       (value) => (ended.how = { value }),
       (error: unknown) => (ended.how = { error }),
     )
-    for (let second = 0; second < THREE_HOURS && !ended.how; second += 1) {
+    const latest = Date.now() + LONG_ENOUGH_MS
+    while (!ended.how && vi.getTimerCount() === 0 && Date.now() < latest) {
       await new Promise((resolve) => setImmediate(resolve))
-      await vi.advanceTimersByTimeAsync(A_SECOND)
     }
-    return ended.how ?? { error: new Error('Still waiting after three hours') }
+    return ended.how ?? { error: new Error('It paused, and should have come back') }
   } finally {
     vi.useRealTimers()
   }

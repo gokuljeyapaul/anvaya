@@ -1,11 +1,20 @@
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { readChoices } from '../../api/src/choices'
 import { openProviders, refusalOf } from '../support/providers'
 import { SECRETS } from '../support/sarvam'
 import { temporaryFolders } from '../support/temporary'
 
 /** As close to the real thing as settings can get. Email has no live provider yet. */
-const LIVE = { APP_ENV: 'live', DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase', AI: 'sarvam', ...SECRETS }
+const LIVE = {
+  APP_ENV: 'live',
+  DATABASE: 'supabase',
+  FILES: 'r2',
+  SIGN_IN: 'supabase',
+  AI: 'sarvam',
+  AI_PAGES_KEPT_BY_SARVAM: 'accepted',
+  ...SECRETS,
+}
 
 describe('choosing who does each job', () => {
   const open = openProviders()
@@ -72,6 +81,33 @@ describe('choosing who does each job', () => {
       const refusal = await refusalOf(open, { ...LIVE, ...jobs })
       expect(refusal).toContain('live')
       for (const setting of Object.keys(jobs)) expect(refusal).toContain(setting)
+    })
+  })
+
+  // Sarvam keeps every page it reads for up to 45 days, and has no way to delete one.
+  describe('sending pages to Sarvam', () => {
+    const TOLD = 'AI_PAGES_KEPT_BY_SARVAM'
+
+    it.each([undefined, '', 'yes', 'true', 'Accepted', 'accepted '])(
+      'is refused in the live app until the family has been told: %j',
+      async (answer) => {
+        for (const chosen of [{}, { AI: 'rehearsal', AI_PAGES: 'sarvam' }]) {
+          const refusal = await refusalOf(open, { ...LIVE, ...chosen, [TOLD]: answer })
+          for (const part of [`${TOLD}=accepted`, '45 days', 'live']) expect(refusal).toContain(part)
+          for (const secret of Object.values(SECRETS)) expect(refusal).not.toContain(secret)
+        }
+      },
+    )
+
+    it('is not blamed once the family has been told, or when somebody else would read them', async () => {
+      expect(await refusalOf(open, LIVE)).not.toContain(TOLD)
+      const pretending = await refusalOf(open, { ...LIVE, AI_PAGES: 'rehearsal', [TOLD]: undefined })
+      expect(pretending).toContain('AI_PAGES=rehearsal')
+      expect(pretending).not.toContain(TOLD)
+    })
+
+    it('needs no such answer while building, where every page is made up', () => {
+      expect(() => readChoices({ ...SECRETS, AI_PAGES: 'sarvam' })).not.toThrow()
     })
   })
 })

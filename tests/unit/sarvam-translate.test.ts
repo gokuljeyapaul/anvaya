@@ -1,6 +1,6 @@
 import type { Language } from '@anvaya/shared'
 import { describe, expect, it } from 'vitest'
-import { inNoTime, productIn } from '../support/products'
+import { atOnce, productIn } from '../support/products'
 import { createStandInProducts, LETTER } from '../support/sarvam-products'
 
 type StandIn = ReturnType<typeof createStandInProducts>
@@ -8,7 +8,7 @@ const MOST = 2000
 
 function translate({ ai }: StandIn, text = LETTER, from: Language = 'en-IN', to: Language = 'ta-IN') {
   const port = productIn(ai, 'translation')
-  return inNoTime(() => port.translate({ text, from, to }))
+  return atOnce(() => port.translate({ text, from, to }))
 }
 
 const asked = ({ sent }: StandIn) => sent.map(({ json }) => String(json.input))
