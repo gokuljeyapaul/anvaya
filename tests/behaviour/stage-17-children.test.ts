@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TOOTH_SHOW } from '../../api/src/integrations/fake'
-import { approves, createChild, handedOver, KAVYA, leaveView, previewFor, removeChild } from '../support/children'
+import {
+  approves,
+  CHILDREN_MAX,
+  createChild,
+  handedOver,
+  KAVYA,
+  leaveView,
+  previewFor,
+  removeChild,
+} from '../support/children'
 import { seeCircles } from '../support/home'
 import { seeChildren, seeStories, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
 import { openView, tellsAStory } from '../support/children'
@@ -76,5 +85,12 @@ describe('17. Children', () => {
     expect((await leaveView(phone, { password: 'a-guess-by-a-child' })).ok).toBe(false)
     must(await leaveView(phone, { password: PASSWORD }))
     must(await seeCircles(phone))
+  })
+
+  it("17.7 One adult can keep up to 12 children's profiles.", async () => {
+    const { meera, circle } = await withAChild(world)
+    for (let n = 1; n < CHILDREN_MAX; n += 1) must(await createChild(meera.call, circle))
+    expect(await createChild(meera.call, circle)).toEqual({ ok: false, error: 'children_full' })
+    expect(must(await seeChildren(meera.call)).items).toHaveLength(CHILDREN_MAX)
   })
 })

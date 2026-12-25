@@ -79,6 +79,10 @@ it('chooses only real services, with no email and no pages sent to Sarvam to beg
   expect(() => readChoices(vars)).not.toThrow()
 })
 
+it('says how many new accounts there can be in a day', () => {
+  expect(settings.vars).toMatchObject({ NEW_ACCOUNTS_DAILY_MAX: '200' })
+})
+
 it('names every secret, so none can be forgotten, and writes none of them down', () => {
   const names = Object.keys(LIVE_SECRETS).toSorted()
   expect(settings.secrets?.required?.toSorted()).toEqual(names)

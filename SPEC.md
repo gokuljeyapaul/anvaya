@@ -214,6 +214,7 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 - **17.4** A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.
 - **17.5** Removing the child's profile removes everything kept for them.
 - **17.6** Leaving the child's view takes the adult's own password or passkey. Until then, that phone can do nothing else.
+- **17.7** One adult can keep up to 12 children's profiles.
 
 **In detail**
 
@@ -281,6 +282,8 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **20.6** Changing a way in needs a fresh proof of who they are, not only an open session.
 - **20.7** Nobody can find out who has an account, or whose a passkey is.
 - **20.8** Everything works without an email, from joining to closing the account.
+- **20.9** Up to 10 new accounts a day can be opened from one home, and up to 200 in all of Anvaya, which is a setting. The second number never stops anybody with a good invitation.
+- **20.10** Whoever is refused for that can come back the next day. It never stops anybody who has an account from signing in.
 
 **In detail**
 
@@ -290,6 +293,7 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
 - **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.
 - **Why no help from the circle:** whoever could let Paati back in could also let themselves in, and read what others told her in private. Her old things stay as they are, and she starts again as a new person.
+- **New accounts** are counted however they are opened: with a passkey, with an email and password, or by joining. One home is one internet connection, so a phone on its own mobile data counts elsewhere. Only an account that was made counts, and closing it gives no place back. A day is 24 hours from the first one. The refusal is the same whether or not the email has an account, and comes before a login is made. A refused invitation stays good. `NEW_ACCOUNTS_DAILY_MAX` sets the number for all of Anvaya. The connection is kept only as a fingerprint made with our own secret, as for wrong tries.
 - **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
 - Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
 

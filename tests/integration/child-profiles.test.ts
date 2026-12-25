@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AGE_BANDS, createChild, KAVYA, NOT_FOUND, openView, previewFor, putOnShelf } from '../support/children'
+import {
+  AGE_BANDS,
+  CHILDREN_MAX,
+  createChild,
+  KAVYA,
+  NOT_FOUND,
+  openView,
+  previewFor,
+  putOnShelf,
+} from '../support/children'
 import { atHome, seeCircles } from '../support/home'
 import {
   removeChild,
@@ -17,7 +26,9 @@ import { closeAccount, closeCircle } from '../support/closing'
 import { asPrinted, daysPass, everything } from '../support/housekeeping'
 import { writeTo } from '../support/letters'
 import { ask, must, QUESTION } from '../support/people'
+import { expectProblem } from '../support/problems'
 import { voiceConsent } from '../support/products'
+import { answerTo } from '../support/requests'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -64,6 +75,36 @@ describe('whose child it is', () => {
     const { meera, child } = family
     must(await updateChild(meera.call, child.id, { name: 'Ammu', ageBand: AGE_BANDS[2] }))
     expect(await childrenOf('meera')).toMatchObject([{ name: 'Ammu', ageBand: '7-9' }])
+  })
+})
+
+describe('how many one adult can keep', () => {
+  const FULL = { ok: false, error: 'children_full' }
+  const makesTheRest = async () => {
+    for (let n = 1; n < CHILDREN_MAX; n += 1) must(await createChild(family.meera.call, family.circle))
+  }
+
+  it('is counted over all her circles, and has room again once one is removed', async () => {
+    const { meera, circle, child } = family
+    await makesTheRest()
+    const cousins = must(await startAlone(meera.call, 'Cousins'))
+    for (const home of [circle, cousins]) {
+      const refused = await answerTo(world, meera.call, 'createChild', { circleId: home.id, ...KAVYA })
+      await expectProblem(refused, 409, 'children_full')
+    }
+    expect(await childrenOf('meera')).toHaveLength(CHILDREN_MAX)
+    must(await updateChild(meera.call, child.id, { name: 'Ammu', ageBand: AGE_BANDS[2] }))
+    must(await removeChild(meera.call, child.id))
+    must(await createChild(meera.call, cousins))
+    expect(await createChild(meera.call, cousins)).toEqual(FULL)
+  })
+
+  it('says nothing about it to whoever can’t make one there, and holds up nobody else', async () => {
+    const { arjun, meera, circle } = family
+    await makesTheRest()
+    must(await createChild(arjun.call, circle))
+    const his = must(await startAlone(arjun.call, 'Office friends'))
+    expect(await createChild(meera.call, his)).toEqual(NOT_FOUND)
   })
 })
 
