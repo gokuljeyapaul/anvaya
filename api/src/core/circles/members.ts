@@ -1,17 +1,19 @@
 import type { Circle, CircleId, Input, Member, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
+import { isStillIn } from '../../access/still-in'
 import { stopLetters } from '../letters'
-import { lockCircle } from './places'
+import { lockCircle, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
 import { seeCircle } from './see-circle'
 
 type Refused = 'not_found' | 'invalid_request' | 'last_core_member'
 export type Removed = 'removed' | Refused
 export type CitySet = Circle | 'not_found' | 'invalid_request'
+export type Confirmed = Circle | 'not_found' | 'invalid_request'
 export type RoleSet = Circle | Refused | 'must_join_first' | 'core_full'
 
-/** Who runs a circle, and who goes. Every change locks the circle first. */
+/** Who runs a circle, who somebody is, and who goes. Every change locks the circle first. */
 export function createMembers(db: DatabasePort, limits: CircleLimits, now: () => Date) {
   return {
     setRole(actor: PersonId, { circleId, personId, role }: Input<'setRole'>): Promise<RoleSet> {
@@ -31,6 +33,23 @@ export function createMembers(db: DatabasePort, limits: CircleLimits, now: () =>
           if (role === 'member') await endInvitations(tx, circleId, personId)
         }
         return seeCircle(tx, actor, circleId)
+      })
+    },
+
+    /** "Yes, that's them", or "Not them", of someone who was here before they joined. */
+    confirm(viewer: PersonId, { circleId, personId, isThem }: Input<'confirmMember'>): Promise<Confirmed> {
+      return db.transaction(async (tx) => {
+        // While the circle is held it can't close, so a letter is either opened here or never delivered.
+        if (!(await isStillIn(tx, viewer, [circleId]))) return 'not_found'
+        const asked = await tx.query(
+          `select 1 from circle_member member join person on person.id = member.person_id
+            where member.circle_id = $1 and member.person_id = $2 and member.person_id <> $3
+              and member.removed_at is null and member.was_here_before and person.login_id is not null`,
+          [circleId, personId, viewer],
+        )
+        if (asked.length === 0) return 'invalid_request'
+        await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
+        return seeCircle(tx, viewer, circleId)
       })
     },
 

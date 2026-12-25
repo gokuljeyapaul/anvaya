@@ -20,12 +20,46 @@ export async function hasRoom(db: DatabasePort, circleId: CircleId, limits: Circ
   return people.length < limits.people
 }
 
-/** Someone who comes back is an ordinary member, whatever they were before. */
-export async function addMember(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<void> {
+/**
+ * Someone who comes back is an ordinary member, whatever they were before. Only whether they are who they were taken for
+ * stays as open as it was.
+ */
+export async function addMember(
+  tx: DatabasePort,
+  { circleId, personId, invitedBy }: { circleId: CircleId; personId: PersonId; invitedBy: PersonId | null },
+): Promise<void> {
   await tx.query(
-    `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')
-     on conflict (circle_id, person_id) do update set removed_at = null, role = 'member'`,
-    [circleId, personId],
+    `insert into circle_member (circle_id, person_id, role, invited_by) values ($1, $2, 'member', $3)
+     on conflict (circle_id, person_id) do update
+       set removed_at = null, role = 'member', invited_by = excluded.invited_by`,
+    [circleId, personId, invitedBy],
+  )
+}
+
+/**
+ * For someone who joins as a person who is in the circle already. From now on everybody is asked whether it is really
+ * them. Whoever invited them counts as having said yes.
+ */
+export async function takePlace(
+  tx: DatabasePort,
+  { circleId, personId, invitedBy }: { circleId: CircleId; personId: PersonId; invitedBy: PersonId },
+): Promise<void> {
+  await tx.query(
+    'update circle_member set was_here_before = true, invited_by = $3 where circle_id = $1 and person_id = $2',
+    [circleId, personId, invitedBy],
+  )
+  // They may have left since, and be the one who comes back with it.
+  if (invitedBy !== personId) await saveConfirmation(tx, { circleId, personId, saidBy: invitedBy, isThem: true })
+}
+
+export async function saveConfirmation(
+  tx: DatabasePort,
+  { circleId, personId, saidBy, isThem }: { circleId: CircleId; personId: PersonId; saidBy: PersonId; isThem: boolean },
+): Promise<void> {
+  await tx.query(
+    `insert into member_confirmation (circle_id, person_id, said_by, is_them) values ($1, $2, $3, $4)
+     on conflict (circle_id, person_id, said_by) do update set is_them = excluded.is_them`,
+    [circleId, personId, saidBy, isThem],
   )
 }
 

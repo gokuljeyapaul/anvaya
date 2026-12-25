@@ -2,13 +2,10 @@ import type { CircleId, Input, Language, Output, Person, PersonId } from '@anvay
 import { isStillCore } from '../../access/core-member'
 import { createSecretToken, hashToken } from '../../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
-import { handOverConsent } from '../consent'
-import { handOverLetters } from '../letters'
-import { handOverMedia } from '../media'
 import type { Messages } from '../messages'
-import { handOverStories } from '../stories'
 import { isoTime } from '../time'
-import { addMember, hasRoom, lockCircle, saveCallName } from './places'
+import { addNewcomer, giveLogin, takeOver, welcome } from './joining'
+import { hasRoom, lockCircle } from './places'
 import type { CircleLimits } from './places'
 
 export interface InvitationsNeeds {
@@ -22,20 +19,27 @@ export interface InvitationsNeeds {
 }
 
 type NoEntry = 'link_unusable' | 'circle_full'
-export type Joined = { person: Person; token: string } | NoEntry | 'email_taken'
+export type Joined = { person: Person; token: string } | NoEntry | 'email_taken' | 'invalid_request'
+
+export interface JoinWith {
+  loginId: string
+  /** Saved together with them, or nobody joins. */
+  alsoSave: (tx: DatabasePort, personId: PersonId) => Promise<void>
+}
 
 interface LoginToJoinWith extends SignedIn {
   /** Made by this very join, so it is ours to undo. */
   isNew: boolean
 }
 
-interface Invitation {
+export interface Invitation {
   id: string
   circleId: CircleId
   circleName: string
   invitedBy: PersonId
   inviterName: string
-  email: string
+  /** Null when the link is passed on by hand. */
+  email: string | null
   /** Someone already in the circle without a login. Null for someone new. */
   personId: PersonId | null
   name: string
@@ -59,7 +63,10 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
     return null
   }
 
-  /** The circle filled up while they were joining. A login left behind would stand in the way next time. */
+  /**
+   * The circle filled up while they were joining, or somebody else used the link first. A login left behind would stand
+   * in the way next time.
+   */
   async function undoLogin({ isNew, loginId, sessionToken }: LoginToJoinWith): Promise<void> {
     // Pressing "join" twice can share one login, and the other press may have found a place.
     const used = await db.query('select 1 from person where login_id = $1', [loginId])
@@ -86,11 +93,36 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
     return invitation
   }
 
+  /** The link is good, and there is still a place. */
+  async function look(token: string): Promise<Invitation | NoEntry> {
+    const invitation = await findOpen(db, await hashToken(token))
+    if (!invitation) return 'link_unusable'
+    return (await fits(db, invitation)) ? invitation : 'circle_full'
+  }
+
+  /** Everything they already told stays theirs. */
+  async function joinAs(token: string, { loginId, alsoSave }: JoinWith): Promise<Person | NoEntry> {
+    const hash = await hashToken(token)
+    const invitation = await findOpen(db, hash)
+    if (!invitation) return 'link_unusable'
+    return db.transaction(async (tx) => {
+      await lockCircle(tx, invitation.circleId)
+      const mine = await claim(tx, hash)
+      if (typeof mine === 'string') return mine
+      const person = await (mine.personId === null ? addNewcomer(tx, mine, loginId) : giveLogin(tx, mine, loginId))
+      await alsoSave(tx, person.id)
+      return person
+    })
+  }
+
   return {
+    look,
+    joinAs,
+
     /** A new invitation replaces the last. More may be invited than fit, but nobody new once the circle is full. */
     async invite(inviter: PersonId, { circleId, email, who }: Input<'invite'>): Promise<Invited | Refused> {
       const { token, hash } = await createSecretToken()
-      const to = email.toLowerCase()
+      const to = email?.toLowerCase() ?? null
       const personId = who.kind === 'already_here' ? who.personId : null
       const newcomer = who.kind === 'new' ? who : null
 
@@ -127,7 +159,7 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
       const { name, inviterName: invitedBy, circleName } = invitation
       // After "#", so browsers keep the token out of requests, logs and referrers.
       const linkUrl = `${webOrigin}/join#${token}`
-      if (!messages.sendsEmail) return { linkUrl }
+      if (to === null || !messages.sendsEmail) return { linkUrl }
       messages.invitation({ to, name, invitedBy, circleName, linkUrl })
       return { linkUrl: null }
     },
@@ -148,38 +180,26 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
       return declined.length === 1
     },
 
-    /** For someone without an account. Everything they already told stays theirs. */
-    async join({ token, password }: Input<'join'>): Promise<Joined> {
-      const hash = await hashToken(token)
-      const invitation = await findOpen(db, hash)
-      if (!invitation) return 'link_unusable'
-      if (!(await fits(db, invitation))) return 'circle_full'
-      const login = await loginToJoinWith(invitation.email, password)
+    /** For someone without an account. They say their email only when the invitation doesn't. */
+    async join({ token, email, password }: Input<'join'>): Promise<Joined> {
+      const invitation = await look(token)
+      if (typeof invitation === 'string') return invitation
+      const theirs = invitation.email ?? email
+      if (theirs === undefined || (invitation.email !== null && email !== undefined)) return 'invalid_request'
+      const login = await loginToJoinWith(theirs, password)
       if (!login) return 'email_taken'
 
-      const person = await db.transaction(async (tx) => {
-        await lockCircle(tx, invitation.circleId)
-        const mine = await claim(tx, hash)
-        if (typeof mine === 'string') return mine
-        if (mine.personId !== null) return giveLogin(tx, mine.personId, login.loginId)
-        const [created] = await tx.query<Person>(
-          `insert into person (login_id, name, language) values ($1, $2, $3)
-           returning id, name, language, true as joined`,
-          [login.loginId, mine.name, mine.language],
-        )
-        if (!created) throw new Error('An insert returned no person')
-        await welcome(tx, mine, created.id)
-        return created
-      })
-      if (person === 'circle_full') await undoLogin(login)
-      return typeof person === 'string' ? person : { person, token: login.sessionToken }
+      const person = await joinAs(token, { loginId: login.loginId, alsoSave: () => Promise.resolve() })
+      if (typeof person !== 'string') return { person, token: login.sessionToken }
+      await undoLogin(login)
+      return person
     },
 
-    /** For someone signed in. Only good when it was sent to the email they sign in with. */
+    /** For someone signed in. One that came by email is no good to an account with another email. */
     async accept(personId: PersonId, { token }: Input<'acceptInvitation'>): Promise<'accepted' | NoEntry> {
       const hash = await hashToken(token)
       const invitation = await findOpen(db, hash)
-      if (invitation?.email !== (await emailOf(personId))) return 'link_unusable'
+      if (!invitation || !(await mayBeFor(personId, invitation.email))) return 'link_unusable'
 
       return db.transaction(async (tx) => {
         await lockCircle(tx, invitation.circleId)
@@ -191,23 +211,31 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits, isC
         const mine = await claim(tx, hash)
         if (typeof mine === 'string') return mine
         await welcome(tx, mine, personId)
-        if (mine.personId !== null) await replace(tx, mine.circleId, mine.personId, personId)
+        if (mine.personId === null) return 'accepted'
+        await takeOver(tx, mine, mine.personId, personId)
         return 'accepted'
       })
     },
   }
 
-  async function emailOf(personId: PersonId): Promise<string> {
+  /** Whoever has the link can read that email. An account without one of its own says nothing against that. */
+  async function mayBeFor(personId: PersonId, invited: string | null): Promise<boolean> {
+    if (invited === null) return true
+    const theirs = await emailOf(personId)
+    return theirs === null || theirs === invited
+  }
+
+  async function emailOf(personId: PersonId): Promise<string | null> {
     const [person] = await db.query<{ loginId: string }>('select login_id as "loginId" from person where id = $1', [
       personId,
     ])
     if (!person) throw new Error('A signed-in person disappeared')
-    return (await signIn.emailOf(person.loginId)).toLowerCase()
+    return (await signIn.emailOf(person.loginId))?.toLowerCase() ?? null
   }
 }
 
 interface Invited {
-  /** For whoever invited them to pass on. Null when an email carries it. */
+  /** For whoever invited them to pass on, once. Null when an email carries it. */
   linkUrl: string | null
 }
 type Refused = 'not_found' | 'invalid_request' | 'circle_full'
@@ -242,52 +270,4 @@ async function isWaitingToJoin(tx: DatabasePort, circleId: CircleId, personId: P
     [circleId, personId],
   )
   return rows.length > 0
-}
-
-async function giveLogin(tx: DatabasePort, personId: PersonId, loginId: string): Promise<Person | 'link_unusable'> {
-  const [person] = await tx.query<Person>(
-    `update person set login_id = $2 where id = $1 and login_id is null
-     returning id, name, language, true as joined`,
-    [personId, loginId],
-  )
-  return person ?? 'link_unusable'
-}
-
-/** Adds someone new, or someone who left. */
-async function welcome(
-  tx: DatabasePort,
-  { circleId, invitedBy, callName }: Invitation,
-  personId: PersonId,
-): Promise<void> {
-  await addMember(tx, circleId, personId)
-  if (callName !== null) await saveCallName(tx, { circleId, callerId: invitedBy, personId, name: callName })
-}
-
-/** Someone who was here without a login turns out to have an account. Everything becomes that account's. */
-async function replace(tx: DatabasePort, circleId: CircleId, before: PersonId, now: PersonId): Promise<void> {
-  // Whoever is just writing to them is waited for, and nobody else begins.
-  await tx.query('select 1 from circle_member where person_id = $1 for update', [before])
-  await handOverStories(tx, before, now)
-  await handOverLetters(tx, before, now)
-  await handOverMedia(tx, before, now)
-  await handOverConsent(tx, before, now)
-  await tx.query(
-    `insert into call_name (circle_id, caller_id, person_id, name)
-     select circle_id, caller_id, $3, name from call_name where circle_id = $1 and person_id = $2
-     on conflict (circle_id, caller_id, person_id) do update set name = excluded.name`,
-    [circleId, before, now],
-  )
-  await handOverCity(tx, before, now)
-  await tx.query('update invitation set person_id = $2 where person_id = $1', [before, now])
-  await tx.query('delete from person where id = $1', [before])
-}
-
-/** What others said about where they live counts only while they have said nothing themselves. */
-async function handOverCity(tx: DatabasePort, before: PersonId, now: PersonId): Promise<void> {
-  await tx.query(
-    `update person set city_name = said.city_name, city_country = said.city_country,
-            time_zone = coalesce(person.time_zone, said.time_zone)
-       from person said where said.id = $1 and person.id = $2 and person.city_name is null`,
-    [before, now],
-  )
 }

@@ -1,5 +1,5 @@
 import type { Envelope, Letter, PersonId } from '@anvaya/shared'
-import { hasLanded, isOnItsWay, maySeeLetter } from '../../access/seeing-letters'
+import { hasLanded, isOnItsWay, maySeeLetter, waitsForItsSender } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import { MEDIA } from '../media'
 import { isoTime } from '../time'
@@ -27,6 +27,7 @@ export async function readLetters(
               (select coalesce(json_agg(json_build_object(
                         'person', ${NAMED},
                         'status', case when stopped_at is not null then 'not_delivered'
+                                       when ${waitsForItsSender('letter_delivery')} then 'waits_for_you'
                                        when ${hasLanded('letter_delivery', '$3')} then 'landed'
                                        else 'on_its_way' end,
                         'landsAt', ${isoTime('lands_at')},
@@ -37,14 +38,14 @@ export async function readLetters(
   )
 }
 
-/** What is still coming to them, the soonest first. Asks for nothing they may not know yet. */
+/** What is still coming to them, the soonest first. Asks for nothing they may not know yet, and leaves out what waits. */
 export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Date): Promise<Envelope[]> {
   return db.query<Envelope>(
     `select letter.id, ${NAMED} as "from", true as "onItsWay", ${day('coming.lands_on')} as "landsOn"
        from letter_delivery coming
        join letter on letter.id = coming.letter_id
        join person on person.id = letter.from_id
-      where coming.person_id = $1 and ${isOnItsWay('coming', '$2')}
+      where coming.person_id = $1 and ${isOnItsWay('coming', '$2')} and not ${waitsForItsSender('coming')}
       order by coming.lands_on, letter.id`,
     [viewer, now.toISOString()],
   )

@@ -1,15 +1,18 @@
-import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
+import type { Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
+import type { Passkeys } from '../core/passkeys'
 import type { Posts } from '../core/posts'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
 import type { Words } from '../core/words'
-import type { Identity, Session } from '../identity'
+import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createPasskeyHandlers } from './passkey-handlers'
+import { allow, DONE, enter, orInvalid, orMissing, orRefused } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
@@ -21,6 +24,7 @@ export interface Modules {
   invitations: Invitations
   letters: Letters
   media: MediaDoor
+  passkeys: Passkeys
   posts: Posts
   timelines: Timelines
   stories: Stories
@@ -28,8 +32,6 @@ export interface Modules {
   theatre: Theatre
   consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
 }
-
-const DONE = { done: true } as const
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
@@ -41,6 +43,7 @@ export function createHandlers({
   invitations,
   letters,
   media,
+  passkeys,
   posts,
   timelines,
   stories,
@@ -53,6 +56,8 @@ export function createHandlers({
   }
 
   return {
+    ...createPasskeyHandlers(passkeys, refuseLink),
+
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
@@ -75,10 +80,8 @@ export function createHandlers({
 
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async (proof, { caller: { personId }, setSession }) => {
-      const proved = await guessing.ownPassword(personId, () => identity.prove(personId, proof))
-      if (proved === null) throw new AppError('wrong_credentials')
-      if (proved === 'too_many_tries') throw new AppError(proved)
-      allow(await closing.account(personId, proved.email), 'closed')
+      const { email } = orRefused(await passkeys.waysIn.proveToClose(personId, proof))
+      allow(await closing.account(personId, email), 'closed')
       setSession(null)
       return DONE
     },
@@ -107,6 +110,7 @@ export function createHandlers({
       return DONE
     },
     setRole: async (input, { caller }) => orRefused(await circles.setRole(caller.personId, input)),
+    confirmMember: async (input, { caller }) => orRefused(await circles.confirm(caller.personId, input)),
     setMemberCity: async (input, { caller }) => orRefused(await circles.setCity(caller.personId, input)),
     leaveCircle: async ({ circleId }, { caller }) => {
       allow(await circles.leave(caller.personId, circleId), 'removed')
@@ -226,33 +230,4 @@ export function createHandlers({
       return DONE
     },
   }
-}
-
-/** Null from a module means the request asked for something that can't be. */
-function orInvalid<T>(result: T | null): T {
-  if (result === null) throw new AppError('invalid_request')
-  return result
-}
-
-/** Null from a module means it went away since can() looked. */
-function orMissing<T>(result: T | null): T {
-  if (result === null) throw new AppError('not_found')
-  return result
-}
-
-/** A module may instead say why not, in the words of the contract's errors. */
-function orRefused<T extends object>(result: T | ErrorCode): T {
-  if (typeof result === 'string') throw new AppError(result)
-  return result
-}
-
-function allow<Done extends string>(result: Done | ErrorCode, done: Done): void {
-  if (result !== done) throw new AppError(result as ErrorCode)
-}
-
-function enter(session: Session | ErrorCode | null, setSession: (token: string) => void): Person {
-  if (typeof session === 'string') throw new AppError(session)
-  if (!session) throw new AppError('wrong_credentials')
-  setSession(session.token)
-  return session.person
 }

@@ -33,6 +33,12 @@ LINK_SECRET=
 PORT=8787
 WEB_ORIGIN=http://localhost:5173
 
+# Passkeys belong to the host of WEB_ORIGIN, and only WEB_ORIGIN may use them. Once somebody has one, changing the site id
+# makes all of them useless. It may be a domain that our host is part of. More websites on it, or the Android app
+# (android:apk-key-hash:...), go into the second one with commas between them. WEB_ORIGIN must stay among them.
+PASSKEY_SITE_ID=
+PASSKEY_ORIGINS=
+
 # How many people a circle holds, and how many of them can be core members.
 CIRCLE_PEOPLE_MAX=15
 CIRCLE_CORE_MAX=5

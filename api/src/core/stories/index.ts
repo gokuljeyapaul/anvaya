@@ -1,6 +1,7 @@
-import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import type { CircleId, Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
+import { saidNotThem } from '../../access/knowing'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -68,17 +69,19 @@ export function createStories(needs: StoriesNeeds) {
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when someone who isn't a core member chose to let it be answered without joining.
+     * `not_found` when someone who isn't a core member chose to let it be answered without joining. `said_not_them`,
+     * here and for a reply, when the asker has said that this isn't really the teller.
      */
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | 'not_found' | null> {
+    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
         await holdCircles(tx, [circleId])
+        if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
@@ -96,7 +99,7 @@ export function createStories(needs: StoriesNeeds) {
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      if (asked && asked !== 'not_found') after(asked.thread.id, asker)
+      if (asked && typeof asked !== 'string') after(asked.thread.id, asker)
       return asked
     },
 
@@ -120,23 +123,28 @@ export function createStories(needs: StoriesNeeds) {
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 
     /** The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask. */
-    async reply(author: PersonId, { threadId, said }: Input<'reply'>): Promise<Turn | Refusal | null> {
+    async reply(
+      author: PersonId,
+      { threadId, said }: Input<'reply'>,
+    ): Promise<Turn | Refusal | 'said_not_them' | null> {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
       const turn = await db.transaction(async (tx) => {
-        const [thread] = await tx.query<{ kind: 'story' | 'reply' }>(
-          `select case when teller_id = $2 and not exists (
+        const [thread] = await tx.query<{ kind: 'story' | 'reply'; circleId: CircleId; reader: PersonId }>(
+          `select circle_id as "circleId", case when asked_by = $2 then teller_id else asked_by end as reader, case when teller_id = $2 and not exists (
                     select 1 from turn where turn.thread_id = thread.id and turn.kind = 'story')
                   then 'story' else 'reply' end as kind
              from thread where id = $1 for update`,
           [threadId, author],
         )
-        if (!thread || !(await mayUse(tx, content))) return null
+        if (!thread) return null
+        if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
+        if (!(await mayUse(tx, content))) return null
         const id = await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
         return turns.find((added) => added.id === id) ?? null
       })
-      if (turn) after(threadId, author)
+      if (turn && typeof turn !== 'string') after(threadId, author)
       return turn
     },
 

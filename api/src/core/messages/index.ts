@@ -1,4 +1,5 @@
 import type { LetterId, PersonId, ThreadId } from '@anvaya/shared'
+import { isTalking } from '../../access/hearing'
 import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/ports'
 
 export interface MessagesNeeds {
@@ -49,16 +50,21 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
       )
     },
 
-    /** Sent for an event, so it is waited for, and tried again if it fails. */
+    /** Sent for an event, so it is waited for, and tried again if it fails. Not everybody has an email. */
     async letterLanded({ loginId, from, letterId }: LetterMessage): Promise<void> {
-      await email?.send({
-        to: await signIn.emailOf(loginId),
+      const to = email && (await signIn.emailOf(loginId))
+      if (!to) return
+      await email.send({
+        to,
         subject: `A letter from ${from} has come`,
         text: `A letter from ${from} is waiting for you on Anvaya.\n\n${webOrigin}/letters/${letterId}`,
       })
     },
 
-    /** Tells the other person in a thread that something is waiting. Someone who hasn't joined has no address. */
+    /**
+     * Tells the other person in a thread that something is waiting, unless they may not know it yet. Someone who hasn't
+     * joined has no address, and nor have some who did.
+     */
     somethingWaiting(threadId: ThreadId, from: PersonId): void {
       if (email === null) return
       send(async () => {
@@ -72,12 +78,13 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
                on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
              left join call_name called on called.circle_id = thread.circle_id
               and called.caller_id = other.id and called.person_id = author.id
-            where thread.id = $1 and other.login_id is not null`,
+            where thread.id = $1 and other.login_id is not null and ${isTalking('other.id')}`,
           [threadId, from],
         )
-        if (!other) return
+        const to = other && (await signIn.emailOf(other.loginId))
+        if (!to) return
         await email.send({
-          to: await signIn.emailOf(other.loginId),
+          to,
           subject: `${other.from} left you something`,
           text: `${other.from} left you something on Anvaya.\n\n${webOrigin}/threads/${threadId}`,
         })

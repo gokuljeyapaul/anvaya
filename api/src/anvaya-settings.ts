@@ -5,6 +5,7 @@ import { keepIn } from './keep'
 import { letterTimesIn } from './letter-times'
 import { linkSecretIn } from './link-secret'
 import { mediaLimitsIn } from './media-limits'
+import { passkeySettingsIn } from './passkey-settings'
 
 /** Everything about Anvaya itself that is a setting. A wrong one throws, so nothing starts with it. */
 export function anvayaSettingsIn(settings: Settings) {
@@ -12,6 +13,7 @@ export function anvayaSettingsIn(settings: Settings) {
     ...circleLimitsIn(settings),
     ...mediaLimitsIn(settings),
     ...letterTimesIn(settings),
+    ...passkeySettingsIn(settings),
     keep: keepIn(settings),
     webOrigin: webOriginIn(settings),
     linkSecret: linkSecretIn(settings),

@@ -1,4 +1,4 @@
-import type { Language, Transcript } from '@anvaya/shared'
+import type { Language, NewPasskey, Transcript, UsedPasskey } from '@anvaya/shared'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
@@ -214,7 +214,18 @@ export interface SignInPort {
   signIn(input: { email: string; password: string }): Promise<SignedIn | null>
   loginFor(sessionToken: string): Promise<{ loginId: string } | null>
   endSession(sessionToken: string): Promise<void>
-  emailOf(loginId: string): Promise<string>
+  /**
+   * For someone who has shown in another way who they are. We make the number of such a login, and the service behind this
+   * may never have heard of it.
+   */
+  openSession(loginId: string): Promise<SignedIn>
+  /** Every session of theirs, or every other one. */
+  endSessions(loginId: string, but?: string): Promise<void>
+  /** Null for someone without one. */
+  emailOf(loginId: string): Promise<string | null>
+  hasPassword(loginId: string): Promise<boolean>
+  /** From now on they can sign in with these too, as the same login. False when the email has an account already. */
+  addPassword(loginId: string, login: { email: string; password: string }): Promise<boolean>
   /**
    * Asks someone who is signed in to show that it is really them: with their password, or only if they have none, with
    * the email they sign in with. Gives back that email, or null when it's wrong. Never says why, and opens no session.
@@ -234,6 +245,29 @@ export interface SignInPort {
 export interface Proof {
   password?: string | undefined
   email?: string | undefined
+}
+
+/** Something a phone is asked to sign, and the part of it that only this once is right. */
+export interface AskedOfPhone {
+  options: { challenge: string }
+  challenge: string
+}
+
+/** Checks what phones sign. It remembers nothing, and says null to everything that isn't right, never why. */
+export interface PasskeyPort {
+  /** A phone keeps one passkey for each login on it. Those listed are on a phone of theirs already. */
+  askForNew(input: { loginId: string; name: string; except: string[] }): Promise<AskedOfPhone>
+  askForUse(): Promise<AskedOfPhone>
+  /** What this answer says it was asked. Nothing about it is checked yet. */
+  challengeOf(answer: NewPasskey | UsedPasskey): string | null
+  checkNew(answer: NewPasskey, challenge: string): Promise<PublicPasskey | null>
+  checkUse(answer: UsedPasskey, challenge: string, passkey: PublicPasskey): Promise<boolean>
+}
+
+/** The half of a passkey that opens nothing. */
+export interface PublicPasskey {
+  credentialId: string
+  publicKey: string
 }
 
 export interface SignedIn {
