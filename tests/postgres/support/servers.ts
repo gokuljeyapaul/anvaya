@@ -18,7 +18,7 @@ export interface Server {
   settle: () => Promise<void>
 }
 
-type Limits = Pick<WorldOptions, 'dailyLimitPaise' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'>
+type Limits = Pick<WorldOptions, 'dailyLimitPaise' | 'helperDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'>
 
 export interface Outside {
   ai: FakeAi
