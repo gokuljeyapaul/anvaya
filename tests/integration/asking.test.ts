@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaIn, ARJUN, arjunAsksAppa, arjunStartsACircle, must, QUESTION } from '../support/people'
-import { createWorld, linkTokenIn } from '../support/world'
+import { linkTokenIn } from '../support/browser'
+import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
 const DAY_MS = 24 * 60 * 60 * 1000
