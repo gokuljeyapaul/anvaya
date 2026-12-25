@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { beforeAppaJoins, joinsAsAppa, saysIsThem } from '../support/confirming'
+import { letterWorld } from '../support/letters'
 import { sends } from '../support/media'
 import { must } from '../support/people'
 import {
@@ -8,6 +10,7 @@ import {
   kamalaReads,
   lends,
   lendVoice,
+  listenTo,
   PROMISES,
   readingsIn,
   readingWorld,
@@ -15,8 +18,10 @@ import {
   SAMPLE,
   seeReading,
   seeVoice,
+  seeVoices,
   SQUIRREL,
   takeVoiceBack,
+  TALES,
 } from '../support/readings'
 import { createStandInProducts, field, filesIn } from '../support/sarvam-products'
 import { writes } from '../support/timelines'
@@ -108,6 +113,31 @@ describe("16. A story in someone's voice", () => {
     for (const sent of sarvam.sent) {
       expect(filesIn(sent).map(({ size }) => size)).toEqual([SAMPLE.length])
       expect(field(sent, 'voice_id')).toBeUndefined()
+    }
+    expect(world.problems).toEqual([])
+  })
+
+  it(`16.7 When somebody took a place that was already there, their copied voice is closed to each person until that person has said "Yes, that's them" themselves. Inviting them doesn't count. "Not them" closes it again at once.`, async () => {
+    const world = await letterWorld(undefined, { tales: TALES })
+    listenTo(world.ai)
+    const family = await beforeAppaJoins(world)
+    const { arjun, meera, circle } = family
+    const appa = await joinsAsAppa(world, family)
+    await lends(world, appa.call, [circle])
+    const { id } = must(await askFor(appa.call, circle, { voiceOf: appa.id }))
+    await world.settle()
+    for (const call of [arjun, meera.call]) {
+      const isOpen = async () => {
+        const isOffered = must(await seeVoices(call, circle)).people.length === 1
+        expect((await seeReading(call, id)).ok).toBe(isOffered)
+        return isOffered
+      }
+      expect(await isOpen()).toBe(false)
+      must(await saysIsThem(call, circle, appa.id, true))
+      expect(await isOpen()).toBe(true)
+      expect(await hears(world, call, id)).toBe(`copied(${SQUIRREL})`)
+      must(await saysIsThem(call, circle, appa.id, false))
+      expect(await isOpen()).toBe(false)
     }
     expect(world.problems).toEqual([])
   })
