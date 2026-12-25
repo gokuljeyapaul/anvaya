@@ -1,24 +1,20 @@
-import { readFileSync } from 'node:fs'
+import process from 'node:process'
+import { ourHyperdrives, say } from './cloudflare.js'
 
-/** Reads what `wrangler hyperdrive get` says, and says only what is wrong: the rest names our database. */
-const text = readFileSync(0, 'utf8')
-const wrong = whatIsWrong(settingsIn(text))
+/** Looks at our connection to the database, and says only what is wrong: the rest names our database. */
+const wrong = whatIsWrong(await ourHyperdrives())
 if (wrong.length > 0) {
-  process.stdout.write(`Hyperdrive isn't safe to use yet:\n${wrong.map((one) => `- ${one}\n`).join('')}`)
+  say(`Hyperdrive isn't safe to use yet:\n${wrong.map((one) => `- ${one}`).join('\n')}`)
   process.exitCode = 1
+} else {
+  say('Hyperdrive is safe to use: yes')
 }
 
-/** Wrangler prints its own name first. */
-function settingsIn(/** @type {string} */ said) {
-  try {
-    return JSON.parse(said.slice(said.indexOf('{')))
-  } catch {
-    return null
-  }
-}
-
-function whatIsWrong(/** @type {any} */ settings) {
-  if (settings === null) return ['its settings could not be read']
+function whatIsWrong(/** @type {any[] | null} */ found) {
+  if (found === null) return ['its settings could not be read']
+  const [settings, ...others] = found
+  if (settings === undefined) return ['there is none called anvaya: run the workflow "Set up" first']
+  if (others.length > 0) return ['there is more than one called anvaya: delete all but one, and run "Set up" again']
   const wrong = []
   if (settings.caching?.disabled !== true) wrong.push('it remembers answers: switch caching off')
   if (settings.mtls?.sslmode !== 'verify-full' || !settings.mtls.ca_certificate_id) {
