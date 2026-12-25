@@ -59,6 +59,8 @@
     // Before others see what was private, or is for a child.
     "SHARE_WAIT_MINUTES": "10",
     "ASK_AGAIN_SECONDS": "5",
+    // "cloudflare" or "off". Without it, screens ask every few seconds.
+    "LIVE": "off",
     "DAILY_SHARE_INR": "20",
     "HELPER_DAILY_MAX": "40",
     "LINKS_DAILY_MAX": "10",

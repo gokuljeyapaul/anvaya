@@ -240,6 +240,25 @@ Some of those hold down what the AI costs:
 - `LINKS_DAILY_MAX` is how many private links one person can make in a day. All who answer through them have one share together, beside that person's own.
 - `ASK_AGAIN_SECONDS` is how long an open screen waits before it asks what has changed. A higher number saves requests and database queries, and what was taken back stays on screens for longer.
 
+`LIVE` is `cloudflare`, or `off`. Without it screens ask every `ASK_AGAIN_SECONDS`, which works as well and costs more requests.
+
+### What live lines cost
+
+All of it is counted, not measured. Somebody has Anvaya open for 20 minutes a day in 6 goes, hears about 15 rings meanwhile, and sends about 60 usual requests. About 30 changes a day concern them.
+
+| People a day | Requests with live lines | Requests with asking every 5 seconds | Requests to objects | GB-s, at worst |
+| ------------ | ------------------------ | ------------------------------------ | ------------------- | -------------- |
+| 100          | 10,700                   | 30,000                               | 3,900               | 4,900          |
+| 400          | 43,000                   | 120,000                              | 15,600              | 19,500         |
+| 2,000        | 214,000                  | 600,000                              | 78,000              | 98,000         |
+
+The free plan has 100,000 requests to the Worker, 100,000 to objects and 13,000 GB-s, each a day. So live lines are cheaper than asking, and are enough for about 900 people a day by requests.
+
+- **GB-s are the unsure part.** At worst an object stays awake for 10 seconds after each ring, and then 260 people use up the day. If it sleeps at once, as Cloudflare says of WebSockets that hibernate, it is close to nothing. Look at it in Cloudflare's dashboard after the first day with families.
+- **When the objects' day is used up**, opening a line answers `not_ready`, `seeChanges` says `live: false`, and screens ask every few seconds. Nothing else changes. That needs more requests, so raise `ASK_AGAIN_SECONDS` before `LIVE` is off for more than 300 people.
+- **When the Worker's day is used up**, nothing answers any more, and open screens cover themselves after a minute. It fails closed.
+- **The database counts too:** each time a screen asks, that is about 3 statements, of the 100,000 a day that Hyperdrive has for free. With 107 requests a person that is the first limit to be reached, at about 250 people. Then the Workers plan that costs $5 a month is due.
+
 `SHARE_WAIT_MINUTES` is how long something private, or for a child, waits before others see it. It can't be less than 1.
 
 `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
