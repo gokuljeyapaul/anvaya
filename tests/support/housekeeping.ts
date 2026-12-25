@@ -87,6 +87,9 @@ export async function everythingAndTries(world: Pick<World, 'db' | 'files'>): Pr
   return all
 }
 
+/** Counts of tries and new accounts are cleared with ended links, so they'd be among what a test counts. */
+export const forgetTries = (world: Pick<World, 'db'>) => world.db.exec(`delete from ${TRIES}`)
+
 /** The tables that have something in them. */
 export async function tablesInUse(world: World): Promise<string[]> {
   const all = Object.entries(await everythingAndTries(world))

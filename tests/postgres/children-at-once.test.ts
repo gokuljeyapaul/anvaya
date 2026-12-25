@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { createChild } from '../support/children'
+import { CHILDREN_MAX, createChild } from '../support/children'
 import { leaveCircle, newPerson, removeMember, setRole, startAlone } from '../support/circles'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
@@ -35,5 +35,21 @@ it('a child is never left with an adult who has just stopped being a core member
     await Promise.all([createChild(meera.call, circle), createChild(meera.call, circle), goes?.()])
     const { rows } = await database().pool.query('select 1 from child where circle_id = $1', [circle.id])
     expect(rows).toEqual([])
+  }
+}, 30_000)
+
+it('the last of an adult’s twelve profiles goes to one child, also in two circles', async () => {
+  const { call, id } = await newPerson(outside.startServer(), 'Meera')
+  const circles = [must(await startAlone(call, 'Raman family')), must(await startAlone(call, 'Cousins'))]
+  for (let round = 0; round < ROUNDS; round += 1) {
+    const [home, other] = circles
+    if (!home || !other) throw new Error('There are two circles')
+    await database().pool.query('delete from child')
+    for (let n = 1; n < CHILDREN_MAX; n += 1) must(await createChild(call, home))
+    const made = await Promise.all([home, other, home, other].map((circle) => createChild(call, circle)))
+    expect(made.filter(({ ok }) => ok)).toHaveLength(1)
+    for (const one of made) if (!one.ok) expect(one.error).toBe('children_full')
+    const { rows } = await database().pool.query('select 1 from child where guardian_id = $1', [id])
+    expect(rows).toHaveLength(CHILDREN_MAX)
   }
 }, 30_000)

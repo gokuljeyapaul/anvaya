@@ -1,7 +1,10 @@
 import type { TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
+import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
+import { createNewAccounts } from './access/new-accounts'
+import type { NewAccountsMax } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
@@ -56,7 +59,7 @@ export interface Ports {
   email: EmailPort | null
 }
 
-export interface Settings {
+export interface Settings extends NewAccountsMax {
   webOrigin: string
   report: (error: unknown) => void
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
@@ -104,7 +107,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const identity = createIdentity({ ...settings, signIn, db: database, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const trash = createTrash({ ...settings, db: database, files })
-  const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })
+  const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
+  const guessing = createGuessing(counting)
+  const newAccounts = createNewAccounts(counting, settings)
   const circles = createCircles({ ...settings, db: database, limits, trash, now })
   /** While nobody sends email, nothing waits for the day somebody does. */
   const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
@@ -117,6 +122,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     signIn,
     messages,
     limits,
+    newAccounts,
     trash,
     isClosing,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
@@ -126,6 +132,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     db: database,
     signIn,
     guessing,
+    newAccounts,
     invitations,
     enterAs: (loginId) => identity.enterAs(loginId),
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
@@ -228,6 +235,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       circles,
       closing,
       guessing,
+      newAccounts,
       helper,
       invitations,
       letters,

@@ -41,6 +41,9 @@ export interface OnShelf {
 }
 export type ChildStoryCard = Pick<ChildStory, 'turnId' | 'title' | 'from'>
 
+/** How many profiles one adult can keep. */
+export const CHILDREN_MAX = 12
+
 export const NOT_FOUND = { ok: false, error: 'not_found' }
 export const VIEW_OPEN = { ok: false, error: 'child_view_open' }
 

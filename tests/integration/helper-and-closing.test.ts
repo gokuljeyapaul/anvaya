@@ -119,12 +119,14 @@ it.each(REQUESTS)(
     let steps = 0
     for (;;) {
       const name = `Kamala${String(steps)}`
-      const paati = await relativeIn(world, circle, name)
+      // Each lives somewhere else, because one home can't open so many accounts in a day.
+      const browser = () => world.browser(undefined, `198.51.100.${String(steps + 1)}`)
+      const paati = await relativeIn({ ...world, browser }, circle, name)
       const { call } = paati
       await allowsAi(call)
       // He keeps what he wrote to her, so a row without a name stays, and more could hang on it.
       must(await writeTo(arjun.call, circle, paati, 'The mangoes came.'))
-      const otherPhone = world.browser()
+      const otherPhone = browser()
       must(await otherPhone('signIn', { email: `${name.toLowerCase()}@example.com`, password: PASSWORD }))
       world.helper.words.length = 0
       const ask = await getReady({ world, call, talk: await talksToHelper(world, call) })

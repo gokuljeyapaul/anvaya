@@ -1,7 +1,6 @@
 import type { PersonId } from '@anvaya/shared'
-import type { DatabasePort } from '../integrations/ports'
+import type { Counting } from './counting'
 import { networkOf } from './network'
-import { signedWith } from './secret-token'
 
 /** Wrong tries in a day. A whole family may share one address, and a whole town one that belongs to its phone company. */
 const MOST = {
@@ -21,31 +20,9 @@ interface Limit {
   of: string
 }
 
-export interface GuessingNeeds {
-  db: DatabasePort
-  linkSecret: string
-}
-
-/** Stops whoever goes on guessing. It remembers nobody by name or address. Owns: guess. */
-export function createGuessing({ db, linkSecret }: GuessingNeeds) {
-  /** The kind is part of it, so the same person can't be recognised from one kind to another. */
-  const keyOf = ({ kind, of }: Limit) => signedWith(linkSecret, `guess/${kind}/${of}`)
-
-  async function giveBackTo(keys: string[]): Promise<void> {
-    await db.query(GIVE_BACK, [keys])
-  }
-
-  /** Counts first, so asking everything at once gets no further. Null when it was one too many. */
-  async function takeTry(limits: Limit[]): Promise<{ giveBack: () => Promise<void> } | null> {
-    const most = new Map<string, number>()
-    for (const limit of limits) most.set(await keyOf(limit), MOST[limit.kind])
-    const keys = [...most.keys()]
-    const counted = await db.query<{ key: string; tries: number }>(COUNT, [keys])
-    const giveBack = () => giveBackTo(keys)
-    if (counted.every(({ key, tries }) => tries <= (most.get(key) ?? 0))) return { giveBack }
-    await giveBack()
-    return null
-  }
+/** Stops whoever goes on guessing. It remembers nobody by name or address. */
+export function createGuessing(counting: Counting) {
+  const takeTry = (limits: Limit[]) => counting.take(limits.map((limit) => ({ ...limit, most: MOST[limit.kind] })))
 
   /** Only a wrong answer, which is null, counts. */
   async function guard<T>(limits: Limit[], check: () => Promise<T | null>): Promise<T | null | 'too_many_tries'> {
@@ -93,7 +70,7 @@ export function createGuessing({ db, linkSecret }: GuessingNeeds) {
 
     /** Whoever signs in needed their challenge, so a big family or a whole town never runs out. */
     async cameIn(address: string): Promise<void> {
-      await giveBackTo([await keyOf({ kind: 'asked', of: networkOf(address) })])
+      await counting.giveBack({ kind: 'asked', of: networkOf(address) })
     },
 
     /** Every request counts, because each one sends an email. */
@@ -112,16 +89,3 @@ export function createGuessing({ db, linkSecret }: GuessingNeeds) {
 }
 
 export type Guessing = ReturnType<typeof createGuessing>
-
-/** Always in the same order, so two at once wait for each other instead of standing in each other's way. */
-const COUNT = `
-  insert into guess (key, tries, ends_at)
-  select key, 1, now() + interval '1 day' from unnest($1::text[]) as wanted (key) order by key
-  on conflict (key) do update set
-    tries = case when guess.ends_at <= now() then 1 else guess.tries + 1 end,
-    ends_at = case when guess.ends_at <= now() then excluded.ends_at else guess.ends_at end
-  returning key, tries`
-
-const GIVE_BACK = `
-  update guess set tries = tries - 1
-   where key in (select key from guess where key = any($1::text[]) and tries > 0 order by key for update)`

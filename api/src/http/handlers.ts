@@ -1,5 +1,6 @@
 import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
+import type { NewAccounts } from '../access/new-accounts'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -29,6 +30,7 @@ export interface Modules {
   circles: Circles
   closing: Closing
   guessing: Guessing
+  newAccounts: NewAccounts
   helper: Helper
   profiles: Profiles
   identity: Identity
@@ -56,6 +58,7 @@ export function createHandlers({
   circles,
   closing,
   guessing,
+  newAccounts,
   helper,
   profiles,
   identity,
@@ -83,7 +86,8 @@ export function createHandlers({
     ...createChildrenHandlers(children),
     ...createHelperHandlers(helper),
 
-    signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
+    signUp: async (input, { address, setSession }) =>
+      enter(await newAccounts.make(address, 'alone', () => identity.signUp(input)), setSession),
     signIn: async (input, { address, setSession }) =>
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
 
