@@ -50,6 +50,7 @@
     "AI": "sarvam",
     "AI_PAGES": "off",
     "DAILY_LIMIT_INR": "75",
+    "DAILY_SHARE_INR": "20",
     "HELPER_DAILY_MAX": "40",
     "CIRCLE_PEOPLE_MAX": "15",
     "CIRCLE_CORE_MAX": "5",
@@ -58,5 +59,8 @@
     "MEDIA_PICTURE_MAX_MB": "10",
     "MEDIA_VOICE_MAX_MB": "50",
     "MEDIA_VIDEO_MAX_MB": "50",
+    "MEDIA_DAILY_FILES_MAX": "100",
+    "MEDIA_DAILY_MB_MAX": "500",
+    "MEDIA_TOTAL_MB_MAX": "2048",
   },
 }

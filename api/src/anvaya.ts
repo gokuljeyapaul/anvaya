@@ -7,7 +7,8 @@ import { createNewAccounts } from './access/new-accounts'
 import type { NewAccountsMax } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
-import { DAILY_FILES_MAX, DAILY_MB_MAX, PICTURE_MAX_MB, TOTAL_MB_MAX, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { mediaLimits } from './media-limits'
+import type { MediaSettings } from './media-limits'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -59,7 +60,7 @@ export interface Ports {
   email: EmailPort | null
 }
 
-export interface Settings extends NewAccountsMax {
+export interface Settings extends NewAccountsMax, MediaSettings {
   webOrigin: string
   report: (error: unknown) => void
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
@@ -75,14 +76,6 @@ export interface Settings extends NewAccountsMax {
   circleCoreMax?: number
   /** How many things one person can say to the voice helper in a day. */
   helperDailyMax?: number
-  /** The biggest file of each kind, in MB. A handwritten page counts as a picture. */
-  mediaPictureMaxMb?: number
-  mediaVoiceMaxMb?: number
-  mediaVideoMaxMb?: number
-  /** How many files and MB one person may send in a day, and how many MB they may keep. */
-  mediaDailyFilesMax?: number
-  mediaDailyMbMax?: number
-  mediaTotalMbMax?: number
   /** How far a letter by post gets in a day, and how many days it takes at most. */
   letterKmADay?: number
   letterDaysMax?: number
@@ -159,14 +152,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     files,
     trash,
     now,
-    limits: {
-      picture: settings.mediaPictureMaxMb ?? PICTURE_MAX_MB,
-      voice: settings.mediaVoiceMaxMb ?? VOICE_MAX_MB,
-      video: settings.mediaVideoMaxMb ?? VIDEO_MAX_MB,
-      dailyFiles: settings.mediaDailyFilesMax ?? DAILY_FILES_MAX,
-      dailyMb: settings.mediaDailyMbMax ?? DAILY_MB_MAX,
-      totalMb: settings.mediaTotalMbMax ?? TOTAL_MB_MAX,
-    },
+    limits: mediaLimits(settings),
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
   })
@@ -242,9 +228,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      await database.transaction((tx) =>
-        setConsent(tx, personId, choice, choice.kind === 'ai_processing' ? whatAiMadeOf(tx, personId) : undefined),
-      )
+      await database.transaction((tx) => setConsent(tx, personId, choice, whatAiMadeOf(tx, personId)))
       settings.background(trash.empty())
       wake()
     },

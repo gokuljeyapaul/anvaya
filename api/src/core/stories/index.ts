@@ -250,15 +250,10 @@ export function createStories(needs: StoriesNeeds) {
           if (!(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
-            await setConsent(
-              tx,
-              teller.id,
-              { kind: 'ai_processing', granted: aiAllowed },
-              {
-                forget: () => forgetWhatAiMadeOf(tx, trash, teller.id),
-                makeAgain: () => jobs.beginAgain(tx, teller.id),
-              },
-            )
+            const forget = () => forgetWhatAiMadeOf(tx, trash, teller.id)
+            const makeAgain = () => jobs.beginAgain(tx, teller.id)
+            const choice = { kind: 'ai_processing', granted: aiAllowed } as const
+            await setConsent(tx, teller.id, choice, { forget, makeAgain })
           }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'

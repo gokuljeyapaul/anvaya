@@ -42,31 +42,29 @@ export function createDrafts({ db, media, wake }: DraftNeeds) {
       writer: PersonId,
       { mediaIds, language }: Input<'startLetterDraft'>,
     ): Promise<LetterDraft | NoDraft> => {
-      const started = await db.transaction(
-        async (tx): Promise<{ id: LetterDraftId } | NoDraft> => {
-          await mustStillBeHere(tx, writer)
-          const isAllowed = await holdAiConsent(tx, writer)
-          if (!(await media.areFree(tx, writer, mediaIds))) return 'invalid_request'
-          const source = await media.letterSourceOf(tx, mediaIds)
-          if (!source) return 'invalid_request'
-          if (!isAllowed) return 'ai_not_allowed'
-          if (source === 'pages' && (await media.bytesOf(tx, mediaIds)) > PAGES_MAX_BYTES) return 'file_too_big'
+      const started = await db.transaction(async (tx): Promise<{ id: LetterDraftId } | NoDraft> => {
+        await mustStillBeHere(tx, writer)
+        const isAllowed = await holdAiConsent(tx, writer)
+        if (!(await media.areFree(tx, writer, mediaIds))) return 'invalid_request'
+        const source = await media.letterSourceOf(tx, mediaIds)
+        if (!source) return 'invalid_request'
+        if (!isAllowed) return 'ai_not_allowed'
+        if (source === 'pages' && (await media.bytesOf(tx, mediaIds)) > PAGES_MAX_BYTES) return 'file_too_big'
 
-          const [made] = await tx.query<{ id: LetterDraftId }>(
-            `insert into letter_draft (writer_id, source, language)
+        const [made] = await tx.query<{ id: LetterDraftId }>(
+          `insert into letter_draft (writer_id, source, language)
            select id, $2, coalesce($3, language) from person where id = $1 returning id`,
-            [writer, source, language ?? null],
-          )
-          if (!made) throw new Error('An insert returned no id')
-          await tx.query(
-            `insert into letter_draft_media (draft_id, media_id, place)
+          [writer, source, language ?? null],
+        )
+        if (!made) throw new Error('An insert returned no id')
+        await tx.query(
+          `insert into letter_draft_media (draft_id, media_id, place)
            select $1, chosen.id, chosen.place - 1 from unnest($2::uuid[]) with ordinality as chosen (id, place)`,
-            [made.id, mediaIds],
-          )
-          await beginDraft(tx, made.id, source)
-          return { id: made.id }
-        },
-      )
+          [made.id, mediaIds],
+        )
+        await beginDraft(tx, made.id, source)
+        return { id: made.id }
+      })
       return typeof started === 'string' ? started : read(db, started.id)
     },
 

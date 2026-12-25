@@ -14,11 +14,11 @@ The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 
 
 ## Rules that apply everywhere
 
-1. The original recording is stored before any AI runs, and is never changed.
+1. The original recording is stored before any AI runs, and what was said in it is never changed. Only hidden details are taken out of the file.
 2. Every request passes one access check: `can(person, action, thing)`.
 3. AI results are stored separately and can be remade or deleted.
 4. Only `integrations/` knows about Supabase, Sarvam or email.
-5. Paid calls need consent and room in the daily limit (₹75 to start).
+5. Paid calls need consent, and room in the daily limit (₹75 to start) and in that person's share of it (₹20 to start).
 6. AI voices are always labelled. A person's voice is cloned only if they agree.
 7. No streaks, no endless feed, no adverts. A timeline comes in pages and has an end.
 8. No real family recordings, names or keys in the public repository.
@@ -54,6 +54,19 @@ Sarvam transcribes with a time for every word, translates each line, and suggest
 
 - **4.1** The original plays even if every AI step fails.
 - **4.2** No paid call is made after the daily limit is reached.
+
+**What AI may cost**
+
+- We work out ourselves how long a recording is, before anything is paid. The AI is only used for up to 30 minutes, dictated letters too. A longer one is kept and plays, and the page says that it is too long to write down.
+- Each person has a share of the day's money, `DAILY_SHARE_INR`. It is used by whoever made the thing: who told the story, wrote the draft, or asked for a reading or a translated letter. So nobody can use up the day for every other family.
+- Everybody's work is taken in turns, so one person with a hundred recordings doesn't make the others wait.
+
+**Yes and no**
+
+- Whether somebody said yes is asked again before every paid call, and again when its answer is saved.
+- Saying no later deletes what AI made of their stories: what was written down, its translations, its show and its readings, with their sound. The recording stays, and so do words that somebody kept.
+- Saying yes again makes them anew. A story that was told with a no is never sent, whatever is said later.
+- The next question, and everything else the AI is told, has only the names that the two people in that thread use. It never has what somebody else privately calls one of them.
 
 ### 5. Listen and keep
 
@@ -153,6 +166,13 @@ Voice, pictures, video and handwritten pages all go through one door.
 - **12.2** A file can be opened only by someone who can see the thing it belongs to, through an address that soon expires.
 - **12.3** The place a picture was taken, and other hidden details, are never shown to anyone else.
 - **12.4** Deleting something deletes its files.
+
+**Limits**
+
+- One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`.
+- The address to play or see a file works for 10 minutes, and the one to send a file for an hour.
+- Voices are cleaned as well as pictures and videos. Only the sound is kept, so a voice that has a picture or a film in it is refused.
+- A picture has at most 50 million dots, counted before anybody's phone has to open it.
 
 ### 13. Timelines
 
@@ -269,11 +289,13 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 - **19.1** Every kind of thing below has its own setting, in days or `never`. A wrong value stops the app from starting.
 - **19.2** Asking for a clean-up by hand first shows only what would go: how many and how big, never a name or a word. Nothing goes until it is confirmed.
 - **19.3** It works in small batches, can be stopped and run again safely, and never holds up families using the app.
-- **19.4** It finds files that no record points to, and records whose file is missing. The first are removed after a day. The second are reported, never guessed at.
+- **19.4** It finds files that no record points to, and records whose file is missing. The first are removed after a day, but when more than 20, or more than one in ten, look lost, none is, until somebody confirms how many. The second are reported, never guessed at.
 - **19.5** A family's own things are never cleared by age unless that setting has been turned on. It is off by default.
 - **19.6** Closing a circle removes everything in it, everywhere. So does closing an account, apart from what belongs to other people.
 - **19.7** Everything can be wiped in one go when the hackathon ends. In the live app that needs the app's name typed in, and is never run by a schedule.
 - **19.8** Each run leaves a short record of what kind, how many and when, and nothing else.
+
+A storage and its database both hold the same made-up id. When they don't match, nothing is removed.
 
 | Kept for                                        | Setting               | To start with |
 | ----------------------------------------------- | --------------------- | ------------- |
@@ -353,29 +375,29 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner        | Tables                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| Circles      | person, circle, circle_member, call_name, invitation, member_confirmation                                     |
-| Stories      | thread, turn, link, heard                                                                                     |
-| Trash        | file_to_delete                                                                                                |
-| Media        | media                                                                                                         |
-| Events       | event                                                                                                         |
-| Posts        | post, post_circle, post_media                                                                                 |
-| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                                       |
-| Memories     | memory, memory_circle, memory_thing                                                                           |
-| Voices       | voice, voice_circle                                                                                           |
-| Readings     | reading                                                                                                       |
-| Timelines    | timeline_key                                                                                                  |
-| Theatre      | show_choice                                                                                                   |
-| Words        | kept_word, word_keeper                                                                                        |
-| Consent      | consent                                                                                                       |
-| Sessions     | session, password_reset                                                                                       |
-| Guessing     | guess                                                                                                         |
-| Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
-| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
-| Children     | child, child_shelf, child_view                                                                                |
-| Helper       | helper_conversation, helper_day                                                                               |
-| Housekeeping | clean_up                                                                                                      |
+| Owner        | Tables                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, call_name, invitation, member_confirmation                                                             |
+| Stories      | thread, turn, link, heard                                                                                                             |
+| Trash        | file_to_delete                                                                                                                        |
+| Media        | media, upload_day                                                                                                                     |
+| Events       | event                                                                                                                                 |
+| Posts        | post, post_circle, post_media                                                                                                         |
+| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                                                               |
+| Memories     | memory, memory_circle, memory_thing                                                                                                   |
+| Voices       | voice, voice_circle                                                                                                                   |
+| Readings     | reading                                                                                                                               |
+| Timelines    | timeline_key                                                                                                                          |
+| Theatre      | show_choice                                                                                                                           |
+| Words        | kept_word, word_keeper                                                                                                                |
+| Consent      | consent                                                                                                                               |
+| Sessions     | session, password_reset                                                                                                               |
+| Guessing     | guess                                                                                                                                 |
+| Passkeys     | passkey, passkey_challenge, recovery_code                                                                                             |
+| Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
+| Children     | child, child_shelf, child_view                                                                                                        |
+| Helper       | helper_conversation, helper_day                                                                                                       |
+| Housekeeping | clean_up, storage_pair                                                                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
@@ -422,6 +444,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 - The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
 - Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.
 - The live app refuses to start with a building or rehearsal provider.
+- The live app has a login of its own at the database, `anvaya_app`. It can only read and write rows. Migrations and the clean-up use the owner's.
 
 ### At once, later, or at a set time
 

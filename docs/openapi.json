@@ -7690,10 +7690,16 @@
                 "properties": {
                   "contentType": {
                     "$ref": "#/components/schemas/AudioContentType"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
-                  "contentType"
+                  "contentType",
+                  "bytes"
                 ]
               }
             }
@@ -8273,10 +8279,16 @@
                 "properties": {
                   "contentType": {
                     "$ref": "#/components/schemas/AudioContentType"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
-                  "contentType"
+                  "contentType",
+                  "bytes"
                 ]
               }
             }
@@ -12102,7 +12114,8 @@
               "working",
               "ready",
               "failed",
-              "daily_limit"
+              "daily_limit",
+              "too_long"
             ]
           },
           "text": {
@@ -13621,7 +13634,8 @@
               "waiting",
               "ready",
               "failed",
-              "daily_limit"
+              "daily_limit",
+              "too_long"
             ]
           },
           "transcript": {
@@ -14026,6 +14040,7 @@
                   "type": "string",
                   "enum": [
                     "file_too_big",
+                    "storage_full",
                     "body_too_big"
                   ]
                 }
@@ -14126,7 +14141,8 @@
                 "code": {
                   "type": "string",
                   "enum": [
-                    "too_many_tries"
+                    "too_many_tries",
+                    "too_many_files"
                   ]
                 }
               },

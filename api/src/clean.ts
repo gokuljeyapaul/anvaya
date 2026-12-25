@@ -76,15 +76,17 @@ function readWords(words: string[]): Asked | null {
       },
     })
     const appName = values['app-name']
-    const { lost } = values
-    if (lost !== undefined && !(values.confirm && /^\d{1,9}$/.test(lost))) return null
-    if (values.wipe) return appName === undefined || lost !== undefined ? null : { do: 'wipe', appName }
+    if (values.lost !== undefined) return values.wipe || appName !== undefined ? null : clearsLost(values)
+    if (values.wipe) return appName === undefined ? null : { do: 'wipe', appName }
     if (appName !== undefined) return null
-    return values.confirm ? { do: 'clear', lost: lost === undefined ? undefined : Number(lost) } : { do: 'show' }
+    return values.confirm ? { do: 'clear', lost: undefined } : { do: 'show' }
   } catch {
     return null
   }
 }
+
+const clearsLost = ({ confirm = false, lost = '' }): Asked | null =>
+  confirm && /^\d{1,9}$/.test(lost) ? { do: 'clear', lost: Number(lost) } : null
 
 function whyNot(error: unknown): string {
   if (error instanceof WrongSetting) return error.briefly

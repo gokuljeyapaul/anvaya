@@ -1,5 +1,6 @@
 import { wholeNumber } from './choices'
 import type { Settings } from './choices'
+import type { MediaLimits } from './core/media'
 
 /** A phone's picture is seldom more than 5 MB. Pictures are cleaned in memory, and a Worker has 128 MB of it. */
 export const PICTURE_MAX_MB = 10
@@ -10,7 +11,27 @@ export const DAILY_FILES_MAX = 100
 export const DAILY_MB_MAX = 500
 export const TOTAL_MB_MAX = 2048
 
-export function mediaLimitsIn(settings: Settings) {
+export interface MediaSettings {
+  /** The biggest file of each kind, in MB. A handwritten page counts as a picture. */
+  mediaPictureMaxMb?: number
+  mediaVoiceMaxMb?: number
+  mediaVideoMaxMb?: number
+  /** How many files and MB one person may send in a day, and how many MB they may keep. */
+  mediaDailyFilesMax?: number
+  mediaDailyMbMax?: number
+  mediaTotalMbMax?: number
+}
+
+export const mediaLimits = (settings: MediaSettings): MediaLimits => ({
+  picture: settings.mediaPictureMaxMb ?? PICTURE_MAX_MB,
+  voice: settings.mediaVoiceMaxMb ?? VOICE_MAX_MB,
+  video: settings.mediaVideoMaxMb ?? VIDEO_MAX_MB,
+  dailyFiles: settings.mediaDailyFilesMax ?? DAILY_FILES_MAX,
+  dailyMb: settings.mediaDailyMbMax ?? DAILY_MB_MAX,
+  totalMb: settings.mediaTotalMbMax ?? TOTAL_MB_MAX,
+})
+
+export function mediaLimitsIn(settings: Settings): Required<MediaSettings> {
   return {
     mediaPictureMaxMb: wholeNumber(settings, 'MEDIA_PICTURE_MAX_MB', PICTURE_MAX_MB, 1),
     mediaVoiceMaxMb: wholeNumber(settings, 'MEDIA_VOICE_MAX_MB', VOICE_MAX_MB, 1),
