@@ -23,7 +23,9 @@ export interface Cleaned {
   heard: Heard
 }
 
-export const secondsOf = ({ ms }: Heard) => (ms === null ? null : Math.ceil(ms / 1000))
+const A_DAY = 24 * 60 * 60
+/** A film can claim to last for centuries. More than a day is too long for everything, so no more is kept. */
+export const secondsOf = ({ ms }: Heard) => (ms === null ? null : Math.min(Math.ceil(ms / 1000), A_DAY))
 
 const PICTURES: Partial<Record<string, (file: Bytes) => Bytes | Promise<Bytes>>> = {
   'image/jpeg': cleanJpeg,

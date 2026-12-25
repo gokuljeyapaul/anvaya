@@ -47,10 +47,7 @@ interface Parts {
   words: string
   files: string
 }
-/**
- * All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what
- * they see until then.
- */
+/** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
 const LOOKED_AT: Record<
   CheckedKind,
   Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
