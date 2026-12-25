@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 const all = new Map(Object.entries<Endpoint>(contract))
 const anyone = { who: 'anyone' }
+/** Whoever holds the invitation. It is told by the address, as they are nobody yet. */
+const invited = {}
 const signedIn = { who: 'signed_in' }
 const A_PROOF = { password: 'coffee-before-dawn' }
 
@@ -12,15 +14,15 @@ const PASSKEYS = [
   ['finishPasskeyAccount', 'POST', '/accounts/passkey', anyone],
   ['startPasskeySignIn', 'POST', '/sessions/passkey/options', anyone],
   ['finishPasskeySignIn', 'POST', '/sessions/passkey', anyone],
-  ['startPasskeyJoin', 'POST', '/invitations/accounts/passkey/options', anyone],
-  ['finishPasskeyJoin', 'POST', '/invitations/accounts/passkey', anyone],
+  ['startPasskeyJoin', 'POST', '/invitation/accounts/passkey/options', invited],
+  ['finishPasskeyJoin', 'POST', '/invitation/accounts/passkey', invited],
   ['startRecovery', 'POST', '/recoveries/options', anyone],
   ['finishRecovery', 'POST', '/recoveries', anyone],
   ['startProof', 'POST', '/me/proofs', signedIn],
   ['seeWaysIn', 'GET', '/me/ways-in', signedIn],
   ['startPasskey', 'POST', '/me/passkeys/options', signedIn],
   ['finishPasskey', 'POST', '/me/passkeys', signedIn],
-  ['removePasskey', 'POST', '/me/passkeys/:passkeyId/removal', signedIn],
+  ['removePasskey', 'POST', '/me/passkeys/:passkeyId/closure', signedIn],
   ['addPassword', 'PUT', '/me/password', signedIn],
   ['newRecoveryCode', 'POST', '/me/recovery-codes', signedIn],
 ] as const

@@ -2,6 +2,7 @@ import type { CircleId, Language, PersonId, Reading, ReadingId, TurnId } from '@
 import { maySeeReading } from '../../access/seeing-readings'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import { READING_PLACE, READING_STATUS } from '../../jobs'
+import { microseconds, pageFrom, placeIn } from '../page'
 import type { Shelf } from '../tales'
 
 interface Row {
@@ -14,7 +15,6 @@ interface Row {
   askedBy: Reading['askedBy']
   status: Reading['status']
   path: string
-  /** In microseconds, because two can come in the same millisecond. */
   at: string
 }
 
@@ -23,7 +23,7 @@ interface Needs {
   shelf: Shelf
 }
 
-const AT = '(extract(epoch from reading.created_at) * 1000000)::bigint'
+const AT = microseconds('reading.created_at')
 
 /** Those of them that this person may hear, the newest first. `which` counts its parameters from $2. */
 function findReadings(db: DatabasePort, viewer: PersonId, which: string, params: unknown[]): Promise<Row[]> {
@@ -69,28 +69,22 @@ export async function readReadings(
   return Promise.all(rows.map((row) => open(needs, row)))
 }
 
-const PLACE = /^(\d{1,18})_([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/
-
-/** Null when `before` is not a place in a list. It gives nobody access, so it needs no seal. */
+/** Null when `before` is not a place in a list. */
 export async function pageOf(
   db: DatabasePort,
   needs: Needs,
   viewer: PersonId,
   { circleId, before, limit }: { circleId: CircleId; before?: string | undefined; limit: number },
 ): Promise<{ items: Reading[]; next: string | null } | null> {
-  const [, at, id] = PLACE.exec(before ?? '') ?? []
-  if (before !== undefined && id === undefined) return null
+  const from = placeIn(before)
+  if (from === undefined) return null
   const rows = await findReadings(
     db,
     viewer,
     `reading.circle_id = $2 and ($3::bigint is null or (${AT}, reading.id) < ($3::bigint, $4::uuid))
       order by ${AT} desc, reading.id desc limit $5`,
-    [circleId, at ?? null, id ?? null, limit + 1],
+    [circleId, from?.at ?? null, from?.id ?? null, limit + 1],
   )
-  const shown = rows.slice(0, limit)
-  const last = shown.at(-1)
-  return {
-    items: await Promise.all(shown.map((row) => open(needs, row))),
-    next: rows.length > limit && last ? `${last.at}_${last.id}` : null,
-  }
+  const { shown, next } = pageFrom(rows, limit)
+  return { items: await Promise.all(shown.map((row) => open(needs, row))), next }
 }

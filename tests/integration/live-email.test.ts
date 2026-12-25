@@ -4,6 +4,7 @@ import { invite, newPerson, PASSWORD } from '../support/circles'
 import { arjunStartsACircle, must } from '../support/people'
 import { refusal, RESEND, RESEND_SETTINGS } from '../support/resend'
 import { deploysWorkers } from '../support/worker'
+import { joins } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -18,7 +19,7 @@ it('with EMAIL=resend the live app sends its invitations and password links itse
   const invited = live.resend.delivered[0]
   expect(invited).toMatchObject({ from: RESEND.from, to: 'meera@example.com' })
   const token = /\/join#([\w-]+)/.exec(invited?.text ?? '')?.[1] ?? ''
-  must(await live.browser()('join', { token, password: PASSWORD }))
+  must(await joins(live.browser(), token, { password: PASSWORD }))
 
   must(await live.browser()('requestPasswordReset', { email: 'meera@example.com' }))
   must(await live.browser()('requestPasswordReset', { email: 'nobody@example.com' }))

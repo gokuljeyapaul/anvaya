@@ -5,6 +5,7 @@ import { finishSignIn, passkeyPerson, signInWith, startAccount, startSignIn } fr
 import { firstOn, SITE_ID } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -21,7 +22,7 @@ describe('an account with a passkey', () => {
   it('needs only a name, and can start a circle at once', async () => {
     const { call, id } = await passkeyPerson(world, 'Meera')
     expect(must(await call('startCircle', FAMILY)).members).toHaveLength(2)
-    expect(must(await call('home', {})).me).toEqual({ id, name: 'Meera', language: 'ta-IN', joined: true })
+    expect(must(await atHome(call)).me).toEqual({ id, name: 'Meera', language: 'ta-IN', joined: true })
     expect(world.email.sent).toEqual([])
   })
 
@@ -57,7 +58,7 @@ describe('an account with a passkey', () => {
     const circle = must(await startAlone(call, 'Our house'))
     const elsewhere = world.browser()
     expect(must(await signInWith(elsewhere, phone)).id).toBe(id)
-    expect(must(await elsewhere('home', {})).circles.map((one) => one.id)).toEqual([circle.id])
+    expect(must(await atHome(elsewhere)).circles.map((one) => one.id)).toEqual([circle.id])
   })
 
   it('opens a session as good and as short-lived as any other', async () => {
@@ -66,8 +67,8 @@ describe('an account with a passkey', () => {
     must(await signInWith(elsewhere, phone))
     expect(world.cookieOf(elsewhere)).toMatch(/^__Host-session=/)
     must(await elsewhere('signOut', {}))
-    expect(await elsewhere('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
-    must(await call('home', {}))
+    expect(await atHome(elsewhere)).toEqual({ ok: false, error: 'sign_in_required' })
+    must(await atHome(call))
   })
 
   it('is asked for in the same way whoever is there, and names no passkey', async () => {

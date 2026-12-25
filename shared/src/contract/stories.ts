@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { AudioId, CircleId, PersonId, ThreadId, TurnId } from '../ids'
-import { AudioContentType, KeptWord, Language, Name, Show, Thread, Timestamp, Turn } from '../models'
-import { linkHolder, signedIn, member, none, Done } from './parts'
+import { AudioContentType, KeptWord, Language, Name, NewsItem, Show, Thread, Timestamp, Turn } from '../models'
+import { linkHolder, listOf, signedIn, member, none, Paging, Done } from './parts'
 
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
@@ -17,7 +17,7 @@ export const stories = endpoints({
   // Asking
   startUpload: {
     method: 'POST',
-    path: '/uploads',
+    path: '/recordings',
     summary: 'Get an address to send a recording to',
     tag: 'Stories',
     statuses: [201],
@@ -73,7 +73,7 @@ export const stories = endpoints({
   },
   startAnswerUpload: {
     method: 'POST',
-    path: '/question/uploads',
+    path: '/question/recordings',
     summary: 'Get an address to send the answer to',
     tag: 'Private link',
     statuses: [201],
@@ -82,7 +82,7 @@ export const stories = endpoints({
     output: Upload,
   },
   answer: {
-    method: 'POST',
+    method: 'PUT',
     path: '/question/answer',
     summary: 'Answer the question behind a private link',
     tag: 'Private link',
@@ -103,10 +103,21 @@ export const stories = endpoints({
     input: z.object({ threadId: ThreadId }),
     output: Thread,
   },
+  /** What others said that they may hear and haven't yet, the newest first. */
+  seeNews: {
+    method: 'GET',
+    path: '/me/news',
+    summary: `See what you haven't heard yet`,
+    tag: 'Stories',
+    statuses: [200],
+    access: signedIn,
+    input: Paging,
+    output: listOf(NewsItem),
+  },
   /** Everything in this thread is no longer new to this person. */
   markHeard: {
-    method: 'PUT',
-    path: '/threads/:threadId/heard',
+    method: 'DELETE',
+    path: '/me/news/:threadId',
     summary: 'Say that you have heard what is new in a thread',
     tag: 'Stories',
     statuses: [204],
@@ -116,7 +127,7 @@ export const stories = endpoints({
   },
   play: {
     method: 'GET',
-    path: '/turns/:turnId/audio',
+    path: '/turns/:turnId/recording',
     summary: 'Get a short-lived link to a recording',
     tag: 'Stories',
     statuses: [200],
@@ -174,7 +185,7 @@ export const stories = endpoints({
     statuses: [200],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
-    output: z.object({ words: z.array(KeptWord) }),
+    output: listOf(KeptWord),
   },
 
   // The shadow theatre

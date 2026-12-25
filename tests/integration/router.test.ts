@@ -38,7 +38,7 @@ describe('router: who gets in', () => {
   it('does not let a private link act as a sign-in', async () => {
     const services = { identify: () => Promise.resolve(asAppaWithLink), can: () => Promise.resolve(true) }
     expect((await testApp({}, services).send('GET', path)).status).toBe(401)
-    expect((await testApp({}, services).send('GET', '/home')).status).toBe(401)
+    expect((await testApp({}, services).send('GET', '/circles')).status).toBe(401)
   })
 
   it('does not let a signed-in person use a link endpoint', async () => {

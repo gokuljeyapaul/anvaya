@@ -1,22 +1,21 @@
-import type { Change, Input, Output, Passkey, PersonId, UsedPasskey } from '@anvaya/shared'
+import type { Input, Output, Passkey, PersonId, UsedPasskey } from '@anvaya/shared'
 import type { Guessing } from '../../access/guessing'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import { isoTime } from '../time'
-import type { Challenges } from './challenges'
+import type { Challenges, Proving } from './challenges'
 import { giveNewCode } from './codes'
 import { holdPerson, savePasskey } from './keeping'
 
 export interface WaysInNeeds {
   db: DatabasePort
   signIn: SignInPort
-  guessing: Pick<Guessing, 'ownPassword'>
+  guessing: Pick<Guessing, 'ownPassword' | 'leavingChildView'>
 }
 
 type Unproven = 'wrong_credentials' | 'too_many_tries'
-/** Someone with Google shows their email, and only to close their account. */
+/** One of the two. An email would prove nothing, because the whole family knows it. */
 interface AnyProof {
   password?: string | undefined
-  email?: string | undefined
   passkey?: UsedPasskey | undefined
 }
 interface Myself {
@@ -35,15 +34,21 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
   }
 
   /** A wrong passkey isn't a guess: nobody can try one after another. */
-  async function prove(personId: PersonId, change: Change, proof: AnyProof): Promise<Myself | Unproven> {
-    const { passkey, ...typed } = proof
+  async function prove(
+    personId: PersonId,
+    change: Proving,
+    { password, passkey }: AnyProof,
+  ): Promise<Myself | Unproven> {
     if (passkey) {
       const holder = await challenges.readUse(passkey, `prove/${change}/${personId}`)
       if (holder?.personId !== personId) return 'wrong_credentials'
+    } else if (password === undefined) {
+      return 'wrong_credentials'
     } else {
-      const proved = await guessing.ownPassword(personId, async () => {
+      const limit = change === 'leave_child_view' ? 'leavingChildView' : 'ownPassword'
+      const proved = await guessing[limit](personId, async () => {
         const me = await myself(personId)
-        return me && signIn.prove(me.loginId, typed)
+        return me && signIn.prove(me.loginId, password)
       })
       if (proved === null) return 'wrong_credentials'
       if (proved === 'too_many_tries') return proved
@@ -149,6 +154,16 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
         if (!(await holdPerson(tx, personId, me.loginId))) return 'wrong_credentials'
         return { recoveryCode: await giveNewCode(tx, personId) }
       })
+    },
+
+    startLeavingChildView: (guardianId: PersonId) => challenges.askForUse(`prove/leave_child_view/${guardianId}`),
+
+    async proveToLeaveChildView(
+      guardianId: PersonId,
+      { proof }: Input<'leaveChildView'>,
+    ): Promise<'proved' | Unproven> {
+      const me = await prove(guardianId, 'leave_child_view', proof)
+      return typeof me === 'string' ? me : 'proved'
     },
 
     /** Before an account is closed. Gives back the email they sign in with, if any. */

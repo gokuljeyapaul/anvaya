@@ -28,6 +28,7 @@ import { newPhone } from '../support/software-passkey'
 import type { PasskeyAnswer } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -152,7 +153,7 @@ describe('a challenge is good only for what it was made for', () => {
     expect(await finishSignIn(world.browser(), closing)).toEqual(WRONG)
     const login = { email: 'meera@example.com', password: 'coffee-before-dawn' }
     expect(await addPassword(meera.call, login, await proofBy(meera, 'close_account'))).toEqual(WRONG)
-    must(await meera.call('home', {}))
+    must(await atHome(meera.call))
     expect(world.problems).toEqual([])
   })
 
@@ -164,7 +165,7 @@ describe('a challenge is good only for what it was made for', () => {
     // And what Meera was asked can't be answered on Kamala's phone.
     const { options: again } = must(await startProof(meera.call, 'close_account'))
     expect(await closeWithPasskey(kamala.call, await kamala.phone.get(again))).toEqual(WRONG)
-    for (const { call } of [meera, kamala]) must(await call('home', {}))
+    for (const { call } of [meera, kamala]) must(await atHome(call))
   })
 
   it('a passkey can’t be added for somebody else by finishing what they started', async () => {

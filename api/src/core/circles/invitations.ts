@@ -173,12 +173,12 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** Only looks. Null when it is no longer good. */
-    async see({ token }: Input<'seeInvitation'>): Promise<Output<'seeInvitation'> | null> {
+    async see(token: string): Promise<Output<'seeInvitation'> | null> {
       const invitation = await findOpen(db, await hashToken(token))
       return invitation && { ...invitation, invitedBy: invitation.inviterName, needsEmail: invitation.email === null }
     },
 
-    async decline({ token }: Input<'declineInvitation'>): Promise<boolean> {
+    async decline(token: string): Promise<boolean> {
       const invitation = await findOpen(db, await hashToken(token))
       if (!invitation) return false
       const declined = await db.query(
@@ -189,7 +189,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone without an account. They say their email only when the invitation doesn't. */
-    async join({ token, email, password }: Input<'join'>): Promise<Joined> {
+    async join(token: string, { email, password }: Input<'join'>): Promise<Joined> {
       const invitation = await look(token)
       if (typeof invitation === 'string') return invitation
       const theirs = invitation.email ?? email
@@ -204,7 +204,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone signed in. One that came by email is no good to an account with another email. */
-    async accept(personId: PersonId, { token }: Input<'acceptInvitation'>): Promise<'accepted' | NoEntry> {
+    async accept(personId: PersonId, token: string): Promise<'accepted' | NoEntry> {
       const hash = await hashToken(token)
       const invitation = await findOpen(db, hash)
       if (!invitation || !(await mayBeFor(personId, invitation.email))) return 'link_unusable'

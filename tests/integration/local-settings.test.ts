@@ -3,6 +3,7 @@ import { appaSends, listen, madeUpRecording, startsLocally, watchTerminal } from
 import { arjunAsksAppa, must, storyIn } from '../support/people'
 import { SECRETS } from '../support/sarvam'
 import { temporaryFolders } from '../support/temporary'
+import { atHome } from '../support/home'
 
 /** Long enough for a busy machine to start a database from nothing, twice. */
 const SLOW = 30_000
@@ -41,10 +42,10 @@ it(
     const { arjun } = await arjunAsksAppa(first)
 
     await expect(start({ DATA_FOLDER })).rejects.toThrow(DATA_FOLDER)
-    must(await arjun('home', {}))
+    must(await atHome(arjun))
     await first.close()
     const second = await start({ DATA_FOLDER })
-    expect((await second.browser()('home', {})).ok).toBe(false)
+    expect((await atHome(second.browser())).ok).toBe(false)
   },
   SLOW,
 )

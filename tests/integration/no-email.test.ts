@@ -24,6 +24,7 @@ import { firstOn, newPhone } from '../support/software-passkey'
 import { sees, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -59,7 +60,7 @@ describe('someone without an email', () => {
   })
 
   it('reaches others by email as anyone does, with their name in it', async () => {
-    const me = must(await arjun('home', {})).me
+    const me = must(await atHome(arjun)).me
     must(await sendLetter(kamala.call, circle, { to: { personId: me.id }, text: 'It bore fruit every year' }))
     await world.tick()
     expect(world.email.sent).toHaveLength(1)
@@ -82,7 +83,7 @@ describe('someone without an email', () => {
     await writes(kamala.call, 'The well in summer', [circle])
     must(await closeWithPasskey(kamala.call, (await proofBy(kamala, 'close_account')).passkey))
     await world.settle()
-    expect((await kamala.call('home', {})).ok).toBe(false)
+    expect((await atHome(kamala.call)).ok).toBe(false)
     expect(await signInWith(world.browser(), kamala.phone)).toEqual(WRONG)
     expect(await startRecovery(world.browser(), kamala.recoveryCode)).toEqual(WRONG)
     const left = JSON.stringify(await everything(world))

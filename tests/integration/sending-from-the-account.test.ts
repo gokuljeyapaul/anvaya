@@ -8,6 +8,7 @@ import { arjunAsksAppa, invitationToken, must, storyIn } from '../support/people
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { accepts, joins } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -42,9 +43,9 @@ describe('Appa records from his link, joins, and only then presses send', () => 
     await world.settle()
     return invitationToken(world)
   }
-  async function joins(token: string): Promise<Call> {
+  async function byPassword(token: string): Promise<Call> {
     const appa = world.browser()
-    must(await appa('join', { token, password: PASSWORD }))
+    must(await joins(appa, token, { password: PASSWORD }))
     return appa
   }
   const sends = (call: Call, audioId: string) =>
@@ -52,7 +53,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
   const allowsAi = (call: Call, granted: boolean) => call('setConsent', { kind: 'ai_processing', granted })
 
   const WAYS: [string, (token: string) => Promise<Call>][] = [
-    ['a password', joins],
+    ['a password', byPassword],
     [
       'a passkey',
       async (token) => {
@@ -65,7 +66,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
       'the account he had',
       async (token) => {
         const { call } = await newPerson(world, 'Appa')
-        must(await call('acceptInvitation', { token }))
+        must(await accepts(call, token))
         return call
       },
     ],
@@ -90,7 +91,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
 
   it('a no to AI in his account counts for a story recorded from the link', async () => {
     const audioId = await records(link, 'startAnswerUpload')
-    const appa = await joins(await invites(asked.arjun))
+    const appa = await byPassword(await invites(asked.arjun))
     must(await allowsAi(appa, false))
     must(await sends(appa, audioId))
     await world.settle()
@@ -99,7 +100,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
   })
 
   it('a recording that never left his phone is uploaded from his account', async () => {
-    const appa = await joins(await invites(asked.arjun))
+    const appa = await byPassword(await invites(asked.arjun))
     must(await sends(appa, await records(appa, 'startUpload')))
     await storyIn(asked)
   })
@@ -108,7 +109,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
     const meera = await relativeIn(world, asked.circle, 'Meera')
     must(await setRole(asked.arjun, asked.circle, meera.id, 'core'))
     const audioId = await records(link, 'startAnswerUpload')
-    const appa = await joins(await invites(meera.call))
+    const appa = await byPassword(await invites(meera.call))
     expect(await sends(appa, audioId)).toEqual(HIDDEN)
 
     must(await saysIsThem(asked.arjun, asked.circle, asked.thread.tellerId, true))

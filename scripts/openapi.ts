@@ -1,4 +1,12 @@
-import { API_VERSION, contract, ERROR_CONTENT_TYPE, ERROR_STATUS, errorBody } from '@anvaya/shared'
+import {
+  API_VERSION,
+  contract,
+  ERROR_CONTENT_TYPE,
+  ERROR_STATUS,
+  errorBody,
+  INVITATION_HEADER,
+  LINK_HEADER,
+} from '@anvaya/shared'
 import * as shared from '@anvaya/shared'
 import type { Endpoint, ErrorCode } from '@anvaya/shared'
 import { z } from 'zod'
@@ -7,10 +15,15 @@ import type { Json } from './openapi-schemas'
 
 const SESSION = 'session'
 const PRIVATE_LINK = 'privateLink'
+const INVITATION = 'invitation'
 const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
   anyone: [],
   link_holder: [{ [PRIVATE_LINK]: [] }],
+  invitation_holder: [{ [INVITATION]: [] }],
+  // Both are needed.
+  invited_member: [{ [SESSION]: [], [INVITATION]: [] }],
   signed_in: [{ [SESSION]: [] }],
+  child_view: [{ [SESSION]: [] }],
   member: [{ [SESSION]: [] }],
 }
 
@@ -62,7 +75,8 @@ export function openApi(): Json {
           name: '__Host-session',
           description: 'Set by signing in. Anything but a GET also needs our own address as `Origin`.',
         },
-        [PRIVATE_LINK]: { type: 'apiKey', in: 'header', name: 'x-anvaya-link', description: 'From a private link.' },
+        [PRIVATE_LINK]: { type: 'apiKey', in: 'header', name: LINK_HEADER, description: 'From a private link.' },
+        [INVITATION]: { type: 'apiKey', in: 'header', name: INVITATION_HEADER, description: 'From an invitation.' },
       },
     },
   }

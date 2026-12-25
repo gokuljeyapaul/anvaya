@@ -15,6 +15,9 @@
       "name": "Accounts"
     },
     {
+      "name": "Children"
+    },
+    {
       "name": "Circles"
     },
     {
@@ -65,7 +68,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "email": {
                     "$ref": "#/components/schemas/Email"
@@ -164,155 +167,6 @@
                 "required": [
                   "email",
                   "password"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Here it is.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/sessions/google/options": {
-      "post": {
-        "operationId": "startGoogle",
-        "summary": "Get the address where Google signs somebody in",
-        "tags": [
-          "Accounts"
-        ],
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Here it is.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "url": {
-                      "type": "string",
-                      "format": "uri"
-                    }
-                  },
-                  "required": [
-                    "url"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/sessions/google": {
-      "post": {
-        "operationId": "finishGoogle",
-        "summary": "Sign in with what Google gave back",
-        "tags": [
-          "Accounts"
-        ],
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "state": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "code",
-                  "state"
                 ]
               }
             }
@@ -647,7 +501,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
@@ -767,9 +621,6 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128
-                  },
-                  "email": {
-                    "$ref": "#/components/schemas/Email"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/UsedPasskey"
@@ -908,12 +759,12 @@
         }
       }
     },
-    "/v1/home": {
+    "/v1/children": {
       "get": {
-        "operationId": "home",
-        "summary": "See yourself, your circles and what is new",
+        "operationId": "seeChildren",
+        "summary": "See the children you look after",
         "tags": [
-          "Circles"
+          "Children"
         ],
         "security": [
           {
@@ -928,26 +779,454 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "me": {
-                      "$ref": "#/components/schemas/Person"
-                    },
-                    "circles": {
+                    "items": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Circle"
+                        "$ref": "#/components/schemas/Child"
                       }
                     },
-                    "news": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/NewsItem"
-                      }
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "me",
-                    "circles",
-                    "news"
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createChild",
+        "summary": "Make a profile for your own child",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/StoryTitle"
+                  },
+                  "ageBand": {
+                    "$ref": "#/components/schemas/AgeBand"
+                  },
+                  "circleId": {
+                    "$ref": "#/components/schemas/CircleId"
+                  },
+                  "iAmTheirGuardian": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "name",
+                  "ageBand",
+                  "circleId",
+                  "iAmTheirGuardian"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/children/{childId}": {
+      "get": {
+        "operationId": "seeChild",
+        "summary": "See the profile of a child you look after",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateChild",
+        "summary": "Change a child's nickname or age group",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/StoryTitle"
+                  },
+                  "ageBand": {
+                    "$ref": "#/components/schemas/AgeBand"
+                  }
+                },
+                "required": [
+                  "name",
+                  "ageBand"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeChild",
+        "summary": "Remove a child's profile, and everything kept for them",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/children/{childId}/previews": {
+      "post": {
+        "operationId": "previewForChild",
+        "summary": "See a story exactly as the child will get it",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turnId": {
+                    "$ref": "#/components/schemas/TurnId"
+                  },
+                  "title": {
+                    "$ref": "#/components/schemas/StoryTitle"
+                  }
+                },
+                "required": [
+                  "turnId",
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "story": {
+                      "$ref": "#/components/schemas/ChildStory"
+                    },
+                    "mark": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "story",
+                    "mark"
                   ]
                 }
               }
@@ -992,7 +1271,829 @@
         }
       }
     },
+    "/v1/children/{childId}/stories": {
+      "get": {
+        "operationId": "seeShelf",
+        "summary": "See the stories you chose for a child",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OnShelf"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/children/{childId}/stories/{turnId}": {
+      "put": {
+        "operationId": "putOnShelf",
+        "summary": "Put a story you have just seen on a child's shelf",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TurnId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "$ref": "#/components/schemas/StoryTitle"
+                  },
+                  "mark": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "title",
+                  "mark"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "takeOffShelf",
+        "summary": "Take a story off a child's shelf",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TurnId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions": {
+      "post": {
+        "operationId": "openChildView",
+        "summary": "Hand this phone to a child, who can then do nothing else with it",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "childId": {
+                    "$ref": "#/components/schemas/ChildId"
+                  }
+                },
+                "required": [
+                  "childId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "$ref": "#/components/schemas/StoryTitle"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current": {
+      "get": {
+        "operationId": "seeChildView",
+        "summary": "See whose phone this is, while a child holds it",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "$ref": "#/components/schemas/StoryTitle"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/stories": {
+      "get": {
+        "operationId": "seeChildStories",
+        "summary": "See the child's shelf, on the phone in their hand",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ChildStoryCard"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/stories/{turnId}": {
+      "get": {
+        "operationId": "seeChildStory",
+        "summary": "Get one story from the child's shelf, with its puppet show",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TurnId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildStory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/closure/options": {
+      "post": {
+        "operationId": "startLeavingChildView",
+        "summary": "Get what a phone signs to leave the child's view",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "$ref": "#/components/schemas/PasskeyOptions"
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/child-sessions/current/closure": {
+      "post": {
+        "operationId": "leaveChildView",
+        "summary": "Leave the child's view with the adult's password or passkey",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proof": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "password": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        },
+                        "required": [
+                          "password"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "passkey": {
+                            "$ref": "#/components/schemas/UsedPasskey"
+                          }
+                        },
+                        "required": [
+                          "passkey"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "proof"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
     "/v1/circles": {
+      "get": {
+        "operationId": "seeCircles",
+        "summary": "See your circles, and who is in them",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Circle"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
       "post": {
         "operationId": "startCircle",
         "summary": "Start a circle",
@@ -1012,16 +2113,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "teller": {
                     "type": "object",
                     "properties": {
                       "name": {
-                        "$ref": "#/components/schemas/Name"
+                        "$ref": "#/components/schemas/StoryTitle"
                       },
                       "callName": {
-                        "$ref": "#/components/schemas/Name"
+                        "$ref": "#/components/schemas/StoryTitle"
                       },
                       "language": {
                         "$ref": "#/components/schemas/Language"
@@ -1255,7 +2356,353 @@
         }
       }
     },
+    "/v1/circles/{circleId}/members": {
+      "get": {
+        "operationId": "seeMembers",
+        "summary": "See who is in a circle",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Member"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/circles/{circleId}/members/me": {
+      "delete": {
+        "operationId": "leaveCircle",
+        "summary": "Leave a circle",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
     "/v1/circles/{circleId}/members/{personId}": {
+      "get": {
+        "operationId": "seeMember",
+        "summary": "See one person in a circle",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PersonId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeMember",
+        "summary": "Choose a core member, or say where somebody who hasn't joined lives",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PersonId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "$ref": "#/components/schemas/Role"
+                  },
+                  "city": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/City"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "timeZone": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/TimeZone"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
       "delete": {
         "operationId": "removeMember",
         "summary": "Take somebody out of a circle",
@@ -1328,223 +2775,9 @@
         }
       }
     },
-    "/v1/circles/{circleId}/members/{personId}/role": {
-      "put": {
-        "operationId": "setRole",
-        "summary": "Make somebody a core member, or an ordinary one again",
-        "tags": [
-          "Circles"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "circleId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CircleId"
-            }
-          },
-          {
-            "name": "personId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PersonId"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "role": {
-                    "$ref": "#/components/schemas/Role"
-                  }
-                },
-                "required": [
-                  "role"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Here it is.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Circle"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/circles/{circleId}/members/{personId}/city": {
-      "put": {
-        "operationId": "setMemberCity",
-        "summary": "Say where somebody who hasn't joined lives",
-        "tags": [
-          "Circles"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "circleId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CircleId"
-            }
-          },
-          {
-            "name": "personId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PersonId"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "city": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/components/schemas/City"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "timeZone": {
-                    "default": null,
-                    "anyOf": [
-                      {
-                        "$ref": "#/components/schemas/TimeZone"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "city"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Here it is.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Circle"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/circles/{circleId}/members/{personId}/confirmation": {
-      "put": {
-        "operationId": "confirmMember",
+    "/v1/circles/{circleId}/members/{personId}/relationship": {
+      "patch": {
+        "operationId": "changeRelationship",
         "summary": "Say \"Yes, that's them\", or \"Not them\"",
         "tags": [
           "Circles"
@@ -1596,75 +2829,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Circle"
+                  "$ref": "#/components/schemas/Member"
                 }
               }
             }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/circles/{circleId}/membership": {
-      "delete": {
-        "operationId": "leaveCircle",
-        "summary": "Leave a circle",
-        "tags": [
-          "Circles"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "circleId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CircleId"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Done. There is nothing more to say."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1763,10 +2931,10 @@
                             "const": "new"
                           },
                           "name": {
-                            "$ref": "#/components/schemas/Name"
+                            "$ref": "#/components/schemas/StoryTitle"
                           },
                           "callName": {
-                            "$ref": "#/components/schemas/Name"
+                            "$ref": "#/components/schemas/StoryTitle"
                           },
                           "language": {
                             "$ref": "#/components/schemas/Language"
@@ -1860,34 +3028,18 @@
         }
       }
     },
-    "/v1/invitations/lookup": {
-      "post": {
+    "/v1/invitation": {
+      "get": {
         "operationId": "seeInvitation",
         "summary": "See who invites, and to which circle",
         "tags": [
           "Invitations"
         ],
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
-                  }
-                },
-                "required": [
-                  "token"
-                ]
-              }
-            }
+        "security": [
+          {
+            "invitation": []
           }
-        },
+        ],
         "responses": {
           "200": {
             "description": "Here it is.",
@@ -1897,13 +3049,13 @@
                   "type": "object",
                   "properties": {
                     "invitedBy": {
-                      "$ref": "#/components/schemas/Name"
+                      "$ref": "#/components/schemas/StoryTitle"
                     },
                     "circleName": {
-                      "$ref": "#/components/schemas/Name"
+                      "$ref": "#/components/schemas/StoryTitle"
                     },
                     "name": {
-                      "$ref": "#/components/schemas/Name"
+                      "$ref": "#/components/schemas/StoryTitle"
                     },
                     "expiresAt": {
                       "$ref": "#/components/schemas/Timestamp"
@@ -1960,16 +3112,73 @@
             "$ref": "#/components/responses/NotImplemented"
           }
         }
+      },
+      "delete": {
+        "operationId": "declineInvitation",
+        "summary": "Say no to an invitation",
+        "tags": [
+          "Invitations"
+        ],
+        "security": [
+          {
+            "invitation": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
       }
     },
-    "/v1/invitations/accounts": {
+    "/v1/invitation/accounts": {
       "post": {
         "operationId": "join",
         "summary": "Join from an invitation, with a new account and a password",
         "tags": [
           "Invitations"
         ],
-        "security": [],
+        "security": [
+          {
+            "invitation": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1977,11 +3186,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
-                  },
                   "password": {
                     "$ref": "#/components/schemas/Password"
                   },
@@ -1990,7 +3194,6 @@
                   }
                 },
                 "required": [
-                  "token",
                   "password"
                 ]
               }
@@ -2047,7 +3250,7 @@
         }
       }
     },
-    "/v1/invitations/acceptance": {
+    "/v1/invitation/membership": {
       "post": {
         "operationId": "acceptInvitation",
         "summary": "Join from an invitation, with the account you have",
@@ -2056,29 +3259,10 @@
         ],
         "security": [
           {
-            "session": []
+            "session": [],
+            "invitation": []
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
-                  }
-                },
-                "required": [
-                  "token"
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "204": {
             "description": "Done. There is nothing more to say."
@@ -2122,78 +3306,7 @@
         }
       }
     },
-    "/v1/invitations/refusal": {
-      "post": {
-        "operationId": "declineInvitation",
-        "summary": "Say no to an invitation",
-        "tags": [
-          "Invitations"
-        ],
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
-                  }
-                },
-                "required": [
-                  "token"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Done. There is nothing more to say."
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "405": {
-            "$ref": "#/components/responses/MethodNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "410": {
-            "$ref": "#/components/responses/Gone"
-          },
-          "413": {
-            "$ref": "#/components/responses/ContentTooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          },
-          "501": {
-            "$ref": "#/components/responses/NotImplemented"
-          }
-        }
-      }
-    },
-    "/v1/circles/{circleId}/letters": {
+    "/v1/letters": {
       "post": {
         "operationId": "sendLetter",
         "summary": "Send a letter to one person, or to everyone in a circle",
@@ -2205,16 +3318,6 @@
             "session": []
           }
         ],
-        "parameters": [
-          {
-            "name": "circleId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CircleId"
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2222,6 +3325,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "circleId": {
+                    "$ref": "#/components/schemas/CircleId"
+                  },
                   "to": {
                     "anyOf": [
                       {
@@ -2287,6 +3393,7 @@
                   }
                 },
                 "required": [
+                  "circleId",
                   "to",
                   "text",
                   "mediaIds",
@@ -2352,9 +3459,7 @@
             "$ref": "#/components/responses/NotImplemented"
           }
         }
-      }
-    },
-    "/v1/letters": {
+      },
       "get": {
         "operationId": "seeLetters",
         "summary": "See your letters, sent and received",
@@ -2397,12 +3502,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "onTheWay": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Envelope"
-                      }
-                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -2417,7 +3516,86 @@
                     }
                   },
                   "required": [
-                    "onTheWay",
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/envelopes": {
+      "get": {
+        "operationId": "seeEnvelopes",
+        "summary": "See which letters are on their way to you",
+        "tags": [
+          "Letters"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Envelope"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
                     "items",
                     "next"
                   ]
@@ -2664,10 +3842,10 @@
         }
       }
     },
-    "/v1/letters/{letterId}/translations": {
-      "post": {
+    "/v1/letters/{letterId}/translations/{language}": {
+      "put": {
         "operationId": "readLetterIn",
-        "summary": "Ask for a letter in another language, or how that is going",
+        "summary": "Ask for a letter in another language",
         "tags": [
           "Letters"
         ],
@@ -2684,26 +3862,16 @@
             "schema": {
               "$ref": "#/components/schemas/LetterId"
             }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "language": {
-                    "$ref": "#/components/schemas/Language"
-                  }
-                },
-                "required": [
-                  "language"
-                ]
-              }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
             }
           }
-        },
+        ],
         "responses": {
           "200": {
             "description": "Here it is.",
@@ -2717,6 +3885,84 @@
           },
           "202": {
             "description": "Being made. Ask again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterTranslation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "get": {
+        "operationId": "seeLetterIn",
+        "summary": "See how a letter in another language is going, and what it says",
+        "tags": [
+          "Letters"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "letterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LetterId"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3058,8 +4304,8 @@
         }
       }
     },
-    "/v1/media/{mediaId}/completion": {
-      "post": {
+    "/v1/media/{mediaId}": {
+      "patch": {
         "operationId": "finishMedia",
         "summary": "Say that a file has been sent",
         "tags": [
@@ -3080,6 +4326,25 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "const": "sent"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Here it is.",
@@ -3128,9 +4393,7 @@
             "$ref": "#/components/responses/NotImplemented"
           }
         }
-      }
-    },
-    "/v1/media/{mediaId}": {
+      },
       "get": {
         "operationId": "seeMedia",
         "summary": "See how a file is doing, and get a short-lived link to it",
@@ -4076,7 +5339,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
@@ -4164,13 +5427,13 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
                   },
                   "passkeyName": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -4378,34 +5641,18 @@
         }
       }
     },
-    "/v1/invitations/accounts/passkey/options": {
+    "/v1/invitation/accounts/passkey/options": {
       "post": {
         "operationId": "startPasskeyJoin",
         "summary": "Get what a phone signs to join with a passkey",
         "tags": [
           "Passkeys"
         ],
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
-                  }
-                },
-                "required": [
-                  "token"
-                ]
-              }
-            }
+        "security": [
+          {
+            "invitation": []
           }
-        },
+        ],
         "responses": {
           "200": {
             "description": "Here it is.",
@@ -4464,14 +5711,18 @@
         }
       }
     },
-    "/v1/invitations/accounts/passkey": {
+    "/v1/invitation/accounts/passkey": {
       "post": {
         "operationId": "finishPasskeyJoin",
         "summary": "Join from an invitation, with a new account and a passkey",
         "tags": [
           "Passkeys"
         ],
-        "security": [],
+        "security": [
+          {
+            "invitation": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -4480,21 +5731,15 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
-                  },
-                  "token": {
-                    "type": "string",
-                    "minLength": 32,
-                    "maxLength": 256
                   }
                 },
                 "required": [
                   "passkeyName",
-                  "passkey",
-                  "token"
+                  "passkey"
                 ]
               }
             }
@@ -4652,7 +5897,7 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -5024,7 +6269,7 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -5088,7 +6333,7 @@
         }
       }
     },
-    "/v1/me/passkeys/{passkeyId}/removal": {
+    "/v1/me/passkeys/{passkeyId}/closure": {
       "post": {
         "operationId": "removePasskey",
         "summary": "Remove one of your passkeys",
@@ -5415,7 +6660,7 @@
         }
       }
     },
-    "/v1/uploads": {
+    "/v1/recordings": {
       "post": {
         "operationId": "startUpload",
         "summary": "Get an address to send a recording to",
@@ -5766,10 +7011,10 @@
                       "$ref": "#/components/schemas/ThreadId"
                     },
                     "askedBy": {
-                      "$ref": "#/components/schemas/Name"
+                      "$ref": "#/components/schemas/StoryTitle"
                     },
                     "tellerName": {
-                      "$ref": "#/components/schemas/Name"
+                      "$ref": "#/components/schemas/StoryTitle"
                     },
                     "language": {
                       "$ref": "#/components/schemas/Language"
@@ -5855,7 +7100,7 @@
         }
       }
     },
-    "/v1/question/uploads": {
+    "/v1/question/recordings": {
       "post": {
         "operationId": "startAnswerUpload",
         "summary": "Get an address to send the answer to",
@@ -5953,7 +7198,7 @@
       }
     },
     "/v1/question/answer": {
-      "post": {
+      "put": {
         "operationId": "answer",
         "summary": "Answer the question behind a private link",
         "tags": [
@@ -6101,8 +7346,111 @@
         }
       }
     },
-    "/v1/threads/{threadId}/heard": {
-      "put": {
+    "/v1/me/news": {
+      "get": {
+        "operationId": "seeNews",
+        "summary": "See what you haven't heard yet",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NewsItem"
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/v1/me/news/{threadId}": {
+      "delete": {
         "operationId": "markHeard",
         "summary": "Say that you have heard what is new in a thread",
         "tags": [
@@ -6166,7 +7514,7 @@
         }
       }
     },
-    "/v1/turns/{turnId}/audio": {
+    "/v1/turns/{turnId}/recording": {
       "get": {
         "operationId": "play",
         "summary": "Get a short-lived link to a recording",
@@ -6655,15 +8003,22 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "words": {
+                    "items": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/KeptWord"
                       }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "words"
+                    "items",
+                    "next"
                   ]
                 }
               }
@@ -7350,12 +8705,6 @@
                         "string",
                         "null"
                       ]
-                    },
-                    "onTheWay": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Envelope"
-                      }
                     }
                   },
                   "required": [
@@ -7800,7 +9149,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "people": {
+                    "items": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -7809,7 +9158,7 @@
                             "$ref": "#/components/schemas/PersonId"
                           },
                           "name": {
-                            "$ref": "#/components/schemas/Name"
+                            "$ref": "#/components/schemas/StoryTitle"
                           }
                         },
                         "required": [
@@ -7817,10 +9166,17 @@
                           "name"
                         ]
                       }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "people"
+                    "items",
+                    "next"
                   ]
                 }
               }
@@ -7885,15 +9241,22 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "tales": {
+                    "items": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/Tale"
                       }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "tales"
+                    "items",
+                    "next"
                   ]
                 }
               }
@@ -8308,6 +9671,15 @@
   },
   "components": {
     "schemas": {
+      "AgeBand": {
+        "type": "string",
+        "enum": [
+          "0-3",
+          "4-6",
+          "7-9",
+          "10-12"
+        ]
+      },
       "AudioContentType": {
         "type": "string",
         "enum": [
@@ -8333,6 +9705,88 @@
           "close_account"
         ]
       },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ChildId"
+          },
+          "circleId": {
+            "$ref": "#/components/schemas/CircleId"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "ageBand": {
+            "$ref": "#/components/schemas/AgeBand"
+          }
+        },
+        "required": [
+          "id",
+          "circleId",
+          "name",
+          "ageBand"
+        ]
+      },
+      "ChildId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "ChildStory": {
+        "type": "object",
+        "properties": {
+          "turnId": {
+            "$ref": "#/components/schemas/TurnId"
+          },
+          "title": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "from": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scene"
+            }
+          }
+        },
+        "required": [
+          "turnId",
+          "title",
+          "from",
+          "url",
+          "expiresAt",
+          "scenes"
+        ]
+      },
+      "ChildStoryCard": {
+        "type": "object",
+        "properties": {
+          "turnId": {
+            "$ref": "#/components/schemas/TurnId"
+          },
+          "title": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "from": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "turnId",
+          "title",
+          "from"
+        ]
+      },
       "Circle": {
         "type": "object",
         "properties": {
@@ -8340,7 +9794,7 @@
             "$ref": "#/components/schemas/CircleId"
           },
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "members": {
             "type": "array",
@@ -8364,7 +9818,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "country": {
             "type": "string",
@@ -8470,7 +9924,7 @@
                   "$ref": "#/components/schemas/CircleId"
                 },
                 "name": {
-                  "$ref": "#/components/schemas/Name"
+                  "$ref": "#/components/schemas/StoryTitle"
                 }
               },
               "required": [
@@ -8684,7 +10138,7 @@
                   "$ref": "#/components/schemas/CircleId"
                 },
                 "name": {
-                  "$ref": "#/components/schemas/Name"
+                  "$ref": "#/components/schemas/StoryTitle"
                 }
               },
               "required": [
@@ -8904,7 +10358,7 @@
             "$ref": "#/components/schemas/PersonId"
           },
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "language": {
             "$ref": "#/components/schemas/Language"
@@ -8938,7 +10392,7 @@
           "callName": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               },
               {
                 "type": "null"
@@ -8998,7 +10452,7 @@
                 "$ref": "#/components/schemas/PersonId"
               },
               "name": {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               }
             },
             "required": [
@@ -9083,7 +10537,7 @@
                 "$ref": "#/components/schemas/PersonId"
               },
               "name": {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               }
             },
             "required": [
@@ -9149,11 +10603,6 @@
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
-      "Name": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 80
-      },
       "Named": {
         "type": "object",
         "properties": {
@@ -9163,7 +10612,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               },
               {
                 "type": "null"
@@ -9239,7 +10688,7 @@
             "$ref": "#/components/schemas/CircleId"
           },
           "circleName": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "threadId": {
             "$ref": "#/components/schemas/ThreadId"
@@ -9250,7 +10699,7 @@
           "from": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               },
               {
                 "type": "null"
@@ -9271,6 +10720,25 @@
           "createdAt"
         ]
       },
+      "OnShelf": {
+        "type": "object",
+        "properties": {
+          "turnId": {
+            "$ref": "#/components/schemas/TurnId"
+          },
+          "title": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "turnId",
+          "title",
+          "isOpen"
+        ]
+      },
       "Passkey": {
         "type": "object",
         "properties": {
@@ -9278,7 +10746,7 @@
             "$ref": "#/components/schemas/PasskeyId"
           },
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "addedAt": {
             "$ref": "#/components/schemas/Timestamp"
@@ -9319,7 +10787,7 @@
             "$ref": "#/components/schemas/PersonId"
           },
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "language": {
             "$ref": "#/components/schemas/Language"
@@ -9353,7 +10821,7 @@
                 "$ref": "#/components/schemas/PersonId"
               },
               "name": {
-                "$ref": "#/components/schemas/Name"
+                "$ref": "#/components/schemas/StoryTitle"
               }
             },
             "required": [
@@ -9429,7 +10897,7 @@
             "$ref": "#/components/schemas/PersonId"
           },
           "name": {
-            "$ref": "#/components/schemas/Name"
+            "$ref": "#/components/schemas/StoryTitle"
           },
           "language": {
             "$ref": "#/components/schemas/Language"
@@ -9625,7 +11093,7 @@
                         "$ref": "#/components/schemas/PersonId"
                       },
                       "name": {
-                        "$ref": "#/components/schemas/Name"
+                        "$ref": "#/components/schemas/StoryTitle"
                       }
                     },
                     "required": [
@@ -9654,7 +11122,7 @@
                     "$ref": "#/components/schemas/PersonId"
                   },
                   "name": {
-                    "$ref": "#/components/schemas/Name"
+                    "$ref": "#/components/schemas/StoryTitle"
                   }
                 },
                 "required": [
@@ -9721,6 +11189,108 @@
         "enum": [
           "core",
           "member"
+        ]
+      },
+      "Scene": {
+        "type": "object",
+        "properties": {
+          "fromWord": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "toWord": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "school",
+                  "village_street",
+                  "temple",
+                  "riverbank"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "child",
+                "father",
+                "mother",
+                "grandmother",
+                "grandfather"
+              ]
+            }
+          },
+          "objects": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "murukku",
+                "tooth",
+                "tree",
+                "lamp",
+                "bicycle",
+                "letter",
+                "cow",
+                "tortoise",
+                "hare",
+                "rain"
+              ]
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "enter",
+              "talk",
+              "eat",
+              "laugh",
+              "cry",
+              "surprise",
+              "grow",
+              "vanish"
+            ]
+          },
+          "imagined": {
+            "type": "boolean"
+          },
+          "missingWord": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "fromWord",
+          "toWord",
+          "quote",
+          "place",
+          "people",
+          "objects",
+          "action",
+          "imagined",
+          "missingWord"
         ]
       },
       "Show": {
@@ -9850,6 +11420,11 @@
           "status",
           "scenes"
         ]
+      },
+      "StoryTitle": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
       },
       "Tale": {
         "type": "object",
@@ -10381,7 +11956,8 @@
                   "type": "string",
                   "enum": [
                     "wrong_origin",
-                    "ai_not_allowed"
+                    "ai_not_allowed",
+                    "child_view_open"
                   ]
                 }
               },
@@ -10489,6 +12065,9 @@
                     "media_in_use",
                     "city_needed",
                     "letter_landed",
+                    "not_for_children",
+                    "look_again",
+                    "way_in_needed",
                     "still_working"
                   ]
                 },
@@ -10724,6 +12303,12 @@
         "in": "header",
         "name": "x-anvaya-link",
         "description": "From a private link."
+      },
+      "invitation": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-anvaya-invitation",
+        "description": "From an invitation."
       }
     }
   }

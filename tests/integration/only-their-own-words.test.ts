@@ -7,6 +7,7 @@ import { appaAnswers, appaIn, appaJoins, ask, invitationToken, must, QUESTION, s
 import type { Asked } from '../support/people'
 import { askFor, hears, lends, readingsIn, readingWorld, seeReading } from '../support/readings'
 import type { ReadingWorld } from '../support/readings'
+import { accepts } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 const REFUSED = { ok: false, error: 'invalid_request' }
@@ -98,7 +99,7 @@ describe('Appa’s story was read aloud to Kamala, and he joins with an account 
     const who = { kind: 'already_here', personId: appaIn(circle) } as const
     must(await arjun('invite', { circleId: circle.id, email: 'appa@example.com', who }))
     await world.settle()
-    must(await appa.call('acceptInvitation', { token: invitationToken(world) }))
+    must(await accepts(appa.call, invitationToken(world)))
     await world.tick()
   }
   const filesOfIt = () => [...family.world.files.stored].filter((path) => path.includes(readingId))

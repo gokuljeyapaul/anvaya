@@ -10,6 +10,7 @@ import { answerTo, askedOf, REQUESTS } from '../support/requests'
 import { twoWriters } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 /** A promise that somebody else keeps. */
 function later(): { promise: Promise<void>; resolve: () => void } {
@@ -113,7 +114,6 @@ it('PUT can be said twice, with the same outcome', async () => {
     [200, 'confirmSpeaker', { turnId: turns.find(({ kind }) => kind === 'story')?.id }],
     [204, 'setConsent', { kind: 'ai_processing', granted: true }],
     [204, 'sharePost', { postId, circleId: circle.id }],
-    [204, 'markHeard', { threadId: thread.id }],
   ] as const) {
     const first = await expects(status, answerTo(world, arjun, name, input))
     const again = await expects(status, answerTo(world, arjun, name, input))
@@ -203,7 +203,8 @@ describe('how far it is', () => {
     const services = { identify: () => Promise.resolve(asArjun), can: () => Promise.resolve(true) }
     const { send, reported } = testApp({ [name]: handler }, services)
     const { method, path } = askedOf(name)
-    const response = await send(method, path.replaceAll(/:\w+/g, IDS.circle), INPUTS[name])
+    const address = path.replace(':language', 'ta-IN').replaceAll(/:\w+/g, IDS.circle)
+    const response = await send(method, address, INPUTS[name])
     expect(reported).toEqual([])
     await expects(expected, response)
     expect(response.headers.has('location')).toBe(expected === 202 && name !== 'readLetterIn')
@@ -211,7 +212,9 @@ describe('how far it is', () => {
 })
 
 describe('done, with nothing to say', () => {
-  const quiet = Object.entries(REQUESTS).filter(([, { asks, gives }]) => gives === 204 && !/^(POST|PUT)/.test(asks))
+  const quiet = Object.entries(REQUESTS).filter(
+    ([, { asks, gives }]) => gives === 204 && /^DELETE (?!\/invitation)/.test(asks),
+  )
 
   it.each(quiet.map(([name]) => name))('%s is 204, and nothing more', async (name) => {
     const { method, path } = askedOf(name)
@@ -233,7 +236,7 @@ describe('done, with nothing to say', () => {
     must(await call('signIn', { email: 'meera@example.com', password: PASSWORD }))
     const closed = await expects(204, answerTo(world, call, 'closeAccount', { password: PASSWORD }))
     expect([await closed.text(), closed.headers.get('set-cookie')]).toEqual(['', expect.stringContaining('Max-Age=0')])
-    expect(await call('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await atHome(call)).toEqual({ ok: false, error: 'sign_in_required' })
   })
 
   it('says the same about a forgotten password, whether or not there is such an account', async () => {

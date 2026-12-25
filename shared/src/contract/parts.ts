@@ -4,7 +4,9 @@ import { MediaId } from '../ids'
 
 export const anyone = { who: 'anyone' } as const
 export const linkHolder = { who: 'link_holder' } as const
+export const invitationHolder = { who: 'invitation_holder' } as const
 export const signedIn = { who: 'signed_in' } as const
+export const childView = { who: 'child_view' } as const
 export const member = <A extends Action, T extends ThingKind>(action: A, thing: T) =>
   ({ who: 'member', action, thing, param: `${thing}Id` }) as const
 
@@ -27,6 +29,9 @@ export const Text = z
   .transform((text) => (text === '' ? null : text))
   .nullable()
 export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
+
+/** Every list. `next` is null at the end, and always for a list that comes whole. */
+export const listOf = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item), next: z.string().nullable() })
 
 /** These arrive in the address, so a number arrives as text. */
 export const Paging = z.object({

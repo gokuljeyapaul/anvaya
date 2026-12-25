@@ -7,6 +7,7 @@ import type { Asked } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { accepts } from '../support/invitations'
 
 const database = realDatabase()
 
@@ -31,7 +32,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
     await server.settle()
     const token = /\/join#([\w-]+)/.exec(outside.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
-    join = () => appa.call('acceptInvitation', { token })
+    join = () => accepts(appa.call, token)
   })
 
   /** Keeps a row until both wait for it, in this order, and then lets go. */

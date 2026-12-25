@@ -32,7 +32,7 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
     },
 
     /** The circle's words, oldest first, from stories this person may hear. */
-    async ours(viewer: PersonId, circleId: CircleId): Promise<{ words: KeptWord[] }> {
+    async ours(viewer: PersonId, circleId: CircleId): Promise<KeptWord[]> {
       const rows = await db.query<KeptRow>(
         `select kept_word.id, kept_word.turn_id as "turnId", kept_word.word
            from kept_word
@@ -49,7 +49,7 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
         const word = describe(row, stories.get(row.turnId) ?? null)
         if (word) words.push(word)
       }
-      return { words }
+      return words
     },
   }
 }

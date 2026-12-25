@@ -85,7 +85,7 @@ it('works at once even while files can’t be removed, and those go as soon as t
   must(await takeVoiceBack(kamala.call))
   await world.settle()
   expect(await seeReading(arjun, readingId)).toEqual({ ok: false, error: 'not_found' })
-  expect(must(await seeVoices(arjun, circle)).people).toEqual([])
+  expect(must(await seeVoices(arjun, circle)).items).toEqual([])
   expect(must(await askFor(arjun, circle, { voiceOf: kamala.id })).voice.kind).toBe('standard')
   await world.settle()
   expect(voices.spoken.map(({ sample }) => sample !== null)).toEqual([true, false])

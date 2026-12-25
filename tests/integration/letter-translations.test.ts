@@ -26,10 +26,10 @@ const REFUSED = { ok: false, error: 'ai_not_allowed' }
 const MANGOES = 'The mangoes came, and I thought of you.'
 const IN_TAMIL = `[ta-IN] ${MANGOES}`
 
-it('is asked for with POST, by whoever may see the letter', () => {
+it('is asked for with PUT, by whoever may see the letter', () => {
   expect(new Map<string, unknown>(Object.entries(contract)).get('readLetterIn')).toMatchObject({
-    method: 'POST',
-    path: '/letters/:letterId/translations',
+    method: 'PUT',
+    path: '/letters/:letterId/translations/:language',
     access: { who: 'member', action: 'see_letter', thing: 'letter' },
   })
 })

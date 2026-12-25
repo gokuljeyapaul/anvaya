@@ -5,6 +5,7 @@ import type { Local } from '../support/local'
 import { ARJUN, arjunAsksAppa, arjunStartsACircle, must, PAATI, PAATI_LOGIN, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { modelReading } from '../support/sarvam'
+import { joins } from '../support/invitations'
 
 /** Long enough for a busy machine to start a database from nothing, twice. */
 const SLOW = 30_000
@@ -92,7 +93,7 @@ describe('Anvaya on the build machine', () => {
       must(await arjun('invite', { circleId: circle.id, email: PAATI_LOGIN.email, who: { kind: 'new', ...PAATI } }))
       const invitation = await linkPrintedFor(PAATI_LOGIN.email)
       const paati = local.browser()
-      must(await paati('join', { token: invitation, password: PAATI_LOGIN.password }))
+      must(await joins(paati, invitation, { password: PAATI_LOGIN.password }))
 
       must(await arjun('requestPasswordReset', { email: 'nobody@example.com' }))
       must(await arjun('requestPasswordReset', { email: ARJUN.email }))

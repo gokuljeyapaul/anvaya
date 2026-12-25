@@ -20,12 +20,12 @@ Invitations and password resets are printed in the first terminal. Delete `.data
 import { createClient } from './api/client'
 
 const call = createClient({ baseUrl: '/api' })
-const home = await call('home', {})
-if (home.ok) show(home.data)
-else if (home.error === 'sign_in_required') openSignIn()
+const circles = await call('seeCircles', {})
+if (circles.ok) show(circles.data.items)
+else if (circles.error === 'sign_in_required') openSignIn()
 ```
 
-- Requests are called by name, such as `home` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
+- Requests are called by name, such as `seeCircles` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
 - The client adds the version, `/v1`. Every request, as a list you can browse, is in [openapi.json](openapi.json), and [API.md](API.md) has the rules.
 - The client never throws. Without a connection the error is `offline`.
 - Signing in sets a cookie that the page can't read. There is no token to keep.
@@ -45,21 +45,24 @@ Changing one of these breaks links that people hold. Whatever follows `#` is a s
 | `/threads/:threadId`    | A question with its story and replies    | Yes                        |
 | `/letters/:letterId`    | A letter                                 | Yes                        |
 | `/reset-password#token` | Choosing a new password                  | No                         |
-| `/sign-in/google`       | Coming back from Google                  | No                         |
 
 ## The journeys
 
 ### Getting in
 
-`startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
+`startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. For an invitation, give the secret from its address to `createClient` as `invitationToken`. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
 
-Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button. Google works in the code, but isn't connected yet.
+Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button.
+
+### Home
+
+No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, and `markHeard` takes a thread out of it. `seeEnvelopes` has the letters on their way.
 
 ### Appa answers
 
 **The most important screen.** He has no account, may be 70, and may hold an old phone.
 
-1. `seeQuestion`, with the link's token. Play the question, and show its words in his language.
+1. `seeQuestion`, with the link's secret given to `createClient` as `linkToken`. Play the question, and show its words in his language.
 2. Record with `web/src/recording/microphone.ts`. Let him listen, and record again.
 3. Ask whether Anvaya may write it down and translate it. Choose neither for him. No is a proper answer.
 4. Send through `web/src/recording/outbox.ts`, which keeps the recording on his phone until it has arrived.
@@ -77,7 +80,7 @@ Without an email service, `invite` gives back `linkUrl`, once. The inviter passe
 
 ### "Yes, that's them"
 
-When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `confirmMember`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
+When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
 
 ### Pictures, videos and voices
 
@@ -92,9 +95,9 @@ When Appa joins a place that was kept for him, each member says for themselves w
 ### Letters
 
 - `sendLetter` goes `now`, by `post`, or `at` a time. By post it takes days, as it really would between the two cities. For `city_needed`, ask where those people live.
-- Until it lands, the other person gets an envelope in `onTheWay`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
+- Until it lands, the other person gets an envelope from `seeEnvelopes`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
 - `startLetterDraft` writes down a spoken letter, or types out a handwritten page. The writer always checks the words first. Keep the picture of the page next to them.
-- `readLetterIn` translates. Show the original beside it, because AI can get a person wrong.
+- `readLetterIn` asks for a translation, and `seeLetterIn` says how it is going. Show the original beside it, because AI can get a person wrong.
 
 ### Memories
 
@@ -107,9 +110,24 @@ When Appa joins a place that was kept for him, each member says for themselves w
 - `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
 - For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
 
+### Children
+
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else is ever told that the profile exists.
+
+- `seeChildren` lists the children they look after, and `seeChild` is one of them.
+- `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. `removeChild` deletes everything kept for the child.
+- `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
+- `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. Offer the preview again.
+- `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
+- In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
+- Show one thing at a time. No counts, no "next", and nothing that starts by itself.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
+- If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
+
 ### Soon
 
-Children's profiles and the voice helper are built or being built, and not on `main` yet. Leave room for them: a child's view that takes a grown-up's passkey or password to leave, and one large button on the home screen for the helper. [SPEC.md](../SPEC.md) has their rules, in stages 17 and 18.
+The voice helper is being built, and isn't on `main` yet. Leave room for one large button on the home screen. [SPEC.md](../SPEC.md) has its rules, in stage 18.
 
 ## The design
 

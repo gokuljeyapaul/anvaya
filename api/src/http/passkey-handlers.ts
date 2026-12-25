@@ -16,12 +16,12 @@ export function createPasskeyHandlers(
     finishPasskeySignIn: async (input, { address, setSession }) =>
       enter(await passkeys.finishSignIn(input, address), setSession),
 
-    startPasskeyJoin: async (input, { address }) => {
-      const asked = await passkeys.startJoin(input)
+    startPasskeyJoin: async (_input, { address, invitation }) => {
+      const asked = await passkeys.startJoin(invitation)
       return asked === 'link_unusable' ? refuseLink(address) : orRefused(asked)
     },
-    finishPasskeyJoin: async (input, { address, setSession }) => {
-      const joined = await passkeys.finishJoin(input)
+    finishPasskeyJoin: async (input, { address, invitation, setSession }) => {
+      const joined = await passkeys.finishJoin(invitation, input)
       return joined === 'link_unusable' ? refuseLink(address) : enterWithCode(joined, setSession)
     },
     startRecovery: async (input, { address }) => orRefused(await passkeys.startRecovery(input, address)),

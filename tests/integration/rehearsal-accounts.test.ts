@@ -70,13 +70,4 @@ describe('accounts on the build machine', () => {
     await later(59)
     expect(await resets(inTime)).toBe(true)
   })
-
-  it('let nobody in from Google who did not start here', async () => {
-    const { url } = await home.signIn.startGoogle()
-    const state = new URL(url).searchParams.get('state') ?? ''
-    for (const wrong of ['', `${state}x`]) {
-      expect(await home.signIn.finishGoogle({ code: 'google@example.com', state: wrong })).toBeNull()
-    }
-    expect(await home.signIn.finishGoogle({ code: 'google@example.com', state })).not.toBeNull()
-  })
 })

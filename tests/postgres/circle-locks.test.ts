@@ -7,6 +7,7 @@ import { must } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { joins, seesInvitation } from '../support/invitations'
 
 const database = realDatabase()
 const REFUSED = (error: string) => ({ ok: false, error })
@@ -109,7 +110,7 @@ describe('two changes to a circle at the same moment', () => {
     for (const email of emails) tokens.push(await invited(arjun, email, who))
 
     const results = await together(
-      ...tokens.map((token) => () => server.browser()('join', { token, password: PASSWORD })),
+      ...tokens.map((token) => () => joins(server.browser(), token, { password: PASSWORD })),
     )
     expect(failures(results)).toEqual([REFUSED('circle_full'), REFUSED('circle_full')])
     expect(await count()).toBe(4)
@@ -140,8 +141,8 @@ describe('two changes to a circle at the same moment', () => {
       if (!isFirst) expect(tokens).toEqual([])
       else if (how === 'as a link') expect(tokens).toHaveLength(1)
       for (const token of tokens) {
-        expect(await server.browser()('seeInvitation', { token })).toEqual(REFUSED('link_unusable'))
-        expect(await server.browser()('join', { token, password: PASSWORD })).toEqual(REFUSED('link_unusable'))
+        expect(await seesInvitation(server.browser(), token)).toEqual(REFUSED('link_unusable'))
+        expect(await joins(server.browser(), token, { password: PASSWORD })).toEqual(REFUSED('link_unusable'))
       }
       const { rows } = await database().pool.query(
         'select expires_at > now() as open from invitation where email = $1',

@@ -18,6 +18,7 @@ import type { Call, Result } from '../../web/src/api/client'
 import { newPhone } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -50,7 +51,7 @@ describe('a recovery code', () => {
 
   it('is shown once, and kept only as a fingerprint', async () => {
     const plain = meera.recoveryCode.replaceAll('-', '')
-    const seen = [must(await waysIn(meera.call)), must(await meera.call('home', {})), await everythingAndTries(world)]
+    const seen = [must(await waysIn(meera.call)), must(await atHome(meera.call)), await everythingAndTries(world)]
     for (const code of [meera.recoveryCode, plain, plain.toLowerCase()]) {
       expect(JSON.stringify(seen)).not.toContain(code)
     }
@@ -62,13 +63,13 @@ describe('a recovery code', () => {
     const [call, phone] = [world.browser(), newPhone()]
     const { person } = must(await recover(call, meera.recoveryCode, phone))
     expect(person.id).toBe(meera.id)
-    expect(must(await call('home', {})).circles.map(({ id }) => id)).toEqual([circle.id])
+    expect(must(await atHome(call)).circles.map(({ id }) => id)).toEqual([circle.id])
     expect(must(await signInWith(world.browser(), phone)).id).toBe(meera.id)
   })
 
   it('signs out every other phone, because one of them may be lost', async () => {
     must(await recover(world.browser(), meera.recoveryCode))
-    expect(await meera.call('home', {})).toEqual(SIGNED_OUT)
+    expect(await atHome(meera.call)).toEqual(SIGNED_OUT)
     // The old passkey is still in the list, so its owner can remove it, or a thief's.
     const call = world.browser()
     must(await signInWith(call, meera.phone))
@@ -105,7 +106,7 @@ describe('a recovery code', () => {
     const kamala = await passkeyPerson(world, 'Kamala')
     const { options } = must(await startRecovery(call, kamala.recoveryCode))
     expect(await finishRecovery(call, meera.recoveryCode, await newPhone().create(options))).toEqual(WRONG)
-    expect(await call('home', {})).toEqual(SIGNED_OUT)
+    expect(await atHome(call)).toEqual(SIGNED_OUT)
   })
 
   it('can be guessed only a few times from one address, and nobody else is held up', async () => {

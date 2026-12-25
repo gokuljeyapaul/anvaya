@@ -10,6 +10,7 @@ import { createStandInResend, refusal, sendsWithResend } from '../support/resend
 import type { StandInResend } from '../support/resend'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { joins } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -58,7 +59,7 @@ describe('an email', () => {
     const [first, ...others] = resend.asked
     expect(others.length).toBeGreaterThan(0)
     for (const other of others) expect(other).toEqual(first)
-    must(await world.browser()('join', { token: tokenIn(resend.delivered[0]?.text), password: PASSWORD }))
+    must(await joins(world.browser(), tokenIn(resend.delivered[0]?.text), { password: PASSWORD }))
   })
 
   it('arrives once, even when the answer was lost or the same thing is handled twice', async () => {
