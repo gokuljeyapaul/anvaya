@@ -49,6 +49,8 @@ export interface World {
   settle: () => Promise<void>
   /** The regular catch-up, as if a few minutes had passed. */
   tick: () => Promise<void>
+  /** The same, without waiting for anything that was started before. */
+  tickAlone: () => Promise<void>
   /** Clears up as the nightly run does, or only shows what would go. */
   cleanUp: (input?: { confirm: boolean; batch?: number }) => Promise<CleanUpReport>
   /** Removes everything there is. */
@@ -158,6 +160,7 @@ export async function createWorld({
       await anvaya.tick()
       await settle()
     },
+    tickAlone: () => anvaya.tick(),
     cleanUp: async (input = { confirm: true }) => {
       expect(anvaya.cleanUp, 'cleanUp from createAnvaya').toBeTypeOf('function')
       const report = await anvaya.cleanUp(input)
