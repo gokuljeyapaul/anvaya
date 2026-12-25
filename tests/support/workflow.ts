@@ -32,10 +32,16 @@ export interface Asked {
   ref?: string
   /** What the secret with this name holds. Empty when nobody has saved it. */
   secret: (name: string) => string
+  /** The same for a setting that is no secret. */
+  variable?: (name: string) => string
 }
 
 /** What GitHub would put in place of `${{ … }}`, for the simple kind we write. */
-function work(expression: string, { event, inputs = {}, ref = 'refs/heads/main', secret }: Asked, failed = false) {
+function work(
+  expression: string,
+  { event, inputs = {}, ref = 'refs/heads/main', secret, variable = () => '' }: Asked,
+  failed = false,
+) {
   const github = {
     event_name: event,
     ref,
@@ -43,7 +49,8 @@ function work(expression: string, { event, inputs = {}, ref = 'refs/heads/main',
     event: { inputs, repository: { default_branch: 'main' } },
   }
   const secrets = new Proxy({}, { get: (_all, name) => secret(String(name)) })
-  const known = { github, inputs, secrets, success: () => !failed, failure: () => failed, always: () => true }
+  const vars = new Proxy({}, { get: (_all, name) => variable(String(name)) })
+  const known = { github, inputs, secrets, vars, success: () => !failed, failure: () => failed, always: () => true }
   return runInNewContext(expression, known) as unknown
 }
 
