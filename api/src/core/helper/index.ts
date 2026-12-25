@@ -59,6 +59,15 @@ export function createHelper(needs: HelperNeeds) {
   const share = createShare(needs)
   const findNow = (talker: Talker, id: HelperConversationId) => find(db, { ...talker, id, now: now() })
 
+  async function tell(talker: Talker, { conversationId, turn }: Input<'tellHelper'>): Told {
+    const talk = await findNow(talker, conversationId)
+    if (!talk) return 'not_found'
+    if (turn.kind === 'said') return heard(talker, talk, turn)
+    if (turn.kind === 'recording') return sending.keep(talk, turn.audioId)
+    if (turn.kind === 'choice') return sending.choose(talk, turn.personId)
+    return sending.answer(talk, turn.pendingId, turn.yes)
+  }
+
   async function heard(talker: Talker, talk: Conversation, turn: Extract<HelperTurn, { kind: 'said' }>): Told {
     if (!ai) return 'helper_unavailable'
     const audio = await soundIn(talk, turn.audioId)
@@ -176,13 +185,11 @@ export function createHelper(needs: HelperNeeds) {
       }
     },
 
-    async tell(talker: Talker, { conversationId, turn }: Input<'tellHelper'>): Told {
-      const talk = await findNow(talker, conversationId)
-      if (!talk) return 'not_found'
-      if (turn.kind === 'said') return heard(talker, talk, turn)
-      if (turn.kind === 'recording') return sending.keep(talk, turn.audioId)
-      if (turn.kind === 'choice') return sending.choose(talk, turn.personId)
-      return sending.answer(talk, turn.pendingId, turn.yes)
+    async tell(talker: Talker, input: Input<'tellHelper'>): Told {
+      const told = await tell(talker, input)
+      // It may be gone because their account closed meanwhile.
+      if (told === 'not_found') await mustStillBeHere(db, talker.personId)
+      return told
     },
 
     /** Changes nothing when it isn't theirs, and doesn't say so. */

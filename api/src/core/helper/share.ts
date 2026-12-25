@@ -1,4 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
+import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
 export const HELPER_DAILY_MAX = 40
@@ -16,12 +17,15 @@ const dayOf = (time: string) => `(${time}::timestamptz at time zone 'Asia/Kolkat
 export function createShare({ db, now, helperDailyMax = HELPER_DAILY_MAX }: ShareNeeds) {
   /** In one statement, so two at the same moment never get the same number. */
   async function count(personId: PersonId, what: 'said' | 'opened'): Promise<number> {
-    const [row] = await db.query<{ times: number }>(
-      `insert into helper_day (person_id, day, ${what}) values ($1, ${dayOf('$2')}, 1)
-       on conflict (person_id, day) do update set ${what} = least(helper_day.${what}, $3::int) + 1
-       returning ${what} as times`,
-      [personId, now().toISOString(), helperDailyMax + 1],
-    )
+    const [row] = await db.transaction(async (tx) => {
+      await mustStillBeHere(tx, personId)
+      return tx.query<{ times: number }>(
+        `insert into helper_day (person_id, day, ${what}) values ($1, ${dayOf('$2')}, 1)
+         on conflict (person_id, day) do update set ${what} = least(helper_day.${what}, $3::int) + 1
+         returning ${what} as times`,
+        [personId, now().toISOString(), helperDailyMax + 1],
+      )
+    })
     if (!row) throw new Error('A count returned nothing')
     return row.times
   }
