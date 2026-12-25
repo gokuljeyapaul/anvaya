@@ -52,8 +52,17 @@ it('has one address of its own, and the short one only leads there', () => {
   expect(settings.preview_urls).toBe(false)
 })
 
+/** Wrangler takes a custom domain from another Worker without asking, and stops when a route is another's. */
+it('the teaser is a Worker of its own without code, and claims no address by itself', () => {
+  const text = readFileSync(`${ROOT}teaser/wrangler.jsonc`, 'utf8')
+  const teaser = ts.parseConfigFileTextToJson('wrangler.jsonc', text).config as WorkerSettings & { name?: string }
+  expect(teaser.name).toBe('anvaya-teaser')
+  expect(teaser).toMatchObject({ workers_dev: false, preview_urls: false })
+  for (const never of ['main', 'routes', 'route', 'vars', 'triggers']) expect(teaser).not.toHaveProperty(never)
+})
+
 it('writes that address nowhere in the code, so moving is one change', () => {
-  const files = execFileSync('git', ['ls-files', 'api', 'shared', 'web', 'db', 'scripts', '.github'], {
+  const files = execFileSync('git', ['ls-files', 'api', 'shared', 'web', 'db', 'scripts', '.github', 'teaser'], {
     cwd: ROOT,
     encoding: 'utf8',
   })

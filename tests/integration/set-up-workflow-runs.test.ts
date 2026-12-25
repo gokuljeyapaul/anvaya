@@ -71,7 +71,7 @@ describe('setting up', () => {
     expect(typeof on === 'string' ? [on] : Object.keys(inside(on))).toEqual(['workflow_dispatch'])
     const [job = {}, ...others] = jobsOf(workflow)
     expect(others).toEqual([])
-    expect(words(job.environment)).toBe('live')
+    expect(words(job.environment)).toBe('production')
     const secret = () => 'saved'
     expect(applies(job.if, { event: 'workflow_dispatch', secret })).toBe(true)
     expect(applies(job.if, { event: 'workflow_dispatch', secret, ref: 'refs/heads/pr-99-something' })).toBe(false)

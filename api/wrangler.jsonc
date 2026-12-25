@@ -26,7 +26,7 @@
   // Our own reports. A note of every request would hold private links.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
 
-  // Saved in GitHub, in the environment called live. A release hands them over.
+  // Saved in GitHub, in the environment called production. A release hands them over.
   "secrets": {
     "required": [
       "LINK_SECRET",

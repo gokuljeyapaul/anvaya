@@ -14,6 +14,7 @@ import type { Settings } from '../support/workflow'
 import { readYaml } from '../support/yaml'
 
 const secret = () => 'saved'
+const variable = () => 'on'
 
 it('workflows are read as they are written', () => {
   const text = `# A note
@@ -45,7 +46,7 @@ last: ''`
 })
 
 /** The ones that may touch what is live. */
-const LIVE = ['clean-up.yml', 'deploy.yml', 'set-up.yml']
+const LIVE = ['clean-up.yml', 'deploy.yml', 'set-up.yml', 'teaser.yml']
 
 describe.each(LIVE)('%s', (file) => {
   let workflow: Settings
@@ -75,19 +76,22 @@ describe.each(LIVE)('%s', (file) => {
   it('runs only on main', () => {
     expect(jobs).toHaveLength(1)
     for (const { if: only } of jobs) {
-      for (const event of ['schedule', 'workflow_dispatch'] as const) {
+      for (const event of ['schedule', 'workflow_dispatch', 'push'] as const) {
         if (inside(workflow.on)[event] === undefined) continue
-        expect(applies(only, { event, secret })).toBe(true)
-        expect(applies(only, { event, secret, ref: 'refs/heads/pr-99-something' })).toBe(false)
-        expect(applies(only, { event, secret, ref: 'refs/tags/main' })).toBe(false)
+        expect(applies(only, { event, secret, variable })).toBe(true)
+        expect(applies(only, { event, secret, variable, ref: 'refs/heads/pr-99-something' })).toBe(false)
+        expect(applies(only, { event, secret, variable, ref: 'refs/tags/main' })).toBe(false)
       }
     }
   })
 
-  it('takes its settings only from the live environment, and never puts them in a script', () => {
+  it('takes its settings only from the environment called production, and never puts them in a script', () => {
     expect(jobs).toHaveLength(1)
     const [job = {}] = jobs
-    expect(words(job.environment) || words(inside(job.environment).name)).toBe('live')
+    expect(words(job.environment) || words(inside(job.environment).name)).toBe('production')
+    // Whoever missed one is sent to the right place.
+    const scripts = stepsOf(job).map(({ run }) => words(run))
+    expect(scripts.join('\n')).toContain('Not saved in the environment called production:')
     const envs = [workflow, job, ...stepsOf(job)].flatMap(({ env }) => Object.entries(inside(env)))
     const secrets = envs.filter(([, value]) => words(value).includes('secrets.'))
     expect(secrets.length).toBeGreaterThan(0)
@@ -123,7 +127,18 @@ it('a release is only ever started by hand', async () => {
   expect(typeof on === 'string' ? [on] : Object.keys(inside(on))).toEqual(['workflow_dispatch'])
 })
 
-it('only the clean-up cleans, none can wipe, and only three know any secret', async () => {
+it('the teaser goes out when it changes on main, or by hand, and never before it is switched on', async () => {
+  const workflow = await readWorkflow('teaser.yml')
+  const on = inside(workflow.on)
+  expect(Object.keys(on).toSorted()).toEqual(['push', 'workflow_dispatch'])
+  expect(on.push).toEqual({ branches: ['main'], paths: ['teaser/**', '.github/workflows/teaser.yml'] })
+  const [job = {}] = jobsOf(workflow)
+  for (const TEASER of ['', 'off', 'On please']) {
+    expect(applies(job.if, { event: 'push', secret, variable: () => TEASER })).toBe(false)
+  }
+})
+
+it('only the clean-up cleans, none can wipe, and only four know any secret', async () => {
   const names = await workflowNames()
   expect(names).toContain('clean-up.yml')
   for (const name of names) {

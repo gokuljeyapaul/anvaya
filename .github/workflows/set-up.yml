@@ -17,7 +17,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: live
+    environment: production
     # Anybody can read what this prints: steps, and yes or no.
     # Its token may change a lot, so no package is installed, and nothing runs but our own scripts.
     steps:
@@ -37,7 +37,7 @@ jobs:
         run: |
           missing=0
           for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_SETUP_TOKEN DATABASE_CA DATABASE_URL SUPABASE_URL; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
       - name: Connect Hyperdrive to the database

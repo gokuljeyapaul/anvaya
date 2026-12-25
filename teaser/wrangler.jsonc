@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "anvaya-teaser",
+  "compatibility_date": "2026-01-01",
+  // No code: only the page. An address that isn't there stays a 404, so nobody takes this for the app.
+  "assets": { "directory": ".", "not_found_handling": "none" },
+
+  // No address here, or wrangler would take it from the app. scripts/give-teaser-its-address.js asks for it.
+  "workers_dev": false,
+  "preview_urls": false,
+}

@@ -12,7 +12,7 @@ const SLOW = 90_000
 const HEALTH = 'https://anvaya.dabll.ing/api/health'
 const { PATH = '', HOME = '' } = process.env
 
-/** What a person saved in GitHub, in the environment called live. Made up. */
+/** What a person saved in GitHub, in the environment called production. Made up. */
 const TO_THE_WORKER = { ...LIVE_SECRETS, SUPABASE_SECRET_KEY: `sb_secret_$HOME"'\`id\`\\n-made-up` }
 const FOR_THE_DATABASE = {
   DATABASE_URL: 'postgresql://postgres.madeupproject:coconut-husk@pooler.example.com:6543/postgres',

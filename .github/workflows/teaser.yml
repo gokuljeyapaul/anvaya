@@ -1,0 +1,62 @@
+name: Teaser
+
+on:
+  push:
+    branches: [main]
+    paths: ['teaser/**', '.github/workflows/teaser.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teaser
+  cancel-in-progress: false
+
+jobs:
+  teaser:
+    name: teaser
+    # Before anything can read the live settings. TEASER is a variable of the repository, and off until somebody sets it.
+    if: github.ref == 'refs/heads/main' && vars.TEASER == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Anybody can read what this prints: never a setting, only the name of one.
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Is everything saved?
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
+          done
+          exit "$missing"
+      - run: npm ci
+      # This gives it no address, so it can't take the app's.
+      - name: Publish the page
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --config teaser/wrangler.jsonc
+      - name: Give it the address, unless the app has it
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          home=$(node scripts/where-it-lives.js)
+          node scripts/give-teaser-its-address.js "$home"
+      - name: Is it there?
+        # A new address can take a few minutes to get its certificate.
+        run: |
+          home=$(node scripts/where-it-lives.js)
+          curl --fail --silent --show-error --output /dev/null --max-time 30 --retry 20 --retry-delay 15 --retry-all-errors "$home/"

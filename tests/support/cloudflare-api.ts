@@ -34,6 +34,11 @@ export interface Known {
   keepsOldRules: boolean
   isPublic: boolean
   domains: { domain: string; enabled: boolean }[]
+  /** Which Worker has which address. */
+  addresses: { hostname: string; service: string }[]
+  dnsRecords: string[]
+  /** The Worker that gets an address between somebody's question and what they do next. */
+  takenMeanwhile: string | null
   silent: boolean
   /** What it says about an error, which must never be repeated. */
   gossip: string
@@ -61,6 +66,9 @@ export const NOTHING_YET: Known = {
   keepsOldRules: false,
   isPublic: false,
   domains: [],
+  addresses: [],
+  dnsRecords: [],
+  takenMeanwhile: null,
   silent: false,
   gossip: 'gossip: password authentication failed for made-up-gossip',
 }
