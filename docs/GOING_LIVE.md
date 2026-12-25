@@ -48,6 +48,8 @@ Then collect four things:
 
 Under **SSL Configuration**, also switch on **Enforce SSL on incoming connections**.
 
+In the **Authentication** settings, under the sign-in providers, switch off **Allow new users to sign up**, and every provider except **Email**. People open their account through Anvaya, which makes the login itself. Nobody else should be able to make one. If you can't find it, go on: such a login opens nothing here.
+
 ## 3. Cloudflare
 
 ### The address
