@@ -1,12 +1,11 @@
 import type { TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
-import type { Caller } from './access/can'
 import { createGuessing } from './access/guessing'
-import { addressOf } from './access/network'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { createChildren } from './core/children'
 import {
   closeCircle,
   createCircles,
@@ -31,12 +30,11 @@ import { createTrash } from './core/trash'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
 import type { EventKind } from './events'
-import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
 import type { Modules } from './http/handlers'
-import { linkTokenFrom, sessionTokenFrom } from './http/session'
+import { createIdentify } from './http/identify'
 import { createIdentity } from './identity'
 import { createJobs, forgetTranslationsOf } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
@@ -189,25 +187,18 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     wake,
   })
 
-  /** A private link always wins over a session, so opening one never acts as whoever is signed in. */
-  const identify = async (request: Request): Promise<Caller> => {
-    const linkToken = linkTokenFrom(request)
-    if (linkToken === null) return identity.identify(sessionTokenFrom(request))
-    const holder = await stories.openLink(linkToken)
-    if (holder) return holder
-    throw new AppError((await guessing.isOneTooMany(addressOf(request))) ? 'too_many_tries' : 'link_unusable')
-  }
-
   const posts = createPosts({ db: database, media })
   const memories = createMemories({ db: database, media, now })
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
+  const children = createChildren({ ...settings, db: database, jobs, theatre, stories, waysIn: passkeys.waysIn })
   const consent: Modules['consent'] = (personId, choice) =>
     database.transaction((tx) => setConsent(tx, personId, choice, forgetTranslationsOf))
   const app = createApp(
     createHandlers({
       identity,
+      children,
       profiles,
       circles,
       closing,
@@ -228,7 +219,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       ...settings,
       checkDatabase: () => database.query('select 1'),
       can: createCan(database, now),
-      identify,
+      identify: createIdentify({ identity, view: children.view, stories, guessing }),
     },
   )
   addCallbacks(app, ai.speech, jobs)

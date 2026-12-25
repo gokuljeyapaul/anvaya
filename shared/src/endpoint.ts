@@ -25,8 +25,10 @@ export type Action =
   | 'see_letter_draft'
   | 'see_memory'
   | 'change_memory'
+  | 'add_child'
+  | 'look_after'
 
-export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory'
+export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'child'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
@@ -34,6 +36,8 @@ export type Access =
   /** A used link is refused unless `evenIfUsed`, which lets a phone ask again whether its story arrived. */
   | { who: 'link_holder'; evenIfUsed?: true }
   | { who: 'signed_in' }
+  /** A phone in a child's hand. It can call nothing else, not even what anyone can. */
+  | { who: 'child_view' }
   | { who: 'member'; action: Action; thing: ThingKind; param: string }
 
 export interface Endpoint {

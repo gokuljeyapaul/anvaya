@@ -2,6 +2,7 @@ import type { Circle, CircleId, Input, Member, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
+import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import { lockCircle, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
@@ -30,7 +31,10 @@ export function createMembers(db: DatabasePort, limits: CircleLimits, now: () =>
             personId,
             role,
           ])
-          if (role === 'member') await endInvitations(tx, circleId, personId)
+          if (role === 'member') {
+            await endInvitations(tx, circleId, personId)
+            await forgetChildrenOf(tx, personId, circleId)
+          }
         }
         return seeCircle(tx, actor, circleId)
       })
@@ -107,6 +111,7 @@ async function end(tx: DatabasePort, circleId: CircleId, personId: PersonId, now
     personId,
   ])
   await endInvitations(tx, circleId, personId)
+  await forgetChildrenOf(tx, personId, circleId)
   await stopLetters(tx, { circleId, personId, now })
   return 'removed'
 }

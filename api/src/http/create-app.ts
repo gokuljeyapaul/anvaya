@@ -75,16 +75,24 @@ function checkOrigin(c: HonoContext, webOrigin: string): void {
 }
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
+  // Comes first, so a phone in a child's hand is refused whatever isn't made for it, also what is added later.
+  if (caller.kind === 'child' && access.who !== 'child_view') throw new AppError('child_view_open')
   if (access.who === 'anyone') return
   if (access.who === 'link_holder') {
     checkLink(caller, access.evenIfUsed ?? false)
     return
   }
-  if (caller.kind !== 'member') throw new AppError('sign_in_required')
-  if (access.who === 'signed_in') return
+  if (caller.kind !== (access.who === 'child_view' ? 'child' : 'member')) throw new AppError('sign_in_required')
+  if (access.who === 'member') await checkRule(c, access, caller, services)
+}
 
-  const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
-  if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+async function checkRule(
+  c: HonoContext,
+  { action, thing, param }: Extract<Endpoint['access'], { who: 'member' }>,
+  caller: Caller,
+  { can }: Services,
+): Promise<void> {
+  if (!(await can(caller, action, { kind: thing, id: c.req.param(param) ?? '' }))) throw new AppError('not_found')
 }
 
 function checkLink(caller: Caller, evenIfUsed: boolean): void {

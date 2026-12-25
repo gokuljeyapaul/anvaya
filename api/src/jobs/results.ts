@@ -1,6 +1,7 @@
 import type { Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
 import type { DatabasePort, Judgement } from '../integrations/ports'
 import type { JobStatus } from './queue'
+import { canBeAShow } from './scenes'
 
 export interface ReadAloud {
   text: string
@@ -78,6 +79,12 @@ export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise
     })),
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
+}
+
+/** Null unless it was judged fit for a show, which is also what a child may hear. */
+export async function gentleJudgementOf(db: DatabasePort, turnId: TurnId): Promise<Judgement | null> {
+  const { judgement } = await readResults(db, turnId)
+  return judgement && canBeAShow(judgement) ? judgement : null
 }
 
 /** Null while the theatre is still to come. Empty when there is no show to offer. */

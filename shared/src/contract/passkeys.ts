@@ -5,7 +5,7 @@ import { Email, Language, Name, Password, Person } from '../models'
 import { Change, Entered, NewPasskey, Passkey, PasskeyOptions, UsedPasskey } from '../passkey'
 import { anyone, Done, none, signedIn, Token } from './parts'
 
-const Asked = z.object({ options: PasskeyOptions })
+export const Asked = z.object({ options: PasskeyOptions })
 const Account = z.object({ name: Name, language: Language })
 /** `passkeyName` is how its owner tells it from their others, such as "The big tablet". */
 const Made = z.object({ passkeyName: Name, passkey: NewPasskey })
@@ -14,7 +14,7 @@ const Proof = z.union([
   z.strictObject({ password: z.string().min(1).max(128) }),
   z.strictObject({ passkey: UsedPasskey }),
 ])
-const Proven = z.object({ proof: Proof })
+export const Proven = z.object({ proof: Proof })
 
 /**
  * Coming in without typing a password. Each start gives what the phone has to sign, once and for 5 minutes, and its

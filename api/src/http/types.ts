@@ -1,11 +1,12 @@
 import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
-import type { Caller, Can, LinkCaller, MemberCaller } from '../access/can'
+import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
 interface CallerByAccess {
   anyone: Caller
   link_holder: LinkCaller
   signed_in: MemberCaller
   member: MemberCaller
+  child_view: ChildCaller
 }
 
 export interface Context<K extends EndpointName> {
