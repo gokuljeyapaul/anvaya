@@ -10,8 +10,11 @@ import { appaAnswers, appaIn, arjunStartsACircle, ask, must } from './people'
 import { joinWithPasskey, passkeyPerson } from './passkeys'
 import { seeCircleTimeline, seeTimeline } from './timelines'
 
-/** What somebody has said about a person who was here before they joined. Null when there is nothing to say. */
-export type Confirmed = 'waiting' | 'yes' | 'no' | null
+/**
+ * What somebody has said about a person who was here before they joined. `invited` is whoever invited them, and hasn't
+ * said it yet. Null when there is nothing to say.
+ */
+export type Confirmed = 'invited' | 'waiting' | 'yes' | 'no' | null
 export type Known = Relative & { invitedBy?: string | null; confirmed?: Confirmed }
 type Home = Pick<Circle, 'id'>
 
