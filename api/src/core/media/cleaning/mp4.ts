@@ -55,7 +55,7 @@ export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<{ 
   const index = whole(indexes, played, pieces, kind)
   const stretches = [...index.played, ...inPieces]
   add(changes, notPlayed(stretches, played))
-  return { changes, heard: kind === 'voice' ? heardIn(stretches, index.sound) : { ms: null } }
+  return { changes, heard: kind === 'voice' ? heardIn(stretches, index.sound) : { ms: index.filmMs } }
 }
 
 /** The one index of a film that has everything it needs. */

@@ -18,6 +18,8 @@ export interface Thing extends Which {
   files: SharedFile[]
   /** Somebody else could see it. */
   isShared: boolean
+  /** Told as the first answer to a question. */
+  isStory: boolean
 }
 
 export interface SharedFile {
@@ -46,7 +48,10 @@ interface Parts {
   files: string
 }
 /** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
-const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; isShared?: string; shown?: Parts }> = {
+const LOOKED_AT: Record<
+  CheckedKind,
+  Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
+> = {
   post: {
     author: 'post.author_id',
     words: 'post.text',
@@ -66,6 +71,7 @@ const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; i
   },
   turn: {
     author: 'turn.author_id',
+    isStory: `turn.kind = 'story'`,
     // All who answer through the links of one person have one part together, beside that person's own.
     payer: `(select md5('links/' || thread.asked_by)::uuid from thread join person teller on teller.id = turn.author_id
       where thread.id = turn.thread_id and teller.login_id is null)`,
@@ -102,11 +108,11 @@ const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; i
 
 /** Null when it has gone. */
 export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
-  const { author, payer = 'null', isShared = 'true', shown, ...newest } = LOOKED_AT[kind]
+  const { author, payer = 'null', isShared = 'true', isStory = 'false', shown, ...newest } = LOOKED_AT[kind]
   const { words, files } = (as && shown) ?? newest
   const [thing] = await db.query<Omit<Thing, keyof Which>>(
     `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}], null)) as words,
-            coalesce(${files}, '[]') as files, ${isShared} as "isShared"
+            coalesce(${files}, '[]') as files, ${isShared} as "isShared", ${isStory} as "isStory"
        from ${kind} where ${kind}.id = $1`,
     [id],
   )

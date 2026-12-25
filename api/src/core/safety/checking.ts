@@ -8,7 +8,7 @@ import { lookAtLeft } from './left'
 import { createLooking, NotCleanedYet, NotWrittenYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
-import { isTooLong, NoMoneyForSafety, OLD_DAYS_GO } from './money'
+import { NoMoneyForSafety, OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
@@ -197,9 +197,8 @@ export function createChecking(needs: CheckingNeeds) {
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
       if (!thing?.isShared) return
-      // Nobody may lose a story: the phone may hold the only copy. So that is kept, and closed.
-      const isStory = which.kind === 'turn'
-      if (!isStory && thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
+      const { isLongMessage, isTooDear } = looking.lengths
+      if (isTooDear(thing) || (isLongMessage(thing) && !(await wasOpen(tx, which)))) throw new TooLongToShare()
       const author = by ?? thing.author
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
@@ -267,6 +266,10 @@ function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean 
 }
 
 export type Checking = ReturnType<typeof createChecking>
+
+/** Others have it already, so a shorter limit comes too late for it. */
+const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
 
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>
