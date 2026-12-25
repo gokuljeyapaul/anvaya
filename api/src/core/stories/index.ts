@@ -3,6 +3,7 @@ import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { forgetTranslationsOf } from '../../jobs'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { MediaDoor, Recording, Refusal } from '../media'
@@ -195,7 +196,7 @@ export function createStories(needs: StoriesNeeds) {
         if (open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
-          await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
+          await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed }, forgetTranslationsOf)
           await addTurn(tx, { threadId, authorId: personId, kind: 'story', recording, text: null })
           return 'saved'
         }

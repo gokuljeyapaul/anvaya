@@ -141,6 +141,9 @@ export function createHandlers({
       allow(await letters.remove(caller.personId, letterId), 'removed')
       return DONE
     },
+    readLetterIn: async (input) => orRefused(await letters.readIn(input)),
+    startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
+    seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
 
     startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),

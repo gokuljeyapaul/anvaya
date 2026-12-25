@@ -1,4 +1,4 @@
-import { CircleId, LetterId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
+import { CircleId, LetterDraftId, LetterId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { mayHear } from './hearing'
@@ -59,6 +59,7 @@ const RULES: Record<Action, Rule> = {
   send_letter: isInCircle,
   see_letter: isOpenLetter,
   take_back_letter: isSender,
+  see_letter_draft: isDrafting,
 }
 
 /** The only privacy check. */
@@ -194,4 +195,9 @@ async function isSender({ db }: Asked, personId: PersonId, letterId: string): Pr
     personId,
   ])
   return rows.length > 0
+}
+
+async function isDrafting({ db }: Asked, personId: PersonId, draftId: string): Promise<boolean> {
+  if (!LetterDraftId.safeParse(draftId).success) return false
+  return (await db.query('select 1 from letter_draft where id = $1 and writer_id = $2', [draftId, personId])).length > 0
 }

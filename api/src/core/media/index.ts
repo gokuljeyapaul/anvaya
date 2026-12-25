@@ -9,10 +9,10 @@ import { createRecordings } from './recordings'
 import { whyNot } from './rules'
 import type { Refusal } from './rules'
 import { makeRoom } from './start'
-import { areFree } from './uses'
+import { areFree, letterSourceOf } from './uses'
 
 export { dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
-export { UNUSED } from './uses'
+export { UNUSED, UNUSED_BUT_FOR_DRAFTS } from './uses'
 export type { Recording } from './recordings'
 export type { MediaLimits, Refusal } from './rules'
 
@@ -78,6 +78,7 @@ export function createMedia(needs: MediaNeeds) {
     recordings: createRecordings(needs),
 
     areFree,
+    letterSourceOf,
     async mayBePicture(tx: DatabasePort, owner: PersonId, mediaId: MediaId): Promise<boolean> {
       if (!(await areFree(tx, owner, [mediaId]))) return false
       return (await tx.query(`select 1 from media where id = $1 and kind = 'picture'`, [mediaId])).length > 0

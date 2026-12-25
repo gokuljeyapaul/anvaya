@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { LetterId } from './ids'
-import { Media, Named, Timestamp } from './models'
+import { LetterDraftId, LetterId } from './ids'
+import { Language, Media, Named, Timestamp } from './models'
 
 const Day = z.iso.date()
 
@@ -31,6 +31,8 @@ export const Letter = z.object({
   /** Null when it is for everyone in the circle. */
   to: Named.nullable(),
   text: z.string().nullable(),
+  /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
+  textFrom: z.enum(['speech', 'pages']).optional(),
   /** In the order they were chosen. */
   media: z.array(Media),
   sentAt: Timestamp,
@@ -38,3 +40,27 @@ export const Letter = z.object({
   deliveries: z.array(Delivery).nullable(),
 })
 export type Letter = z.infer<typeof Letter>
+
+/** `daily_limit` waits until there is money again. `failed` means AI couldn't do it, and won't try again. */
+const MadeStatus = z.enum(['working', 'ready', 'failed', 'daily_limit'])
+
+/** What AI made of something spoken or handwritten. Only its writer ever sees this. */
+export const LetterDraft = z.object({
+  id: LetterDraftId,
+  status: MadeStatus,
+  /** Null until it is ready. Empty when every word is doubtful. */
+  text: z.string().nullable(),
+  /** Words that are not in the text, because the writer may have crossed them out. Ask them before it is sent. */
+  doubtful: z.array(z.string()),
+  /** In the order they were given. */
+  media: z.array(Media),
+})
+export type LetterDraft = z.infer<typeof LetterDraft>
+
+/** Made by AI, and never the writer's own words. Always show it as that, with the letter itself beside it. */
+export const LetterTranslation = z.object({
+  language: Language,
+  status: MadeStatus,
+  text: z.string().nullable(),
+})
+export type LetterTranslation = z.infer<typeof LetterTranslation>

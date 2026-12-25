@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, LetterId, PersonId } from '../ids'
-import { Envelope, Letter } from '../letter'
-import { Timestamp } from '../models'
+import { CircleId, LetterDraftId, LetterId, PersonId } from '../ids'
+import { Envelope, Letter, LetterDraft, LetterTranslation } from '../letter'
+import { Language, Timestamp } from '../models'
 import { Done, MediaIds, member, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ letterId: LetterId })
@@ -23,8 +23,10 @@ export const letters = endpoints({
         text: Text,
         mediaIds: MediaIds,
         sendAs: SendAs,
+        /** Gone once the letter is sent. Its pages always go along, and a recording only when it is in `mediaIds`. */
+        draftId: LetterDraftId.optional(),
       })
-      .refine(({ text, mediaIds }) => text !== null || mediaIds.length > 0),
+      .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Letter,
   },
   /** Sent and received, the newest first. What is still coming is only on the first page. */
@@ -57,5 +59,32 @@ export const letters = endpoints({
     access: member('see_letter', 'letter'),
     input: One,
     output: Done,
+  },
+  /**
+   * Asks for it, or says how it is going. Asking again never pays again. For its sender too, so they can read it while
+   * they can still take the letter back.
+   */
+  readLetterIn: {
+    method: 'POST',
+    path: '/letters/:letterId/translations',
+    access: member('see_letter', 'letter'),
+    input: z.object({ letterId: LetterId, language: Language }),
+    output: LetterTranslation,
+  },
+  /** One recording, or the pictures of its pages in order. Without a language, it is the writer's own. Sends nothing. */
+  startLetterDraft: {
+    method: 'POST',
+    path: '/letter-drafts',
+    access: signedIn,
+    input: z.object({ mediaIds: MediaIds.min(1), language: Language.optional() }),
+    output: LetterDraft,
+  },
+  /** For whoever wrote it, until it is sent or a day has gone by. */
+  seeLetterDraft: {
+    method: 'GET',
+    path: '/letter-drafts/:draftId',
+    access: { who: 'member', action: 'see_letter_draft', thing: 'letter_draft', param: 'draftId' },
+    input: z.object({ draftId: LetterDraftId }),
+    output: LetterDraft,
   },
 })
