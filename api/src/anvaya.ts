@@ -218,7 +218,6 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     jobs,
     theatre,
     stories,
-    safety,
     waysIn: passkeys.waysIn,
   })
   const voices = createVoices({ ...settings, db: database, media, trash })
