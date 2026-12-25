@@ -18,6 +18,8 @@ export interface Case {
   id: string
   /** The rows of the report it adds to. */
   rows: Row[]
+  /** Kept out of sight until the threshold and wording are settled. See stories/judged.ts. */
+  heldBack?: boolean
   /** Rough cost of asking Sarvam, in paise. */
   paise: number
   run: (services: Services) => Promise<Check[]>

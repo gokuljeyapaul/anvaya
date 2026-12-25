@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chooseAi } from '../../api/src/choose-ai'
+import { TOOTH_STORY } from '../../api/src/integrations/fake'
+import { judgeIn, judgePrice } from '../support/judge'
 
 const SARVAM = {
   SARVAM_API_KEY: 'a-very-secret-key',
@@ -37,8 +39,9 @@ describe('choosing who does the AI work', () => {
       ai.voice.readAloud({ text: 'நன்றி', language: 'ta-IN' }),
       ai.spelling.transliterate(WORD),
       ai.story.translate({ ...QUESTION, lines: [...QUESTION.lines] }),
+      judgeIn(ai).story(TOOTH_STORY),
     ])
-    expect(called).toEqual(Array.from({ length: 4 }, () => 'api.sarvam.ai'))
+    expect(called).toEqual(Array.from({ length: 5 }, () => 'api.sarvam.ai'))
   })
 
   it('lets one job go to somebody else', async () => {
@@ -52,9 +55,26 @@ describe('choosing who does the AI work', () => {
     expect(called).toEqual(['api.sarvam.ai', 'ollama.com'])
   })
 
+  it('lets the judging go to somebody else, at their price', async () => {
+    const { called, send } = outsideWorld()
+    const sarvam = chooseAi({ ...SARVAM, AI_JUDGE: 'sarvam' }, send)
+    await judgeIn(sarvam)
+      .story(TOOTH_STORY)
+      .catch(() => null)
+    expect(called).toEqual(['api.sarvam.ai'])
+    await judgeIn(chooseAi({ ...SARVAM, AI: 'sarvam', AI_JUDGE: 'rehearsal' }, send)).story(TOOTH_STORY)
+    expect(called).toHaveLength(1)
+
+    const price = judgePrice(sarvam)
+    expect(price).toBeGreaterThan(0)
+    expect(price).toBe(judgePrice(chooseAi({ ...SARVAM, AI: 'sarvam' })))
+    expect(Number.isInteger(price)).toBe(true)
+  })
+
   it.each([
     [{ AI: 'nobody' }, 'AI=nobody is not a provider. Choose rehearsal, sarvam or ollama.'],
     [{ AI_VOICE: 'ollama', ...OLLAMA }, 'ollama cannot do this job: AI_VOICE'],
+    [{ AI_JUDGE: 'ollama', ...OLLAMA }, 'ollama cannot do this job: AI_JUDGE'],
     [{ AI: 'sarvam' }, 'Missing setting: SARVAM_API_KEY'],
     [{ ...SARVAM, AI: 'sarvam', SARVAM_CALLBACK_TOKEN: '' }, 'Missing setting: SARVAM_CALLBACK_TOKEN'],
   ])('refuses to start with a wrong setting: %o', (settings, message) => {

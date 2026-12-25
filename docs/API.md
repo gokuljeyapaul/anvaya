@@ -14,7 +14,15 @@ REST with JSON. `shared/src/contract.ts` is the only place a request is describe
 8. **Lists come in pages:** `?before=<cursor>&limit=20` gives `{ items, next }`. `next` is null at the end.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 
-## What stages 11 to 17 add
+## Running it while building
+
+`npm run dev:api` starts the whole backend on this machine, with no accounts. It keeps everything in `.data`, which git ignores. Delete that folder to start again. It is for made-up families only.
+
+- Emails, such as invitations and password resets, are printed in the terminal.
+- Settings go in `api/.dev.vars`. [.dev.vars.example](../api/.dev.vars.example) lists them all.
+- `npm run dev:web` starts the website, which reaches the API at `/api` and files at `/files`.
+
+## What stages 11 to 18 add
 
 Each is agreed in detail in its own pull request.
 
@@ -30,3 +38,4 @@ Each is agreed in detail in its own pull request.
 | Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                     |
 | Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                              |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`        |
+| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                   |

@@ -1,5 +1,5 @@
 import type { Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
-import type { DatabasePort } from '../integrations/ports'
+import type { DatabasePort, Judgement } from '../integrations/ports'
 import type { JobStatus } from './queue'
 
 export interface ReadAloud {
@@ -19,6 +19,7 @@ interface Results {
   translation: Understanding['translation']
   suggestions: Suggested
   read_aloud: ReadAloud
+  judgement: Judgement
   scenes: Scene[]
 }
 

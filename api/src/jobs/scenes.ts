@@ -1,6 +1,6 @@
 import { Scene } from '@anvaya/shared'
 import type { Transcript } from '@anvaya/shared'
-import type { Direction } from '../integrations/ports'
+import type { Direction, Judgement } from '../integrations/ports'
 import { textOf } from './lines'
 
 const MOST_SCENES = 8
@@ -13,11 +13,13 @@ const SHORTEST_TIDIED = 4
 const SAME_START = 0.4
 const { place, people, objects, action, fromWord } = Scene.shape
 
-/** Empty when no show should be offered. Nothing the model says is trusted: it is matched against his own words. */
-export function scenesOf(words: Transcript['words'], direction: Direction): Scene[] {
-  const suitable = ['memory', 'tale'].includes(direction.kind) && direction.mood === 'gentle'
-  if (!suitable) return []
+/** Decided from the judgement alone, before anyone pays for scenes. */
+export function canBeAShow({ kind, mood }: Judgement): boolean {
+  return ['memory', 'tale'].includes(kind) && mood === 'gentle'
+}
 
+/** Nothing the model says is trusted: it is matched against his own words. */
+export function scenesOf(words: Transcript['words'], direction: Direction): Scene[] {
   const good = direction.scenes
     .map((scene) => checkScene(words, scene))
     .filter((scene) => scene !== null)

@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { Transcript } from '@anvaya/shared'
 import { afterAll, describe, expect, it } from 'vitest'
 import { chooseAi } from '../../api/src/choose-ai'
-import type { AiPorts, StoryPort } from '../../api/src/integrations/ports'
+import type { StoryPort } from '../../api/src/integrations/ports'
+import { TOOTH_STORY } from '../../api/src/integrations/fake'
 import { linesOf, textOf } from '../../api/src/jobs/lines'
 import { scenesOf } from '../../api/src/jobs/scenes'
+import { judgeIn } from '../support/judge'
 import { recordedService } from '../support/recorded'
 
 /** A made-up story in a made voice, in the format a phone records. */
@@ -167,7 +169,9 @@ it(
 )
 
 it('rehearsal answers every job too', async () => {
-  const ports: (keyof AiPorts)[] = ['speech', 'voice', 'spelling', 'story', 'prices']
+  const ports = ['speech', 'voice', 'spelling', 'story', 'judge', 'prices']
   expect(Object.keys(rehearsal).toSorted()).toEqual(ports.toSorted())
   expect(await rehearsal.story.translate({ lines: ['a', 'b'], from: 'en-IN', to: 'ta-IN' })).toHaveLength(2)
+  // So whoever builds the theatre sees a show without paying anybody.
+  expect(await judgeIn(rehearsal).story(TOOTH_STORY)).toEqual({ kind: 'memory', mood: 'gentle' })
 })

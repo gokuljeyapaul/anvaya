@@ -8,5 +8,4 @@ import type { Row } from './marks'
  */
 export const KNOWN_GAPS: Partial<Record<Row, { floor: number; why: string }>> = {
   words: { floor: 0.777, why: 'offers everyday words' },
-  directing: { floor: 0.666, why: 'the tooth story is called sad' },
 }

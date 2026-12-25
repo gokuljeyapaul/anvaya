@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { judgePrice } from '../support/judge'
 import { appaTellsAStory, must, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { chatAnswer, createStandInSarvam, finishedMessage, heard, SECRETS } from '../support/sarvam'
@@ -7,8 +8,6 @@ import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
 const STORY = 'உன் பல் காணாமல் போச்சு. பாட்டி சிரிச்சா.'
-/** Everything after listening: two lines, one word, and two readings. */
-const UNDERSTANDING = 2 * 5 + 1 + 2 * 40
 const A_MINUTE = 49
 
 describe('when Sarvam does not go to plan', () => {
@@ -22,6 +21,8 @@ describe('when Sarvam does not go to plan', () => {
   }
   beforeEach(() => start())
 
+  /** Everything after listening: two lines, one word, one judgement, and two readings. */
+  const understanding = () => 2 * 5 + 1 + judgePrice(sarvam.ai) + 2 * 40
   const spent = async () => {
     const { rows } = await world.db.query<{ paise: number }>('select paise from spending')
     return rows[0]?.paise ?? 0
@@ -71,7 +72,7 @@ describe('when Sarvam does not go to plan', () => {
 
       expect(await statusOf(asked)).toBe('ready')
       expect(paidJobs()).toBe(1)
-      expect(await spent()).toBe(A_MINUTE + UNDERSTANDING)
+      expect(await spent()).toBe(A_MINUTE + understanding())
     })
 
     it('is given up on in the end', async () => {
@@ -109,6 +110,22 @@ describe('when Sarvam does not go to plan', () => {
     },
   )
 
+  it('waits for more credits to judge a story, and offers its show afterwards', async () => {
+    sarvam.answers.set('judge', () => new Response('பல்', { status: 402 }))
+    const asked = await appaTellsAStory(world)
+    await world.settle()
+    await catchUp(16)
+    const show = async () => must(await asked.arjun('seeShow', { turnId: (await storyIn(asked)).id })).status
+    expect(await show()).toBe('waiting')
+    expect(await statusOf(asked)).toBe('ready')
+    expect(sarvam.steps()).not.toContain('direct')
+
+    sarvam.answers.delete('judge')
+    await world.tick()
+    expect(await show()).toBe('preview')
+    expect(await spent()).toBe(A_MINUTE + understanding())
+  })
+
   it('hears a finished message that arrives before we have noted which job it is about', async () => {
     const { SARVAM_CALLBACK_URL: url, SARVAM_CALLBACK_TOKEN: token } = SECRETS
     sarvam.answers.set('start', async () => {
@@ -136,7 +153,7 @@ describe('when Sarvam does not go to plan', () => {
       tellFor(12.5 * 60)
       await appaTellsAStory(world)
       await world.settle()
-      expect(await spent()).toBe(13 * A_MINUTE + UNDERSTANDING)
+      expect(await spent()).toBe(13 * A_MINUTE + understanding())
     })
 
     it('counts them even past the limit, and then stops spending', async () => {

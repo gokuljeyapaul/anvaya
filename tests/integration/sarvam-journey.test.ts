@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { judgePrice } from '../support/judge'
 import { appaIn, appaTellsAStory, arjunStartsACircle, must, QUESTION, storyIn, ask } from '../support/people'
 import { chatAnswer, createStandInSarvam, finishedMessage, heard, LINK, SECRETS } from '../support/sarvam'
 import type { StandInSarvam } from '../support/sarvam'
@@ -44,9 +45,13 @@ describe('a story, understood by Sarvam', () => {
       nextQuestion: 'What did Paati say?',
     })
     expect(world.problems).toEqual([])
-    // One minute of listening, two lines, one word, and two readings: for suggestions and for the theatre.
+    expect(must(await asked.arjun('seeShow', { turnId: (await storyIn(asked)).id }))).toMatchObject({
+      status: 'preview',
+      scenes: { length: 2 },
+    })
+    // One minute of listening, two lines, one word, one judgement, and two readings: for suggestions and for scenes.
     const { transcribePerMinute, translatePerLine, readStory } = sarvam.ai.prices
-    expect(await spent()).toBe(transcribePerMinute + 2 * translatePerLine + 1 + 2 * readStory)
+    expect(await spent()).toBe(transcribePerMinute + 2 * translatePerLine + 1 + judgePrice(sarvam.ai) + 2 * readStory)
   })
 
   it('reads the question to Appa in his language', async () => {

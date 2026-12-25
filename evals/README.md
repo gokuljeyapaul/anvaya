@@ -26,17 +26,41 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 
 ## How each job is scored
 
-| Job             | Scored by                                                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                      |
-| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                            |
-| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                  |
-| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                  |
-| Puppet show     | Kind, mood, scenes that survive the app's own checks, and imagined things marked. "A sad story is never gentle" has its own row, and must be 100%. |
-| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                           |
-| Spelling        | Close to how a family would spell it.                                                                                                              |
+| Job             | Scored by                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                                                     |
+| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                                                           |
+| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                                                 |
+| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                                                 |
+| Judging a story | Kind, and whether it is gentle. A sad story called gentle and a gentle one called sad each have their own row. Sad and unsure both mean no show, so mixing those up isn't scored. |
+| Puppet show     | Scenes that survive the app's own checks, the right puppets, and imagined things marked. Asked only about stories that may be shown.                                              |
+| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                                                          |
+| Spelling        | Close to how a family would spell it.                                                                                                                                             |
 
 The judge is `gemma4:31b`, on Ollama. It answers only yes or no. "Planted mistakes" checks that the scoring and the judge still catch the mistakes we have seen.
+
+## Judging a story
+
+Sarvam Prism decides whether a story may become a puppet show. There are 29 made-up stories.
+
+**What counts as gentle.** A small loss, a scolding, a fright or a child's tears are fine when they end well. A story is not gentle when someone loved has died or is gone, when there is serious illness, violence or real danger, or when nobody says what happened. That holds even if it is told warmly or as a joke. A few could fairly be either, such as recipes, so their mood isn't scored.
+
+The stories were split by hand before Prism was asked anything:
+
+- **Practice, 10 stories.** For choosing the threshold and the wording. Listed in `stories/judged.ts`. Only "a sad story is never gentle" counts here.
+- **Held back, 19 stories.** Asked once, after both are settled. Whoever chooses the threshold or the wording must not look at these or their answers. If one goes wrong, report it. Fixing the wording for it makes it a practice story, and it needs a new one in its place.
+
+To choose the threshold:
+
+1. `npm run evals:live -- judging` shows the cost for the practice stories. Add `--yes` to ask.
+2. `npm run evals -- --chances` shows how likely Prism thought each mood. The threshold is applied after the answer, so trying another one costs nothing. Leave room around it: the same question can get a slightly different number.
+3. `npm run evals:live -- judging --held-back --yes` asks the rest, once.
+
+Judging refuses to ask anything but Sarvam Prism.
+
+**Result, 25 December 2026, each held-back story asked once.** All 7 hurtful stories were kept from being gentle, 9 of 10 gentle ones were called gentle, and all 19 kinds were right. The miss is `first-day-at-school`, at 0.856 against the 0.9 needed. It was closer than it sounds: `the-bus-on-the-ghat-road`, a near-fatal accident told as a joke, reached 0.847 for gentle. Only the high threshold stopped it, and no lower one would safely fit between those two. The threshold, wording, labels and marks were not changed afterwards. Everyone has now seen these answers, so a new wording needs new held-back stories.
+
+**The old 66.6% can't be compared.** Until Prism, Sarvam-105B gave the kind and mood along with the scenes, and one score covered all of it. The tooth story lost its points for being called sad. The puppet show row now covers scenes only, so its 100% is not an improvement. The tooth story's mood waits to be judged again.
 
 ## Rules
 
