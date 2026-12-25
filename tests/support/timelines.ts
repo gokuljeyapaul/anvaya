@@ -13,6 +13,11 @@ export interface Happened {
   month?: number
   day?: number
 }
+/** The child something was posted for, by the name they have now. Their id is for their own adult only. */
+export interface ForChild {
+  name: string
+  childId?: string
+}
 export interface Post {
   id: string
   author: { personId: string; name: string }
@@ -24,6 +29,10 @@ export interface Post {
   circles: string[] | null
   /** Whether its words or its date were corrected since. Never says when. */
   changed: boolean
+  /** Left out when it is for nobody in particular. */
+  forChild?: ForChild
+  /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
+  textFrom?: 'speech' | 'pages'
 }
 export interface Entry {
   id: string
@@ -56,6 +65,9 @@ export const changePost = (call: Call, postId: string, what: object) =>
 /** Their own, newest first. */
 export const seePosts = (call: Call, which: Paging & { private?: boolean } = {}) =>
   send<{ items: Post[]; next: string | null }>(call, 'seePosts', { ...which })
+/** Everything their adult posted for one child, newest first. */
+export const seeChildPosts = (call: Call, childId: string, paging: Paging = {}) =>
+  send<{ items: Post[]; next: string | null }>(call, 'seeChildPosts', { childId, ...paging })
 export const deletePost = (call: Call, postId: string) => send<object>(call, 'deletePost', { postId })
 export const sharePost = (call: Call, postId: string, { id }: Home) =>
   send<object>(call, 'sharePost', { postId, circleId: id })

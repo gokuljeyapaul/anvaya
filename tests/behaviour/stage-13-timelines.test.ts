@@ -5,6 +5,7 @@ import type { Someone } from '../support/circles'
 import { appaAnswers, appaIn, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
 import {
   changePost,
+  createPost,
   everyPage,
   joins,
   seeCircleTimeline,
@@ -18,6 +19,8 @@ import {
   wordsOf,
   writes,
 } from '../support/timelines'
+import { allowAi, catchUp, draftWorld, showsPage, startDraft, WRITTEN } from '../support/letter-drafts'
+import { twoWriters } from '../support/letters'
 import { createMemory, seeMemories } from '../support/memories'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -164,5 +167,19 @@ describe('13. Timelines', () => {
     must(await sharePost(arjun, secret, cousins))
     must(await unsharePost(arjun, shared, family))
     expect(await posts({ private: true })).toEqual([shared])
+  })
+
+  it('13.9 A post can start as something spoken or handwritten, by the same rules as a letter.', async () => {
+    const drafts = await draftWorld()
+    const { arjun: writer, meera: reader, circle } = await twoWriters(drafts)
+    await allowAi(writer.call)
+    const page = await showsPage(drafts, writer.call)
+    const { id: draftId } = must(await startDraft(writer.call, [page]))
+    await catchUp(drafts)
+    const post = { text: WRITTEN, circleIds: [circle.id], draftId }
+    const { id } = must(await createPost(writer.call, post))
+    // The picture always stays beside it.
+    expect(must(await seePost(reader.call, id))).toMatchObject({ textFrom: 'pages', media: [{ id: page }] })
+    expect(await createPost(writer.call, post)).toEqual({ ok: false, error: 'invalid_request' })
   })
 })
