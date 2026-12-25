@@ -54,7 +54,11 @@ export function standInSarvam() {
     },
     read: () => Response.json({ job_id: newJob('pages'), status: 'pending' }, { status: 201 }),
     reading: (url) => Response.json({ status: isReady(url) ? 'completed' : 'running' }),
-    words: () => Response.json(parsed([[block('Dear Meera')]])),
+    words: () => {
+      const { documents, ...rest } = parsed([[block('Dear Meera')]])
+      const picture = { url: `https://uploads.s3.amazonaws.com/some-account/page?X-Amz-Signature=secret-signature` }
+      return Response.json({ ...rest, documents: documents.map((one) => ({ ...one, source_file: picture })) })
+    },
     translate: () => Response.json({ translated_text: 'Dear Meera' }),
     create: () => Response.json({ job_id: newJob('hearing') }, { status: 202 }),
     links: () => Response.json({ upload_urls: { recording: { file_url: `https://blob.test/up?${SIGNED}` } } }),

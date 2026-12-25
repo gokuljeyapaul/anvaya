@@ -76,7 +76,7 @@ async function keepAsking(most = '7', ...more: string[]): Promise<void> {
 }
 const twice = () => sarvam.paid.filter((one, i) => sarvam.paid.indexOf(one) !== i)
 const expectNothingSecret = () => {
-  for (const secret of [KEY, 'swapped-on-the-way', 'secret-signature', 'subscription-key']) {
+  for (const secret of [KEY, 'swapped-on-the-way', 'secret-signature', 'some-account', 'subscription-key']) {
     expect(contents() + printed).not.toContain(secret)
   }
 }

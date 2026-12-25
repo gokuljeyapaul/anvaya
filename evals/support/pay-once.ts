@@ -110,10 +110,10 @@ export function payOnce({ job, id, purse, askLost }: Given): typeof fetch {
     if (step === 'found') found = answer
     if (!isReadable || status >= 400) return responseOf(answer)
     if (step === 'heard') {
-      if (found) save('found', { ...found, content: harmless(found.content, 'outputs/transcript') })
+      if (found) save('found', { ...found, content: withMadeUpLinks(found.content, 'outputs/transcript') })
       save('heard', answer)
     } else if (isFinal(step, answer)) {
-      const kept = step === 'links' ? harmless(content, 'recording') : content
+      const kept = step === 'links' ? withMadeUpLinks(content, 'recording') : content
       keep(book.begin(step, key, 0), { state: 'answered', status, answer: kept })
     }
     if (step === 'letter') settle(url, content)
@@ -186,8 +186,8 @@ function playBack(step: Step, asked: Asked | undefined): Response {
   return responseOf({ status: asked.status ?? 200, content: asked.answer, isReadable: true })
 }
 
-/** Signed links are private, and stop working after a while anyway. */
-function harmless(content: unknown, name: string): unknown {
+/** Every link gets a made-up name that the recorder knows. The rest of an answer is cleaned when it is kept. */
+function withMadeUpLinks(content: unknown, name: string): unknown {
   return JSON.parse(JSON.stringify(content), (key, value: unknown) =>
     key === 'file_url' ? `https://storage.test/${name}` : value,
   ) as unknown

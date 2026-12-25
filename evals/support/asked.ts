@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { harmlessAnswer } from '../../tests/support/harmless'
 import { kept } from './folders'
 import { PRODUCTS } from './steps'
 import type { Step } from './steps'
@@ -59,6 +60,7 @@ export function notebook(job: string, id: string) {
 /** Written beside it and then swapped, so a stop halfway never leaves half an answer. */
 export function keep(one: AskedFile, changes: Partial<Asked>): void {
   Object.assign(one.asked, changes)
+  one.asked.answer = harmlessAnswer(one.asked.answer)
   const draft = new URL(`${one.file.href}.new`)
   writeFileSync(draft, JSON.stringify(one.asked))
   renameSync(draft, one.file)

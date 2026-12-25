@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { harmless } from './harmless'
 
 const RECORDING = process.env.RECORD === '1'
 const TESTS_FOLDER = new URL('../recorded/', import.meta.url)
@@ -89,11 +90,11 @@ function withoutSecrets(text: string, realLinks: Map<string, string>): unknown {
     if (key === 'reasoning_content' || key === 'reasoning') return undefined
     if (typeof value !== 'string') return value
     if (key === 'file_url') {
-      const harmless = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
-      realLinks.set(harmless, value)
-      return harmless
+      const made = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
+      realLinks.set(made, value)
+      return made
     }
-    return value
+    return harmless(value)
   }) as unknown
 }
 
