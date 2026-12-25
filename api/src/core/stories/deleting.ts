@@ -4,8 +4,9 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { dropRecording } from '../media'
 import { forgetReadingsOfTurns } from '../readings'
-import { forgetAbandoned } from './closing'
+import { forgetAbandoned, moveSidesUp } from './closing'
 import type { ClosingNeeds } from './closing'
+import { holdGathering } from './holding'
 
 export interface DeletingNeeds extends ClosingNeeds {
   jobs: Pick<Jobs, 'readAloudOf' | 'soundsOf'>
@@ -25,10 +26,8 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
     tx,
     homes.map(({ id }) => id),
   )
-  const threads = await tx.query<{ id: ThreadId }>(
-    'select id from thread where id = (select thread_id from turn where id = $1) for update',
-    [turnId],
-  )
+  const [home] = await tx.query<{ id: ThreadId }>('select thread_id as id from turn where id = $1', [turnId])
+  const around = home ? (await holdGathering(tx, home.id)).map(({ id }) => id) : []
   const [turn] = await tx.query<{ path: string | null }>(
     'select audio_path as path from turn where id = $1 for update',
     [turnId],
@@ -39,12 +38,10 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
   await tx.query('delete from turn where id = $1', [turnId])
   if (turn?.path) await dropRecording(tx, trash, turn.path)
 
+  await moveSidesUp(tx, around)
+
   // A question whose asker has closed their account stayed only for this answer.
-  const left = await forgetAbandoned(
-    tx,
-    threads.map(({ id }) => id),
-    needs,
-  )
+  const left = await forgetAbandoned(tx, around, needs)
   await needs.forgetUnneeded(tx, left)
 }
 

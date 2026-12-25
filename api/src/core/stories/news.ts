@@ -1,5 +1,5 @@
-import type { Input, NewsItem, Output, PersonId } from '@anvaya/shared'
-import { heardSince, mayHear } from '../../access/hearing'
+import type { Input, NewsItem, Output, PersonId, ThreadId } from '@anvaya/shared'
+import { heardSince, mayHear, sideOf } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
@@ -16,10 +16,11 @@ export async function newsFor(
 ): Promise<Output<'seeNews'> | null> {
   const from = placeIn(before)
   if (from === undefined) return null
-  const rows = await db.query<NewsItem & Place>(
+  const rows = await db.query<Omit<NewsItem, 'sideOf'> & { sideOf: ThreadId | null } & Place>(
     `select turn.kind, circle.id as "circleId", circle.name as "circleName", thread.id as "threadId",
             turn.id as "turnId", json_build_object('personId', author.id, 'name', coalesce(called.name, author.name)) as "from",
-            ${isoTime('arrived_at')} as "arrivedAt", turn.id, ${AT}::text as at
+            ${isoTime('arrived_at')} as "arrivedAt", turn.id, ${AT}::text as at,
+            ${sideOf('$1')} as "sideOf"
        from turn
        join thread on thread.id = turn.thread_id
        join circle on circle.id = thread.circle_id
@@ -34,7 +35,7 @@ export async function newsFor(
     [viewer, from?.at ?? null, from?.id ?? null, limit + 1],
   )
   const { shown, next } = pageFrom(rows, limit)
-  return { items: shown, next }
+  return { items: shown.map(({ sideOf: near, ...item }) => ({ ...item, ...(near && { sideOf: near }) })), next }
 }
 
 /**
