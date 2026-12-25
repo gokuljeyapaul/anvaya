@@ -117,6 +117,19 @@ it('a title is reported like the rest: hidden from one, closed by two, and there
   expect(await titleFor(kavya.call, thread)).toBe('The storm')
 })
 
+it('one person alone can’t close a title, whatever they say it is, nor keep the next one away', async () => {
+  const { world, arjun, meera, appa } = family
+  must(await renames(meera.call, thread, 'By the sea'))
+  await world.settle()
+  must(await report(arjun.call, { kind: 'thread', id: thread.id }, 'child_sexual'))
+  await world.settle()
+  expect(await titleFor(arjun.call, thread)).toBeUndefined()
+  for (const { call } of [appa, kavya]) expect(await titleFor(call, thread)).toBe('By the sea')
+  must(await renames(appa.call, thread, 'The storm'))
+  await world.settle()
+  for (const { call } of [meera, kavya]) expect(await titleFor(call, thread)).toBe('The storm')
+})
+
 it('nobody can report a title that isn’t there for them', async () => {
   const { world, arjun, meera } = family
   const what = { kind: 'thread', id: thread.id } as const
