@@ -1,5 +1,5 @@
 import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
-import type { Circles, Invitations, Profiles } from '../core/circles'
+import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { MediaDoor } from '../core/media'
 import type { Posts } from '../core/posts'
 import type { Stories } from '../core/stories'
@@ -12,6 +12,7 @@ import type { Handlers } from './types'
 
 export interface Modules {
   circles: Circles
+  closing: Closing
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -29,6 +30,7 @@ const DONE = { done: true } as const
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
   circles,
+  closing,
   profiles,
   identity,
   invitations,
@@ -61,6 +63,13 @@ export function createHandlers({
     },
 
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
+    closeAccount: async (proof, { caller: { personId }, setSession }) => {
+      const proved = await identity.prove(personId, proof)
+      if (!proved) throw new AppError('wrong_credentials')
+      allow(await closing.account(personId, proved.email), 'closed')
+      setSession(null)
+      return DONE
+    },
     updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
     home: async (_input, { caller: { personId } }) => {
@@ -72,7 +81,14 @@ export function createHandlers({
       return { me, circles: mine, news }
     },
     startCircle: (input, { caller }) => circles.start(caller.personId, input),
-    seeCircle: ({ circleId }, { caller }) => circles.see(caller.personId, circleId),
+    seeCircle: ({ circleId }, { caller }) => {
+      circles.noteOpened(circleId)
+      return circles.see(caller.personId, circleId)
+    },
+    closeCircle: async (input, { caller }) => {
+      allow(await closing.circle(caller.personId, input), 'closed')
+      return DONE
+    },
 
     removeMember: async (input, { caller }) => {
       allow(await circles.remove(caller.personId, input), 'removed')
@@ -129,8 +145,10 @@ export function createHandlers({
       return DONE
     },
     seeTimeline: async (paging, { caller }) => orInvalid(await timelines.see(caller.personId, null, paging)),
-    seeCircleTimeline: async ({ circleId, ...paging }, { caller }) =>
-      orInvalid(await timelines.see(caller.personId, circleId, paging)),
+    seeCircleTimeline: async ({ circleId, ...paging }, { caller }) => {
+      circles.noteOpened(circleId)
+      return orInvalid(await timelines.see(caller.personId, circleId, paging))
+    },
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
@@ -148,7 +166,11 @@ export function createHandlers({
       return DONE
     },
 
-    seeThread: ({ threadId }, { caller }) => stories.seeThread(caller.personId, threadId),
+    seeThread: async ({ threadId }, { caller }) => {
+      const thread = await stories.seeThread(caller.personId, threadId)
+      circles.noteOpened(thread.circleId)
+      return thread
+    },
     markHeard: async ({ threadId }, { caller }) => {
       await stories.markHeard(caller.personId, threadId)
       return DONE

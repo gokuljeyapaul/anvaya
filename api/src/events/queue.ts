@@ -1,6 +1,6 @@
 import type { DatabasePort } from '../integrations/ports'
 
-export type EventKind = 'media_arrived'
+export type EventKind = 'media_arrived' | 'account_closed'
 
 export interface HappenedEvent {
   id: string
@@ -12,12 +12,20 @@ export interface HappenedEvent {
 /** How long to wait after each failure, in minutes. After the last one there are no more tries. */
 const WAITS = [1, 5, 30, 120]
 const MOST_ATTEMPTS = WAITS.length + 1
+/** Someone was promised that their login goes, so that is never given up on. It is tried twice a day from then on. */
+const NEVER_GIVEN_UP: EventKind[] = ['account_closed']
+const HALF_A_DAY = 12 * 60
 /** Longer than handling any event takes. After this, whoever took it must have been interrupted. */
 const LONGEST = `interval '15 minutes'`
 
 /** Part of the caller's transaction, so the event and the thing itself are saved together or not at all. */
 export async function saveEvent(tx: DatabasePort, kind: EventKind, thingId: string): Promise<void> {
   await tx.query('insert into event (kind, thing_id) values ($1, $2)', [kind, thingId])
+}
+
+/** Whether something like this has happened and is still being worked on. */
+export async function isUnderWay(db: DatabasePort, kind: EventKind, thingId: string): Promise<boolean> {
+  return (await db.query('select 1 from event where kind = $1 and thing_id = $2', [kind, thingId])).length > 0
 }
 
 /** Takes the oldest that is due. Two workers never take the same one. */
@@ -36,8 +44,8 @@ export async function takeEvent(db: DatabasePort): Promise<HappenedEvent | null>
 export async function setAsideStuck(db: DatabasePort): Promise<EventKind[]> {
   const stuck = await db.query<{ kind: EventKind }>(
     `update event set set_aside_at = now()
-      where set_aside_at is null and next_try_at <= now() and attempts >= $1 returning kind`,
-    [MOST_ATTEMPTS],
+      where set_aside_at is null and next_try_at <= now() and attempts >= $1 and kind <> all ($2) returning kind`,
+    [MOST_ATTEMPTS, NEVER_GIVEN_UP],
   )
   return stuck.map(({ kind }) => kind)
 }
@@ -47,8 +55,8 @@ export async function finishEvent(db: DatabasePort, { id }: HappenedEvent): Prom
 }
 
 /** True when that was the last try. The event is kept, but nobody works on it any more. */
-export async function retryEvent(db: DatabasePort, { id, attempts }: HappenedEvent): Promise<boolean> {
-  const wait = WAITS[attempts - 1]
+export async function retryEvent(db: DatabasePort, { id, kind, attempts }: HappenedEvent): Promise<boolean> {
+  const wait = WAITS[attempts - 1] ?? (NEVER_GIVEN_UP.includes(kind) ? HALF_A_DAY : undefined)
   if (wait === undefined) await db.query('update event set set_aside_at = now() where id = $1', [id])
   else {
     await db.query(`update event set next_try_at = now() + $2::int * interval '1 minute' where id = $1`, [id, wait])

@@ -156,7 +156,8 @@ export const NewsItem = z.object({
   circleName: Name,
   threadId: ThreadId,
   turnId: TurnId,
-  from: Name,
+  /** Null when they have closed their account. */
+  from: Name.nullable(),
   createdAt: Timestamp,
 })
 export type NewsItem = z.infer<typeof NewsItem>

@@ -23,21 +23,34 @@ export async function copyRepository(folder: string, devVars: string): Promise<v
 
 export interface Command {
   output: () => string
+  /** Its exit code, once it has ended by itself. */
+  ended: Promise<number | null>
   /** Ends it and everything it started, with no chance to tidy up. */
   crash: () => Promise<void>
 }
 
 /** Runs npm scripts as somebody at a keyboard would. Any still running are ended after the tests. */
-export function runsScripts(): (folder: string, script: string, env: Record<string, string>) => Command {
+export function runsScripts(): (
+  folder: string,
+  script: string,
+  env: Record<string, string>,
+  words?: string[],
+) => Command {
   const running = new Set<Command>()
   afterAll(() => Promise.all([...running].map((command) => command.crash())))
-  return (folder, script, env) => {
+  return (folder, script, env, words = []) => {
     const { PATH = '', HOME = '' } = process.env
     // Its own group, so everything it starts can be ended with it.
-    const child = spawn('npm', ['run', script], { cwd: folder, env: { PATH, HOME, ...env }, detached: true })
+    const child = spawn('npm', ['run', script, ...(words.length > 0 ? ['--', ...words] : [])], {
+      cwd: folder,
+      env: { PATH, HOME, ...env },
+      detached: true,
+    })
     let output = ''
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (text: Buffer) => (output += text.toString()))
+    const ended = new Promise<number | null>((resolve) => child.once('close', resolve))
     const command: Command = {
+      ended,
       output: () => output,
       crash: () => {
         running.delete(command)

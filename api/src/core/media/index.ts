@@ -11,7 +11,8 @@ import type { Refusal } from './rules'
 import { makeRoom } from './start'
 import { areFree } from './uses'
 
-export { dropRecording, handOverMedia } from './clearing'
+export { dropRecording, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
+export { UNUSED } from './uses'
 export type { Recording } from './recordings'
 export type { MediaLimits, Refusal } from './rules'
 
@@ -87,7 +88,7 @@ export function createMedia(needs: MediaNeeds) {
     },
 
     look: createLook(needs),
-    clearUp: createClearing(needs),
+    clearLateUploads: createClearing(needs),
   }
 }
 

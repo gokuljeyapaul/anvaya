@@ -1,6 +1,7 @@
 import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
+import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
@@ -8,6 +9,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import type { Messages } from '../messages'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
+import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
 import { markHeard, newsFor } from './news'
 import { readThread } from './threads'
@@ -22,11 +24,13 @@ export interface StoriesNeeds {
   wake: () => void
   messages: Pick<Messages, 'somethingWaiting'>
   trash: Trash
+  forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
-export function createStories({ db, files, webOrigin, jobs, media, wake, messages, trash, background }: StoriesNeeds) {
+export function createStories(needs: StoriesNeeds) {
+  const { db, files, webOrigin, jobs, media, wake, messages, trash, forgetUnneeded, background } = needs
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
 
@@ -74,6 +78,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
       if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
+        await holdCircles(tx, [circleId])
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
@@ -136,7 +141,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
     },
 
     async deleteTurn(turnId: TurnId): Promise<void> {
-      await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash }))
+      await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash, forgetUnneeded }))
       background(trash.empty())
     },
 
@@ -185,6 +190,9 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
       if (typeof recording === 'string') return recording
 
       const answered = await db.transaction(async (tx) => {
+        // The thread comes before what is in it, as when a circle closes, so the two can't wait for each other.
+        const open = await tx.query('select 1 from thread where id = $1 for key share', [threadId])
+        if (open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
           await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
@@ -204,6 +212,8 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
   }
 }
 
+export { forgetStoriesIn, forgetStoriesOf } from './closing'
+export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
 
 /** Recordings from before there was a list of files have no row in it. */

@@ -1,0 +1,41 @@
+import type { DatabasePort, FilesPort, SignInPort } from '../../integrations/ports'
+import { kindOf, PlainError } from '../plain-error'
+import { listFiles } from './files'
+
+/** Typed in by whoever means it. */
+const APP_NAME = 'anvaya'
+
+/** Ours by name, so a table that something else keeps in the same database is never touched. */
+const TABLES = [
+  ...['person', 'circle', 'circle_member', 'relationship', 'call_name', 'invitation', 'consent'],
+  ...['thread', 'turn', 'link', 'heard', 'kept_word', 'show_choice', 'job', 'derived', 'spending'],
+  ...['media', 'post', 'post_circle', 'post_media', 'timeline_key', 'event', 'file_to_delete', 'clean_up'],
+]
+
+export interface WipeNeeds {
+  db: DatabasePort
+  files: Pick<FilesPort, 'list' | 'remove'>
+  signIn: Pick<SignInPort, 'removeEveryLogin'>
+}
+
+/** Removes everybody and everything. Only ever asked for by hand. Run it again if it could not finish. */
+export function createWipe({ db, files, signIn }: WipeNeeds) {
+  async function removeFiles(): Promise<void> {
+    const failed: unknown[] = []
+    for (const path of (await listFiles(files)).keys()) {
+      await files.remove([path]).catch((error: unknown) => failed.push(error))
+    }
+    if (failed.length > 0) throw failed[0]
+  }
+
+  return async ({ appName }: { appName: string }): Promise<void> => {
+    if (appName !== APP_NAME) throw new PlainError('Nothing was wiped. That needs the exact name of this app.')
+    const failed: string[] = []
+    const attempt = (what: string, work: Promise<unknown>) =>
+      work.catch((error: unknown) => failed.push(`${what} (${kindOf(error)})`))
+    await attempt('rows', db.query(`truncate ${TABLES.join(', ')}`))
+    await attempt('logins', signIn.removeEveryLogin())
+    await attempt('files', removeFiles())
+    if (failed.length > 0) throw new PlainError(`Not everything could be wiped: ${failed.join(', ')}. Run it again.`)
+  }
+}

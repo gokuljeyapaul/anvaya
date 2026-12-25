@@ -1,4 +1,5 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
+import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
@@ -10,6 +11,7 @@ import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { giveJudge } from './judge'
 import type { Judgement } from './judge'
+import type { CleanUpReport, Housekeeper, Keep } from './housekeeping'
 import { createStorage } from './storage'
 import type { Storage } from './storage'
 
@@ -17,6 +19,10 @@ export interface World {
   db: PGlite
   /** Every query the backend has sent, in order. */
   queries: string[]
+  /** Runs before each of the backend's queries. Throwing here is a database that can't be reached. */
+  beforeQuery: (sql: string) => void
+  /** How many rows each change touched at once: one number for every transaction, and every query outside one. */
+  changed: number[]
   /** Starts a second copy of the backend, as a new release does. Browsers reach that one from now on. */
   restart: () => void
   /** Unexpected errors. A passing use case leaves this empty. */
@@ -43,6 +49,10 @@ export interface World {
   settle: () => Promise<void>
   /** The regular catch-up, as if a few minutes had passed. */
   tick: () => Promise<void>
+  /** Clears up as the nightly run does, or only shows what would go. */
+  cleanUp: (input?: { confirm: boolean; batch?: number }) => Promise<CleanUpReport>
+  /** Removes everything there is. */
+  wipe: (input: { appName: string }) => Promise<void>
 }
 
 export interface WorldOptions {
@@ -56,6 +66,8 @@ export interface WorldOptions {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** How long things are kept, in days. */
+  keep?: Partial<Keep>
   /** Real adapters with a stand-in network, instead of the rehearsal. */
   outside?: { ai: AiPorts; nextCallback: () => Request | null }
 }
@@ -65,10 +77,11 @@ export async function createWorld({
   db: given,
   dailyLimitPaise = 7500,
   outside,
-  ...limits
+  ...chosen
 }: WorldOptions = {}): Promise<World> {
   const db = given ?? (await createTestDatabase())
   const queries: string[] = []
+  const changed: number[] = []
   const problems: unknown[] = []
   const files = createStorage()
   const ai = createFakeAi()
@@ -77,36 +90,51 @@ export async function createWorld({
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
   const settings = {
-    ...limits,
+    ...chosen,
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
     background: (work: Promise<void>) => working.push(work),
   }
-  const ports = { database: asPort(db, queries), signIn, files, ai: outside?.ai ?? ai, email }
-  let { app, tick } = createAnvaya(ports, settings)
+  const ports = {
+    database: asPort(
+      db,
+      (sql) => {
+        queries.push(sql)
+        world.beforeQuery(sql)
+      },
+      changed,
+    ),
+    signIn,
+    files,
+    ai: outside?.ai ?? ai,
+    email,
+  }
+  let anvaya = createAnvaya(ports, settings) as Housekeeper
 
   const settle = async () => {
     for (;;) {
       await Promise.all(working.splice(0))
       const callback = (outside ?? ai).nextCallback()
-      if (callback) await app.request(callback)
+      if (callback) await anvaya.app.request(callback)
       else if (working.length === 0) return
     }
   }
 
   const cookies = new Map<Call, () => string>()
   const browser = (linkUrl?: string) => {
-    const { call, cookie } = openBrowser({ send: (request) => app.request(request), linkUrl })
+    const { call, cookie } = openBrowser({ send: (request) => anvaya.app.request(request), linkUrl })
     cookies.set(call, cookie)
     return call
   }
 
-  return {
+  const world: World = {
     db,
     queries,
+    beforeQuery: () => undefined,
+    changed,
     restart: () => {
-      ;({ app, tick } = createAnvaya(ports, settings))
+      anvaya = createAnvaya(ports, settings)
     },
     problems,
     browser,
@@ -117,27 +145,50 @@ export async function createWorld({
     files,
     signIn,
     settle,
-    receive: async (message) => (await app.request(message)).status,
+    receive: async (message) => (await anvaya.app.request(message)).status,
     tick: async () => {
-      await tick()
+      await anvaya.tick()
       await settle()
     },
-    send: async (method, path, headers) => app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
+    cleanUp: async (input = { confirm: true }) => {
+      expect(anvaya.cleanUp, 'cleanUp from createAnvaya').toBeTypeOf('function')
+      const report = await anvaya.cleanUp(input)
+      await settle()
+      return report
+    },
+    wipe: async (input) => {
+      expect(anvaya.wipe, 'wipe from createAnvaya').toBeTypeOf('function')
+      await anvaya.wipe(input)
+      await settle()
+    },
+    send: async (method, path, headers) =>
+      anvaya.app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
     upload: files.receive,
     put: (url) => {
       files.receive(url)
       return Promise.resolve(true)
     },
   }
+  return world
 }
 
-function asPort(db: PGlite | Transaction, queries: string[]): DatabasePort {
+type Note = (sql: string) => void
+
+/** `changed` gets the size of each change: a whole transaction, or a query on its own. */
+function asPort(db: PGlite | Transaction, note: Note, changed: number[]): DatabasePort {
   return {
     query: async <Row>(sql: string, params: readonly unknown[] = []) => {
-      queries.push(sql)
-      return (await db.query<Row>(sql, [...params])).rows
+      note(sql)
+      const { rows, affectedRows = 0 } = await db.query<Row>(sql, [...params])
+      if (!/^\s*select/i.test(sql)) changed.push(affectedRows)
+      return rows
     },
-    transaction: (work) =>
-      'transaction' in db ? db.transaction((tx) => work(asPort(tx, queries))) : work(asPort(db, queries)),
+    transaction: async (work) => {
+      if (!('transaction' in db)) return work(asPort(db, note, changed))
+      const inside: number[] = []
+      const result = await db.transaction((tx) => work(asPort(tx, note, inside)))
+      changed.push(inside.reduce((sum, rows) => sum + rows, 0))
+      return result
+    },
   }
 }
