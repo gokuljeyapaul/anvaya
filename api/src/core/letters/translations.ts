@@ -28,7 +28,7 @@ async function read(on: DatabasePort, letterId: LetterId): Promise<Written | und
 /** A letter in another language, for whoever may already see it. The letter itself never changes. */
 export function createTranslations({ db, wake }: TranslationNeeds) {
   return {
-    async readIn({ letterId, language }: Input<'readLetterIn'>): Promise<Translated> {
+    async readIn(reader: PersonId, { letterId, language }: Input<'readLetterIn'>): Promise<Translated> {
       const found = await db.transaction(async (tx) => {
         const letter = await read(tx, letterId)
         if (!letter) return 'not_found'
@@ -36,7 +36,7 @@ export function createTranslations({ db, wake }: TranslationNeeds) {
         if (letter.language === language) return { status: 'ready', text: letter.text, isDue: false } as const
         // The letter is its writer's, so only they can allow it.
         if (!(await holdAiConsent(tx, letter.writer))) return 'ai_not_allowed'
-        return (await askForTranslation(tx, letterId, language)) ?? 'not_found'
+        return (await askForTranslation(tx, { letterId, language, askedBy: reader })) ?? 'not_found'
       })
       if (typeof found === 'string') return found
       if (found.isDue) wake()

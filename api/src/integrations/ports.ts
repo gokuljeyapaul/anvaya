@@ -28,7 +28,9 @@ export class AiFailed extends Error {
 
 export interface SpeechPort {
   startTranscription(input: {
-    audio: ReadableStream
+    audio: ReadableStream<Uint8Array>
+    /** Exactly how big it is, so it can be passed on without holding all of it. */
+    bytes: number
     language: Language
     names: string[]
     /** Told the job's id just before the paid work starts: the finished message can arrive before this returns. */
@@ -88,7 +90,12 @@ export interface StillWorking {
 
 /** Writes down neatly what somebody said, without every "um". No call waits: whoever asks decides when to look again. */
 export interface DictationPort {
-  startTidying(input: { audio: ReadableStream; language: Language }): Promise<{ jobId: string }>
+  startTidying(input: {
+    audio: ReadableStream<Uint8Array>
+    /** Exactly how big it is, so it can be passed on without holding all of it. */
+    bytes: number
+    language: Language
+  }): Promise<{ jobId: string }>
   /** Only reads, so a letter isn't lost when saving it fails. `seconds` is how long the recording was, and its cost. */
   fetchLetter(jobId: string): Promise<StillWorking | { status: 'done'; text: string; seconds: number }>
   /** Once a letter is saved, or given up on. Safe to repeat. One that is still being written can't be deleted yet. */
@@ -166,11 +173,8 @@ export interface TemporaryLink {
 }
 
 export interface FilesPort {
-  /**
-   * For one file of this type and, unless `bytes` is null, exactly this size. It never replaces a file that is
-   * already there.
-   */
-  uploadLink(input: { path: string; contentType: string; bytes: number | null }): Promise<TemporaryLink>
+  /** For one file of this type and exactly this size. It never replaces a file that is already there. */
+  uploadLink(input: { path: string; contentType: string; bytes: number }): Promise<TemporaryLink>
   playLink(path: string): Promise<TemporaryLink>
   exists(path: string): Promise<boolean>
   /** In bytes. Null when there is no such file. */

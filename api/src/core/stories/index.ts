@@ -1,5 +1,4 @@
 import type {
-  AudioContentType,
   AudioId,
   CircleId,
   Input,
@@ -94,7 +93,8 @@ export function createStories(needs: StoriesNeeds) {
   }
 
   return {
-    startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
+    startUpload: (owner: PersonId, promised: Input<'startUpload'>) =>
+      db.transaction((tx) => media.startRecording(tx, owner, promised)),
     openLink: (token: string) => openLink(db, needs.linkSecret, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
@@ -219,10 +219,10 @@ export function createStories(needs: StoriesNeeds) {
     },
 
     /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
-    startAnswerUpload({ threadId }: LinkCaller, contentType: AudioContentType): Promise<Output<'startUpload'> | null> {
+    startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
       return db.transaction(async (tx) => {
         const teller = await holdTeller(tx, threadId)
-        return teller?.isLinkGood ? media.startRecording(teller.id, contentType, tx) : null
+        return teller?.isLinkGood ? media.startRecording(tx, teller.id, promised) : null
       })
     },
 
@@ -241,9 +241,10 @@ export function createStories(needs: StoriesNeeds) {
           if (!teller.isLinkGood || !(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
-            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
-              forgetWhatAiMadeOf(tx, trash, teller.id),
-            )
+            const forget = () => forgetWhatAiMadeOf(tx, trash, teller.id)
+            const makeAgain = () => jobs.beginAgain(tx, teller.id)
+            const choice = { kind: 'ai_processing', granted: aiAllowed } as const
+            await setConsent(tx, teller.id, choice, { forget, makeAgain })
           }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'

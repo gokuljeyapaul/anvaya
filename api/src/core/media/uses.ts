@@ -45,6 +45,15 @@ export async function letterSourceOf(tx: DatabasePort, mediaIds: MediaId[]): Pro
   return kinds.length === 1 && kinds[0]?.kind === 'voice' ? 'speech' : null
 }
 
+/** Together. */
+export async function bytesOf(tx: DatabasePort, mediaIds: MediaId[]): Promise<number> {
+  const [all] = await tx.query<{ bytes: number }>(
+    'select coalesce(sum(bytes), 0)::float8 as bytes from media where id = any($1::uuid[])',
+    [mediaIds],
+  )
+  return all?.bytes ?? 0
+}
+
 export async function mustStay(tx: DatabasePort, mediaId: string): Promise<boolean> {
   await hold(tx, [mediaId])
   return (await tx.query(`select 1 from media where id = $1 and ${MUST_STAY}`, [mediaId])).length > 0

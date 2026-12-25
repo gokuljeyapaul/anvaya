@@ -2,6 +2,7 @@ import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Trash } from '../trash'
 import type { MediaNeeds } from './needs'
+import { forgetShareOf, handOverShare } from './share'
 import { mustStay, UNUSED } from './uses'
 
 type Bin = Pick<Trash, 'add'>
@@ -90,6 +91,7 @@ export async function forgetFiles(tx: DatabasePort, trash: Bin, mediaIds: string
 
 /** Everything someone sent that nothing uses any more. */
 export async function forgetMediaOf(tx: DatabasePort, trash: Bin, owner: PersonId): Promise<void> {
+  await forgetShareOf(tx, owner)
   await tx.query('select 1 from media where owner_id = $1 order by id for update', [owner])
   await forget(tx, trash, 'owner_id = $1', owner)
 }
@@ -108,6 +110,7 @@ async function forget(tx: DatabasePort, trash: Bin, which: string, param: unknow
 /** Someone who was here without a login turned out to have an account. */
 export async function handOverMedia(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
   await tx.query('update media set owner_id = $2 where owner_id = $1', [from, to])
+  await handOverShare(tx, from, to)
 }
 
 /** An upload link lasts an hour, and what was started then may still take a while to land. */
@@ -138,6 +141,7 @@ export function createClearing({ db, trash }: Pick<MediaNeeds, 'db' | 'trash'>) 
     const deleted = await tx.query('delete from media where id = $1 and deleted_at is not null returning 1', [mediaId])
     if (deleted.length > 0) return
     const [media] = await tx.query<{ uploadPath: string; isShown: boolean }>(
+      // Older recordings are still played from where the phone put them.
       `update media set upload_ended = true where id = $1
        returning upload_path as "uploadPath", status = 'ready' and path = upload_path as "isShown"`,
       [mediaId],

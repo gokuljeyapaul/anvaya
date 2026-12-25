@@ -56,7 +56,11 @@ const MadeStatus = z.enum(['working', 'ready', 'failed', 'daily_limit'])
 /** What AI made of something spoken or handwritten. Only its writer ever sees this. */
 export const LetterDraft = z.object({
   id: LetterDraftId,
-  status: MadeStatus,
+  /**
+   * With `too_long`, the recording is longer than half an hour, and with `unknown_length` we can't tell. It can be sent
+   * as it is, with typed words or without.
+   */
+  status: z.enum([...MadeStatus.options, 'too_long', 'unknown_length']),
   /** Null until it is ready. Empty when every word is doubtful. */
   text: z.string().nullable(),
   /** Words that are not in the text, because the writer may have crossed them out. Ask them before it is sent. */

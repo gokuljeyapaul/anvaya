@@ -65,6 +65,14 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
 
 export type Theatre = ReturnType<typeof createTheatre>
 
+/** Before their scenes go. New ones have to be looked at again, but a show that was turned off stays off. */
+export async function forgetApprovedShowsOf(tx: DatabasePort, teller: PersonId): Promise<void> {
+  await tx.query(
+    `delete from show_choice where status = 'approved' and turn_id in (select id from turn where author_id = $1)`,
+    [teller],
+  )
+}
+
 /** The person who asked previews every scene, including those they took out. */
 function forDirector({ status, keepScenes }: Choice, scenes: Scene[] | null): Show {
   if (scenes === null) return { status: 'waiting', scenes: [] }
