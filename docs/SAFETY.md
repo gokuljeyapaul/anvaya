@@ -27,11 +27,18 @@ The second look and the admins aren't there yet. Until then "not sure" is rememb
 - **Family life must pass:** births, breastfeeding, a beach, wounds, funerals, war stories, jokes, scolding, swearing, faith. `evals/stories/safety.ts` has such stories, with marks set before asking.
 - **Hurting oneself** is never held. Only its author is shown where to find help.
 
-**Voice.** The words are written down only for the check, even when somebody said no to AI, and thrown away at once. The page says so before they record. Else a no to AI would be a way around the check. **Films.** A Worker can't open one, but Cloudflare can take stills: one every 10 seconds, 8 at most, and its sound is checked as a voice. If that fails, the film stays closed. So does one without any sound that Sarvam can open. Something between two stills can be missed.
+**Voice.** The words are written down only for the check, even when somebody said no to AI, and thrown away at once. The page says so before they record. Else a no to AI would be a way around the check. **Films.** A Worker can't open one, but Cloudflare can take stills: one every 10 seconds, 8 at most, and its sound is checked as a voice. If that fails, the film stays closed. So does one without any sound that Sarvam can open. Something between two stills can be missed. **How long.** One limit for every recording and film, so that listening to it and looking at its words fit into one person's share of a day. Somebody hears before it is shared that it is too long. **No answer.** A check that hasn't ended after a day ends as "couldn't be checked", and stays closed.
 
-**Reports.** A thing is hidden from whoever reports it, at once, until they take that back. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So one person never counts twice, and there are at most 10 a day. What was closed by reports opens again when they are taken back, or when its author changes it. Later the second look and an admin can open it too. Nobody is told who reported. In a circle of three they may guess.
+**Reports.** A thing is hidden from whoever reports it, at once, until they take that back. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So one person never counts twice, there are at most 10 a day, and:
 
-**Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody.
+- **One serious report closes at once, but only stays when there is something.** If the first look gives that category a chance of at most 0.02, a first guess like the others, it opens again for everybody but whoever reported it. It keeps its place, and nobody is told twice. While nobody can look, it stays closed.
+- **The name and picture of a person need two reports**, whatever the category, because closing them closes somebody in all their circles.
+- **A report is about what others see then**, not about a new name that still waits.
+- **Nobody is locked in.** Leaving, taking somebody out, and closing a circle or an account always work, whatever was reported. A letter that had come has still come.
+
+What was closed by reports opens again when they are taken back, or when its author changes it. Later the second look and an admin can open it too. Nobody is told who reported. In a circle of three they may guess.
+
+**Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody. Whoever blocked them no longer sees their picture, nor hears anything in the voice they lent.
 
 **The two admins, planned,** will see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list.
 
@@ -44,7 +51,8 @@ How it went, the category, how sure the first look was in tenths, the version of
 - It makes mistakes both ways. Sarvam says Prism is wrong about 1 time in 45 when it is 90% sure, and 1 in 23 in Indian languages.
 - **It is less sure in Indian languages:** 90% sure for 38% of texts, against 68% in English. With "in doubt, closed" and no second look, Tamil and Hindi families would have more held than English ones. That is why the second look comes next, before the admins.
 - It stops at the first part that isn't fine, so what comes after that isn't looked at.
-- The name of a city in a profile isn't checked, though others see it.
+- A link to a file works for up to 10 minutes after the file was closed (comes with the branch `safer-files`; an hour until then).
+- A serious report opens again by the same kind of look that let the thing through before. What it misses, only a second report closes, until the second look and the admins are there.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 
 ## Cost of 1000 posts
@@ -71,7 +79,7 @@ Try each with a made-up picture before building on it.
 ## For the owners
 
 1. **Before any real family:** opt out of training at Sarvam, set the shortest time it keeps things, and ask for it in writing. This check sends every shared thing there.
-2. **A lawyer** should say how to report a child case (police or cybercrime.gov.in), who may open it, how long to keep it, and whether opening an account counts as agreeing. As far as we read, Indian rules want an intimate picture gone within 2 hours of a complaint. Closing it at the first report does that.
+2. **A lawyer** should say how to report a child case (police or cybercrime.gov.in), who may open it, how long to keep it, and whether opening an account counts as agreeing. As far as we read, Indian rules want an intimate picture gone within 2 hours of a complaint. Closing it at the first report does that only while it stays closed: what the first look finds nothing in opens again.
 3. **Two admins who are married, in the same circles,** may have to judge their own family. It is allowed and noted. Nobody decides on what they made or reported, so a thing between the two of them stays closed.
 4. **Which help to show** to somebody who writes of hurting themselves. Tele-MANAS, 14416, has to be confirmed.
 5. **The daily amounts** in SPEC.md, and the yes to checking a voice without a yes to AI. [PRIVACY.md](../PRIVACY.md) says so plainly. Are you content with it?

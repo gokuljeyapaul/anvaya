@@ -15,6 +15,7 @@ import {
   CHILD,
   found,
   holdBack,
+  mark,
   NOT_FOUND,
   picturePost,
   report,
@@ -25,24 +26,37 @@ import type { SafeFamily } from '../support/safety'
 import { createPost, deletePost, seePost, seesIn, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 
+/** Little enough to be shared, but not nothing: one report of it as intimate keeps it closed. */
+const SLIGHT = `The house is sold ${mark('intimate', 0.1)}`
+
 const sound = (family: SafeFamily, seconds: number) =>
   sends(family.world, family.arjun.call, wav(seconds), { kind: 'voice', contentType: 'audio/wav' })
 
+/** Gives back how often it was listened to. */
+function listensFor({ world }: SafeFamily, seconds: number): () => number {
+  let times = 0
+  world.safety.listen = () => {
+    times++
+    return Promise.resolve({ text: 'and so we came to Chennai', seconds })
+  }
+  return () => times
+}
+
 it('a letter that was read is there again once its report is taken back, though somebody left meanwhile', async () => {
   const { world, arjun, meera, circle } = await safeFamily()
-  const { id } = must(await writeTo(arjun.call, circle, meera, 'The house is sold'))
+  const { id } = must(await writeTo(arjun.call, circle, meera, SLIGHT))
   await world.settle()
-  expect((await has(meera.call)).letters).toEqual(['The house is sold'])
+  expect((await has(meera.call)).letters).toEqual([SLIGHT])
   const mine = must(await report(meera.call, { kind: 'letter', id }, 'intimate'))
   must(await leaveCircle(meera.call, circle))
   must(await takeBackReport(meera.call, mine.id))
-  expect((await has(meera.call)).letters).toEqual(['The house is sold'])
+  expect((await has(meera.call)).letters).toEqual([SLIGHT])
   expect(await goingTo(arjun.call, id)).toEqual({ Meera: 'landed' })
 })
 
 it('its sender isn’t told that a letter which had come is on its way again', async () => {
   const { world, arjun, meera, circle } = await safeFamily()
-  const { id } = must(await writeTo(arjun.call, circle, meera, 'The house is sold'))
+  const { id } = must(await writeTo(arjun.call, circle, meera, SLIGHT))
   await world.settle()
   must(await report(meera.call, { kind: 'letter', id }, 'intimate'))
   expect(await goingTo(arjun.call, id)).toEqual({ Meera: 'landed' })
@@ -72,22 +86,24 @@ it('whoever blocked somebody no longer hears things read in their voice, nor is 
   expect(await seeReading(meera.call, readingId)).toEqual(NOT_FOUND)
 })
 
-/** A phone makes about 960 kB a minute of an MP4. Here it is a WAV with as many bytes. */
-it('a story of a quarter of an hour is checked with the money of an ordinary day', async () => {
+it('a story of nine minutes is checked the same day, and paid for once', async () => {
   const family = await safeFamily()
   const { world, arjun, meera, circle } = family
-  const mediaId = await sound(family, 15 * 120)
+  const times = listensFor(family, 540)
+  const mediaId = await sound(family, 540)
   const id = await writes(arjun.call, 'How we came to Chennai', [circle], { mediaIds: [mediaId] })
   await world.settle()
   must(await seePost(meera.call, id))
+  expect(times()).toBe(1)
 })
 
 it('nobody can use up everybody’s money for the day with one long recording', async () => {
   const family = await safeFamily({ safetyDailyLimitPaise: 1000, safetyPersonDailyPaise: 100 })
   const { world, arjun, meera, circle } = family
-  world.safety.listen = () => Promise.resolve({ text: 'and so on', seconds: 1200 })
+  listensFor(family, 1200)
   const mediaId = await sound(family, 598)
-  must(await createPost(arjun.call, { text: null, mediaIds: [mediaId], circleIds: [circle.id] }))
+  // It may also be refused as too long.
+  await createPost(arjun.call, { text: null, mediaIds: [mediaId], circleIds: [circle.id] })
   await world.settle()
   await writes(meera.call, 'Good morning', [circle])
   await world.settle()
@@ -95,17 +111,17 @@ it('nobody can use up everybody’s money for the day with one long recording', 
   expect(await seesIn(family.appa.call, circle)).toContain('Good morning')
 })
 
-it('a check that the service never finishes ends some day, and its author hears of it', async () => {
+it('a check that the service never finishes ends after a day as one that nobody could do', async () => {
   const family = await safeFamily()
   const { world, arjun, circle } = family
   world.safety.listen = () => Promise.reject(new AiFailed(STILL_LISTENING, { charged: true, next: 'retry' }))
   const mediaId = await sound(family, 5)
   const id = await writes(arjun.call, 'Listen', [circle], { mediaIds: [mediaId] })
-  for (let day = 0; day < 8; day++) {
+  for (let day = 0; day < 2; day++) {
     await daysPass(world, 1)
     await world.tick()
   }
-  expect(must(await seePost(arjun.call, id))).not.toMatchObject({ check: { status: 'checking' } })
+  expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
 })
 
 it('a story that was reported is gone from kept words, readings and lists for whoever reported it', async () => {
@@ -123,22 +139,18 @@ it('a story that was reported is gone from kept words, readings and lists for wh
     expect(answer).toEqual(NOT_FOUND)
 })
 
-it('a long story is listened to and paid for once, and then it is there', async () => {
+it('a recording that is too long for a day’s share is refused or held, and never paid for again and again', async () => {
   const family = await safeFamily()
-  const { world, arjun, meera, circle } = family
-  let listened = 0
-  world.safety.listen = () => {
-    listened++
-    return Promise.resolve({ text: 'and so we came to Chennai', seconds: 660 })
-  }
-  const mediaId = await sound(family, 330)
-  const { id } = must(await createPost(arjun.call, { text: null, mediaIds: [mediaId], circleIds: [circle.id] }))
+  const { world, arjun, circle } = family
+  const times = listensFor(family, 660)
+  const mediaId = await sound(family, 660)
+  const shared = await createPost(arjun.call, { text: null, mediaIds: [mediaId], circleIds: [circle.id] })
   for (let day = 0; day < 3; day++) {
     await daysPass(world, 1)
     await world.tick()
   }
-  expect(listened).toBe(1)
-  must(await seePost(meera.call, id))
+  expect(times()).toBeLessThanOrEqual(1)
+  if (shared.ok) expect(must(await seePost(arjun.call, shared.data.id))).toMatchObject({ check: { status: 'held' } })
 })
 
 it.each<[string, (family: SafeFamily) => Promise<{ ok: boolean }>]>([
@@ -155,7 +167,7 @@ it.each<[string, (family: SafeFamily) => Promise<{ ok: boolean }>]>([
 ])('whoever has a letter that was reported can still %s', async (_, go) => {
   const family = await safeFamily()
   const { world, arjun, meera, circle } = family
-  const { id } = must(await writeTo(arjun.call, circle, meera, 'The house is sold'))
+  const { id } = must(await writeTo(arjun.call, circle, meera, SLIGHT))
   await world.settle()
   await world.tick()
   must(await report(meera.call, { kind: 'letter', id }, 'intimate'))
@@ -167,7 +179,7 @@ it('something held or reported answers exactly like something that never was', a
   const { world, arjun, meera, appa, circle } = await safeFamily()
   must(await setRole(arjun.call, circle, meera.id, 'core'))
   const held = await writes(arjun.call, `No ${BAD}`, [circle])
-  const reported = await writes(arjun.call, 'We sold the house', [circle])
+  const reported = await writes(arjun.call, SLIGHT, [circle])
   must(await report(appa.call, { kind: 'post', id: reported }, 'intimate'))
   const { id: letterId } = must(await writeTo(arjun.call, circle, meera, `No ${BAD}`))
   await world.settle()

@@ -351,7 +351,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **21.13** Only how it went is kept, never a word of it.
 - **21.14** Whoever was here before has to agree once, and new people hear it when they open an account.
 - **21.15** What somebody reports is hidden from them at once, until they take that back.
-- **21.16** Two people, or one with something serious, close it for everybody, and nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes.
+- **21.16** Two people close it for everybody, and so does one with something serious, but nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes. When the first look finds nothing at all of that, it opens again for the others. The name and picture of a person always need two.
 - **21.17** Reports are no weapon: only for what reached you, once each, and at most 10 a day.
 - **21.18** Whoever is blocked reaches nobody directly, and never finds out. Directly means a letter, a question or a reply. What they share with the circle is hidden from whoever blocked them.
 - **21.19** A core member can take a post, memory or story out of their circle, and its author keeps it.
