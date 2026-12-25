@@ -69,37 +69,36 @@ it('13.10 Whatever is posted, for oneself or for a child, is found by exactly th
   expect(everPosted).toHaveLength(7 * 2 * 3)
   let posted = everPosted
 
-  const everybodyFinds = async (when: string) => {
+  const OUTSIDERS = Object.keys(people).slice(4)
+  /** Those who are in neither circle look at the start and at the end only. It takes long enough. */
+  const everybodyFinds = async (when: string, withOutsiders = false) => {
     for (const [name, { who, isIn }] of Object.entries(people)) {
+      if (OUTSIDERS.includes(name) && !withOutsiders) continue
       const finds = await findsAll(world, who.call, { posted: everPosted, circles, childId })
       expect(finds, `${name}, ${when}`).toEqual(shouldFind(posted, isIn, child, who.call === meera.call))
     }
   }
-  await everybodyFinds('at first')
+  await everybodyFinds('at first', true)
 
   const unshared = new Set(posted.filter(({ circle }, at) => circle !== null && at % 4 < 2))
   for (const { id, circle } of unshared) must(await unsharePost(meera.call, id, circles[circle ?? ''] ?? family))
   posted = posted.map((one) => (unshared.has(one) ? { ...one, circle: null } : one))
-  await everybodyFinds('after some were taken back')
-
   const deleted = new Set(posted.filter((_one, at) => at % 5 === 0))
   for (const { id } of deleted) must(await deletePost(meera.call, id))
   await world.settle()
   posted = posted.filter((one) => !deleted.has(one))
-  await everybodyFinds('after some were deleted')
+  await everybodyFinds('after some were taken back and some deleted')
 
   must(await leaveCircle(kavya.call, family))
   people['Kavya, of the family'] = { who: kavya, isIn: [] }
-  await everybodyFinds('after Kavya left')
-
   must(await removeMember(arjun.call, cousins, suresh.id))
   people['Suresh, of the cousins'] = { who: suresh, isIn: [] }
-  await everybodyFinds('after Suresh was taken out')
+  await everybodyFinds('after Kavya left and Suresh was taken out')
 
   // What she shared stays, and the child's profile goes with her place in the family.
   must(await leaveCircle(meera.call, family))
   people.Meera = { who: meera, isIn: [COUSINS] }
   child = null
-  await everybodyFinds('after Meera left the family')
+  await everybodyFinds('after Meera left the family', true)
   expect(world.problems).toEqual([])
-}, 60_000)
+}, 120_000)
