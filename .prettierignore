@@ -2,3 +2,4 @@ package-lock.json
 dist/
 .wrangler/
 evals/recorded/
+docs/design/prototype/
