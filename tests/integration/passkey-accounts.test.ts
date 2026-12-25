@@ -49,8 +49,7 @@ describe('an account with a passkey', () => {
   it('makes nobody until the passkey is there', async () => {
     must(await startAccount(world.browser(), 'Meera'))
     expect((await world.db.query('select 1 from person')).rows).toEqual([])
-    const kept = JSON.stringify((await world.db.query('select * from passkey_challenge')).rows)
-    expect(kept).not.toContain('Meera')
+    expect((await world.db.query('select 1 from passkey_challenge')).rows).toEqual([])
   })
 
   it('opens on a new browser without typing anything', async () => {

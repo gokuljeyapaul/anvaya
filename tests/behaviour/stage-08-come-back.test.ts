@@ -3,7 +3,7 @@ import { openPage } from '../../web/src/navigation/open-page'
 import { relativeIn } from '../support/circles'
 import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, ask, must, QUESTION, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
-import { passkeyPerson, signInWith } from '../support/passkeys'
+import { addPhone, newRecoveryCode, passkeyPerson, signInWith, startRecovery, WRONG } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome, daysPass, markHeard } from '../support/home'
@@ -104,6 +104,19 @@ describe('8. Come back', () => {
     const newBrowser = world.browser()
     expect(must(await signInWith(newBrowser, phone)).id).toBe(id)
     expect(await openPage(newBrowser, '/')).toMatchObject({ show: 'home' })
+  })
+
+  it('8.7 Choosing a new password by email leaves whoever was in before with nothing: no phone, no passkey and no recovery code.', async () => {
+    const proof = { password: ARJUN.password }
+    const { phone } = await addPhone(asked.arjun, 'Old phone', proof)
+    const { recoveryCode } = must(await newRecoveryCode(asked.arjun, proof))
+    must(await asked.arjun('requestPasswordReset', { email: ARJUN.email }))
+    await world.settle()
+    const token = world.signIn.resets[0]?.token ?? ''
+    must(await world.browser()('finishPasswordReset', { token, password: NEW_PASSWORD }))
+    expect((await atHome(asked.arjun)).ok).toBe(false)
+    expect(await signInWith(world.browser(), phone)).toEqual(WRONG)
+    expect(await startRecovery(world.browser(), recoveryCode)).toEqual(WRONG)
   })
 
   it('8.9 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.', async () => {

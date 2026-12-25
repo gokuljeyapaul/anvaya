@@ -45,6 +45,14 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
     return login ?? null
   }
 
+  async function replace(tx: DatabasePort, loginId: string, passwordHash: string): Promise<string | null> {
+    const [login] = await tx.query<{ email: string }>(
+      'update rehearsal.login set password_hash = $2 where id = $1 returning email',
+      [loginId, passwordHash],
+    )
+    return login?.email ?? null
+  }
+
   return {
     async signUp({ email, password }) {
       const [login] = await db.query<{ id: string }>(
@@ -83,14 +91,15 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       const rows = await db.query(`select 1 from ${LOGIN} where id = $1`, [loginId])
       return rows.length > 0
     },
-    async addPassword(loginId, { email, password }) {
-      const added = await db.query(
+    async addPassword(loginId, { email, password }, tx = db) {
+      const added = await tx.query(
         `insert into rehearsal.login (id, email, password_hash) values ($1, $2, $3)
          on conflict do nothing returning 1`,
         [loginId, email, await hashPassword(password)],
       )
       return added.length > 0
     },
+    replacePassword: async (loginId, password, tx = db) => replace(tx, loginId, await hashPassword(password)),
     async prove(loginId, password) {
       const [login] = await db.query<{ email: string; passwordHash: string }>(
         `select email, password_hash as "passwordHash" from ${LOGIN} where id = $1`,
@@ -117,7 +126,10 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       ])
       await sendReset(email, `${webOrigin}/reset-password#${token}`)
     },
-    async finishPasswordReset({ token, password }) {
+    async endPasswordResets(loginId, tx = db) {
+      await tx.query('delete from rehearsal.reset where login_id = $1', [loginId])
+    },
+    async finishPasswordReset({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) {
       const passwordHash = await hashPassword(password)
       return db.transaction(async (tx) => {
         const [reset] = await tx.query<{ loginId: string; inTime: boolean }>(
@@ -126,9 +138,10 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
           [fingerprint(token)],
         )
         if (!reset?.inTime) return false
-        await tx.query('update rehearsal.login set password_hash = $2 where id = $1', [reset.loginId, passwordHash])
-        await tx.query('delete from rehearsal.session where login_id = $1', [reset.loginId])
-        await tx.query('delete from rehearsal.reset where login_id = $1', [reset.loginId])
+        const { loginId } = reset
+        if (!(await also({ loginId, tx }, () => replace(tx, loginId, passwordHash)))) return false
+        await tx.query('delete from rehearsal.session where login_id = $1', [loginId])
+        await tx.query('delete from rehearsal.reset where login_id = $1', [loginId])
         return true
       })
     },

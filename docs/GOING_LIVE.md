@@ -71,7 +71,9 @@ Then collect four things:
 
 Under **SSL Configuration**, also switch on **Enforce SSL on incoming connections**.
 
-In the **Authentication** settings, under the sign-in providers, switch off **Allow new users to sign up**, and every provider except **Email**. People open their account through Anvaya, which makes the login itself. Nobody else should be able to make one. If you can't find it, go on: such a login opens nothing here.
+In the **Authentication** settings, under the sign-in providers, switch off **Allow new users to sign up**, and every provider except **Email**. People open their account through Anvaya, which makes the login itself. Nobody else should be able to make one: whoever took the email of somebody in your family there would keep them from opening an account here. **Set up** checks this in step 6, and stops while it is still on.
+
+In the **Authentication** settings, under **Rate Limits**, switch on **IP address forwarding**. Anvaya tells Supabase which internet connection each wrong password came from. Without this, Supabase counts all of them as ours, and one person who keeps guessing could stop everybody from signing in with a password. It works only with a key that starts with `sb_secret_`.
 
 ## 3. Cloudflare
 
@@ -130,7 +132,7 @@ There is another permission called **SSL and Certificates**, for a domain. That 
 
 1. At Sarvam, make an API key. Save it as `SARVAM_API_KEY`.
 2. In your password manager, make two different passwords. Each has exactly **64 characters, only letters and digits**, no signs.
-3. Save one as `LINK_SECRET`. Private links are made with it. If it ever changes, every link that was sent stops working.
+3. Save one as `LINK_SECRET`. Private links and invitations are made with it. If it ever changes, every question link and every invitation that was sent stops working, and a story that a parent is just looking at for their child has to be looked at once more. All counts begin again, such as wrong tries and new accounts. Passwords, passkeys, recovery codes and people who are signed in aren't touched. A link for a new password isn't made with it either, and still works for its hour.
 4. Save the other as `SARVAM_CALLBACK_TOKEN`. It proves that a message really comes from Sarvam.
 
 ## 5. Email, now or later
@@ -154,6 +156,7 @@ This connects Cloudflare to the database, and lets the website put files in the 
 2. Open the run and wait. The first time can take ten minutes. When all is well it ends with a green tick, and has said:
 
 ```text
+Only Anvaya can open accounts at Supabase: yes
 Cloudflare has the certificate: yes, it was just handed over
 Hyperdrive may use the certificate: yes
 Hyperdrive reaches the database directly: yes
@@ -170,6 +173,9 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 | It says                                            | Do this                                                                                                                                            |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Not saved in the environment called production     | Save the one it names                                                                                                                              |
+| Only Anvaya can open accounts at Supabase: no      | In Supabase's **Authentication** settings, switch off **Allow new users to sign up**                                                               |
+| Supabase didn't accept SUPABASE_SECRET_KEY         | Copy the secret key again                                                                                                                          |
+| Supabase didn't answer as it should                | Look whether Supabase has paused the project                                                                                                       |
 | Cloudflare didn't show something                   | Check the account's number, and the three permissions of the token for setting up                                                                  |
 | Hyperdrive may use the certificate: not yet        | Wait a quarter of an hour                                                                                                                          |
 | The password in DATABASE_URL isn't right           | Put it in again. If it has signs in it, make a new one with only letters and digits, in Supabase's **Database** settings. Save `DATABASE_URL` anew |
@@ -200,7 +206,7 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 | Name                     | Needed by                | From step |
 | ------------------------ | ------------------------ | --------- |
 | `SUPABASE_URL`           | Set up, Deploy, Clean up | 2         |
-| `SUPABASE_SECRET_KEY`    | Deploy, Clean up         | 2         |
+| `SUPABASE_SECRET_KEY`    | Set up, Deploy, Clean up | 2         |
 | `DATABASE_URL`           | Set up, Deploy, Clean up | 2         |
 | `DATABASE_CA`            | Set up, Deploy, Clean up | 2         |
 | `CLOUDFLARE_ACCOUNT_ID`  | Set up, Deploy, Teaser   | 3         |
@@ -267,6 +273,7 @@ No real account existed while this was built. The first run is the first real te
 
 **The other services**
 
+- Whether Supabase counts wrong passwords for each visitor once **IP address forwarding** is on. Its documentation says so. We never asked the real service.
 - Sending a file from a phone to the bucket.
 - Sarvam calling back when a story is written down.
 - Email through Resend.

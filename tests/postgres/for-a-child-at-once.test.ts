@@ -51,7 +51,7 @@ const WAYS: Record<string, () => Promise<Result<unknown>>> = {
 }
 const ENDS: Record<string, () => Promise<Result<unknown>>> = {
   'the profile is removed': () => removeChild(meera.call, childId),
-  'its circle closes': () => closeCircle(meera.call, family, family.name),
+  'its circle closes': () => closeCircle(meera.call, family, family.name, { password: PASSWORD }),
 }
 /** What says "Look". */
 const looks = async () =>
@@ -115,7 +115,7 @@ describe('something for a child, at the same moment', () => {
       // Once the circle has closed there is nothing left to remove.
       if (!removed.ok) expect(removed).toEqual(NOT_FOUND)
     }
-    const closes = async () => must(await closeCircle(meera.call, family, family.name))
+    const closes = async () => must(await closeCircle(meera.call, family, family.name, { password: PASSWORD }))
     const order = isFirst ? [removes, closes] : [closes, removes]
     await inLine(database(), { table: 'letter', id: rows[0]?.id ?? '' }, ...order)
     for (const table of ['letter', 'child']) expect(await rowsOf(table), table).toEqual([])

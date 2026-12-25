@@ -115,6 +115,7 @@ The last column has the name each request goes by in the contract.
 | POST   | /sessions                   |     | `signIn`               |
 | POST   | /sessions/passkey           |     | `finishPasskeySignIn`  |
 | POST   | /sessions/passkey/options   |     | `startPasskeySignIn`   |
+| DELETE | /sessions                   |     | `signOutOthers`        |
 | DELETE | /sessions/current           |     | `signOut`              |
 | POST   | /recoveries                 |     | `finishRecovery`       |
 | POST   | /recoveries/options         |     | `startRecovery`        |

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { ERROR_STATUS } from '@anvaya/shared'
+import { Change, ERROR_STATUS } from '@anvaya/shared'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { linkTokenFrom, sessionTokenFrom } from '../../api/src/http/session'
@@ -11,9 +11,11 @@ import { REQUESTS, statusesOf } from '../support/requests'
 const FILE = new URL('../../docs/openapi.json', import.meta.url)
 const CODES = Object.entries<number>(ERROR_STATUS)
 
+/** What a phone says itself, when it proves who is holding it. */
+const SAID: string[] = Change.options
 /** Of can(). The short ones, such as `reply`, are names of other things as well. */
-const RULES = ENDPOINTS.flatMap(({ access }) => (access.who === 'member' ? [access.action] : [])).filter((rule) =>
-  rule.includes('_'),
+const RULES = ENDPOINTS.flatMap(({ access }) => (access.who === 'member' ? [access.action] : [])).filter(
+  (rule) => rule.includes('_') && !SAID.includes(rule),
 )
 
 let document: Document

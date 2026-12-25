@@ -90,6 +90,7 @@ Someone who already has an account returns, usually from a link.
 - **8.4** A password reset never reveals who has an account, and signs out other phones.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 - **8.6** Someone with a passkey signs in without typing anything.
+- **8.7** Choosing a new password by email leaves whoever was in before with nothing: no phone, no passkey and no recovery code.
 - **8.9** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.
 - **8.10** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.
 
@@ -106,6 +107,7 @@ Arjun invites Paati by email, or by name only. Without an email, he copies a lin
 - **9.7** Nobody can say it for someone else. Whoever writes is told that it waits, and Appa is told nothing.
 - **9.8** After "Not them" it stays closed, and nothing private can be written to him until that person changes their mind.
 - **9.9** Nothing opens because somebody leaves, comes back or closes something.
+- **9.10** One person can send up to 30 invitations a day, and no name in an email can become a link.
 
 Whoever holds a link by email has shown that they can read that email. So someone whose account has no email may accept it too, but not someone whose account has a different one.
 
@@ -146,6 +148,7 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.9** Each member chooses what they call another, and nobody else sees it.
 - **11.10** A core member can correct the name and language of somebody who hasn't joined, and of nobody who has.
 - **11.11** Everyone can see what they said yes to, and when.
+- **11.12** Closing a circle needs its exact name and a fresh proof of who they are.
 
 ### 12. Media
 
@@ -305,20 +308,27 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **20.4** Nobody can open an account for someone else, not even a core member. Losing every way in means joining again as a new person.
 - **20.5** Someone signed in can add a passkey, see theirs by name and date, and remove one, but never their last way in.
 - **20.6** Changing a way in needs a fresh proof of who they are, not only an open session.
-- **20.7** Nobody can find out who has an account, or whose a passkey is.
+- **20.7** Nobody can find out who has an account, or whose a passkey is, except in the few ways listed below.
 - **20.8** Everything works without an email, from joining to closing the account.
 - **20.9** Up to 10 new accounts a day can be opened from one home, and up to 200 in all of Anvaya. Both numbers are settings. The second number never stops anybody with a good invitation.
 - **20.10** Whoever is refused for that can come back the next day. It never stops anybody who has an account from signing in.
+- **20.11** Someone signed in can choose a new password with a fresh proof. That signs out every other phone, and puts a new recovery code in place of the old one. They can also sign those phones out and change nothing else.
+- **20.12** Removing a passkey cancels the recovery code as well, and whoever looks at their ways in sees when theirs was made.
+- **20.13** However often strangers guess, they never lock somebody out of a phone that has signed in to that account before.
 
 **In detail**
 
 - **Ways in** are a passkey and a password. There is no Google or other sign-in service. A recovery code isn't one: it is for when they are all lost.
-- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it.
-- **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out. The old passkeys stay in the list, so their owner can remove a lost one. Someone with an email can ask for a code too.
-- **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
-- **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.
+- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new password in place of the last, a new recovery code, closing the account, or closing a circle. An email proves nothing, because the whole family knows it. For a new password the recovery code is a proof as well, and it is used up.
+- **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out, and strangers' guesses count there again. The old passkeys stay in the list, so their owner can remove a lost one. The right code always works, however many wrong ones were tried. Someone with an email can ask for a code too.
+- **Removing a passkey** also signs out every other phone, because the lost one may still be signed in. It ends the recovery code too, because whoever has that phone may have made one. The list of ways in shows when the code was made.
+- **A new password** signs out every other phone, and takes the place of the recovery code: whoever had one is shown a new one, once. Links for a new password that were sent before stop working. Passkeys stay. A password that was chosen with a link from an email signs out this one too, and removes every passkey and the recovery code: whoever opened the account before may not be who reads that inbox. A way in that has just been replaced or removed opens nothing, not even for somebody who was coming in with it at that moment.
+- **A password** has at least 10 letters or signs, and at most 72 bytes. In Tamil or Hindi one letter takes about three, so 24 letters always fit. One that is too long is refused before anything is made, and never cut short.
+- **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Wrong codes are counted, as wrong passwords are. Links for a new password can be asked for 3 times a day for one email from one connection, and 20 times in all.
+- **Wrong tries never lock anybody out for good.** On a phone where somebody came in with their password before, what strangers guess elsewhere doesn't count. That phone has 10 wrong tries a day of its own, for that one account, and what it keeps signs nobody in. Choosing a new password with a link from an email, or coming back with a recovery code, starts the count again. Wrong private links are counted apart from passwords. Anybody can always ask for a passkey, because what a phone is asked to sign is signed by us and kept nowhere until it is answered.
+- **What can still be found out.** Opening an account with an email that has one is refused, so whoever tries learns that. One connection is told so at most 30 times a day. Whoever holds an invitation can learn the same about the email it was sent to, or any one they type if it has none. And somebody who opens an email link for a new password has shown that the inbox is theirs. Everything else answers the same for everybody.
 - **Why no help from the circle:** whoever could let Paati back in could also let themselves in, and read what others told her in private. Her old things stay as they are, and she starts again as a new person.
-- **New accounts** are counted however they are opened: with a passkey, with an email and password, or by joining. One home is one internet connection, so a phone on mobile data counts elsewhere. Phone companies, offices and halls often put many people behind one, so the 10 can be raised. Only an account that was made counts, and closing it gives no place back. A day is 24 hours from the first one. The refusal is the same whether or not the email has an account, and comes before a login is made. A refused invitation stays good. `NEW_ACCOUNTS_DAILY_MAX` sets the number for all of Anvaya, and `NEW_ACCOUNTS_NETWORK_MAX` the one for a connection. The connection is kept only as a fingerprint made with our own secret, as for wrong tries.
+- **New accounts** are counted however they are opened: with a passkey, with an email and password, or by joining. One home is one internet connection, so a phone on mobile data counts elsewhere. Phone companies, offices and halls often put many people behind one, so the 10 can be raised. Only an account that was made counts, and closing it gives no place back. A day is 24 hours from the first one. The refusal is the same whether or not the email has an account, and comes before a login is made. A refused invitation stays good. `NEW_ACCOUNTS_DAILY_MAX` sets the number for all of Anvaya, and `NEW_ACCOUNTS_NETWORK_MAX` the one for a connection. The connection is kept only as a fingerprint made with our own secret, as for wrong tries. With the newer addresses (IPv6) one home has a /64, and the /48 around it gets five times as much, here and for wrong tries.
 - **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
 - Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
 
@@ -381,13 +391,13 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Consent      | consent                                                                                                       |
 | Sessions     | session, password_reset                                                                                       |
 | Guessing     | guess                                                                                                         |
-| Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
+| Passkeys     | passkey, passkey_challenge, recovery_code, known_phone                                                        |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                |
 | Helper       | helper_conversation, helper_day                                                                               |
 | Housekeeping | clean_up                                                                                                      |
 
-A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
+A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
 ## Technology
 

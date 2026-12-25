@@ -1,4 +1,4 @@
-import { API_VERSION, contract } from '@anvaya/shared'
+import { API_VERSION, contract, refusalIn } from '@anvaya/shared'
 import type { Access, Action, Endpoint, EndpointName } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
@@ -9,10 +9,12 @@ import { AccountClosed } from '../access/still-in'
 import { addressOf } from '../access/network'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
-import { invitationTokenFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
+import { invitationTokenFrom, PHONE_COOKIE, phoneFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Context, Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
+const PHONE_SECONDS = 365 * 24 * 60 * 60
+const COOKIE = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
 const MAX_BODY_BYTES = 64 * 1024
 
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
@@ -51,12 +53,17 @@ export function createApp(handlers: Handlers, services: Services): Hono {
 
       const sessionToken = sessionTokenFrom(c.req.raw)
       let session: string | null | undefined
+      const phone: { kept: string | null } = { kept: null }
       let isThere = false
       const output = await handler(input, {
         caller,
         invitation: invitationTokenFrom(c.req.raw),
         sessionToken,
         address: addressOf(c.req.raw),
+        phone: phoneFrom(c.req.raw),
+        setPhone: (kept) => {
+          phone.kept = kept
+        },
         setSession: (token) => {
           session = token
         },
@@ -66,6 +73,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       })
       if (session) await services.takeOver?.(caller, sessionToken, session)
       if (session !== undefined) writeSession(c, session)
+      if (phone.kept !== null) setCookie(c, PHONE_COOKIE, phone.kept, { ...COOKIE, maxAge: PHONE_SECONDS })
 
       // Parsing drops any field the contract does not declare.
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
@@ -161,7 +169,7 @@ async function readInput(c: HonoContext, endpoint: Endpoint): Promise<unknown> {
   const given = endpoint.method === 'GET' ? c.req.query() : hasBody(endpoint.method) ? await readJsonObject(c) : {}
   // Path parameters come last: they are what checkAccess approved.
   const result = endpoint.input.safeParse({ ...given, ...c.req.param() })
-  if (!result.success) throw new AppError('invalid_request')
+  if (!result.success) throw new AppError(refusalIn(result.error))
   return result.data
 }
 
@@ -178,7 +186,6 @@ async function readJsonObject(c: HonoContext): Promise<object> {
 }
 
 function writeSession(c: HonoContext, token: string | null): void {
-  const options = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
-  if (token === null) deleteCookie(c, SESSION_COOKIE, options)
-  else setCookie(c, SESSION_COOKIE, token, { ...options, maxAge: SESSION_SECONDS })
+  if (token === null) deleteCookie(c, SESSION_COOKIE, COOKIE)
+  else setCookie(c, SESSION_COOKIE, token, { ...COOKIE, maxAge: SESSION_SECONDS })
 }

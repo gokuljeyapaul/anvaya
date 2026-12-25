@@ -1,5 +1,5 @@
+import { networkLimits } from './counting'
 import type { Counting, Limit } from './counting'
-import { networkOf } from './network'
 
 export const NEW_ACCOUNTS_DAILY_MAX = 200
 /** A big family that joins in one evening fits. */
@@ -23,8 +23,7 @@ export function createNewAccounts(counting: Counting, max: NewAccountsMax) {
   function limitsFor(address: string, comes: Comes): Limit[] {
     const ofTheDay = { kind: 'newAccount', of: 'anyone', most: comes === 'invited' ? Infinity : daily }
     // On this machine nobody has an address. Cloudflare always gives one, so there it can't be left out.
-    if (address === '') return [ofTheDay]
-    return [ofTheDay, { kind: 'newAccountFromNetwork', of: networkOf(address), most: network }]
+    return address === '' ? [ofTheDay] : [ofTheDay, ...networkLimits('newAccountFromNetwork', network, address)]
   }
 
   return {
@@ -33,18 +32,8 @@ export function createNewAccounts(counting: Counting, max: NewAccountsMax) {
       !(await counting.isReached(limitsFor(address, comes))),
 
     /** Only an account that was really made counts. Null, or a word for why there is none, gives the place back. */
-    async make<T>(address: string, comes: Comes, work: () => Promise<T>): Promise<T | 'too_many_tries'> {
-      const taken = await counting.take(limitsFor(address, comes))
-      if (!taken) return 'too_many_tries'
-      let isMade = false
-      try {
-        const made = await work()
-        isMade = typeof made === 'object' && made !== null
-        return made
-      } finally {
-        if (!isMade) await taken.giveBack()
-      }
-    },
+    make: <T>(address: string, comes: Comes, work: () => Promise<T>): Promise<T | 'too_many_tries'> =>
+      counting.within(limitsFor(address, comes), work, (made) => typeof made === 'object' && made !== null),
   }
 }
 

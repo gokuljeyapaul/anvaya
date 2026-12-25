@@ -17,6 +17,7 @@ export const REQUESTS: Record<string, Asked> = {
   finishPasskeyAccount: is('POST /accounts/passkey', 201),
   signIn: is('POST /sessions', 200),
   signOut: is('DELETE /sessions/current', 204),
+  signOutOthers: is('DELETE /sessions', 204),
   startPasskeySignIn: is('POST /sessions/passkey/options', 200),
   finishPasskeySignIn: is('POST /sessions/passkey', 200),
   startRecovery: is('POST /recoveries/options', 200),
@@ -37,7 +38,7 @@ export const REQUESTS: Record<string, Asked> = {
   startPasskey: is('POST /me/passkeys/options', 200),
   finishPasskey: is('POST /me/passkeys', 201),
   removePasskey: is('POST /me/passkeys/:passkeyId/closure', 204),
-  addPassword: is('PUT /me/password', 204),
+  addPassword: is('PUT /me/password', 200),
   newRecoveryCode: is('POST /me/recovery-codes', 201),
   seeVoice: is('GET /me/voice', 200),
   lendVoice: is('PUT /me/voice', 200),
@@ -173,6 +174,7 @@ export function answerTo(world: Asker, call: Call, name: string, input: object =
 
 /** All of an answer that somebody could compare. */
 export async function everythingIn(answer: Response): Promise<unknown> {
-  const headers = Object.fromEntries([...answer.headers].filter(([name]) => name !== 'date'))
+  // As a list, because an object keeps only one of two cookies.
+  const headers = [...answer.headers].filter(([name]) => name !== 'date')
   return { status: answer.status, headers, body: await answer.text() }
 }

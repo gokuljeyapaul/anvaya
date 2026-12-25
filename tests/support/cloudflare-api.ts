@@ -40,11 +40,15 @@ export interface Known {
   /** The Worker that gets an address between somebody's question and what they do next. */
   takenMeanwhile: string | null
   silent: boolean
+  /** Of Supabase's sign-in service, asked in the same script. */
+  supabaseKey: string
+  supabaseSays: { status: number; body: unknown }
   /** What it says about an error, which must never be repeated. */
   gossip: string
 }
 export interface Asked {
   method: string
+  host: string
   path: string
   sent?: Record<string, unknown>
   argv: string[]
@@ -70,6 +74,8 @@ export const NOTHING_YET: Known = {
   dnsRecords: [],
   takenMeanwhile: null,
   silent: false,
+  supabaseKey: '',
+  supabaseSays: { status: 200, body: { disable_signup: true, external: { email: true, google: false } } },
   gossip: 'gossip: password authentication failed for made-up-gossip',
 }
 

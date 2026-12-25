@@ -169,7 +169,10 @@ describe('when the adult goes, so does everything kept for the child', () => {
     ['is taken out', () => removeMember(family.arjun.call, family.circle, family.meera.id)],
     ['stops being a core member', () => setRole(family.arjun.call, family.circle, family.meera.id, 'member')],
     ['closes their account', () => closeAccount(family.meera.call, { password: PASSWORD })],
-    ['sees the circle close', () => closeCircle(family.arjun.call, family.circle, family.circle.name)],
+    [
+      'sees the circle close',
+      () => closeCircle(family.arjun.call, family.circle, family.circle.name, { password: PASSWORD }),
+    ],
   ])('when the adult %s', async (_how, goes) => {
     const phone = world.browser()
     must(await phone('signIn', { email: 'meera@example.com', password: PASSWORD }))

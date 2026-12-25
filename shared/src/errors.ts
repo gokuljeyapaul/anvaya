@@ -4,6 +4,8 @@ import { PersonId } from './ids'
 /** Every way a request can fail, with its HTTP status. The interface chooses the words. */
 export const ERROR_STATUS = {
   invalid_request: 400,
+  // The one somebody chooses. Letters outside English take more room, so counting them isn't enough.
+  password_too_long: 400,
   sign_in_required: 401,
   wrong_credentials: 401,
   wrong_origin: 403,
@@ -91,4 +93,12 @@ export type ErrorBody = z.infer<typeof ErrorBody>
 export function errorBody(code: ErrorCode, people?: PersonId[]): ErrorBody & { status: keyof typeof TITLES } {
   const status = ERROR_STATUS[code]
   return { type: 'about:blank', title: TITLES[status], status, code, ...(people && { people }) }
+}
+
+/** The contract can name a refusal of its own for one thing that is wrong. It counts only if nothing else is. */
+export function refusalIn({ issues }: z.ZodError): ErrorCode {
+  const named = issues.map((issue) =>
+    issue.code === 'custom' ? (issue.params?.refusal as ErrorCode | undefined) : null,
+  )
+  return named.find((refusal) => refusal && named.every((one) => one === refusal)) ?? 'invalid_request'
 }

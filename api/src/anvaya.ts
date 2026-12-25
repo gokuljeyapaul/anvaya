@@ -3,6 +3,7 @@ import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
+import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
 import type { NewAccountsMax } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
@@ -110,6 +111,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
   const guessing = createGuessing(counting)
   const newAccounts = createNewAccounts(counting, settings)
+  const phones = createKnownPhones({ ...settings, db: database })
   const circles = createCircles({ ...settings, db: database, limits, trash, now })
   /** While nobody sends email, nothing waits for the day somebody does. */
   const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
@@ -123,18 +125,23 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     messages,
     limits,
     newAccounts,
+    guessing,
+    counting,
     trash,
     isClosing,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     wake,
   })
   const passkeys = createPasskeys({
+    ...settings,
     db: database,
     signIn,
     guessing,
     newAccounts,
+    phones,
     invitations,
-    enterAs: (loginId) => identity.enterAs(loginId),
+    now,
+    enterAs: (loginId, began) => identity.enterAs(loginId, began),
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
   const shelf = createShelf(settings.tales)
@@ -236,6 +243,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       closing,
       guessing,
       newAccounts,
+      phones,
       helper,
       invitations,
       letters,

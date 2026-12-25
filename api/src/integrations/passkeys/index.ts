@@ -24,15 +24,15 @@ const bytesOf = (text: string) => Uint8Array.from(Buffer.from(text, 'base64url')
 
 export function createPasskeyCheck({ siteId, origins }: PasskeySite): PasskeyPort {
   const expected = (challenge: string) => ({
-    expectedChallenge: challenge,
+    expectedChallenge: Buffer.from(challenge).toString('base64url'),
     expectedOrigin: origins,
     expectedRPID: siteId,
     requireUserVerification: true,
   })
 
   return {
-    async askForNew({ loginId, name, except }) {
-      const options = await generateRegistrationOptions({
+    askForNew: async ({ loginId, name, except, challenge }) => ({
+      options: await generateRegistrationOptions({
         rpName: NAME,
         rpID: siteId,
         // Phones show it beside the passkey.
@@ -45,22 +45,22 @@ export function createPasskeyCheck({ siteId, origins }: PasskeySite): PasskeyPor
         authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
         supportedAlgorithmIDs: KEYS,
         timeout: FIVE_MINUTES_MS,
-      })
-      return { options, challenge: options.challenge }
-    },
+        challenge,
+      }),
+    }),
 
-    async askForUse() {
-      const options = await generateAuthenticationOptions({
+    askForUse: async (challenge) => ({
+      options: await generateAuthenticationOptions({
         rpID: siteId,
         userVerification: 'required',
         timeout: FIVE_MINUTES_MS,
-      })
-      return { options, challenge: options.challenge }
-    },
+        challenge,
+      }),
+    }),
 
     challengeOf(answer) {
       const { challenge } = saidBy(answer)
-      return typeof challenge === 'string' ? challenge : null
+      return typeof challenge === 'string' ? Buffer.from(challenge, 'base64url').toString() : null
     },
 
     checkNew: (answer, challenge) =>
