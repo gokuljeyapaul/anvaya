@@ -128,6 +128,7 @@ export function createHandlers({
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
+      if (admins.sessions.isNamed(personId)) throw new AppError('still_an_admin')
       allow(await closing.account(personId), 'closed')
       setSession(null)
       return DONE

@@ -414,8 +414,13 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **The message** goes to the email of their account, and says only that something waits.
 - **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
 - **A child case** shows in the list only that it is there. Opening it takes a second step, `mayShowAChild`. It stays when the post, the circle or the account has gone.
-- **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not.
-- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. An account that is closed can't be closed by its owner, or be opened by a new password.
+- **Where it ends:** with the session of the family's app that it was opened in, also when that is ended from elsewhere, and while that phone is in a child's hand.
+- **About their own:** an admin never learns that something of theirs was reported or may involve a child. The other one does. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
+- **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not. After an order, and where somebody said that it is about a child, changing it opens nothing: only an admin does.
+- **Said to be about a child, after an admin let exactly that through:** it stays, it is kept for the police, and both admins hear of it.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
+- **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
 
 ## Stage 6 in detail: the shadow theatre

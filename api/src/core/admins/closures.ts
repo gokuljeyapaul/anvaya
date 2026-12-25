@@ -19,6 +19,8 @@ export function createClosures({ db, admins }: ClosuresNeeds) {
         const held = await holdAll(tx, admin, caseId)
         if (typeof held === 'string') return held
         if (!hasOne(held, of)) return 'not_found'
+        // They couldn't come in to undo it, and nobody else could.
+        if (of === 'account' && admins.some((id) => id === held.authorId)) return 'not_yours_to_decide'
         // From now on it stays when the thing goes, or nobody could open anything again.
         await tx.query('update admin_case set check_id = null where id = $1', [caseId])
         await tx.query('insert into admin_closure (case_id, of) values ($1, $2) on conflict do nothing', [caseId, of])

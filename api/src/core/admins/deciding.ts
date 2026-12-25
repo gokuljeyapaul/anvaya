@@ -1,4 +1,5 @@
-import type { AdminCase, Input, PersonId, SafetyThing } from '@anvaya/shared'
+import { PersonId } from '@anvaya/shared'
+import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
 import type { Opening, Which } from '../safety'
@@ -24,7 +25,7 @@ const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
 export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: DecidingNeeds) {
   /** False when it says something else by now. */
-  async function apply(tx: DatabasePort, { what, content }: Case, decision: 'open' | 'closed'): Promise<boolean> {
+  async function apply(tx: DatabasePort, { what, content, why }: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const [check] = await tx.query<{ id: string; status: string }>(
       'select id, status from safety_check where thing_id = $1 and content = $2 for update',
       [what.id, content],
@@ -32,7 +33,7 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
     const thing = check && (await readThing(tx, what))
     if (!check || !thing) return false
     if (decision === 'closed') {
-      await close(tx, what, check)
+      await close(tx, what, check, why === 'child' && check.status === 'fine')
       return true
     }
     if (check.status === 'fine') return true
@@ -59,7 +60,10 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
         if (typeof held === 'string') return held
         const isThere = await apply(tx, held, decision)
         if (!isThere && !['child', 'order'].includes(held.why)) return 'not_found'
-        await tx.query('update admin_case set decision = $2 where id = $1', [caseId, decision])
+        await tx.query(`update admin_case set decision = $2, stays_open = $2 = 'open' where id = $1`, [
+          caseId,
+          decision,
+        ])
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
@@ -71,14 +75,18 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
     takeOrder(admin: PersonId, what: SafetyThing): Promise<{ id: string } | NoCase> {
       return db
         .transaction(async (tx) => {
+          await holdThing(tx, what)
+          if (!(await readThing(tx, what))?.isShared) return 'not_found'
           const checked = await holdCheck(tx, linkSecret, what)
           if (!checked) return 'not_found'
           const { thing, content } = checked
-          const id = await tellAdmins(tx, { ...thing, content, about: null }, 'order')
+          // Somebody without an account may have had their name typed by another. The order isn't about that one.
+          const author = what.kind === 'person' ? PersonId.parse(what.id) : thing.author
+          const id = await tellAdmins(tx, { ...thing, author, content, about: null }, 'order')
           const held = await holdCase(tx, admin, id)
           if (typeof held === 'string') throw new NotTheirs()
-          await close(tx, what, checked)
-          await tx.query(`update admin_case set decision = 'closed' where id = $1`, [id])
+          await close(tx, what, checked, true)
+          await tx.query(`update admin_case set decision = 'closed', stays_open = false where id = $1`, [id])
           await writeDown(tx, admin, 'took_order', held)
           return { id }
         })
@@ -110,10 +118,7 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
         )
         const alreadyWaits = before?.decision === 'waiting' && before.disputes > 0
         if (!before || alreadyWaits || before.disputes >= MOST_DISPUTES) return 'disputed'
-        await tx.query(
-          `update admin_case set disputes = disputes + 1, decision = 'waiting', opened_at = now() where id = $1`,
-          [caseId],
-        )
+        await tx.query('update admin_case set disputes = disputes + 1 where id = $1', [caseId])
         await tx.query(`update safety_check set status = ${DISPUTED} where id = $1`, [check.id])
         if (before.decision !== 'waiting') await tellAdmins.again(tx, caseId)
         return 'disputed'
@@ -136,12 +141,18 @@ class NotTheirs extends Error {
   override readonly name = 'NotTheirs'
 }
 
-async function close(tx: DatabasePort, what: Which, { id, status }: { id: string; status: string }): Promise<void> {
+/** `isForAdmins` when only an admin can open it again, and nothing its author does. */
+async function close(
+  tx: DatabasePort,
+  what: Which,
+  { id, status }: { id: string; status: string },
+  isForAdmins: boolean,
+): Promise<void> {
   await tx.query(
     `update safety_check set closed_since = case when status = 'fine' then now() else closed_since end, pending = null,
-            status = case when status = 'for_admin' then status else 'held' end
+            status = case when status = 'for_admin' or $2 then 'for_admin' else 'held' end
       where id = $1`,
-    [id],
+    [id, isForAdmins],
   )
   if (status === 'fine') await closeName(tx, what)
 }

@@ -15,9 +15,7 @@ const FOR_EMAIL = ['RESEND_API_KEY', 'EMAIL_FROM']
 const file = join(import.meta.dirname, '../api/wrangler.jsonc')
 const { config } = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'))
 const EMAIL = process.env.EMAIL || config.vars.EMAIL
-// Their ids are known only once they have opened their accounts, so the first release goes without.
-const ADMINS = process.env.ADMINS ? ['ADMINS'] : []
-const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : []), ...ADMINS]
+const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : [])]
 const missing = names.filter((name) => !process.env[name])
 
 const NOTHING_SHARED = '. Without SARVAM_API_KEY nothing could be shared, because nobody could look at it first.'
@@ -33,9 +31,13 @@ writeFileSync(
   JSON.stringify({
     ...config,
     hyperdrive: [{ binding: 'HYPERDRIVE', id: hyperdrive.id }],
-    secrets: { required: names },
+    secrets: { required: [...names, 'ADMINS'] },
     vars: { ...config.vars, EMAIL },
   }),
 )
-const secrets = Object.fromEntries(names.map((name) => [name, process.env[name]]))
+// Always there, because a secret that is left out stays at Cloudflare as it was. Empty means that there are no admins.
+const secrets = {
+  ...Object.fromEntries(names.map((name) => [name, process.env[name]])),
+  ADMINS: process.env.ADMINS ?? '',
+}
 writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 })

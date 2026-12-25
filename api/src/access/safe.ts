@@ -37,10 +37,15 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
   `(exists (select 1 from safety_check shared where shared.${thing.kind}_id = ${thing.id})
     and not ${isSafeFor(thing, viewer)})`
 
+/** What only an admin can open keeps its status, but its author must not be able to tell it from the rest. */
+const IS_DISPUTED = `exists (select 1 from admin_case where thing_id = mine.thing_id and content = mine.content
+  and disputes > 0 and decision = 'waiting')`
+
 /** What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. */
 export const checkFor = ({ kind, id }: Pick<Checked, 'kind' | 'id'>, viewer: string) => `(
   select json_build_object(
-           'status', case when mine.status in ('unsure', 'reported', 'for_admin') then 'held' else mine.status end,
+           'status', case when mine.status = 'for_admin' and ${IS_DISPUTED} then 'disputed'
+                          when mine.status in ('unsure', 'reported', 'for_admin') then 'held' else mine.status end,
            'about', case when mine.status in ('held', 'unsure', 'disputed') and mine.about <> 'child_sexual' then mine.about end,
            'help', mine.help)
     from safety_check mine

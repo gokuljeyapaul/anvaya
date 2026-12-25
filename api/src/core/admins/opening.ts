@@ -35,9 +35,17 @@ const OUTLIVES = `('order', 'child')`
 
 /** One case for each thing and what it said, however many reasons there are. The thing and its check must be held. */
 export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>): TellAdmins {
+  const again = async (tx: DatabasePort, caseId: string) => {
+    await tx.query(`update admin_case set decision = 'waiting', opened_at = now() where id = $1`, [caseId])
+    await noteWaiting(tx, caseId)
+  }
   const tell = async (tx: DatabasePort, { kind, id, author, content, about, words, files }: ForAdmins, why: Why) => {
+    const [before] = await tx.query<Pick<AdminCase, 'why' | 'decision'>>(
+      'select why, decision from admin_case where thing_id = $1 and content = $2',
+      [id, content],
+    )
     const [kept] = why === 'child' ? await findChildCase(tx, id, words, files) : []
-    const [opened] = await tx.query<{ id: string; isNew: boolean }>(
+    const [opened] = await tx.query<{ id: string }>(
       `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
               array(select by_id from report where check_id = looked.id and by_id is not null), array(${CIRCLES[kind]}), $9::text[]
@@ -48,15 +56,22 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
              about = coalesce(admin_case.about, excluded.about),
              child_case_id = coalesce(admin_case.child_case_id, excluded.child_case_id),
              check_id = case when excluded.why not in ${OUTLIVES} then admin_case.check_id end,
-             reported_by = admin_case.reported_by || excluded.reported_by
-       returning id, xmax = 0 as "isNew"`,
+             reported_by = admin_case.reported_by || excluded.reported_by,
+             author_id = case when excluded.why = 'order' then excluded.author_id else admin_case.author_id end
+       returning id`,
       [kind, id, content, author, why, about, kept?.id ?? null, WHYS, files.map((file) => file.kind)],
     )
     if (!opened) throw new Error('An insert returned no case')
-    if (opened.isNew && why !== 'order') await noteWaiting(tx, opened.id)
+    if (isNews(why, before)) await again(tx, opened.id)
     return opened.id
   }
-  return Object.assign(tell, { again: noteWaiting })
+  return Object.assign(tell, { again })
+}
+
+/** Whoever takes an order knows of it. That it is about a child is news, also about what they had let through. */
+function isNews(why: Why, before?: Pick<AdminCase, 'why' | 'decision'>): boolean {
+  if (!before || why !== 'child') return !before && why !== 'order'
+  return before.decision === 'open' || (before.decision === 'waiting' && before.why !== 'child')
 }
 
 const findChildCase = (tx: DatabasePort, id: string, words: string[], files: { path: string }[]) =>

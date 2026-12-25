@@ -68,15 +68,15 @@ export function createChecking(needs: CheckingNeeds) {
 
   /** Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. */
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
-    return db.transaction(async (tx) => {
+    const isOpen = await db.transaction(async (tx) => {
       await holdThing(tx, thing)
       const found = { ...thing, author: check.authorId }
-      if (seen.about === 'child_sexual') {
+      // An admin let exactly this through before, and its author has gone back to it.
+      const isLetThrough = (await decidedByAdmin(tx, thing.id, check.content)) === 'open'
+      if (seen.about === 'child_sexual' && !isLetThrough) {
         await keepForThePolice(tx, found)
         await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')
       }
-      // An admin let exactly this through before, and its author has gone back to it.
-      const isLetThrough = (await decidedByAdmin(tx, thing.id, check.content)) === 'open'
       const verdict = isLetThrough ? 'fine' : seen.verdict
       const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
       const status = isReported ? 'reported' : verdict
@@ -92,6 +92,9 @@ export function createChecking(needs: CheckingNeeds) {
       else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
       return status === 'fine'
     })
+    // An admin may have to hear of it.
+    if (!isOpen) wake()
+    return isOpen
   }
 
   async function closeReported(tx: DatabasePort, thing: Thing, content: string): Promise<void> {

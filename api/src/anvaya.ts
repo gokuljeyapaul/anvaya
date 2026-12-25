@@ -1,4 +1,4 @@
-import type { PersonId, TurnId } from '@anvaya/shared'
+import type { TurnId } from '@anvaya/shared'
 import type { Anvaya, Ports, Settings } from './anvaya-needs'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
@@ -8,7 +8,7 @@ import { createNewAccounts } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
-import { createAdmins, createTellAdmins } from './core/admins'
+import { createAdmins, createTellAdmins, endingAdminsToo } from './core/admins'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -54,7 +54,9 @@ import type { DatabasePort } from './integrations/ports'
 export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
-export function createAnvaya({ database, signIn, files, ai, email, ...forSafety }: Ports, settings: Settings): Anvaya {
+export function createAnvaya({ database, files, ai, email, ...others }: Ports, settings: Settings): Anvaya {
+  const { signIn: kept, ...forSafety } = others
+  const signIn = endingAdminsToo(database, kept)
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
@@ -96,6 +98,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     ...settings,
     db: database,
     files,
+    trash,
     signIn,
     messages,
     counting,
@@ -224,17 +227,13 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
-  const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
-    forget: async () => {
-      await forgetConversationsOf(tx, personId)
-      await forgetWhatAiMadeOf(tx, trash, personId)
-    },
-    makeAgain: () => jobs.beginAgain(tx, personId),
-  })
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      await database.transaction((tx) => setConsent(tx, personId, choice, whatAiMadeOf(tx, personId)))
+      await database.transaction((tx) => {
+        const forget = () => forgetConversationsOf(tx, personId).then(() => forgetWhatAiMadeOf(tx, trash, personId))
+        return setConsent(tx, personId, choice, { forget, makeAgain: () => jobs.beginAgain(tx, personId) })
+      })
       settings.background(trash.empty())
       wake()
     },

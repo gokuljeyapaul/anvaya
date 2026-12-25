@@ -20,7 +20,13 @@ export interface Case {
 
 export type NoCase = 'not_found' | 'not_yours_to_decide'
 
-const IS_INVOLVED = `(coalesce(admin_case.author_id = $1, false) or $1 = any(admin_case.reported_by) or exists (
+/** Also of a name that they typed for somebody else. */
+const isBy = (admin: string) => `(coalesce(admin_case.author_id = ${admin}, false) or exists (
+  select 1 from safety_check mine where mine.thing_id = admin_case.thing_id and mine.author_id = ${admin}))`
+/** As SQL: nobody hears that something of theirs was reported, and an admin is somebody too. */
+export const isKeptFrom = (admin: string) => `(admin_case.why in ('reported', 'child') and ${isBy(admin)})`
+
+const IS_INVOLVED = `(${isBy('$1')} or $1 = any(admin_case.reported_by) or exists (
   select 1 from report join safety_check looked on looked.id = report.check_id
    where looked.thing_id = admin_case.thing_id and report.by_id = $1))`
 /** Also where they were, because a circle that is closed has nobody in it. */
@@ -37,7 +43,7 @@ export const SHOWN = `admin_case.id, admin_case.kind, why, about, reasons, ${iso
               from admin_closure where case_id = admin_case.id), '[]') as closures`
 
 /** As SQL: nobody has decided, and it is still closed as it was. A child case waits whatever became of the thing. */
-export const WAITS = `(decision = 'waiting' and (why = 'child' or exists (
+export const WAITS = `(not ${isKeptFrom('$1')} and decision = 'waiting' and (why = 'child' or exists (
   select 1 from safety_check looked where looked.thing_id = admin_case.thing_id
      and looked.content = admin_case.content and looked.status not in ('checking', 'waiting', 'fine'))))`
 
@@ -45,7 +51,7 @@ export async function findCase(db: DatabasePort, admin: PersonId, caseId: string
   const [found] = await db.query<Case>(
     `select id, json_build_object('kind', kind, 'id', thing_id) as what, content, author_id as "authorId", circle_ids as "circleIds", why, about,
             child_case_id as "childCaseId", ${IS_INVOLVED} as "isInvolved", ${IN_THEIR_CIRCLE} as "inTheirCircle"
-       from admin_case where id = $2`,
+       from admin_case where id = $2 and not ${isKeptFrom('$1')}`,
     [admin, caseId],
   )
   return found ?? null

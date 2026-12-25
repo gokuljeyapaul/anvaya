@@ -1,16 +1,16 @@
 import type { AdminCase, Input, Output, PersonId } from '@anvaya/shared'
-import type { DatabasePort, FilesPort, SignInPort } from '../../integrations/ports'
+import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { contentOf, readThing } from '../safety'
 import type { SharedFile } from '../safety'
-import { findCase, SHOWN, WAITS } from './case'
+import { findCase, isKeptFrom, SHOWN, WAITS } from './case'
 import type { Case } from './case'
+import { createCopies } from './copies'
+import type { CopiesNeeds } from './copies'
 import { writeDown } from './records'
 
-export interface ReadingNeeds {
-  db: DatabasePort
-  files: Pick<FilesPort, 'playLink'>
+export interface ReadingNeeds extends CopiesNeeds {
   signIn: Pick<SignInPort, 'emailOf'>
   linkSecret: string
 }
@@ -19,9 +19,14 @@ type Shown = Pick<SharedFile, 'path' | 'kind'>
 const AT = microseconds('opened_at')
 
 /** What admins may see. Each look at a thing, and at whose it is, is written down before they get it. */
-export function createReading({ db, files, signIn, linkSecret }: ReadingNeeds) {
+export function createReading(needs: ReadingNeeds) {
+  const { db, signIn, linkSecret } = needs
+  const copyOf = createCopies(needs)
   const see = async (admin: PersonId, caseId: string): Promise<AdminCase | null> => {
-    const [found] = await db.query<AdminCase>(`select ${SHOWN} from admin_case where id = $2`, [admin, caseId])
+    const [found] = await db.query<AdminCase>(
+      `select ${SHOWN} from admin_case where id = $2 and not ${isKeptFrom('$1')}`,
+      [admin, caseId],
+    )
     return found ?? null
   }
 
@@ -66,8 +71,12 @@ export function createReading({ db, files, signIn, linkSecret }: ReadingNeeds) {
       const whole = await readWhole(found)
       if (!whole) return 'not_found'
       await writeDown(db, admin, 'looked', found)
-      const shown = whole.files.map(async ({ kind, path }) => ({ kind, ...(await files.playLink(path)) }))
-      return { words: whole.words, files: await Promise.all(shown) }
+      const shown = []
+      for (const file of whole.files) {
+        const link = await copyOf(file)
+        if (link) shown.push({ kind: file.kind, ...link })
+      }
+      return { words: whole.words, files: shown }
     },
 
     /** Null for any other case, as if it weren't there. */

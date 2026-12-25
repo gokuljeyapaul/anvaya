@@ -94,9 +94,13 @@ describe('a release finds its connection by name', () => {
         'some.json',
       )
       expect(code, output).toBe(0)
-      const settings = JSON.parse(await readFile(join(house, 'api/wrangler.some.json'), 'utf8')) as object
+      const settings = JSON.parse(await readFile(join(house, 'api/wrangler.some.json'), 'utf8')) as {
+        secrets: { required: string[] }
+      }
+      // Taking it away on GitHub has to take it away there too.
+      expect(settings.secrets.required).toContain('ADMINS')
       expect(settings).toMatchObject({ hyperdrive: [{ binding: 'HYPERDRIVE', id: ours.id }] })
-      expect(JSON.parse(await readFile(join(house, 'some.json'), 'utf8'))).toEqual(LIVE_SECRETS)
+      expect(JSON.parse(await readFile(join(house, 'some.json'), 'utf8'))).toEqual({ ...LIVE_SECRETS, ADMINS: '' })
       expect(await textOf('deploy.yml')).not.toContain('HYPERDRIVE_ID')
     },
     SLOW,

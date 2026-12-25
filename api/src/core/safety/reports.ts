@@ -21,6 +21,8 @@ export interface ReportsNeeds {
   can: Can
   open: Opening
   tellAdmins: TellAdmins
+  /** Tells an admin, if one has to hear of it. Nobody waits for that. */
+  wake: () => void
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
 }
@@ -32,7 +34,7 @@ const FROM = 'from report join safety_check looked on looked.id = report.check_i
 const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
-export function createReports({ db, linkSecret, counting, can, open, tellAdmins, look }: ReportsNeeds) {
+export function createReports({ db, linkSecret, counting, can, open, tellAdmins, wake, look }: ReportsNeeds) {
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -54,10 +56,12 @@ export function createReports({ db, linkSecret, counting, can, open, tellAdmins,
   /** Closes it when that is enough. True when it has to be looked at again. */
   async function closeIfEnough(tx: DatabasePort, held: Held, category: SafetyCategory): Promise<boolean> {
     const { id, status, thing } = held
-    if ((await decidedByAdmin(tx, thing.id, held.shown)) === 'open') return false
+    const isLetThrough = (await decidedByAdmin(tx, thing.id, held.shown)) === 'open'
     if (category === 'child_sexual' && !isName(thing)) {
       await keepForThePolice(tx, thing)
       await tellAdmins(tx, { ...thing, content: held.shown, about: category }, 'child')
+      // They have seen exactly this, and hear of it once more.
+      if (isLetThrough) return false
       await tx.query(
         `update safety_check set status = 'for_admin', about = $2, pending = null, closed_since = now() where id = $1`,
         [id, category],
@@ -115,6 +119,7 @@ export function createReports({ db, linkSecret, counting, can, open, tellAdmins,
       )
       if (typeof saved === 'string') return saved
       if (saved.again) void look(input.what)
+      wake()
       return (await find(by, input.what)) ?? 'not_found'
     },
 

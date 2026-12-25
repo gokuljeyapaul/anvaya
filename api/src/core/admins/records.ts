@@ -3,6 +3,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
+import { isKeptFrom } from './case'
 import type { Case } from './case'
 
 const AT = microseconds('at')
@@ -21,9 +22,10 @@ export async function writeDown(
   )
 }
 
-/** The last one first. Null when `before` is no place in the list. */
+/** The last one first, but for what would tell them that something of theirs was reported. Null when `before` is no place in the list. */
 export async function readRecords(
   db: DatabasePort,
+  admin: PersonId,
   { before, limit }: Input<'seeRecords'>,
 ): Promise<Output<'seeRecords'> | null> {
   const from = placeIn(before)
@@ -31,9 +33,10 @@ export async function readRecords(
   const rows = await db.query<AdminRecord & Omit<Place, 'at'> & { place: string }>(
     `select id, ${isoTime('at')} as at, by_id as by, did, case_id as "caseId", because, in_their_circle as "inTheirCircle",
             ${AT}::text as place
-       from admin_record where $1::bigint is null or (${AT}, id) < ($1::bigint, $2::uuid)
+       from admin_record where ($1::bigint is null or (${AT}, id) < ($1::bigint, $2::uuid))
+        and not exists (select 1 from admin_case where admin_case.id = case_id and ${isKeptFrom('$4')})
       order by ${AT} desc, id desc limit $3`,
-    [from?.at ?? null, from?.id ?? null, limit + 1],
+    [from?.at ?? null, from?.id ?? null, limit + 1, admin],
   )
   const { shown, next } = pageFrom(
     rows.map(({ place, ...record }) => ({ record, id: record.id, at: place })),

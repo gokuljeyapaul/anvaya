@@ -25,7 +25,7 @@ export function createTakingOut(db: DatabasePort) {
       const taken = await tx.query(
         `insert into taken_out (check_id, circle_id)
          select id, $2 from safety_check
-          where ${which.kind}_id = $1 and status in ('fine', 'reported') and ${IS_THERE[which.kind]}
+          where ${which.kind}_id = $1 and status in ('fine', 'reported', 'for_admin') and ${IS_THERE[which.kind]}
          on conflict do nothing returning 1`,
         [which.id, circleId],
       )

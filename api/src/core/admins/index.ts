@@ -1,7 +1,8 @@
-import type { PersonId } from '@anvaya/shared'
+import type { AdminCase, Input, PersonId } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
+import { isKeptFrom } from './case'
 import { createClosures } from './closures'
 import { createDeciding } from './deciding'
 import type { DecidingNeeds } from './deciding'
@@ -12,6 +13,7 @@ import { createSessions } from './sessions'
 
 export { createTellAdmins } from './opening'
 export type { TellAdmins } from './opening'
+export { endingAdminsToo } from './ending'
 
 export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
   /** Without any, everything else works. */
@@ -21,7 +23,7 @@ export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
   counting: Pick<Counting, 'within'>
 }
 
-/** So that nobody fills their inbox by disputing. The first one says all there is to say. */
+/** For each reason, so that nobody fills their inbox by disputing, or keeps a child case from being told about. */
 const MESSAGES_A_DAY = 5
 
 /**
@@ -35,20 +37,22 @@ export function createAdmins({ admins = [], ...others }: AdminsNeeds) {
     sessions: createSessions(needs),
     reading: createReading(needs),
     closures: createClosures(needs),
-    records: (paging: Parameters<typeof readRecords>[1]) => readRecords(db, paging),
+    records: (admin: PersonId, paging: Input<'seeRecords'>) => readRecords(db, admin, paging),
     ...createDeciding(needs),
 
     /** Says to each of them that something waits, and nothing about it. */
     async tell(caseId: string): Promise<void> {
-      const named = await db.query<{ id: PersonId; loginId: string }>(
-        'select id, login_id as "loginId" from person where id = any($1::uuid[]) and login_id is not null order by id',
-        [admins],
+      const named = await db.query<{ id: PersonId; loginId: string; why: AdminCase['why']; since: string }>(
+        `select person.id, login_id as "loginId", why, opened_at::text as since from admin_case, person
+          where admin_case.id = $2 and person.id = any($1::uuid[]) and login_id is not null
+            and not ${isKeptFrom('person.id')} order by person.id`,
+        [admins, caseId],
       )
-      for (const { id, loginId } of named) {
-        const limit = { kind: 'admin_message', of: id, most: MESSAGES_A_DAY }
+      for (const { id, loginId, why, since } of named) {
+        const limit = { kind: `admin_message/${why}`, of: id, most: MESSAGES_A_DAY }
         await counting.within(
           [limit],
-          () => messages.caseWaits({ key: `${caseId}/${id}`, loginId }),
+          () => messages.caseWaits({ key: `${caseId}/${since}/${id}`, loginId }),
           () => true,
         )
       }

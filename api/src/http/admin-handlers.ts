@@ -15,9 +15,10 @@ export function createAdminHandlers(
       return DONE
     },
 
-    startAdmin: async ({ proof }, { caller: { adminId }, address, setAdminSession }) => {
+    startAdmin: async ({ proof }, { caller: { adminId }, address, sessionToken, setAdminSession }) => {
+      if (sessionToken === null) throw new AppError('not_found')
       allow(await waysIn.proveToBeAdmin(adminId, proof, address), 'proved')
-      setAdminSession(await sessions.start(adminId))
+      setAdminSession(await sessions.start(adminId, sessionToken))
       return DONE
     },
     endAdmin: async (_input, { caller, setAdminSession }) => {
@@ -51,6 +52,6 @@ export function createAdminHandlers(
       allow(await closures.openAgain(caller.adminId, input), 'open')
       return DONE
     },
-    seeRecords: async (paging) => orInvalid(await records(paging)),
+    seeRecords: async (paging, { caller }) => orInvalid(await records(caller.adminId, paging)),
   } satisfies Handlers
 }

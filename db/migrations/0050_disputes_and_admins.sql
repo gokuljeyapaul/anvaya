@@ -24,6 +24,8 @@ create table admin_case (
   reasons text[] not null default '{}',
   disputes smallint not null default 0 check (disputes between 0 and 2),
   decision text not null default 'waiting' check (decision in ('waiting', 'open', 'closed')),
+  -- An admin let exactly this through. It stays visible, also while it waits because of a new report.
+  stays_open boolean not null default false,
   opened_at timestamptz not null default now(),
   unique (thing_id, content)
 );
@@ -49,6 +51,8 @@ alter table circle add column shut_at timestamptz;
 create table admin_session (
   token_hash text primary key,
   person_id uuid not null unique references person on delete cascade,
+  -- The session of the family's app that it was opened in. It ends with that one.
+  session_hash text not null,
   expires_at timestamptz not null default now() + interval '15 minutes'
 );
 

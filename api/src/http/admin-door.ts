@@ -14,7 +14,7 @@ export function createAdminDoor({
   identity: Pick<Identity, 'identify'>
   sessions: Pick<Admins['sessions'], 'who' | 'isNamed'>
 }) {
-  const inside = (request: Request) => sessions.who(adminTokenFrom(request))
+  const inside = (request: Request) => sessions.who(adminTokenFrom(request), sessionTokenFrom(request))
 
   async function outside(request: Request): Promise<PersonId | null> {
     const caller = await identity.identify(sessionTokenFrom(request))

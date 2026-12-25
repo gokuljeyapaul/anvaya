@@ -45,7 +45,7 @@ What was closed by reports opens again when they are taken back, or when its aut
 
 **The two admins** see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list. Nor can the login of the running app: the database refuses it. Whoever owns the database still could.
 
-They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
+They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported, and an admin isn't told when something of theirs was reported. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
 
 ## What we keep
 
@@ -54,6 +54,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 ## What it can't do
 
 - It makes mistakes both ways. Sarvam says Prism is wrong about 1 time in 45 when it is 90% sure, and 1 in 23 in Indian languages.
+- Whoever shared something isn't told that somebody said it is about a child, and reads the same words as about anything else that is held. Somebody who looks closely can still guess it: anything else opens again once it is changed, and this doesn't until an admin decides. After an order it is the same.
 - **It is less sure in Indian languages:** 90% sure for 38% of texts, against 68% in English. With "in doubt, closed" and no second look, Tamil and Hindi families would have more held than English ones. That is why the second look comes next.
 - It stops at the first part that isn't fine, so what comes after that isn't looked at.
 - A link to a file works for up to 10 minutes after the file was closed.
