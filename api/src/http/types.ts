@@ -20,6 +20,10 @@ export interface Context<K extends EndpointName> {
   sessionToken: string | null
   /** Where on the internet the request came from. Never kept or logged. */
   address: string
+  /** What this phone keeps since somebody came in on it with a password. It proves nothing about who is asking. */
+  phone: string | null
+  /** For it to keep from now on. Null changes nothing. */
+  setPhone: (phone: string | null) => void
   /** Pass null to sign out. */
   setSession: (token: string | null) => void
   /** Says that nothing new was made, because the same was there already. */

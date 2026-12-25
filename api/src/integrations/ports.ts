@@ -2,6 +2,7 @@ import type { Language, NewPasskey, Transcript, UsedPasskey } from '@anvaya/shar
 import type { HelperPort } from './helper-port'
 
 export type { HelperPort, Understood } from './helper-port'
+export type { SignedIn, SignInPort, WhileChoosing } from './sign-in-port'
 
 /** What Anvaya needs from the outside world. Core modules import these, never a vendor. */
 
@@ -222,51 +223,16 @@ export interface DatabasePort {
   transaction<T>(work: (db: DatabasePort) => Promise<T>): Promise<T>
 }
 
-/** Passwords go in here and are never stored, logged or returned. */
-export interface SignInPort {
-  /** Null when the email already has an account. */
-  signUp(input: { email: string; password: string }): Promise<SignedIn | null>
-  /** Null when the email and password don't match. Never says which was wrong. */
-  signIn(input: { email: string; password: string }): Promise<SignedIn | null>
-  loginFor(sessionToken: string): Promise<{ loginId: string } | null>
-  endSession(sessionToken: string): Promise<void>
-  /**
-   * For someone who has shown in another way who they are. We make the number of such a login, and the service behind this
-   * may never have heard of it.
-   */
-  openSession(loginId: string): Promise<SignedIn>
-  /** Every session of theirs, or every other one. */
-  endSessions(loginId: string, but?: string): Promise<void>
-  /** Null for someone without one. */
-  emailOf(loginId: string): Promise<string | null>
-  hasPassword(loginId: string): Promise<boolean>
-  /** From now on they can sign in with these too, as the same login. False when the email has an account already. */
-  addPassword(loginId: string, login: { email: string; password: string }): Promise<boolean>
-  /**
-   * Asks someone who is signed in to show that it is really them. Gives back the email they sign in with, or null when
-   * the password is wrong or they have none. Never says why, and opens no session.
-   */
-  prove(loginId: string, password: string): Promise<{ email: string } | null>
-  /** Ends its sessions too. Removing one that is gone already is fine. */
-  removeLogin(loginId: string): Promise<void>
-  /** Only for wiping everything. */
-  removeEveryLogin(): Promise<void>
-  sendPasswordReset(email: string): Promise<void>
-  /** Also ends every other session. False when the token is no longer good. */
-  finishPasswordReset(input: { token: string; password: string }): Promise<boolean>
-}
-
-/** Something a phone is asked to sign, and the part of it that only this once is right. */
+/** What a phone is asked, as browsers read it. */
 export interface AskedOfPhone {
   options: { challenge: string }
-  challenge: string
 }
 
 /** Checks what phones sign. It remembers nothing, and says null to everything that isn't right, never why. */
 export interface PasskeyPort {
   /** A phone keeps one passkey for each login on it. Those listed are on a phone of theirs already. */
-  askForNew(input: { loginId: string; name: string; except: string[] }): Promise<AskedOfPhone>
-  askForUse(): Promise<AskedOfPhone>
+  askForNew(input: { loginId: string; name: string; except: string[]; challenge: string }): Promise<AskedOfPhone>
+  askForUse(challenge: string): Promise<AskedOfPhone>
   /** What this answer says it was asked. Nothing about it is checked yet. */
   challengeOf(answer: NewPasskey | UsedPasskey): string | null
   checkNew(answer: NewPasskey, challenge: string): Promise<PublicPasskey | null>
@@ -277,9 +243,4 @@ export interface PasskeyPort {
 export interface PublicPasskey {
   credentialId: string
   publicKey: string
-}
-
-export interface SignedIn {
-  loginId: string
-  sessionToken: string
 }

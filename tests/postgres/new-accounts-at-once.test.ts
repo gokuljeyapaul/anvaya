@@ -7,7 +7,8 @@ import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
 
 const database = realDatabase()
-const ROUNDS = 6
+/** One person can send 30 invitations a day, and here one of them sends all. */
+const ROUNDS = 5
 const AT_ONCE = 6
 let outside: Outside
 

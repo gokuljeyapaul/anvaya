@@ -23,6 +23,12 @@ export function createFakeSignIn(): FakeSignIn {
 
   const resets: FakeSignIn['resets'] = []
 
+  const replace = (loginId: string, password: string) => {
+    const [email, login] = [...logins].find(([, one]) => one.loginId === loginId) ?? []
+    if (login) login.password = password
+    return Promise.resolve(email ?? null)
+  }
+
   return {
     resets,
     signUp({ email, password }) {
@@ -54,6 +60,7 @@ export function createFakeSignIn(): FakeSignIn {
       if (!isTaken) logins.set(email, { loginId, password })
       return Promise.resolve(!isTaken)
     },
+    replacePassword: replace,
     emailOf(loginId) {
       const found = [...logins].find(([, login]) => login.loginId === loginId)
       return Promise.resolve(found?.[0] ?? null)
@@ -76,14 +83,20 @@ export function createFakeSignIn(): FakeSignIn {
       if (logins.has(email)) resets.push({ email, token: crypto.randomUUID() })
       return Promise.resolve()
     },
-    finishPasswordReset({ token, password }) {
+    endPasswordResets(loginId) {
+      const others = resets.filter(({ email }) => logins.get(email)?.loginId !== loginId)
+      resets.splice(0, resets.length, ...others)
+      return Promise.resolve()
+    },
+    async finishPasswordReset({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) {
       const index = resets.findIndex((reset) => reset.token === token)
       const [reset] = index < 0 ? [] : resets.splice(index, 1)
       const login = reset && logins.get(reset.email)
-      if (!login) return Promise.resolve(false)
-      login.password = password
-      for (const [session, loginId] of sessions) if (loginId === login.loginId) sessions.delete(session)
-      return Promise.resolve(true)
+      if (!login) return false
+      const { loginId } = login
+      if (!(await also({ loginId, tx: null }, () => replace(loginId, password)))) return false
+      for (const [session, owner] of sessions) if (owner === loginId) sessions.delete(session)
+      return true
     },
   }
 }

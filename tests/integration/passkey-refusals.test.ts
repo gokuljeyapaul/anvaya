@@ -117,6 +117,8 @@ describe('making an account is refused', () => {
     const [call, copy] = [world.browser(), newPhone()]
     const { options } = must(await startAccount(call, 'Kamala'))
     const answer = await copy.create(options)
+    const kept = async () => (await world.db.query('select 1 from passkey_challenge')).rows.length
+    const before = await kept()
     const [hers, made] = [firstOn(phone), firstOn(copy)]
     // The same number inside, with a key of their own.
     const bytes = Buffer.from(String(answer.response.attestationObject), 'base64url')
@@ -124,6 +126,8 @@ describe('making an account is refused', () => {
     const attestationObject = bytes.toString('base64url')
     const passkey = { ...answer, id: hers.id, rawId: hers.id, response: { ...answer.response, attestationObject } }
     expect(await finishAccount(call, 'Kamala', passkey)).toEqual(WRONG)
+    // Such a try isn't counted anywhere, so it may leave nothing behind.
+    expect(await kept()).toBe(before)
     expect(must(await signInWith(world.browser(), phone)).id).toBe(id)
     expect((await world.db.query('select 1 from person')).rows).toHaveLength(1)
     expect(world.problems).toEqual([])

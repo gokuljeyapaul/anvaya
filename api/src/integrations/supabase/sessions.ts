@@ -23,7 +23,7 @@ export function createSessions(db: DatabasePort) {
       await db.query('delete from session where token_hash = $1', [fingerprint(sessionToken)])
     },
 
-    /** Every one, or every other one. Links for a new password still work. */
+    /** Every one, or every other one. Links for a new password are ended by themselves. */
     async endThoseOf(loginId: string, but?: string) {
       await db.query('delete from session where login_id = $1 and token_hash is distinct from $2', [
         loginId,
@@ -44,8 +44,17 @@ export function createSessions(db: DatabasePort) {
       return token
     },
 
+    async endResets(loginId: string, tx = db) {
+      // In the same order as below, so neither can wait for the other.
+      await tx.query(
+        `delete from password_reset where token_hash in (
+           select token_hash from password_reset where login_id = $1 order by token_hash for update)`,
+        [loginId],
+      )
+    },
+
     /** Uses up every link this person has. When `work` fails, all of them still work. False for one that is no good. */
-    useReset: (token: string, work: (loginId: string) => Promise<boolean>) =>
+    useReset: (token: string, work: (tx: DatabasePort, loginId: string) => Promise<boolean>) =>
       db.transaction(async (tx) => {
         // All in the same order, so two links used at once wait for each other and the second finds nothing.
         const links = await tx.query<{ tokenHash: string; loginId: string; inTime: boolean }>(
@@ -56,7 +65,7 @@ export function createSessions(db: DatabasePort) {
           [fingerprint(token)],
         )
         const link = links.find(({ tokenHash }) => tokenHash === fingerprint(token))
-        if (!link?.inTime || !(await work(link.loginId))) return false
+        if (!link?.inTime || !(await work(tx, link.loginId))) return false
         // Only now, so nobody can come in with the old password after this.
         await forget(tx, link.loginId)
         return true

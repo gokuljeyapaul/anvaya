@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { Consent, Email, Language, Name, Password, Person, Profile } from '../models'
-import { UsedPasskey } from '../passkey'
-import { anyone, signedIn, listOf, none, Done, Token } from './parts'
+import { Consent, Email, Language, NewName, Password, Person, Profile, TypedPassword } from '../models'
+import { anyone, signedIn, listOf, none, Done, Proven, Token } from './parts'
 
 /** Signing in, and what each person says about themselves and agrees to. */
 export const accounts = endpoints({
@@ -14,7 +13,7 @@ export const accounts = endpoints({
     tag: 'Accounts',
     statuses: [201],
     access: anyone,
-    input: z.object({ name: Name, email: Email, password: Password, language: Language }),
+    input: z.object({ name: NewName, email: Email, password: Password, language: Language }),
     output: Person,
   },
   signIn: {
@@ -24,13 +23,23 @@ export const accounts = endpoints({
     tag: 'Accounts',
     statuses: [200],
     access: anyone,
-    input: z.object({ email: Email, password: z.string().min(1).max(128) }),
+    input: z.object({ email: Email, password: TypedPassword }),
     output: Person,
   },
   signOut: {
     method: 'DELETE',
     path: '/sessions/current',
     summary: 'Sign out on this phone',
+    tag: 'Accounts',
+    statuses: [204],
+    access: signedIn,
+    input: none,
+    output: Done,
+  },
+  signOutOthers: {
+    method: 'DELETE',
+    path: '/sessions',
+    summary: 'Sign out on every other phone',
     tag: 'Accounts',
     statuses: [204],
     access: signedIn,
@@ -47,6 +56,7 @@ export const accounts = endpoints({
     input: z.object({ email: Email }),
     output: Done,
   },
+  /** Everything else that opened the account stops working: every session and passkey, and the recovery code. */
   finishPasswordReset: {
     method: 'POST',
     path: '/password-resets/completion',
@@ -76,7 +86,7 @@ export const accounts = endpoints({
     tag: 'Accounts',
     statuses: [200],
     access: signedIn,
-    input: Profile.omit({ id: true, joined: true, check: true }),
+    input: Profile.omit({ id: true, joined: true, check: true }).extend({ name: NewName }),
     output: Profile,
   },
   /** Their password, or a passkey asked for just this. */
@@ -87,12 +97,7 @@ export const accounts = endpoints({
     tag: 'Accounts',
     statuses: [204],
     access: signedIn,
-    input: z
-      .object({
-        password: z.string().min(1).max(128).optional(),
-        passkey: UsedPasskey.optional(),
-      })
-      .refine((proof) => Object.values<unknown>(proof).filter((one) => one !== undefined).length === 1),
+    input: Proven,
     output: Done,
   },
 

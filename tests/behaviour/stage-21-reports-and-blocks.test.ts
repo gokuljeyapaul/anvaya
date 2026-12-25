@@ -31,7 +31,7 @@ const theyFind = () => found(family.meera.call, family.circle)
 describe('reporting', () => {
   it('21.15 what somebody reports is hidden from them at once, until they take that back', async () => {
     const { arjun, meera, appa, circle } = family
-    const id = await writes(arjun.call, 'About Meera [[judge:fine]]', [circle])
+    const id = await writes(arjun.call, 'About Meera', [circle])
     const { id: reportId, what } = must(await report(meera.call, postOf(id)))
     expect(what).toEqual(postOf(id))
     expect(await seesIn(meera.call, circle)).toEqual([])
@@ -48,13 +48,13 @@ describe('reporting', () => {
     const { world, arjun, meera, appa, circle } = family
     const SERIOUS = ['child_sexual', 'intimate'] as const
     for (const category of SERIOUS) {
-      const { postId } = await picturePost(family, `${category} [[judge:hold]]`)
+      const { postId } = await picturePost(family, `${category}`)
       must(await report(meera.call, postOf(postId), category))
       expect(await seePost(appa.call, postId), category).toEqual(NOT_FOUND)
       await world.settle()
       expect(await seePost(appa.call, postId), category).toEqual(NOT_FOUND)
     }
-    const id = await writes(arjun.call, 'About both of them [[judge:hold]]', [circle])
+    const id = await writes(arjun.call, 'About both of them', [circle])
     const other = await writes(arjun.call, 'About one of them', [circle])
     await world.settle()
     for (const { call } of [meera, appa]) must(await report(call, postOf(id)))

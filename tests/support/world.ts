@@ -32,6 +32,8 @@ export interface World {
   beforeQuery: (sql: string) => void | Promise<void>
   /** How many rows each change touched at once: one number for every transaction, and every query outside one. */
   changed: number[]
+  /** The backend's own clock goes on by so many minutes. The database keeps its own. */
+  minutesLater: (minutes: number) => void
   /** Starts a second copy of the backend, as a new release does. Browsers reach that one from now on. */
   restart: () => void
   /** Unexpected errors. A passing use case leaves this empty. */
@@ -40,6 +42,8 @@ export interface World {
   browser: (linkUrl?: string, address?: string) => Call
   /** The cookie a browser holds now, as a thief might copy it. */
   cookieOf: (browser: Call) => string
+  /** Every cookie it holds, also those that stay after signing out. */
+  cookiesOf: (browser: Call) => string
   /** A raw request, for trying what the web client would never do. */
   send: (method: string, path: string, headers: Record<string, string>, body?: string) => Promise<Response>
   /** What a phone does with an upload link. Without a file, it sends a small recording of the promised type. */
@@ -55,10 +59,8 @@ export interface World {
   safety: FakeSafety
   /** Smaller copies of pictures, and stills of films. */
   copies: FakeCopies
-  /** Starts again with other settings, as a new release does. `admins` are the ids of people. */
-  change: (settings: WorldOptions & { admins?: string[] }) => void
-  /** Looks again at a few things, as every night. */
-  audit: () => Promise<Audited>
+  /** Starts again with other settings, as a new release does. */
+  change: (settings: WorldOptions) => void
   email: FakeEmail
   files: Storage
   signIn: FakeSignIn
@@ -76,26 +78,14 @@ export interface World {
   wipe: (input: { appName: string }) => Promise<void>
 }
 
-/** What a night's audit says of itself. Only numbers. */
-export interface Audited {
-  looked: number
-  closed: number
-  paise: number
-  /** How admins decided, for choosing thresholds: the category, and how sure the first look was in tenths. */
-  decisions: { about: string; sure: number; opened: number; keptClosed: number }[]
-}
-
 export interface WorldOptions {
   /** What looking at things may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
   safetyDailyLimitPaise?: number
   safetyPersonDailyPaise?: number
-  /** What the nightly audit may cost, and what share of everything it looks at by chance. */
-  safetyAuditPaise?: number
-  safetyAuditPercent?: number
   /** How long sharing waits for the first look before it answers `checking`. */
   safetyWaitMs?: number
-  /** Which rules things are checked by. */
-  safetyVersion?: number
+  /** What time the backend thinks it is. */
+  now?: () => Date
   /** False is HELPER=off. */
   hasHelper?: boolean
   /** A database with something in it already. Otherwise an empty one. */
@@ -154,13 +144,14 @@ export async function createWorld({
   const safety = createFakeSafety()
   const copies = createFakeCopies(files)
   const working: Promise<void>[] = []
+  let ahead = 0
   const settings = {
     linkSecret: LINK_SECRET,
     ...chosen,
+    now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
-    admins: [] as string[],
     background: (work: Promise<void>) => working.push(work),
   }
   const ports = {
@@ -192,9 +183,9 @@ export async function createWorld({
     }
   }
 
-  const cookies = new Map<Call, () => string>()
+  const browsers = new Map<Call, ReturnType<typeof openBrowser>>()
   const browser: World['browser'] = (linkUrl, address = '203.0.113.7') => {
-    const { call, cookie } = openBrowser({
+    const opened = openBrowser({
       send: (request) => {
         // Cloudflare adds this one itself, whatever anybody sent.
         request.headers.set('cf-connecting-ip', address)
@@ -202,8 +193,8 @@ export async function createWorld({
       },
       linkUrl,
     })
-    cookies.set(call, cookie)
-    return call
+    browsers.set(opened.call, opened)
+    return opened.call
   }
 
   const world: World = {
@@ -211,12 +202,16 @@ export async function createWorld({
     queries,
     beforeQuery: () => undefined,
     changed,
+    minutesLater: (minutes) => {
+      ahead += minutes
+    },
     restart: () => {
       anvaya = createAnvaya(ports, settings)
     },
     problems,
     browser,
-    cookieOf: (call) => cookies.get(call)?.() ?? '',
+    cookieOf: (call) => browsers.get(call)?.cookie() ?? '',
+    cookiesOf: (call) => browsers.get(call)?.cookies() ?? '',
     ai,
     judge,
     helper,
@@ -225,12 +220,6 @@ export async function createWorld({
     change: (other) => {
       Object.assign(settings, other)
       world.restart()
-    },
-    audit: async () => {
-      expect(anvaya, 'audit from createAnvaya').toHaveProperty('audit')
-      const audited = await (anvaya as unknown as { audit: () => Promise<Audited> }).audit()
-      await settle()
-      return audited
     },
     email,
     files,

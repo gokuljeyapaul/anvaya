@@ -1,24 +1,29 @@
 import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
-import { createSecretToken, hashToken } from '../../access/secret-token'
 import { isStillCore } from '../../access/core-member'
+import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
+export interface LinkNeeds {
+  webOrigin: string
+  linkSecret: string
+}
+
 export async function createLink(
   db: DatabasePort,
-  webOrigin: string,
+  { webOrigin, linkSecret }: LinkNeeds,
   threadId: ThreadId,
   personId: PersonId,
 ): Promise<{ linkUrl: string; expiresAt: string }> {
-  const { token, hash } = await createSecretToken()
+  const token = newSecretToken()
   const expiresAt = new Date(Date.now() + LIFETIME_MS).toISOString()
   await db.query('insert into link (thread_id, person_id, token_hash, expires_at) values ($1, $2, $3, $4)', [
     threadId,
     personId,
-    hash,
+    await hashOfLink(linkSecret, token),
     expiresAt,
   ])
   // After "#", so browsers keep the token out of requests, logs and referrers.
@@ -39,7 +44,7 @@ export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<
  * while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
  * A used link still opens whatever became of them, so a phone can check that its story arrived.
  */
-export async function openLink(db: DatabasePort, token: string): Promise<LinkCaller | null> {
+export async function openLink(db: DatabasePort, linkSecret: string, token: string): Promise<LinkCaller | null> {
   const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
     `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
        from link
@@ -51,7 +56,7 @@ export async function openLink(db: DatabasePort, token: string): Promise<LinkCal
         and link.cancelled_at is null and member.removed_at is null
         and (link.used_at is not null
           or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
-    [await hashToken(token)],
+    [await hashOfLink(linkSecret, token)],
   )
   return link ? { kind: 'link', ...link } : null
 }

@@ -3,6 +3,7 @@ import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
 import { IDS } from '../support/api'
 import { setRole } from '../support/circles'
+import { closeCircle } from '../support/closing'
 import { problem } from '../support/problems'
 
 const BASE = 'https://anvaya.test/api'
@@ -25,7 +26,7 @@ it('asks version 1, and sends a body only where there can be one', async () => {
   await call('deleteTurn', { turnId: IDS.turn })
   await call('markHeard', { threadId: IDS.thread })
   await setRole(call, { id: IDS.circle }, IDS.appa, 'core')
-  await call('closeCircle', { circleId: IDS.circle, name: 'Raman family' })
+  await closeCircle(call, { id: IDS.circle }, 'Raman family', { password: 'made-up' })
   const seen = sent.map(async (one) => [one.method, one.url.replace(BASE, ''), await one.text()])
   expect(await Promise.all(seen)).toEqual([
     ['GET', '/v1/me', ''],
@@ -33,7 +34,7 @@ it('asks version 1, and sends a body only where there can be one', async () => {
     ['DELETE', `/v1/turns/${IDS.turn}`, ''],
     ['DELETE', `/v1/me/news/${IDS.thread}`, ''],
     ['PATCH', `/v1/circles/${IDS.circle}/members/${IDS.appa}`, '{"role":"core"}'],
-    ['POST', `/v1/circles/${IDS.circle}/closure`, '{"name":"Raman family"}'],
+    ['POST', `/v1/circles/${IDS.circle}/closure`, '{"name":"Raman family","proof":{"password":"made-up"}}'],
   ])
 })
 

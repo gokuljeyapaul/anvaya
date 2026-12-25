@@ -80,7 +80,7 @@ it('words that change while they are being checked are never let through by the 
 it('two reports at the same moment count as two', async () => {
   const server = outside.startServer()
   const { arjun, meera, appa, circle } = await threeRelatives(server)
-  const id = await writes(arjun.call, 'She is a thief [[judge:hold]]', [circle])
+  const id = await writes(arjun.call, 'She is a thief', [circle])
   await outside.settle()
   await Promise.all([meera, appa].map(({ call }) => report(call, { kind: 'post', id })))
   await outside.settle()

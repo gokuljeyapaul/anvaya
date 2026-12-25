@@ -2,12 +2,12 @@ import { z } from 'zod'
 import { AgeBand, Child, ChildStory, ChildStoryCard, OnShelf, StoryTitle } from '../child'
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, TurnId } from '../ids'
-import { Name } from '../models'
+import { Name, NewName } from '../models'
 import { Post } from '../timeline'
-import { childView, Done, listOf, member, none, Paging, signedIn } from './parts'
-import { Asked, Proven } from './passkeys'
+import { childView, Done, listOf, member, none, Paging, Proven, signedIn } from './parts'
+import { Asked } from './passkeys'
 
-const About = z.object({ name: Name, ageBand: AgeBand })
+const About = z.object({ name: NewName, ageBand: AgeBand })
 const OneChild = z.object({ childId: ChildId })
 const OneStory = OneChild.extend({ turnId: TurnId })
 const Titled = OneStory.extend({ title: StoryTitle })
