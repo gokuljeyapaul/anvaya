@@ -186,4 +186,14 @@ export async function readyToSend(world: World, talk: Talk, words = 'Send a mess
 export const isCalled = (world: World, { id }: Someone, name: string) =>
   world.db.query('update person set name = $2 where id = $1', [id, name])
 
-export const EVERYTHING_BUT = ['helper_conversation', 'media', 'spending', 'file_to_delete', 'event', 'job', 'files']
+/** What talking itself may change. How often somebody talked today belongs in `helper_day`. */
+export const EVERYTHING_BUT = [
+  'helper_conversation',
+  'helper_day',
+  'media',
+  'spending',
+  'file_to_delete',
+  'event',
+  'job',
+  'files',
+]
