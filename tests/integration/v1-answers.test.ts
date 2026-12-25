@@ -234,7 +234,7 @@ describe('done, with nothing to say', () => {
     const left = await expects(204, answerTo(world, call, 'signOut'))
     expect(left.headers.get('set-cookie')).toContain('Max-Age=0')
     must(await call('signIn', { email: 'meera@example.com', password: PASSWORD }))
-    const closed = await expects(204, answerTo(world, call, 'closeAccount', { password: PASSWORD }))
+    const closed = await expects(204, answerTo(world, call, 'closeAccount', { proof: { password: PASSWORD } }))
     expect([await closed.text(), closed.headers.get('set-cookie')]).toEqual(['', expect.stringContaining('Max-Age=0')])
     expect(await atHome(call)).toEqual({ ok: false, error: 'sign_in_required' })
   })

@@ -34,6 +34,8 @@ export interface World {
   browser: (linkUrl?: string, address?: string) => Call
   /** The cookie a browser holds now, as a thief might copy it. */
   cookieOf: (browser: Call) => string
+  /** Every cookie it holds, also those that stay after signing out. */
+  cookiesOf: (browser: Call) => string
   /** A raw request, for trying what the web client would never do. */
   send: (method: string, path: string, headers: Record<string, string>, body?: string) => Promise<Response>
   /** What a phone does with an upload link. Without a file, it sends a small recording of the promised type. */
@@ -154,9 +156,9 @@ export async function createWorld({
     }
   }
 
-  const cookies = new Map<Call, () => string>()
+  const browsers = new Map<Call, ReturnType<typeof openBrowser>>()
   const browser: World['browser'] = (linkUrl, address = '203.0.113.7') => {
-    const { call, cookie } = openBrowser({
+    const opened = openBrowser({
       send: (request) => {
         // Cloudflare adds this one itself, whatever anybody sent.
         request.headers.set('cf-connecting-ip', address)
@@ -164,8 +166,8 @@ export async function createWorld({
       },
       linkUrl,
     })
-    cookies.set(call, cookie)
-    return call
+    browsers.set(opened.call, opened)
+    return opened.call
   }
 
   const world: World = {
@@ -178,7 +180,8 @@ export async function createWorld({
     },
     problems,
     browser,
-    cookieOf: (call) => cookies.get(call)?.() ?? '',
+    cookieOf: (call) => browsers.get(call)?.cookie() ?? '',
+    cookiesOf: (call) => browsers.get(call)?.cookies() ?? '',
     ai,
     judge,
     helper,

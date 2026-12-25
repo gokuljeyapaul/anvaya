@@ -17,6 +17,7 @@ export const REQUESTS: Record<string, Asked> = {
   finishPasskeyAccount: is('POST /accounts/passkey', 201),
   signIn: is('POST /sessions', 200),
   signOut: is('DELETE /sessions/current', 204),
+  signOutOthers: is('DELETE /sessions', 204),
   startPasskeySignIn: is('POST /sessions/passkey/options', 200),
   finishPasskeySignIn: is('POST /sessions/passkey', 200),
   startRecovery: is('POST /recoveries/options', 200),

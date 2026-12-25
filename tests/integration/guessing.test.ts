@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, newPerson, PASSWORD } from '../support/circles'
+import { closeAccount } from '../support/closing'
 import { daysPassIn, everythingAndTries } from '../support/housekeeping'
 import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
@@ -103,9 +104,9 @@ describe('guessing a password', () => {
 
   it('is stopped as well for somebody holding a phone that is signed in', async () => {
     const { world, meera } = await meeraLivesHere()
-    const close = (n: number) => meera('closeAccount', { password: `wrong-guess-${String(n)}` })
+    const close = (n: number) => closeAccount(meera, { password: `wrong-guess-${String(n)}` })
     expect(await triesBeforeStop(close)).toBeLessThanOrEqual(20)
-    expect(await meera('closeAccount', { password: PASSWORD })).toEqual(TOO_MANY)
+    expect(await closeAccount(meera, { password: PASSWORD })).toEqual(TOO_MANY)
     expect(world.problems).toEqual([])
   })
 })

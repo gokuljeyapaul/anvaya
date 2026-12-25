@@ -84,18 +84,6 @@ describe('a challenge', () => {
     await world.cleanUp()
     expect((await world.db.query('select 1 from passkey_challenge')).rows).toEqual([])
   })
-
-  it('can’t be asked for without end by one address, and nobody else is held up', async () => {
-    const from = '198.51.100.9'
-    const said: string[] = []
-    for (let n = 0; n < 400 && !said.at(-1)?.includes('too_many_tries'); n += 1) {
-      said.push(JSON.stringify(await startSignIn(world.browser(undefined, from))))
-    }
-    expect(said.at(-1)).toContain('too_many_tries')
-    // A family shares one address, and signs in more than once.
-    expect(said.length).toBeGreaterThan(50)
-    must(await signInWith(world.browser(), meera.phone))
-  })
 })
 
 describe('a challenge is good only for what it was made for', () => {

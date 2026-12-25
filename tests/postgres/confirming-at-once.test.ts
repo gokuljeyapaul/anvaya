@@ -54,7 +54,7 @@ it('Meera says yes while the circle closes: either he has her letter, or it was 
     const { circle, letterId, appa } = await appaJoinsWithALetter(round)
     const [said] = await Promise.all([
       saysIsThem(meera.call, circle, appa.id, true),
-      closeCircle(arjun, circle, circle.name).then(must),
+      closeCircle(arjun, circle, circle.name, { password: PASSWORD }).then(must),
     ])
     expect(await seeLetter(appa.call, letterId)).toMatchObject({ ok: said.ok })
     expect(Object.values(await goingTo(meera.call, letterId))).toEqual([said.ok ? 'landed' : 'not_delivered'])

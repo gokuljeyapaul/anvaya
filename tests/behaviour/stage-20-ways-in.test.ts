@@ -8,6 +8,7 @@ import { moveIn, signsUp, TOO_MANY } from '../support/new-accounts'
 import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import {
   addPhone,
+  changePassword,
   closeWithPasskey,
   finishRecovery,
   finishSignIn,
@@ -18,6 +19,8 @@ import {
   proofBy,
   removePasskey,
   signInWith,
+  signOutOthers,
+  SIGNED_OUT,
   startPasskey,
   startRecovery,
   startSignIn,
@@ -157,5 +160,42 @@ describe('20. Ways in', () => {
     must(await signInWith(world.browser(undefined, HOME), phone))
     await daysPassIn(world.db, 1)
     must(await signsUp(world.browser(undefined, HOME), 'Diya'))
+  })
+
+  it('20.11 Someone signed in can choose a new password with a fresh proof, which signs out every other phone. They can also only sign those out.', async () => {
+    const [{ call }, tablet] = [await newPerson(world, 'Meera'), world.browser()]
+    const login = { email: 'meera@example.com', password: PASSWORD }
+    const comesIn = async (password: string) => must(await tablet('signIn', { ...login, password }))
+    await comesIn(PASSWORD)
+    expect(await changePassword(call, 'jasmine-by-the-well', { password: 'not-hers-at-all' })).toEqual(WRONG)
+    must(await changePassword(call, 'jasmine-by-the-well', { password: PASSWORD }))
+    expect(await waysIn(tablet)).toEqual(SIGNED_OUT)
+    expect(await tablet('signIn', login)).toEqual(WRONG)
+    await comesIn('jasmine-by-the-well')
+    must(await signOutOthers(call))
+    expect(await waysIn(tablet)).toEqual(SIGNED_OUT)
+    must(await waysIn(call))
+  })
+
+  it('20.12 Removing a passkey cancels the recovery code as well, and whoever looks at their ways in sees when theirs was made.', async () => {
+    const kamala = await passkeyPerson(world, 'Kamala')
+    const { passkey } = await addPhone(kamala.call, 'Lost', await proofBy(kamala, 'add_passkey'))
+    const madeAt = Date.parse(must(await waysIn(kamala.call)).recoveryCodeMadeAt ?? '')
+    expect(Math.abs(Date.now() - madeAt)).toBeLessThan(60_000)
+    must(await removePasskey(kamala.call, passkey.id, await proofBy(kamala, 'remove_passkey')))
+    expect(await startRecovery(world.browser(), kamala.recoveryCode)).toEqual(WRONG)
+    expect(must(await waysIn(kamala.call)).recoveryCodeMadeAt).toBeNull()
+  })
+
+  it('20.13 However often strangers guess, they never lock somebody out of a phone that has signed in to that account before.', async () => {
+    const { call } = await newPerson(world, 'Meera')
+    const login = { email: 'meera@example.com', password: PASSWORD }
+    must(await call('signIn', login))
+    must(await call('signOut', {}))
+    for (let n = 0; n < 100; n += 1) {
+      await world.browser(undefined, `198.51.101.${String(n)}`)('signIn', { ...login, password: 'wrong-guess' })
+    }
+    expect(await world.browser()('signIn', login)).toEqual(TOO_MANY)
+    must(await call('signIn', login))
   })
 })
