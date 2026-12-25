@@ -1,10 +1,10 @@
 import type { TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
+import type { WithoutAi } from './length'
 import { lastServed, noteServed, WAITED_LONGEST } from '../served'
 
 export type JobKind = 'transcribe' | 'translate' | 'suggest' | 'direct' | 'read_aloud'
-/** With `too_long` it is over, and the recording just plays. */
-export type JobStatus = 'waiting' | 'running' | 'done' | 'failed' | 'daily_limit' | 'too_long'
+export type JobStatus = 'waiting' | 'running' | 'done' | 'failed' | 'daily_limit' | WithoutAi
 
 export interface Job {
   id: string
@@ -117,8 +117,8 @@ export async function waitForMoney(db: DatabasePort, job: Job): Promise<void> {
 }
 
 /** Nothing went wrong, so this is never tidied away as a failure, and still says why there is no text. */
-export async function leaveTooLong(db: DatabasePort, job: Job): Promise<void> {
-  await stopJob(db, job, 'too_long')
+export async function leaveWithoutAi(db: DatabasePort, job: Job, why: WithoutAi): Promise<void> {
+  await stopJob(db, job, why)
 }
 
 export async function giveUpJob(db: DatabasePort, job: Job): Promise<void> {

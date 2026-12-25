@@ -35,10 +35,11 @@ export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<
   return new Set(unknown.map(({ path }) => path))
 }
 
-/** More than this can't be explained by a few broken uploads. Then somebody has to look first. */
-const USUAL = { files: 20, share: 0.1 }
+/** A few are broken uploads. More can't be explained by that, so then somebody has to look first. */
+const USUAL = { few: 3, files: 20, share: 0.1 }
 
-export const isUsual = (lost: number, all: number) => lost <= USUAL.files && lost <= all * USUAL.share
+export const isUsual = (lost: number, all: number) =>
+  lost <= USUAL.few || (lost <= USUAL.files && lost <= all * USUAL.share)
 
 /** Every file that should be there now. Not one still on its way, or that was refused or deleted. */
 const EXPECTED = `

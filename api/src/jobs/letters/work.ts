@@ -2,7 +2,7 @@ import type { Language, LetterDraftId, LetterId } from '@anvaya/shared'
 import { holdAiConsent } from '../../core/consent'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { isTooLong } from '../length'
+import { whyNoAi } from '../length'
 import { NoLongerAllowed } from '../paid-ai'
 import type { AiFor } from '../paid-ai'
 import { DailyLimitReached } from '../spending'
@@ -11,7 +11,7 @@ import type { Counted, DraftForAi } from './asked'
 import {
   addForgetting,
   finishLetterJob,
-  leaveTooLong,
+  leaveWithoutAi,
   letGo,
   lookLater,
   MOST_STARTS,
@@ -53,7 +53,7 @@ export function createLetterWork({ db, files, aiFor, report }: LetterWorkNeeds) 
 
   async function start(job: LetterJob, draft: DraftForAi): Promise<void> {
     if (job.hasBegun) throw lost('Interrupted')
-    const { language, paths, seconds, writer } = draft
+    const { language, paths, bytes, seconds, writer } = draft
     const ai = aiFor({ pays: writer, allows: writer })
     if (job.kind === 'read_pages') {
       // The same pages find the same job, so this can be tried again without paying twice.
@@ -63,13 +63,14 @@ export function createLetterWork({ db, files, aiFor, report }: LetterWorkNeeds) 
     }
     const [path] = paths
     if (path === undefined) throw lost('NoRecording')
-    if (isTooLong(seconds)) {
-      await leaveTooLong(db, job)
+    const whyNot = whyNoAi(seconds)
+    if (whyNot) {
+      await leaveWithoutAi(db, job, whyNot)
       return
     }
     if (!(await noteBeginning(db, job))) return
     const { jobId } = await ai
-      .startTidying({ open: () => files.read(path), seconds, language })
+      .startTidying({ open: () => files.read(path), bytes, seconds, language })
       .catch((error: unknown) => {
         throw wasNeverStarted(error) ? error : lost(error instanceof Error ? error.name : 'unknown')
       })

@@ -11,8 +11,9 @@ export interface Counted {
 
 export interface DraftForAi extends Counted {
   language: Language
-  /** In the order they were given. */
+  /** In the order they were given, and how big they are together. */
   paths: string[]
+  bytes: number
 }
 
 export interface LetterForAi {
@@ -41,7 +42,9 @@ export async function draftForAi(db: DatabasePort, draftId: LetterDraftId): Prom
     `select draft.writer_id as writer, draft.language, array(
               select media.path from letter_draft_media join media on media.id = media_id
                where draft_id = draft.id order by place) as paths,
-            ${SECONDS} as seconds
+            ${SECONDS} as seconds,
+            (select coalesce(sum(media.bytes), 0)::float8 from letter_draft_media join media on media.id = media_id
+              where draft_id = draft.id) as bytes
        from letter_draft draft join ${ALLOWED} = draft.writer_id
       where draft.id = $1`,
     [draftId],

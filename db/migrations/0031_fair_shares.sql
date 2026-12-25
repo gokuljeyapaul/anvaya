@@ -24,10 +24,10 @@ alter table served enable row level security;
 alter table letter_job add column asked_by uuid references person on delete set null;
 create index on letter_job (asked_by);
 
--- A recording that is too long for AI is kept, and plays.
+-- A recording that is too long for AI, or whose length nobody can tell, is kept, and plays.
 alter table job drop constraint job_status_check;
 alter table job add constraint job_status_check
-  check (status in ('waiting', 'running', 'done', 'failed', 'daily_limit', 'too_long'));
+  check (status in ('waiting', 'running', 'done', 'failed', 'daily_limit', 'too_long', 'unknown_length'));
 alter table letter_job drop constraint letter_job_status_check;
 alter table letter_job add constraint letter_job_status_check
-  check (status in ('waiting', 'running', 'failed', 'daily_limit', 'too_long'));
+  check (status in ('waiting', 'running', 'failed', 'daily_limit', 'too_long', 'unknown_length'));

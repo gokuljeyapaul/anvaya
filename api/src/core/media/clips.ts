@@ -6,17 +6,18 @@ import { openUpload } from './look'
 import type { MediaNeeds } from './needs'
 import type { createRecordings } from './recordings'
 import type { Refusal } from './rules'
+import { countAsClip } from './share'
 import { hold, isUnused, UNUSED } from './uses'
 
 /** Half a minute, and as big as any phone makes it. */
 const CLIP_MAX = { seconds: 30, bytes: 6 * 1024 * 1024 }
 
-type ClipNeeds = Pick<MediaNeeds, 'db' | 'files' | 'trash' | 'background'> & {
+type ClipNeeds = Pick<MediaNeeds, 'db' | 'files' | 'trash' | 'background' | 'limits' | 'now'> & {
   recordings: Pick<ReturnType<typeof createRecordings>, 'check'>
 }
 
 /** Short sounds that are only ever listened to once, and recordings that wait to be sent. */
-export function createClips({ db, files, trash, background, recordings }: ClipNeeds) {
+export function createClips({ db, files, trash, background, limits, now, recordings }: ClipNeeds) {
   async function read(owner: PersonId, audioId: AudioId): Promise<Blob | Refusal | null> {
     const [media] = await db.query<{ contentType: string; path: string }>(
       `select content_type as "contentType",
@@ -32,8 +33,9 @@ export function createClips({ db, files, trash, background, recordings }: ClipNe
       // A phone writes the place into a recording, and nobody else may know that. Cleaning it twice changes nothing.
       const { content, heard } = await clean('voice', type, file)
       const sound = await new Response(content).arrayBuffer()
-      // Anything longer would cost more than what is set aside for it.
-      if (heard.ms !== null && heard.ms > CLIP_MAX.seconds * 1000) return 'file_too_big'
+      // Anything longer would cost more than what is set aside for it, and so might one that nobody can count.
+      if (heard.ms === null) return 'file_type_refused'
+      if (heard.ms > CLIP_MAX.seconds * 1000) return 'file_too_big'
       return new Blob([sound], { type })
     } catch (error) {
       if (error instanceof Unclean) return 'file_type_refused'
@@ -53,7 +55,9 @@ export function createClips({ db, files, trash, background, recordings }: ClipNe
       if (clip === null) return null
       const isTaken = await db.transaction(async (tx) => {
         await hold(tx, [audioId])
-        return (await isUnused(tx, audioId)) && (await dropMedia(tx, trash, audioId))
+        if (!(await isUnused(tx, audioId)) || !(await dropMedia(tx, trash, audioId))) return false
+        await countAsClip(tx, limits, { owner, now: now() })
+        return true
       })
       background(trash.empty())
       return isTaken ? clip : null

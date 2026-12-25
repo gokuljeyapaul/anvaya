@@ -14,6 +14,37 @@ export function typeOf(recording: ArrayBuffer): string {
   throw new AiFailed('NotARecording', { charged: false, next: 'give_up' })
 }
 
+const ENOUGH_TO_TELL = 12
+
+/** Tells what a recording is from its first bytes, and passes all of it on without holding it. Closes it afterwards. */
+export async function whileOpen<T>(
+  audio: ReadableStream<Uint8Array>,
+  work: (sound: { type: string; content: ReadableStream<Uint8Array> }) => Promise<T>,
+): Promise<T> {
+  const reader = audio.getReader()
+  try {
+    const begins: number[] = []
+    const read: Uint8Array[] = []
+    while (begins.length < ENOUGH_TO_TELL) {
+      const { done, value } = await reader.read()
+      if (done) break
+      read.push(value)
+      begins.push(...value.subarray(0, ENOUGH_TO_TELL))
+    }
+    const content = new ReadableStream<Uint8Array>({
+      async pull(out) {
+        const next = read.shift() ?? (await reader.read()).value
+        if (next) out.enqueue(next)
+        else out.close()
+      },
+      cancel: (reason) => reader.cancel(reason),
+    })
+    return await work({ type: typeOf(Uint8Array.from(begins).buffer), content })
+  } finally {
+    await reader.cancel().catch(() => undefined)
+  }
+}
+
 /** How long a WAV lasts. Null when it doesn't say. */
 export function secondsOfWav(recording: ArrayBuffer): number | null {
   const view = new DataView(recording)

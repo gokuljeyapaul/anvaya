@@ -76,7 +76,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - `startUpload` and `ask`. Only a core member may let someone answer without joining. Share `linkUrl` with the phone's own share sheet.
 - `seeThread` gives the story and its replies, and `play` an address for the sound that works for 10 minutes, so ask again for each play. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
-- `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is anything else. At `too_long`, say that the recording is kept, and too long to write down.
+- `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is anything else. At `too_long`, say that the recording is kept, and too long to write down. At `unknown_length`, say that it is kept, and can't be written down.
 - Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it. `letWordGo` is for a word that is `mine`, and it stays while anybody else keeps it.
 - `seeThreads` lists the questions of a circle, and with `waiting: true` only those without a story yet.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.

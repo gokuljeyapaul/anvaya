@@ -57,7 +57,7 @@ Sarvam transcribes with a time for every word, translates each line, and suggest
 
 **What AI may cost**
 
-- We work out ourselves how long a recording is, before anything is paid. The AI is only used for up to 30 minutes, dictated letters too. A longer one is kept and plays, and the page says that it is too long to write down.
+- We work out ourselves how long a recording is, before anything is paid. The AI is only used for up to 30 minutes, dictated letters too. A longer one is kept and plays, and the page says that it is too long to write down. One whose length we can't work out gets no AI either.
 - Each person has a share of the day's money, `DAILY_SHARE_INR`. It is used by whoever made the thing: who told the story, wrote the draft, or asked for a reading or a translated letter. So nobody can use up the day for every other family.
 - Everybody's work is taken in turns, so one person with a hundred recordings doesn't make the others wait.
 
@@ -169,7 +169,7 @@ Voice, pictures, video and handwritten pages all go through one door.
 
 **Limits**
 
-- One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`.
+- One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`. What they say to the voice helper has a count of its own, also 100: `MEDIA_DAILY_CLIPS_MAX`.
 - The address to play or see a file works for 10 minutes, and the one to send a file for an hour.
 - Voices are cleaned as well as pictures and videos. Only the sound is kept, so a voice that has a picture or a film in it is refused.
 - A picture has at most 50 million dots, counted before anybody's phone has to open it.

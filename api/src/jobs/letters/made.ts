@@ -51,7 +51,8 @@ export async function stopDrafts(tx: DatabasePort, draftIds: string[]): Promise<
 }
 
 /**
- * A letter in another language. Asks for it if nobody has, so it is paid for once however many want it.
+ * A letter in another language. Asks for it if nobody has, so it is paid for once however many want it. While somebody
+ * else's share of the day is used up, it goes over to whoever asks now.
  * Its writer must have allowed AI, and can't change their mind until the transaction ends. Null when the letter
  * has just gone.
  */
@@ -66,7 +67,8 @@ export async function askForTranslation(
     `insert into letter_job (kind, letter_id, language, asked_by)
      select 'translate', $1, $2, $3 where not exists (
        select 1 from letter_made where letter_id = $1 and language = $2)
-     on conflict (letter_id, language) do nothing`,
+     on conflict (letter_id, language) do update set asked_by = $3, status = 'waiting', wait_until = now()
+       where letter_job.status = 'daily_limit' and letter_job.asked_by is distinct from $3`,
     [letterId, language, askedBy],
   )
   return (await translationOf(tx, letterId, language)) ?? NOTHING

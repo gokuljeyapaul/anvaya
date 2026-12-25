@@ -231,7 +231,7 @@ Three of those hold down what the AI costs:
 - `DAILY_SHARE_INR` is how much of that one person's things may cost in a day. With 20 of 75, four people can use up a day, so raise both before a demo.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
 
-`MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all.
+`MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
 
 `NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that. `NEW_ACCOUNTS_NETWORK_MAX` is how many of them can come from one internet connection, invited or not.
 

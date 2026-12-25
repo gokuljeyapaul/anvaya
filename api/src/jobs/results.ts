@@ -1,6 +1,7 @@
 import type { PersonId, Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
 import type { DatabasePort, Judgement } from '../integrations/ports'
+import { WITHOUT_AI } from './length'
 import type { JobStatus } from './queue'
 import { canBeAShow } from './scenes'
 
@@ -121,7 +122,8 @@ export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene
 const STILL_COMING = new Set<JobStatus>(['waiting', 'running', 'daily_limit'])
 
 function overall(statuses: ReadonlySet<JobStatus>, results: Partial<Results>): Understanding['status'] {
-  if (statuses.has('too_long')) return 'too_long'
+  const whyNoAi = WITHOUT_AI.find((why) => statuses.has(why))
+  if (whyNoAi) return whyNoAi
   if (statuses.has('failed')) return 'failed'
   if (statuses.has('daily_limit')) return 'daily_limit'
   if (statuses.has('waiting') || statuses.has('running')) return 'waiting'

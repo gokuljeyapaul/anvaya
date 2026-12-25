@@ -111,7 +111,12 @@ async function clearUploads({ db, media, days, batch, listing, note }: Round): P
 }
 
 /** All of them, before the first is removed. */
-async function lostFiles({ db, days, batch, listing }: Round): Promise<StoredFile[]> {
+export async function lostFiles({
+  db,
+  days,
+  batch,
+  listing,
+}: Pick<Round, 'db' | 'days' | 'batch' | 'listing'>): Promise<StoredFile[]> {
   const before = Date.now() - asDays(days) * 24 * 60 * 60 * 1000
   const old = [...(listing?.values() ?? [])].filter(({ storedAt }) => Date.parse(storedAt) < before)
   const lost: StoredFile[] = []
@@ -126,15 +131,20 @@ async function lostFiles({ db, days, batch, listing }: Round): Promise<StoredFil
   return lost
 }
 
+export const ifTheyMayGo = (count: number) =>
+  `There are ${String(count)}. If they may all go, add: --lost ${String(count)}`
+
+/** A database that knows of no file at all is more likely the wrong one, or an empty one. */
+async function isNothingNew({ db, listing }: Round, lost: number): Promise<boolean> {
+  return isUsual(lost, listing?.size ?? 0) && (await db.query('select 1 from media limit 1')).length > 0
+}
+
 /** One that storage refuses doesn't stand in the way of the others. */
 async function clearLost(round: Round): Promise<void> {
   const lost = await lostFiles(round)
-  const isSure = round.lost === undefined ? isUsual(lost.length, round.listing?.size ?? 0) : round.lost === lost.length
-  // A database that was put back from a backup knows none of the newest files, and they are all there is of them.
-  if (lost.length > 0 && !isSure) {
-    const count = String(lost.length)
-    throw new PlainError(`Kept every lost file, because there are ${count}. If they may all go, add: --lost ${count}`)
-  }
+  if (lost.length === 0) return
+  const isSure = round.lost === undefined ? await isNothingNew(round, lost.length) : round.lost === lost.length
+  if (!isSure) throw new PlainError(`Kept every lost file. ${ifTheyMayGo(lost.length)}`)
   const failed: unknown[] = []
   for (const { path, bytes } of lost) {
     try {

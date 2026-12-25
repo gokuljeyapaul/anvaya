@@ -7,7 +7,7 @@ import { VOICES } from '../support/made/voices'
 import { emptyDatabase } from '../support/products'
 import { createStandInProducts, dictated } from '../support/sarvam-products'
 
-/** Half an hour at 50 paise, because nobody knows how long the letter is. */
+/** Half an hour at 50 paise. */
 const SET_ASIDE = 1500
 let db: DatabasePort
 
@@ -23,8 +23,10 @@ async function spent(): Promise<number> {
   const [row] = await db.query<{ paise: number }>('select coalesce(sum(paise), 0)::int as paise from spending')
   return row?.paise ?? -1
 }
-const letter = (seconds: number | null = null) => ({
+const HALF_AN_HOUR = 1800
+const letter = (seconds = HALF_AN_HOUR) => ({
   open: () => Promise.resolve(new Blob([VOICES['audio/wav']?.() ?? '']).stream()),
+  bytes: VOICES['audio/wav']?.().length ?? 0,
   seconds,
   language: 'en-IN' as const,
 })
@@ -38,7 +40,7 @@ const lasting = (seconds: number) => {
 const working = () => Response.json({ job_id: 'letter-1', job_state: 'Running', error: null, result: null })
 
 describe('paying for a letter', () => {
-  it('sets half an hour aside, and looking changes nothing however often', async () => {
+  it('sets aside what it lasts, and looking changes nothing however often', async () => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('dictated', (_sent, times) => (times < 4 ? working() : lasting(8.4)))
     const paid = paying(sarvam.ai)
@@ -60,11 +62,11 @@ describe('paying for a letter', () => {
     const { jobId } = await paid.startTidying(letter())
     const found = await paid.fetchLetter(jobId)
     if (found.status !== 'done') throw new Error('No letter')
-    await db.transaction((tx) => paid.countSeconds(tx, found.seconds, null))
+    await db.transaction((tx) => paid.countSeconds(tx, found.seconds, HALF_AN_HOUR))
     expect(await spent()).toBe(paise)
   })
 
-  it('sets aside only what it lasts, when that is known', async () => {
+  it('sets aside every minute that has begun', async () => {
     await paying(createStandInProducts().ai).startTidying(letter(61))
     expect(await spent()).toBe(100)
   })
@@ -74,7 +76,7 @@ describe('paying for a letter', () => {
     const paid = paying(createStandInProducts().ai)
     await paid.startTidying(letter())
     const keeping = db.transaction(async (tx) => {
-      await paid.countSeconds(tx, 8.4, null)
+      await paid.countSeconds(tx, 8.4, HALF_AN_HOUR)
       throw new Error('Somebody else kept it')
     })
     await expect(keeping).rejects.toThrow('Somebody else kept it')
@@ -91,7 +93,7 @@ describe('paying for a letter', () => {
       await expect(paid.fetchLetter(jobId)).rejects.toMatchObject({ failure: { charged: false } })
     }
     expect(await spent()).toBe(SET_ASIDE)
-    await db.transaction((tx) => paid.countSeconds(tx, 0, null))
+    await db.transaction((tx) => paid.countSeconds(tx, 0, HALF_AN_HOUR))
     expect(await spent()).toBe(0)
   })
 

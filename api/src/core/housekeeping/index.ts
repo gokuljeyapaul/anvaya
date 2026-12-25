@@ -1,13 +1,13 @@
 import type { FilesPort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Trash } from '../trash'
-import { checkTheyBelongTogether } from './pair'
-import { WAYS } from './clearing'
+import { ifTheyMayGo, lostFiles, WAYS } from './clearing'
 import type { ClearingNeeds } from './clearing'
 import { countMissing, listFiles } from './files'
 import type { Listing } from './files'
 import { KEEP, KINDS } from './kinds'
 import type { Keep, Kind, Line } from './kinds'
+import { checkTheyBelongTogether, countCleanUp } from './pair'
 
 export type { Keep, Kind, Line } from './kinds'
 export { createWipe } from './wipe'
@@ -63,6 +63,26 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
     )
   }
 
+  /**
+   * A database from a backup knows nothing of the newest recordings, and has forgotten what was deleted. So nothing at
+   * all goes until somebody has looked, and says exactly how many files are lost.
+   */
+  async function begin(given: Omit<CleanUpInput, 'batch'> & { batch: number; listing: Listing | null }): Promise<true> {
+    const pair = await checkTheyBelongTogether(needs, given.confirm)
+    if (!given.confirm || !pair) return true
+    const days = keep.lostFiles
+    if (pair.isBehind) {
+      const { length } = days === 'never' ? [] : await lostFiles({ ...given, db, days })
+      if (given.lost !== length) {
+        throw new PlainError(
+          `This database is older than its storage, as after a backup was put back. So nothing was removed. ${ifTheyMayGo(length)}`,
+        )
+      }
+    }
+    await countCleanUp(needs, pair)
+    return true
+  }
+
   return {
     /**
      * Without `confirm` it only says what would go, and changes nothing at all. When more files than usual look lost,
@@ -70,12 +90,8 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
      */
     async cleanUp({ confirm, batch = BATCH, lost }: CleanUpInput): Promise<CleanUp> {
       const lines: Line[] = KINDS.map((kind) => ({ kind, count: 0, bytes: 0 }))
-      const isRight = await attempt('storage', async () => {
-        await checkTheyBelongTogether(needs, confirm)
-        return true
-      })
-      if (!isRight) return { lines, missingFiles: 0 }
       const listing: Listing | null = await attempt('lostFiles', () => listFiles(files))
+      if (!(await attempt('storage', () => begin({ confirm, batch, listing, lost })))) return { lines, missingFiles: 0 }
       const missing = listing && (await attempt('missingFiles', () => countMissing(db, files, listing)))
 
       for (const kind of ORDER) {

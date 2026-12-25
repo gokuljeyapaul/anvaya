@@ -1,5 +1,6 @@
 import type { Language, LetterDraftId, LetterId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
+import type { WithoutAi } from '../length'
 import { lastServed, noteServed, WAITED_LONGEST } from '../../served'
 
 export type LetterJobKind = 'dictate' | 'read_pages' | 'translate' | 'forget'
@@ -76,7 +77,8 @@ export const lookLater = (db: DatabasePort, job: LetterJob, seconds: number) =>
   changeMine(db, job, `status = 'waiting', misses = 0, wait_until = now() + $3::int * interval '1 second'`, seconds)
 
 /** Nothing went wrong. The recording is kept as it is, and this says why there is no text. */
-export const leaveTooLong = (db: DatabasePort, job: LetterJob) => changeMine(db, job, `status = 'too_long'`)
+export const leaveWithoutAi = (db: DatabasePort, job: LetterJob, why: WithoutAi) =>
+  changeMine(db, job, 'status = $3', why)
 
 /** Running out of money is not its fault, so it doesn't use up a start. */
 export const waitForMoney = (db: DatabasePort, job: LetterJob) =>

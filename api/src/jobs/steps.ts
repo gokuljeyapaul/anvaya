@@ -30,8 +30,9 @@ export interface TurnForAi {
   /** The language it was said in, and the language of the person it was said to. */
   from: Language
   to: Language
-  /** How long the recording lasts, if anybody could count that. */
+  /** How long the recording lasts, if anybody could count that, and how big it is. */
   seconds: Seconds
+  bytes: number | null
 }
 
 /** `beforeStart` notes an outside job before it can call back. */
@@ -42,11 +43,11 @@ export const SOUND_PLACE = `turn.author_id || '/read-aloud/' || turn.id`
 
 export const STEPS: Record<JobKind, Step> = {
   async transcribe({ db, files, ai }, turn, beforeStart) {
-    const { audioPath, seconds, from: language } = turn
-    if (audioPath === null) throw new Error('There is no recording to transcribe')
+    const { audioPath, bytes, seconds, from: language } = turn
+    if (audioPath === null || bytes === null) throw new Error('There is no recording to transcribe')
     const names = await namesAround(db, turn.id)
     const open = () => files.read(audioPath)
-    const { jobId } = await ai.startTranscription({ open, seconds, language, names, beforeStart })
+    const { jobId } = await ai.startTranscription({ open, bytes, seconds, language, names, beforeStart })
     return { waitingFor: jobId }
   },
 
@@ -126,8 +127,8 @@ export async function turnForAi(db: DatabasePort, turnId: TurnId): Promise<TurnF
   const [turn] = await db.query<TurnForAi>(
     `select turn.id, turn.author_id as "authorId", turn.text, turn.audio_path as "audioPath",
             author.language as "from", listener.language as "to",
-            (select seconds from media where media.path = turn.audio_path) as seconds
-       from turn
+            media.seconds, media.bytes::float8 as bytes
+       from turn left join media on media.path = turn.audio_path
        join thread on thread.id = turn.thread_id
        join person author on author.id = turn.author_id
        join person listener

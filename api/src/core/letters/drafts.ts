@@ -25,11 +25,8 @@ interface FromDraft {
 
 type NoDraft = 'invalid_request' | 'ai_not_allowed' | 'file_too_big'
 
-/**
- * A recording, or all pages together. They are held in memory while they are sent, and a Worker has 128 MB for
- * everything at once.
- */
-const MOST_BYTES = 25 * 1024 * 1024
+/** All pages together. They are sent twice as big as they are, and a Worker has 128 MB for everything at once. */
+const PAGES_MAX_BYTES = 25 * 1024 * 1024
 
 const TYPED: FromDraft = { mediaIds: null, from: null, language: null }
 
@@ -106,7 +103,7 @@ export function createDrafts({ db, media, wake }: DraftNeeds) {
         const source = await media.letterSourceOf(tx, mediaIds)
         if (!source) return 'invalid_request'
         if (!isAllowed) return 'ai_not_allowed'
-        if ((await media.bytesOf(tx, mediaIds)) > MOST_BYTES) return 'file_too_big'
+        if (source === 'pages' && (await media.bytesOf(tx, mediaIds)) > PAGES_MAX_BYTES) return 'file_too_big'
 
         const [made] = await tx.query<{ id: LetterDraftId }>(
           `insert into letter_draft (writer_id, source, language)

@@ -19,6 +19,8 @@ export interface MediaLimits {
   voice: number
   video: number
   dailyFiles: number
+  /** What they say to the helper. More than that are files like any other. */
+  dailyClips: number
   dailyMb: number
   totalMb: number
 }

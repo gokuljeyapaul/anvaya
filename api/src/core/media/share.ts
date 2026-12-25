@@ -47,12 +47,26 @@ export async function takeShare(
   return null
 }
 
+/** It was told to the helper, so it takes no place among their files of today. */
+export async function countAsClip(
+  tx: DatabasePort,
+  { dailyClips }: MediaLimits,
+  { owner, now }: Omit<Sending, 'bytes'>,
+): Promise<void> {
+  await tx.query(
+    `update upload_day set files = files - 1, clips = clips + 1
+      where person_id = $1 and day = ${dayOf('$2')} and files > 0 and clips < $3`,
+    [owner, now.toISOString(), dailyClips],
+  )
+}
+
 /** Someone who was here without a login turned out to have an account. What they sent today still counts. */
 export async function handOverShare(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
   await tx.query(
-    `insert into upload_day (person_id, day, files, bytes) select $2, day, files, bytes from upload_day where person_id = $1
+    `insert into upload_day (person_id, day, files, clips, bytes)
+     select $2, day, files, clips, bytes from upload_day where person_id = $1
      on conflict (person_id, day) do update
-       set files = upload_day.files + excluded.files, bytes = upload_day.bytes + excluded.bytes`,
+       set files = upload_day.files + excluded.files, clips = upload_day.clips + excluded.clips, bytes = upload_day.bytes + excluded.bytes`,
     [from, to],
   )
   await forgetShareOf(tx, from)

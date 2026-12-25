@@ -134,7 +134,7 @@ Someone may record an answer from a private link, join, and only then press send
 
 ## What AI makes of a story
 
-`understanding.status` is `waiting`, `ready`, `failed`, `daily_limit` or `too_long`. A recording of more than 30 minutes is kept and plays, and is `too_long` for the AI. So is a letter's draft that was dictated for longer.
+`understanding.status` is `waiting`, `ready`, `failed`, `daily_limit`, `too_long` or `unknown_length`. A recording of more than 30 minutes is kept and plays, and is `too_long` for the AI. With `unknown_length` nobody could tell how long it is, so it gets no AI either. Both go for a letter's draft too.
 
 `PUT /me/consents/ai_processing` with a no deletes what AI made of that person's stories. With a yes it is made again, except for a story that was told with a no.
 
@@ -142,7 +142,7 @@ Someone may record an answer from a private link, join, and only then press send
 
 1. Upload one recording, or a picture of each page, as media. `POST /letter-drafts` with their `mediaIds` in order starts the work, and sends nothing to anyone in the family.
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
-   The recording, or all pages together, may have 25 MB. More is `file_too_big`.
+   All pages together may have 25 MB. More is `file_too_big`.
 3. Send the letter, or make the post with `POST /posts`, with the `draftId` and the text they agreed to. The pages always go along, and a recording only when it is in `mediaIds`. `textFrom` then says where the words came from. A draft that isn't used is cleared after a day.
 
 `PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.

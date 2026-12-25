@@ -4,7 +4,7 @@ import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
 import { createLetterWork } from './letters'
-import { isTooLong } from './length'
+import { whyNoAi } from './length'
 import { createPaidAi, NoLongerAllowed } from './paid-ai'
 import type { PaidAi } from './paid-ai'
 import { createReadingWork } from './readings'
@@ -14,7 +14,7 @@ import {
   dropJobs,
   finishJob,
   giveUpJob,
-  leaveTooLong,
+  leaveWithoutAi,
   noteOutsideJob,
   retryJob,
   startRound,
@@ -94,8 +94,9 @@ export function createJobs(given: JobsNeeds): Jobs {
       await storeTranscript(job, turn, job.externalId)
       return
     }
-    if (job.kind === 'transcribe' && isTooLong(turn.seconds)) {
-      await leaveTooLong(db, job)
+    const whyNot = job.kind === 'transcribe' ? whyNoAi(turn.seconds) : null
+    if (whyNot) {
+      await leaveWithoutAi(db, job, whyNot)
       return
     }
     const itsAi = aiFor({ pays: turn.authorId, allows: turn.authorId })

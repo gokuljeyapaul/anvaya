@@ -27,7 +27,7 @@ export class NoLongerAllowed extends Error {}
 type Started = Promise<{ jobId: string }>
 /** Opens a recording once it is paid for. `seconds` is how long we counted it to last. */
 interface Sound {
-  open: () => Promise<ReadableStream>
+  open: () => Promise<ReadableStream<Uint8Array>>
   seconds: Seconds
 }
 
@@ -38,7 +38,7 @@ export interface PaidAi extends StoryPort {
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
-  startTidying: (input: Sound & { language: Language }) => Started
+  startTidying: (input: Sound & { bytes: number; language: Language }) => Started
   /** Free, like everything that only looks or deletes. */
   fetchLetter: DictationPort['fetchLetter']
   forgetLetter: DictationPort['forgetLetter']
@@ -107,9 +107,9 @@ function paidAi(ai: AiPorts, spending: Spending, mayStill: () => Promise<boolean
     suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
     judge: (transcript) => pay(prices.judgeStory, () => judge.story(transcript)),
     direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
-    startTidying: ({ open, seconds, language }) =>
+    startTidying: ({ open, seconds, ...input }) =>
       pay(minutesToPay(seconds) * prices.dictatePerMinute, async () =>
-        withSound(await toBegin(open), (audio) => dictation.startTidying({ audio, language })),
+        withSound(await toBegin(open), (audio) => dictation.startTidying({ ...input, audio })),
       ),
     fetchLetter: (jobId) => dictation.fetchLetter(jobId),
     forgetLetter: (jobId) => dictation.forgetLetter(jobId),
@@ -145,7 +145,10 @@ async function toBegin<T>(open: () => Promise<T>): Promise<T> {
 }
 
 /** Closes it when nobody has listened to it after all, or the connection to storage would stay open. */
-async function withSound<T>(audio: ReadableStream, work: (audio: ReadableStream) => Promise<T>): Promise<T> {
+async function withSound<T>(
+  audio: ReadableStream<Uint8Array>,
+  work: (audio: ReadableStream<Uint8Array>) => Promise<T>,
+): Promise<T> {
   try {
     return await work(audio)
   } catch (error) {

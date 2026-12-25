@@ -55,8 +55,9 @@ NEW_ACCOUNTS_NETWORK_MAX=10
 MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
-# What one person can send in a day, and keep in all.
+# What one person can send in a day, and keep in all. What they say to the voice helper are clips.
 MEDIA_DAILY_FILES_MAX=100
+MEDIA_DAILY_CLIPS_MAX=100
 MEDIA_DAILY_MB_MAX=500
 MEDIA_TOTAL_MB_MAX=2048
 
