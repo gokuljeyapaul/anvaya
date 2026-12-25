@@ -62,6 +62,13 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 - What waits for "Yes, that's them" is not even hinted at to the person it waits for.
 - `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted.
 
+## Lending a voice
+
+1. Record at least three seconds and turn them into a WAV file with plain PCM sound. Phones record other kinds, so the page has to convert it. Upload it as media of the kind `voice_sample`.
+2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
+3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
+4. Always show that a reading was made by AI, and whose voice it copies.
+
 ## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.
