@@ -14,6 +14,8 @@ import { goingTo, has, letterWorld, removeLetter, seeLetter, timelineOf, writeTo
 import type { LetterWorld } from '../support/letters'
 import { seeMedia } from '../support/media'
 import { ask, must } from '../support/people'
+import { atHome } from '../support/home'
+import { accepts, joins } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -73,7 +75,7 @@ describe.each(Object.entries(WAYS))('Appa takes his place %s', (_, joins) => {
     const { items } = await timelineOf(appa.call)
     expect(items.find(({ id }) => id === letterId)).toMatchObject({ arrivedAt: sentAt, letter: { sentAt } })
     expect(items.map(({ id }) => id)).toContain(storyId)
-    expect(must(await appa.call('home', {})).news.map((one) => one.threadId)).toContain(threadId)
+    expect(must(await atHome(appa.call)).news.map((one) => one.threadId)).toContain(threadId)
     // The story is his again, and so is the choice to delete it.
     must(await appa.call('deleteTurn', { turnId: storyId }))
   })
@@ -190,7 +192,7 @@ describe('what everybody is told', () => {
     const { arjun, arjunId, meera, circle } = family
     const kamala = world.browser()
     must(await invite(arjun, circle, 'Kamala'))
-    const person = must(await kamala('join', { token: await invitationFor(world, 'Kamala'), password: PASSWORD }))
+    const person = must(await joins(kamala, await invitationFor(world, 'Kamala'), { password: PASSWORD }))
     expect(await memberSeenBy(meera.call, circle, person.id)).toMatchObject({ invitedBy: arjunId, confirmed: null })
     const letter = must(await writeTo(meera.call, circle, person, 'Welcome!'))
     expect(await goingTo(meera.call, letter.id)).toEqual({ Kamala: 'landed' })
@@ -204,7 +206,7 @@ describe('what everybody is told', () => {
     must(await arjun('invite', { circleId: circle.id, email: 'meera@example.com', who }))
     await world.settle()
     const token = /\/join#([\w-]+)/.exec(world.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
-    must(await meera.call('acceptInvitation', { token }))
+    must(await accepts(meera.call, token))
     expect(must(await meera.call('seeThread', { threadId })).turns).toHaveLength(3)
     const stranger = await newPerson(world, 'Diya')
     expect(await stranger.call('seeThread', { threadId })).toEqual(HIDDEN)

@@ -16,6 +16,7 @@ import { openProviders } from '../support/providers'
 import { signsInWithSupabase } from '../support/supabase'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 const open = openProviders()
@@ -108,6 +109,6 @@ describe('an account with an email, but neither a password nor a passkey', () =>
       expect(await change(kavya, { password: EMAIL })).toEqual(WRONG)
     }
     expect(await everything(world)).toEqual(before)
-    must(await kavya('home', {}))
+    must(await atHome(kavya))
   })
 })

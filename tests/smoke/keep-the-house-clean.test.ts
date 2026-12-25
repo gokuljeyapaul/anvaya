@@ -7,6 +7,7 @@ import { uploads } from '../support/media'
 import { arjunStartsACircle, must } from '../support/people'
 import { sees, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
+import { atHome } from '../support/home'
 
 it('what nobody needs goes at night, and what a family closes goes at once', async () => {
   const world = await createWorld()
@@ -23,7 +24,7 @@ it('what nobody needs goes at night, and what a family closes goes at once', asy
   must(await closeAccount(meera.call, { password: PASSWORD }))
   expect(await sees(arjun)).toEqual(['From Arjun'])
   must(await closeCircle(arjun, circle, circle.name))
-  expect(must(await arjun('home', {})).circles).toEqual([])
+  expect(must(await atHome(arjun)).circles).toEqual([])
   expect(await sees((await newPerson(world, 'Kavya')).call)).toEqual([])
   expect(world.problems).toEqual([])
 })

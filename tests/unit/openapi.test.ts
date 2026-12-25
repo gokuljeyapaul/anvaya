@@ -132,7 +132,7 @@ describe('shapes', () => {
   const id = crypto.randomUUID()
 
   it('of what is sent are as the server takes them, before it changes anything', () => {
-    const letter = { to: { personId: id }, text: null, mediaIds: [id], sendAs: 'post' }
+    const letter = { circleId: id, to: { personId: id }, text: null, mediaIds: [id], sendAs: 'post' }
     const body = reads(schemaOf(called('sendLetter').requestBody))
     for (const right of [letter, { ...letter, to: 'everyone', sendAs: { at: '2026-12-30T09:00:00Z' }, draftId: id }]) {
       expect(body.safeParse(right).success, JSON.stringify(right)).toBe(true)
@@ -162,16 +162,20 @@ describe('who may call', () => {
   /** What a request has to bring along, as [where, name]. */
   const brings = ({ security = document.security ?? [] }: Listed) =>
     security.map((one) =>
-      Object.keys(one).map((name) => {
-        const { type, in: place, name: called } = document.components?.securitySchemes?.[name] ?? {}
-        return [type, place, called].join(' ')
-      }),
+      Object.keys(one)
+        .map((name) => {
+          const { type, in: place, name: called } = document.components?.securitySchemes?.[name] ?? {}
+          return [type, place, called].join(' ')
+        })
+        .toSorted(),
     )
 
-  it('each says it: nobody in particular, whoever has a private link, or somebody signed in', () => {
-    const NEEDS = {
+  it('each says it: nobody in particular, whoever has a private link or an invitation, or somebody signed in', () => {
+    const NEEDS: Partial<Record<string, string[][]>> = {
       anyone: [],
       link_holder: [['apiKey header x-anvaya-link']],
+      invitation_holder: [['apiKey header x-anvaya-invitation']],
+      invited_member: [['apiKey cookie __Host-session', 'apiKey header x-anvaya-invitation']],
       signed_in: [['apiKey cookie __Host-session']],
       member: [['apiKey cookie __Host-session']],
     }
@@ -185,7 +189,11 @@ describe('who may call', () => {
     const request = new Request('https://anvaya.test/', { headers })
     expect([linkTokenFrom(request), sessionTokenFrom(request)]).toEqual(['a-link', 'a-session'])
     const schemes = Object.values(document.components?.securitySchemes ?? {})
-    expect(schemes.map(({ name }) => name).toSorted()).toEqual(['__Host-session', 'x-anvaya-link'])
+    expect(schemes.map(({ name }) => name).toSorted()).toEqual([
+      '__Host-session',
+      'x-anvaya-invitation',
+      'x-anvaya-link',
+    ])
   })
 })
 

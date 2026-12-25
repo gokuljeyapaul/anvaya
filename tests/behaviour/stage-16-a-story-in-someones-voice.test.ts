@@ -128,7 +128,7 @@ describe("16. A story in someone's voice", () => {
     await world.settle()
     for (const call of [arjun, meera.call]) {
       const isOpen = async () => {
-        const isOffered = must(await seeVoices(call, circle)).people.length === 1
+        const isOffered = must(await seeVoices(call, circle)).items.length === 1
         expect((await seeReading(call, id)).ok).toBe(isOffered)
         return isOffered
       }

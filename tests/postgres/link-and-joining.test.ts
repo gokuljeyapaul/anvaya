@@ -3,6 +3,7 @@ import { PASSWORD } from '../support/circles'
 import { arjunAsksAppa, must, storyIn } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
+import { joins } from '../support/invitations'
 
 const database = realDatabase()
 
@@ -27,7 +28,7 @@ it.each([true, false])(
     const under: Promise<unknown>[] = []
     await transaction(pool, async (tx) => {
       await tx.query('select 1 from person where id = $1 for update', [personId])
-      under.push(server.browser()('join', { token, password: PASSWORD }).then(must))
+      under.push(joins(server.browser(), token, { password: PASSWORD }).then(must))
       await heldUp(1)
       under.push(link('answer', { audioId, aiAllowed }).then(must))
       await heldUp(2)

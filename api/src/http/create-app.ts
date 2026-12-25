@@ -1,5 +1,5 @@
 import { API_VERSION, contract } from '@anvaya/shared'
-import type { Endpoint, EndpointName } from '@anvaya/shared'
+import type { Access, Action, Endpoint, EndpointName } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -8,7 +8,7 @@ import type { Caller } from '../access/can'
 import { addressOf } from '../access/network'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
-import { SESSION_COOKIE, sessionTokenFrom } from './session'
+import { invitationTokenFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Context, Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
@@ -17,7 +17,7 @@ const MAX_BODY_BYTES = 64 * 1024
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: Omit<Context<EndpointName>, 'caller'> & { caller: Caller },
+  context: Omit<Context<EndpointName>, 'caller' | 'invitation'> & { caller: Caller; invitation: string | null },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -36,7 +36,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
     return c.json({ ok: true })
   })
 
-  for (const name of Object.keys(contract) as EndpointName[]) {
+  const add = (name: EndpointName) => {
     const endpoint: Endpoint = contract[name]
     const handler = handlers[name] as AnyHandler | undefined
     app.on(endpoint.method, API_VERSION + endpoint.path, async (c) => {
@@ -50,6 +50,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       let isThere = false
       const output = await handler(input, {
         caller,
+        invitation: invitationTokenFrom(c.req.raw),
         sessionToken: sessionTokenFrom(c.req.raw),
         address: addressOf(c.req.raw),
         setSession: (token) => {
@@ -64,23 +65,33 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
     })
   }
-  refuseOtherMethods(app)
+  for (const [path, names] of addresses()) {
+    names.forEach(add)
+    refuseOtherMethods(app, path, names)
+  }
   return app
 }
 
+/** Each address with its requests. `/members/me` comes before `/members/:personId`, or "me" would be taken for an id. */
+function addresses(): [string, EndpointName[]][] {
+  const byPath = new Map<string, EndpointName[]>()
+  for (const name of Object.keys(contract) as EndpointName[]) {
+    const { path } = contract[name]
+    byPath.set(path, [...(byPath.get(path) ?? []), name])
+  }
+  // "~" comes after every letter.
+  const place = (path: string) => path.replaceAll(/:\w+/g, '~')
+  return [...byPath].sort(([one], [other]) => (place(one) < place(other) ? -1 : 1))
+}
+
 /** Said about the address alone, before anybody looks at who is asking or whether the thing exists. */
-function refuseOtherMethods(app: Hono): void {
-  const allowed = new Map<string, string[]>()
-  for (const { method, path } of Object.values<Endpoint>(contract)) {
-    const others = allowed.get(path) ?? []
-    allowed.set(path, [...others, method, ...(method === 'GET' ? ['HEAD'] : [])])
-  }
-  for (const [path, methods] of allowed) {
-    app.all(API_VERSION + path, (c) => {
-      c.header('Allow', methods.join(', '))
-      return refuse(c, 'method_not_allowed')
-    })
-  }
+function refuseOtherMethods(app: Hono, path: string, names: EndpointName[]): void {
+  const methods = names.map((name): string => contract[name].method)
+  const allowed = methods.flatMap((method) => (method === 'GET' ? ['GET', 'HEAD'] : [method]))
+  app.all(API_VERSION + path, (c) => {
+    c.header('Allow', allowed.join(', '))
+    return refuse(c, 'method_not_allowed')
+  })
 }
 
 /** Stops another website from making changes with a visitor's session. */
@@ -92,7 +103,7 @@ async function checkRequest(c: HonoContext, webOrigin: string): Promise<void> {
   }
 }
 
-const hasBody = (method: string) => method === 'POST' || method === 'PUT'
+const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
   if (access.who === 'anyone') return
@@ -100,11 +111,32 @@ async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller,
     checkLink(caller, access.evenIfUsed ?? false)
     return
   }
+  if (access.who === 'invitation_holder' || access.who === 'invited_member') {
+    if (invitationTokenFrom(c.req.raw) === null) throw new AppError('sign_in_required')
+  }
+  if (access.who === 'invitation_holder') return
   if (caller.kind !== 'member') throw new AppError('sign_in_required')
-  if (access.who === 'signed_in') return
+  if (access.who === 'member') await checkRules(c, access, caller, services)
+}
 
-  const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
-  if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+async function checkRules(
+  c: HonoContext,
+  { action, thing: kind, param, fields = {} }: Extract<Access, { who: 'member' }>,
+  caller: Caller,
+  { can }: Services,
+): Promise<void> {
+  const id = c.req.param(param) ?? ((await readJsonObject(c)) as Record<string, unknown>)[param]
+  if (typeof id !== 'string') throw new AppError('invalid_request')
+  const mustPass = async (rule: Action) => {
+    if (!(await can(caller, rule, { kind, id }))) throw new AppError('not_found')
+  }
+
+  // First, so that whoever may not hears that before anything about what they sent.
+  await mustPass(action)
+  const rules = Object.entries(fields)
+  if (rules.length === 0) return
+  const sent = await readJsonObject(c)
+  for (const rule of new Set(rules.flatMap(([field, one]) => (field in sent ? [one] : [])))) await mustPass(rule)
 }
 
 function checkLink(caller: Caller, evenIfUsed: boolean): void {

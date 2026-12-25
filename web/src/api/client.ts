@@ -1,4 +1,4 @@
-import { API_VERSION, contract, ErrorBody } from '@anvaya/shared'
+import { API_VERSION, contract, ErrorBody, INVITATION_HEADER, LINK_HEADER } from '@anvaya/shared'
 import type { Endpoint, EndpointName, ErrorCode, Output, PersonId, RequestInput } from '@anvaya/shared'
 
 /** `people` are those whose city is needed. */
@@ -9,19 +9,30 @@ export interface ClientOptions {
   baseUrl: string
   /** From the private question link. Sent as a header so it stays out of server logs. */
   linkToken?: string
+  /** From the link of an invitation, and sent the same way. */
+  invitationToken?: string
   fetch?: typeof fetch
 }
 
 export type Call = <K extends EndpointName>(name: K, input: RequestInput<K>) => Promise<Result<Output<K>>>
 
 /** The only way screens reach the backend. It never throws: every outcome is a Result. */
-export function createClient({ baseUrl, linkToken, fetch: send = globalThis.fetch }: ClientOptions): Call {
+export function createClient({
+  baseUrl,
+  linkToken,
+  invitationToken,
+  fetch: send = globalThis.fetch,
+}: ClientOptions): Call {
   return async (name, input) => {
     const endpoint: Endpoint = contract[name]
     const { path, body } = splitInput(endpoint, input)
+    const { who } = endpoint.access
     const headers = new Headers()
     if (body !== null) headers.set('content-type', 'application/json')
-    if (endpoint.access.who === 'link_holder' && linkToken) headers.set('x-anvaya-link', linkToken)
+    if (who === 'link_holder' && linkToken) headers.set(LINK_HEADER, linkToken)
+    if ((who === 'invitation_holder' || who === 'invited_member') && invitationToken) {
+      headers.set(INVITATION_HEADER, invitationToken)
+    }
 
     let response: Response
     try {

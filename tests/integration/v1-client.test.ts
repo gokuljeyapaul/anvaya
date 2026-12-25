@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
 import { IDS } from '../support/api'
+import { setRole } from '../support/circles'
 import { problem } from '../support/problems'
 
 const BASE = 'https://anvaya.test/api'
@@ -19,17 +20,19 @@ const nothing = () => new Response(null, { status: 204 })
 
 it('asks version 1, and sends a body only where there can be one', async () => {
   const { call, sent } = hearing(nothing)
-  await call('home', {})
+  await call('seeProfile', {})
   await call('signOut', {})
   await call('deleteTurn', { turnId: IDS.turn })
   await call('markHeard', { threadId: IDS.thread })
+  await setRole(call, { id: IDS.circle }, IDS.appa, 'core')
   await call('closeCircle', { circleId: IDS.circle, name: 'Raman family' })
   const seen = sent.map(async (one) => [one.method, one.url.replace(BASE, ''), await one.text()])
   expect(await Promise.all(seen)).toEqual([
-    ['GET', '/v1/home', ''],
+    ['GET', '/v1/me', ''],
     ['DELETE', '/v1/sessions/current', ''],
     ['DELETE', `/v1/turns/${IDS.turn}`, ''],
-    ['PUT', `/v1/threads/${IDS.thread}/heard`, '{}'],
+    ['DELETE', `/v1/me/news/${IDS.thread}`, ''],
+    ['PATCH', `/v1/circles/${IDS.circle}/members/${IDS.appa}`, '{"role":"core"}'],
     ['POST', `/v1/circles/${IDS.circle}/closure`, '{"name":"Raman family"}'],
   ])
 })
@@ -44,7 +47,7 @@ it('hands screens the same as ever when it is done, new, or on its way', async (
 })
 
 it('doesn’t take nothing for an answer where there should be one', async () => {
-  expect(await hearing(nothing).call('home', {})).toEqual({ ok: false, error: 'internal' })
+  expect(await hearing(nothing).call('seeProfile', {})).toEqual({ ok: false, error: 'internal' })
 })
 
 it('hands screens the code of a refusal, and whose city is needed, and nothing else', async () => {
@@ -53,7 +56,7 @@ it('hands screens the code of a refusal, and whose city is needed, and nothing e
       const headers = { 'content-type': 'application/problem+json' }
       return new Response(JSON.stringify(problem(...one)), { status: one[0], headers })
     })
-  expect(await refusing(409, 'circle_full').call('home', {})).toEqual({ ok: false, error: 'circle_full' })
+  expect(await refusing(409, 'circle_full').call('seeProfile', {})).toEqual({ ok: false, error: 'circle_full' })
   const cityNeeded = refusing(409, 'city_needed', { people: [IDS.appa] })
-  expect(await cityNeeded.call('home', {})).toEqual({ ok: false, error: 'city_needed', people: [IDS.appa] })
+  expect(await cityNeeded.call('seeProfile', {})).toEqual({ ok: false, error: 'city_needed', people: [IDS.appa] })
 })

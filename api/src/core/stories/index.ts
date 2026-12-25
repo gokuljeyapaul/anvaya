@@ -148,7 +148,7 @@ export function createStories(needs: StoriesNeeds) {
       return turns.find((turn) => turn.id === turnId) ?? null
     },
 
-    newsFor: (viewer: PersonId) => newsFor(db, viewer),
+    newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 
     /**

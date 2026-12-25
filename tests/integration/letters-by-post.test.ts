@@ -8,7 +8,7 @@ import {
   has,
   letterWorld,
   livesIn,
-  seeLetters,
+  seeEnvelopes,
   SINGAPORE,
   twoWriters,
   withAppa,
@@ -141,7 +141,7 @@ it('stays the same when they move, or change their time zone', async () => {
   const { id } = must(await writeTo(arjun.call, circle, meera, 'By post', 'post'))
   await livesIn(meera.call, 'Meera', BERLIN)
   await livesIn(arjun.call, 'Arjun', ['Mumbai', 'IN', KOLKATA])
-  expect(must(await seeLetters(meera.call)).onTheWay).toMatchObject([{ id, landsOn: '2027-01-13' }])
+  expect(must(await seeEnvelopes(meera.call)).items).toMatchObject([{ id, landsOn: '2027-01-13' }])
   world.clock.set('2027-01-13T00:59:59.999Z')
   expect(await has(meera.call)).toEqual({ letters: [], coming: 1 })
   world.clock.set('2027-01-13T01:00:00.000Z')

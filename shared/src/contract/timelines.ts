@@ -1,9 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, PostId } from '../ids'
-import { Envelope } from '../letter'
 import { Entry, Happened, Post } from '../timeline'
-import { Done, MediaIds, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
+import { Done, listOf, MediaIds, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ postId: PostId })
 const InCircle = z.object({ postId: PostId, circleId: CircleId })
@@ -12,9 +11,7 @@ const Ordered = Paging.extend({
   /** By when things arrived, or by when they happened. The second leaves out what nobody can date. */
   order: z.enum(['arrived', 'happened']).default('arrived'),
 })
-const Page = z.object({ items: z.array(Entry), next: z.string().nullable() })
-/** Only on the first page, and left out when nothing is coming. */
-const OwnPage = Page.extend({ onTheWay: z.array(Envelope).optional() })
+const Page = listOf(Entry)
 
 /** Posts, and the timelines that show them beside questions, stories and replies. */
 export const timelines = endpoints({
@@ -85,7 +82,7 @@ export const timelines = endpoints({
     statuses: [200],
     access: signedIn,
     input: Ordered,
-    output: OwnPage,
+    output: Page,
   },
   seeCircleTimeline: {
     method: 'GET',

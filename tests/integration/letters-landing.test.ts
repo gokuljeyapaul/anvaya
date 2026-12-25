@@ -6,6 +6,7 @@ import {
   goingTo,
   has,
   letterWorld,
+  seeEnvelopes,
   seeLetter,
   seeLetters,
   takeBack,
@@ -18,6 +19,7 @@ import {
 import type { LetterWorld, Writers } from '../support/letters'
 import { must } from '../support/people'
 import { createPost, everyPage, joins, seeTimeline } from '../support/timelines'
+import { accepts } from '../support/invitations'
 
 const TEXT = 'The jackfruit tree fell'
 const NOTHING = { letters: [], coming: 0 }
@@ -114,7 +116,7 @@ describe('landing', () => {
     expect(seen).toEqual([early.id, ...words.toReversed()])
     const fresh = await timelineOf(meera.call, { limit: 2 })
     expect(fresh.items.map(({ id }) => id)).toEqual([late.id, early.id])
-    expect(fresh.onTheWay).toBeUndefined()
+    expect(must(await seeEnvelopes(meera.call)).items).toEqual([])
   })
 
   it('puts letters in order, a page at a time', async () => {
@@ -144,7 +146,7 @@ describe('when somebody goes before it lands', () => {
     'the reader leaves and comes back': async ({ arjun, meera, circle }) => {
       must(await leaveCircle(meera.call, circle))
       must(await invite(arjun.call, circle, 'Meera'))
-      return meera.call('acceptInvitation', { token: await invitationFor(world, 'Meera') })
+      return accepts(meera.call, await invitationFor(world, 'Meera'))
     },
   }
 

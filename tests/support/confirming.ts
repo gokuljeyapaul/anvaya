@@ -2,13 +2,15 @@ import type { Circle, PersonId } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { membersOf, PASSWORD, relativeIn, send, setRole } from './circles'
 import type { Relative, Someone } from './circles'
-import { seeLetters, sendLetter } from './letters'
+import { seeEnvelopes, seeLetters, sendLetter } from './letters'
 import type { LetterWorld } from './letters'
 import { jpeg } from './made/jpeg'
 import { sends } from './media'
 import { appaAnswers, appaIn, arjunStartsACircle, ask, must } from './people'
 import { joinWithPasskey, passkeyPerson } from './passkeys'
 import { seeCircleTimeline, seeTimeline } from './timelines'
+import { atHome } from './home'
+import { accepts, joins } from './invitations'
 
 /**
  * What somebody has said about a person who was here before they joined. `invited` is whoever invited them, and hasn't
@@ -19,7 +21,7 @@ export type Known = Relative & { invitedBy?: string | null; confirmed?: Confirme
 type Home = Pick<Circle, 'id'>
 
 export const saysIsThem = (call: Call, circle: Home, personId: string, isThem: boolean) =>
-  send<Circle>(call, 'confirmMember', { circleId: circle.id, personId, isThem })
+  send<Known>(call, 'changeRelationship', { circleId: circle.id, personId, isThem })
 
 /** One member, as somebody else in the circle sees them. */
 export async function memberSeenBy(call: Call, circle: Home, personId: string): Promise<Known | undefined> {
@@ -78,7 +80,7 @@ export async function beforeAppaJoins(world: LetterWorld): Promise<Before> {
   const letter = must(await sendLetter(meera.call, circle, { to, text: SECRETS.letter, mediaIds: [pictureId] }))
   const arjunsLetter = must(await sendLetter(arjun, circle, { to, text: 'The mangoes came.' }))
   const toAll = must(await sendLetter(meera.call, circle, { to: 'everyone', text: 'Happy Pongal, all of you!' }))
-  const { me } = must(await arjun('home', {}))
+  const { me } = must(await atHome(arjun))
   return {
     arjun,
     arjunId: me.id,
@@ -122,7 +124,7 @@ export type Way = (world: LetterWorld, family: Before) => Promise<Joined>
 const byEmail: Way = async (world, { arjun, circle, appaId }) => {
   const call = world.browser()
   const token = await mailToPlace(world, arjun, circle, appaId)
-  return { call, id: must(await call('join', { token, password: PASSWORD })).id }
+  return { call, id: must(await joins(call, token, { password: PASSWORD })).id }
 }
 
 /** Every way to take a place somebody already has. An email that Arjun typed proves no more than a link he copied. */
@@ -132,7 +134,7 @@ export const WAYS: Record<string, Way> = {
     const call = world.browser()
     const account = { name: 'Raman', language: 'ta-IN', email: APPA, password: PASSWORD } as const
     const { id } = must(await call('signUp', account))
-    must(await call('acceptInvitation', { token: await mailToPlace(world, arjun, circle, appaId) }))
+    must(await accepts(call, await mailToPlace(world, arjun, circle, appaId)))
     return { call, id }
   },
   'by a copied link, with a passkey': async (world, { arjun, circle, appaId }) => {
@@ -141,7 +143,7 @@ export const WAYS: Record<string, Way> = {
   },
   'by a copied link, with a passkey account they already had': async (world, { arjun, circle, appaId }) => {
     const { call, id } = await passkeyPerson(world, 'Raman')
-    must(await call('acceptInvitation', { token: await linkToPlace(arjun, circle, appaId) }))
+    must(await accepts(call, await linkToPlace(arjun, circle, appaId)))
     return { call, id }
   },
 }
@@ -152,13 +154,14 @@ export const joinsAsAppa = byEmail
 /** Everything an account is ever shown, as one text. */
 export async function allThatIsShownTo(call: Call, circle: Home): Promise<string> {
   const shown = [
-    must(await call('home', {})),
+    must(await atHome(call)),
     must(await call('seeCircle', { circleId: circle.id })),
     must(await call('ourWords', { circleId: circle.id })),
     must(await seeCircleTimeline(call, circle)),
     must(await seeTimeline(call)),
     must(await seeTimeline(call, { order: 'happened' })),
     must(await seeLetters(call)),
+    must(await seeEnvelopes(call)),
   ]
   return JSON.stringify(shown)
 }

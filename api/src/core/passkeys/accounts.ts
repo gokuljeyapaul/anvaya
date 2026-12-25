@@ -65,14 +65,16 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       return enterAs(holder.loginId)
     },
 
-    async startJoin({ token }: Input<'startPasskeyJoin'>): Promise<Asked | NoEntry> {
+    async startJoin(token: string): Promise<Asked | NoEntry> {
       const invitation = await invitations.look(token)
       if (typeof invitation === 'string') return invitation
       return challenges.askForNew(`join/${token}`, { loginId: newLoginId(), name: invitation.name })
     },
 
-    async finishJoin(input: Input<'finishPasskeyJoin'>): Promise<EnteredWithCode | NoEntry | Wrong> {
-      const { token, passkeyName: name, passkey } = input
+    async finishJoin(
+      token: string,
+      { passkeyName: name, passkey }: Input<'finishPasskeyJoin'>,
+    ): Promise<EnteredWithCode | NoEntry | Wrong> {
       const made = await challenges.readNew(passkey, `join/${token}`)
       if (!made) return 'wrong_credentials'
       let recoveryCode = ''

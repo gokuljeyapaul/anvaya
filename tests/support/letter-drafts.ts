@@ -33,9 +33,12 @@ export interface Translated {
 export const startDraft = (call: Call, mediaIds: string[], more: { language?: string } = {}) =>
   send<LetterDraft>(call, 'startLetterDraft', { mediaIds, ...more })
 export const seeDraft = (call: Call, draftId: string) => send<LetterDraft>(call, 'seeLetterDraft', { draftId })
-/** Asks for it, or says how it is going. Asking again never pays again. */
+/** Asks for it. Asking again never pays again. */
 export const readLetterIn = (call: Call, letterId: string, language: string) =>
   send<Translated>(call, 'readLetterIn', { letterId, language })
+/** Says how it is going, and asks for nothing. */
+export const seeLetterIn = (call: Call, letterId: string, language: string) =>
+  send<Translated>(call, 'seeLetterIn', { letterId, language })
 
 export const SPOKEN = 'Dear Meera, the mangoes came.'
 export const WRITTEN = 'Two cups of rice, one of dal.'

@@ -9,6 +9,7 @@ import { sends, startMedia, uploads } from '../support/media'
 import { appaAnswers, appaTellsAStory, arjunAsksAppa, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { declines, joins, seesInvitation } from '../support/invitations'
 
 const JPEG = { contentType: 'image/jpeg' }
 const LINK_DAYS = 7
@@ -95,13 +96,13 @@ describe('things that are kept for a while', () => {
     const { arjun: host, circle } = await arjunAsksAppa(world)
     for (const name of ['Diya', 'Kavya', 'Suresh']) must(await invite(host, circle, name))
     await daysPass(world, 3)
-    must(await world.browser()('declineInvitation', { token: await invitationFor(world, 'Diya') }))
-    must(await world.browser()('join', { token: await invitationFor(world, 'Kavya'), password: 'coffee-at-dawn' }))
+    must(await declines(world.browser(), await invitationFor(world, 'Diya')))
+    must(await joins(world.browser(), await invitationFor(world, 'Kavya'), { password: 'coffee-at-dawn' }))
 
     await daysPass(world, 3)
     // Three days ago is not yet five, and Suresh can still come.
     expect(countOf(await world.cleanUp(), 'endedLinks')).toBe(0)
-    must(await world.browser()('seeInvitation', { token: await invitationFor(world, 'Suresh') }))
+    must(await seesInvitation(world.browser(), await invitationFor(world, 'Suresh')))
     await daysPass(world, 3)
     expect(countOf(await world.cleanUp(), 'endedLinks')).toBe(2)
     expect(await rowsIn('invitation')).toBe(1)

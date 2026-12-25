@@ -3,6 +3,7 @@ import { PASSWORD, newPerson } from '../support/circles'
 import { ARJUN, must } from '../support/people'
 import { signsInWithSupabase, SUPABASE, SUPABASE_TOKEN } from '../support/supabase'
 import { createWorld } from '../support/world'
+import { atHome } from '../support/home'
 
 const MEERA = { email: 'meera@example.com', password: PASSWORD }
 
@@ -21,8 +22,8 @@ it('someone signs up, comes back, and signs out, and never holds anything of Sup
     for (const word of [SUPABASE_TOKEN, SUPABASE.secretKey, 'sb_']) expect(cookie).not.toContain(word)
   }
   must(await phone('signOut', {}))
-  expect((await phone('home', {})).ok).toBe(false)
-  must(await call('home', {}))
+  expect((await atHome(phone)).ok).toBe(false)
+  must(await atHome(call))
   expect(await phone('signIn', { ...MEERA, password: 'something-else' })).toEqual({
     ok: false,
     error: 'wrong_credentials',
@@ -32,7 +33,7 @@ it('someone signs up, comes back, and signs out, and never holds anything of Sup
   await world.settle()
   const token = our.resets[0]?.linkUrl.split('#')[1] ?? ''
   must(await phone('finishPasswordReset', { token, password: 'jasmine-by-the-well' }))
-  expect((await call('home', {})).ok).toBe(false)
+  expect((await atHome(call)).ok).toBe(false)
   must(await phone('signIn', { ...MEERA, password: 'jasmine-by-the-well' }))
   expect(world.problems).toEqual([])
 })
