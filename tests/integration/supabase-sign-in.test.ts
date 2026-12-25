@@ -19,6 +19,11 @@ describe('signing in with Supabase', () => {
   }
   const again = async (password = PAATI.password) => our.signIn.signIn({ ...PAATI, password })
   const whatWeKeep = async () => JSON.stringify(await everything({ db: our.db, files: FILES }))
+  function addCousins(count: number): void {
+    for (let i = 0; i < count; i++) {
+      our.supabase.logins.push({ id: crypto.randomUUID(), email: `cousin${String(i)}@example.com`, password: 'x' })
+    }
+  }
   const resetToken = () => our.resets.at(-1)?.linkUrl.split('#')[1] ?? ''
 
   it('makes a login once, opens a session of our own, and knows who that is', async () => {
@@ -65,6 +70,27 @@ describe('signing in with Supabase', () => {
     // Tried again after an answer that got lost, it is simply done.
     await our.signIn.removeLogin(loginId)
     await signUp()
+  })
+
+  it('asks for the password again without opening anything', async () => {
+    const { loginId } = await signUp()
+    const before = await whatWeKeep()
+    expect(await our.signIn.prove(loginId, { password: PAATI.password })).toEqual({ email: PAATI.email })
+    for (const proof of [{ password: NEW_PASSWORD }, { email: PAATI.email }, { password: PAATI.email }, {}]) {
+      expect(await our.signIn.prove(loginId, proof)).toBeNull()
+    }
+    expect(await our.signIn.prove(crypto.randomUUID(), { password: PAATI.password })).toBeNull()
+    expect(await whatWeKeep()).toBe(before)
+  })
+
+  it('removes every login when everything is wiped, however many there are', async () => {
+    const { loginId, sessionToken } = await signUp()
+    await our.signIn.sendPasswordReset(PAATI.email)
+    addCousins(120)
+    await our.signIn.removeEveryLogin()
+    expect(our.supabase.logins).toEqual([])
+    expect(await our.signIn.loginFor(sessionToken)).toBeNull()
+    expect(await whatWeKeep()).not.toContain(loginId)
   })
 
   it('ends a session by itself after 90 days, as its cookie does', async () => {
@@ -131,9 +157,7 @@ describe('signing in with Supabase', () => {
     })
 
     it('is quiet about an email nobody has, and finds one among many', async () => {
-      for (let i = 0; i < 120; i++) {
-        our.supabase.logins.push({ id: crypto.randomUUID(), email: `cousin${String(i)}@example.com`, password: 'x' })
-      }
+      addCousins(120)
       await signUp()
       await our.signIn.sendPasswordReset('nobody@example.com')
       expect(our.resets).toEqual([])
@@ -179,6 +203,7 @@ describe('signing in with Supabase', () => {
       () => again(),
       () => our.signIn.signUp({ ...PAATI, email: 'thatha@example.com' }),
       () => our.signIn.emailOf(loginId),
+      () => our.signIn.prove(loginId, { password: PAATI.password }),
       () => our.signIn.sendPasswordReset(PAATI.email),
     ]) {
       const error: unknown = await work().then(

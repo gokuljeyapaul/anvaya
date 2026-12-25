@@ -36,7 +36,11 @@ export function createStandInSupabase(): StandInSupabase {
   const refuse = (status: number, error_code: string, about = '') =>
     Response.json({ code: status, error_code, msg: `${error_code} ${about}` }, { status })
 
-  type Answer = (body: Partial<Login> & { type?: string; email_confirm?: boolean }, id: string) => Response
+  type Answer = (
+    body: Partial<Login> & { type?: string; email_confirm?: boolean },
+    id: string,
+    query: URLSearchParams,
+  ) => Response
   const good: Record<string, Answer> = {
     'POST /token?grant_type=password': ({ email = '', password }) => {
       const login = logins.find((one) => one.email === email.toLowerCase())
@@ -52,7 +56,10 @@ export function createStandInSupabase(): StandInSupabase {
       logins.push(login)
       return Response.json(shown(login))
     },
-    'GET /admin/users': () => Response.json({ users: logins.slice(0, 50).map(shown), aud: 'authenticated' }),
+    'GET /admin/users': (_body, _id, query) => {
+      const [page, size] = [Number(query.get('page') ?? 1), Math.min(Number(query.get('per_page') ?? 50), 1000)]
+      return Response.json({ users: logins.slice((page - 1) * size, page * size).map(shown), aud: 'authenticated' })
+    },
     'POST /admin/generate_link': ({ email = '', type }) => {
       const login = logins.find((one) => one.email === email.toLowerCase())
       if (!login || type !== 'recovery') return refuse(404, 'user_not_found', email)
@@ -91,7 +98,8 @@ export function createStandInSupabase(): StandInSupabase {
   async function answer(request: Request, name: string): Promise<Response> {
     const text = await request.text()
     const body = (text === '' ? {} : JSON.parse(text)) as Parameters<Answer>[0]
-    return good[name]?.(body, new URL(request.url).pathname.split('/').at(-1) ?? '') ?? refuse(404, 'not_found')
+    const { pathname, searchParams } = new URL(request.url)
+    return good[name]?.(body, pathname.split('/').at(-1) ?? '', searchParams) ?? refuse(404, 'not_found')
   }
 
   const service: StandInSupabase = {

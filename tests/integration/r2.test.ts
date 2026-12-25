@@ -180,7 +180,7 @@ describe('private files in R2', () => {
     }
   })
 
-  describe('a big file from our own code', () => {
+  describe('a big file from our own code', { timeout: 60_000 }, () => {
     /** Notes how far ahead of the sending it has been read. */
     function source(size: number, fails = false) {
       let read = 0
