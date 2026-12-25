@@ -9,19 +9,20 @@ export interface City {
   name: string
   country: string
 }
-export type Profile = Person & { city: City | null; timeZone: string | null }
+export type Profile = Person & { city: City | null; timeZone: string | null; pictureId: string | null }
 export type Role = 'core' | 'member'
 /** Someone as the rest of the circle sees them. */
-export type Relative = Omit<Member, 'role'> & { role: Role; city: City | null }
+export type Relative = Omit<Member, 'role'> & { role: Role; city: City | null; pictureId: string | null }
 
 /** Says which endpoint is missing, instead of failing somewhere inside the client. */
-function send<T>(call: Call, name: string, input: object): Promise<Result<T>> {
+export function send<T>(call: Call, name: string, input: object): Promise<Result<T>> {
   expect(Object.keys(contract), 'the contract').toContain(name)
   return (call as unknown as (name: string, input: object) => Promise<Result<T>>)(name, input)
 }
 
 export const seeProfile = (call: Call) => send<Profile>(call, 'seeProfile', {})
-export const updateProfile = (call: Call, input: object) => send<Profile>(call, 'updateProfile', input)
+export const updateProfile = (call: Call, input: object) =>
+  send<Profile>(call, 'updateProfile', { pictureId: null, ...input })
 export const setRole = (call: Call, circle: Pick<Circle, 'id'>, personId: string, role: Role) =>
   send<Circle>(call, 'setRole', { circleId: circle.id, personId, role })
 /** Asks without saying whether a private link is fine. */

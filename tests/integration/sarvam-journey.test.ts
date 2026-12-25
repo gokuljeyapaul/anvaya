@@ -11,13 +11,10 @@ const { SARVAM_CALLBACK_TOKEN: TOKEN, SARVAM_CALLBACK_URL: CALLBACK } = SECRETS
 describe('a story, understood by Sarvam', () => {
   let world: World
   let sarvam: StandInSarvam
-  let recording: string
 
   beforeEach(async () => {
     sarvam = createStandInSarvam()
     world = await createWorld({ outside: sarvam })
-    recording = 'OggS and sound'
-    world.files.read = () => Promise.resolve(new Blob([recording]).stream())
   })
 
   const spent = async () => {
@@ -127,8 +124,9 @@ describe('a story, understood by Sarvam', () => {
   })
 
   it('takes nothing from the day for a file that was never sent to Sarvam', async () => {
-    recording = '<html>oops</html>'
-    await appaTellsAStory(world)
+    // Our own door should have refused it, so this is only in case it ever slips through.
+    world.files.read = () => Promise.resolve(new Blob(['<html>oops</html>']).stream())
+    await appaTellsAStory(world).catch(() => null)
     await world.settle()
     for (let i = 0; i < 4; i += 1) await world.tick()
 

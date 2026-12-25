@@ -1,13 +1,15 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { createAnvaya } from '../../api/src/anvaya'
-import { createFakeAi, createFakeEmail, createFakeFiles, createFakeSignIn } from '../../api/src/integrations/fake'
-import type { FakeAi, FakeEmail, FakeFiles, FakeSignIn } from '../../api/src/integrations/fake'
+import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
+import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
+import { createStorage } from './storage'
+import type { Storage } from './storage'
 
 export interface World {
   db: PGlite
@@ -19,13 +21,13 @@ export interface World {
   cookieOf: (browser: Call) => string
   /** A raw request, for trying what the web client would never do. */
   send: (method: string, path: string, headers: Record<string, string>) => Promise<Response>
-  /** What a phone does with an upload link. */
-  upload: (uploadUrl: string) => void
+  /** What a phone does with an upload link. Without a file, it sends a small recording of the promised type. */
+  upload: Storage['receive']
   /** The same, as the outbox sees it. */
   put: PutFile
   ai: FakeAi
   email: FakeEmail
-  files: FakeFiles
+  files: Storage
   signIn: FakeSignIn
   /** Delivers a message from an outside service, and gives back the status. */
   receive: (message: Request) => Promise<number>
@@ -40,6 +42,10 @@ export interface WorldOptions {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** The biggest file of each kind, in MB. */
+  mediaPictureMaxMb?: number
+  mediaVoiceMaxMb?: number
+  mediaVideoMaxMb?: number
   /** Real adapters with a stand-in network, instead of the rehearsal. */
   outside?: { ai: AiPorts; nextCallback: () => Request | null }
 }
@@ -48,7 +54,7 @@ export interface WorldOptions {
 export async function createWorld({ dailyLimitPaise = 7500, outside, ...limits }: WorldOptions = {}): Promise<World> {
   const db = await createTestDatabase()
   const problems: unknown[] = []
-  const files = createFakeFiles()
+  const files = createStorage()
   const ai = createFakeAi()
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
