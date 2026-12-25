@@ -86,6 +86,8 @@ export interface WorldOptions {
   dailySharePaise?: number
   /** How many new accounts all of Anvaya can have in a day. */
   newAccountsDailyMax?: number
+  /** How many private links one person can make in a day. */
+  linksDailyMax?: number
   /** How many of them can come from one network. */
   newAccountsNetworkMax?: number
   /** How many things one person can say to the voice helper in a day. */

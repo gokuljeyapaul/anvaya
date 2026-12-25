@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
 import { spentIn } from '../support/letter-drafts'
-import { manyPieces, TRICK_MINUTES, TRICKS } from '../support/made/tricks'
+import { manyPieces, packedAsOne, TRICK_MINUTES, TRICKS } from '../support/made/tricks'
 import { finishMedia, startMedia } from '../support/media'
-import { arjunAsksAppa, must, storyIn } from '../support/people'
+import { arjunAsksAppa, ask, must, storyIn } from '../support/people'
 import { askerCalled, asksAloud } from '../support/sounds'
 import { createWorld } from '../support/world'
 
@@ -38,6 +38,26 @@ describe('a recording that is longer than it seems', () => {
     }
     expect(world.ai.calls.filter((call) => call === 'transcribe').length).toBeLessThan(5)
     expect(await spentIn(world)).toBeGreaterThanOrEqual(40 * A_MINUTE)
+  })
+
+  // Without a decoder, nobody can tell these from one long packet. A known gap, and this is what is left of it.
+  it('works once at most, when many quiet frames look like one', async () => {
+    const world = await createWorld({ dailySharePaise: 2000 })
+    const end = TRICK_MINUTES * 60_000
+    world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: end }] }
+    const arjun = await askerCalled(world, 'Arjun')
+    const file = packedAsOne(100)
+    for (let i = 0; i < 3; i += 1) {
+      const { audioId, uploadUrl } = must(
+        await arjun.call('startUpload', { contentType: 'audio/mp4', bytes: file.length }),
+      )
+      world.upload(uploadUrl, file)
+      const question = { kind: 'audio', audioId } as const
+      const { circle, tellerId, call } = arjun
+      must(await ask(call, { circleId: circle.id, tellerId, question, withoutJoining: false }))
+      await world.settle()
+    }
+    expect(world.ai.calls.filter((call) => call === 'transcribe').length).toBeLessThanOrEqual(1)
   })
 })
 

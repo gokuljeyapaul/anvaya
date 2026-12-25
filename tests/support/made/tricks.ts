@@ -125,10 +125,13 @@ function edited(): Bytes {
 export const withABoxOfItsOwn = (words: string) =>
   mp4({ frames: 10, about: [settings(AAC_AT_8000), box('Xplc', words)] })
 
+/** One packet of AAC is at most 768 bytes for each channel, and these quiet frames are 4 bytes each. */
+export const packedAsOne = (packed: number) => mp4({ packed, about: [settings(AAC_AT_8000)] })
+
 export const TRICKS = {
   'a WebM whose blocks write the number of their track in two bytes': ['audio/webm', longNumber],
   'a WebM with a second track of another kind': ['audio/webm', anotherTrack],
-  'an MP4 that calls a hundred frames one': ['audio/mp4', () => mp4({ packed: 100, about: [settings(AAC_AT_8000)] })],
+  'an MP4 that calls more frames one than AAC has room for': ['audio/mp4', () => packedAsOne(200)],
   'an MP4 with settings twice': ['audio/mp4', () => mp4({ about: [settings(AAC_AT_96_000), settings(AAC_AT_8000)] })],
   'an MP4 with its settings one box deeper': [
     'audio/mp4',
