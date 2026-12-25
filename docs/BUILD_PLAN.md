@@ -71,9 +71,11 @@ Known gaps, each owned by a later pull request.
 | The email about a letter links to `/letters/<id>`, a page that doesn't exist yet                                                                                                 | Interface                                                                            |
 | If a worker dies between sending an email about a letter and saving that it did, the email goes out twice                                                                        | The first deployment, once we see how often                                          |
 | Someone with only Google can't add a passkey, because nothing we ask for proves who they are                                                                                     | With Google sign-in                                                                  |
-| A download from R2 may say when a file was first uploaded                                                                                                                        | PR 33                                                                                |
 | Sarvam Translate can change who somebody is: a Hindi letter to an uncle became a Tamil letter to an aunt, and one to a grandmother mixed आप with तुम्हें. No check catches the first | PR 35: the writer sees the translation first, and the reader always has the original |
 | Document AI may put a crossed-out word in square brackets, or leave it out by itself. Its docs say neither, and we have seen one page of each                                    | PR 35 asks the writer about words in brackets. The other kind can't be noticed       |
+| A download from R2 says when the file was uploaded. Accepted: only somebody who may open the file can see it                                                                     | Nothing planned                                                                      |
+| Signing up is not limited, and an email address is not checked when there is no email                                                                                            | Before real families                                                                 |
+| Nothing in PR 33 has met the real Supabase, R2, Hyperdrive or Cloudflare. [GOING_LIVE.md](GOING_LIVE.md) lists what may go wrong                                                 | The first deployment                                                                 |
 
 ## How a pull request is built
 

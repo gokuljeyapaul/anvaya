@@ -1,0 +1,232 @@
+# Going live
+
+How to put Anvaya on the internet for the first time. You need a browser and a password manager, and no terminal. Do the steps in order, all on one day: once the keys are saved, a clean-up runs every night, and it fails until step 7 has made the tables.
+
+**Nobody has followed this guide yet.** Everything was tested against stand-ins, never against the real services. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
+
+There is no website to look at yet, only the part behind it. At the end, one address answers `{"ok":true}`.
+
+## Before you begin
+
+You need an account at each of these:
+
+| Where                                     | What for                          |
+| ----------------------------------------- | --------------------------------- |
+| [GitHub](https://github.com)              | Holds the code, and runs the work |
+| [Cloudflare](https://dash.cloudflare.com) | Runs Anvaya, and keeps the files  |
+| [Supabase](https://supabase.com)          | The database, and signing in      |
+| [Sarvam](https://dashboard.sarvam.ai)     | The AI                            |
+| [Resend](https://resend.com)              | Email. Optional, and can wait     |
+
+On GitHub, you must be allowed to change the settings of the Anvaya repository.
+
+The keys you collect open everything. Keep them in your password manager. Never put one in a chat, an email, an issue or a file in the repository.
+
+## 1. Make a safe place for the keys, on GitHub
+
+1. Open the repository, then **Settings**, then **Environments**, then **New environment**.
+2. Call it exactly `live`.
+3. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule: `main`.
+
+From here on, "save it as `NAME`" means: open that environment, choose **Add environment secret**, type the name exactly as written, paste the value, and save. GitHub never shows a value again, but you can always replace it.
+
+## 2. The database, at Supabase
+
+1. Make a new project. Choose Mumbai as its region if your families are in India.
+2. Let Supabase make the database password, or make a long one with **only letters and digits**. Keep it.
+3. If it asks whether to turn on the **Data API**, say no. Anvaya doesn't use it.
+4. Wait until the project is ready.
+
+Then collect four things:
+
+| Save it as            | What it is, and where                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPABASE_URL`        | The project's address, like `https://abcdefgh.supabase.co`. In the project's settings, or under **Connect**                                                                                            |
+| `SUPABASE_SECRET_KEY` | In the project's settings, under **API Keys**: a **secret key**. It starts with `sb_secret_`                                                                                                           |
+| `DATABASE_URL`        | **Connect**, at the top of the page, then **Transaction pooler**. It ends in `:6543/postgres`. Put your password where it says `[YOUR-PASSWORD]`, and leave no brackets behind                         |
+| `DATABASE_CA`         | In the **Database** settings, under **SSL Configuration**: download the certificate and open it with a plain text editor. Paste all of it, with the `-----BEGIN CERTIFICATE-----` and `-----END` lines |
+
+Under **SSL Configuration**, also switch on **Enforce SSL on incoming connections**.
+
+## 3. Cloudflare
+
+### The address
+
+Anvaya will live at `https://anvaya.dabll.ing`.
+
+1. `dabll.ing` must be listed under **Domains** in your Cloudflare account, and be **Active**. If it isn't there, add it, and follow what Cloudflare says about changing its nameservers.
+2. Under its **DNS** records, make sure there is **no** record called `anvaya`. The deployment makes it.
+3. `dabll.ing/anvaya` leads to the same place only if `dabll.ing` itself has a DNS record with the orange cloud (**Proxied**). If it has none, that short address won't work, but everything else will.
+
+### The account's number
+
+Press `Ctrl K` (`Cmd K` on a Mac), type `Copy account ID`, and choose it. Save it as `CLOUDFLARE_ACCOUNT_ID`.
+
+### A place for the files
+
+1. Open **R2 object storage**. The first time, Cloudflare asks you to sign up for R2, and may ask for a card.
+2. Make a bucket called exactly `anvaya`. Leave its location on **Automatic**, and don't choose a jurisdiction.
+3. Don't give it a public address: no **Public Development URL**, no **Custom Domain**. Leave its **CORS policy** alone too. Step 6 sets that.
+4. Back in the overview of R2, choose **Manage** beside **API Tokens**, then **Create Account API token**. Permission: **Object Read & Write**. Apply it to the bucket `anvaya` only.
+5. Cloudflare shows the keys once. Save them:
+
+| Save it as             | What it is                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `R2_ACCESS_KEY_ID`     | The **Access Key ID**                                                                                          |
+| `R2_SECRET_ACCESS_KEY` | The **Secret Access Key**                                                                                      |
+| `R2_ENDPOINT`          | `https://`, then the account's number, then `.r2.cloudflarestorage.com`. Nothing after it, not even the bucket |
+
+### Two tokens
+
+A token lets GitHub do something at Cloudflare for you. One is for every deployment. The other can change more, so it is only for step 6 and is deleted straight afterwards.
+
+Choose your profile icon, then **Settings**, then **API tokens**, then **Create token**, then **Start from scratch**. Do that twice. What Cloudflare's website calls **Edit** is sometimes called **Write**.
+
+**For deployments.** Save it as `CLOUDFLARE_API_TOKEN`.
+
+| For                         | Permission          | Access |
+| --------------------------- | ------------------- | ------ |
+| Your account                | **Workers Scripts** | Edit   |
+| Your account                | **Hyperdrive**      | Read   |
+| The domain `dabll.ing` only | **Workers Routes**  | Edit   |
+| The domain `dabll.ing` only | **Zone**            | Read   |
+
+**For setting up.** Let it expire after 7 days. Save it as `CLOUDFLARE_SETUP_TOKEN`.
+
+| For          | Permission                        | Access |
+| ------------ | --------------------------------- | ------ |
+| Your account | **Hyperdrive**                    | Edit   |
+| Your account | **Account: SSL and Certificates** | Edit   |
+| Your account | **Workers R2 Storage**            | Edit   |
+
+There is another permission called **SSL and Certificates**, for a domain. That one isn't enough.
+
+## 4. The AI, and two secrets of our own
+
+1. At Sarvam, make an API key. Save it as `SARVAM_API_KEY`.
+2. In your password manager, make two different passwords. Each has exactly **64 characters, only letters and digits**, no signs.
+3. Save one as `LINK_SECRET`. Private links are made with it. If it ever changes, every link that was sent stops working.
+4. Save the other as `SARVAM_CALLBACK_TOKEN`. It proves that a message really comes from Sarvam.
+
+## 5. Email, now or later
+
+Without email, Anvaya still works: whoever invites somebody gets a link to pass on. But nobody who forgets their password can choose a new one.
+
+**Later:** do nothing.
+
+**Now:**
+
+1. At Resend, add a domain of yours to send from. Resend shows a few DNS records: add them at Cloudflare, and wait until Resend says **Verified**.
+2. Make an API key that may only send. Save it as `RESEND_API_KEY`.
+3. Save who the emails come from as `EMAIL_FROM`, like `Anvaya <hello@your-domain>`. Use the domain you added.
+4. In the environment `live`, choose **Add environment variable**, not a secret. Name `EMAIL`, value `resend`.
+
+## 6. Set up
+
+This connects Cloudflare to the database, and lets the website put files in the bucket.
+
+1. On GitHub, open **Actions**, then **Set up**, then **Run workflow**. Leave the branch on `main`.
+2. Open the run and wait. The first time can take ten minutes. When all is well it ends with a green tick, and has said:
+
+```text
+Cloudflare has the certificate: yes, it was just handed over
+Hyperdrive may use the certificate: yes
+Hyperdrive reaches the database directly: yes
+The connection was saved as it should be: yes
+Hyperdrive is safe to use: yes
+The bucket has no public address: yes
+The website may put files in the bucket: yes
+```
+
+`directly: no`, followed by `through the pooler: yes`, is fine too.
+
+If it stops, its last line says why. Put that right, and run it again. It can be run as often as you like, and makes nothing twice.
+
+| It says                                            | Do this                                                                                                                                            |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not saved in the environment called live           | Save the one it names                                                                                                                              |
+| Cloudflare didn't show something                   | Check the account's number, and the three permissions of the token for setting up                                                                  |
+| Hyperdrive may use the certificate: not yet        | Wait a quarter of an hour                                                                                                                          |
+| The password in DATABASE_URL isn't right           | Put it in again. If it has signs in it, make a new one with only letters and digits, in Supabase's **Database** settings. Save `DATABASE_URL` anew |
+| Cloudflare could not reach the database either way | Look whether Supabase has paused the project                                                                                                       |
+| Everybody could read it                            | In the bucket's settings, switch off its **Public Development URL**, and remove any **Custom Domain**                                              |
+
+3. When it is green, delete the token for setting up **in both places**: at Cloudflare, under **API tokens**, and on GitHub, the secret `CLOUDFLARE_SETUP_TOKEN`.
+
+## 7. Deploy
+
+1. On GitHub, open **Actions**, then **Deploy**, then **Run workflow**, on `main`.
+2. Wait. It runs every test, makes the tables, checks the connection, puts Anvaya on the internet, and asks whether it is well. It is stopped after 30 minutes.
+3. Open `https://anvaya.dabll.ing/api/health`. It should say `{"ok":true}`.
+
+Nothing goes live unless every step before it worked. If only the last one fails, the address may still be waiting for its certificate: open it yourself a few minutes later.
+
+## 8. The same day
+
+1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
+2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
+
+After this, **Clean up** runs by itself every night at about 3 in the morning in India. `main` is never deployed by itself: each time, you run **Deploy**.
+
+## Every name in one place
+
+**Environment secrets**, in the environment `live`:
+
+| Name                     | Needed by                | From step |
+| ------------------------ | ------------------------ | --------- |
+| `SUPABASE_URL`           | Set up, Deploy, Clean up | 2         |
+| `SUPABASE_SECRET_KEY`    | Deploy, Clean up         | 2         |
+| `DATABASE_URL`           | Set up, Deploy, Clean up | 2         |
+| `DATABASE_CA`            | Set up, Deploy, Clean up | 2         |
+| `CLOUDFLARE_ACCOUNT_ID`  | Set up, Deploy           | 3         |
+| `R2_ACCESS_KEY_ID`       | Deploy, Clean up         | 3         |
+| `R2_SECRET_ACCESS_KEY`   | Deploy, Clean up         | 3         |
+| `R2_ENDPOINT`            | Deploy, Clean up         | 3         |
+| `CLOUDFLARE_API_TOKEN`   | Deploy                   | 3         |
+| `CLOUDFLARE_SETUP_TOKEN` | Set up. Then delete it   | 3         |
+| `SARVAM_API_KEY`         | Deploy                   | 4         |
+| `LINK_SECRET`            | Deploy                   | 4         |
+| `SARVAM_CALLBACK_TOKEN`  | Deploy                   | 4         |
+| `RESEND_API_KEY`         | Deploy, only for email   | 5         |
+| `EMAIL_FROM`             | Deploy, only for email   | 5         |
+
+**Environment variable:** `EMAIL`. Left out, there is no email. `resend` turns it on.
+
+Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
+
+## When something changes later
+
+- **A new database password:** save `DATABASE_URL` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya can't reach its database.
+- **A new certificate from Supabase:** the same, with `DATABASE_CA`.
+- **Any other key:** save it, then run **Deploy**.
+- **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**.
+
+## What isn't proven
+
+No real account existed while this was built. The first run is the first real test of all of this.
+
+**Setting up**
+
+- Whether Cloudflare answers as its published description says. We read the description, and never asked the real service.
+- Whether asking again for a certificate that is already enabled is allowed. Set up does that to see how far it is.
+- Whether Cloudflare can reach Supabase's direct address, which has only the newer kind of internet address (IPv6). If it can't, Set up tries the pooler, but only for the errors we expect.
+- Whether the certificate from Supabase vouches for both addresses, and whether the file holds only one certificate, as Cloudflare demands.
+
+**Deploying**
+
+- Whether the four permissions of the token for deployments are enough.
+- The new address, its certificate, and `dabll.ing/anvaya`.
+- Whether the tests and the deployment fit into 30 minutes on GitHub.
+
+**Running, on Cloudflare's free plan**
+
+- **Computing time.** The free plan allows 10 ms for each request and each minute's look. Here, cleaning a big picture took 22 to 56 ms and a 50 MB video 31 to 73 ms. So pictures and videos may well need the paid plan. What one quiet minute takes there hasn't been measured.
+- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 10 of them, so 14,400 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
+
+**The other services**
+
+- Sending a file from a phone to the bucket.
+- Sarvam calling back when a story is written down.
+- Email through Resend.
+
+Button and page names were taken from Cloudflare's and Supabase's documents where we had them, and from memory for the rest. If one has another name, look for the nearest.

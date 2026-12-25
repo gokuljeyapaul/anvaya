@@ -1,0 +1,60 @@
+name: Set up
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: set-up
+  cancel-in-progress: false
+
+jobs:
+  set-up:
+    name: set up
+    # Before anything can read the live settings.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: live
+    # Anybody can read what this prints: steps, and yes or no.
+    # Its token may change a lot, so no package is installed, and nothing runs but our own scripts.
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Is everything saved?
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_SETUP_TOKEN DATABASE_CA DATABASE_URL SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+          done
+          exit "$missing"
+      - name: Connect Hyperdrive to the database
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: CLOUDFLARE_API_TOKEN="$CLOUDFLARE_SETUP_TOKEN" node scripts/set-up-hyperdrive.js
+      - name: Is Hyperdrive safe to use?
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
+        run: CLOUDFLARE_API_TOKEN="$CLOUDFLARE_SETUP_TOKEN" node scripts/check-hyperdrive.js
+      - name: Prepare the bucket
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
+        run: CLOUDFLARE_API_TOKEN="$CLOUDFLARE_SETUP_TOKEN" node scripts/set-up-bucket.js

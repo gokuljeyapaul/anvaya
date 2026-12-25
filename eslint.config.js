@@ -8,7 +8,18 @@ import { boundaries } from './eslint.boundaries.js'
 export default defineConfig(
   globalIgnores(['**/dist/', '**/.wrangler/']),
   js.configs.recommended,
-  { files: ['scripts/**/*.js'], languageOptions: { globals: { process: 'readonly', URL: 'readonly' } } },
+  {
+    files: ['scripts/**/*.js'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+        AbortSignal: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [ts.configs.strictTypeChecked, ts.configs.stylisticTypeChecked],
