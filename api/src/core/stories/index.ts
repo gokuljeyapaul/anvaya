@@ -261,7 +261,7 @@ export function createStories(needs: StoriesNeeds) {
         return same ? { id: same } : 'recording_missing'
       })
       if (typeof answered === 'string') return answered
-      background(looked(answered))
+      await looked(answered)
       return 'saved'
     },
   }

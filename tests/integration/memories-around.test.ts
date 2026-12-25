@@ -141,6 +141,8 @@ it('takes as many queries for many memories, and many things, as for few', async
     return must(await createMemory(arjun, { title: 'Days', things: more, circleIds: [circle.id] })).id
   }
   const count = async (id: string) => {
+    // What was just shared is still being looked at.
+    await world.settle()
     const counts: number[] = []
     const looks = [
       () => seeMemory(meera.call, id),

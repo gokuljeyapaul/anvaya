@@ -17,7 +17,8 @@ it('looks with whoever does the AI, and only pretends while building', () => {
 })
 
 it('says plainly that nothing could be shared without a key', () => {
-  for (const settings of [{ AI: 'sarvam' }, { SAFETY: 'sarvam', SARVAM_API_KEY: '' }]) {
+  const without: Record<string, string>[] = [{ AI: 'sarvam' }, { SAFETY: 'sarvam', SARVAM_API_KEY: '' }]
+  for (const settings of without) {
     expect(choose(settings)).toThrow(WrongSetting)
     expect(choose(settings)).toThrow(/SARVAM_API_KEY.*nothing could be shared/)
   }

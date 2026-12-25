@@ -22,6 +22,7 @@ type Step =
   | 'speak'
   | 'spell'
   | 'judge'
+  | 'dictate'
   | Reading
 type Reading = 'translate' | 'suggest' | 'direct'
 
@@ -74,6 +75,11 @@ export function createStandInSarvam(settings: Record<string, string> = {}): Stan
     translate: modelReading,
     suggest: modelReading,
     direct: modelReading,
+    // For the check before others hear it. Started, looked at and forgotten all get this.
+    dictate: () => ({
+      ...{ job_id: 'heard-1', job_state: 'Completed' },
+      result: { transcript: 'என் பல் காணாமல் போச்சு', usage: { audio_duration_s: 4 } },
+    }),
     judge: (body) => prismAnswer(body, { kind: picked(KINDS, 'memory'), mood: picked(MOODS, 'gentle') }),
   }
 
@@ -145,6 +151,7 @@ function stepOf(url: string, method: string, body: unknown): Step {
   if (path === CHAT) return readingOf(messagesIn(body).system)
   const job = JOBS.get(path)
   if (job) return job
+  if (path.startsWith('/v2/dictate/')) return 'dictate'
   if (path.endsWith('/upload-files')) return 'upload-link'
   if (path.endsWith('/download-files')) return 'download-link'
   if (path.endsWith('/start')) return 'start'
