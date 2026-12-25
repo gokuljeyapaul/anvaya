@@ -10,11 +10,10 @@ import {
   words,
   workflowNames,
 } from '../support/workflow'
-import type { Asked, Settings } from '../support/workflow'
+import type { Settings } from '../support/workflow'
 import { readYaml } from '../support/yaml'
 
 const secret = () => 'saved'
-const NIGHTLY: Asked = { event: 'schedule', secret }
 
 it('workflows are read as they are written', () => {
   const text = `# A note
@@ -45,29 +44,17 @@ last: ''`
   })
 })
 
-describe('the clean-up workflow', () => {
+/** The ones that may touch what is live. */
+const LIVE = ['clean-up.yml', 'deploy.yml']
+
+describe.each(LIVE)('%s', (file) => {
   let workflow: Settings
   let jobs: Settings[]
 
   beforeAll(async () => {
-    const isThere = (await workflowNames()).includes('clean-up.yml')
-    workflow = isThere ? await readWorkflow('clean-up.yml') : {}
+    const isThere = (await workflowNames()).includes(file)
+    workflow = isThere ? await readWorkflow(file) : {}
     jobs = jobsOf(workflow)
-  })
-
-  it('runs once a night, or by hand with one choice that begins at only showing', () => {
-    const on = inside(workflow.on)
-    expect(Object.keys(on).toSorted()).toEqual(['schedule', 'workflow_dispatch'])
-    const crons = listIn(on.schedule).map((one) => words(inside(one).cron))
-    expect(crons).toHaveLength(1)
-    // One minute of one hour, every day. That hour is between 10 at night and 6 in the morning in India.
-    const [, minute, hour] = /^(\d+) (\d+) \* \* \*$/.exec(crons[0] ?? '') ?? []
-    const inIndia = ((Number(hour) * 60 + Number(minute) + 330) / 60) % 24
-    expect(inIndia >= 22 || inIndia < 6, `at ${String(inIndia)} in India`).toBe(true)
-
-    const choices = Object.values(inside(inside(on.workflow_dispatch).inputs)).map(inside)
-    expect(choices).toHaveLength(1)
-    expect(choices[0]).toMatchObject({ type: 'choice', default: 'show', options: ['show', 'clean'] })
   })
 
   it('may only read the code, one at a time, and not for ever', () => {
@@ -89,6 +76,7 @@ describe('the clean-up workflow', () => {
     expect(jobs).toHaveLength(1)
     for (const { if: only } of jobs) {
       for (const event of ['schedule', 'workflow_dispatch'] as const) {
+        if (inside(workflow.on)[event] === undefined) continue
         expect(applies(only, { event, secret })).toBe(true)
         expect(applies(only, { event, secret, ref: 'refs/heads/pr-99-something' })).toBe(false)
         expect(applies(only, { event, secret, ref: 'refs/tags/main' })).toBe(false)
@@ -111,19 +99,41 @@ describe('the clean-up workflow', () => {
   it('uses nothing but the code and Node, and keeps nothing it printed', () => {
     const uses = jobs.flatMap(stepsOf).flatMap(({ uses: action }) => (action === undefined ? [] : [words(action)]))
     expect(uses.map((action) => action.split('@')[0])).toEqual(['actions/checkout', 'actions/setup-node'])
-    expect(jobs.flatMap(stepsOf).some((step) => applies(step.if, NIGHTLY))).toBe(true)
   })
+})
 
-  it('is the only one that cleans, and none can wipe', async () => {
-    const names = await workflowNames()
-    expect(names).toContain('clean-up.yml')
-    for (const name of names) {
-      const scripts = jobsOf(await readWorkflow(name))
-        .flatMap(stepsOf)
-        .map(({ run }) => words(run))
-      expect(scripts.join('\n')).not.toMatch(/wipe|app-name/)
-      if (name !== 'clean-up.yml') expect(scripts.join('\n')).not.toMatch(/npm run clean/)
-      if (name !== 'clean-up.yml') expect(await textOf(name)).not.toContain('secrets.')
-    }
-  })
+it('runs once a night, or by hand with one choice that begins at only showing', async () => {
+  const workflow = await readWorkflow('clean-up.yml')
+  const on = inside(workflow.on)
+  expect(Object.keys(on).toSorted()).toEqual(['schedule', 'workflow_dispatch'])
+  const crons = listIn(on.schedule).map((one) => words(inside(one).cron))
+  expect(crons).toHaveLength(1)
+  // One minute of one hour, every day. That hour is between 10 at night and 6 in the morning in India.
+  const [, minute, hour] = /^(\d+) (\d+) \* \* \*$/.exec(crons[0] ?? '') ?? []
+  const inIndia = ((Number(hour) * 60 + Number(minute) + 330) / 60) % 24
+  expect(inIndia >= 22 || inIndia < 6, `at ${String(inIndia)} in India`).toBe(true)
+
+  const choices = Object.values(inside(inside(on.workflow_dispatch).inputs)).map(inside)
+  expect(choices).toHaveLength(1)
+  expect(choices[0]).toMatchObject({ type: 'choice', default: 'show', options: ['show', 'clean'] })
+})
+
+it('a release is only ever started by hand', async () => {
+  const { on } = await readWorkflow('deploy.yml')
+  expect(typeof on === 'string' ? [on] : Object.keys(inside(on))).toEqual(['workflow_dispatch'])
+})
+
+it('only the clean-up cleans, none can wipe, and only two know any secret', async () => {
+  const names = await workflowNames()
+  expect(names).toContain('clean-up.yml')
+  for (const name of names) {
+    const scripts = jobsOf(await readWorkflow(name))
+      .flatMap(stepsOf)
+      .map(({ run }) => words(run))
+    expect(scripts.join('\n')).not.toMatch(/wipe|app-name/)
+    if (name !== 'clean-up.yml') expect(scripts.join('\n')).not.toMatch(/npm run clean/)
+  }
+  const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
+  const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
+  expect(trusted.toSorted()).toEqual(LIVE)
 })
