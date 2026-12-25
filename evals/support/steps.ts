@@ -6,6 +6,7 @@ import {
   PER_SECOND_HEARD,
   PER_TOKEN_IN,
   PER_TOKEN_JUDGED,
+  PER_TOKEN_OUT,
 } from './cost'
 import { secondsOf } from './phone'
 
@@ -74,7 +75,7 @@ export function stepOf(method: string, url: string): Step {
   return step
 }
 
-/** Longer than any answer we ask for. */
+/** Longer than any answer we ask for, when the question doesn't say how long it may be. */
 const MOST_TOKENS = 8000
 
 /** What a paid step will cost at most, in paise. `sound` is the recording that was sent just before. */
@@ -85,8 +86,23 @@ export function priceOf(step: Step, body: unknown, sound: Uint8Array | null): nu
   if (step === 'dictate') return lengthOf(filesIn(body)) * PER_SECOND_DICTATED
   const characters = textIn(body).length
   if (step === 'judge') return characters * PER_TOKEN_JUDGED
-  if (step === 'think') return paiseToThink(MOST_TOKENS) + characters * PER_TOKEN_IN
+  // A letter of an Indian script can be more than one token, but never more than its bytes.
+  if (step === 'think') return paiseToThink(longestAnswer(body)) + bytesIn(body) * PER_TOKEN_IN
   return characters * PER_CHARACTER
+}
+
+const bytesIn = (body: unknown) => new TextEncoder().encode(textIn(body)).length
+
+function longestAnswer(body: unknown): number {
+  const { max_tokens: most } = (typeof body === 'string' ? JSON.parse(body) : {}) as { max_tokens?: unknown }
+  return typeof most === 'number' ? most : MOST_TOKENS
+}
+
+/** What an answer from Sarvam-105B really cost, by its own count. Null when it doesn't say. */
+export function costOfThinking(answer: unknown): number | null {
+  const { usage } = (answer ?? {}) as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } }
+  const { prompt_tokens: read, completion_tokens: wrote } = usage ?? {}
+  return typeof read === 'number' && typeof wrote === 'number' ? read * PER_TOKEN_IN + wrote * PER_TOKEN_OUT : null
 }
 
 const sounds = new WeakMap<File, number>()

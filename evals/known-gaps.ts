@@ -9,4 +9,5 @@ import type { Row } from './marks'
 export const KNOWN_GAPS: Partial<Record<Row, { floor: number; why: string }>> = {
   letterWarmth: { floor: 0.846, why: 'a Hindi letter to a grandmother slips from आप to तुम once' },
   words: { floor: 0.777, why: 'offers everyday words' },
+  helperDoubt: { floor: 0, why: "picks something to do when it should say it isn't sure" },
 }

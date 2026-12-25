@@ -161,7 +161,7 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 6. `open` is something to play or show now, exactly as if they had tapped it. `news` is everything new. For a question, story or reply, `id` is the turn's, and `GET /me/news` has the same one with its thread. For a letter it is the letter's.
 7. `DELETE /helper/conversations/:conversationId` when they close it. If the page can't, it ends by itself. `not_found` then only means that it was over already.
 
-- At `words`, `choice` or `recording`, they may also just say something else they want.
+- At `words`, `choice` or `recording`, they may also just say something else they want, or "stop". Send it as a `said` whose `pendingId` is null. What they were told to record is then forgotten.
 - The sound of what they say is deleted before anybody listens to it. To try again, upload it again.
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
 - `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.

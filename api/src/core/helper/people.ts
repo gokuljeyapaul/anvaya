@@ -1,6 +1,7 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
 import type { DatabasePort } from '../../integrations/ports'
+import { plain } from './plain'
 
 /** Somebody, in one of the circles they share. */
 export interface Place {
@@ -37,11 +38,20 @@ export const namesOf = (people: Place[]) => [
   ...new Set(people.flatMap(({ name, callName }) => (callName === null ? [name] : [name, callName]))),
 ]
 
+/** The one of these names that is all they said. Null when they said anything else as well. */
+export function nameAlone(said: string, names: string[]): string | null {
+  const words = plain(said)
+  return words === '' ? null : (names.find((name) => plain(name) === words) ?? null)
+}
+
 /** Everybody with this name, wherever else they are too. */
 export function placesOf(people: Place[], name: string): Place[] {
-  const meant = people.filter((one) => one.name === name || one.callName === name).map(({ personId }) => personId)
+  const isCalled = (one: Place) => [one.name, one.callName].some((theirs) => theirs !== null && isSame(theirs, name))
+  const meant = people.filter(isCalled).map(({ personId }) => personId)
   return people.filter(({ personId }) => meant.includes(personId))
 }
+
+const isSame = (one: string, other: string) => one === other || plain(one) === plain(other)
 
 /** Each of them once, where they may be written to. Leaves out whoever the writer has said "Not them" about. */
 export async function mayWriteTo(db: DatabasePort, writer: PersonId, places: Place[]): Promise<Place[]> {

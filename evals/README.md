@@ -90,7 +90,25 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
-**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. **None has been asked yet.** The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+
+**First result, 25 December 2026:** only the seven practice phrases were asked, for ₹0.024 before GST. Four were wholly right. Then the instructions were made clearer, and a name alone after "Who is it for?" no longer needs the model.
+
+**Second result, 25 December 2026, all 21 phrases asked once,** for ₹0.080 before GST:
+
+|                          | Practice | Held back | Mark |
+| ------------------------ | -------- | --------- | ---- |
+| Does what was asked      | 100%     | 92.5%     | 90%  |
+| Asks again when in doubt | 71.4%    | 0%        | 90%  |
+
+- **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. So it can offer something that nobody asked for. This is in `known-gaps.ts`, and still shows as BELOW THE MARK.
+- **What keeps that safe:** before they record, the helper says what it understood and who it is for. They can then say something else or stop, without recording. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
+- It picked the right name in all 14 phrases where that is scored.
+- Wholly right: English 8 of 14, Tamil 4 of 5, Hindi 1 of 1, Telugu 1 of 1.
+- The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
+- The first answer took 1.1 seconds, and the others about 0.4.
+
+Whoever changes the instructions next must not look at the held-back phrases or their answers.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 

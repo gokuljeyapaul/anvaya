@@ -1,6 +1,6 @@
 /** Prices in paise, from docs.sarvam.ai on 25 December 2026. */
 export const PER_TOKEN_IN = 0.001
-const PER_TOKEN_OUT = 0.0025
+export const PER_TOKEN_OUT = 0.0025
 /** Sarvam Prism. What it answers is free. */
 export const PER_TOKEN_JUDGED = 0.0004
 export const PER_CHARACTER = 0.2
