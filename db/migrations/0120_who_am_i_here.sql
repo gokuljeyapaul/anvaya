@@ -1,0 +1,113 @@
+-- Who somebody says they are in one circle, and in which circles a child may be.
+
+-- What somebody says of themselves, or what whoever invited them suggested. Everybody in the circle sees the first, and
+-- only the person themselves the second. The parts are kept as they were said, for a family tree that somebody may want to
+-- see one day. Nothing is worked out from them, and a row of one circle is never read for another.
+create table tag (
+  id uuid primary key default gen_random_uuid(),
+  circle_id uuid not null,
+  person_id uuid not null,
+  is_suggestion boolean not null default false,
+  -- Checked like a name: until the new words are fine, others see the ones from before.
+  words text check (words <> ''),
+  wanted_words text check (wanted_words <> ''),
+  what text check (
+    what in (
+      'mum', 'dad', 'grandmother', 'grandfather', 'aunt', 'uncle', 'brother', 'sister', 'cousin', 'husband', 'wife', 'son',
+      'daughter', 'friend', 'colleague', 'other'
+    )
+  ),
+  -- Whose, if it is anybody's. When they go, only that goes: "Meera's dad" is then "dad". Leaving a circle keeps the row in
+  -- circle_member, so whatever ends a membership clears these itself, and removes the tag of whoever left.
+  of_person_id uuid,
+  of_child_id uuid references child on delete set null,
+  created_at timestamptz not null default now(),
+  unique (circle_id, person_id, is_suggestion),
+  foreign key (circle_id, person_id) references circle_member on delete cascade,
+  foreign key (circle_id, of_person_id) references circle_member on delete set null (of_person_id),
+  check ((what is null) = (wanted_words is not null)),
+  check (what is not null or (of_person_id is null and of_child_id is null)),
+  check (of_person_id is null or of_child_id is null),
+  check (of_person_id <> person_id)
+);
+create index on tag (circle_id, of_person_id);
+create index on tag (of_child_id);
+
+-- One or two people who look after a child. `agreed_at` is null for somebody who was asked. Nobody can take away the row of
+-- another who has agreed.
+create table guardian (
+  child_id uuid not null references child on delete cascade,
+  person_id uuid not null references person on delete cascade,
+  asked_by uuid references person on delete set null,
+  agreed_at timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (child_id, person_id)
+);
+create index on guardian (person_id);
+create index on guardian (asked_by);
+
+-- The yes of one parent to one circle. A child is allowed where every parent who has agreed has one, and nowhere else.
+create table child_circle (
+  child_id uuid not null,
+  circle_id uuid not null references circle on delete cascade,
+  person_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (child_id, circle_id, person_id),
+  foreign key (child_id, person_id) references guardian on delete cascade
+);
+create index on child_circle (circle_id, child_id);
+create index on child_circle (child_id, person_id);
+
+alter table circle add column without_children boolean not null default false;
+
+-- Each parent has a shelf of their own for the child, because only they can hear everything on it.
+alter table child_shelf add column put_by uuid references person on delete cascade;
+update child_shelf set put_by = (select guardian_id from child where child.id = child_shelf.child_id);
+create index on child_shelf (put_by);
+
+-- `child.guardian_id` stays until nothing reads it. A later migration drops it, lets `child.circle_id` be null, and makes
+-- `child_shelf.put_by` part of the key. Until then a profile that is made needs its row in `guardian` too.
+
+-- What there is already. Whoever made a profile has said that they are the parent. And a circle is allowed only where they
+-- have shared something for the child themselves: its people know the nickname from there. Not where the profile was only
+-- made, and not for a letter, which only its readers have seen.
+insert into guardian (child_id, person_id, agreed_at) select id, guardian_id, created_at from child;
+insert into child_circle (child_id, circle_id, person_id)
+  select distinct child.id, post_circle.circle_id, child.guardian_id
+    from child
+    join post on post.child_id = child.id and post.author_id = child.guardian_id
+    join post_circle on post_circle.post_id = post.id
+    join circle_member on circle_member.circle_id = post_circle.circle_id
+     and circle_member.person_id = child.guardian_id and circle_member.removed_at is null;
+
+-- Words in a tag are looked at, and can be reported, like a name. The two columns are worked out from the others, so they
+-- are made anew to know of it.
+alter table safety_check drop constraint safety_check_of_one_thing, drop column kind, drop column thing_id;
+alter table safety_check
+  add column tag_id uuid unique references tag on delete cascade,
+  add column kind text not null generated always as (case
+    when post_id is not null then 'post' when letter_id is not null then 'letter'
+    when memory_id is not null then 'memory' when turn_id is not null then 'turn'
+    when person_id is not null then 'person' when circle_id is not null then 'circle'
+    when tag_id is not null then 'tag' else 'invitation' end) stored,
+  add column thing_id uuid not null generated always as
+    (coalesce(post_id, letter_id, memory_id, turn_id, person_id, circle_id, tag_id, invitation_id)) stored,
+  add constraint safety_check_of_one_thing
+    check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, tag_id, invitation_id) = 1);
+-- It went with the column, where there was one.
+create index on safety_check (thing_id);
+
+alter table tag enable row level security;
+alter table guardian enable row level security;
+alter table child_circle enable row level security;
+
+-- The login of the running app, where there is one already.
+do $$ declare ours text; begin
+  if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
+  foreach ours in array array['tag', 'guardian', 'child_circle'] loop
+    execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
+    if not exists (select from pg_policies where schemaname = 'public' and tablename = ours and policyname = 'the_app')
+      then execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
+    end if;
+  end loop;
+end $$;
