@@ -5,7 +5,11 @@ import { household, readyToSend, waitingIn, records, talksToHelper } from '../su
 import type { Household, Talk } from '../support/helper'
 import { has, letterWorld } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
+import { VOICES } from '../support/made/voices'
+import { finishMedia, uploads } from '../support/media'
 import { must } from '../support/people'
+import { expectProblem } from '../support/problems'
+import { answerTo } from '../support/requests'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -118,6 +122,32 @@ it('a recording nobody asked for waits for nobody', async () => {
   expect(await talk.tell({ kind: 'recording', audioId })).toMatchObject({ ok: false })
   await talk.says('Yes')
   expect(await arrived()).toBe(0)
+})
+
+it('a recording that is still being cleaned has to be waited for, and can then be sent', async () => {
+  await talk.says('Send a message to Arjun')
+  let isDone: () => void = () => undefined
+  const cleaned = new Promise<void>((resolve) => (isDone = resolve))
+  world.files.afterWriting = () => cleaned
+  const file = VOICES['audio/mp4']?.() ?? new Uint8Array()
+  const audioId = await uploads(world, family.paati.call, file, { kind: 'voice', contentType: 'audio/mp4' })
+  must(await finishMedia(family.paati.call, audioId))
+  const turn = { kind: 'recording', audioId } as const
+  const { conversationId } = talk
+  await expectProblem(
+    await answerTo(world, family.paati.call, 'tellHelper', { conversationId, turn }),
+    409,
+    'still_working',
+  )
+  expect(await arrived()).toBe(0)
+
+  isDone()
+  await world.settle()
+  expect(must(await talk.tell(turn))).toMatchObject({ wants: 'yes', pending: { to: 'Arjun' } })
+  expect(await arrived()).toBe(0)
+  await talk.says('Yes')
+  expect(await arrived()).toBe(1)
+  expect(world.problems).toEqual([])
 })
 
 it('sends nothing once she has left, just as tapping would not', async () => {
