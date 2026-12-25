@@ -24,8 +24,10 @@ journey(
     await posts(meera, 'Only the cousins', [cousins])
     const diary = await posts(meera, 'Dear diary')
 
-    say('The circle shows what came last first. By when it happened, only what somebody could date.')
-    const newest = ['story', 'question', 'Nobody knows when', 'The old roof', 'The new roof']
+    say(
+      'The circle shows what came last first, and Appa’s story with its question as one. By when it happened, only what somebody could date.',
+    )
+    const newest = ['question', 'Nobody knows when', 'The old roof', 'The new roof']
     await place.eventually(async () => {
       expect(await onCircle(ravi)).toEqual(newest)
     })
