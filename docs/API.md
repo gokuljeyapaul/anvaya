@@ -40,6 +40,7 @@ So every app, whoever writes it, follows two rules from its first day:
 8. **Every list is `{ items, next }`.** One that can grow comes in pages, with `?before=<next>&limit=20`, and `next` is null at the end. A short one, such as a child's shelf, comes whole, and so does `ourWords`. Paging can be added to those later without breaking anybody. The turns of a thread come whole too, inside `seeThread`.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
+11. **Somebody is always `{ personId, name }`**, such as `askedBy`, `teller`, `author` or `from`. It is there after they have left the circle too, and `name` is null once they have closed their account. In the news, it is the name this person calls them by. A child, a link and the voice helper only get names.
 
 ## When it works
 

@@ -66,7 +66,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     await server.settle()
 
     const { turns } = must(await appa.call('seeThread', { threadId: asked.thread.id }))
-    expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
+    expect(turns.filter(({ kind }) => kind === 'story').map(({ author }) => author.personId)).toEqual([appa.id])
     const { rows } = await database().pool.query('select person_id, granted from consent')
     expect(rows).toEqual([{ person_id: appa.id, granted: false }])
   })

@@ -54,7 +54,7 @@ it.each(ORDERS)(
     expect(await answer()).toMatchObject({ ok: true })
     await world.settle()
     const { turns } = must(await appa.call('seeThread', { threadId: thread.id }))
-    expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
+    expect(turns.filter(({ kind }) => kind === 'story').map(({ author }) => author.personId)).toEqual([appa.id])
     const { rows } = await world.db.query('select person_id, granted from consent')
     expect(rows).toEqual([{ person_id: appa.id, granted: !aiAllowed }])
     expect(world.problems).toEqual([])

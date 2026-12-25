@@ -4,6 +4,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { readLetters } from '../letters'
 import { MEDIA } from '../media'
 import { happened, readPosts } from '../posts'
+import { named } from '../named'
 import { isoTime } from '../time'
 
 export const CHANGED_AT = isoTime('memory.changed_at')
@@ -13,7 +14,7 @@ type Card = MemoryCard & Pick<Memory, 'changedAt'>
 /** Memories as one person may see them, in no particular order and without what is in them. Any they may not see are left out. */
 export function readMemories(db: DatabasePort, viewer: PersonId, memoryIds: string[]): Promise<Card[]> {
   return db.query<Card>(
-    `select memory.id, json_build_object('personId', owner.id, 'name', owner.name) as owner, memory.title, memory.text,
+    `select memory.id, ${named('owner')} as owner, memory.title, memory.text,
             ${happened('memory')} as happened,
             case when memory.owner_id = $1 then ${isoTime('memory.created_at')} end as "createdAt",
             case when memory.owner_id = $1 then ${CHANGED_AT} end as "changedAt",

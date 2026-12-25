@@ -4,6 +4,7 @@ import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
 import { maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
+import { named } from '../named'
 import { happened, happenedOn } from '../posts'
 import { isoTime } from '../time'
 
@@ -107,7 +108,7 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
         order by first desc, arrived_at desc, id desc limit $7),
      shared as (${SHARED})
      select page.id, page.kind, ${isoTime('page.arrived_at')} as "arrivedAt", page.happened,
-            json_build_object('personId', sender.id, 'name', sender.name) as "from",
+            ${named('sender')} as "from",
             (select coalesce(json_agg(json_build_object('id', circle.id, 'name', circle.name)
                                       order by circle.name, circle.id), '[]')
                from circle join circle_member mine on mine.circle_id = circle.id

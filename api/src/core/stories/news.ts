@@ -18,7 +18,7 @@ export async function newsFor(
   if (from === undefined) return null
   const rows = await db.query<NewsItem & Place>(
     `select turn.kind, circle.id as "circleId", circle.name as "circleName", thread.id as "threadId",
-            turn.id as "turnId", coalesce(called.name, author.name) as "from",
+            turn.id as "turnId", json_build_object('personId', author.id, 'name', coalesce(called.name, author.name)) as "from",
             ${isoTime('arrived_at')} as "arrivedAt", turn.id, ${AT}::text as at
        from turn
        join thread on thread.id = turn.thread_id

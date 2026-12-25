@@ -116,8 +116,8 @@ export async function arjunAsksAmma({ arjun }: Pick<Asked, 'arjun'>): Promise<Ou
 export const APPA_LOGIN = { email: 'appa@example.com', password: 'tooth-tree-1996' } as const
 
 /** Arjun invites Appa by email, and Appa joins from it. */
-export async function appaJoins(world: World, { arjun, circle, thread }: Asked): Promise<Call> {
-  const who = { kind: 'already_here', personId: appaIn(circle) } as const
+export async function appaJoins(world: World, { arjun, thread }: Asked): Promise<Call> {
+  const who = { kind: 'already_here', personId: thread.teller.personId } as const
   must(await arjun('invite', { circleId: thread.circleId, email: APPA_LOGIN.email, who }))
   await world.settle()
   const appa = world.browser()
