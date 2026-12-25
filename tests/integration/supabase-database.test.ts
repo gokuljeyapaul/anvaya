@@ -131,15 +131,18 @@ describe('a database over the network', () => {
       ['something that is not an id', 'select $1::uuid', ['paati@example.com'], '22P02'],
       [
         'a value the table refuses',
-        `insert into person (name, language) values ('Raman', $1)`,
+        'insert into circle_member (circle_id, person_id, role) values (gen_random_uuid(), gen_random_uuid(), $1)',
         ['paati@example.com'],
         '23514',
       ],
       ['a mistake of ours', `select 'the-swallowed-tooth' from nowhere`, [], '42P01'],
     ])('%s', async (_what, sql, params, code) => {
       await db.query(add, [ID, 'Raman'])
-      for (const work of [database.query(sql, params), database.transaction((tx) => tx.query(sql, params))]) {
-        const shown = await failure(work)
+      for (const work of [
+        () => database.query(sql, params),
+        () => database.transaction((tx) => tx.query(sql, params)),
+      ]) {
+        const shown = await failure(work())
         // Without this, nobody could find out what is wrong.
         expect(shown).toContain(code)
         for (const word of [...PRIVATE, ID]) expect(shown).not.toContain(word)
@@ -151,8 +154,11 @@ describe('a database over the network', () => {
       const nobody = pooler.url().replace(/:\d+\//, `:${String(await freePort())}/`)
       const gone = await reach(nobody, pooler.certificate)
       for (const { database: broken } of [wrong, gone]) {
-        const shown = await failure(broken.query('select $1::text', ['the-swallowed-tooth']))
-        for (const word of [...PRIVATE, 'jaggery-1950']) expect(shown).not.toContain(word)
+        const ask = (on: DatabasePort) => on.query('select $1::text', ['the-swallowed-tooth'])
+        for (const work of [() => ask(broken), () => broken.transaction(ask)]) {
+          const shown = await failure(work())
+          for (const word of [...PRIVATE, 'jaggery-1950']) expect(shown).not.toContain(word)
+        }
       }
     })
   })

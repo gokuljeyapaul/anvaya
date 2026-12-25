@@ -36,6 +36,8 @@ export interface Pooler {
   toldTooEarly: string[]
   /** The next query that has this in it ends its connection instead of being answered. */
   breakOn: (text: string | null) => void
+  /** Answers the query that has this in it, and ends the connection at the one after it. */
+  breakAfter: (text: string) => void
   /** Ends every connection, as a restart of the database does. */
   dropAll: () => void
 }
@@ -52,9 +54,10 @@ export function startsPoolers(): (db: PGlite, certificate?: Certificate) => Prom
 }
 
 async function startPooler(db: PGlite, certificate: Certificate) {
+  await db.waitReady
   const sockets = new Set<Socket>()
   const [queries, named, toldTooEarly]: [string[], string[], string[]] = [[], [], []]
-  let [breaking, most]: [string | null, number] = [null, 0]
+  let [breaking, breakingAfter, most]: [string | null, string | null, number] = [null, null, 0]
 
   function serve(socket: TLSSocket): void {
     const reader = createReader()
@@ -81,28 +84,40 @@ async function startPooler(db: PGlite, certificate: Certificate) {
       giveBack = null
       done()
     }
-    async function answer(whole: Buffer): Promise<void> {
+    function greet(whole: Buffer): void {
       if (phase === 'hello') {
         phase = 'password'
         socket.write(ASKS_PASSWORD)
         return
       }
-      if (phase === 'password') {
-        if (textsIn(whole)[0] !== DATABASE_PASSWORD) {
-          socket.end(refusal('28P01', `password authentication failed for user "${USER}"`))
-          return
-        }
-        phase = 'ready'
-        socket.write(WELCOME)
+      if (textsIn(whole)[0] !== DATABASE_PASSWORD) {
+        socket.end(refusal('28P01', `password authentication failed for user "${USER}"`))
+        return
+      }
+      phase = 'ready'
+      socket.write(WELCOME)
+    }
+    /** True when this query is where the connection ends. */
+    function breaksAt(text: string): boolean {
+      if (text === '') return false
+      if (breaking !== null && `${text} `.includes(breaking)) {
+        breaking = null
+        return true
+      }
+      if (breakingAfter !== null && text.includes(breakingAfter)) {
+        breakingAfter = null
+        // Every query has this in it.
+        breaking = ' '
+      }
+      return false
+    }
+    async function answer(whole: Buffer): Promise<void> {
+      if (phase !== 'ready') {
+        greet(whole)
         return
       }
       const type = String.fromCharCode(whole[0] ?? 0)
-      if (type === 'X') return void socket.end()
-      const text = queryIn(type, whole)
-      if (breaking !== null && text.includes(breaking)) {
-        breaking = null
-        return void socket.destroy()
-      }
+      if (type === 'X' || breaksAt(queryIn(type, whole))) return void socket.destroy()
       await take()
       const said = await db.execProtocolRaw(whole)
       if (!socket.destroyed) socket.write(said)
@@ -166,6 +181,7 @@ async function startPooler(db: PGlite, certificate: Certificate) {
     most: () => most,
     toldTooEarly,
     breakOn: (text) => (breaking = text),
+    breakAfter: (text) => (breakingAfter = text),
     dropAll,
   }
   const close = async () => {

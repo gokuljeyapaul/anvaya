@@ -11,13 +11,16 @@ type Create = (needs: { url: string; certificate?: string }) => OpenDatabase | P
 
 /** Our own way to a database over the network, closed when this file's tests are done. */
 export function reachesDatabases(): (url: string, certificate?: string) => Promise<OpenDatabase> {
-  const open: OpenDatabase[] = []
-  afterAll(() => Promise.all(open.map(({ close }) => close())))
+  const open = new Set<OpenDatabase>()
+  afterAll(() => Promise.all([...open].map(({ close }) => close())))
   return async (url, certificate) => {
     const create = (await built('integrations/supabase/index.ts', 'createSupabaseDatabase')) as Create
     const made = await create({ url, ...(certificate === undefined ? {} : { certificate }) })
-    open.push(made)
-    return made
+    open.add(made)
+    const close = async () => {
+      if (open.delete(made)) await made.close()
+    }
+    return { ...made, close }
   }
 }
 

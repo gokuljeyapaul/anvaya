@@ -101,6 +101,19 @@ describe('npm run migrate', () => {
     SLOW,
   )
 
+  it(
+    'never leaves a file that ran without a note that it did',
+    async () => {
+      await put('0001_table.sql', 'create table seen (what text);')
+      pooler.breakAfter('create table seen')
+      expect((await mine()).code).toBe(1)
+      expect(await tables()).toEqual([])
+      expect((await mine()).code).toBe(0)
+      expect(await tables()).toEqual(['seen'])
+    },
+    SLOW,
+  )
+
   it.each(['changed', 'renamed', 'numbered twice'])(
     'refuses before it does anything when a file was %s',
     async (what) => {

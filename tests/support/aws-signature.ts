@@ -56,7 +56,7 @@ export function wrongWith(asked: Asked, body: Uint8Array, keys: { id: string; se
 
 function signsEnough(headers: Headers, signedHeaders: string): boolean {
   const names = signedHeaders.split(';')
-  const needed = [...headers.keys()].filter((name) => name.startsWith('x-amz-') || name === 'content-type')
+  const needed = [...headers.keys()].filter((name) => name.startsWith('x-amz-'))
   return names.join(';') === names.toSorted().join(';') && ['host', ...needed].every((name) => names.includes(name))
 }
 

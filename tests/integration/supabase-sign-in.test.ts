@@ -57,6 +57,7 @@ describe('signing in with Supabase', () => {
     // Every request a family makes asks this, so it can't wait for somebody else.
     expect(our.supabase.asked.length).toBe(before)
 
+    await our.signIn.sendPasswordReset(PAATI.email)
     await our.signIn.removeLogin(loginId)
     expect(await our.signIn.loginFor(laptop)).toBeNull()
     expect(our.supabase.logins).toEqual([])

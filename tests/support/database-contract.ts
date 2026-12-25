@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beforeAll, expect, it } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 
 /** What Anvaya relies on, whichever Postgres is behind it. */
@@ -12,11 +12,14 @@ export function keepsTheDatabasePromise(open: () => Promise<DatabasePort>): void
     table = `promise_${randomUUID().replaceAll('-', '')}`
     await db.query(`create table ${table} (name text primary key)`)
   }, 60_000)
+  afterEach(() => vi.unstubAllEnvs())
   const add = (on: DatabasePort, name: string) => on.query(`insert into ${table} values ($1)`, [name])
   const names = async () =>
     (await db.query<{ name: string }>(`select name from ${table} order by 1`)).map(({ name }) => name)
 
-  it('gives back every kind of value in the same shape', async () => {
+  it('gives back every kind of value in the same shape, wherever the computer is', async () => {
+    vi.stubEnv('TZ', 'Asia/Kolkata')
+    expect(new Date(2026, 0, 2).toISOString()).toBe('2026-01-01T18:30:00.000Z')
     const [row] = await db.query(`select count(*) as counted, 9007199254740991::bigint as big, sum(2::int) as added,
       1.5::numeric as exact, 1.5::float8 as about, true as yes, null as nothing, '{"a":[1,"b"]}'::jsonb as json,
       '2026-01-02T03:04:05.678Z'::timestamptz as moment, '2026-01-02'::date as day,
