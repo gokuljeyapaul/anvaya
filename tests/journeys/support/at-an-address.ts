@@ -61,6 +61,7 @@ export function atAnAddress({ at, origin, emails, isLocal, withAi }: Where): Pla
       stopsChecking: onlyInMemory,
       checksAgain: onlyInMemory,
       allows: onlyInMemory,
+      makesAdmins: onlyInMemory,
     },
     isWell: () => undefined,
   }
