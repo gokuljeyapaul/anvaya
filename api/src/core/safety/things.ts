@@ -42,26 +42,25 @@ const FILE = `json_build_object('id', media.id, 'path', media.path, 'kind', medi
 const filesIn = (table: string, which: string) =>
   `(select json_agg(${FILE} order by place) from ${table} join media on media.id = ${table}.media_id where ${which})`
 const pictureIn = (id: string) => `(select json_agg(${FILE}) from media where media.id = ${id})`
-const NICKNAME = (table: string) => `(select name from child where child.id = ${table}.child_id)`
 
 interface Parts {
   words: string
   files: string
 }
-/** Everything that others would see of each kind, as SQL. `shown` is what they see until then. */
+/** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
 const LOOKED_AT: Record<
   CheckedKind,
   Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
 > = {
   post: {
     author: 'post.author_id',
-    words: `post.text, ${NICKNAME('post')}`,
+    words: 'post.text',
     files: filesIn('post_media', 'post_media.post_id = post.id'),
     isShared: 'exists (select 1 from post_circle where post_id = post.id)',
   },
   letter: {
     author: 'letter.from_id',
-    words: `letter.text, ${NICKNAME('letter')}`,
+    words: 'letter.text',
     files: filesIn('letter_media', 'letter_media.letter_id = letter.id'),
   },
   memory: {
@@ -120,7 +119,7 @@ export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'sho
   return thing ? { kind, id, ...thing } : null
 }
 
-/** Its circles come first, then the thing, then its check, always, so two at once can't wait for each other. */
+/** Its circles or its conversation come first, then the thing, then its check, always, so two at once can't wait for each other. */
 export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {
   if (kind === 'post' || kind === 'memory') {
     await tx.query(
@@ -128,6 +127,9 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
         order by id for key share`,
       [id],
     )
+  }
+  if (kind === 'turn') {
+    await tx.query('select 1 from thread where id = (select thread_id from turn where id = $1) for no key update', [id])
   }
   await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
 }
