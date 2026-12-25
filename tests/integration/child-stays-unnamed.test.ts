@@ -4,6 +4,7 @@ import { report } from '../../api/src/worker/log'
 import { createChild, leaveView, openView, seeStory, seeView, shelves } from '../support/children'
 import { tellsAStory, updateChild, withAChild } from '../support/children'
 import { PASSWORD, relativeIn } from '../support/circles'
+import { asks } from '../support/conversations'
 import { asPrinted } from '../support/housekeeping'
 import { talksToHelper } from '../support/helper'
 import { allowAi, catchUp, readLetterIn, speaks, startDraft } from '../support/letter-drafts'
@@ -69,7 +70,7 @@ it('a child’s nickname and age group reach no AI, no email and no log', async 
   expect([log, world.problems]).toEqual([[], []])
 })
 
-it('not even when something is posted, spoken or sent for them', async () => {
+it('not even when something is posted, spoken, sent or asked for them', async () => {
   const world = await letterWorld()
   const { arjun, meera, circle } = await twoWriters(world)
   for (const { call } of [arjun, meera]) await allowAi(call)
@@ -82,6 +83,7 @@ it('not even when something is posted, spoken or sent for them', async () => {
   const letter = { to: { personId: meera.id }, text: 'She says hello', forChildId }
   const { id } = must(await sendLetter(arjun.call, circle, letter))
   must(await readLetterIn(meera.call, id, 'ta-IN'))
+  await asks(arjun, circle, meera, 'Why is the sea salty?', forChildId)
   await catchUp(world, 5)
   await (await talksToHelper(world, meera.call)).trySaying('What is new?')
   await world.settle()
