@@ -56,13 +56,14 @@ describe('database', () => {
 
     it('deletes everything made from a story along with it', async () => {
       await db.exec(`
-        insert into kept_word (turn_id, word, kept_by) values ('${IDS.turn}', 0, '${IDS.arjun}');
+        with kept as (insert into kept_word (turn_id, word) values ('${IDS.turn}', 0) returning id)
+          insert into word_keeper (word_id, person_id) select id, '${IDS.arjun}' from kept;
         insert into job (turn_id, kind) values ('${IDS.turn}', 'transcribe');
         insert into derived (turn_id, kind, content) values ('${IDS.turn}', 'transcript', '{}');
         delete from turn;`)
       const { rows } = await db.query(`select
-        (select count(*)::int from kept_word) as words, (select count(*)::int from job) as jobs, (select count(*)::int from derived) as derived`)
-      expect(rows).toEqual([{ words: 0, jobs: 0, derived: 0 }])
+        (select count(*)::int from kept_word) as words, (select count(*)::int from word_keeper) as keepers, (select count(*)::int from job) as jobs, (select count(*)::int from derived) as derived`)
+      expect(rows).toEqual([{ words: 0, keepers: 0, jobs: 0, derived: 0 }])
     })
 
     it('refuses to change an original recording', async () => {

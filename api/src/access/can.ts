@@ -9,6 +9,7 @@ import {
   ReadingId,
   ThreadId,
   TurnId,
+  WordId,
 } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
@@ -67,12 +68,15 @@ const RULES: Record<Action, Rule> = {
   reply: mayAnswer,
   confirm_speaker: mayConfirm,
   keep_word: isAudible,
+  let_word_go: isKeepingWord,
   direct_show: mayTakePart,
   invite: isCore,
   remove_member: isCore,
   change_member: isCore,
   set_role: isCore,
   set_member_city: isCore,
+  correct_member: isCore,
+  rename_circle: isCore,
   close_circle: isCore,
   delete: hasTold,
   see_media: maySee,
@@ -260,6 +264,13 @@ async function isShownMemory({ db }: Asked, personId: PersonId, memoryId: string
 async function isKeeper({ db }: Asked, personId: PersonId, memoryId: string): Promise<boolean> {
   if (!MemoryId.safeParse(memoryId).success) return false
   return (await db.query('select 1 from memory where id = $1 and owner_id = $2', [memoryId, personId])).length > 0
+}
+
+/** Stays true after leaving the circle: letting go of it shows them nothing. */
+async function isKeepingWord({ db }: Asked, personId: PersonId, wordId: string): Promise<boolean> {
+  if (!WordId.safeParse(wordId).success) return false
+  const rows = await db.query('select 1 from word_keeper where word_id = $1 and person_id = $2', [wordId, personId])
+  return rows.length > 0
 }
 
 /** Nobody else, not even another core member, may know that the child is there. */

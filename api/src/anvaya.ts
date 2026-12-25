@@ -18,7 +18,7 @@ import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, Keep } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia } from './core/media'
-import { setConsent } from './core/consent'
+import { readConsents, setConsent } from './core/consent'
 import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
@@ -204,9 +204,14 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const children = createChildren({ ...settings, db: database, jobs, theatre, stories, waysIn: passkeys.waysIn })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
-  const consent: Modules['consent'] = async (personId, choice) => {
-    await database.transaction((tx) => setConsent(tx, personId, choice, () => forgetWhatAiMadeOf(tx, trash, personId)))
-    settings.background(trash.empty())
+  const consent: Modules['consent'] = {
+    see: (personId) => readConsents(database, personId),
+    choose: async (personId, choice) => {
+      await database.transaction((tx) =>
+        setConsent(tx, personId, choice, () => forgetWhatAiMadeOf(tx, trash, personId)),
+      )
+      settings.background(trash.empty())
+    },
   }
   const app = createApp(
     createHandlers({

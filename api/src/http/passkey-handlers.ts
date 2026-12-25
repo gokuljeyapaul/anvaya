@@ -1,12 +1,12 @@
 import type { ErrorCode } from '@anvaya/shared'
 import type { EnteredWithCode, Passkeys } from '../core/passkeys'
 import { allow, DONE, enter, orRefused } from './results'
+import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
-/** `refuseLink` counts a link that is no good, wherever somebody tries one. */
 export function createPasskeyHandlers(
   { waysIn, ...passkeys }: Passkeys,
-  refuseLink: (address: string) => Promise<never>,
+  refuseLink: RefuseLink,
 ): Pick<Handlers, PasskeyEndpoint> {
   return {
     startPasskeyAccount: async (input, { address }) => orRefused(await passkeys.startAccount(input, address)),

@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { createChild, KAVYA } from '../support/children'
-import { newPerson } from '../support/circles'
+import { invite, newPerson } from '../support/circles'
 import { aFamily } from '../support/family'
+import { seeInvitations } from '../support/invited'
 import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
 import { writeToAll } from '../support/letters'
 import { createMemory } from '../support/memories'
@@ -15,6 +16,8 @@ vi.setConfig({ testTimeout: 30_000 })
 /** Enough to be asked for properly, so that only whose it is can make a difference. */
 const SAID: Record<string, object> = {
   closeCircle: { name: 'Raman family' },
+  renameCircle: { name: 'Mine now' },
+  changePost: { text: 'Mine now' },
   changeMember: { role: 'member' },
   changeRelationship: { isThem: true },
   invite: { who: { kind: 'new', name: 'Kamala', callName: 'Paati', language: 'ta-IN' } },
@@ -51,7 +54,11 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
   const { arjun, meera, circle, threadId, storyId, postId, pictureId } = await aFamily(world)
   await allowAi(arjun)
   const memory = { title: 'The beach', text: null, happened: null, things: [], circleIds: [circle.id] }
+  must(await invite(arjun, circle, 'Diya'))
+  await world.settle()
   const theirs: Record<string, string> = {
+    invitationId: must(await seeInvitations(arjun, circle)).items[0]?.id ?? '',
+    wordId: must(await arjun('keepWord', { turnId: storyId, word: 0 })).id,
     circleId: circle.id,
     personId: meera.id,
     threadId,

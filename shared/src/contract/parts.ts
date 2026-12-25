@@ -33,6 +33,12 @@ export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
 /** Every list. `next` is null at the end, and always for a list that comes whole. */
 export const listOf = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item), next: z.string().nullable() })
 
+/** Something to turn on in a list. It arrives in the address, so as text. */
+export const Only = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .transform((only) => only === true || only === 'true')
+  .default(false)
+
 /** These arrive in the address, so a number arrives as text. */
 export const Paging = z.object({
   /** `next` from the page before. */

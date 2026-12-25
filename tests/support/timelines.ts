@@ -22,6 +22,8 @@ export interface Post {
   /** Null for everyone but its author, like `circles`. */
   createdAt: string | null
   circles: string[] | null
+  /** Whether its words or its date were corrected since. Never says when. */
+  changed: boolean
 }
 export interface Entry {
   id: string
@@ -48,6 +50,12 @@ type Home = Pick<Circle, 'id'>
 export const createPost = (call: Call, post: object) =>
   send<Post>(call, 'createPost', { text: null, mediaIds: [], happened: null, circleIds: [], ...post })
 export const seePost = (call: Call, postId: string) => send<Post>(call, 'seePost', { postId })
+/** What isn't named stays as it was. */
+export const changePost = (call: Call, postId: string, what: object) =>
+  send<Post>(call, 'changePost', { postId, ...what })
+/** Their own, newest first. */
+export const seePosts = (call: Call, which: Paging & { private?: boolean } = {}) =>
+  send<{ items: Post[]; next: string | null }>(call, 'seePosts', { ...which })
 export const deletePost = (call: Call, postId: string) => send<object>(call, 'deletePost', { postId })
 export const sharePost = (call: Call, postId: string, { id }: Home) =>
   send<object>(call, 'sharePost', { postId, circleId: id })

@@ -5,7 +5,7 @@ import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/port
 import type { Messages } from '../messages'
 import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
-import { findOpen, OPEN, openWhere } from './open-invitations'
+import { findOpen, OPEN, openWhere, readInvited } from './open-invitations'
 import type { Invitation } from './open-invitations'
 import { hasRoom, lockCircle, takePlace } from './places'
 import type { CircleLimits } from './places'
@@ -162,6 +162,24 @@ export function createInvitations(needs: InvitationsNeeds) {
       if (to === null || !messages.sendsEmail) return { linkUrl: await linkTo(id) }
       wake()
       return { linkUrl: null }
+    },
+
+    /** Those who could still join. */
+    in: (viewer: PersonId, circleId: CircleId) => readInvited(db, viewer, circleId),
+
+    /** False when there is no such open one in this circle, or they have stopped being a core member. */
+    takeBack(actor: PersonId, { circleId, invitationId }: Input<'takeBackInvitation'>): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return false
+        const ended = await tx.query(
+          `update invitation set expires_at = now()
+            where id = $1 and circle_id = $2 and joined_at is null and declined_at is null and expires_at > now()
+            returning 1`,
+          [invitationId, circleId],
+        )
+        return ended.length > 0
+      })
     },
 
     /** By email. One that was replaced, answered or has ended since is not sent any more. */

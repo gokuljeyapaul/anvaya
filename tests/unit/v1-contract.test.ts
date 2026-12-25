@@ -114,10 +114,12 @@ describe('every request, now and later', () => {
   /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
   const SHORT = new Set([
     'ourWords',
-    'seeChildren',
     'seeChildStories',
+    'seeChildren',
     'seeCircles',
+    'seeConsents',
     'seeEnvelopes',
+    'seeInvitations',
     'seeMembers',
     'seeShelf',
     'seeTales',

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { finishMedia, startMedia } from '../support/media'
@@ -43,6 +43,10 @@ beforeEach(async () => {
   ])
   await lends()
 })
+afterEach(async () => {
+  await outside.settle()
+  expect(outside.problems).toEqual([])
+})
 async function lends(): Promise<void> {
   const promised = { kind: 'voice_sample', contentType: 'audio/wav', bytes: SAMPLE.length }
   const { mediaId, uploadUrl } = must(await startMedia(kamala.call, promised))
@@ -65,7 +69,6 @@ it('two people who ask at the same moment get one reading, paid for once', async
   await finish()
   expect(new Set(asked.map((each) => must(each).id)).size).toBe(1)
   expect(voices.spoken).toHaveLength(1)
-  expect(outside.problems).toEqual([])
 })
 
 it('a no that comes while two workers are busy leaves nothing, wherever they were', async () => {
@@ -101,5 +104,4 @@ it('a no that comes while two workers are busy leaves nothing, wherever they wer
     expect(await readingsIn(arjun, circle)).toEqual([])
     await lends()
   }
-  expect(outside.problems).toEqual([])
 })

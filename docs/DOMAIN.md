@@ -19,78 +19,78 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 
 ## 2. What they do
 
-What says **No** is agreed, and comes next. The voice helper is built on a branch of its own, and not on `main` yet.
+The voice helper is built on a branch of its own, and not on `main` yet.
 
-|                                                                              | Who                   | Can they today?                        |
-| ---------------------------------------------------------------------------- | --------------------- | -------------------------------------- |
-| **Get in**                                                                   |                       |                                        |
-| Open an account, sign in, sign out, come back                                | Visitor               | Yes                                    |
-| See and change ways in                                                       | Member                | Yes                                    |
-| Change their profile                                                         | Member                | Yes                                    |
-| Say yes or no to AI                                                          | Member                | Yes                                    |
-| **See what they said yes to**, and since when: AI, and a lent voice          | Member                | **No**                                 |
-| Close their account                                                          | Member                | Yes                                    |
-| **Circle**                                                                   |                       |                                        |
-| Start one, see theirs, leave                                                 | Member                | Yes                                    |
-| **Rename one**                                                               | Core member           | **No**                                 |
-| Invite, remove, choose core members, close it                                | Core member           | Yes                                    |
-| **See who is invited, and take an invitation back**                          | Core member           | **No**                                 |
-| Say where somebody lives who hasn't joined                                   | Core member           | Yes                                    |
-| **Correct the name or language of somebody who hasn't joined**               | Core member           | **No**                                 |
-| Say "Yes, that's them"                                                       | Member                | Yes                                    |
-| **Change what they call somebody**, such as "Appa"                           | Member                | **No**, only when inviting             |
-| **Ask and tell**                                                             |                       |                                        |
-| Ask, cancel the link                                                         | Asker                 | Yes                                    |
-| **See the questions of a circle, and which still wait**                      | Member                | **Only by going through the timeline** |
-| Answer from a link                                                           | Link holder           | Yes                                    |
-| Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes                                    |
-| Keep a word                                                                  | Member                | Yes                                    |
-| **Let a kept word go**. It stays while anybody else keeps it                 | Whoever kept it       | **No**                                 |
-| Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes                                    |
-| **Share**                                                                    |                       |                                        |
-| Write a post, share it, delete it                                            | Owner                 | Yes                                    |
-| **Correct a post**. Others see that it changed, never when                   | Owner                 | **No**                                 |
-| **See only the posts and memories they have kept private**                   | Owner                 | **No**                                 |
-| Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes                                    |
-| Gather and share a memory                                                    | Owner                 | Yes                                    |
-| **Voices and children**                                                      |                       |                                        |
-| Lend a voice, take it back, have something read                              | Member                | Yes                                    |
-| Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes                                    |
-| See and hear the shelf                                                       | Child                 | Yes                                    |
-| Know what is new                                                             | Member                | Yes                                    |
-| Talk with the voice helper                                                   | Member                | Not on `main`                          |
+|                                                                              | Who                   | Can they today? |
+| ---------------------------------------------------------------------------- | --------------------- | --------------- |
+| **Get in**                                                                   |                       |                 |
+| Open an account, sign in, sign out, come back                                | Visitor               | Yes             |
+| See and change ways in                                                       | Member                | Yes             |
+| Change their profile                                                         | Member                | Yes             |
+| Say yes or no to AI                                                          | Member                | Yes             |
+| See what they said yes to, and since when: AI, and a lent voice              | Member                | Yes             |
+| Close their account                                                          | Member                | Yes             |
+| **Circle**                                                                   |                       |                 |
+| Start one, see theirs, leave                                                 | Member                | Yes             |
+| Rename one                                                                   | Core member           | Yes             |
+| Invite, remove, choose core members, close it                                | Core member           | Yes             |
+| See who is invited, and take an invitation back                              | Core member           | Yes             |
+| Say where somebody lives who hasn't joined                                   | Core member           | Yes             |
+| Correct the name or language of somebody who hasn't joined                   | Core member           | Yes             |
+| Say "Yes, that's them"                                                       | Member                | Yes             |
+| Change what they call somebody, such as "Appa"                               | Member                | Yes             |
+| **Ask and tell**                                                             |                       |                 |
+| Ask, cancel the link                                                         | Asker                 | Yes             |
+| See the questions of a circle, and which still wait                          | Member                | Yes             |
+| Answer from a link                                                           | Link holder           | Yes             |
+| Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
+| Keep a word                                                                  | Member                | Yes             |
+| Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
+| Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
+| **Share**                                                                    |                       |                 |
+| Write a post, share it, delete it                                            | Owner                 | Yes             |
+| Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
+| See only the posts and memories they have kept private                       | Owner                 | Yes             |
+| Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
+| Gather and share a memory                                                    | Owner                 | Yes             |
+| **Voices and children**                                                      |                       |                 |
+| Lend a voice, take it back, have something read                              | Member                | Yes             |
+| Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
+| See and hear the shelf                                                       | Child                 | Yes             |
+| Know what is new                                                             | Member                | Yes             |
+| Talk with the voice helper                                                   | Member                | Not on `main`   |
 
 ## 3. The things
 
-| Thing                                                    | What it is                                                                                                                                                                                 | Belongs to                            |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| **Account**, **session**, **passkey**, **recovery code** | Ways to be known                                                                                                                                                                           | A person                              |
-| **Person** (`me`)                                        | A name, language, city and picture                                                                                                                                                         | Themselves                            |
-| **Consent**                                              | A yes or no to AI, and when. A lent voice is listed beside it, but `/me/voice` is the only way to say yes to that                                                                          | A person                              |
-| **Circle**                                               | A family                                                                                                                                                                                   | Its core members                      |
-| **Member**                                               | A person's place in a circle, with a role                                                                                                                                                  | The circle                            |
-| **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine                                                                                                                             | Me, for one member                    |
-| **Invitation**                                           | An open place for somebody. A list of them never shows a link or a secret, and no longer says who invited once that person has closed their account. Taken back, it isn't emailed any more | The circle                            |
-| **Thread**                                               | One question, the story it got and the replies                                                                                                                                             | Asker and teller                      |
-| **Turn**                                                 | One thing said in a thread, by voice or in writing                                                                                                                                         | Whoever said it                       |
-| **Recording**                                            | The voice of a turn. Never changed                                                                                                                                                         | Whoever spoke                         |
-| **Show**                                                 | Puppets for one story                                                                                                                                                                      | The story                             |
-| **Kept word**                                            | A word somebody liked, in the teller's voice. Several people can keep the same one                                                                                                         | Everybody who kept it, for the circle |
-| **Post**                                                 | Something told without being asked. Correcting when it happened doesn't change when it arrived                                                                                             | Its owner                             |
-| **Letter**                                               | Words for one person or all, that land at a moment                                                                                                                                         | Sender, then each reader              |
-| **Envelope**                                             | A letter on its way, seen by whoever it's for. Says who and when, never what                                                                                                               | Its reader                            |
-| **Draft**                                                | A spoken or handwritten letter, turned into text                                                                                                                                           | Its writer                            |
-| **Translation**                                          | A letter in one language                                                                                                                                                                   | The letter                            |
-| **Memory**                                               | Things gathered under a title                                                                                                                                                              | Its owner                             |
-| **Media**                                                | A picture, video, page or voice file that one of these holds                                                                                                                               | Its owner                             |
-| **Timeline**                                             | Everything above in order of time. Only for reading                                                                                                                                        | A person or a circle                  |
-| **News**                                                 | What I haven't heard yet                                                                                                                                                                   | Me                                    |
-| **Voice**                                                | A copy that somebody allowed                                                                                                                                                               | Its owner                             |
-| **Tale**                                                 | An old story from our shelf                                                                                                                                                                | Everybody                             |
-| **Reading**                                              | A tale or story read aloud by AI                                                                                                                                                           | Whoever asked                         |
-| **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                       | One guardian                          |
-| **Child session**                                        | A phone in a child's hand                                                                                                                                                                  | The guardian                          |
-| **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                             | One person                            |
+| Thing                                                    | What it is                                                                                                                                                                                           | Belongs to                            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| **Account**, **session**, **passkey**, **recovery code** | Ways to be known                                                                                                                                                                                     | A person                              |
+| **Person** (`me`)                                        | A name, language, city and picture                                                                                                                                                                   | Themselves                            |
+| **Consent**                                              | A yes or no to AI, and when. A lent voice is listed beside it, but `/me/voice` is the only way to say yes to that                                                                                    | A person                              |
+| **Circle**                                               | A family                                                                                                                                                                                             | Its core members                      |
+| **Member**                                               | A person's place in a circle, with a role                                                                                                                                                            | The circle                            |
+| **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine                                                                                                                                       | Me, for one member                    |
+| **Invitation**                                           | An open place for somebody. A list of them never shows a link or a secret. It ends when whoever invited them stops running the circle or closes their account. Taken back, it isn't emailed any more | The circle                            |
+| **Thread**                                               | One question, the story it got and the replies                                                                                                                                                       | Asker and teller                      |
+| **Turn**                                                 | One thing said in a thread, by voice or in writing                                                                                                                                                   | Whoever said it                       |
+| **Recording**                                            | The voice of a turn. Never changed                                                                                                                                                                   | Whoever spoke                         |
+| **Show**                                                 | Puppets for one story                                                                                                                                                                                | The story                             |
+| **Kept word**                                            | A word somebody liked, in the teller's voice. Several people can keep the same one                                                                                                                   | Everybody who kept it, for the circle |
+| **Post**                                                 | Something told without being asked. Correcting when it happened doesn't change when it arrived                                                                                                       | Its owner                             |
+| **Letter**                                               | Words for one person or all, that land at a moment                                                                                                                                                   | Sender, then each reader              |
+| **Envelope**                                             | A letter on its way, seen by whoever it's for. Says who and when, never what                                                                                                                         | Its reader                            |
+| **Draft**                                                | A spoken or handwritten letter, turned into text                                                                                                                                                     | Its writer                            |
+| **Translation**                                          | A letter in one language                                                                                                                                                                             | The letter                            |
+| **Memory**                                               | Things gathered under a title                                                                                                                                                                        | Its owner                             |
+| **Media**                                                | A picture, video, page or voice file that one of these holds                                                                                                                                         | Its owner                             |
+| **Timeline**                                             | Everything above in order of time. Only for reading                                                                                                                                                  | A person or a circle                  |
+| **News**                                                 | What I haven't heard yet                                                                                                                                                                             | Me                                    |
+| **Voice**                                                | A copy that somebody allowed                                                                                                                                                                         | Its owner                             |
+| **Tale**                                                 | An old story from our shelf                                                                                                                                                                          | Everybody                             |
+| **Reading**                                              | A tale or story read aloud by AI                                                                                                                                                                     | Whoever asked                         |
+| **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                                 | One guardian                          |
+| **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
+| **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
 
 ## 4. How a thing gets its address
 
@@ -104,7 +104,7 @@ What says **No** is agreed, and comes next. The voice helper is built on a branc
 
 ## 5. The addresses
 
-The last column has the name each request goes by in the contract. **Next** = agreed, but not built. The helper joins the contract when it reaches `main`.
+The last column has the name each request goes by in the contract. The helper joins the contract when it reaches `main`.
 
 ### Getting in
 
@@ -124,51 +124,51 @@ The last column has the name each request goes by in the contract. **Next** = ag
 
 ### Me
 
-|        | Address                   |                                                          | Name                    |
-| ------ | ------------------------- | -------------------------------------------------------- | ----------------------- |
-| GET    | /me                       |                                                          | `seeProfile`            |
-| PUT    | /me                       |                                                          | `updateProfile`         |
-| POST   | /me/closure               |                                                          | `closeAccount`          |
-| GET    | /me/consents              | AI and a lent voice, each with `granted` and `changedAt` | **Next:** `seeConsents` |
-| PUT    | /me/consents/{kind}       | For AI only                                              | `setConsent`            |
-| GET    | /me/ways-in               |                                                          | `seeWaysIn`             |
-| POST   | /me/proofs                |                                                          | `startProof`            |
-| POST   | /me/passkeys              |                                                          | `finishPasskey`         |
-| POST   | /me/passkeys/options      |                                                          | `startPasskey`          |
-| POST   | /me/recovery-codes        |                                                          | `newRecoveryCode`       |
-| POST   | /me/passkeys/{id}/closure |                                                          | `removePasskey`         |
-| PUT    | /me/password              |                                                          | `addPassword`           |
-| GET    | /me/timeline              |                                                          | `seeTimeline`           |
-| GET    | /me/news                  |                                                          | `seeNews`               |
-| DELETE | /me/news/{threadId}       | Once heard, it isn't news                                | `markHeard`             |
-| GET    | /me/voice                 |                                                          | `seeVoice`              |
-| PUT    | /me/voice                 | The only way to say yes                                  | `lendVoice`             |
-| DELETE | /me/voice                 |                                                          | `takeVoiceBack`         |
+|        | Address                   |                                                          | Name              |
+| ------ | ------------------------- | -------------------------------------------------------- | ----------------- |
+| GET    | /me                       |                                                          | `seeProfile`      |
+| PUT    | /me                       |                                                          | `updateProfile`   |
+| POST   | /me/closure               |                                                          | `closeAccount`    |
+| GET    | /me/consents              | AI and a lent voice, each with `granted` and `changedAt` | `seeConsents`     |
+| PUT    | /me/consents/{kind}       | For AI only                                              | `setConsent`      |
+| GET    | /me/ways-in               |                                                          | `seeWaysIn`       |
+| POST   | /me/proofs                |                                                          | `startProof`      |
+| POST   | /me/passkeys              |                                                          | `finishPasskey`   |
+| POST   | /me/passkeys/options      |                                                          | `startPasskey`    |
+| POST   | /me/recovery-codes        |                                                          | `newRecoveryCode` |
+| POST   | /me/passkeys/{id}/closure |                                                          | `removePasskey`   |
+| PUT    | /me/password              |                                                          | `addPassword`     |
+| GET    | /me/timeline              |                                                          | `seeTimeline`     |
+| GET    | /me/news                  |                                                          | `seeNews`         |
+| DELETE | /me/news/{threadId}       | Once heard, it isn't news                                | `markHeard`       |
+| GET    | /me/voice                 |                                                          | `seeVoice`        |
+| PUT    | /me/voice                 | The only way to say yes                                  | `lendVoice`       |
+| DELETE | /me/voice                 |                                                          | `takeVoiceBack`   |
 
 The home screen has no address, because it is a screen: `/me`, `/circles` and `/me/news` give what it needs.
 
 ### Circles
 
-|        | Address                                       |                                                                                 | Name                           |
-| ------ | --------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------ |
-| GET    | /circles                                      |                                                                                 | `seeCircles`                   |
-| POST   | /circles                                      |                                                                                 | `startCircle`                  |
-| GET    | /circles/{id}                                 |                                                                                 | `seeCircle`                    |
-| PATCH  | /circles/{id}                                 | Its name                                                                        | **Next:** `renameCircle`       |
-| POST   | /circles/{id}/closure                         |                                                                                 | `closeCircle`                  |
-| GET    | /circles/{id}/members                         |                                                                                 | `seeMembers`                   |
-| GET    | /circles/{id}/members/{personId}              |                                                                                 | `seeMember`                    |
-| PATCH  | /circles/{id}/members/{personId}              | Role, and the city of somebody who hasn't joined. Next: their name and language | `changeMember`                 |
-| DELETE | /circles/{id}/members/{personId}              |                                                                                 | `removeMember`                 |
-| DELETE | /circles/{id}/members/me                      |                                                                                 | `leaveCircle`                  |
-| PATCH  | /circles/{id}/members/{personId}/relationship | `isThem`. Next: `callName`                                                      | `changeRelationship`           |
-| GET    | /circles/{id}/invitations                     |                                                                                 | **Next:** `seeInvitations`     |
-| POST   | /circles/{id}/invitations                     |                                                                                 | `invite`                       |
-| DELETE | /circles/{id}/invitations/{invitationId}      |                                                                                 | **Next:** `takeBackInvitation` |
-| GET    | /circles/{id}/timeline                        |                                                                                 | `seeCircleTimeline`            |
-| GET    | /circles/{id}/words                           |                                                                                 | `ourWords`                     |
-| GET    | /circles/{id}/voices                          |                                                                                 | `seeVoices`                    |
-| GET    | /circles/{id}/memories                        |                                                                                 | `seeCircleMemories`            |
+|        | Address                                       |                                                                      | Name                 |
+| ------ | --------------------------------------------- | -------------------------------------------------------------------- | -------------------- |
+| GET    | /circles                                      |                                                                      | `seeCircles`         |
+| POST   | /circles                                      |                                                                      | `startCircle`        |
+| GET    | /circles/{id}                                 |                                                                      | `seeCircle`          |
+| PATCH  | /circles/{id}                                 | Its name                                                             | `renameCircle`       |
+| POST   | /circles/{id}/closure                         |                                                                      | `closeCircle`        |
+| GET    | /circles/{id}/members                         |                                                                      | `seeMembers`         |
+| GET    | /circles/{id}/members/{personId}              |                                                                      | `seeMember`          |
+| PATCH  | /circles/{id}/members/{personId}              | Role, and of somebody who hasn't joined also name, language and city | `changeMember`       |
+| DELETE | /circles/{id}/members/{personId}              |                                                                      | `removeMember`       |
+| DELETE | /circles/{id}/members/me                      |                                                                      | `leaveCircle`        |
+| PATCH  | /circles/{id}/members/{personId}/relationship | `isThem` and `callName`                                              | `changeRelationship` |
+| GET    | /circles/{id}/invitations                     |                                                                      | `seeInvitations`     |
+| POST   | /circles/{id}/invitations                     |                                                                      | `invite`             |
+| DELETE | /circles/{id}/invitations/{invitationId}      |                                                                      | `takeBackInvitation` |
+| GET    | /circles/{id}/timeline                        |                                                                      | `seeCircleTimeline`  |
+| GET    | /circles/{id}/words                           |                                                                      | `ourWords`           |
+| GET    | /circles/{id}/voices                          |                                                                      | `seeVoices`          |
+| GET    | /circles/{id}/memories                        |                                                                      | `seeCircleMemories`  |
 
 ### Holding an invitation (its secret in a header)
 
@@ -183,57 +183,57 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Asking and telling
 
-|        | Address                          |                                               | Name                   |
-| ------ | -------------------------------- | --------------------------------------------- | ---------------------- |
-| GET    | /circles/{id}/threads            | `?waiting=true` for those without a story yet | **Next:** `seeThreads` |
-| POST   | /circles/{id}/threads            |                                               | `ask`                  |
-| GET    | /threads/{id}                    |                                               | `seeThread`            |
-| DELETE | /threads/{id}/link               |                                               | `cancelLink`           |
-| POST   | /threads/{id}/turns              |                                               | `reply`                |
-| DELETE | /turns/{id}                      |                                               | `deleteTurn`           |
-| GET    | /turns/{id}/recording            |                                               | `play`                 |
-| PUT    | /turns/{id}/speaker-confirmation |                                               | `confirmSpeaker`       |
-| GET    | /turns/{id}/show                 |                                               | `seeShow`              |
-| PUT    | /turns/{id}/show                 |                                               | `directShow`           |
-| POST   | /turns/{id}/words                |                                               | `keepWord`             |
-| DELETE | /words/{id}                      | Only one's own                                | **Next:** `letWordGo`  |
-| POST   | /recordings                      |                                               | `startUpload`          |
-| GET    | /question                        |                                               | `seeQuestion`          |
-| POST   | /question/recordings             |                                               | `startAnswerUpload`    |
-| PUT    | /question/answer                 | Sending the same one twice changes nothing    | `answer`               |
+|        | Address                          |                                               | Name                |
+| ------ | -------------------------------- | --------------------------------------------- | ------------------- |
+| GET    | /circles/{id}/threads            | `?waiting=true` for those without a story yet | `seeThreads`        |
+| POST   | /circles/{id}/threads            |                                               | `ask`               |
+| GET    | /threads/{id}                    |                                               | `seeThread`         |
+| DELETE | /threads/{id}/link               |                                               | `cancelLink`        |
+| POST   | /threads/{id}/turns              |                                               | `reply`             |
+| DELETE | /turns/{id}                      |                                               | `deleteTurn`        |
+| GET    | /turns/{id}/recording            |                                               | `play`              |
+| PUT    | /turns/{id}/speaker-confirmation |                                               | `confirmSpeaker`    |
+| GET    | /turns/{id}/show                 |                                               | `seeShow`           |
+| PUT    | /turns/{id}/show                 |                                               | `directShow`        |
+| POST   | /turns/{id}/words                |                                               | `keepWord`          |
+| DELETE | /words/{id}                      | Only one's own                                | `letWordGo`         |
+| POST   | /recordings                      |                                               | `startUpload`       |
+| GET    | /question                        |                                               | `seeQuestion`       |
+| POST   | /question/recordings             |                                               | `startAnswerUpload` |
+| PUT    | /question/answer                 | Sending the same one twice changes nothing    | `answer`            |
 
 ### Sharing
 
-|        | Address                               |                                                      | Name                   |
-| ------ | ------------------------------------- | ---------------------------------------------------- | ---------------------- |
-| GET    | /posts                                | One's own. `?private=true` for what nobody else sees | **Next:** `seePosts`   |
-| POST   | /posts                                |                                                      | `createPost`           |
-| GET    | /posts/{id}                           |                                                      | `seePost`              |
-| DELETE | /posts/{id}                           |                                                      | `deletePost`           |
-| PATCH  | /posts/{id}                           | Its words, and when it happened                      | **Next:** `changePost` |
-| PUT    | /posts/{id}/circles/{circleId}        |                                                      | `sharePost`            |
-| DELETE | /posts/{id}/circles/{circleId}        |                                                      | `unsharePost`          |
-| GET    | /letters                              |                                                      | `seeLetters`           |
-| POST   | /letters                              | `circleId` in the body                               | `sendLetter`           |
-| GET    | /letters/{id}                         |                                                      | `seeLetter`            |
-| DELETE | /letters/{id}                         |                                                      | `takeBackLetter`       |
-| DELETE | /letters/{id}/copy                    |                                                      | `removeLetter`         |
-| GET    | /letters/{id}/translations/{language} | How it is going. Starts nothing                      | `seeLetterIn`          |
-| PUT    | /letters/{id}/translations/{language} | Asks for it                                          | `readLetterIn`         |
-| GET    | /envelopes                            |                                                      | `seeEnvelopes`         |
-| POST   | /letter-drafts                        |                                                      | `startLetterDraft`     |
-| GET    | /letter-drafts/{id}                   |                                                      | `seeLetterDraft`       |
-| GET    | /memories                             | Next: `?private=true`                                | `seeMemories`          |
-| POST   | /memories                             |                                                      | `createMemory`         |
-| GET    | /memories/{id}                        |                                                      | `seeMemory`            |
-| PUT    | /memories/{id}                        |                                                      | `changeMemory`         |
-| DELETE | /memories/{id}                        |                                                      | `deleteMemory`         |
-| PUT    | /memories/{id}/circles/{circleId}     |                                                      | `shareMemory`          |
-| DELETE | /memories/{id}/circles/{circleId}     |                                                      | `unshareMemory`        |
-| POST   | /media                                |                                                      | `startMedia`           |
-| GET    | /media/{id}                           |                                                      | `seeMedia`             |
-| DELETE | /media/{id}                           |                                                      | `deleteMedia`          |
-| PATCH  | /media/{id}                           | `{ "status": "sent" }`                               | `finishMedia`          |
+|        | Address                               |                                                      | Name               |
+| ------ | ------------------------------------- | ---------------------------------------------------- | ------------------ |
+| GET    | /posts                                | One's own. `?private=true` for what nobody else sees | `seePosts`         |
+| POST   | /posts                                |                                                      | `createPost`       |
+| GET    | /posts/{id}                           |                                                      | `seePost`          |
+| DELETE | /posts/{id}                           |                                                      | `deletePost`       |
+| PATCH  | /posts/{id}                           | Its words, and when it happened                      | `changePost`       |
+| PUT    | /posts/{id}/circles/{circleId}        |                                                      | `sharePost`        |
+| DELETE | /posts/{id}/circles/{circleId}        |                                                      | `unsharePost`      |
+| GET    | /letters                              |                                                      | `seeLetters`       |
+| POST   | /letters                              | `circleId` in the body                               | `sendLetter`       |
+| GET    | /letters/{id}                         |                                                      | `seeLetter`        |
+| DELETE | /letters/{id}                         |                                                      | `takeBackLetter`   |
+| DELETE | /letters/{id}/copy                    |                                                      | `removeLetter`     |
+| GET    | /letters/{id}/translations/{language} | How it is going. Starts nothing                      | `seeLetterIn`      |
+| PUT    | /letters/{id}/translations/{language} | Asks for it                                          | `readLetterIn`     |
+| GET    | /envelopes                            |                                                      | `seeEnvelopes`     |
+| POST   | /letter-drafts                        |                                                      | `startLetterDraft` |
+| GET    | /letter-drafts/{id}                   |                                                      | `seeLetterDraft`   |
+| GET    | /memories                             | `?private=true` for what nobody else sees            | `seeMemories`      |
+| POST   | /memories                             |                                                      | `createMemory`     |
+| GET    | /memories/{id}                        |                                                      | `seeMemory`        |
+| PUT    | /memories/{id}                        |                                                      | `changeMemory`     |
+| DELETE | /memories/{id}                        |                                                      | `deleteMemory`     |
+| PUT    | /memories/{id}/circles/{circleId}     |                                                      | `shareMemory`      |
+| DELETE | /memories/{id}/circles/{circleId}     |                                                      | `unshareMemory`    |
+| POST   | /media                                |                                                      | `startMedia`       |
+| GET    | /media/{id}                           |                                                      | `seeMedia`         |
+| DELETE | /media/{id}                           |                                                      | `deleteMedia`      |
+| PATCH  | /media/{id}                           | `{ "status": "sent" }`                               | `finishMedia`      |
 
 ### Voices, children and the helper
 

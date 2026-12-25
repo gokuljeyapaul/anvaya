@@ -4,6 +4,7 @@ import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
+import { whileClosing } from './support/in-line'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
 
@@ -17,7 +18,8 @@ beforeEach(async () => {
   outside = createOutside(database())
 })
 /** Two that wait for each other are ended by Postgres, and that is reported here. */
-afterEach(() => {
+afterEach(async () => {
+  await outside.settle()
   expect(outside.problems).toEqual([])
 })
 const left = async (): Promise<string[]> => {
@@ -38,9 +40,26 @@ it('opening a child’s view and closing the account never wait for each other',
     ])
     // The view may have been first, and then this phone can close nothing.
     if (closed.ok) expect(await left()).toEqual([])
-    else await database().pool.query('truncate person, circle cascade')
+    else {
+      await outside.settle()
+      await database().pool.query('truncate person, circle cascade')
+    }
   }
 }, 60_000)
+
+it('a child’s view opened while the account closes is refused, and neither waits for the other', async () => {
+  const { call, id } = await newPerson(outside.startServer(), 'Meera')
+  const child = must(await createChild(call, must(await startAlone(call, 'Raman family'))))
+  let isOpen = true
+  await whileClosing(
+    database(),
+    id,
+    async () => must(await closeAccount(call, { password: PASSWORD })),
+    async () => (isOpen = (await openView(call, child.id)).ok),
+  )
+  expect(isOpen).toBe(false)
+  expect(await left()).toEqual([])
+})
 
 /** Somebody without an account told it, and it was confirmed and judged gentle. */
 async function gentleStoryIn(circleId: string, askedBy: string): Promise<string> {

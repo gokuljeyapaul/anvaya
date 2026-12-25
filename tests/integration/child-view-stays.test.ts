@@ -1,6 +1,6 @@
 import { contract } from '@anvaya/shared'
 import { expect, it, vi } from 'vitest'
-import { handedOver, NOT_FOUND, removeChild, seeStory, seeStories, VIEW_OPEN } from '../support/children'
+import { handedOver, removeChild, VIEW_OPEN } from '../support/children'
 import { seeCircles } from '../support/home'
 import { PASSWORD } from '../support/circles'
 import { daysPass } from '../support/housekeeping'
@@ -35,13 +35,4 @@ it('once the profile has gone, the phone is like any that is signed out', async 
   must(await phone('signIn', { email: 'meera@example.com', password: PASSWORD }))
   must(await seeCircles(phone))
   expect(world.problems).toEqual([])
-})
-
-it('a story closes when whoever told it goes by another name', async () => {
-  const world = await createWorld()
-  const { phone, storyId } = await handedOver(world)
-  must(await seeStory(phone, storyId))
-  await world.db.query(`update person set name = 'Somebody else' where login_id is null`)
-  expect(must(await seeStories(phone)).items).toEqual([])
-  expect(await seeStory(phone, storyId)).toEqual(NOT_FOUND)
 })

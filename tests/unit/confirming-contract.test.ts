@@ -12,8 +12,8 @@ it('offers one request for "Yes, that\'s them", "Not them", and changing one\'s 
   })
 })
 
-it('takes a yes or a no, and nobody to say it for', () => {
-  expect(Object.keys(confirm()?.input.shape ?? {}).toSorted()).toEqual(['circleId', 'isThem', 'personId'])
+it('takes a yes or a no, or what to call them, and nobody to say it for', () => {
+  expect(Object.keys(confirm()?.input.shape ?? {}).toSorted()).toEqual(['callName', 'circleId', 'isThem', 'personId'])
   const input = { circleId: crypto.randomUUID(), personId: crypto.randomUUID() }
   expect(confirm()?.input.safeParse({ ...input, isThem: false }).success).toBe(true)
   for (const unclear of [input, { ...input, isThem: null }, { ...input, isThem: 'yes' }]) {
