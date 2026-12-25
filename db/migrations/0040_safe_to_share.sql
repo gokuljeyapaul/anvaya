@@ -83,12 +83,13 @@ create table safety_look (
   sure smallint check (sure between 0 and 10),
   -- How likely it is intimate, in hundredths. Words that somebody reported as that open again only below 3.
   intimate smallint check (intimate between 0 and 100),
-  -- Which rules it was looked at by.
+  -- Which rules it was looked at by. The highest there is, when people said it: no later rule finds that fine.
   version smallint not null,
   -- The work at the service that writes down what is said.
   listening text,
-  -- When that was paid, as a day in India.
+  -- When that was paid, as a day in India, and what was set aside for it.
   paid_on date,
+  paid integer,
   -- What was said, only until the look at it has ended, so that nobody pays for it twice.
   heard text,
   heard_at timestamptz,
@@ -113,6 +114,8 @@ create table report (
   category text not null,
   -- What it was when they reported it. A report says nothing about what came later.
   content text not null,
+  -- The files in it. They are still the same when only the words beside them change.
+  paths text[] not null default '{}',
   reported_at timestamptz not null default now(),
   unique (check_id, by_id)
 );

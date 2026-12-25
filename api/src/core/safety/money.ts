@@ -21,6 +21,8 @@ export class NoMoneyForSafety extends Error {
 }
 
 const EVERYBODY = '00000000-0000-0000-0000-000000000000'
+/** The rest is only for words, so an ordinary message still opens when others have shared a lot. */
+const BUT_FOR_WORDS = 4 / 5
 export const TODAY = `(now() at time zone 'Asia/Kolkata')::date`
 
 /** Apart from the money for stories, so that neither uses up the other. Owns: safety_spending. */
@@ -47,12 +49,26 @@ export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
   return {
     correct,
 
+    /** Of one person's share of today. */
+    async left(person: string | null): Promise<number> {
+      const [spent] = await db.query<{ paise: number }>(
+        `select paise from safety_spending where day = ${TODAY} and person_id = $1`,
+        [person],
+      )
+      return limits.safetyPersonDailyPaise - (spent?.paise ?? 0)
+    },
+
     /** Pays first, and takes it back if the call surely cost nothing. */
-    async pay<T>(person: string | null, paise: number, work: () => Promise<T>): Promise<T> {
+    async pay<T>(
+      person: string | null,
+      { paise, isForWords }: { paise: number; isForWords: boolean },
+      work: () => Promise<T>,
+    ): Promise<T> {
+      const everybodys = limits.safetyDailyLimitPaise * (isForWords ? 1 : BUT_FOR_WORDS)
       await db.transaction(async (tx) => {
         // Their share first, always, so two can't wait for each other.
         if (person !== null) await take(tx, person, paise, limits.safetyPersonDailyPaise)
-        await take(tx, EVERYBODY, paise, limits.safetyDailyLimitPaise)
+        await take(tx, EVERYBODY, paise, Math.floor(everybodys))
       })
       try {
         return await work()

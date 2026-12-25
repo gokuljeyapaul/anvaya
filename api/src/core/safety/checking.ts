@@ -14,7 +14,7 @@ import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import type { Verdict } from './rules'
 import { contentOf, holdThing, readThing } from './things'
-import type { Thing, Which } from './things'
+import type { SharedFile, Thing, Which } from './things'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
@@ -46,10 +46,13 @@ interface Check {
   id: string
   content: string
   authorId: PersonId | null
+  /** They may close their account meanwhile. */
+  authorName: string | null
   attempts: number
   isEndless: boolean
 }
 const CHECK = `id, content, attempts, author_id as "authorId",
+  (select coalesce(wanted_name, name) from person where id = author_id) as "authorName",
   status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless"`
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
@@ -62,7 +65,8 @@ export function createChecking(needs: CheckingNeeds) {
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
-      if (seen.about === 'child_sexual') await keepForThePolice(tx, { ...thing, author: check.authorId })
+      if (seen.about === 'child_sexual')
+        await keepForThePolice(tx, { ...thing, author: check.authorId }, check.authorName)
       const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
       const status = isReported ? 'reported' : seen.verdict
       const decided = await tx.query(
@@ -79,12 +83,7 @@ export function createChecking(needs: CheckingNeeds) {
     })
   }
 
-  async function later(
-    check: Check,
-    status: 'checking' | 'waiting' | 'too_long',
-    wait: string,
-    wasPaid = false,
-  ): Promise<void> {
+  async function later(check: Check, status: Rest['status'], wait: string, wasPaid = false): Promise<void> {
     await db.query(
       `update safety_check set status = $3, next_try_at = now() + $4::interval * (attempts + 1),
               attempts = attempts + $5::int, began_at = case when $3 = 'checking' then began_at else now() end,
@@ -95,15 +94,12 @@ export function createChecking(needs: CheckingNeeds) {
   }
 
   async function noteFailure(thing: Thing, check: Check, error: unknown): Promise<void> {
-    const wait = goesOnAfter(error)
-    if (wait && check.isEndless) {
+    const rest = restAfter(error)
+    if (rest?.status === 'checking' && check.isEndless) {
       await decide(thing, check, CANT_BE_OPENED)
       return
     }
-    if (wait) return later(check, 'checking', wait)
-    // One day somebody may allow more, and then it opens by itself.
-    if (error instanceof TooLongToShare) return later(check, 'too_long', '1 day')
-    if (error instanceof NoMoneyForSafety) return later(check, 'waiting', '1 hour')
+    if (rest) return later(check, rest.status, rest.wait)
     const { wasPaid, isHopeless } = whatWentWrong(error)
     // The original error may quote what was shared.
     if (!wasPaid && !(error instanceof AiFailed)) report(new PlainError(`A check was not finished: ${kindOf(error)}`))
@@ -111,12 +107,22 @@ export function createChecking(needs: CheckingNeeds) {
     else await later(check, 'waiting', '5 minutes', wasPaid)
   }
 
-  /** Something in it went, such as a child's nickname. What is left is looked at the next time. */
+  /**
+   * Something in it went, such as a child's nickname. What is left is looked at the next time. When nobody else may see
+   * it any more, its look ends, and sharing it again begins another.
+   */
   async function noteContent(which: Which): Promise<void> {
     await db.transaction(async (tx) => {
       await holdThing(tx, which)
       const thing = await readThing(tx, which)
       if (!thing) return
+      if (!thing.isShared) {
+        await tx.query(
+          `update safety_check set status = 'held', content = '', pending = null where ${which.kind}_id = $1 and ${PENDING}`,
+          [which.id],
+        )
+        return
+      }
       await tx.query(
         `update safety_check set content = $2, pending = $3::jsonb, next_try_at = now()
           where ${which.kind}_id = $1 and content <> $2 and ${PENDING}`,
@@ -139,7 +145,7 @@ export function createChecking(needs: CheckingNeeds) {
     const found = check && (await readThing(db, which))
     if (!found) return false
     const thing = { ...found, author: found.author ?? check.authorId }
-    if (await hasChanged(which, check)) {
+    if (!thing.isShared || (await hasChanged(which, check))) {
       await noteContent(which)
       return false
     }
@@ -175,6 +181,13 @@ export function createChecking(needs: CheckingNeeds) {
   return {
     open,
     lookAgain,
+    closeEverywhere(shared: SharedFile[]): void {
+      background(
+        looking.closeEverywhere(shared).catch((error: unknown) => {
+          report(new PlainError(`What was reported can come up again: ${kindOf(error)}`))
+        }),
+      )
+    },
 
     /**
      * Closes it until it was looked at. Part of the change that shares it or says something else in it, after that. What
@@ -217,11 +230,13 @@ export function createChecking(needs: CheckingNeeds) {
       clearTimeout(timer)
     },
 
-    /** Whatever had to wait, the oldest first. Never throws. */
+    /** Whatever had to wait, the oldest first, and a few at once, so that a slow one holds up less. Never throws. */
     async tick(): Promise<void> {
       try {
         for (let due = await takeDue(db); due.length > 0; due = await takeDue(db)) {
-          for (const { kind, id } of due) await (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))
+          await Promise.all(
+            due.map(({ kind, id }) => (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))),
+          )
         }
       } catch (error) {
         report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
@@ -230,10 +245,19 @@ export function createChecking(needs: CheckingNeeds) {
   }
 }
 
-/** Nothing is wrong: it only takes longer. */
-function goesOnAfter(error: unknown): string | null {
-  if (error instanceof NotCleanedYet || error instanceof NotWrittenYet) return '1 minute'
-  return error instanceof AiFailed && error.name === STILL_LISTENING ? '30 seconds' : null
+interface Rest {
+  status: 'checking' | 'waiting' | 'too_long'
+  wait: string
+}
+
+/** Nothing is wrong: it only takes longer, or there is no money for it now. */
+function restAfter(error: unknown): Rest | null {
+  if (error instanceof NotCleanedYet || error instanceof NotWrittenYet) return { status: 'checking', wait: '1 minute' }
+  // One day somebody may allow more, and then it opens by itself.
+  if (error instanceof TooLongToShare) return { status: 'too_long', wait: '1 day' }
+  if (error instanceof NoMoneyForSafety) return { status: 'waiting', wait: '1 hour' }
+  const isListening = error instanceof AiFailed && error.name === STILL_LISTENING
+  return isListening ? { status: 'checking', wait: '30 seconds' } : null
 }
 
 function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean } {
@@ -250,8 +274,8 @@ const takeDue = (db: DatabasePort) =>
     `with gone as (${OLD_DAYS_GO}), forgotten as (${OLD_WORDS_GO}),
      due as (
        update safety_check set next_try_at = now() + $1::interval
-        where id = (select id from safety_check where ${PENDING} and next_try_at <= now()
-                     order by closed_since, id limit 1 for update skip locked)
+        where id = any(array(select id from safety_check where ${PENDING} and next_try_at <= now()
+                              order by closed_since, id limit 3 for update skip locked))
        returning kind, thing_id as id),
      gone_too as (
        update safety_left set next_try_at = now() + interval '1 hour'

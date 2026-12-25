@@ -25,6 +25,9 @@ const HELD_FROM = 0.8
 export const NOT_INTIMATE_UP_TO = 2
 
 export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: false, sure: 10, intimate: 100 }
+/** What people reported as sexual with a child, wherever it comes up again. No later rule finds it fine. */
+export const REPORTED: Verdict = { ...CANT_BE_OPENED, about: 'child_sexual' }
+export const SAID_BY_PEOPLE = 32_767
 
 /** Somebody who writes of hurting themselves is never held for it. Orders in it are no harm by themselves. */
 export function verdictOf(chances: Chances): Verdict {

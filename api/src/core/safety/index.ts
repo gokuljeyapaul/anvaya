@@ -22,12 +22,19 @@ export { holdCheck } from './reports'
  * Whatever others may see is looked at first, and what they say about it afterwards.
  * Owns: safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case.
  */
-export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look'>) {
+export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look' | 'closeEverywhere'>) {
   const { db } = needs
   const checking = createChecking(needs)
   return {
     ...checking,
-    reports: createReports({ ...needs, open: checking.open, look: (what) => checking.lookAgain(what) }),
+    reports: createReports({
+      ...needs,
+      open: checking.open,
+      look: (what) => checking.lookAgain(what),
+      closeEverywhere: (files) => {
+        checking.closeEverywhere(files)
+      },
+    }),
     blocks: createBlocks(db),
     takingOut: createTakingOut(db),
 

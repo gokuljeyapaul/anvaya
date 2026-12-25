@@ -55,19 +55,17 @@ export function createCloudflareCopies(
     return contentType && { bytes, contentType }
   }
 
-  /** Null when there is nothing at that moment, or nobody can say. */
+  /** Null only when it says that there is nothing at that moment. Else a film with a gap would seem to end there. */
   async function still(path: string, seconds: number): Promise<TemporaryPicture | null> {
-    try {
-      const made = await (media as Media)
-        .input(await files.read(path))
-        .transform(SMALL)
-        .output({ mode: 'frame', time: `${String(seconds)}s`, format: 'jpg' })
-        .response()
-      const bytes = made.ok ? await made.arrayBuffer() : new ArrayBuffer(0)
-      return bytes.byteLength > 0 ? { bytes, contentType: 'image/jpeg' } : null
-    } catch {
-      return null
-    }
+    const film = (media as Media).input(await files.read(path)).transform(SMALL)
+    const made = await film
+      .output({ mode: 'frame', time: `${String(seconds)}s`, format: 'jpg' })
+      .response()
+      .catch(() => null)
+    if (made?.status === 400) return null
+    const bytes = made?.ok ? await made.arrayBuffer() : new ArrayBuffer(0)
+    if (bytes.byteLength === 0) throw noStill()
+    return { bytes, contentType: 'image/jpeg' }
   }
 
   return {
@@ -79,8 +77,7 @@ export function createCloudflareCopies(
     async stills(path, longest) {
       if (!media) return null
       const first = await still(path, 0)
-      // It may be the film or the service. So it is tried a few times, and then it stays closed.
-      if (!first) throw new AiFailed('NoStill', { charged: true, next: 'retry' })
+      if (!first) throw noStill()
       if (await still(path, longest + 1)) return null
       // We don't know how long it is, so the steps grow until 8 of them reach its end.
       let step = SHORTEST_STEP
@@ -95,6 +92,9 @@ export function createCloudflareCopies(
     },
   }
 }
+
+/** It may be the film or the service. So it is tried a few times, and then it stays closed. */
+const noStill = () => new AiFailed('NoStill', { charged: true, next: 'retry' })
 
 function typeOf(picture: ArrayBuffer): TemporaryPicture['contentType'] | null {
   const start = String.fromCharCode(...new Uint8Array(picture.slice(0, 12)))

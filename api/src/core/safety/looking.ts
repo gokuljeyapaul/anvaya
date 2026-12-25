@@ -20,6 +20,8 @@ export interface LookingNeeds extends SafetyLimits {
    * Null when nobody writes it down, so that we have to listen ourselves.
    */
   writtenDown: (turnId: string) => Promise<{ text: string | null } | null>
+  /** How long a voice lasts, that came before anybody counted that. Null when nobody can. */
+  countSeconds: (voice: SharedFile) => Promise<number | null>
 }
 
 /** Somebody else is just writing down what is said. */
@@ -40,7 +42,7 @@ export class NotCleanedYet extends Error {
 const FINE: Verdict = { verdict: 'fine', about: null, help: false, sure: 0, intimate: 0 }
 /** A bigger file is known by its place, because reading all of it would take a Worker's whole memory. */
 const READ_UP_TO_BYTES = 12_000_000
-/** Nobody counts how long a film lasts before we have heard it. So this is set aside, and corrected then. */
+/** How long a film lasts at least, most of the time. */
 const FILM_BYTES_A_MINUTE = 8_000_000
 
 /** Looks at each part of a thing, and pays for each only once. Stops at the first that isn't fine. */
@@ -52,8 +54,12 @@ export function createLooking(needs: LookingNeeds) {
   const most = longestMinutes(needs, prices)
 
   const lookAt = (payer: string | null, part: Part) =>
-    money.pay(payer, part.kind === 'words' ? prices.lookAtWords : prices.lookAtPicture, async () =>
-      verdictOf(await safety.look(part)),
+    money.pay(
+      payer,
+      part.kind === 'words'
+        ? { paise: prices.lookAtWords, isForWords: true }
+        : { paise: prices.lookAtPicture, isForWords: false },
+      async () => verdictOf(await safety.look(part)),
     )
 
   async function printOf({ path, kind, bytes }: SharedFile): Promise<string> {
@@ -61,23 +67,30 @@ export function createLooking(needs: LookingNeeds) {
     return signedWith(linkSecret, `safety/${kind}/${what}`)
   }
 
-  /** What we counted ourselves is what a voice costs, whatever the service says. */
-  const minutesOf = ({ kind, seconds, bytes }: SharedFile) =>
-    Math.min(most, Math.ceil(kind === 'video' ? bytes / FILM_BYTES_A_MINUTE : (seconds ?? 0) / 60) || 1)
+  /**
+   * What we counted ourselves is what a voice costs, whatever the service says. Nobody knows how long a film lasts
+   * before it was heard. So all that is left of the day is set aside for it, up to the longest, and the rest comes back.
+   */
+  async function costOf(payer: string | null, { kind, seconds, bytes }: SharedFile): Promise<number> {
+    const minutes = Math.ceil(kind === 'video' ? bytes / FILM_BYTES_A_MINUTE : (seconds ?? 0) / 60) || 1
+    const paise = kind === 'video' ? await money.left(payer) : 0
+    return Math.min(most * prices.listenPerMinute, Math.max(paise, minutes * prices.listenPerMinute))
+  }
 
   async function listen(payer: string | null, file: SharedFile, print: string, begun: Begun): Promise<string> {
     const { jobId } = begun
-    const paid = minutesOf(file) * prices.listenPerMinute
-    const work = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id) })
+    const paise = jobId === null ? await costOf(payer, file) : begun.paidToday
+    const work = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id, paise ?? 0) })
     try {
-      const { text, seconds } = await (jobId === null ? money.pay(payer, paid, work) : work())
+      const { text, seconds } = await (jobId === null && paise !== null
+        ? money.pay(payer, { paise, isForWords: false }, work)
+        : work())
       await looks.noteHeard(print, text)
-      const isNew = jobId === null || begun.wasPaidToday
       const cost = Math.ceil((seconds * prices.listenPerMinute) / 60)
-      if (file.kind === 'video' && isNew) await money.correct(payer, cost - paid)
+      if (file.kind === 'video' && paise !== null) await money.correct(payer, cost - paise)
       return text
     } catch (error) {
-      if (!(error instanceof AiFailed && error.name === STILL_LISTENING)) await looks.noteListening(print, null)
+      if (!(error instanceof AiFailed && error.name === STILL_LISTENING)) await looks.noteListening(print, null, 0)
       throw error
     }
   }
@@ -87,8 +100,9 @@ export function createLooking(needs: LookingNeeds) {
     return text.trim() === '' ? FINE : lookAt(payer, { kind: 'words', text })
   }
 
-  async function lookAtFile(payer: string | null, file: SharedFile): Promise<Verdict> {
-    if (file.status === 'waiting') throw new NotCleanedYet()
+  async function lookAtFile(payer: string | null, found: SharedFile): Promise<Verdict> {
+    if (found.status === 'waiting') throw new NotCleanedYet()
+    const file = isVoice(found) ? { ...found, seconds: found.seconds ?? (await needs.countSeconds(found)) } : found
     // What nobody could count is never paid for by guessing.
     if (file.status === 'refused' || (isVoice(file) && file.seconds === null)) return CANT_BE_OPENED
     if (isVoice(file) && isTooLong(file.seconds, most)) throw new TooLongToShare()
@@ -128,6 +142,10 @@ export function createLooking(needs: LookingNeeds) {
 
   return {
     most,
+    /** Any of these files that comes up again is closed at once, whoever shares it. */
+    async closeEverywhere(shared: SharedFile[]): Promise<void> {
+      for (const file of shared) await looks.noteReported(await printOf(file))
+    },
     at({ kind, id, author, payer, words, files: shared }: Thing): Promise<Verdict> {
       const pays = payer ?? author
       return untilNotFine([

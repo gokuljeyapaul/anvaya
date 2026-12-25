@@ -6,11 +6,11 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
-import { isName, reasonToClose } from './closing'
+import { isName, isOfAChild, reasonToClose } from './closing'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
-import type { Thing } from './things'
+import type { SharedFile, Thing } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -20,16 +20,21 @@ export interface ReportsNeeds {
   open: Opening
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
+  /** Nobody waits for that either. */
+  closeEverywhere: (files: SharedFile[]) => void
 }
 
 const DAILY_MAX = 10
+/** The later, the more serious. Whoever said something of the others can still say these. */
+const SERIOUS: SafetyCategory[] = ['intimate', 'child_sexual']
+const isMoreSerious = (one: SafetyCategory, other: SafetyCategory) => SERIOUS.indexOf(one) > SERIOUS.indexOf(other)
 const REPORT = `report.id, json_build_object('kind', looked.kind, 'id', looked.thing_id) as what,
   ${isoTime('report.reported_at')} as "reportedAt"`
 const FROM = 'from report join safety_check looked on looked.id = report.check_id'
 const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
-export function createReports({ db, linkSecret, counting, can, open, look }: ReportsNeeds) {
+export function createReports({ db, linkSecret, counting, can, open, look, closeEverywhere }: ReportsNeeds) {
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -40,30 +45,34 @@ export function createReports({ db, linkSecret, counting, can, open, look }: Rep
     return shareACircle(db, personId, id)
   }
 
-  async function find(by: PersonId, { kind, id }: SafetyThing): Promise<Report | null> {
-    const [report] = await db.query<Report>(
-      `select ${REPORT} ${FROM} where looked.${kind}_id = $1 and report.by_id = $2`,
+  async function find(by: PersonId, { kind, id }: SafetyThing) {
+    const [found] = await db.query<{ report: Report; category: SafetyCategory }>(
+      `select (select to_json(told) from (select ${REPORT}) told) as report, report.category ${FROM}
+        where looked.${kind}_id = $1 and report.by_id = $2`,
       [id, by],
     )
-    return report ?? null
+    return found ?? null
   }
 
-  /** Closes it when that is enough. True when it has to be looked at again. */
-  async function closeIfEnough(tx: DatabasePort, held: Held, category: SafetyCategory): Promise<boolean> {
-    const { id, status, thing } = held
-    if (category === 'child_sexual' && !isName(thing)) {
-      await keepForThePolice(tx, thing)
-      await tx.query(
-        `update safety_check set status = 'for_admin', about = $2, pending = null, closed_since = now() where id = $1`,
-        [id, category],
-      )
-      return false
+  /** Closes it when that is enough. */
+  async function closeIfEnough(tx: DatabasePort, held: Held): Promise<Closed> {
+    const { id, status, thing, seen } = held
+    const kept = (await isOfAChild(tx, seen, held.shown)) ? seen.files : null
+    if (kept) {
+      await keepForThePolice(tx, seen)
+      if (!isName(thing)) {
+        await tx.query(
+          `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
+            where id = $1`,
+          [id],
+        )
+        return { again: false, kept }
+      }
     }
-    const why = await reasonToClose(tx, thing, held.shown)
+    const why = await reasonToClose(tx, seen, held.shown)
     // What others see may be another name than the one that waits, and then only that one closes.
     if (why !== null && isName(thing)) await closeName(tx, thing)
-    if (why === null || status !== 'fine') return false
-    return closeFor(tx, held, why)
+    return { again: why !== null && status === 'fine' && (await closeFor(tx, held, why)), kept }
   }
 
   async function closeFor(
@@ -81,26 +90,36 @@ export function createReports({ db, linkSecret, counting, can, open, look }: Rep
     return isLook
   }
 
+  function goOn(what: SafetyThing, { again, kept }: Closed): void {
+    if (again) void look(what)
+    if (kept) closeEverywhere(kept)
+  }
+
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
     db.transaction(async (tx) => {
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
       await tx.query(
-        `insert into report (check_id, by_id, category, content) values ($1, $2, $3, $4)
+        `insert into report (check_id, by_id, category, content, paths) values ($1, $2, $3, $4, $5)
          on conflict (check_id, by_id) do update
-           set category = excluded.category, content = excluded.content, reported_at = now()
-           where report.content <> excluded.content`,
-        [held.id, by, category, held.shown],
+           set category = case when ${rankOf('excluded')} > ${rankOf('report')} then excluded.category else report.category end,
+               content = excluded.content, paths = excluded.paths, reported_at = now()
+           where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
+        [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
       )
-      return { again: await closeIfEnough(tx, held, category) }
+      return closeIfEnough(tx, held)
     })
 
   return {
-    /** Only what reached them. It is hidden from them at once. A name that is new since then can be reported anew. */
+    /**
+     * Only what reached them. It is hidden from them at once. A name that is new since then can be reported anew, and
+     * anything as something more serious.
+     */
     async report(by: PersonId, input: Input<'report'>): Promise<Report | 'not_found' | 'too_many_tries'> {
       const before = await find(by, input.what)
-      if (before && !isName(input.what)) return before
-      if (!(await mayReport(by, input.what))) return 'not_found'
+      const isMore = before !== null && isMoreSerious(input.category, before.category)
+      if (before && !isMore && !isName(input.what)) return before.report
+      if (!isMore && !(await mayReport(by, input.what))) return 'not_found'
       const limit = { kind: 'report', of: by, most: DAILY_MAX }
       const saved = await counting.within(
         [limit],
@@ -108,8 +127,9 @@ export function createReports({ db, linkSecret, counting, can, open, look }: Rep
         (outcome) => outcome !== 'not_found',
       )
       if (typeof saved === 'string') return saved
-      if (saved.again) void look(input.what)
-      return (await find(by, input.what)) ?? 'not_found'
+      goOn(input.what, saved)
+      const after = await find(by, input.what)
+      return after ? after.report : 'not_found'
     },
 
     /** The last one first. Null when `before` is no place in the list. */
@@ -155,12 +175,25 @@ export function createReports({ db, linkSecret, counting, can, open, look }: Rep
   }
 }
 
+/** As SQL. */
+const rankOf = (row: 'report' | 'excluded') =>
+  `coalesce(array_position(array['${SERIOUS.join("', '")}'], ${row}.category), 0)`
+
+interface Closed {
+  /** Whether it has to be looked at again. */
+  again: boolean
+  /** What is kept for the police, and must not come back. */
+  kept: SharedFile[] | null
+}
+
 interface Held {
   id: string
   status: string
   author: PersonId | null
+  /** What was put there last, and what others see now. They differ while a new name waits. */
   thing: Thing
-  /** What was looked at, and what others see now. They differ while a new name waits. */
+  seen: Thing
+  /** What was looked at, and what others see now. */
   content: string
   shown: string
 }
@@ -185,7 +218,13 @@ export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Safe
     [what.id],
   )
   if (!check) return null
-  return { ...check, thing: { ...thing, author: check.author }, shown: await contentOf(linkSecret, seen) }
+  const { author: by } = check
+  return {
+    ...check,
+    thing: { ...thing, author: by },
+    seen: { ...seen, author: by },
+    shown: await contentOf(linkSecret, seen),
+  }
 }
 
 /** Both are in it now. Nobody shares one with themselves. */
