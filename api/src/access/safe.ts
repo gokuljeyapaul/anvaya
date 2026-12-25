@@ -15,6 +15,19 @@ export interface Checked {
 export const isFine = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.status = 'fine')`
 
+const isClosed = (which: string) =>
+  `exists (select 1 from safety_check closed where ${which} and closed.status in ('held', 'reported', 'for_admin', 'disputed'))`
+
+/**
+ * Whether a picture or film is in something that was closed, as SQL over `media`. Then nobody opens it, its owner
+ * included, whatever the reason. Would only the worst ones stay closed for them, they'd know which it was.
+ */
+export const isClosedFile = `(media.kind not in ('voice', 'voice_sample') and (
+  ${isClosed('closed.post_id in (select post_id from post_media where media_id = media.id)')}
+  or ${isClosed('closed.letter_id in (select letter_id from letter_media where media_id = media.id)')}
+  or ${isClosed('closed.memory_id in (select memory_id from memory_thing where media_id = media.id)')}
+  or ${isClosed('closed.person_id in (select id from person where media.id in (picture_id, wanted_picture_id))')}))`
+
 /** Others could see it once. Nothing that happens to it later takes that back: a letter that came has come. */
 export const wasOpened = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at is not null)`
@@ -30,7 +43,10 @@ const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
  * a memory, a turn or an invitation asks it too, so that no list has to. Its author always sees their own.
  */
 export const isSafeFor = (thing: Checked, viewer: string) =>
-  `(${thing.author} = ${viewer} or (${isFine(thing)} and not ${isUnwanted(thing, viewer)}))`
+  // What a memory's owner reported or blocked is hidden from them alone. A gap for others would tell who did that.
+  viewer === 'memory.owner_id' && thing.kind !== 'memory'
+    ? `(${thing.author} = ${viewer} or ${isFine(thing)})`
+    : `(${thing.author} = ${viewer} or (${isFine(thing)} and not ${isUnwanted(thing, viewer)}))`
 
 /** Shared, but not there for them, as SQL. Nobody may tell them so. */
 export const isHeldFrom = (thing: Checked, viewer: string) =>

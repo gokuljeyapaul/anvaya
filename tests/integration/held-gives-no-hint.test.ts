@@ -5,7 +5,17 @@ import { relativeIn, setRole } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { createMemory, put, putsIn, seeMemory } from '../support/memories'
 import { appaIn, appaTellsAStory, ask, must, QUESTION, storyIn } from '../support/people'
-import { BAD, block, found, NOT_FOUND, postOf, report, safeFamily, takeBackReport } from '../support/safety'
+import {
+  BAD,
+  block,
+  found,
+  NOT_FOUND,
+  picturePost,
+  postOf,
+  report,
+  safeFamily,
+  takeBackReport,
+} from '../support/safety'
 import type { SafeFamily } from '../support/safety'
 import { recordsFor } from '../support/sounds'
 import { seePost, writes } from '../support/timelines'
@@ -162,4 +172,32 @@ it('a phone that sends a story again while it is held still gets that story back
   const first = must(await meera.call('reply', { threadId, said }))
   await world.settle()
   expect(must(await meera.call('reply', { threadId, said })).id).toBe(first.id)
+})
+
+const authorOf = async ({ arjun }: SafeFamily, { postId, mediaId }: Pictured) => ({
+  post: JSON.stringify(must(await seePost(arjun.call, postId))).replaceAll(/"[0-9a-f-]{36}"|"\d{4}-[^"]*"/g, '"-"'),
+  picture: await arjun.call('seeMedia', { mediaId }),
+})
+type Pictured = Awaited<ReturnType<typeof picturePost>>
+
+it('its author can’t tell a child case from an ordinary report, and opens the picture in neither', async () => {
+  const { world, arjun, meera, appa } = family
+  const [child, ordinary] = [await picturePost(family, 'a garden'), await picturePost(family, 'the lake')]
+  must(await arjun.call('seeMedia', { mediaId: child.mediaId }))
+  must(await report(meera.call, postOf(child.postId), 'child_sexual'))
+  for (const { call } of [meera, appa]) must(await report(call, postOf(ordinary.postId), 'other'))
+  await world.settle()
+  const [one, other] = [await authorOf(family, child), await authorOf(family, ordinary)]
+  expect(one.picture).toEqual(NOT_FOUND)
+  expect(one).toEqual(other)
+})
+
+it('its author still opens a picture that is only being checked, and reads their own words when they are held', async () => {
+  const { world, arjun, circle } = family
+  const held = await writes(arjun.call, `Look ${BAD}`, [circle])
+  await world.settle()
+  must(await seePost(arjun.call, held))
+  world.safety.broken.add('look')
+  const { mediaId } = await picturePost(family, 'the garden')
+  must(await arjun.call('seeMedia', { mediaId }))
 })

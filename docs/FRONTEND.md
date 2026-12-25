@@ -115,6 +115,8 @@ Everything that others may see is looked at first, by an AI, also without a yes 
 - **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
 - `too_long_to_share` is for a recording or film of more than 9 minutes in a post, a letter or a memory. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. Show how long somebody has been recording, and warn at 8 minutes.
 - A story, a question or a reply is never refused for that. With its teller's yes to AI, up to half an hour is checked like any other. Else, `check` is `too_long`: "Your story is safe with us. It is too long for us to check, so your family can't hear it yet." It still plays for its teller. Somebody without an account can't look, so say that before they send more than 9 minutes without a yes to AI.
+- `still_working` as an answer to `reply` means that their own story or question in this conversation is still being checked, or is closed. Say "Your story is still being checked. You can write again after that.", and keep what they wrote or recorded on the screen. When its `check` is `held`, say instead that they can write again once they took that story back.
+- A picture or film in something whose `check` is `held` is `not_found`, for its author too. Show a grey tile in its place, with the words for `held`, and never as an error.
 - A story with a yes to AI is written down before it is checked, so it is `checking` for a minute.
 - A new city shows to others once it was checked, like a name. A letter by post counts with it at once.
 - A person or a circle may be called "?" until a first name was checked.

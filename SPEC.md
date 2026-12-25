@@ -368,7 +368,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **21.3** What somebody keeps for themselves is checked only when it is first shared.
 - **21.4** Until it is checked, only its author sees it, as being checked, and for everybody else it is not there.
 - **21.5** What is fine comes to the top when it can be seen, so nobody misses it. Its place is when it could first be seen. When it happened stays as its author said.
-- **21.6** When in doubt it stays closed, and its author hears why and can change it or take it back. Nobody else can tell that there is anything.
+- **21.6** When in doubt it stays closed, and its author hears why and can change it or take it back. Once it is closed, its pictures and films open for nobody any more, and its words and voices only for its author. That is so whatever the reason, so its author can't tell a child case from anything else that people reported. Nobody else can tell that there is anything.
 - **21.7** The same words or file are never paid for twice, and only what is new is checked. A fingerprint made with our own secret remembers them, not the words.
 - **21.8** Somebody who writes of hurting themselves is never held, and only they are shown where to find help.
 - **21.9** Anything sexual that may involve a child is closed at once, and never deleted by anybody. Nor is it sent to any other model. Its author hears only that it is held.

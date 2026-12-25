@@ -121,6 +121,18 @@ it('changed since an admin let it through, it closes at once when it is reported
   expect(await onlyCase(call)).toMatchObject({ why: 'child' })
 })
 
+it('a dispute opens the picture for nobody, its author included', async () => {
+  const { world, arjun, meera } = family
+  const { postId, mediaId } = await picturePost(family, 'Mangoes')
+  await world.settle()
+  const opens = () => arjun.call('seeMedia', { mediaId })
+  must(await opens())
+  must(await report(meera.call, postOf(postId), 'intimate'))
+  expect(await opens()).toMatchObject({ ok: false })
+  must(await dispute(arjun.call, postOf(postId)))
+  expect(await opens()).toMatchObject({ ok: false })
+})
+
 it('its author reads the same of two reports as of one about a child, before and after a dispute', async () => {
   const { world, arjun, meera, appa, circle } = family
   await admin(world)
