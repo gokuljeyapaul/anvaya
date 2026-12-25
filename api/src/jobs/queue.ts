@@ -49,12 +49,16 @@ const RECORDING_IS_READY = `not exists (
   select 1 from turn join media on media.path = turn.audio_path
    where turn.id = job.turn_id and media.status = 'waiting' and media.deleted_at is null)`
 
+/** All who answer through the private links of one person take one turn, or many links would hold up everybody else. */
+const WHOSE = 'case when author.login_id is null then thread.asked_by else author.id end'
+
 /** Takes the next job, of each person in turn. Two workers never take the same one. The theatre waits until every caption of theirs is done. */
 export async function takeJob(db: DatabasePort, round: string): Promise<Job | null> {
   const [job] = await db.query<Job>(
     `with next as (
-       select job.id, turn.author_id as person from job join turn on turn.id = job.turn_id
-         ${lastServed('turn.author_id', 'story')}
+       select job.id, ${WHOSE} as person from job join turn on turn.id = job.turn_id
+         join person author on author.id = turn.author_id join thread on thread.id = turn.thread_id
+         ${lastServed(WHOSE, 'story')}
         where (status in ('waiting', 'daily_limit') or ${STUCK}) and attempts < $1
           and (started_at is null or started_at < $2::timestamptz)
           and ${RECORDING_IS_READY}

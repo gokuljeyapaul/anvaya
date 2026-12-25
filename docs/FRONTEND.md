@@ -81,7 +81,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 ### Asking, listening and replying
 
-- `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. Share `linkUrl` with the phone's own share sheet.
+- `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
 - `seeThread` gives the story and its replies, and `play` an address for the sound that works for 10 minutes, so ask again for each play. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
 - `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is anything else. With `daily_limit` it goes on by itself on another day. At `too_long`, say that the recording is kept, and too long to write down. At `unknown_length`, say that it is kept, and can't be written down.
