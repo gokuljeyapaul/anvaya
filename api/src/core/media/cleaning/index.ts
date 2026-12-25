@@ -17,7 +17,7 @@ export interface Cleaned {
   content: ReadableStream<Bytes>
 }
 
-const PICTURES: Partial<Record<string, (file: Bytes) => Bytes>> = {
+const PICTURES: Partial<Record<string, (file: Bytes) => Bytes | Promise<Bytes>>> = {
   'image/jpeg': cleanJpeg,
   'image/png': cleanPng,
   'image/webp': cleanWebp,
@@ -60,7 +60,7 @@ export async function checkVoice(file: Upload): Promise<void> {
 export async function clean(contentType: string, file: Upload): Promise<Cleaned> {
   const picture = PICTURES[contentType]
   if (picture) {
-    const bytes = picture(await readAll(await file.read(0, file.size)))
+    const bytes = await picture(await readAll(await file.read(0, file.size)))
     return { bytes: bytes.length, content: new Blob([bytes]).stream() }
   }
   if (contentType === 'video/webm') {

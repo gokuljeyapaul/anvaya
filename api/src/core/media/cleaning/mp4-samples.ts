@@ -3,7 +3,8 @@ import type { Bytes } from './bytes'
 import { boxesIn } from './boxes'
 import type { Box } from './boxes'
 
-const MOST_CHUNKS = 10_000
+/** Three hours of sound have about 11,000. */
+const MOST_CHUNKS = 50_000
 
 interface Table {
   /** Where the first row is. */
@@ -11,8 +12,14 @@ interface Table {
   rows: number
 }
 
-/** Where in the file a track's content is: one range for each chunk. */
-export function samplesOf(bytes: Bytes, track: Box): { from: number; to: number }[] {
+/** Something the file plays. `to` is null when it doesn't really say where that ends. */
+export interface Stretch {
+  from: number
+  to: number | null
+}
+
+/** Where in the file a track's content is: one stretch for each chunk. */
+export function samplesOf(bytes: Bytes, track: Box): Stretch[] {
   const boxes = inside(bytes, inside(bytes, inside(bytes, [track], 'mdia'), 'minf'), 'stbl').flatMap(({ start, end }) =>
     boxesIn(bytes, start, end),
   )
@@ -31,7 +38,7 @@ export function samplesOf(bytes: Bytes, track: Box): { from: number; to: number 
     const count = perChunk(chunk + 1)
     const size = sizeOf(sample, count)
     sample += count
-    return { from, to: from + size }
+    return { from, to: size === null ? null : from + size }
   })
 }
 
@@ -57,11 +64,13 @@ function chunkLengths(bytes: Bytes, { at, rows }: Table): (chunk: number) => num
 }
 
 /** The size of some samples in a row. They are all as big as each other, or each has a size in the table. */
-function sampleSizes(bytes: Bytes, box: Box): (from: number, count: number) => number {
+function sampleSizes(bytes: Bytes, box: Box): (from: number, count: number) => number | null {
   const all = numberAt(bytes, box.start + 4, 4)
   const { at, rows } = all > 0 ? { at: 0, rows: numberAt(bytes, box.start + 8, 4) } : tableIn(bytes, box, 8, 4)
   return (from, count) => {
     if (from + count > rows) throw new Unclean()
+    // Older QuickTime files say 1 for sound that is bigger than that.
+    if (all === 1) return null
     if (all > 0) return all * count
     let size = 0
     for (let i = from; i < from + count; i += 1) size += numberAt(bytes, at + i * 4, 4)

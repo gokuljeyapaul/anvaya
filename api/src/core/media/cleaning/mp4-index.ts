@@ -4,7 +4,10 @@ import { applyRules, boxesIn, hide } from './boxes'
 import type { Box, Rules } from './boxes'
 import { zeros } from './changes'
 import type { Change } from './changes'
+import { usualSizesIn } from './mp4-pieces'
+import type { UsualSizes } from './mp4-pieces'
 import { samplesOf } from './mp4-samples'
+import type { Stretch } from './mp4-samples'
 
 const ENTRY_HEADER = 8
 /** Within a picture track's description: the name of the camera's encoder, and where the boxes inside it begin. */
@@ -90,8 +93,9 @@ const PIECE: Rules = {
 export interface CleanIndex {
   /** Counted from the start of the index. */
   changes: Change[]
-  /** What the hidden tracks played, counted from the start of the file. */
-  hidden: { from: number; to: number }[]
+  /** Where its pictures and sound are, counted from the start of the file. */
+  played: Stretch[]
+  usualSizes: UsualSizes
   pictures: number
   sounds: number
   hidesTracks: boolean
@@ -102,7 +106,7 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
   const boxes = boxesIn(bytes, index.start, index.end)
   const tracks = boxes.filter(({ type }) => type === 'trak').map((box) => ({ box, plays: whatItPlays(bytes, box) }))
   if (tracks.length > MOST_TRACKS) throw new Unclean()
-  const others = tracks.filter(({ plays }) => plays !== 'vide' && plays !== 'soun')
+  const kept = tracks.filter(({ plays }) => plays === 'vide' || plays === 'soun')
   return {
     changes: [
       ...applyRules(
@@ -112,10 +116,11 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
       ),
       ...tracks.flatMap(({ box, plays }) => cleanTrack(bytes, box, plays)),
     ],
-    hidden: others.flatMap(({ box }) => samplesOf(bytes, box)),
+    played: kept.flatMap(({ box }) => samplesOf(bytes, box)),
+    usualSizes: usualSizesIn(bytes, index),
     pictures: tracks.filter(({ plays }) => plays === 'vide').length,
     sounds: tracks.filter(({ plays }) => plays === 'soun').length,
-    hidesTracks: others.length > 0,
+    hidesTracks: kept.length < tracks.length,
   }
 }
 

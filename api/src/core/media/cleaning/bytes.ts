@@ -12,6 +12,13 @@ export class Unclean extends Error {
   override name = 'Unclean'
 }
 
+/** Every pixel takes four bytes on the phone of whoever opens it, however small the file is. */
+const MOST_PIXELS = 50_000_000
+
+export function checkPixels(width: number, height: number): void {
+  if (width === 0 || height === 0 || width * height > MOST_PIXELS) throw new Unclean()
+}
+
 /** A picture in more pieces than any camera makes would fill the memory with their addresses alone. */
 const MOST_PARTS = 10_000
 
@@ -57,6 +64,9 @@ export function joined(parts: Bytes[]): Bytes {
   }
   return whole
 }
+
+/** A stream, piece by piece. The types of a browser don't know that it can be read like this. */
+export const streamed = (content: ReadableStream<Bytes>) => content as unknown as AsyncIterable<Bytes>
 
 export async function readAll(content: ReadableStream<Bytes>): Promise<Bytes> {
   return new Uint8Array(await new Response(content).arrayBuffer())
