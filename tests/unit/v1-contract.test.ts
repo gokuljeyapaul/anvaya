@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { REQUESTS, statusesOf } from '../support/requests'
 
-const all = Object.entries<Endpoint & { statuses?: readonly number[] }>(contract)
+const all = Object.entries<Omit<Endpoint, 'statuses'> & { statuses: readonly number[] }>(contract)
 const inPath = (path: string) => [...path.matchAll(/:(\w+)/g)].map(([, param = '']) => param)
 const segmentsOf = (path: string) => path.split('/').slice(1)
 type Schema = Record<string, unknown>
@@ -28,7 +28,7 @@ describe('version 1', () => {
   })
 
   it('says for each how it can go well', () => {
-    const now = all.map(([name, { statuses = [] }]) => [name, statuses.toSorted((a, b) => a - b)])
+    const now = all.map(([name, { statuses }]) => [name, statuses.toSorted((a, b) => a - b)])
     expect(Object.fromEntries(now)).toEqual(
       Object.fromEntries(Object.entries(REQUESTS).map(([name, one]) => [name, statusesOf(one)])),
     )
@@ -39,7 +39,7 @@ describe('version 1', () => {
 const ONE_OF_A_KIND = new Set(
   `me home question answer voice child-view timeline membership copy link heard audio show city role confirmation
    speaker-confirmation password current passkey google completion lookup acceptance refusal closure removal exit
-   ways-in`.split(/\s+/),
+   ways-in preview view`.split(/\s+/),
 )
 const VERBS = new Set(
   `see get read list find fetch create add make new build update change set edit save delete remove destroy
@@ -62,7 +62,7 @@ describe('every request, now and later', () => {
   })
 
   it('names many things in the plural, and single ones only when there is just one', () => {
-    const isMany = (word: string) => word.endsWith('s') || word === 'media'
+    const isMany = (word: string) => word.endsWith('s') || ['media', 'children'].includes(word)
     const odd = all.flatMap(([, { path }]) => {
       const segments = segmentsOf(path)
       return segments.filter((one, at) => {
@@ -84,7 +84,7 @@ describe('every request, now and later', () => {
 
   it('goes well only in ways that suit what it is', () => {
     const SUITS = { GET: [200], PUT: [200, 204], DELETE: [204], POST: [200, 201, 202, 204] }
-    const odd = all.filter(([, { method, statuses = [], output }]) => {
+    const odd = all.filter(([, { method, statuses, output }]) => {
       const saysNothing = output instanceof z.ZodObject && Object.keys(output.shape).join() === 'done'
       return (
         statuses.length === 0 ||
@@ -101,6 +101,9 @@ describe('every request, now and later', () => {
     'home.circles',
     'home.news',
     'ourWords.words',
+    'seeChildStory.scenes',
+    'seeChildView.stories',
+    'seeChildren.children',
     'seeCircle.members',
     'seeLetter.deliveries',
     'seeLetter.media',
@@ -111,6 +114,7 @@ describe('every request, now and later', () => {
     'seeMemory.things',
     'seePost.circles',
     'seePost.media',
+    'seeShelf.stories',
     'seeShow.scenes',
     'seeTales.tales',
     'seeThread.turns',

@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { createChild, KAVYA } from '../support/children'
 import { newPerson } from '../support/circles'
 import { aFamily } from '../support/family'
 import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
@@ -25,9 +26,16 @@ const SAID: Record<string, object> = {
   sendLetter: { to: 'everyone', text: 'Hello', mediaIds: [], sendAs: 'now' },
   readLetterIn: { language: 'ta-IN' },
   changeMemory: { title: 'Mine now', text: null, happened: null, things: [] },
+  createChild: KAVYA,
+  updateChild: { name: 'Mine', ageBand: '4-6' },
+  putOnShelf: { title: 'Mine', mark: 'seen' },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
 }
-const guarded = Object.entries(REQUESTS).filter(([name, { asks }]) => asks.includes('Id') && name !== 'removePasskey')
+/** A stranger has no child's view. What a child's phone can't open is in child-in-v1.test.ts. */
+const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory']
+const guarded = Object.entries(REQUESTS).filter(
+  ([name, { asks }]) => asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name),
+)
 
 it('what isn’t yours looks exactly like what isn’t there, in every byte and header', async () => {
   const world = await createWorld()
@@ -44,6 +52,7 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
     letterId: must(await writeToAll(arjun, circle, 'The mangoes came.')).id,
     memoryId: must(await createMemory(arjun, memory)).id,
     readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId }, language: 'ta-IN' })).id,
+    childId: must(await createChild(arjun, circle)).id,
     draftId: must(await startDraft(arjun, [await showsPage(world, arjun)])).id,
   }
   const { call: stranger } = await newPerson(world, 'Somebody')
