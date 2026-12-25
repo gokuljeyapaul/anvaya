@@ -41,3 +41,4 @@ jobs:
       - run: npm run test:postgres
         env:
           POSTGRES_URL: postgres://postgres:made-up@localhost:5432/postgres
+      - run: npm run test:browser

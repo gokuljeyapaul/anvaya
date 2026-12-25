@@ -43,6 +43,18 @@ export function createFakeSignIn(): FakeSignIn {
       sessions.delete(sessionToken)
       return Promise.resolve()
     },
+    openSession: open,
+    endSessions(loginId, but) {
+      for (const [session, owner] of sessions) if (owner === loginId && session !== but) sessions.delete(session)
+      return Promise.resolve()
+    },
+    hasPassword: (loginId) =>
+      Promise.resolve([...logins.values()].some((one) => one.loginId === loginId && one.password !== null)),
+    addPassword(loginId, { email, password }) {
+      const isTaken = logins.has(email) || [...logins.values()].some((one) => one.loginId === loginId)
+      if (!isTaken) logins.set(email, { loginId, password })
+      return Promise.resolve(!isTaken)
+    },
     startGoogle: () => Promise.resolve({ url: 'https://google.test/sign-in?state=state-1' }),
     /** The code is the email, so a test can choose who is signing in. */
     async finishGoogle({ code, state }) {
@@ -53,7 +65,7 @@ export function createFakeSignIn(): FakeSignIn {
     },
     emailOf(loginId) {
       const found = [...logins].find(([, login]) => login.loginId === loginId)
-      return found ? Promise.resolve(found[0]) : Promise.reject(new Error('No such login'))
+      return Promise.resolve(found?.[0] ?? null)
     },
     prove(loginId, { password, email }) {
       const [known, login] = [...logins].find(([, one]) => one.loginId === loginId) ?? []

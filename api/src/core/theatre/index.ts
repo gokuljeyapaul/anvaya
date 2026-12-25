@@ -1,10 +1,12 @@
 import type { Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
+import { isTalking } from '../../access/hearing'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
 interface Choice {
-  askedBy: PersonId
   tellerId: PersonId
+  /** Null for the rest of the circle, and for one of the two to whom this side of it is still closed. */
+  viewerIs: 'asker' | 'teller' | null
   /** Null until someone decides. */
   status: 'approved' | 'off' | null
   keepScenes: number[] | null
@@ -17,13 +19,13 @@ const OFF: Show = { status: 'off', scenes: [] }
 /** Who sees which scenes of a story's shadow show. Owns: show_choice. */
 export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
   async function see(viewer: PersonId, turnId: TurnId): Promise<Show> {
-    const choice = await readChoice(db, turnId)
+    const choice = await readChoice(db, viewer, turnId)
     if (!choice) return NOT_OFFERED
     if (choice.status === 'off' && choice.chosenBy === choice.tellerId) {
-      return [choice.askedBy, choice.tellerId].includes(viewer) ? OFF : NOT_OFFERED
+      return choice.viewerIs === null ? NOT_OFFERED : OFF
     }
     const scenes = await jobs.scenesFor(db, turnId)
-    return viewer === choice.askedBy ? forDirector(choice, scenes) : forAudience(choice, scenes)
+    return choice.viewerIs === 'asker' ? forDirector(choice, scenes) : forAudience(choice, scenes)
   }
 
   return {
@@ -31,11 +33,11 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
 
     /** Null for a choice that isn't allowed: see each reason below. */
     async direct(chooser: PersonId, { turnId, status, keepScenes }: Input<'directShow'>): Promise<Show | null> {
-      const choice = await readChoice(db, turnId)
+      const choice = await readChoice(db, chooser, turnId)
       if (!choice) return null
       if (status === 'approved') {
         // Only the person who previewed it may share it, and only scenes that exist.
-        if (chooser !== choice.askedBy || keepScenes.length === 0) return null
+        if (choice.viewerIs !== 'asker' || keepScenes.length === 0) return null
         const scenes = (await jobs.scenesFor(db, turnId)) ?? []
         if (keepScenes.some((position) => position >= scenes.length)) return null
       }
@@ -78,15 +80,16 @@ function forAudience({ status, keepScenes }: Choice, scenes: Scene[] | null): Sh
 }
 
 /** Null for anything but a story. */
-async function readChoice(db: DatabasePort, turnId: TurnId): Promise<Choice | null> {
+async function readChoice(db: DatabasePort, viewer: PersonId, turnId: TurnId): Promise<Choice | null> {
   const [choice] = await db.query<Choice>(
-    `select thread.asked_by as "askedBy", thread.teller_id as "tellerId", choice.status,
+    `select thread.teller_id as "tellerId", choice.status,
+            case when not ${isTalking('$2')} then null when thread.asked_by = $2 then 'asker' else 'teller' end as "viewerIs",
             choice.keep_scenes as "keepScenes", choice.chosen_by as "chosenBy"
        from turn
        join thread on thread.id = turn.thread_id
        left join show_choice choice on choice.turn_id = turn.id
       where turn.id = $1 and turn.kind = 'story'`,
-    [turnId],
+    [turnId, viewer],
   )
   return choice ?? null
 }

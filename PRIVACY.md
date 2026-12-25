@@ -15,10 +15,12 @@
 - Names, email addresses, and who is in which family circle.
 - Recordings and written questions, and what is made from them, such as captions.
 - One sign-in cookie. There are no advertising or tracking cookies.
+- For passkeys, only the public half. The other half, and your fingerprint or face, never reach us.
+- What you say when someone joins: "Yes, that's them", or "Not them". They are not told what you said.
 
 To stop people guessing passwords and links, we count attempts under a scrambled form of the email or internet address, and clear those counts.
 
-Private links and invitations expire. We store only a scrambled form of them, never the links themselves.
+Private links, invitations and recovery codes are stored only in a scrambled form, never as they are. Links and invitations expire.
 
 ## Who else will handle it
 

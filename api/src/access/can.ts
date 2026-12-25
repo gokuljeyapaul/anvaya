@@ -1,7 +1,7 @@
 import { CircleId, LetterId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
-import { mayHear } from './hearing'
+import { isTalking, isTheirOwn, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeePost } from './seeing-posts'
 
@@ -42,10 +42,10 @@ const RULES: Record<Action, Rule> = {
   ask: isInCircle,
   cancel_link: isAsker,
   hear: isAudible,
-  reply: isTalking,
-  confirm_speaker: isAsker,
+  reply: mayAnswer,
+  confirm_speaker: mayConfirm,
   keep_word: isAudible,
-  direct_show: isTalking,
+  direct_show: mayTakePart,
   invite: isCore,
   remove_member: isCore,
   set_role: isCore,
@@ -89,6 +89,11 @@ async function isAsker({ db }: Asked, personId: PersonId, threadOrTurnId: string
   return rows.length > 0
 }
 
+/** The one who asked, unless whoever answered has yet to say that it is really them. */
+async function mayConfirm(asked: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  return (await isAsker(asked, personId, threadOrTurnId)) && (await mayTakePart(asked, personId, threadOrTurnId))
+}
+
 /** For a thread, true when there is anything in it this person may hear. */
 async function isAudible({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
@@ -110,14 +115,19 @@ async function isCore({ db }: Asked, personId: PersonId, circleId: string): Prom
   return rows.length > 0
 }
 
+/** Whoever started a thread may always add to it: they can see it, and would wonder why not. */
+async function mayAnswer(asked: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  return (await isAsker(asked, personId, threadOrTurnId)) || (await mayTakePart(asked, personId, threadOrTurnId))
+}
+
 /** One of the two people in a thread: the one who asked, or the one who was asked. */
-async function isTalking({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+async function mayTakePart({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = $2
       where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
-        and $2 in (thread.asked_by, thread.teller_id) and member.removed_at is null`,
+        and ${isTalking('$2')} and member.removed_at is null`,
     [threadOrTurnId, personId],
   )
   return rows.length > 0
@@ -169,10 +179,12 @@ async function isAuthor({ db }: Asked, personId: PersonId, postId: string): Prom
 /** Stays true after leaving a circle: a person's own words are always theirs to delete. */
 async function hasTold({ db }: Asked, personId: PersonId, turnId: string): Promise<boolean> {
   if (!TurnId.safeParse(turnId).success) return false
-  const rows = await db.query(`select 1 from turn where id = $1 and author_id = $2 and kind <> 'question'`, [
-    turnId,
-    personId,
-  ])
+  const rows = await db.query(
+    `select 1 from turn join thread on thread.id = turn.thread_id
+      where turn.id = $1 and turn.author_id = $2 and turn.kind <> 'question'
+        and (${isTheirOwn('$2')} or ${isTalking('$2')})`,
+    [turnId, personId],
+  )
   return rows.length > 0
 }
 

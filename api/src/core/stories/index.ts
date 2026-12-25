@@ -1,6 +1,19 @@
-import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import type {
+  AudioContentType,
+  AudioId,
+  CircleId,
+  Input,
+  Language,
+  Output,
+  PersonId,
+  Thread,
+  ThreadId,
+  Turn,
+  TurnId,
+} from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
+import { saidNotThem } from '../../access/knowing'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -9,7 +22,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
-import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
+import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
 import { markHeard, newsFor } from './news'
 import { readThread } from './threads'
 
@@ -52,28 +65,39 @@ export function createStories(needs: StoriesNeeds) {
     return recording === null || typeof recording === 'string' ? recording : { recording, text: null }
   }
 
+  /** Their account may just have taken over what they recorded, so nothing is missing before we have looked there too. */
+  async function checkAnswer(threadId: ThreadId, audioId: AudioId): Promise<Recording | Refusal | null> {
+    const before = await tellerOf(db, threadId)
+    const found = before && (await recordings.check(before, audioId))
+    if (found !== null) return found
+    const now = await tellerOf(db, threadId)
+    return now === null || now === before ? null : recordings.check(now, audioId)
+  }
+
   /** One recording belongs to one turn. */
   const mayUse = async (tx: DatabasePort, { recording }: Said) =>
     recording === null || (await recordings.use(tx, recording))
 
   return {
-    startUpload: media.startRecording,
+    startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
     openLink: (token: string) => openLink(db, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when someone who isn't a core member chose to let it be answered without joining.
+     * `not_found` when someone who isn't a core member chose to let it be answered without joining. `said_not_them`,
+     * here and for a reply, when the asker has said that this isn't really the teller.
      */
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | 'not_found' | null> {
+    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
         await holdCircles(tx, [circleId])
+        if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
@@ -91,7 +115,7 @@ export function createStories(needs: StoriesNeeds) {
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      if (asked && asked !== 'not_found') wake()
+      if (asked && typeof asked !== 'string') wake()
       return asked
     },
 
@@ -115,23 +139,28 @@ export function createStories(needs: StoriesNeeds) {
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 
     /** The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask. */
-    async reply(author: PersonId, { threadId, said }: Input<'reply'>): Promise<Turn | Refusal | null> {
+    async reply(
+      author: PersonId,
+      { threadId, said }: Input<'reply'>,
+    ): Promise<Turn | Refusal | 'said_not_them' | null> {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
       const turn = await db.transaction(async (tx) => {
-        const [thread] = await tx.query<{ kind: 'story' | 'reply' }>(
-          `select case when teller_id = $2 and not exists (
+        const [thread] = await tx.query<{ kind: 'story' | 'reply'; circleId: CircleId; reader: PersonId }>(
+          `select circle_id as "circleId", case when asked_by = $2 then teller_id else asked_by end as reader, case when teller_id = $2 and not exists (
                     select 1 from turn where turn.thread_id = thread.id and turn.kind = 'story')
                   then 'story' else 'reply' end as kind
              from thread where id = $1 for update`,
           [threadId, author],
         )
-        if (!thread || !(await mayUse(tx, content))) return null
+        if (!thread) return null
+        if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
+        if (!(await mayUse(tx, content))) return null
         const id = await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
         return turns.find((added) => added.id === id) ?? null
       })
-      if (turn) wake()
+      if (turn && typeof turn !== 'string') wake()
       return turn
     },
 
@@ -150,19 +179,19 @@ export function createStories(needs: StoriesNeeds) {
       return turn.isReady ? files.playLink(turn.path) : 'not_ready'
     },
 
-    async seeQuestion({ threadId, personId }: LinkCaller): Promise<Output<'seeQuestion'>> {
+    async seeQuestion({ threadId }: LinkCaller): Promise<Output<'seeQuestion'>> {
       const [question] = await db.query<QuestionRow>(
         `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
                 turn.id as "turnId", turn.text as question, case when ${IS_READY} then turn.audio_path end as "audioPath"
            from thread
            join turn on turn.thread_id = thread.id and turn.kind = 'question'
            join person asker on asker.id = thread.asked_by
-           join person teller on teller.id = $2
+           join person teller on teller.id = thread.teller_id
            left join call_name called on called.circle_id = thread.circle_id
             and called.caller_id = thread.asked_by and called.person_id = teller.id
           where thread.id = $1
           order by turn.created_at limit 1`,
-        [threadId, personId],
+        [threadId],
       )
       if (!question) throw new Error('A link has no question')
       const { audioPath, turnId, ...rest } = question
@@ -175,28 +204,35 @@ export function createStories(needs: StoriesNeeds) {
       }
     },
 
+    /** Null when they or the question have gone. */
+    startAnswerUpload({ threadId }: LinkCaller, contentType: AudioContentType): Promise<Output<'startUpload'> | null> {
+      return db.transaction(async (tx) => {
+        const teller = await holdTeller(tx, threadId)
+        return teller && media.startRecording(teller.id, contentType, tx)
+      })
+    },
+
     /** Sending the same recording again is `saved`, so a phone that lost the first reply can be sure. */
-    async answer(
-      { linkId, threadId, personId }: LinkCaller,
-      { audioId, aiAllowed }: Input<'answer'>,
-    ): Promise<Answered> {
-      const recording = await recordings.check(personId, audioId)
+    async answer({ linkId, threadId }: LinkCaller, { audioId, aiAllowed }: Input<'answer'>): Promise<Answered> {
+      const recording = await checkAnswer(threadId, audioId)
       if (recording === null) return 'recording_missing'
       if (typeof recording === 'string') return recording
 
       const answered = await db.transaction(async (tx) => {
+        const teller = await holdTeller(tx, threadId)
         // The thread comes before what is in it, as when a circle closes, so the two can't wait for each other.
         const open = await tx.query('select 1 from thread where id = $1 for key share', [threadId])
-        if (open.length === 0) return 'link_used'
+        if (!teller || open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
-          await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
-          await addTurn(tx, { threadId, authorId: personId, kind: 'story', recording, text: null })
+          // Since they have joined, only they decide, and no longer a link that somebody else may hold.
+          if (!teller.hasJoined) await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed })
+          await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'
         }
         const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
           threadId,
-          personId,
+          teller.id,
           recording.path,
         ])
         return same.length > 0 ? 'saved' : 'recording_missing'

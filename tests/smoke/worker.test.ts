@@ -9,6 +9,7 @@ import { openBrowser } from '../support/browser'
 import { createTestDatabase } from '../support/database'
 import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunStartsACircle, must } from '../support/people'
+import { passkeyPerson, signInWith } from '../support/passkeys'
 import { startsPoolers } from '../support/pooler'
 import { createStandInR2 } from '../support/r2'
 import { createStandInResend } from '../support/resend'
@@ -93,6 +94,10 @@ it('what we upload really runs there: the website, a new circle, and the work of
   const { arjun, circle } = await arjunStartsACircle({ browser })
   expect(must(await arjun('home', {})).circles.map(({ id }) => id)).toEqual([circle.id])
   must(await browser()('signIn', { email: ARJUN.email, password: ARJUN.password }))
+
+  // The check of a passkey is a package of its own, so it has to be seen working there.
+  const { phone } = await passkeyPerson({ browser }, 'Kamala', { origin })
+  must(await signInWith(browser(), phone, { origin }))
 
   await pooler.db.exec(`insert into event (kind, thing_id) values ('account_closed', gen_random_uuid())`)
   const worker = await cloudflare.getWorker()

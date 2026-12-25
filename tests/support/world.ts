@@ -21,7 +21,7 @@ export interface World {
   /** Every query the backend has sent, in order. */
   queries: string[]
   /** Runs before each of the backend's queries. Throwing here is a database that can't be reached. */
-  beforeQuery: (sql: string) => void
+  beforeQuery: (sql: string) => void | Promise<void>
   /** How many rows each change touched at once: one number for every transaction, and every query outside one. */
   changed: number[]
   /** Starts a second copy of the backend, as a new release does. Browsers reach that one from now on. */
@@ -118,7 +118,7 @@ export async function createWorld({
         db,
         (sql) => {
           queries.push(sql)
-          world.beforeQuery(sql)
+          return world.beforeQuery(sql)
         },
         changed,
       ),
@@ -201,13 +201,13 @@ export async function createWorld({
   return world
 }
 
-type Note = (sql: string) => void
+type Note = (sql: string) => void | Promise<void>
 
 /** `changed` gets the size of each change: a whole transaction, or a query on its own. */
 function asPort(db: PGlite | Transaction, note: Note, changed: number[]): DatabasePort {
   return {
     query: async <Row>(sql: string, params: readonly unknown[] = []) => {
-      note(sql)
+      await note(sql)
       const { rows, affectedRows = 0 } = await db.query<Row>(sql, [...params])
       if (!/^\s*select/i.test(sql)) changed.push(affectedRows)
       return rows

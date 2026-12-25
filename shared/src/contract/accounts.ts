@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { Email, Language, Name, Password, Person, Profile } from '../models'
+import { UsedPasskey } from '../passkey'
 import { anyone, signedIn, none, Done, Token } from './parts'
 
 /** Signing in, and what each person says about themselves and agrees to. */
@@ -59,14 +60,18 @@ export const accounts = endpoints({
     input: Profile.omit({ id: true, joined: true }),
     output: Profile,
   },
-  /** Their password, or the email of someone who signs in with Google and so has none. */
+  /** Their password, a passkey asked for just this, or the email of someone who signs in with Google and has neither. */
   closeAccount: {
     method: 'DELETE',
     path: '/me',
     access: signedIn,
     input: z
-      .object({ password: z.string().min(1).max(128).optional(), email: Email.optional() })
-      .refine(({ password, email }) => (password === undefined) !== (email === undefined)),
+      .object({
+        password: z.string().min(1).max(128).optional(),
+        email: Email.optional(),
+        passkey: UsedPasskey.optional(),
+      })
+      .refine((proof) => Object.values<unknown>(proof).filter((one) => one !== undefined).length === 1),
     output: Done,
   },
 

@@ -17,7 +17,8 @@ export type Envelope = z.infer<typeof Envelope>
 /** How a letter is getting on, for one of the people it is for. */
 export const Delivery = z.object({
   person: Named,
-  status: z.enum(['on_its_way', 'landed', 'not_delivered']),
+  /** `waits_for_you` until its sender has said that its reader is really them. The reader doesn't know of it. */
+  status: z.enum(['on_its_way', 'waits_for_you', 'landed', 'not_delivered']),
   landsAt: Timestamp,
   /** The day it is then where that person lives. */
   landsOn: Day,

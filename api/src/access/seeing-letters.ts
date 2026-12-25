@@ -1,4 +1,5 @@
-type Param = `$${number}`
+import { isOpenBetween } from './knowing'
+import type { Param, Viewer } from './viewer'
 
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
@@ -14,19 +15,30 @@ export function isOnItsWay(delivery: string, nowParam: Param): string {
     and ${delivery}.lands_at > ${nowParam}::timestamptz)`
 }
 
+/** As SQL over `letter` and a delivery of it under this name. What is for everyone has nothing to wait for. */
+export function waitsForItsSender(delivery: string): string {
+  return `(not letter.to_everyone and not ${isOpenBetween({
+    circle: 'letter.circle_id',
+    viewer: `${delivery}.person_id`,
+    other: 'letter.from_id',
+  })})`
+}
+
 /**
  * Who may open a letter, as SQL over `letter`. The one definition: can() and every list use it.
- * Its sender always may, and its reader once it has landed, each until they remove their own copy.
+ * Its sender always may, and its reader once it has landed and doesn't wait for its sender, each until they remove their
+ * own copy.
  * A letter to everyone belongs to the circle, so its readers see it while they are in there.
  */
-export function maySeeLetter(viewerParam: Param, nowParam: Param): string {
+export function maySeeLetter(viewer: Viewer, nowParam: Param): string {
   return `letter.id in (
-    select own.id from letter own where own.from_id = ${viewerParam} and own.removed_at is null
+    select own.id from letter own where own.from_id = ${viewer} and own.removed_at is null
     union all
-    select mine.letter_id from letter_delivery mine join letter theirs on theirs.id = mine.letter_id
-     where mine.person_id = ${viewerParam} and mine.removed_at is null and ${hasLanded('mine', nowParam)}
-       and (not theirs.to_everyone or exists (
+    select mine.letter_id from letter_delivery mine join letter on letter.id = mine.letter_id
+     where mine.person_id = ${viewer} and mine.removed_at is null and ${hasLanded('mine', nowParam)}
+       and not ${waitsForItsSender('mine')}
+       and (not letter.to_everyone or exists (
          select 1 from circle_member viewer
-          where viewer.circle_id = theirs.circle_id and viewer.person_id = ${viewerParam} and viewer.removed_at is null))
+          where viewer.circle_id = letter.circle_id and viewer.person_id = ${viewer} and viewer.removed_at is null))
   )`
 }

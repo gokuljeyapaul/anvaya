@@ -1,0 +1,86 @@
+import { expect, it, vi } from 'vitest'
+import { newPerson } from '../support/circles'
+import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn } from '../support/people'
+import { createWorld } from '../support/world'
+
+const ORDERS = [
+  { first: 'joining', aiAllowed: true },
+  { first: 'joining', aiAllowed: false },
+  { first: 'answering', aiAllowed: true },
+  { first: 'answering', aiAllowed: false },
+]
+
+/** He was here without a login, and turns out to have an account. Whoever the link was for is no longer there. */
+it.each(ORDERS)(
+  'Appa joins with the account he has while his story is on its way, $first first: it is kept once, and his (AI: $aiAllowed)',
+  async ({ first, aiAllowed }) => {
+    const world = await createWorld()
+    const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(world)
+    const appa = await newPerson(world, 'Appa')
+    must(await appa.call('setConsent', { kind: 'ai_processing', granted: !aiAllowed }))
+    const who = { kind: 'already_here', personId: thread.tellerId } as const
+    must(await arjun('invite', { circleId: circle.id, email: 'appa@example.com', who }))
+    await world.settle()
+    const invitation = { token: invitationToken(world) }
+    const link = world.browser(linkUrl)
+    const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+    world.upload(uploadUrl)
+
+    let letGo = (): void => undefined
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    const size = world.files.size.bind(world.files)
+    const looking = vi.spyOn(world.files, 'size').mockImplementationOnce(async (path) => {
+      await held
+      return size(path)
+    })
+    const answer = () => link('answer', { audioId, aiAllowed })
+    const answering = answer()
+    await vi.waitFor(() => {
+      expect(looking).toHaveBeenCalled()
+    })
+    if (first === 'answering') {
+      letGo()
+      await answering
+    }
+    must(await appa.call('acceptInvitation', invitation))
+    letGo()
+    expect(await answering).toMatchObject({ ok: true })
+    await world.settle()
+    const told = world.email.sent.filter(({ subject }) => subject.endsWith('left you something'))
+    expect(told.map(({ to }) => to)).toEqual([ARJUN.email])
+
+    // The phone never heard back, so it sends the same again.
+    expect(await answer()).toMatchObject({ ok: true })
+    await world.settle()
+    const { turns } = must(await appa.call('seeThread', { threadId: thread.id }))
+    expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
+    const { rows } = await world.db.query('select person_id, granted from consent')
+    expect(rows).toEqual([{ person_id: appa.id, granted: !aiAllowed }])
+    expect(world.problems).toEqual([])
+  },
+)
+
+it('Appa joins just before we look for his recording: it is found in his account', async () => {
+  const world = await createWorld()
+  const asked = await arjunAsksAppa(world)
+  const appa = await newPerson(world, 'Appa')
+  const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+  must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
+  await world.settle()
+  const invitation = { token: invitationToken(world) }
+  const link = world.browser(asked.linkUrl)
+  const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+  world.upload(uploadUrl)
+
+  let hasJoined = false
+  world.beforeQuery = async (sql) => {
+    if (hasJoined || !/from media\b/.test(sql)) return
+    hasJoined = true
+    must(await appa.call('acceptInvitation', invitation))
+  }
+  expect(await link('answer', { audioId, aiAllowed: true })).toMatchObject({ ok: true })
+  expect(hasJoined).toBe(true)
+  await world.settle()
+  expect((await storyIn(asked)).authorId).toBe(appa.id)
+  expect(world.problems).toEqual([])
+})

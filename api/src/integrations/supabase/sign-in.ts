@@ -35,11 +35,12 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
     },
     loginFor: (sessionToken) => sessions.loginFor(sessionToken),
     endSession: (sessionToken) => sessions.end(sessionToken),
-    async emailOf(loginId) {
-      const login = await logins.find(loginId)
-      if (!login) throw new Error('No such login')
-      return login.email
-    },
+    openSession: (loginId) => sessions.open(loginId),
+    endSessions: (loginId, but) => sessions.endThoseOf(loginId, but),
+    emailOf: async (loginId) => (await logins.find(loginId))?.email ?? null,
+    // It knows nobody else.
+    hasPassword: async (loginId) => (await logins.find(loginId)) !== null,
+    addPassword: (loginId, { email, password }) => logins.addTo(loginId, email, password),
     async prove(loginId, { password }) {
       const login = await logins.find(loginId)
       // Everybody here has a password, so knowing their email is never enough.
