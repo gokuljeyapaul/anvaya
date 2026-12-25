@@ -40,7 +40,10 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
     },
     async turn(tx, id, checkId) {
       const arrived = await tx.query<{ id: TurnId }>(
-        `update turn set created_at = now() where id = $1 and ${arrives('created_at')} returning id`,
+        // A side is confirmed from the start, and reaches the circle only now.
+        `update turn set created_at = now(),
+                speaker_confirmed_at = case when speaker_confirmed_at is not null then now() end
+          where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
       await tx.query(
