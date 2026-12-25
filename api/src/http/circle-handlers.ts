@@ -1,5 +1,6 @@
-import type { Guessing } from '../access/guessing'
+import type { KnownPhones } from '../access/known-phones'
 import type { Circles, Closing, Invitations } from '../core/circles'
+import type { Passkeys } from '../core/passkeys'
 import { AppError } from './app-error'
 import { allow, DONE, enter, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
@@ -8,13 +9,14 @@ import type { Handlers } from './types'
 interface CircleModules {
   circles: Circles
   closing: Closing
-  guessing: Guessing
+  phones: KnownPhones
+  waysIn: Pick<Passkeys['waysIn'], 'proveToClose'>
   invitations: Invitations
 }
 
 /** Circles, who is in them, and invitations. */
 export function createCircleHandlers(
-  { circles, closing, guessing, invitations }: CircleModules,
+  { circles, closing, phones, waysIn, invitations }: CircleModules,
   refuseLink: RefuseLink,
 ) {
   return {
@@ -25,7 +27,8 @@ export function createCircleHandlers(
       return circles.see(caller.personId, circleId)
     },
     renameCircle: async (input, { caller }) => orMissing(await circles.rename(caller.personId, input)),
-    closeCircle: async (input, { caller }) => {
+    closeCircle: async ({ proof, ...input }, { caller, address }) => {
+      allow(await waysIn.proveToClose(caller.personId, 'close_circle', proof, address), 'proved')
       allow(await closing.circle(caller.personId, input), 'closed')
       return DONE
     },
@@ -62,12 +65,12 @@ export function createCircleHandlers(
       allow(accepted, 'accepted')
       return DONE
     },
-    join: async (input, { address, invitation, setSession }) => {
-      const joined = await invitations.join(invitation, input, address)
+    join: async (input, { address, invitation, phone, setPhone, setSession }) => {
+      const joined = await invitations.join(invitation, input, { address, phone })
       if (joined === 'link_unusable') return refuseLink(address)
-      if (joined !== 'email_taken') return enter(joined, setSession)
-      // It may be the password that was wrong, so this is a way to guess one too.
-      return enter((await guessing.isOneTooMany(address)) ? 'too_many_tries' : null, setSession)
+      const { email, ...session } = orRefused(joined)
+      setPhone(await phones.remember(phone, session.person.id, email))
+      return enter(session, setSession)
     },
   } satisfies Handlers
 }

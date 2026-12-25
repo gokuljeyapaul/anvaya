@@ -12,9 +12,8 @@ export function createPasskeyHandlers(
     startPasskeyAccount: async (input, { address }) => orRefused(await passkeys.startAccount(input, address)),
     finishPasskeyAccount: async (input, { address, setSession }) =>
       enterWithCode(await passkeys.finishAccount(input, address), setSession),
-    startPasskeySignIn: async (_input, { address }) => orRefused(await passkeys.startSignIn(address)),
-    finishPasskeySignIn: async (input, { address, setSession }) =>
-      enter(await passkeys.finishSignIn(input, address), setSession),
+    startPasskeySignIn: () => passkeys.startSignIn(),
+    finishPasskeySignIn: async (input, { setSession }) => enter(await passkeys.finishSignIn(input), setSession),
 
     startPasskeyJoin: async (_input, { address, invitation }) => {
       const asked = await passkeys.startJoin(invitation, address)
@@ -25,21 +24,36 @@ export function createPasskeyHandlers(
       return joined === 'link_unusable' ? refuseLink(address) : enterWithCode(joined, setSession)
     },
     startRecovery: async (input, { address }) => orRefused(await passkeys.startRecovery(input, address)),
-    finishRecovery: async (input, { setSession }) => enterWithCode(await passkeys.finishRecovery(input), setSession),
+    finishRecovery: async (input, { address, phone, setSession }) =>
+      enterWithCode(await passkeys.finishRecovery(input, { address, phone }), setSession),
+
+    finishPasswordReset: async (input, { address, phone, setPhone }) => {
+      const chosen = await passkeys.finishPasswordReset(input, { address, phone })
+      if (!chosen) return refuseLink(address)
+      setPhone(chosen.phone)
+      return DONE
+    },
+    signOutOthers: async (_input, { caller, ...here }) => {
+      await waysIn.signOutOthers(caller.personId, here)
+      return DONE
+    },
 
     startProof: (input, { caller }) => waysIn.startProof(input, caller.personId),
     seeWaysIn: (_input, { caller }) => waysIn.see(caller.personId),
-    startPasskey: async (input, { caller }) => orRefused(await waysIn.startPasskey(caller.personId, input)),
+    startPasskey: async (input, { caller, address }) =>
+      orRefused(await waysIn.startPasskey(caller.personId, input, address)),
     finishPasskey: async (input, { caller }) => orRefused(await waysIn.finishPasskey(caller.personId, input)),
-    removePasskey: async (input, { caller, sessionToken }) => {
-      allow(await waysIn.removePasskey(caller.personId, input, sessionToken), 'removed')
+    removePasskey: async (input, { caller, ...here }) => {
+      allow(await waysIn.removePasskey(caller.personId, input, here), 'removed')
       return DONE
     },
-    addPassword: async (input, { caller }) => {
-      allow(await waysIn.addPassword(caller.personId, input), 'added')
-      return DONE
+    addPassword: async (input, { caller, setPhone, ...here }) => {
+      const { phone, recoveryCode } = orRefused(await waysIn.setPassword(caller.personId, input, here))
+      setPhone(phone)
+      return { recoveryCode }
     },
-    newRecoveryCode: async (input, { caller }) => orRefused(await waysIn.newRecoveryCode(caller.personId, input)),
+    newRecoveryCode: async (input, { caller, address }) =>
+      orRefused(await waysIn.newRecoveryCode(caller.personId, input, address)),
   }
 }
 
@@ -53,6 +67,8 @@ type PasskeyEndpoint =
   | 'startRecovery'
   | 'finishRecovery'
   | 'startProof'
+  | 'finishPasswordReset'
+  | 'signOutOthers'
   | 'seeWaysIn'
   | 'startPasskey'
   | 'finishPasskey'

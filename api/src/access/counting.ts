@@ -1,4 +1,5 @@
 import type { DatabasePort } from '../integrations/ports'
+import { networksOf } from './network'
 import { signedWith } from './secret-token'
 
 export interface CountingNeeds {
@@ -13,35 +14,61 @@ export interface Limit {
   most: number
 }
 
+type Counted = Pick<Limit, 'kind' | 'of'>
 export type Counting = ReturnType<typeof createCounting>
+
+/** For whoever shares a connection, and for the range of addresses it belongs to. `also` is what else it is about. */
+export const networkLimits = (kind: string, most: number, address: string, also = ''): Limit[] =>
+  networksOf(address).map(({ name, times }) => ({ kind, of: name + also, most: most * times }))
 
 /** Counts what may happen only so often in a day, which begins with the first. Owns: guess. */
 export function createCounting({ db, linkSecret }: CountingNeeds) {
   /** The kind is part of it, so the same person can't be recognised from one kind to another. */
-  const keyOf = ({ kind, of }: Pick<Limit, 'kind' | 'of'>) => signedWith(linkSecret, `guess/${kind}/${of}`)
+  const keyOf = ({ kind, of }: Counted) => signedWith(linkSecret, `guess/${kind}/${of}`)
+  const keysOf = (counted: Counted[]) => Promise.all(counted.map(keyOf))
 
   async function mostByKey(limits: Limit[]): Promise<Map<string, number>> {
-    const most = new Map<string, number>()
-    for (const limit of limits) most.set(await keyOf(limit), limit.most)
-    return most
+    const keys = await keysOf(limits)
+    return new Map(limits.map(({ most }, i) => [keys[i] ?? '', most]))
+  }
+
+  /** Counts first, so asking everything at once gets no further. Null when it was one too many. */
+  async function take(limits: Limit[]): Promise<{ giveBack: () => Promise<void> } | null> {
+    const most = await mostByKey(limits)
+    const keys = [...most.keys()]
+    const counted = await db.query<{ key: string; tries: number }>(COUNT, [keys])
+    const giveBack = async () => {
+      await db.query(GIVE_BACK, [keys])
+    }
+    if (counted.every(({ key, tries }) => tries <= (most.get(key) ?? 0))) return { giveBack }
+    await giveBack()
+    return null
   }
 
   return {
-    /** Counts first, so asking everything at once gets no further. Null when it was one too many. */
-    async take(limits: Limit[]): Promise<{ giveBack: () => Promise<void> } | null> {
-      const most = await mostByKey(limits)
-      const keys = [...most.keys()]
-      const counted = await db.query<{ key: string; tries: number }>(COUNT, [keys])
-      const giveBack = async () => {
-        await db.query(GIVE_BACK, [keys])
+    take,
+
+    /** Does something only so often. What `counts` says no to is given back, and so is whatever fails. */
+    async within<T>(
+      limits: Limit[],
+      work: () => Promise<T>,
+      counts: (outcome: T) => boolean,
+    ): Promise<T | 'too_many_tries'> {
+      const taken = await take(limits)
+      if (!taken) return 'too_many_tries'
+      let isCounted = false
+      try {
+        const outcome = await work()
+        isCounted = counts(outcome)
+        return outcome
+      } finally {
+        if (!isCounted) await taken.giveBack()
       }
-      if (counted.every(({ key, tries }) => tries <= (most.get(key) ?? 0))) return { giveBack }
-      await giveBack()
-      return null
     },
 
-    async giveBack(limit: Pick<Limit, 'kind' | 'of'>): Promise<void> {
-      await db.query(GIVE_BACK, [[await keyOf(limit)]])
+    /** Starts again from nothing. */
+    async forget(counted: Counted[]): Promise<void> {
+      await db.query('delete from guess where key = any($1::text[])', [await keysOf(counted)])
     },
 
     /** Only looks, and counts nothing. */

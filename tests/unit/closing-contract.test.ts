@@ -24,13 +24,13 @@ it('sends a password or a name inside the request, never in its address, where i
   })
   const id = crypto.randomUUID() as string as CircleId
   await closeAccount(call, { password: 'murukku-1996' })
-  await closeCircle(call, { id }, 'Raman family')
+  await closeCircle(call, { id }, 'Raman family', { password: 'murukku-1996' })
   expect(sent.map(({ method, url }) => `${method} ${url}`)).toEqual([
     'POST https://api.anvaya.test/v1/me/closure',
     `POST https://api.anvaya.test/v1/circles/${id}/closure`,
   ])
   expect(await Promise.all(sent.map((request) => request.json()))).toEqual([
-    { password: 'murukku-1996' },
-    { name: 'Raman family' },
+    { proof: { password: 'murukku-1996' } },
+    { name: 'Raman family', proof: { password: 'murukku-1996' } },
   ])
 })

@@ -109,16 +109,17 @@ describe('a recovery code', () => {
     expect(await atHome(call)).toEqual(SIGNED_OUT)
   })
 
-  it('can be guessed only a few times from one address, and nobody else is held up', async () => {
+  it('can be guessed only a few times from one address, but the right one always works', async () => {
     const attempt = (n: number) =>
       startRecovery(world.browser(undefined, '198.51.100.9'), `AAAA-AAAA-AAAA-AAAA-A${String(100 + n)}`)
     let tries = 0
     while (tries < 100 && JSON.stringify(await attempt(tries)) !== JSON.stringify(TOO_MANY)) tries += 1
     expect(tries).toBeGreaterThanOrEqual(5)
     expect(tries).toBeLessThanOrEqual(20)
-    // Even the right one, or a guesser would know when to stop.
+    // Nobody guesses one of 120 bits. But a stranger may share this connection with a whole town.
+    must(await recover(world.browser(undefined, '198.51.100.9'), meera.recoveryCode))
+    expect(await attempt(200)).toEqual(TOO_MANY)
     expect(await startRecovery(world.browser(undefined, '198.51.100.9'), meera.recoveryCode)).toEqual(TOO_MANY)
-    must(await recover(world.browser(), meera.recoveryCode))
   })
 
   it('can be replaced with a fresh proof, and the lost one stops working', async () => {

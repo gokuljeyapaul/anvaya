@@ -71,7 +71,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "email": {
                     "$ref": "#/components/schemas/Email"
@@ -165,9 +165,7 @@
                     "$ref": "#/components/schemas/Email"
                   },
                   "password": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
+                    "$ref": "#/components/schemas/TypedPassword"
                   }
                 },
                 "required": [
@@ -188,6 +186,62 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "signOutOthers",
+        "summary": "Sign out on every other phone",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -522,7 +576,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
@@ -635,21 +689,42 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "password": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
-                  },
-                  "passkey": {
-                    "$ref": "#/components/schemas/UsedPasskey"
+                  "proof": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "password": {
+                            "$ref": "#/components/schemas/TypedPassword"
+                          }
+                        },
+                        "required": [
+                          "password"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "passkey": {
+                            "$ref": "#/components/schemas/UsedPasskey"
+                          }
+                        },
+                        "required": [
+                          "passkey"
+                        ]
+                      }
+                    ]
                   }
-                }
+                },
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -973,7 +1048,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "ageBand": {
                     "$ref": "#/components/schemas/AgeBand"
@@ -1160,7 +1235,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "ageBand": {
                     "$ref": "#/components/schemas/AgeBand"
@@ -2211,9 +2286,7 @@
                         "type": "object",
                         "properties": {
                           "password": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
+                            "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
                         "required": [
@@ -2388,16 +2461,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "teller": {
                     "type": "object",
                     "properties": {
                       "name": {
-                        "$ref": "#/components/schemas/StoryTitle"
+                        "$ref": "#/components/schemas/NewName"
                       },
                       "callName": {
-                        "$ref": "#/components/schemas/StoryTitle"
+                        "$ref": "#/components/schemas/NewName"
                       },
                       "language": {
                         "$ref": "#/components/schemas/Language"
@@ -2581,7 +2654,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   }
                 },
                 "required": [
@@ -2673,12 +2746,39 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "proof": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "password": {
+                            "$ref": "#/components/schemas/TypedPassword"
+                          }
+                        },
+                        "required": [
+                          "password"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "passkey": {
+                            "$ref": "#/components/schemas/UsedPasskey"
+                          }
+                        },
+                        "required": [
+                          "passkey"
+                        ]
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "maxLength": 80
                   }
                 },
                 "required": [
+                  "proof",
                   "name"
                 ]
               }
@@ -3014,7 +3114,7 @@
                     "$ref": "#/components/schemas/Role"
                   },
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
@@ -3214,7 +3314,7 @@
                   "callName": {
                     "anyOf": [
                       {
-                        "$ref": "#/components/schemas/StoryTitle"
+                        "$ref": "#/components/schemas/NewName"
                       },
                       {
                         "type": "null"
@@ -3428,10 +3528,10 @@
                             "const": "new"
                           },
                           "name": {
-                            "$ref": "#/components/schemas/StoryTitle"
+                            "$ref": "#/components/schemas/NewName"
                           },
                           "callName": {
-                            "$ref": "#/components/schemas/StoryTitle"
+                            "$ref": "#/components/schemas/NewName"
                           },
                           "language": {
                             "$ref": "#/components/schemas/Language"
@@ -6420,7 +6520,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
@@ -6511,13 +6611,13 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "language": {
                     "$ref": "#/components/schemas/Language"
                   },
                   "passkeyName": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -6827,7 +6927,7 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -6999,7 +7099,7 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -7075,7 +7175,7 @@
     "/v1/me/proofs": {
       "post": {
         "operationId": "startProof",
-        "summary": "Get what a phone signs before a way in is changed, or the account closed",
+        "summary": "Get what a phone signs before a way in is changed, or an account or a circle closed",
         "tags": [
           "Passkeys"
         ],
@@ -7194,12 +7294,23 @@
                     },
                     "hasRecoveryCode": {
                       "type": "boolean"
+                    },
+                    "recoveryCodeMadeAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Timestamp"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "passkeys",
                     "hasPassword",
-                    "hasRecoveryCode"
+                    "hasRecoveryCode",
+                    "recoveryCodeMadeAt"
                   ]
                 }
               }
@@ -7272,9 +7383,7 @@
                         "type": "object",
                         "properties": {
                           "password": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
+                            "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
                         "required": [
@@ -7383,7 +7492,7 @@
                 "type": "object",
                 "properties": {
                   "passkeyName": {
-                    "$ref": "#/components/schemas/StoryTitle"
+                    "$ref": "#/components/schemas/NewName"
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/NewPasskey"
@@ -7485,9 +7594,7 @@
                         "type": "object",
                         "properties": {
                           "password": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
+                            "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
                         "required": [
@@ -7564,7 +7671,7 @@
     "/v1/me/password": {
       "put": {
         "operationId": "addPassword",
-        "summary": "Add an email and a password to an account without one",
+        "summary": "Add an email and a password, or replace the password",
         "tags": [
           "Passkeys"
         ],
@@ -7580,15 +7687,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "email": {
+                    "$ref": "#/components/schemas/Email"
+                  },
+                  "password": {
+                    "$ref": "#/components/schemas/Password"
+                  },
                   "proof": {
                     "anyOf": [
                       {
                         "type": "object",
                         "properties": {
                           "password": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
+                            "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
                         "required": [
@@ -7605,28 +7716,52 @@
                         "required": [
                           "passkey"
                         ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "recoveryCode": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "recoveryCode"
+                        ]
                       }
                     ]
-                  },
-                  "email": {
-                    "$ref": "#/components/schemas/Email"
-                  },
-                  "password": {
-                    "$ref": "#/components/schemas/Password"
                   }
                 },
                 "required": [
-                  "proof",
-                  "email",
-                  "password"
+                  "password",
+                  "proof"
                 ]
               }
             }
           }
         },
         "responses": {
-          "204": {
-            "description": "Done. There is nothing more to say."
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recoveryCode": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recoveryCode"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -7695,9 +7830,7 @@
                         "type": "object",
                         "properties": {
                           "password": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
+                            "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
                         "required": [
@@ -11372,7 +11505,8 @@
           "remove_passkey",
           "add_password",
           "new_recovery_code",
-          "close_account"
+          "close_account",
+          "close_circle"
         ]
       },
       "Child": {
@@ -12643,6 +12777,9 @@
           "name"
         ]
       },
+      "NewName": {
+        "$ref": "#/components/schemas/StoryTitle"
+      },
       "NewPasskey": {
         "type": "object",
         "properties": {
@@ -12796,7 +12933,7 @@
       "Password": {
         "type": "string",
         "minLength": 10,
-        "maxLength": 128
+        "maxLength": 1000
       },
       "PendingId": {
         "type": "string",
@@ -13775,6 +13912,11 @@
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
+      "TypedPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
       "Understanding": {
         "type": "object",
         "properties": {
@@ -13966,7 +14108,8 @@
                 "code": {
                   "type": "string",
                   "enum": [
-                    "invalid_request"
+                    "invalid_request",
+                    "password_too_long"
                   ]
                 }
               },

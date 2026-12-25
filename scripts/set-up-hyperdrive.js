@@ -1,6 +1,7 @@
 import process from 'node:process'
 import { ask, NAME, ourHyperdrives, say, stop } from './cloudflare.js'
 import { readCertificate, readyCertificate } from './set-up-certificate.js'
+import { projectIn } from './supabase-project.js'
 
 /**
  * Makes or corrects the way from the Worker to the database: straight to it, or through Supabase's pooler where
@@ -54,8 +55,7 @@ async function readBack(/** @type {Origin} */ { host, port, database, user }) {
 }
 
 function readOrigins(/** @type {string} */ databaseUrl, /** @type {string} */ supabaseUrl) {
-  const project = /^https:\/\/([a-z\d]+)\.supabase\.co\/?$/.exec(supabaseUrl.trim())?.[1]
-  if (project === undefined) stop("SUPABASE_URL isn't right: it must look like https://yourproject.supabase.co")
+  const project = projectIn(supabaseUrl)
   const { host, user, password, database } = readDatabaseUrl(databaseUrl.trim())
   if (host === '' || password === '') stop("DATABASE_URL isn't right: copy the address of the pooler again.")
   if (user !== `postgres.${project}`) {

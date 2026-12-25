@@ -146,7 +146,12 @@ describe('ways in', () => {
   describe('one who has a password', () => {
     it('can add a passkey with it, and use either', async () => {
       const { call, id } = await newPerson(world, 'Meera')
-      expect(must(await waysIn(call))).toEqual({ passkeys: [], hasPassword: true, hasRecoveryCode: false })
+      expect(must(await waysIn(call))).toEqual({
+        passkeys: [],
+        hasPassword: true,
+        hasRecoveryCode: false,
+        recoveryCodeMadeAt: null,
+      })
       expect(await startPasskey(call, { password: 'not-this-one' })).toEqual(WRONG)
       const { phone } = await addPhone(call, 'Phone', { password: PASSWORD })
       expect(must(await signInWith(world.browser(), phone)).id).toBe(id)
@@ -160,16 +165,6 @@ describe('ways in', () => {
       must(await closeAccount(call, { password: PASSWORD }))
       await world.settle()
       expect(await signInWith(world.browser(), phone)).toEqual(WRONG)
-    })
-
-    it('keeps their passkeys when they choose a new password', async () => {
-      const { call } = await newPerson(world, 'Meera')
-      const { phone } = await addPhone(call, 'Phone', { password: PASSWORD })
-      must(await call('requestPasswordReset', { email: MEERA.email }))
-      await world.settle()
-      const token = world.signIn.resets[0]?.token ?? ''
-      must(await call('finishPasswordReset', { token, password: 'jasmine-by-the-well' }))
-      must(await signInWith(world.browser(), phone))
     })
   })
 
@@ -195,13 +190,6 @@ describe('ways in', () => {
       expect(must(await waysIn(kamala.call)).hasPassword).toBe(false)
       expect(must(await world.browser()('signIn', MEERA)).id).toBe(id)
       expect(must(await atHome(kamala.call)).me.id).toBe(kamala.id)
-    })
-
-    it('can’t use this to change a password that is there already', async () => {
-      const { call } = await newPerson(world, 'Meera')
-      const login = { email: 'other@example.com', password: 'jasmine-by-the-well' }
-      expect(await addPassword(call, login, { password: PASSWORD })).toEqual({ ok: false, error: 'invalid_request' })
-      must(await world.browser()('signIn', MEERA))
     })
   })
 })

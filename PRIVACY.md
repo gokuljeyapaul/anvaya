@@ -18,7 +18,7 @@
 - Recordings and written questions, and what is made from them, such as captions.
 - Posts, letters and memories, with the pictures, videos and recordings in them, and who may see each.
 - For a child: a nickname, an age group, and the stories their adult chose. All of it is deleted at once when the adult removes the profile, leaves the circle, stops running it, or closes their account, or when the circle closes.
-- One sign-in cookie. There are no advertising or tracking cookies.
+- Two cookies. One keeps you signed in. The other remembers for a year that somebody signed in with a password on this phone, so that strangers who guess elsewhere can't lock you out there. It opens nothing. There are no advertising or tracking cookies.
 - For passkeys, only the public half. The other half, and your fingerprint or face, never reach us.
 - What you say when someone joins: "Yes, that's them", or "Not them". They are not told what you said.
 
@@ -32,7 +32,7 @@ Private links, invitations and recovery codes are stored only in a scrambled for
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. So do handwritten pages, spoken letters, and letters to be translated: only with their writer's yes. A voice sample goes there each time something is read in that voice. We have not yet confirmed how long Sarvam keeps it. |
 | [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                                                                                                                                                                                                                                                          |
-| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                                                                                                                                                                                                                                                          |
+| [Supabase](https://supabase.com/privacy)                | Signing in, and the database. When somebody types a password, it also learns their internet address, so that it can stop whoever keeps guessing                                                                                                                                                                       |
 | [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                                                                                                                                                                                                                                              |
 
 All of them are built in. None holds anybody's data yet.

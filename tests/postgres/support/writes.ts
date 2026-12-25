@@ -1,12 +1,13 @@
 import { VOICE_PROMISES } from '@anvaya/shared'
 import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Pool } from 'pg'
-import { hashToken } from '../../../api/src/access/secret-token'
+import { hashOfLink } from '../../../api/src/access/secret-token'
 import type { Result } from '../../../web/src/api/client'
 import { createChild, removeChild } from '../../support/children'
-import { invite, leaveCircle, removeMember, send, setRole } from '../../support/circles'
+import { invite, leaveCircle, PASSWORD, removeMember, send, setRole } from '../../support/circles'
 import type { Someone } from '../../support/circles'
 import { closeCircle } from '../../support/closing'
+import { LINK_SECRET } from '../../support/live'
 import { sendLetter, writeTo } from '../../support/letters'
 import { changeMemory, createMemory, deleteMemory, put, shareMemory } from '../../support/memories'
 import { askFor, takeVoiceBack } from '../../support/readings'
@@ -48,15 +49,16 @@ export interface Family extends People {
 /** A family with one of everything, in a circle of its own. Made at once, since hundreds of them are needed. */
 export async function aFamily(pool: Pool, people: People): Promise<Family> {
   const token = crypto.randomUUID().replaceAll('-', '')
-  // One adult has only so many, and Ravi has one in every family that was made before.
+  // One adult has only so many, and Ravi has one in every family that was made before. So it is with his invitations.
   await pool.query('delete from child')
+  await pool.query('truncate guess')
   const { rows } = await pool.query<
     Omit<Family, keyof People | 'circle' | 'linkUrl' | 'invitationToken'> & { circleId: CircleId }
   >(MADE, [
     people.arjun.id,
     people.ravi.id,
     people.meera.id,
-    await hashToken(token),
+    await hashOfLink(LINK_SECRET, token),
     JSON.stringify({ language: 'en-IN', words: [{ text: 'sea', startMs: 0, endMs: 90 }] }),
   ])
   const [made] = rows
@@ -171,7 +173,7 @@ export const UNDOINGS: Record<string, Write> = {
   leaveCircle: ({ ravi, circle }) => leaveCircle(ravi.call, circle),
   removeMember: ({ arjun, ravi, circle }) => removeMember(arjun.call, circle, ravi.id),
   setRole: ({ arjun, ravi, circle }) => setRole(arjun.call, circle, ravi.id, 'member'),
-  closeCircle: ({ arjun, circle }) => closeCircle(arjun.call, circle, circle.name),
+  closeCircle: ({ arjun, circle }) => closeCircle(arjun.call, circle, circle.name, { password: PASSWORD }),
 }
 
 /** Everything Appa said and was sent goes to an account that was there before. */
