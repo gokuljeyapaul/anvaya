@@ -34,6 +34,14 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `waiting`, `yes`, `no`, or null when there is nothing to say. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
+## A child's view
+
+- `GET /children/:childId/preview?turnId=…&title=…` answers `{ story, mark }`. `PUT /children/:childId/shelf/:turnId` takes the same `title` and that `mark`. If anything has changed since, it is `look_again`. A story that isn't judged gentle is `not_for_children`.
+- `POST /children/:childId/view` turns this session into the child's. Until it is left, every request except the four under `/child-view` is `403 child_view_open`, also signing in and private links. Someone with neither a password nor a passkey gets `way_in_needed`.
+- `DELETE /child-view` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-view/proof`.
+- If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
+- `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.
+
 ## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.

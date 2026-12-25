@@ -8,12 +8,15 @@
 - **Your family's circle is the only audience.** Stories aren't public, and there is no feed.
 - **You can take it back.** The person who told a story can delete it. Everything made from it goes too.
 - **Your voice stays yours.** We won't copy a voice unless its owner agrees, and an AI voice is always labelled.
+- **Children have no account.** A parent or guardian can keep a nickname and an age group for their own child, and nothing else. Nobody else in the family sees it. We never record a child or copy a child's voice, and neither the nickname nor the age group ever goes to an AI, an email or a log.
+- **A grown-up looks first.** A story reaches a child only after their own adult has seen exactly what the child will get. If it changes, it closes until they look again.
 - **No adverts, and we don't sell data.**
 
 ## What Anvaya will keep
 
 - Names, email addresses, and who is in which family circle.
 - Recordings and written questions, and what is made from them, such as captions.
+- For a child: a nickname, an age group, and the stories their adult chose. All of it is deleted at once when the adult removes the profile, leaves the circle, stops running it, or closes their account, or when the circle closes.
 - One sign-in cookie. There are no advertising or tracking cookies.
 
 To stop people guessing passwords and links, we count attempts under a scrambled form of the email or internet address, and clear those counts.
