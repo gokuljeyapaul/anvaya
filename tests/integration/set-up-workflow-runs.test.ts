@@ -1,68 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { makeCertificate } from '../support/certificates'
-import { CLOUDFLARE, standInCloudflare } from '../support/cloudflare-api'
+import { describe, expect, it } from 'vitest'
 import type { Asked, Known } from '../support/cloudflare-api'
-import { copyRepository } from '../support/terminal'
-import { temporaryFolders } from '../support/temporary'
-import { applies, inside, jobsOf, readWorkflow, runJob, stepsOf, words } from '../support/workflow'
-
-const SLOW = 90_000
-const { PATH = '', HOME = '' } = process.env
-
-/** Has signs that an address must spell differently, and a shell would trip over. */
-const PASSWORD = `coconut/husk@19%74$HOME"'`
-const POOLER = 'aws-1-ap-south-1.pooler.supabase.com'
-const DIRECT = 'db.madeupproject.supabase.co'
-const poolerUrl = (password = PASSWORD, project = 'madeupproject') =>
-  `postgresql://postgres.${project}:${encodeURIComponent(password)}@${POOLER}:6543/postgres`
-
-const origin = { scheme: 'postgres', host: DIRECT, port: 5432, database: 'postgres', user: 'postgres' }
-const throughPooler = { ...origin, host: POOLER, user: 'postgres.madeupproject' }
+import { DIRECT, origin, PASSWORD, POOLER, poolerUrl, settingUp, SLOW, throughPooler } from '../support/set-up'
+import { applies, inside, jobsOf, readWorkflow, stepsOf, words } from '../support/workflow'
 
 describe('setting up', () => {
-  const newFolder = temporaryFolders()
-  let house = ''
-  let cloudflare: ReturnType<typeof standInCloudflare>
-  let saved: Record<string, string> = {}
-  let other = ''
-
-  beforeAll(async () => {
-    house = await newFolder()
-    cloudflare = standInCloudflare(await newFolder())
-    await copyRepository(house, '')
-    other = makeCertificate('somebody-else.example.com').cert
-    saved = {
-      CLOUDFLARE_SETUP_TOKEN: CLOUDFLARE.token,
-      CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account,
-      DATABASE_URL: poolerUrl(),
-      DATABASE_CA: makeCertificate('root.example.com').cert,
-      SUPABASE_URL: 'https://madeupproject.supabase.co',
-    }
-  }, SLOW)
-
-  async function run(secrets: Record<string, string>) {
-    const workflow = await readWorkflow('set-up.yml')
-    const [job = {}] = jobsOf(workflow)
-    const ask = { event: 'workflow_dispatch' as const, secret: (name: string) => secrets[name] ?? '' }
-    const { code, output } = runJob(workflow, job, ask, house, { PATH, HOME, ...cloudflare.env })
-    const [known, asked] = [await cloudflare.known(), await cloudflare.asked()]
-    // Anybody can read what this prints: steps, and yes or no.
-    const ids = [...known.certificates, ...known.hyperdrives].map(({ id }) => id)
-    const hosts = [POOLER, DIRECT, 'madeupproject', 'gossip', 'pub-made-up', 'pictures.example.com']
-    const values = Object.values(secrets).filter((value) => value !== '')
-    const never = [...values, PASSWORD, encodeURIComponent(PASSWORD), ...hosts, ...ids]
-    for (const secret of never) expect(output.includes(secret), `${secret} was printed`).toBe(false)
-    expect(output).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b|node:internal|\n\s+at /)
-    for (const { argv = [] } of asked) for (const secret of values) expect(argv.join(' ')).not.toContain(secret)
-    const did = (method: string, path: RegExp) => asked.filter((one) => one.method === method && path.test(one.path))
-    return { code, output, known, asked, did }
-  }
-  async function setUp(known: Partial<Known> = {}, different: Record<string, string> = {}) {
-    await cloudflare.begin({ password: PASSWORD, ...known })
-    return run({ ...saved, ...different })
-  }
+  const { run, setUp, cloudflare, saved, other, house } = settingUp()
   const written = (asked: Asked[]) => asked.filter(({ method }) => !['GET', undefined].includes(method))
 
   it('is only ever started by hand, from main, with what was saved for the live app', async () => {
@@ -92,7 +36,7 @@ describe('setting up', () => {
           mtls: { ca_certificate_id: known.certificates[0]?.id, sslmode: 'verify-full' },
         },
       ])
-      const rules = JSON.parse(await readFile(join(house, 'api/r2-cors.json'), 'utf8')) as Record<string, unknown>[]
+      const rules = JSON.parse(await readFile(join(house(), 'api/r2-cors.json'), 'utf8')) as Record<string, unknown>[]
       expect(known.cors).toEqual(
         rules.map((rule) => ({
           allowed: { origins: rule.AllowedOrigins, methods: rule.AllowedMethods, headers: rule.AllowedHeaders },
@@ -110,7 +54,7 @@ describe('setting up', () => {
     'can be run again, and makes nothing twice',
     async () => {
       const first = await setUp()
-      const again = await run(saved)
+      const again = await run(saved())
       expect(again.code, again.output).toBe(0)
       expect(again.known.certificates).toEqual(first.known.certificates)
       expect(again.known.hyperdrives).toEqual(first.known.hyperdrives)
@@ -148,7 +92,7 @@ describe('setting up', () => {
     'uses a new password, which nobody can read back to compare',
     async () => {
       await setUp()
-      const known = { ...(await cloudflare.known()), password: 'tamarind-1981' }
+      const known = { ...(await cloudflare().known()), password: 'tamarind-1981' }
       const { code, output } = await setUp(known, { DATABASE_URL: poolerUrl('tamarind-1981') })
       expect(code, output).toBe(0)
     },
@@ -180,7 +124,8 @@ describe('setting up', () => {
       expect(refused.code).not.toBe(0)
       expect(refused.output).toMatch(/password/)
       expect(refused.output).toContain('DATABASE_URL')
-      expect(refused.did('POST', /configs/)).toHaveLength(1)
+      expect(refused.did('POST', /configs/)).toHaveLength(0)
+      expect(refused.told).toHaveLength(1)
     },
     SLOW,
   )
@@ -188,13 +133,13 @@ describe('setting up', () => {
   it(
     'finds the right certificate again, and never takes another one for it',
     async () => {
-      const certificates = [{ id: 'made-up-certificate-old', name: 'anvaya-database', ca: true, certificates: other }]
+      const certificates = [{ id: 'made-up-certificate-old', name: 'anvaya-database', ca: true, certificates: other() }]
       const { code, output, known } = await setUp({ certificates })
       expect(code, output).toBe(0)
       expect(known.certificates).toHaveLength(2)
       expect(known.certificates[0]).toEqual(certificates[0])
       expect(known.hyperdrives[0]?.mtls?.ca_certificate_id).toBe(known.certificates[1]?.id)
-      const again = await run(saved)
+      const again = await run(saved())
       expect(again.code, again.output).toBe(0)
       expect(again.known.certificates).toEqual(known.certificates)
     },
@@ -245,11 +190,11 @@ describe('setting up', () => {
   it(
     'says what was not saved, only its name, and asks Cloudflare nothing',
     async () => {
-      for (const missing of Object.keys(saved)) {
+      for (const missing of Object.keys(saved())) {
         const { code, output, asked } = await setUp({}, { [missing]: '' })
         expect(code, missing).not.toBe(0)
         expect(output).toContain(missing)
-        for (const name of Object.keys(saved)) if (name !== missing) expect(output).not.toContain(name)
+        for (const name of Object.keys(saved())) if (name !== missing) expect(output).not.toContain(name)
         expect(asked, missing).toEqual([])
       }
     },
@@ -277,7 +222,7 @@ describe('setting up', () => {
   it(
     'takes only one certificate, as Cloudflare does',
     async () => {
-      const { code, output, asked } = await setUp({}, { DATABASE_CA: `${saved.DATABASE_CA ?? ''}${other}` })
+      const { code, output, asked } = await setUp({}, { DATABASE_CA: `${saved().DATABASE_CA ?? ''}${other()}` })
       expect(code).not.toBe(0)
       expect(output).toContain('DATABASE_CA')
       expect(written(asked)).toEqual([])

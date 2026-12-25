@@ -21,7 +21,14 @@ export interface Server {
 
 type Limits = Pick<
   WorldOptions,
-  'dailyLimitPaise' | 'newAccountsDailyMax' | 'helperDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'
+  | 'dailySharePaise'
+  | 'mediaDailyFilesMax'
+  | 'dailyLimitPaise'
+  | 'newAccountsDailyMax'
+  | 'helperDailyMax'
+  | 'circlePeopleMax'
+  | 'circleCoreMax'
+  | 'tales'
 >
 
 export interface Outside {
@@ -75,6 +82,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
+        dailySharePaise: limits.dailyLimitPaise ?? 7500,
         ...limits,
         webOrigin: WEB_ORIGIN,
         linkSecret: LINK_SECRET,
