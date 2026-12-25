@@ -17,12 +17,14 @@ export const oldMistakes: Job = {
   cases: [
     {
       id: 'planted',
+      language: null,
       rows: ['oldMistakes'],
       paise: 0,
       run: async ({ judge }) => [...withoutAJudge(), ...(await withAJudge(judge))],
     },
     {
       id: 'planted-products',
+      language: null,
       rows: ['oldMistakes'],
       paise: 0,
       run: () =>

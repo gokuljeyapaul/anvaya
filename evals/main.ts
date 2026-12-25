@@ -5,6 +5,7 @@ import { optionsFrom } from './options'
 import { ask, casesOf } from './support/ask'
 import type { Asked } from './support/ask'
 import { chances } from './support/chances'
+import { groupReport } from './support/group-report'
 import { report } from './support/report'
 
 const print = (text: string) => process.stdout.write(`${text}\n`)
@@ -29,7 +30,7 @@ export async function main(args: string[]): Promise<number> {
     print(options)
     return 1
   }
-  const { flags, isNamed } = options
+  const { flags, isNamed, isPart, partOf } = options
   if (flags.has('--ask-sarvam') && !(await askSarvam(options))) return 0
   if (flags.has('--ask-ollama')) await askOllama(isNamed)
 
@@ -38,20 +39,25 @@ export async function main(args: string[]): Promise<number> {
     return 0
   }
   const showAll = flags.has('--all')
+  const families = await ask(partOf(scored))
+  // Marks and floors were set for all the cases together, so a part of them passes or fails nothing.
+  const gate = !isPart
   const reports = [
-    report('SARVAM: what families get', await ask(scored), { gate: true, showAll }),
-    report('PRACTICE: for choosing thresholds, wording and settings, so not a score', await ask(practice), {
+    report('SARVAM: what families get', families, { gate, showAll }),
+    report('PRACTICE: for choosing thresholds, wording and settings, so not a score', await ask(partOf(practice)), {
       gate: false,
       showAll: true,
     }),
     report(
       'OLLAMA (gpt-oss:20b): not what families get. It shows that the scoring works, and never fails a build',
-      await ask(ollama),
+      await ask(partOf(ollama)),
       { gate: false, showAll },
     ),
-    report('THE EVALS THEMSELVES', await ask(planted), { gate: true, showAll }),
+    report('THE EVALS THEMSELVES', await ask(partOf(planted)), { gate, showAll }),
   ]
-  for (const { text } of reports) print(text)
+  print(groupReport('WHAT A FAMILY WOULD FEEL, by Sarvam', families))
+  if (isPart) print('  Only a part of the cases, so nothing passes or fails here.')
+  for (const { text, isEmpty } of reports) if (!isEmpty) print(text)
   if (!showAll) print('\nTo see everything that fell short: npm run evals -- --all')
   return reports.some(({ failed }) => failed) ? 1 : 0
 }

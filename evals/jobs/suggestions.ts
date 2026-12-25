@@ -26,6 +26,7 @@ export const suggestions: Job = {
   by: ['sarvam', 'ollama'],
   cases: STORIES.map((story) => ({
     id: story.id,
+    language: story.language,
     rows: ['words', 'question'],
     paise: paiseToThink(TOKENS),
     run: async ({ ai, judge }) => {

@@ -18,6 +18,7 @@ export const pages: Job = {
   by: ['sarvam'],
   cases: PAGES.map((page) => ({
     id: page.id,
+    language: page.language,
     rows: [
       'pageWords',
       'pageFacts',

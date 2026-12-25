@@ -28,6 +28,8 @@ export const captions: Job = {
   by: ['sarvam', 'ollama'],
   cases: [...intoEnglish, TOOTH_IN_HINDI, RIVER_QUESTION].map(({ id, from, to, ...expected }) => ({
     id,
+    // Whichever isn't English is the hard one.
+    language: to === 'en-IN' ? from : to,
     rows: ['captions'],
     paise: paiseToThink(TOKENS) * Math.ceil(expected.lines.length / LINES_AT_ONCE),
     run: async ({ ai, judge }) => {

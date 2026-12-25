@@ -1,3 +1,4 @@
+import type { Language } from '@anvaya/shared'
 import type { Row } from '../marks'
 import type { Provider, Services } from './services'
 
@@ -16,6 +17,8 @@ export interface Check {
 /** One AI job, asked about one story. */
 export interface Case {
   id: string
+  /** What it was said in, or what the answer should be in. Null when there are several. */
+  language: Language | null
   /** The rows of the report it adds to. */
   rows: Row[]
   /** Kept out of sight until the threshold and wording are settled. See stories/judged.ts. */
