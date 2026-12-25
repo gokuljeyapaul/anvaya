@@ -47,3 +47,8 @@ export async function handOverConsent(tx: DatabasePort, from: PersonId, to: Pers
     [from, to],
   )
 }
+
+/** For an account that closes. */
+export async function forgetConsentOf(tx: DatabasePort, personId: PersonId): Promise<void> {
+  await tx.query('delete from consent where person_id = $1', [personId])
+}

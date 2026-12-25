@@ -1,5 +1,15 @@
 export type Settings = Record<string, string | undefined>
 
+/** `briefly` names the setting but not its value, which could be a password put in the wrong place. */
+export class WrongSetting extends Error {
+  readonly briefly: string
+
+  constructor(setting: string, value: string, problem: string, message = `${setting}=${value} ${problem}`) {
+    super(message)
+    this.briefly = `${setting} ${problem}`
+  }
+}
+
 /** `building` keeps things on this machine or makes them up. `live` is the real service. */
 type Kind = 'building' | 'live'
 
@@ -67,7 +77,7 @@ export function wholeNumber(settings: Settings, name: string, otherwise: number,
   const wanted = settingOr(settings, name, String(otherwise))
   const number = Number(wanted)
   if (/^\d+$/.test(wanted) && Number.isSafeInteger(number) && number >= least) return number
-  throw new Error(`${name}=${wanted} must be a whole number, ${String(least)} or more.`)
+  throw new WrongSetting(name, wanted, `must be a whole number, ${String(least)} or more.`)
 }
 
 const aiSettingFor = (settings: Settings, job: AiSetting): Setting => (settings[job] ? job : 'AI')
@@ -78,7 +88,7 @@ function choiceOf<S extends Setting>(settings: Settings, setting: S): Choice<S> 
   const name = names.find((one) => one === wanted)
   if (name !== undefined) return name
   const problem = setting === 'APP_ENV' ? 'is not a way to run' : 'is not a provider'
-  throw new Error(`${setting}=${wanted} ${problem}. Choose ${listOf(names)}.`)
+  throw new WrongSetting(setting, wanted, `${problem}. Choose ${listOf(names)}.`)
 }
 
 function refusePretending(settings: Settings): void {
@@ -90,7 +100,13 @@ function refusePretending(settings: Settings): void {
   })
   if (pretending.length === 0) return
   const named = pretending.map((setting) => `${setting}=${settingOr(settings, setting, '(nothing chosen)')}`)
-  throw new Error(`The live app needs a live provider for every job. These are not: ${named.join(', ')}.`)
+  const problem = 'needs a live provider for every job. These are not:'
+  throw new WrongSetting(
+    'APP_ENV',
+    'live',
+    `${problem} ${pretending.join(', ')}.`,
+    `The live app ${problem} ${named.join(', ')}.`,
+  )
 }
 
 function listOf(names: string[]): string {

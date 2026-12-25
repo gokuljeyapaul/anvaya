@@ -39,7 +39,7 @@ function splitInput(endpoint: Endpoint, input: object): { path: string; body: st
     return encodeURIComponent(value)
   })
   if (endpoint.method === 'GET') return { path: path + queryOf(rest), body: null }
-  const hasBody = endpoint.method === 'POST' || endpoint.method === 'PUT'
+  const hasBody = endpoint.method !== 'DELETE' || rest.size > 0
   return { path, body: hasBody ? JSON.stringify(Object.fromEntries(rest)) : null }
 }
 

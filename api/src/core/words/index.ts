@@ -50,6 +50,11 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
   }
 }
 
+/** For an account that closes. */
+export async function forgetWordsOf(tx: DatabasePort, keeper: PersonId): Promise<void> {
+  await tx.query('delete from kept_word where kept_by = $1', [keeper])
+}
+
 export type Words = ReturnType<typeof createWords>
 
 function describe({ id, turnId, word }: KeptRow, understanding: Understanding | null): KeptWord | null {

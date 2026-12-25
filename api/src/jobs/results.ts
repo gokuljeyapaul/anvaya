@@ -48,17 +48,26 @@ export async function readResults(db: DatabasePort, turnId: TurnId): Promise<Par
   return Object.fromEntries(rows.map(({ kind, content }) => [kind, content]))
 }
 
+export async function soundsOf(db: DatabasePort, turnIds: TurnId[]): Promise<string[]> {
+  const rows = await db.query<{ path: string }>(
+    `select content->>'path' as path from derived where kind = 'read_aloud' and turn_id = any($1::uuid[])`,
+    [turnIds],
+  )
+  return rows.map(({ path }) => path)
+}
+
 /** Null when nothing was asked of AI, which is what happens without permission. */
 export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise<Understanding | null> {
   // The theatre is an extra: if it fails, the story is still understood.
   const jobs = await db.query<{ status: JobStatus }>(`select status from job where turn_id = $1 and kind <> 'direct'`, [
     turnId,
   ])
-  if (jobs.length === 0) return null
+  const results = await readResults(db, turnId)
+  if (jobs.length === 0 && Object.keys(results).length === 0) return null
 
-  const { transcript, translation, suggestions } = await readResults(db, turnId)
+  const { transcript, translation, suggestions } = results
   return {
-    status: overall(new Set(jobs.map((job) => job.status))),
+    status: overall(new Set(jobs.map((job) => job.status)), results),
     transcript: transcript ?? null,
     translation: translation ?? [],
     // Until a word is spelled, it is shown in its own letters.
@@ -79,11 +88,17 @@ export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene
     turnId,
   ])
   const last = jobs.find((job) => job.kind === 'direct') ?? jobs.find((job) => job.kind === 'transcribe')
-  return last && last.status !== 'failed' ? null : []
+  // The transcript asks for the scenes, so once it is done without them, they failed and have been cleared.
+  return last && last.status !== 'failed' && last.status !== 'done' ? null : []
 }
 
-function overall(statuses: ReadonlySet<JobStatus>): Understanding['status'] {
+function overall(statuses: ReadonlySet<JobStatus>, results: Partial<Results>): Understanding['status'] {
   if (statuses.has('failed')) return 'failed'
   if (statuses.has('daily_limit')) return 'daily_limit'
-  return statuses.has('waiting') || statuses.has('running') ? 'waiting' : 'ready'
+  if (statuses.has('waiting') || statuses.has('running')) return 'waiting'
+  return isComplete(results) ? 'ready' : 'failed'
 }
+
+/** Finished jobs are cleared after a while, so what they made has to say it. A question is only read aloud. */
+const isComplete = ({ read_aloud, translation, suggestions }: Partial<Results>) =>
+  Boolean(read_aloud ?? (translation && suggestions))

@@ -1,4 +1,5 @@
 import type { Input, MediaId, PersonId, Profile } from '@anvaya/shared'
+import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
 
@@ -21,6 +22,7 @@ export function createProfiles(db: DatabasePort, media: Pick<MediaDoor, 'mayBePi
     async update(personId: PersonId, wanted: Input<'updateProfile'>): Promise<Profile | null> {
       const { name, language, city, timeZone, pictureId } = wanted
       const updated = await db.transaction(async (tx) => {
+        await mustStillBeHere(tx, personId)
         const [before] = await tx.query<{ pictureId: MediaId | null }>(
           'select picture_id as "pictureId" from person where id = $1 for no key update',
           [personId],

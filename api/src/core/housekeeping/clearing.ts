@@ -1,0 +1,187 @@
+import type { CircleId, MediaId } from '@anvaya/shared'
+import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { MediaDoor } from '../media'
+import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD } from './due'
+import { checkTheyBelongTogether, unknownOf } from './files'
+import type { Listing } from './files'
+import type { Kind } from './kinds'
+
+export interface ClearingNeeds {
+  db: DatabasePort
+  files: Pick<FilesPort, 'list' | 'exists' | 'remove'>
+  media: Pick<MediaDoor, 'drop'>
+  /** Everything in it, as part of the caller's transaction. The circle is locked already. */
+  closeCircle: (tx: DatabasePort, circleId: CircleId) => Promise<void>
+}
+
+export interface Round extends ClearingNeeds {
+  days: number
+  batch: number
+  /** Null when storage would not say. */
+  listing: Listing | null
+  /** Called as soon as something is gone, or would go, so a run that breaks off still counts right. */
+  note: (count: number, bytes?: number) => void
+}
+
+interface Way {
+  /** Only looks. */
+  show: (round: Round) => Promise<void>
+  clear: (round: Round) => Promise<void>
+}
+
+/** How each kind of thing is found and cleared, in small steps. No step asks storage for anything while it holds a row. */
+export const WAYS: Record<Kind, Way> = {
+  unusedUploads: { show: showUploads, clear: clearUploads },
+  lostFiles: {
+    show: (round) =>
+      eachLost(round, ({ bytes }) => {
+        round.note(1, bytes)
+        return Promise.resolve()
+      }),
+    clear: clearLost,
+  },
+  endedLinks: rows('endedLinks'),
+  finishedWork: rows('finishedWork'),
+  failedWork: rows('failedWork'),
+  records: rows('records'),
+  quietCircles: { show: showQuiet, clear: clearQuiet },
+}
+
+function rows(kind: Kind): Way {
+  return {
+    async show({ db, days, note }) {
+      for (const one of rowsOf(kind)) note(await countRows(db, one, days))
+    },
+    async clear({ db, days, batch, note }) {
+      for (const one of rowsOf(kind)) {
+        await inBatches(async () => {
+          const count = await deleteRows(db, one, days, batch)
+          note(count)
+          return count
+        })
+      }
+    },
+  }
+}
+
+interface Upload {
+  id: MediaId
+  paths: string[]
+}
+const UPLOAD = 'select id, array[upload_path, path] as paths from media'
+
+/** As big as they really are, which is nothing for one that was never sent. */
+function sizeOf(listing: Listing | null, paths: string[]): number {
+  return [...new Set(paths)].reduce((sum, path) => sum + (listing?.get(path)?.bytes ?? 0), 0)
+}
+
+async function showUploads({ db, days, listing, note }: Round): Promise<void> {
+  const due = await db.query<Upload>(`${UPLOAD} where ${UNUSED_UPLOAD}`, [asDays(days)])
+  for (const { paths } of due) note(1, sizeOf(listing, paths))
+}
+
+async function clearUploads({ db, media, days, batch, listing, note }: Round): Promise<void> {
+  const dropOne = (id: MediaId) =>
+    db.transaction(async (tx) => {
+      await tx.query('select 1 from media where id = $1 for update', [id])
+      // Asked again while holding on to it, because somebody may just have put it to use.
+      const [due] = await tx.query<Upload>(`${UPLOAD} where ${UNUSED_UPLOAD} and id = $2`, [asDays(days), id])
+      return due && (await media.drop(tx, id)) ? due : null
+    })
+
+  await inBatches(async () => {
+    const due = await db.query<{ id: MediaId }>(
+      `select id from media where ${UNUSED_UPLOAD} order by created_at, id limit $2`,
+      [asDays(days), batch],
+    )
+    let cleared = 0
+    for (const { id } of due) {
+      const dropped = await dropOne(id)
+      if (!dropped) continue
+      cleared += 1
+      note(1, sizeOf(listing, dropped.paths))
+    }
+    return cleared
+  })
+}
+
+type Lost = (file: { path: string; bytes: number }) => Promise<void>
+
+async function eachLost({ db, days, batch, listing }: Round, work: Lost): Promise<void> {
+  if (!listing) return
+  await checkTheyBelongTogether(db, listing, batch)
+  const before = Date.now() - asDays(days) * 24 * 60 * 60 * 1000
+  const old = [...listing.values()].filter(({ storedAt }) => Date.parse(storedAt) < before)
+  for (let i = 0; i < old.length; i += batch) {
+    const some = old.slice(i, i + batch)
+    const unknown = await unknownOf(
+      db,
+      some.map(({ path }) => path),
+    )
+    for (const file of some) if (unknown.has(file.path)) await work(file)
+  }
+}
+
+/** One that storage refuses doesn't stand in the way of the others. */
+async function clearLost(round: Round): Promise<void> {
+  const failed: unknown[] = []
+  await eachLost(round, async ({ path, bytes }) => {
+    try {
+      await round.files.remove([path])
+      round.note(1, bytes)
+    } catch (error) {
+      failed.push(error)
+    }
+  })
+  if (failed.length > 0) throw failed[0]
+}
+
+async function showQuiet({ db, days, listing, note }: Round): Promise<void> {
+  const quiet = await db.query<{ id: CircleId }>(`select id from circle where ${QUIET}`, [asDays(days)])
+  for (const { id } of quiet) note(1, sizeOf(listing, await filesIn(db, id)))
+}
+
+async function clearQuiet({ db, closeCircle, days, batch, listing, note }: Round): Promise<void> {
+  const closeOne = (id: CircleId) =>
+    db.transaction(async (tx) => {
+      await tx.query('select 1 from circle where id = $1 for update', [id])
+      // Asked again while holding on to it, because somebody may just have opened it.
+      const still = await tx.query(`select 1 from circle where ${QUIET} and id = $2`, [asDays(days), id])
+      if (still.length === 0) return null
+      const paths = await filesIn(tx, id)
+      await closeCircle(tx, id)
+      return paths
+    })
+
+  await inBatches(async () => {
+    const quiet = await db.query<{ id: CircleId }>(
+      `select id from circle where ${QUIET} order by opened_on, id limit $2`,
+      [asDays(days), batch],
+    )
+    let closed = 0
+    for (const { id } of quiet) {
+      const paths = await closeOne(id)
+      if (!paths) continue
+      closed += 1
+      note(1, sizeOf(listing, paths))
+    }
+    return closed
+  })
+}
+
+/** What was said in a circle, and what was read aloud. Pictures belong to posts, which stay with their authors. */
+async function filesIn(db: DatabasePort, circleId: CircleId): Promise<string[]> {
+  const found = await db.query<{ path: string }>(
+    `with said as (select turn.id, audio_path from turn join thread on thread.id = thread_id where circle_id = $1)
+     select audio_path as path from said where audio_path is not null
+     union
+     select content->>'path' from derived join said on said.id = turn_id where kind = 'read_aloud'`,
+    [circleId],
+  )
+  return found.map(({ path }) => path)
+}
+
+/** Until there is nothing left, or another clean-up is doing the rest. */
+async function inBatches(clearSome: () => Promise<number>): Promise<void> {
+  for (let cleared = await clearSome(); cleared > 0;) cleared = await clearSome()
+}

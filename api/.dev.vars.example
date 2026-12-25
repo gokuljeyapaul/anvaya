@@ -23,6 +23,19 @@ MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
 
+# For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
+KEEP_UNUSED_UPLOADS=1
+KEEP_LOST_FILES=1
+# Links and invitations, after they end.
+KEEP_ENDED_LINKS=30
+# Events and AI jobs: once done, and when they failed.
+KEEP_FINISHED_WORK=7
+KEEP_FAILED_WORK=30
+# What each clean-up did, and what each day cost.
+KEEP_RECORDS=90
+# Circles nobody has opened. This removes a family's own things, so it is off.
+KEEP_QUIET_CIRCLES=never
+
 # Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
 # Each of these overrides AI for one job:
 #   AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE, for stories

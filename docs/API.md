@@ -22,7 +22,7 @@ REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract
 - Settings go in `api/.dev.vars`. [.dev.vars.example](../api/.dev.vars.example) lists them all.
 - `npm run dev:web` starts the website, which reaches the API at `/api` and files at `/files`.
 
-## What stages 11 to 18 add
+## What stages 11 to 19 add
 
 Each is agreed in detail in its own pull request.
 
@@ -39,3 +39,4 @@ Each is agreed in detail in its own pull request.
 | Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                              |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`        |
 | Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                   |
+| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                            |

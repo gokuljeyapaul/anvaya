@@ -30,7 +30,9 @@ export async function addJob(db: DatabasePort, turnId: TurnId, kind: JobKind): P
 
 /** Marks a moment. Each job runs at most once per round, so a failing one can't spin. */
 export async function startRound(db: DatabasePort): Promise<string> {
-  await db.query(`update job set status = 'failed' where ${STUCK} and attempts >= $1`, [MOST_ATTEMPTS])
+  await db.query(`update job set status = 'failed', finished_at = now() where ${STUCK} and attempts >= $1`, [
+    MOST_ATTEMPTS,
+  ])
   const [now] = await db.query<{ round: string }>('select clock_timestamp()::text as round')
   if (!now) throw new Error('The database has no clock')
   return now.round
@@ -87,7 +89,10 @@ export async function waitForCallback(db: DatabasePort, job: Job, externalId: st
 
 /** False when somebody else has taken the job since. */
 export async function finishJob(db: DatabasePort, job: Job): Promise<boolean> {
-  const done = await db.query(`update job set status = 'done' where ${STILL_MINE} returning id`, [job.id, job.attempts])
+  const done = await db.query(`update job set status = 'done', finished_at = now() where ${STILL_MINE} returning id`, [
+    job.id,
+    job.attempts,
+  ])
   return done.length === 1
 }
 
@@ -107,13 +112,12 @@ export async function giveUpJob(db: DatabasePort, job: Job): Promise<void> {
 
 /** Goes back to the outside job it was taken with: one that failed to start is forgotten, a finished one is kept. */
 async function stopJob(db: DatabasePort, job: Job, status: JobStatus, attempts = job.attempts): Promise<void> {
-  await db.query(`update job set status = $3, attempts = $4, external_id = $5 where ${STILL_MINE}`, [
-    job.id,
-    job.attempts,
-    status,
-    attempts,
-    job.externalId,
-  ])
+  await db.query(
+    `update job set status = $3, attempts = $4, external_id = $5,
+            finished_at = case when $3 = 'failed' then now() end
+      where ${STILL_MINE}`,
+    [job.id, job.attempts, status, attempts, job.externalId],
+  )
 }
 
 export async function dropJobs(db: DatabasePort, turnId: TurnId): Promise<void> {

@@ -59,6 +59,16 @@ export const accounts = endpoints({
     input: Profile.omit({ id: true, joined: true }),
     output: Profile,
   },
+  /** Their password, or the email of someone who signs in with Google and so has none. */
+  closeAccount: {
+    method: 'DELETE',
+    path: '/me',
+    access: signedIn,
+    input: z
+      .object({ password: z.string().min(1).max(128).optional(), email: Email.optional() })
+      .refine(({ password, email }) => (password === undefined) !== (email === undefined)),
+    output: Done,
+  },
 
   // Consent
   setConsent: {

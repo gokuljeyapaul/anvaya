@@ -1,4 +1,4 @@
-import { aiChoice } from './choices'
+import { aiChoice, WrongSetting } from './choices'
 import type { AiName, AiSetting, Settings } from './choices'
 import { isVoiceConsent } from './core/consent'
 import { createFakeAi } from './integrations/fake'
@@ -99,6 +99,6 @@ function onlyWithConsent(port: CloneVoicePort): CloneVoicePort {
 
 function needed(settings: Settings, name: string): string {
   const value = settings[name]
-  if (!value) throw new Error(`Missing setting: ${name}`)
+  if (!value) throw new WrongSetting(name, '', 'is missing.', `Missing setting: ${name}`)
   return value
 }
