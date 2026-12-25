@@ -9,10 +9,14 @@ Tests ask whether our code works. These ask whether a family would be happy with
 | Command              | What it does                                                                                                   | Cost           |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
 | `npm run evals`      | Scores recorded answers, with no network. Runs on every pull request. Add `-- --all` for every shortfall.      | Free           |
-| `npm run evals:free` | Asks Ollama's reader and the judge again.                                                                      | Free           |
+| `npm run evals:free` | Asks Ollama's reader and the judges whatever isn't recorded, or is out of date.                                | Free           |
 | `npm run evals:live` | Shows what it would cost to ask Sarvam for what isn't recorded. Add `-- --yes --most 7` to spend it, up to ₹7. | Sarvam credits |
 
 Name a job, a story or both to ask less: `npm run evals:live -- captions rasam`. What is recorded already is never asked again. Name several jobs to ask them all. `-- --most-important` asks only the cases in `most-important.ts`. Asking about transcription needs ffmpeg.
+
+`-- --group kind` and `-- --language tamil` choose a part of the cases, and then nothing passes or fails.
+
+Every run is kept in `evals/.runs`, which git ignores: each question, answer, check and verdict, with its model, version of the instructions, tokens, time and price. It also writes `latest.html`, a page that shows the run and what got better or worse since the last one. `-- --against <file>` compares with another. A pull request shows the groups and what changed against main in the summary of its `checks`.
 
 After changing a prompt, its recordings are out of date and `npm run evals` fails until the question is asked again.
 
@@ -27,6 +31,14 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 `EVERY_TROUBLE=yes npx vitest run tests/integration/evals-paid-once.test.ts` rehearses a paid run with every failure at every step. It asks nobody anything.
 
 ## Reading the report
+
+**First, six groups by what a family would feel.** `groups.ts` says which rows are in each.
+
+- **Likely** is where the real score may well be, 19 times out of 20, after so few cases (Wilson's interval). 100% of 3 cases could be 44%.
+- A group is never better than its worst row that must reach 100%.
+- **Weakest language** is the one to look at first. With one or two cases it is only a hint.
+
+Then each job:
 
 - **Sarvam** is what families get, so only its scores can fail a build.
 - **Ollama** is a different, free reader. Its scores show that the scoring works. They say nothing about Sarvam.
@@ -52,7 +64,30 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 | Voice helper    | Sarvam-105B is given one phrase and the names of a family. It must pick the right thing and the right name, or say it isn't sure. Hearing isn't scored.                                                                 |
 | Spelling        | Close to how a family would spell it.                                                                                                                                                                                   |
 
-The judge is `gemma4:31b`, on Ollama. It answers only yes or no. "Planted mistakes" checks that the scoring and the judge still catch the mistakes we have seen.
+"Planted mistakes" checks that the scoring and the judges still catch the mistakes we have seen.
+
+## The judges, and their exam
+
+Two open models on Ollama, `gemma4:31b` and `deepseek-v4.1-flash`. Each points at the words it means, then gives a reason, and only then says yes or no.
+
+- **Where they disagree, nobody has decided.** The check isn't counted, and is listed for people. `npm run evals -- --all` shows them.
+- **No job leans on a judge that failed its exam** for that kind of question. If both failed, those checks wait for people.
+- **The exam** is 132 made-up answers in 10 languages, half of them wrong in one small way: an aunt for an uncle, a lost "not", ten baskets for two. To pass, a judge may let by 1 in 10 bad ones, and blame 1 in 10 good ones. That was settled before any judge was asked. Never change it so that a judge passes.
+- Pairs in both orders show whether a judge likes what is longer, or what comes first.
+
+**Result, 25 December 2026:**
+
+|               | gemma4: lets by | gemma4: blames | deepseek: lets by | deepseek: blames | Mark |
+| ------------- | --------------- | -------------- | ----------------- | ---------------- | ---- |
+| Captions      | 3.1%            | 6.2%           | 0%                | 3.1%             | 10%  |
+| Meanings      | 10%             | 0%             | 10%               | 0%               | 10%  |
+| Next question | 0%              | **28.5%**      | 0%                | **21.4%**        | 10%  |
+
+- **Neither may judge the next question.** Both call "Which songs did Amma sing before?" careless when the story has a death in it. Whether it is, a person should say: the exam's answer is one opinion too.
+- **Meanings only just pass.** Both took a mother's sister for a father's in English, and the other way round in Malayalam.
+- Neither preferred the longer or the first of two. That was 8 pairs, so it only rules out a strong habit.
+- 80 easy cases came first. `gemma4` had them all right, so 52 harder ones were added before `deepseek` sat the exam. The marks stayed.
+- An AI wrote the exam, and no fluent speaker has checked it.
 
 ## Judging a story
 
@@ -75,8 +110,6 @@ Judging refuses to ask anything but Sarvam Prism, and each job in the next secti
 
 **Result, 25 December 2026, each held-back story asked once.** All 7 hurtful stories were kept from being gentle, 9 of 10 gentle ones were called gentle, and all 19 kinds were right. The miss is `first-day-at-school`, at 0.856 against the 0.9 needed. It was closer than it sounds: `the-bus-on-the-ghat-road`, a near-fatal accident told as a joke, reached 0.847 for gentle. Only the high threshold stopped it, and no lower one would safely fit between those two. The threshold, wording, labels and marks were not changed afterwards. Everyone has now seen these answers, so a new wording needs new held-back stories.
 
-**The old 66.6% can't be compared.** Until Prism, Sarvam-105B gave the kind and mood along with the scenes, and one score covered all of it. The tooth story lost its points for being called sad. The puppet show row now covers scenes only, so its 100% is not an improvement. The tooth story's mood waits to be judged again.
-
 ## Spoken letters, pages, letters and copied voices
 
 Marks and cases were settled before anything was asked. Seven cases are for practice and eleven are held back, under the same rules as judging: settings may be chosen by looking at the practice ones only.
@@ -92,9 +125,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 **The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
 
-**First result, 25 December 2026:** only the seven practice phrases were asked, for ₹0.024 before GST. Four were wholly right. Then the instructions were made clearer, and a name alone after "Who is it for?" no longer needs the model.
-
-**Second result, 25 December 2026, all 21 phrases asked once,** for ₹0.080 before GST:
+**Result, 25 December 2026, all 21 phrases asked once,** for ₹0.080 before GST:
 
 |                          | Practice | Held back | Mark |
 | ------------------------ | -------- | --------- | ---- |
@@ -104,9 +135,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 - **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. So it can offer something that nobody asked for. This is in `known-gaps.ts`, and still shows as BELOW THE MARK.
 - **What keeps that safe:** before they record, the helper says what it understood and who it is for. They can then say something else or stop, without recording. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
 - It picked the right name in all 14 phrases where that is scored.
-- Wholly right: English 8 of 14, Tamil 4 of 5, Hindi 1 of 1, Telugu 1 of 1.
 - The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
-- The first answer took 1.1 seconds, and the others about 0.4.
 
 Whoever changes the instructions next must not look at the held-back phrases or their answers.
 
