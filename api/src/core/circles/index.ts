@@ -1,19 +1,31 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
+import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import { kindOf, PlainError } from '../plain-error'
 import { createMembers } from './members'
 import { addMember, saveCallName } from './places'
 import type { CircleLimits } from './places'
 import { seeCircle } from './see-circle'
 
+export interface CirclesNeeds {
+  db: DatabasePort
+  limits: CircleLimits
+  background: (work: Promise<void>) => void
+  report: (error: unknown) => void
+}
+
+const TODAY = `(now() at time zone 'utc')::date`
+
 /**
  * People, circles, relationships and invitations.
  * Owns: person, circle, circle_member, relationship, call_name, invitation.
  */
-export function createCircles(db: DatabasePort, limits: CircleLimits) {
+export function createCircles({ db, limits, background, report }: CirclesNeeds) {
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
     start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
       return db.transaction(async (tx) => {
+        await mustStillBeHere(tx, starter)
         const circleId = await insertedId<CircleId>(tx, 'insert into circle (name) values ($1) returning id', [name])
         await tx.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`, [
           circleId,
@@ -34,6 +46,19 @@ export function createCircles(db: DatabasePort, limits: CircleLimits) {
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
 
+    /** Noted at most once a day, and never who it was. Nobody waits for it. */
+    noteOpened(circleId: CircleId): void {
+      const note = db.query(`update circle set opened_on = ${TODAY} where id = $1 and opened_on < ${TODAY}`, [circleId])
+      background(
+        note.then(
+          () => undefined,
+          (error: unknown) => {
+            report(new PlainError(`Opening a circle was not noted: ${kindOf(error)}`))
+          },
+        ),
+      )
+    },
+
     /** Every circle this person is in, oldest first. */
     async of(viewer: PersonId): Promise<Circle[]> {
       const mine = await db.query<{ id: CircleId }>(
@@ -48,6 +73,9 @@ export function createCircles(db: DatabasePort, limits: CircleLimits) {
   }
 }
 
+export { closeCircle, createClosing } from './closing'
+export type { Closing } from './closing'
+export { forgetUnneeded } from './forgetting'
 export { createInvitations } from './invitations'
 export type { Invitations, Joined } from './invitations'
 export { createProfiles } from './profiles'

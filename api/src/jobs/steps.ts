@@ -34,6 +34,9 @@ export interface TurnForAi {
 /** `beforeStart` notes an outside job before it can call back. */
 type Step = (needs: StepNeeds, turn: TurnForAi, beforeStart: (jobId: string) => Promise<void>) => Promise<StepOutcome>
 
+/** Where a turn is read aloud, as SQL over `turn`. The same place every time it is tried. */
+export const SOUND_PLACE = `turn.author_id || '/read-aloud/' || turn.id`
+
 export const STEPS: Record<JobKind, Step> = {
   async transcribe({ db, files, ai }, turn, beforeStart) {
     if (turn.audioPath === null) throw new Error('There is no recording to transcribe')

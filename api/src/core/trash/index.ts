@@ -1,4 +1,5 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { kindOf, PlainError } from '../plain-error'
 
 export interface TrashNeeds {
   db: DatabasePort
@@ -22,16 +23,26 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       }
     },
     async empty() {
-      try {
-        const listed = await db.query<{ path: string }>('select path from file_to_delete order by created_at, path')
-        for (const { path } of listed) {
+      const failed: unknown[] = []
+      const listed = await db
+        .query<{ path: string }>('select path from file_to_delete order by created_at, path')
+        .catch((error: unknown) => {
+          failed.push(error)
+          return []
+        })
+      for (const { path } of listed) {
+        try {
           await files.remove([path])
           await db.query('delete from file_to_delete where path = $1', [path])
+        } catch (error) {
+          failed.push(error)
         }
-      } catch (error) {
-        // The original error may name the file, and so its owner.
-        report(new Error(`A deleted file could not be removed yet: ${error instanceof Error ? error.name : 'unknown'}`))
       }
+      if (failed.length === 0) return
+      // The original errors may name the files, and so their owners.
+      report(
+        new PlainError(`Deleted files could not be removed yet, ${String(failed.length)} times: ${kindOf(failed[0])}`),
+      )
     },
   }
 }

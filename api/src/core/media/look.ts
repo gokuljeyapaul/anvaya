@@ -2,7 +2,7 @@ import type { MediaKind } from '@anvaya/shared'
 import type { FilesPort } from '../../integrations/ports'
 import { clean, isReally, Unclean } from './cleaning'
 import type { Bytes, Cleaned, Upload } from './cleaning'
-import { putInTrash } from './clearing'
+import { dropLateCopy } from './clearing'
 import type { MediaNeeds } from './needs'
 import { mostBytes } from './rules'
 
@@ -59,18 +59,18 @@ export function createLook({ db, files, trash, limits }: MediaNeeds) {
           where id = $1 and status = 'waiting' and deleted_at is null returning 1`,
         [media.id, bytes === null ? 'refused' : 'ready', bytes],
       )
-      if (noted.length === 0) await putInTrash(tx, trash, media.id)
+      if (noted.length === 0) await dropLateCopy(tx, trash, media)
       else if (bytes === null || media.path !== media.uploadPath) await trash.add(tx, [media.uploadPath])
     })
   }
 
   /** True when it was deleted while we were looking, which is no failure. */
-  async function clearedMeanwhile({ id }: Arrived): Promise<boolean> {
+  async function clearedMeanwhile(media: Arrived): Promise<boolean> {
     const waiting = await db.query(`select 1 from media where id = $1 and status = 'waiting' and deleted_at is null`, [
-      id,
+      media.id,
     ])
     if (waiting.length > 0) return false
-    await putInTrash(db, trash, id)
+    await dropLateCopy(db, trash, media)
     await trash.empty()
     return true
   }
