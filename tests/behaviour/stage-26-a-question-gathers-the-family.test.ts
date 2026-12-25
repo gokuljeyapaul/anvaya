@@ -159,12 +159,18 @@ describe('26. A question gathers the family', () => {
   })
 
   it('26.11 Before a written side goes, its writer can hear that it sounds like a story of its own. Only with a yes to AI, and it decides nothing.', async () => {
-    const { world, arjun, meera, appa, threadId } = family
+    const { world, arjun, meera, appa, circle } = family
     const judged = giveSideJudge(world.ai)
+    const asksAndTells = async () => {
+      const { id } = must(await asks(arjun.call, circle, appa, 'Did you have a car?')).thread
+      must(await arjun.call('confirmSpeaker', { turnId: (await says(appa.call, id, 'Only a bicycle.')).id }))
+      return id
+    }
     const text = 'My new car is red.'
-    expect(must(await seeSideHint(meera.call, threadId, text))).toEqual({ soundsLikeItsOwn: false })
+    expect(must(await seeSideHint(meera.call, await asksAndTells(), text))).toEqual({ soundsLikeItsOwn: false })
     expect(judged).toEqual([])
     for (const { call } of [arjun, appa, meera]) await allowsAi(call)
+    const threadId = await asksAndTells()
     expect(must(await seeSideHint(meera.call, threadId, text))).toEqual({ soundsLikeItsOwn: true })
     must(await addSide(meera.call, threadId, text))
     expect(must(await seeGathering(arjun.call, threadId)).threads).toHaveLength(2)

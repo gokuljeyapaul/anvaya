@@ -20,10 +20,7 @@ vi.setConfig({ testTimeout: 30_000 })
 const FAR_AWAY = 'My new car is a red one, by the way.'
 
 async function withAYes(settings?: WorldOptions, says = true) {
-  const family = await gatheredFamily(settings)
-  const { arjun, appa, meera } = family
-  for (const { call } of [arjun, appa, meera]) await allowsAi(call)
-  await family.world.settle()
+  const family = await gatheredFamily(settings, { withAi: true })
   const judged = giveSideJudge(family.world.ai, says)
   family.world.ai.calls = []
   return { ...family, judged }
@@ -64,6 +61,15 @@ it('without their yes to AI there is none, and nothing is asked', async () => {
   await allowsAi(family.meera.call, false)
   expect(await hint(family)).toBe(false)
   expect(callsOf(family.world)).toBe(0)
+})
+
+it('what was asked and told before a yes is never compared, even after one', async () => {
+  const family = await gatheredFamily()
+  const judged = giveSideJudge(family.world.ai)
+  for (const { call } of [family.arjun, family.appa, family.meera]) await allowsAi(call)
+  await family.world.settle()
+  expect(await hint(family)).toBe(false)
+  expect(judged).toEqual([])
 })
 
 it('nobody’s words are compared without a yes of their own', async () => {

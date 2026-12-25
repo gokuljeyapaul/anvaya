@@ -3,6 +3,7 @@ import type { Call, Result } from '../../web/src/api/client'
 import type { FakeAi } from '../../api/src/integrations/fake'
 import { relativeIn, send } from './circles'
 import type { Someone } from './circles'
+import { allowsAi } from './helper'
 import { must } from './people'
 import { safeFamily } from './safety'
 import type { SafeFamily } from './safety'
@@ -48,9 +49,11 @@ export interface GatheredFamily extends SafeFamily {
   threadId: Turn['threadId']
   storyId: Turn['id']
 }
-export async function gatheredFamily(settings?: WorldOptions): Promise<GatheredFamily> {
+/** With `withAi`, Arjun, Appa and Meera said yes to AI before anything was asked or told. A later yes doesn't reach back. */
+export async function gatheredFamily(settings?: WorldOptions, { withAi = false } = {}): Promise<GatheredFamily> {
   const family = await safeFamily(settings)
-  const { world, arjun, appa, circle } = family
+  const { world, arjun, meera, appa, circle } = family
+  if (withAi) for (const { call } of [arjun, appa, meera]) await allowsAi(call)
   const paati = await relativeIn(world, circle, 'Kamala')
   const threadId = must(await asks(arjun.call, circle, appa, ASKED)).thread.id
   const { id: storyId } = await says(appa.call, threadId, TOLD)
