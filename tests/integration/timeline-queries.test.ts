@@ -14,7 +14,7 @@ it.each([
 ])(
   'a page of a timeline takes as many queries for a big family as for a small one: %s',
   async (_what, pictures) => {
-    const world = await createWorld()
+    const world = await createWorld({ linksDailyMax: 100 })
     const { arjun, circle } = await arjunStartsACircle(world)
     const meera = await relativeIn(world, circle, 'Meera')
     const fill = async (home: Circle, posts: number) => {

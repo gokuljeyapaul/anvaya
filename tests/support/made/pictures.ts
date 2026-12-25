@@ -7,6 +7,8 @@ export interface Picture {
   pixels: Uint8Array
   /** What says how its colours are shown. Without these it looks wrong. */
   colours: string[]
+  /** How its colours look, as `readIcc` reads it. */
+  profile: Uint8Array | null
   exif: Uint8Array | null
   /** Parts that hold words or a time. */
   words: string[]

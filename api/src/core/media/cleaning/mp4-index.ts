@@ -4,13 +4,20 @@ import { applyRules, boxesIn, hide } from './boxes'
 import type { Box, Rules } from './boxes'
 import { zeros } from './changes'
 import type { Change } from './changes'
-import { samplesOf } from './mp4-samples'
+import { usualSizesIn } from './mp4-pieces'
+import type { UsualSizes } from './mp4-pieces'
+import { MOST_STRETCHES, samplesOf } from './mp4-samples'
+import type { Stretch } from './mp4-samples'
+import { describeSound, playedAs } from './mp4-sound'
+import type { Played } from './mp4-sound'
 
 const ENTRY_HEADER = 8
 /** Within a picture track's description: the name of the camera's encoder, and where the boxes inside it begin. */
 const [ENCODER_FROM, ENCODER_TO, PICTURE_BOXES] = [50, 82, 86]
 const MOST_TRACKS = 20
-const TELLING = ['udta', 'meta', 'uuid']
+const MOST_EDITS = 100
+/** Where an edit begins that plays nothing: -1, in four bytes or in eight. */
+const NOWHERE = 0xffffffff
 
 const keep = (...types: string[]): Rules => Object.fromEntries(types.map((type) => [type, 'keep' as const]))
 
@@ -40,25 +47,16 @@ function describePicture(bytes: Bytes, { start, end }: Box): Change[] {
   return boxesIn(bytes, start + 8, end).flatMap((entry) => {
     const at = entry.start - ENTRY_HEADER
     if (at + PICTURE_BOXES > entry.end) throw new Unclean()
-    const telling = boxesIn(bytes, at + PICTURE_BOXES, entry.end).filter(({ type }) => TELLING.includes(type))
-    return [zeros(at + ENCODER_FROM, at + ENCODER_TO), ...telling.flatMap(hide)]
+    const inside = boxesIn(bytes, at + PICTURE_BOXES, entry.end)
+    return [zeros(at + ENCODER_FROM, at + ENCODER_TO), ...applyRules(bytes, inside, ABOUT_PICTURE)]
   })
 }
 
-/** Older QuickTime versions say more about the sound before the boxes begin. */
-const SOUND_BOXES = [28, 44, 64]
-
-function describeSound(bytes: Bytes, { start, end }: Box): Change[] {
-  // In a newer description of an MP4, the same number means something else, and adds nothing.
-  const isNewer = numberAt(bytes, start, 1) > 0
-  return boxesIn(bytes, start + 8, end).flatMap((entry) => {
-    const from = SOUND_BOXES[isNewer ? 0 : numberAt(bytes, entry.start + 8, 2)]
-    if (from === undefined || entry.start + from > entry.end) throw new Unclean()
-    return boxesIn(bytes, entry.start + from, entry.end)
-      .filter(({ type }) => TELLING.includes(type))
-      .flatMap(hide)
-  })
-}
+/** How it is packed, and its colours and shape. */
+const ABOUT_PICTURE = keep(
+  ...'avcC hvcC vpcC av1C esds dvcC dvvC dvwC hvcE lhvC d263 btrt'.split(' '),
+  ...'colr pasp clap fiel gama mdcv clli cclv amve SmDm CoLL'.split(' '),
+)
 
 const samples = 'stts ctts cslg stsc stsz stz2 stco co64 stss stps stsh sdtp sgpd sbgp subs saiz saio padb'.split(' ')
 const track = (isPicture: boolean): Rules => ({
@@ -90,11 +88,14 @@ const PIECE: Rules = {
 export interface CleanIndex {
   /** Counted from the start of the index. */
   changes: Change[]
-  /** What the hidden tracks played, counted from the start of the file. */
-  hidden: { from: number; to: number }[]
+  /** Where its pictures and sound are, counted from the start of the file. */
+  played: Stretch[]
+  usualSizes: UsualSizes
   pictures: number
   sounds: number
   hidesTracks: boolean
+  /** How its sound is played. Null when nobody can tell, or there is more than one. */
+  sound: Played | null
 }
 
 /** Phones write the place as a track of its own, beside the picture and the sound, so only those two are kept. */
@@ -102,7 +103,13 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
   const boxes = boxesIn(bytes, index.start, index.end)
   const tracks = boxes.filter(({ type }) => type === 'trak').map((box) => ({ box, plays: whatItPlays(bytes, box) }))
   if (tracks.length > MOST_TRACKS) throw new Unclean()
-  const others = tracks.filter(({ plays }) => plays !== 'vide' && plays !== 'soun')
+  const kept = tracks.filter(({ plays }) => plays === 'vide' || plays === 'soun')
+  const [sound, another] = kept.filter(({ plays }) => plays === 'soun')
+  const played: Stretch[] = []
+  for (const { box } of kept) {
+    for (const stretch of samplesOf(bytes, box)) played.push(stretch)
+    if (played.length > MOST_STRETCHES) throw new Unclean()
+  }
   return {
     changes: [
       ...applyRules(
@@ -112,11 +119,28 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
       ),
       ...tracks.flatMap(({ box, plays }) => cleanTrack(bytes, box, plays)),
     ],
-    hidden: others.flatMap(({ box }) => samplesOf(bytes, box)),
+    played,
+    usualSizes: usualSizesIn(bytes, index),
     pictures: tracks.filter(({ plays }) => plays === 'vide').length,
     sounds: tracks.filter(({ plays }) => plays === 'soun').length,
-    hidesTracks: others.length > 0,
+    hidesTracks: kept.length < tracks.length,
+    sound: sound && !another && playsOnce(bytes, sound.box) ? playedAs(bytes, sound.box) : null,
   }
+}
+
+/** A list of edits can play the same minute again and again. A real recording has one, or one that only waits as well. */
+function playsOnce(bytes: Bytes, track: Box): boolean {
+  const lists = boxesIn(bytes, track.start, track.end)
+    .filter(({ type }) => type === 'edts')
+    .flatMap(({ start, end }) => boxesIn(bytes, start, end).filter(({ type }) => type === 'elst'))
+  const edits = lists.flatMap(({ start, end }) => {
+    const size = numberAt(bytes, start, 1) === 1 ? 8 : 4
+    const [first, each, count] = [start + 8, 2 * size + 4, numberAt(bytes, start + 4, 4)]
+    if (count > MOST_EDITS) return Array<number>(MOST_EDITS).fill(0)
+    if (first + count * each > end) throw new Unclean()
+    return Array.from({ length: count }, (_, i) => numberAt(bytes, first + i * each + size, size))
+  })
+  return edits.filter((from) => from < NOWHERE).length <= 1
 }
 
 function cleanTrack(bytes: Bytes, box: Box, plays: string): Change[] {

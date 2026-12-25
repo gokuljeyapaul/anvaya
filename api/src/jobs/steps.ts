@@ -1,6 +1,7 @@
-import type { Language, Transcript, TurnId } from '@anvaya/shared'
+import type { Language, PersonId, Transcript, TurnId } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
 import type { DatabasePort, FilesPort, Suggestions } from '../integrations/ports'
+import type { Seconds } from './length'
 import { linesOf, textOf } from './lines'
 import type { PaidAi } from './paid-ai'
 import type { JobKind } from './queue'
@@ -23,12 +24,17 @@ export type StepOutcome = 'done' | { waitingFor: string }
 
 export interface TurnForAi {
   id: TurnId
-  authorId: string
+  authorId: PersonId
+  /** Who made the private link it was answered through, if its author has no account. That person's links pay. */
+  linkMaker: PersonId | null
   text: string | null
   audioPath: string | null
   /** The language it was said in, and the language of the person it was said to. */
   from: Language
   to: Language
+  /** How long the recording lasts, if anybody could count that, and how big it is. */
+  seconds: Seconds
+  bytes: number | null
 }
 
 /** `beforeStart` notes an outside job before it can call back. */
@@ -39,9 +45,11 @@ export const SOUND_PLACE = `turn.author_id || '/read-aloud/' || turn.id`
 
 export const STEPS: Record<JobKind, Step> = {
   async transcribe({ db, files, ai }, turn, beforeStart) {
-    if (turn.audioPath === null) throw new Error('There is no recording to transcribe')
-    const [audio, names] = await Promise.all([files.read(turn.audioPath), namesAround(db, turn.id)])
-    const { jobId } = await ai.startTranscription({ audio, language: turn.from, names, beforeStart })
+    const { audioPath, bytes, seconds, from: language } = turn
+    if (audioPath === null || bytes === null) throw new Error('There is no recording to transcribe')
+    const names = await namesAround(db, turn.id)
+    const open = () => files.read(audioPath)
+    const { jobId } = await ai.startTranscription({ open, bytes, seconds, language, names, beforeStart })
     return { waitingFor: jobId }
   },
 
@@ -106,6 +114,9 @@ function worthKeeping({ words }: Transcript, suggested: Suggestions['words']): S
   return [...once.values()].slice(0, MOST_WORDS)
 }
 
+/** Something written only has to be read aloud. */
+export const firstStepOf = (audioPath: string | null): JobKind => (audioPath === null ? 'read_aloud' : 'transcribe')
+
 /** What a finished transcript makes possible. */
 export function stepsAfterTranscript(turnKind: 'question' | 'story' | 'reply'): JobKind[] {
   if (turnKind === 'question') return ['read_aloud']
@@ -117,8 +128,10 @@ export function stepsAfterTranscript(turnKind: 'question' | 'story' | 'reply'): 
 export async function turnForAi(db: DatabasePort, turnId: TurnId): Promise<TurnForAi | null> {
   const [turn] = await db.query<TurnForAi>(
     `select turn.id, turn.author_id as "authorId", turn.text, turn.audio_path as "audioPath",
-            author.language as "from", listener.language as "to"
-       from turn
+            case when author.login_id is null then thread.asked_by end as "linkMaker",
+            author.language as "from", listener.language as "to",
+            media.seconds, media.bytes::float8 as bytes
+       from turn left join media on media.path = turn.audio_path
        join thread on thread.id = turn.thread_id
        join person author on author.id = turn.author_id
        join person listener
@@ -136,18 +149,20 @@ async function transcriptOf(db: DatabasePort, turnId: TurnId): Promise<Transcrip
   return transcript
 }
 
-/** Helps the speech service spell the family's names. */
+/** Helps the speech service spell the names of the two people talking, and nothing that others call somebody. */
 async function namesAround(db: DatabasePort, turnId: TurnId): Promise<string[]> {
   const rows = await db.query<{ name: string }>(
-    `with family as (
-       select member.circle_id, member.person_id from turn
+    `with talk as (
+       select thread.circle_id, talker.id from turn
          join thread on thread.id = turn.thread_id
-         join circle_member member on member.circle_id = thread.circle_id
-        where turn.id = $1 and member.removed_at is null)
-     select person.name from family join person on person.id = family.person_id
+         join person talker on talker.id in (thread.asked_by, thread.teller_id)
+        where turn.id = $1)
+     select person.name from talk
+       join circle_member member on member.circle_id = talk.circle_id and member.removed_at is null
+       join person on person.id = member.person_id
      union
-     select called.name from family
-       join call_name called on called.circle_id = family.circle_id and called.person_id = family.person_id`,
+     select called.name from talk
+       join call_name called on called.circle_id = talk.circle_id and called.caller_id = talk.id`,
     [turnId],
   )
   return rows.map((row) => row.name)

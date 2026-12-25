@@ -1,6 +1,7 @@
-import { crc32, deflateSync } from 'node:zlib'
+import { crc32, deflateSync, inflateSync } from 'node:zlib'
 import { join, number, readNumber, readText, text } from './bytes'
 import type { Bytes } from './bytes'
+import { icc } from './icc'
 import { exif, HIDDEN, XMP } from './hidden'
 import type { Picture } from './pictures'
 
@@ -18,7 +19,7 @@ export function png({ orientation = 6, littleEndian = false } = {}): Bytes {
     START,
     chunk('IHDR', number(1, 4), number(2, 4), [8, 2, 0, 0, 0]),
     chunk('gAMA', number(45455, 4)),
-    chunk('iCCP', 'colours\0', [0], deflateSync(text('how to show its colours'))),
+    chunk('iCCP', `${HIDDEN.author}\0`, [0], deflateSync(icc())),
     chunk('pHYs', number(2835, 4), number(2835, 4), [1]),
     chunk('tIME', number(2026, 2), [12, 25, 6, 30, 0]),
     chunk('eXIf', exif(orientation, littleEndian)),
@@ -40,17 +41,19 @@ export function readPng(file: Uint8Array): Picture {
   const colours: string[] = []
   const words: string[] = []
   let facts: Uint8Array | null = null
+  let profile: Uint8Array | null = null
   let at = START.length
   for (let type = ''; type !== 'IEND';) {
     const length = readNumber(file, at, 4)
     const body = file.subarray(at + 4, at + 8 + length)
     if (readNumber(file, at + 8 + length, 4) !== crc32(body)) throw new Error('A chunk is damaged')
     type = readText(body.subarray(0, 4))
+    if (type === 'iCCP') profile = inflateSync(body.subarray(body.indexOf(0, 4) + 2))
     if (type === 'eXIf') facts = body.subarray(4)
     else if (WORDS.includes(type)) words.push(type)
     else if (COLOURS.includes(type)) colours.push(type)
     else pixels.push(body)
     at += 12 + length
   }
-  return { pixels: join(...pixels), colours, exif: facts, words, rest: file.length - at }
+  return { pixels: join(...pixels), colours, profile, exif: facts, words, rest: file.length - at }
 }

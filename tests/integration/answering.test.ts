@@ -4,6 +4,7 @@ import { createMemoryDrafts } from '../support/drafts'
 import { arjunAsksAppa, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 const STORY = new Blob(['the tooth story'])
 
@@ -20,7 +21,7 @@ describe('answering', () => {
   it('does not use up the link when the recording never arrived', async () => {
     const { linkUrl } = await arjunAsksAppa(world)
     const appa = world.browser(linkUrl)
-    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
 
     expect(await appa('answer', { audioId, aiAllowed: false })).toEqual({ ok: false, error: 'invalid_request' })
 
@@ -32,7 +33,7 @@ describe('answering', () => {
     const { linkUrl } = await arjunAsksAppa(world)
     const appa = world.browser(linkUrl)
     const send = async () => {
-      const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+      const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
       world.upload(uploadUrl)
       return audioId
     }
@@ -50,7 +51,7 @@ describe('answering', () => {
   it('stops confirming a story once the link is cancelled', async () => {
     const { arjun, thread, linkUrl } = await arjunAsksAppa(world)
     const appa = world.browser(linkUrl)
-    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
     world.upload(uploadUrl)
     must(await appa('answer', { audioId, aiAllowed: false }))
     must(await arjun('cancelLink', { threadId: thread.id }))

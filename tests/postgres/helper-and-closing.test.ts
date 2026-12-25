@@ -10,6 +10,7 @@ import { realDatabase } from './support/database'
 import { inLine } from './support/in-line'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 let outside: Outside
@@ -41,7 +42,7 @@ it.each([
   must(await writeTo(arjun.call, circle, paati, 'The mangoes came.'))
   await allowsAi(paati.call)
   const { conversationId } = must(await startHelper(paati.call))
-  const { audioId, uploadUrl } = must(await paati.call('startUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await paati.call('startUpload', WEBM))
   outside.files.receive(uploadUrl)
   let asked: Result<unknown> | undefined
   // Closing has her row by the time it comes to her conversation, so the helper has to wait, and then finds her gone.

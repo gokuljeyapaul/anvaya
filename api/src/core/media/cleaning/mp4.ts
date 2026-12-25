@@ -1,33 +1,37 @@
-import { readAll, Unclean } from './bytes'
-import type { Bytes, Upload } from './bytes'
+import { Unclean } from './bytes'
+import type { Bytes, Heard, Upload } from './bytes'
 import { boxIn, HEADER, hide } from './boxes'
 import type { Box } from './boxes'
 import { zeros } from './changes'
 import type { Change } from './changes'
 import { cleanIndex, cleanPiece } from './mp4-index'
 import type { CleanIndex } from './mp4-index'
+import { samplesOfPiece } from './mp4-pieces'
+import { MOST_STRETCHES } from './mp4-samples'
+import type { Stretch } from './mp4-samples'
+import { SAMPLES_IN_A_PACKET } from './mp4-sound'
+import type { Played } from './mp4-sound'
+import { readerOf } from './window'
+import type { Read } from './window'
 
 const MB = 1024 * 1024
 /** Three hours of sound have an index of about 3 MB. */
 const BIGGEST_INDEX = 8 * MB
-/** Read at least this much at a time, so a film in many small pieces doesn't mean many small requests. */
-const WINDOW = MB
 const MOST_BOXES = 100_000
 /** Enough for any real film, and few enough to remember. */
 const MOST_CHANGES = 100_000
-/** A film with a hidden track has its pictures and sound in one stretch, or a few. */
-const MOST_STRETCHES = 100
 const HARMLESS = ['ftyp', 'styp', 'sidx', 'ssix', 'mfra']
 
 /**
  * Finds every byte to write over in a film or a voice, without reading what it plays.
  * Throws when it can't be sure of having found them all.
  */
-export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<Change[]> {
+export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<{ changes: Change[]; heard: Heard }> {
   const read = readerOf(file)
   const changes: Change[] = []
   const played: Box[] = []
   const indexes: CleanIndex[] = []
+  const inPieces: Stretch[] = []
   let pieces = 0
 
   for await (const box of topBoxes(file.size, read)) {
@@ -37,11 +41,21 @@ export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<Ch
       indexes.push(index)
       add(changes, moved(index.changes, box))
     } else if (box.type === 'moof') {
+      const [index] = indexes
+      if (!index) throw new Unclean()
       pieces += 1
       add(changes, moved(await inMemory(read, box, cleanPiece), box))
+      const stretches = await inMemory(read, box, (bytes, piece) =>
+        samplesOfPiece(bytes, piece, box.typeAt - 4, index.usualSizes),
+      )
+      for (const stretch of stretches) inPieces.push(stretch)
+      if (inPieces.length > MOST_STRETCHES) throw new Unclean()
     } else if (!HARMLESS.includes(box.type)) add(changes, hide(box))
   }
-  return [...changes, ...hiddenIn(whole(indexes, played, pieces, kind).hidden, played)]
+  const index = whole(indexes, played, pieces, kind)
+  const stretches = [...index.played, ...inPieces]
+  add(changes, notPlayed(stretches, played))
+  return { changes, heard: kind === 'voice' ? heardIn(stretches, index.sound) : { ms: null } }
 }
 
 /** The one index of a film that has everything it needs. */
@@ -53,6 +67,13 @@ function whole(indexes: CleanIndex[], played: Box[], pieces: number, kind: 'voic
   return index
 }
 
+/** A voice has only sound, so every packet counts. */
+function heardIn(stretches: Stretch[], sound: Played | null): Heard {
+  if (!sound || stretches.some(({ biggest }) => biggest > sound.mostBytes)) return { ms: null }
+  const packets = stretches.reduce((sum, { samples }) => sum + samples, 0)
+  return { ms: (packets * SAMPLES_IN_A_PACKET * 1000) / sound.rate }
+}
+
 function add(changes: Change[], more: Change[]): void {
   if (changes.length + more.length > MOST_CHANGES) throw new Unclean()
   for (const change of more) changes.push(change)
@@ -60,21 +81,6 @@ function add(changes: Change[], more: Change[]): void {
 
 const plays = ({ pictures, sounds }: CleanIndex, kind: 'voice' | 'video') =>
   kind === 'video' ? pictures > 0 : pictures === 0 && sounds > 0
-
-type Read = (from: number, to: number) => Promise<Bytes>
-
-/** Keeps the last stretch it read, for the many small reads in a row. */
-function readerOf(file: Upload): Read {
-  let [at, held]: [number, Bytes] = [0, new Uint8Array()]
-  return async (from, to) => {
-    if (from < at || to > at + held.length) {
-      held = await readAll(await file.read(from, Math.min(file.size, Math.max(to, from + WINDOW))))
-      at = from
-      if (held.length < to - from) throw new Unclean()
-    }
-    return held.subarray(from - at, to - at)
-  }
-}
 
 async function* topBoxes(size: number, read: Read): AsyncGenerator<Box> {
   let count = 0
@@ -98,11 +104,19 @@ async function inMemory<T>(read: Read, box: Box, work: (bytes: Bytes, box: Box) 
 const moved = (changes: Change[], { typeAt }: Box): Change[] =>
   changes.map((change) => ({ ...change, from: change.from + typeAt - 4, to: change.to + typeAt - 4 }))
 
-/** Only ever inside what the file plays, so a wrong address can't damage the rest. */
-function hiddenIn(hidden: CleanIndex['hidden'], played: Box[]): Change[] {
-  if (hidden.length > 0 && played.length > MOST_STRETCHES) throw new Unclean()
-  return hidden.map(({ from, to }) => {
-    if (!played.some(({ start, end }) => from >= start && to <= end)) throw new Unclean()
-    return zeros(from, to)
-  })
+/** What lies between the pictures and the sound, and belongs to neither: a hidden track, or something put there. */
+function notPlayed(stretches: Stretch[], boxes: Box[]): Change[] {
+  const inFile = stretches.toSorted((a, b) => a.from - b.from)
+  const changes: Change[] = []
+  let next = 0
+  for (const { start, end } of boxes) {
+    let at = start
+    for (let stretch = inFile[next]; stretch && stretch.from < end; stretch = inFile[next]) {
+      next += 1
+      if (stretch.from > at) changes.push(zeros(at, stretch.from))
+      at = Math.max(at, stretch.to ?? inFile[next]?.from ?? end)
+    }
+    if (at < end) changes.push(zeros(at, end))
+  }
+  return changes
 }

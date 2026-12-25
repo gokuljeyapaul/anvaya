@@ -79,8 +79,9 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
       },
       recording: askProvider,
       hear: async ({ audio, language }) => {
-        const stream = new Blob([audio]).stream()
-        const { jobId } = await ai.speech.startTranscription({ audio: stream, language, names: NAMES })
+        const recording = new Blob([audio])
+        const sound = { audio: recording.stream(), bytes: recording.size }
+        const { jobId } = await ai.speech.startTranscription({ ...sound, language, names: NAMES })
         return askProvider ? whenReady(ai.speech, jobId) : ai.speech.fetchTranscript(jobId)
       },
     })

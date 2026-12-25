@@ -1,8 +1,10 @@
 import type { TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
+import type { WithoutAi } from './length'
+import { lastServed, noteServed, WAITED_LONGEST } from '../served'
 
 export type JobKind = 'transcribe' | 'translate' | 'suggest' | 'direct' | 'read_aloud'
-export type JobStatus = 'waiting' | 'running' | 'done' | 'failed' | 'daily_limit'
+export type JobStatus = 'waiting' | 'running' | 'done' | 'failed' | 'daily_limit' | WithoutAi
 
 export interface Job {
   id: string
@@ -15,7 +17,7 @@ export interface Job {
 }
 
 const MOST_ATTEMPTS = 3
-const JOB = `id, turn_id as "turnId", kind, attempts, external_id as "externalId"`
+const JOB = `job.id, job.turn_id as "turnId", job.kind, job.attempts, job.external_id as "externalId"`
 /** Expects the job's id and attempts as $1 and $2. */
 const STILL_MINE = `id = $1 and attempts = $2 and status = 'running'`
 /** Longer than any step takes. A job still running after this was interrupted, or never heard back. */
@@ -30,9 +32,13 @@ export async function addJob(db: DatabasePort, turnId: TurnId, kind: JobKind): P
 
 /** Marks a moment. Each job runs at most once per round, so a failing one can't spin. */
 export async function startRound(db: DatabasePort): Promise<string> {
-  await db.query(`update job set status = 'failed', finished_at = now() where ${STUCK} and attempts >= $1`, [
-    MOST_ATTEMPTS,
-  ])
+  // The counts of past days go along here, because this runs all the time anyway.
+  await db.query(
+    `with past as (delete from spending_share where day < (now() at time zone 'Asia/Kolkata')::date),
+          long_ago as (delete from served where at < now() - interval '1 day')
+     update job set status = 'failed', finished_at = now() where ${STUCK} and attempts >= $1`,
+    [MOST_ATTEMPTS],
+  )
   const [now] = await db.query<{ round: string }>('select clock_timestamp()::text as round')
   if (!now) throw new Error('The database has no clock')
   return now.round
@@ -43,16 +49,24 @@ const RECORDING_IS_READY = `not exists (
   select 1 from turn join media on media.path = turn.audio_path
    where turn.id = job.turn_id and media.status = 'waiting' and media.deleted_at is null)`
 
-/** Takes the next job. Two workers never take the same one. The theatre waits until every caption is done. */
+/** All who answer through the private links of one person take one turn, or many links would hold up everybody else. */
+const WHOSE = 'case when author.login_id is null then thread.asked_by else author.id end'
+
+/** Takes the next job, of each person in turn. Two workers never take the same one. The theatre waits until every caption of theirs is done. */
 export async function takeJob(db: DatabasePort, round: string): Promise<Job | null> {
   const [job] = await db.query<Job>(
-    `update job set status = 'running', started_at = clock_timestamp(), attempts = attempts + 1
-      where id = (
-        select id from job
-         where (status in ('waiting', 'daily_limit') or ${STUCK}) and attempts < $1
-           and (started_at is null or started_at < $2::timestamptz)
-           and ${RECORDING_IS_READY}
-         order by kind = 'direct', created_at, kind, id limit 1 for update skip locked)
+    `with next as (
+       select job.id, ${WHOSE} as person from job join turn on turn.id = job.turn_id
+         join person author on author.id = turn.author_id join thread on thread.id = turn.thread_id
+         ${lastServed(WHOSE, 'story')}
+        where (status in ('waiting', 'daily_limit') or ${STUCK}) and attempts < $1
+          and (started_at is null or started_at < $2::timestamptz)
+          and ${RECORDING_IS_READY}
+        order by ${WAITED_LONGEST}, job.kind = 'direct', job.created_at, job.kind, job.id limit 1
+          for update of job skip locked),
+     ${noteServed('story')}
+     update job set status = 'running', started_at = clock_timestamp(), attempts = attempts + 1
+       from next where job.id = next.id
      returning ${JOB}`,
     [MOST_ATTEMPTS, round],
   )
@@ -104,6 +118,11 @@ export async function retryJob(db: DatabasePort, job: Job): Promise<void> {
 /** Running out of money is not the job's fault, so it doesn't use up an attempt. */
 export async function waitForMoney(db: DatabasePort, job: Job): Promise<void> {
   await stopJob(db, job, 'daily_limit', job.attempts - 1)
+}
+
+/** Nothing went wrong, so this is never tidied away as a failure, and still says why there is no text. */
+export async function leaveWithoutAi(db: DatabasePort, job: Job, why: WithoutAi): Promise<void> {
+  await stopJob(db, job, why)
 }
 
 export async function giveUpJob(db: DatabasePort, job: Job): Promise<void> {

@@ -1,10 +1,12 @@
-import type { Scene, TurnId, Understanding } from '@anvaya/shared'
+import type { PersonId, Scene, TurnId, Understanding } from '@anvaya/shared'
+import { holdAiConsent } from '../core/consent'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
 import { createLetterWork } from './letters'
-import { createPaidAi } from './paid-ai'
-import type { PaidAi } from './paid-ai'
+import { whyNoAi } from './length'
+import { createPaidAi, NoLongerAllowed } from './paid-ai'
+import type { PaidAi, Payer } from './paid-ai'
 import { createReadingWork } from './readings'
 import type { Tales } from './readings'
 import {
@@ -12,6 +14,7 @@ import {
   dropJobs,
   finishJob,
   giveUpJob,
+  leaveWithoutAi,
   noteOutsideJob,
   retryJob,
   startRound,
@@ -23,22 +26,25 @@ import {
 import type { Job } from './queue'
 import { gentleJudgementOf, readResults, saveResult, scenesFor, soundsOf, understandingOf } from './results'
 import type { ReadAloud } from './results'
-import { createSpending, DailyLimitReached } from './spending'
-import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
+import { DailyLimitReached } from './spending'
+import type { DailyLimits } from './spending'
+import { firstStepOf, STEPS, stepsAfterTranscript, turnForAi } from './steps'
+import type { TurnForAi } from './steps'
 
-export { DailyLimitReached } from './spending'
+export { forgetMadeOf } from './results'
+export { NoLongerAllowed } from './paid-ai'
+export { DAILY_SHARE_PAISE, DailyLimitReached, forgetSpendingOf } from './spending'
 export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
 export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
 export { SOUND_PLACE } from './steps'
 
-export interface JobsNeeds {
+export interface JobsNeeds extends DailyLimits {
   db: DatabasePort
   files: FilesPort
   ai: AiPorts
   trash: Pick<Trash, 'add' | 'empty'>
   tales: Tales
-  dailyLimitPaise: number
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
 }
@@ -48,6 +54,8 @@ export type HelperAi = NonNullable<PaidAi['helper']> & Pick<PaidAi, 'readAloud'>
 export interface Jobs {
   /** Queues the AI steps for a new turn, if its author allows AI. Part of the caller's transaction. */
   begin: (tx: DatabasePort, turnId: TurnId) => Promise<void>
+  /** What AI made of their stories went with their no. This asks for it again, but only of what they told with a yes. */
+  beginAgain: (tx: DatabasePort, author: PersonId) => Promise<void>
   /** Starts work without making anyone wait for it. */
   wake: () => void
   /** Works through everything that is ready. Never throws. */
@@ -62,16 +70,23 @@ export interface Jobs {
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
-  /** For the voice helper, which can't wait for a job. Every call pays first, like a job. Null when there is none. */
-  helper: HelperAi | null
+  /** For somebody talking to the voice helper, who can't wait for a job. Every call pays first. Null when there is none. */
+  helperFor: ((person: PersonId) => HelperAi) | null
 }
+
+const payerOf = ({ authorId, linkMaker }: TurnForAi): Payer => ({
+  pays: linkMaker ?? authorId,
+  byLinks: linkMaker !== null,
+  allows: authorId,
+})
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
 
-/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived, letter_job, letter_made, reading_job. */
+/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, spending_share, served, derived, letter_job, letter_made, reading_job. */
 export function createJobs(given: JobsNeeds): Jobs {
-  const { db, files, ai, trash, tales, dailyLimitPaise, report, background } = given
-  const needs = { db, files, trash, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
+  const { db, files, ai, trash, tales, report, background } = given
+  const aiFor = createPaidAi(db, ai, given)
+  const needs = { db, files, trash, aiFor }
   const workOnLetters = createLetterWork({ ...needs, report })
   const workOnReadings = createReadingWork({ ...needs, tales, report })
 
@@ -82,26 +97,38 @@ export function createJobs(given: JobsNeeds): Jobs {
       return
     }
     if (job.externalId !== null) {
-      await storeTranscript(job, job.externalId)
+      await storeTranscript(job, turn, job.externalId)
       return
     }
-    const outcome = await STEPS[job.kind](needs, turn, (externalId) => noteOutsideJob(db, job, externalId))
+    const whyNot = job.kind === 'transcribe' ? whyNoAi(turn.seconds) : null
+    if (whyNot) {
+      await leaveWithoutAi(db, job, whyNot)
+      return
+    }
+    const itsAi = aiFor(payerOf(turn))
+    const outcome = await STEPS[job.kind]({ ...needs, ai: itsAi }, turn, (externalId) =>
+      noteOutsideJob(db, job, externalId),
+    )
     if (outcome === 'done') await finishJob(db, job)
     else await waitForCallback(db, job, outcome.waitingFor)
   }
 
-  async function storeTranscript(job: Job, externalId: string): Promise<void> {
-    const transcript = await needs.ai.fetchTranscript(externalId)
+  async function storeTranscript(job: Job, turn: TurnForAi, externalId: string): Promise<void> {
+    const itsAi = aiFor(payerOf(turn))
+    const transcript = await itsAi.fetchTranscript(externalId)
     await db.transaction(async (tx) => {
+      // First of all, as when they say no, so the two can't wait for each other.
+      const isAllowed = await holdAiConsent(tx, turn.authorId)
       // The turn before the job, as when a turn is deleted, so the two can't wait for each other.
-      const [turn] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>(
+      const [told] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>(
         'select kind from turn where id = $1 for key share',
         [job.turnId],
       )
       if (!(await finishJob(tx, job))) return
-      await needs.ai.countMinutes(tx, transcript)
+      await itsAi.countWords(tx, transcript, turn.seconds)
+      if (!isAllowed) return
       await saveResult(tx, job.turnId, 'transcript', transcript)
-      for (const kind of turn ? stepsAfterTranscript(turn.kind) : []) await addJob(tx, job.turnId, kind)
+      for (const kind of told ? stepsAfterTranscript(told.kind) : []) await addJob(tx, job.turnId, kind)
     })
   }
 
@@ -113,6 +140,10 @@ export function createJobs(given: JobsNeeds): Jobs {
         await waitForMoney(db, job)
         return
       }
+      if (error instanceof NoLongerAllowed) {
+        await dropJobs(db, job.turnId)
+        return
+      }
       // The original error may quote the story, so only its kind is reported.
       report(new Error(`AI step ${job.kind} failed: ${error instanceof Error ? error.name : 'unknown'}`))
       await AFTER_FAILURE[error instanceof AiFailed ? error.failure.next : 'retry'](db, job)
@@ -121,6 +152,12 @@ export function createJobs(given: JobsNeeds): Jobs {
 
   async function workThrough(round: string): Promise<void> {
     for (let job = await takeJob(db, round); job; job = await takeJob(db, round)) await attempt(job)
+  }
+
+  function helperFor(person: PersonId): HelperAi {
+    const { helper, readAloud } = aiFor({ pays: person, allows: person })
+    if (!helper) throw new Error('There is no voice helper')
+    return { ...helper, readAloud }
   }
 
   const tick = async (): Promise<void> => {
@@ -151,7 +188,16 @@ export function createJobs(given: JobsNeeds): Jobs {
   return {
     async begin(tx, turnId) {
       const turn = await turnForAi(tx, turnId)
-      if (turn) await addJob(tx, turnId, turn.audioPath === null ? 'read_aloud' : 'transcribe')
+      if (!turn) return
+      await tx.query('update turn set with_ai = true where id = $1', [turnId])
+      await addJob(tx, turnId, firstStepOf(turn.audioPath))
+    },
+    async beginAgain(tx, author) {
+      const told = await tx.query<{ id: TurnId; audioPath: string | null }>(
+        `select id, audio_path as "audioPath" from turn where author_id = $1 and with_ai order by created_at, id`,
+        [author],
+      )
+      for (const { id, audioPath } of told) await addJob(tx, id, firstStepOf(audioPath))
     },
     wake: () => {
       background(tick())
@@ -165,6 +211,6 @@ export function createJobs(given: JobsNeeds): Jobs {
     gentleJudgementOf,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
-    helper: needs.ai.helper && { ...needs.ai.helper, readAloud: needs.ai.readAloud },
+    helperFor: ai.helper && helperFor,
   }
 }

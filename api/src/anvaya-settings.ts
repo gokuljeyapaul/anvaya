@@ -3,6 +3,8 @@ import { settingOr, webOriginIn, wholeNumber } from './choices'
 import type { Settings } from './choices'
 import { circleLimitsIn } from './circle-limits'
 import { HELPER_DAILY_MAX } from './core/helper'
+import { LINKS_DAILY_MAX } from './core/stories'
+import { DAILY_SHARE_PAISE } from './jobs'
 import { keepIn } from './keep'
 import { letterTimesIn } from './letter-times'
 import { linkSecretIn } from './link-secret'
@@ -22,6 +24,8 @@ export function anvayaSettingsIn(settings: Settings) {
     webOrigin: webOriginIn(settings),
     linkSecret: linkSecretIn(settings),
     dailyLimitPaise: Number(settingOr(settings, 'DAILY_LIMIT_INR', '75')) * 100,
+    dailySharePaise: wholeNumber(settings, 'DAILY_SHARE_INR', DAILY_SHARE_PAISE / 100, 1) * 100,
     helperDailyMax: wholeNumber(settings, 'HELPER_DAILY_MAX', HELPER_DAILY_MAX, 1),
+    linksDailyMax: wholeNumber(settings, 'LINKS_DAILY_MAX', LINKS_DAILY_MAX, 1),
   }
 }

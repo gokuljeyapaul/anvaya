@@ -118,7 +118,7 @@ describe('judging a story before its show', () => {
       await catchUp(4)
       expect(theatreCalls()).toEqual(['judge'])
 
-      await world.db.query('delete from spending')
+      for (const table of ['spending', 'spending_share']) await world.db.query(`delete from ${table}`)
       await world.tick()
       expect(theatreCalls()).toEqual(['judge', 'direct'])
       expect((await show()).status).toBe('preview')

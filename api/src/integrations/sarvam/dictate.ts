@@ -3,8 +3,9 @@ import { UnusableAnswer } from '../chat'
 import { whenStatus } from '../http-failed'
 import { AiFailed } from '../ports'
 import type { DictationPort } from '../ports'
+import { sizedForm } from '../sized'
 import type { CallSarvam } from './client'
-import { typeOf } from './sound'
+import { whileOpen } from './sound'
 
 const JOBS = '/v2/dictate/jobs'
 const WORKING = ['Accepted', 'Pending', 'Running']
@@ -25,14 +26,13 @@ interface Result {
 /** Dictate removes every "um" and false start, which is what we want and what it does unless told otherwise. */
 export function createDictation(call: CallSarvam): DictationPort {
   return {
-    async startTidying({ audio, language }) {
-      const recording = await new Response(audio).arrayBuffer()
-      const type = typeOf(recording)
-      const form = new FormData()
-      form.append('file', new Blob([recording], { type }), `letter.${type.replace('audio/', '')}`)
-      form.append('language_code', codeFor(language))
-
-      const { job_id: jobId } = ((await call(JOBS, form)) ?? {}) as { job_id?: unknown }
+    async startTidying({ audio, bytes, language }) {
+      const made = await whileOpen(audio, ({ type, content }) => {
+        const file = { name: `letter.${type.replace('audio/', '')}`, type, content, bytes }
+        const { body, headers } = sizedForm({ fields: { language_code: codeFor(language) }, file })
+        return call(JOBS, body, { headers })
+      })
+      const { job_id: jobId } = (made ?? {}) as { job_id?: unknown }
       if (typeof jobId !== 'string') throw new UnusableAnswer()
       return { jobId }
     },

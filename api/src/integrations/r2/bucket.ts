@@ -4,8 +4,6 @@ import { reach } from '../reach'
 import { sign, signLink } from './signature'
 import type { Keys } from './signature'
 
-const HOUR_S = 60 * 60
-
 export interface R2Needs extends Keys {
   /** Of the whole account, like https://<account>.r2.cloudflarestorage.com. */
   endpoint: string
@@ -35,13 +33,13 @@ export function createBucket({ endpoint, bucket, send, ...keys }: R2Needs) {
       throw new HttpFailed('R2', response.status)
     },
 
-    /** For one file, for an hour. Whoever uses it must send exactly these headers. */
-    link(method: string, path: string, headers: Record<string, string> = {}): TemporaryLink {
+    /** For one file, for so many seconds. Whoever uses it must send exactly these headers. */
+    link(method: string, path: string, lastsS: number, headers: Record<string, string> = {}): TemporaryLink {
       // R2 counts in whole seconds.
       const now = new Date(Math.floor(Date.now() / 1000) * 1000)
       return {
-        url: signLink(keys, { method, address: addressOf(path), query: {}, headers }, HOUR_S, now),
-        expiresAt: new Date(now.getTime() + HOUR_S * 1000).toISOString(),
+        url: signLink(keys, { method, address: addressOf(path), query: {}, headers }, lastsS, now),
+        expiresAt: new Date(now.getTime() + lastsS * 1000).toISOString(),
       }
     },
   }

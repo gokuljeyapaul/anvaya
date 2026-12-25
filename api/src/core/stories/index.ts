@@ -1,5 +1,4 @@
 import type {
-  AudioContentType,
   AudioId,
   CircleId,
   Input,
@@ -24,17 +23,17 @@ import { forgetWhatAiMadeOf } from '../readings'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
-import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
-import type { LinkNeeds } from './links'
+import { cancelLinks, createLink, createLinkCount, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
+import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { markHeard, newsFor } from './news'
 import { confirmSpeaker, readThread } from './threads'
 
-export interface StoriesNeeds extends LinkNeeds {
+export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   db: DatabasePort
   files: FilesPort
   jobs: Jobs
-  media: Pick<MediaDoor, 'startRecording' | 'recordings'>
+  media: Pick<MediaDoor, 'startRecording' | 'recordings' | 'mayMakeLink'>
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   /** Part of the same transaction, so the other person is told once, and only about what was really saved. */
@@ -49,6 +48,7 @@ export function createStories(needs: StoriesNeeds) {
   const { db, files, webOrigin, jobs, media, wake, noteLeft, trash, forgetUnneeded, background } = needs
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
+  const countedLink = createLinkCount(needs)
 
   async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
@@ -94,23 +94,27 @@ export function createStories(needs: StoriesNeeds) {
   }
 
   return {
-    startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
+    startUpload: (owner: PersonId, promised: Input<'startUpload'>) =>
+      db.transaction((tx) => media.startRecording(tx, { owner }, promised)),
     openLink: (token: string) => openLink(db, needs.linkSecret, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when they were just taken out, or aren't a core member and chose to let it be answered without joining. `said_not_them`,
+     * `not_found` when they were just taken out, or aren't core and let it be answered without joining. `said_not_them`,
      * here and for a reply, when the asker has said that this isn't really the teller.
      */
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | 'not_found' | 'said_not_them' | null> {
+    ): Promise<Output<'ask'> | Refusal | NotAsked | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
-      const asked = await db.transaction(async (tx) => {
+      // Whoever has an account, or has told a story, is asked without one.
+      const byLink = withoutJoining && (await mayUseLink(db, tellerId))
+      if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
+      const save = async (tx: DatabasePort) => {
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
@@ -125,11 +129,13 @@ export function createStories(needs: StoriesNeeds) {
         if (!thread) return null
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
         const link =
-          withoutJoining && (await mayUseLink(tx, tellerId))
+          byLink && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
-      })
+      }
+      const saved = () => db.transaction(save)
+      const asked = await (byLink ? countedLink(asker, saved) : saved())
       if (asked && typeof asked !== 'string') wake()
       return asked
     },
@@ -219,10 +225,12 @@ export function createStories(needs: StoriesNeeds) {
     },
 
     /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
-    startAnswerUpload({ threadId }: LinkCaller, contentType: AudioContentType): Promise<Output<'startUpload'> | null> {
+    startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
       return db.transaction(async (tx) => {
         const teller = await holdTeller(tx, threadId)
-        return teller?.isLinkGood ? media.startRecording(teller.id, contentType, tx) : null
+        if (!teller?.isLinkGood) return null
+        const { id: owner, hasJoined, askedBy: linkMaker } = teller
+        return media.startRecording(tx, hasJoined ? { owner } : { owner, linkMaker }, promised)
       })
     },
 
@@ -241,9 +249,10 @@ export function createStories(needs: StoriesNeeds) {
           if (!teller.isLinkGood || !(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
-            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
-              forgetWhatAiMadeOf(tx, trash, teller.id),
-            )
+            const forget = () => forgetWhatAiMadeOf(tx, trash, teller.id)
+            const makeAgain = () => jobs.beginAgain(tx, teller.id)
+            const choice = { kind: 'ai_processing', granted: aiAllowed } as const
+            await setConsent(tx, teller.id, choice, { forget, makeAgain })
           }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'
@@ -260,6 +269,8 @@ export function createStories(needs: StoriesNeeds) {
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
+export { LINKS_DAILY_MAX } from './links'
+export type { LinksMax } from './links'
 
 /** Recordings from before there was a list of files have no row in it. */
 const IS_READY = `not exists (select 1 from media where media.path = turn.audio_path and media.status <> 'ready')`

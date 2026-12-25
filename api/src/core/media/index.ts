@@ -1,16 +1,17 @@
-import type { AudioContentType, Input, Media, MediaId, Output, PersonId } from '@anvaya/shared'
+import type { Input, Media, MediaId, Output, PersonId } from '@anvaya/shared'
 import { AudioId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClearing, dropMedia, removeMedia } from './clearing'
 import type { Removed } from './clearing'
 import { createClips } from './clips'
 import { createLook } from './look'
+import { forgetPastDays, mayMakeLink } from './share'
+import type { Sender } from './share'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
-import { whyNot } from './rules'
-import type { Refusal } from './rules'
 import { makeRoom } from './start'
-import { areFree, hold, letterSourceOf } from './uses'
+import type { NoRoom } from './start'
+import { areFree, bytesOf, hold, letterSourceOf } from './uses'
 
 export { dropMedia, dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
 export { UNUSED, UNUSED_BUT_FOR_DRAFTS } from './uses'
@@ -22,7 +23,7 @@ export const MEDIA = `id, kind, content_type as "contentType", coalesce(bytes, 0
 
 /** Every file a family sends. Owns: media. */
 export function createMedia(needs: MediaNeeds) {
-  const { db, files, trash, limits, background, noteArrival, wake } = needs
+  const { db, files, trash, background, noteArrival, wake } = needs
 
   async function read(tx: DatabasePort, mediaId: MediaId): Promise<Media & { path: string }> {
     const [media] = await tx.query<Media & { path: string }>(`select ${MEDIA}, path from media where id = $1`, [
@@ -34,10 +35,10 @@ export function createMedia(needs: MediaNeeds) {
 
   const recordings = createRecordings(needs)
   return {
-    async start(owner: PersonId, promised: Input<'startMedia'>): Promise<Output<'startMedia'> | Refusal> {
-      const refusal = whyNot(limits, promised)
-      if (refusal) return refusal
-      const { url, ...rest } = await makeRoom(needs, { ownerId: owner, ...promised })
+    async start(owner: PersonId, promised: Input<'startMedia'>): Promise<Output<'startMedia'> | NoRoom> {
+      const room = await db.transaction((tx) => makeRoom(tx, needs, { owner }, promised))
+      if (typeof room === 'string') return room
+      const { url, ...rest } = room
       return { uploadUrl: url, ...rest }
     },
 
@@ -73,13 +74,14 @@ export function createMedia(needs: MediaNeeds) {
       return removed
     },
 
-    /** `tx` when somebody has to make sure first that the owner is still there. */
+    /** Part of a transaction, so whoever asks can make sure first that the owner is still there. */
     async startRecording(
-      owner: PersonId,
-      contentType: AudioContentType,
-      tx: DatabasePort = db,
-    ): Promise<Output<'startUpload'>> {
-      const room = await makeRoom({ db: tx, files }, { ownerId: owner, kind: 'voice', contentType, bytes: null })
+      tx: DatabasePort,
+      sender: Sender,
+      promised: Input<'startUpload'>,
+    ): Promise<Output<'startUpload'> | NoRoom> {
+      const room = await makeRoom(tx, needs, sender, { kind: 'voice', ...promised })
+      if (typeof room === 'string') return room
       return { audioId: AudioId.parse(room.mediaId), uploadUrl: room.url, expiresAt: room.expiresAt }
     },
     recordings,
@@ -90,6 +92,7 @@ export function createMedia(needs: MediaNeeds) {
     /** Until the transaction ends, nobody else can use or delete these. */
     hold,
     letterSourceOf,
+    bytesOf,
     async mayBePicture(tx: DatabasePort, owner: PersonId, mediaId: MediaId): Promise<boolean> {
       if (!(await areFree(tx, owner, [mediaId]))) return false
       return (await tx.query(`select 1 from media where id = $1 and kind = 'picture'`, [mediaId])).length > 0
@@ -101,6 +104,8 @@ export function createMedia(needs: MediaNeeds) {
 
     look: createLook(needs),
     clearLateUploads: createClearing(needs),
+    mayMakeLink: (tx: DatabasePort, maker: PersonId) => mayMakeLink(tx, needs.limits, maker),
+    forgetPastDays: () => forgetPastDays(db, needs.now()),
   }
 }
 
