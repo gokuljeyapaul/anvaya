@@ -13,6 +13,6 @@ export default defineConfig({
       '**/package-lock.json',
       '**/tsconfig.json',
     ],
-    projects: ['unit', 'integration', 'behaviour', 'smoke'].map(suite),
+    projects: ['unit', 'integration', 'behaviour', 'smoke', 'journeys'].map(suite),
   },
 })

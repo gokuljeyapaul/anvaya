@@ -1,0 +1,84 @@
+import { expect } from 'vitest'
+import { API_VERSION } from '@anvaya/shared'
+import { WEB_ORIGIN } from '../../support/api'
+import { clearsAll, daysPass } from '../../support/housekeeping'
+import { minutesPass } from '../../support/letter-drafts'
+import { createWorld } from '../../support/world'
+import type { Place } from './place'
+
+/** Work that waits for somebody else, such as writing down a recording, is looked at again every minute or two. */
+const SOME = 3
+
+/** All of Anvaya in memory, with a real database and the made-up AI, post and storage that every other test has. */
+export async function inMemory(): Promise<Place> {
+  const world = await createWorld()
+  return {
+    has: new Set(['time', 'emails', 'planted', 'ai', 'rehearsal']),
+    origin: WEB_ORIGIN,
+    ask: async (request, home) => {
+      const { pathname, search } = new URL(request.url)
+      const headers = { ...Object.fromEntries(request.headers), 'cf-connecting-ip': home }
+      return world.send(request.method, pathname.slice(API_VERSION.length) + search, headers, await request.text())
+    },
+    put: (url, file) => {
+      world.upload(url, file)
+      return Promise.resolve()
+    },
+    open: async (url) => (await world.files.open(url))?.bytes ?? null,
+    eventually: async (look) => {
+      await world.settle()
+      for (let tries = 0; tries < SOME; tries += 1) {
+        try {
+          return await look()
+        } catch {
+          await minutesPass(world, 2)
+          await world.tick()
+        }
+      }
+      return look()
+    },
+    emailsTo: async (address) => {
+      await world.settle()
+      const written = world.email.sent.filter(({ to }) => to === address).map(({ text }) => text)
+      const resets = world.signIn.resets.filter(({ email }) => email === address)
+      return [...written, ...resets.map(({ token }) => `${WEB_ORIGIN}/reset-password#${token}`)]
+    },
+    daysPass: async (days) => {
+      await daysPass(world, days)
+      await world.tick()
+    },
+    minutesPass: async (minutes) => {
+      // What phones are asked to sign goes by the server's own clock, and all else by when it was written down.
+      world.minutesLater(minutes)
+      await minutesPass(world, minutes)
+      await world.tick()
+    },
+    nightPasses: async () => {
+      await clearsAll(world)
+    },
+    planted: {
+      judges: (says) => {
+        world.judge.says = says
+      },
+      breaks: (...jobs) => {
+        for (const job of jobs) world.ai.broken.add(job)
+      },
+      mends: () => {
+        world.ai.broken.clear()
+        // Whoever runs the server was told of it, as they should be.
+        world.problems.length = 0
+      },
+      hears: (...words) => world.helper.words.push(...words),
+      stopsChecking: () => world.safety.broken.add('look').add('listen'),
+      checksAgain: () => {
+        world.safety.broken.clear()
+      },
+      allows: (paise) => {
+        world.change({ dailyLimitPaise: paise, dailySharePaise: paise })
+      },
+    },
+    isWell: () => {
+      expect(world.problems, 'what went wrong without anybody being told').toEqual([])
+    },
+  }
+}
