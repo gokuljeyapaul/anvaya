@@ -192,10 +192,12 @@ export function createHelper(needs: HelperNeeds) {
       return told
     },
 
-    /** Changes nothing when it isn't theirs, and doesn't say so. */
-    async end(talker: Talker, id: HelperConversationId): Promise<void> {
+    /** The same answer when it isn't theirs as when it is over already. */
+    async end(talker: Talker, id: HelperConversationId): Promise<'ended' | 'not_found'> {
       const talk = await findNow(talker, id)
-      if (talk) await end(db, talk.id)
+      if (!talk) return 'not_found'
+      await end(db, talk.id)
+      return 'ended'
     },
 
     endOnPhone: (sessionToken: string) => endOnPhone(db, sessionToken),

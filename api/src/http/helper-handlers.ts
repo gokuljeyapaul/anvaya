@@ -1,7 +1,7 @@
 import type { Helper, Talker } from '../core/helper'
 import type { MemberCaller } from '../access/can'
 import { AppError } from './app-error'
-import { DONE, orRefused } from './results'
+import { allow, DONE, orRefused } from './results'
 import type { Handlers } from './types'
 
 type HelperHandlers = Pick<Handlers, 'seeHelper' | 'startHelper' | 'tellHelper' | 'endHelper'>
@@ -13,7 +13,7 @@ export function createHelperHandlers(helper: Helper): HelperHandlers {
     startHelper: async (_input, context) => orRefused(await helper.start(talkerIn(context))),
     tellHelper: async (input, context) => orRefused(await helper.tell(talkerIn(context), input)),
     endHelper: async ({ conversationId }, context) => {
-      await helper.end(talkerIn(context), conversationId)
+      allow(await helper.end(talkerIn(context), conversationId), 'ended')
       return DONE
     },
   }
