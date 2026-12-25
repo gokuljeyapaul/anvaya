@@ -1,4 +1,4 @@
-import type { TurnId } from '@anvaya/shared'
+import type { PersonId, TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
@@ -7,7 +7,7 @@ import { createNewAccounts } from './access/new-accounts'
 import type { NewAccountsMax } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
-import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { DAILY_FILES_MAX, DAILY_MB_MAX, PICTURE_MAX_MB, TOTAL_MB_MAX, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -45,7 +45,7 @@ import type { Modules } from './http/handlers'
 import { createIdentify } from './http/identify'
 import { createTakeOver } from './http/take-over'
 import { createIdentity } from './identity'
-import { createJobs } from './jobs'
+import { createJobs, DAILY_SHARE_PAISE } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
@@ -65,6 +65,8 @@ export interface Settings extends NewAccountsMax {
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
   linkSecret: string
   dailyLimitPaise: number
+  /** How much of it one person may use. */
+  dailySharePaise?: number
   /** The site that passkeys belong to, and who may use them. Our own website, when nothing is said. */
   passkeySiteId?: string
   passkeyOrigins?: string[]
@@ -77,6 +79,10 @@ export interface Settings extends NewAccountsMax {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** How many files and MB one person may send in a day, and how many MB they may keep. */
+  mediaDailyFilesMax?: number
+  mediaDailyMbMax?: number
+  mediaTotalMbMax?: number
   /** How far a letter by post gets in a day, and how many days it takes at most. */
   letterKmADay?: number
   letterDaysMax?: number
@@ -138,16 +144,28 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
   const shelf = createShelf(settings.tales)
-  const jobs = createJobs({ ...settings, db: database, files, ai, trash, tales: shelf })
+  const jobs = createJobs({
+    ...settings,
+    dailySharePaise: settings.dailySharePaise ?? DAILY_SHARE_PAISE,
+    db: database,
+    files,
+    ai,
+    trash,
+    tales: shelf,
+  })
   const media = createMedia({
     ...settings,
     db: database,
     files,
     trash,
+    now,
     limits: {
       picture: settings.mediaPictureMaxMb ?? PICTURE_MAX_MB,
       voice: settings.mediaVoiceMaxMb ?? VOICE_MAX_MB,
       video: settings.mediaVideoMaxMb ?? VIDEO_MAX_MB,
+      dailyFiles: settings.mediaDailyFilesMax ?? DAILY_FILES_MAX,
+      dailyMb: settings.mediaDailyMbMax ?? DAILY_MB_MAX,
+      totalMb: settings.mediaTotalMbMax ?? TOTAL_MB_MAX,
     },
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
@@ -214,19 +232,25 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const children = createChildren({ ...settings, db: database, jobs, theatre, stories, waysIn: passkeys.waysIn })
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
+  const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
+    forget: async () => {
+      await forgetConversationsOf(tx, personId)
+      await forgetWhatAiMadeOf(tx, trash, personId)
+    },
+    makeAgain: () => jobs.beginAgain(tx, personId),
+  })
   const consent: Modules['consent'] = {
     see: (personId) => readConsents(database, personId),
     choose: async (personId, choice) => {
-      const forget = async (tx: DatabasePort) => {
-        await forgetConversationsOf(tx, personId)
-        await forgetWhatAiMadeOf(tx, trash, personId)
-      }
-      await database.transaction((tx) => setConsent(tx, personId, choice, () => forget(tx)))
+      await database.transaction((tx) =>
+        setConsent(tx, personId, choice, choice.kind === 'ai_processing' ? whatAiMadeOf(tx, personId) : undefined),
+      )
       settings.background(trash.empty())
+      wake()
     },
   }
   const can = createCan(database, now)
-  const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
+  const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
       identity,

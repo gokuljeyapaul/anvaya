@@ -8,8 +8,8 @@ import type { createRecordings } from './recordings'
 import type { Refusal } from './rules'
 import { hold, isUnused, UNUSED } from './uses'
 
-/** Half a minute, as big as any phone makes it. */
-const CLIP_MAX_BYTES = 6 * 1024 * 1024
+/** Half a minute, and as big as any phone makes it. */
+const CLIP_MAX = { seconds: 30, bytes: 6 * 1024 * 1024 }
 
 type ClipNeeds = Pick<MediaNeeds, 'db' | 'files' | 'trash' | 'background'> & {
   recordings: Pick<ReturnType<typeof createRecordings>, 'check'>
@@ -18,21 +18,23 @@ type ClipNeeds = Pick<MediaNeeds, 'db' | 'files' | 'trash' | 'background'> & {
 /** Short sounds that are only ever listened to once, and recordings that wait to be sent. */
 export function createClips({ db, files, trash, background, recordings }: ClipNeeds) {
   async function read(owner: PersonId, audioId: AudioId): Promise<Blob | Refusal | null> {
-    const [media] = await db.query<{ contentType: string; path: string; isReady: boolean }>(
-      `select content_type as "contentType", status = 'ready' as "isReady",
+    const [media] = await db.query<{ contentType: string; path: string }>(
+      `select content_type as "contentType",
               case when status = 'ready' then path else upload_path end as path
          from media where id = $1 and owner_id = $2 and kind = 'voice' and deleted_at is null and ${UNUSED}`,
       [audioId, owner],
     )
     const file = media && (await openUpload(files, media.path))
     if (!file) return null
-    if (file.size > CLIP_MAX_BYTES) return 'file_too_big'
-    const { contentType: type, isReady } = media
+    if (file.size > CLIP_MAX.bytes) return 'file_too_big'
+    const { contentType: type } = media
     try {
-      // A phone writes the place into an MP4, and nobody else may know that.
-      const isRaw = type === 'audio/mp4' && !isReady
-      const sound = isRaw ? (await clean(type, file)).content : await file.read(0, file.size)
-      return new Blob([await new Response(sound).arrayBuffer()], { type })
+      // A phone writes the place into a recording, and nobody else may know that. Cleaning it twice changes nothing.
+      const { content, heard } = await clean('voice', type, file)
+      const sound = await new Response(content).arrayBuffer()
+      // Anything longer would cost more than what is set aside for it.
+      if (heard.ms !== null && heard.ms > CLIP_MAX.seconds * 1000) return 'file_too_big'
+      return new Blob([sound], { type })
     } catch (error) {
       if (error instanceof Unclean) return 'file_type_refused'
       throw error

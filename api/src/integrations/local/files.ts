@@ -16,7 +16,7 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
 
   async function upload({ path, contentType, bytes }: Pass, request: Request): Promise<Response> {
     if (!request.body) return refuse(400)
-    const content = request.body.pipeThrough(wholeOnly(bytes ?? promisedBy(request)))
+    const content = request.body.pipeThrough(wholeOnly(bytes))
     try {
       return new Response(null, { status: (await shelf.keep({ path, contentType, content }, false)) ? 200 : 409 })
     } catch (error) {
@@ -67,11 +67,6 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
 const refuse = (status: number) => new Response(null, { status })
 
 class HalfAFile extends Error {}
-
-function promisedBy(request: Request): number | null {
-  const length = request.headers.get('content-length')
-  return length === null ? null : Number(length)
-}
 
 /** Breaks off when more or fewer bytes arrive than were promised, or none. */
 function wholeOnly(promised: number | null): TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>> {

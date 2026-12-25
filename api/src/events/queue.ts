@@ -1,4 +1,5 @@
 import type { DatabasePort, EmailFailed } from '../integrations/ports'
+import { lastServed, noteServed, WAITED_LONGEST } from '../served'
 
 export type EventKind = 'media_arrived' | 'account_closed' | 'letter_landed' | 'invited' | 'something_left'
 
@@ -30,14 +31,22 @@ export async function isUnderWay(db: DatabasePort, kind: EventKind, thingId: str
   return (await db.query('select 1 from event where kind = $1 and thing_id = $2', [kind, thingId])).length > 0
 }
 
-/** Takes the oldest that is due. Two workers never take the same one. */
+/** A file is somebody's, and takes a while. Everything else is quick, and goes first. */
+const WHOSE = `media.owner_id`
+
+/** Takes the oldest that is due, of each person in turn. Two workers never take the same one. */
 export async function takeEvent(db: DatabasePort): Promise<HappenedEvent | null> {
   const [event] = await db.query<HappenedEvent>(
-    `update event set attempts = attempts + 1, next_try_at = now() + ${LONGEST}
-      where id = (
-        select id from event where set_aside_at is null and next_try_at <= now()
-         order by id limit 1 for update skip locked)
-     returning id::text, kind, thing_id as "thingId", attempts`,
+    `with next as (
+       select event.id, ${WHOSE} as person from event
+         left join media on event.kind = 'media_arrived' and media.id = event.thing_id
+         ${lastServed(WHOSE, 'event')}
+        where set_aside_at is null and next_try_at <= now()
+        order by ${WAITED_LONGEST}, event.id limit 1 for update of event skip locked),
+     ${noteServed('event')}
+     update event set attempts = attempts + 1, next_try_at = now() + ${LONGEST}
+       from next where event.id = next.id
+     returning event.id::text, kind, thing_id as "thingId", attempts`,
   )
   return event ?? null
 }

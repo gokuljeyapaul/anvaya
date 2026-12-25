@@ -1,10 +1,10 @@
-import type { Language, LetterDraft, LetterDraftId, LetterId, PersonId } from '@anvaya/shared'
+import type { Language, LetterDraft, LetterDraftId, LetterId, LetterTranslation, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 
 export type LetterSource = 'speech' | 'pages'
 
-export interface Made {
-  status: LetterDraft['status']
+export interface Made<Status = LetterDraft['status']> {
+  status: Status
   text: string | null
   doubtful: string[]
   /** It could be looked at again now. */
@@ -18,7 +18,10 @@ const MADE = `case when made.id is not null then 'ready'
   made.text, coalesce(made.doubtful, '{}') as doubtful,
   coalesce(job.status in ('waiting', 'daily_limit') and job.wait_until <= now(), false) as "isDue"`
 
-const NOTHING: Made = { status: 'failed', text: null, doubtful: [], isDue: false }
+/** Only a recording can be too long. */
+type Translated = Made<LetterTranslation['status']>
+
+const NOTHING: Translated = { status: 'failed', text: null, doubtful: [], isDue: false }
 
 export async function beginDraft(tx: DatabasePort, draftId: LetterDraftId, source: LetterSource): Promise<void> {
   const kind = source === 'speech' ? 'dictate' : 'read_pages'
@@ -54,25 +57,24 @@ export async function stopDrafts(tx: DatabasePort, draftIds: string[]): Promise<
  */
 export async function askForTranslation(
   tx: DatabasePort,
-  letterId: LetterId,
-  language: Language,
-): Promise<Made | null> {
+  { letterId, language, askedBy }: { letterId: LetterId; language: Language; askedBy: PersonId },
+): Promise<Translated | null> {
   // Whoever saves one holds the letter too. So it is either still being made, or already there.
   const held = await tx.query('select 1 from letter where id = $1 for no key update', [letterId])
   if (held.length === 0) return null
   await tx.query(
-    `insert into letter_job (kind, letter_id, language)
-     select 'translate', $1, $2 where not exists (
+    `insert into letter_job (kind, letter_id, language, asked_by)
+     select 'translate', $1, $2, $3 where not exists (
        select 1 from letter_made where letter_id = $1 and language = $2)
      on conflict (letter_id, language) do nothing`,
-    [letterId, language],
+    [letterId, language, askedBy],
   )
   return (await translationOf(tx, letterId, language)) ?? NOTHING
 }
 
 /** Only looks. Null when nobody has asked for it, or it was forgotten since. */
-export async function translationOf(db: DatabasePort, letterId: LetterId, language: Language): Promise<Made | null> {
-  const [found] = await db.query<Made>(
+export async function translationOf(db: DatabasePort, letterId: LetterId, language: Language): Promise<Translated | null> {
+  const [found] = await db.query<Translated>(
     `select ${MADE} from letter
        left join letter_job job on job.letter_id = letter.id and job.language = $2
        left join letter_made made on made.letter_id = letter.id and made.language = $2

@@ -1,5 +1,4 @@
 import type {
-  AudioContentType,
   AudioId,
   CircleId,
   Input,
@@ -93,7 +92,8 @@ export function createStories(needs: StoriesNeeds) {
   }
 
   return {
-    startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
+    startUpload: (owner: PersonId, promised: Input<'startUpload'>) =>
+      db.transaction((tx) => media.startRecording(tx, owner, promised)),
     openLink: (token: string) => openLink(db, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
@@ -228,10 +228,10 @@ export function createStories(needs: StoriesNeeds) {
     },
 
     /** Null when they or the question have gone. */
-    startAnswerUpload({ threadId }: LinkCaller, contentType: AudioContentType): Promise<Output<'startUpload'> | null> {
+    startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
       return db.transaction(async (tx) => {
         const teller = await holdTeller(tx, threadId)
-        return teller && media.startRecording(teller.id, contentType, tx)
+        return teller && media.startRecording(tx, teller.id, promised)
       })
     },
 
@@ -250,8 +250,14 @@ export function createStories(needs: StoriesNeeds) {
           if (!(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
-            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
-              forgetWhatAiMadeOf(tx, trash, teller.id),
+            await setConsent(
+              tx,
+              teller.id,
+              { kind: 'ai_processing', granted: aiAllowed },
+              {
+                forget: () => forgetWhatAiMadeOf(tx, trash, teller.id),
+                makeAgain: () => jobs.beginAgain(tx, teller.id),
+              },
             )
           }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })

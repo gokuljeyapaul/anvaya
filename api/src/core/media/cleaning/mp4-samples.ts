@@ -12,17 +12,23 @@ interface Table {
   rows: number
 }
 
+/** Everything a track says about where its content is, and how it is packed. */
+export const tablesIn = (bytes: Bytes, track: Box): Box[] =>
+  inside(bytes, inside(bytes, inside(bytes, [track], 'mdia'), 'minf'), 'stbl').flatMap(({ start, end }) =>
+    boxesIn(bytes, start, end),
+  )
+
 /** Something the file plays. `to` is null when it doesn't really say where that ends. */
 export interface Stretch {
   from: number
   to: number | null
+  /** How many pictures, or packets of sound, are in it. */
+  samples: number
 }
 
 /** Where in the file a track's content is: one stretch for each chunk. */
 export function samplesOf(bytes: Bytes, track: Box): Stretch[] {
-  const boxes = inside(bytes, inside(bytes, inside(bytes, [track], 'mdia'), 'minf'), 'stbl').flatMap(({ start, end }) =>
-    boxesIn(bytes, start, end),
-  )
+  const boxes = tablesIn(bytes, track)
   const find = (type: string) => boxes.find((box) => box.type === type)
   const long = find('co64')
   const [places, runs, sizes] = [long ?? find('stco'), find('stsc'), find('stsz')]
@@ -38,7 +44,7 @@ export function samplesOf(bytes: Bytes, track: Box): Stretch[] {
     const count = perChunk(chunk + 1)
     const size = sizeOf(sample, count)
     sample += count
-    return { from, to: size === null ? null : from + size }
+    return { from, to: size === null ? null : from + size, samples: count }
   })
 }
 

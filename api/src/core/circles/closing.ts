@@ -6,6 +6,7 @@ import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetPasskeysOf } from '../passkeys'
+import { forgetSpendingOf } from '../../jobs'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
@@ -92,6 +93,7 @@ export function createClosing(needs: CloseNeeds) {
   async function forgetThings(tx: DatabasePort, person: PersonId, email: string | null): Promise<PersonId[]> {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
+    await forgetSpendingOf(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)

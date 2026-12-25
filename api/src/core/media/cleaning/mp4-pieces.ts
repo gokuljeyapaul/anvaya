@@ -24,10 +24,10 @@ export function samplesOfPiece(bytes: Bytes, piece: Box, at: number, usual: Usua
     const { base, size } = readHeader(bytes, header, usual, { piece: at, before: end })
     end = base
     for (const run of boxes.filter(({ type }) => type === 'trun')) {
-      const { offset, length } = readRun(bytes, run, size)
+      const { offset, length, samples } = readRun(bytes, run, size)
       const from = offset === null ? end : base + offset
       end = from + length
-      stretches.push({ from, to: end })
+      stretches.push({ from, to: end, samples })
     }
   }
   return stretches
@@ -56,13 +56,17 @@ function readHeader(bytes: Bytes, header: Box, usual: UsualSizes, places: { piec
   return { base, size: has(0x10) ? next() : usualSize }
 }
 
-function readRun(bytes: Bytes, run: Box, usualSize: number): { offset: number | null; length: number } {
+function readRun(
+  bytes: Bytes,
+  run: Box,
+  usualSize: number,
+): { offset: number | null; length: number; samples: number } {
   const { next, has } = readerIn(bytes, run)
   const count = next()
   // The only number here that may be below zero.
   const offset = has(0x1) ? next() | 0 : null
   if (has(0x4)) next()
-  if (!has(0x200)) return { offset, length: count * usualSize }
+  if (!has(0x200)) return { offset, length: count * usualSize, samples: count }
   let length = 0
   for (let i = 0; i < count; i += 1) {
     if (has(0x100)) next()
@@ -70,5 +74,5 @@ function readRun(bytes: Bytes, run: Box, usualSize: number): { offset: number | 
     if (has(0x400)) next()
     if (has(0x800)) next()
   }
-  return { offset, length }
+  return { offset, length, samples: count }
 }

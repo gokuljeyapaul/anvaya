@@ -8,12 +8,12 @@ import { usualSizesIn } from './mp4-pieces'
 import type { UsualSizes } from './mp4-pieces'
 import { samplesOf } from './mp4-samples'
 import type { Stretch } from './mp4-samples'
+import { describeSound, rateIn, TELLING } from './mp4-sound'
 
 const ENTRY_HEADER = 8
 /** Within a picture track's description: the name of the camera's encoder, and where the boxes inside it begin. */
 const [ENCODER_FROM, ENCODER_TO, PICTURE_BOXES] = [50, 82, 86]
 const MOST_TRACKS = 20
-const TELLING = ['udta', 'meta', 'uuid']
 
 const keep = (...types: string[]): Rules => Object.fromEntries(types.map((type) => [type, 'keep' as const]))
 
@@ -45,21 +45,6 @@ function describePicture(bytes: Bytes, { start, end }: Box): Change[] {
     if (at + PICTURE_BOXES > entry.end) throw new Unclean()
     const telling = boxesIn(bytes, at + PICTURE_BOXES, entry.end).filter(({ type }) => TELLING.includes(type))
     return [zeros(at + ENCODER_FROM, at + ENCODER_TO), ...telling.flatMap(hide)]
-  })
-}
-
-/** Older QuickTime versions say more about the sound before the boxes begin. */
-const SOUND_BOXES = [28, 44, 64]
-
-function describeSound(bytes: Bytes, { start, end }: Box): Change[] {
-  // In a newer description of an MP4, the same number means something else, and adds nothing.
-  const isNewer = numberAt(bytes, start, 1) > 0
-  return boxesIn(bytes, start + 8, end).flatMap((entry) => {
-    const from = SOUND_BOXES[isNewer ? 0 : numberAt(bytes, entry.start + 8, 2)]
-    if (from === undefined || entry.start + from > entry.end) throw new Unclean()
-    return boxesIn(bytes, entry.start + from, entry.end)
-      .filter(({ type }) => TELLING.includes(type))
-      .flatMap(hide)
   })
 }
 
@@ -99,6 +84,8 @@ export interface CleanIndex {
   pictures: number
   sounds: number
   hidesTracks: boolean
+  /** How many samples of sound a second its slowest track has. Null when that can't be told. */
+  rate: number | null
 }
 
 /** Phones write the place as a track of its own, beside the picture and the sound, so only those two are kept. */
@@ -107,6 +94,7 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
   const tracks = boxes.filter(({ type }) => type === 'trak').map((box) => ({ box, plays: whatItPlays(bytes, box) }))
   if (tracks.length > MOST_TRACKS) throw new Unclean()
   const kept = tracks.filter(({ plays }) => plays === 'vide' || plays === 'soun')
+  const rates = kept.filter(({ plays }) => plays === 'soun').map(({ box }) => rateIn(bytes, box) ?? 0)
   return {
     changes: [
       ...applyRules(
@@ -121,6 +109,7 @@ export function cleanIndex(bytes: Bytes, index: Box): CleanIndex {
     pictures: tracks.filter(({ plays }) => plays === 'vide').length,
     sounds: tracks.filter(({ plays }) => plays === 'soun').length,
     hidesTracks: kept.length < tracks.length,
+    rate: Math.min(...rates) || null,
   }
 }
 

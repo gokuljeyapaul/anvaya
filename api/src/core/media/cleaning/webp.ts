@@ -13,22 +13,21 @@ const [HAS_COLOURS, HAS_EXIF, HAS_XMP] = [0x20, 0x08, 0x04]
 /** Copies the chunks that make up the picture, and nothing else. */
 export function cleanWebp(file: Bytes): Bytes {
   const kept: Bytes[] = []
-  let promises: Bytes | null = null
-  let orientation: number | null = null
-  let profile: Bytes | null = null
-  let hasPicture = false
-
-  for (const { type, data } of chunksIn(file)) {
-    if (type === 'VP8X') promises = Uint8Array.from(part(data, 0, 10))
-    if (type === 'EXIF') orientation ??= orientationIn(data)
-    if (type === 'ICCP') profile ??= cleanIcc(data)
+  const chunks = [...chunksIn(file)]
+  const first = (wanted: string) => chunks.find(({ type }) => type === wanted)?.data
+  for (const { type, data } of chunks) {
     if (type === 'ANIM') keepOneMore(kept, chunk(type, part(data, 0, 6)))
     if (type === 'ANMF') keepOneMore(kept, chunk(type, cleanFrame(data)))
     if (STILL.includes(type)) keepOneMore(kept, cleanStill(type, data))
-    hasPicture ||= PICTURE.includes(type)
   }
-  if (!hasPicture) throw new Unclean()
-  if (promises) addPromises(kept, promises, { orientation, profile })
+  if (!chunks.some(({ type }) => PICTURE.includes(type))) throw new Unclean()
+  const [promises, facts, colours] = [first('VP8X'), first('EXIF'), first('ICCP')]
+  if (promises) {
+    addPromises(kept, Uint8Array.from(part(promises, 0, 10)), {
+      orientation: facts ? orientationIn(facts) : null,
+      profile: colours ? cleanIcc(colours) : null,
+    })
+  }
   const content = joined([lettersOf('WEBP'), ...kept])
   return joined([lettersOf('RIFF'), bytesOf(content.length, 4, true), content])
 }

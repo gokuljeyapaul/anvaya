@@ -13,7 +13,7 @@ export interface Element {
 /** Reads a stream a little at a time, and always knows how far it has come. */
 export interface Source {
   at: () => number
-  /** Only for a few bytes, because they are kept in memory. */
+  /** Only for a little, because it is kept in memory. */
   take: (count: number) => Promise<Bytes>
   /** Hands over that many bytes as they arrive. */
   pass: (count: number) => AsyncGenerator<Bytes>
@@ -22,7 +22,8 @@ export interface Source {
   close: () => Promise<void>
 }
 
-const MOST_TAKEN = 64
+/** As much as one page of an Ogg. */
+const MOST_TAKEN = 0xffff
 
 export function sourceOf(stream: ReadableStream<Bytes>): Source {
   const reader = stream.getReader()

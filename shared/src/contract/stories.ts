@@ -17,7 +17,8 @@ import { linkHolder, listOf, signedIn, member, none, Only, Paging, Done } from '
 
 const Upload = z.object({ audioId: AudioId, uploadUrl: z.url(), expiresAt: Timestamp })
 const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
-const AudioType = z.object({ contentType: AudioContentType })
+/** `bytes` is exactly how big it is: the address takes nothing else. */
+const NewRecording = z.object({ contentType: AudioContentType, bytes: z.int().min(1) })
 const Said = z.union([
   z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(1000) }),
   z.object({ kind: z.literal('audio'), audioId: AudioId }),
@@ -33,7 +34,7 @@ export const stories = endpoints({
     tag: 'Stories',
     statuses: [201],
     access: signedIn,
-    input: AudioType,
+    input: NewRecording,
     output: Upload,
   },
   /**
@@ -100,7 +101,7 @@ export const stories = endpoints({
     tag: 'Private link',
     statuses: [201],
     access: linkHolder,
-    input: AudioType,
+    input: NewRecording,
     output: Upload,
   },
   answer: {

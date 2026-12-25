@@ -7,6 +7,11 @@ export interface Upload {
   read: (from: number, to: number) => Promise<ReadableStream<Bytes>>
 }
 
+/** How long the sound lasts, once all of it went by. Counted, not believed. Null when it can't be counted. */
+export interface Heard {
+  ms: number | null
+}
+
 /** We can't tell for certain what is in this file, so nobody gets to see it. */
 export class Unclean extends Error {
   override name = 'Unclean'
@@ -63,6 +68,13 @@ export function joined(parts: Bytes[]): Bytes {
     at += one.length
   }
   return whole
+}
+
+const PIECE = 64 * 1024
+
+/** This many zeros, a piece at a time. */
+export function* zerosFor(count: number): Generator<Bytes> {
+  for (let left = count; left > 0; left -= PIECE) yield new Uint8Array(Math.min(left, PIECE))
 }
 
 /** A stream, piece by piece. The types of a browser don't know that it can be read like this. */

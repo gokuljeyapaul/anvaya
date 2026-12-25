@@ -38,6 +38,8 @@ export const ERROR_STATUS = {
   still_working: 409,
   // The family's own file.
   file_too_big: 413,
+  // They have sent as much as one person can keep here. Deleting something makes room.
+  storage_full: 413,
   // The request itself.
   body_too_big: 413,
   file_type_refused: 415,
@@ -45,6 +47,8 @@ export const ERROR_STATUS = {
   json_needed: 415,
   link_unusable: 410,
   too_many_tries: 429,
+  // As much as one person can send in a day.
+  too_many_files: 429,
   internal: 500,
   // Not set up here, or not built yet. Asking again won't help.
   not_ready: 501,

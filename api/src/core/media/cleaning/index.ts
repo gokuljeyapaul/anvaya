@@ -1,13 +1,17 @@
-import { readAll, textAt, Unclean } from './bytes'
-import type { Bytes, Upload } from './bytes'
+import type { MediaKind } from '@anvaya/shared'
+import { readAll, streamed, textAt, Unclean } from './bytes'
+import type { Bytes, Heard, Upload } from './bytes'
 import { changing } from './changes'
 import { sourceOf } from './ebml'
+import type { Source } from './ebml'
 import { cleanJpeg } from './jpeg'
+import { cleanMp3 } from './mp3'
 import { planMp4 } from './mp4'
+import { cleanOgg } from './ogg'
 import { cleanPng } from './png'
 import { cleanWebm, packed } from './webm'
 import { cleanWebp } from './webp'
-import { cleanWav } from './wav'
+import { planWav } from './wav'
 
 export { Unclean } from './bytes'
 export type { Bytes, Upload } from './bytes'
@@ -15,6 +19,8 @@ export type { Bytes, Upload } from './bytes'
 export interface Cleaned {
   bytes: number
   content: ReadableStream<Bytes>
+  /** Of a voice, once all of its content has gone by. */
+  heard: Heard
 }
 
 const PICTURES: Partial<Record<string, (file: Bytes) => Bytes | Promise<Bytes>>> = {
@@ -48,41 +54,61 @@ const BEGINS: Partial<Record<string, (head: string) => boolean>> = {
   'audio/wav': (head) => /^RIFF.{4}WAVE/s.test(head),
 }
 
-/** Throws `Unclean` when a voice in an MP4 could not be cleaned later. Reads only its index. */
-export async function checkVoice(file: Upload): Promise<void> {
-  await planMp4(file, 'voice')
-}
-
 /**
  * A copy without the place, the time, the device or anyone's name. Pictures are small enough to hold in memory.
  * Films and voices stream past, and may still throw `Unclean` halfway.
  */
-export async function clean(contentType: string, file: Upload): Promise<Cleaned> {
+export async function clean(kind: MediaKind, contentType: string, file: Upload): Promise<Cleaned> {
   const picture = PICTURES[contentType]
   if (picture) {
     const bytes = await picture(await readAll(await file.read(0, file.size)))
-    return { bytes: bytes.length, content: new Blob([bytes]).stream() }
+    return { bytes: bytes.length, content: new Blob([bytes]).stream(), heard: { ms: null } }
   }
-  if (contentType === 'video/webm') {
-    return { bytes: file.size, content: streamOf(webm(file)) }
+  if (contentType === 'audio/wav') return cleanWav(kind, file)
+  const isVoice = kind === 'voice'
+  if (/^(?:video|audio)\/(?:mp4|quicktime)$/.test(contentType)) {
+    const { changes, heard } = await planMp4(file, isVoice ? 'voice' : 'video')
+    const content = (await file.read(0, file.size)).pipeThrough(changing(changes, file.size))
+    return { bytes: file.size, content, heard }
   }
-  if (!/^(?:video|audio)\/(?:mp4|quicktime)$/.test(contentType)) throw new Unclean()
-  const changes = await planMp4(file, contentType === 'audio/mp4' ? 'voice' : 'video')
-  return { bytes: file.size, content: (await file.read(0, file.size)).pipeThrough(changing(changes, file.size)) }
+  const heard: Heard = { ms: isVoice ? 0 : null }
+  const passing = PASSING[contentType]
+  if (!passing) throw new Unclean()
+  const content = streamOf(passingBy(file, (source) => passing(source, file.size, heard, isVoice)))
+  return { bytes: file.size, content, heard }
 }
 
-/** Somebody's voice, to be copied. Only a WAV of the right length will do. */
-export async function cleanSample(file: Upload): Promise<Cleaned> {
-  const bytes = cleanWav(await readAll(await file.read(0, file.size)), SAMPLE_SECONDS)
-  return { bytes: bytes.length, content: new Blob([bytes]).stream() }
+type Pass = (source: Source, size: number, heard: Heard, isVoice: boolean) => AsyncGenerator<Bytes>
+/** These are cleaned while they stream past. */
+const PASSING: Partial<Record<string, Pass>> = {
+  'video/webm': cleanWebm,
+  'audio/webm': cleanWebm,
+  'audio/ogg': cleanOgg,
+  'audio/mpeg': cleanMp3,
 }
+
 /** Any shorter doesn't sound like them. Sarvam takes no longer ones. */
-const SAMPLE_SECONDS = { least: 3, most: 15 }
+const SAMPLE_MS = { least: 3000, most: 15_000 }
 
-async function* webm(file: Upload): AsyncGenerator<Bytes, undefined> {
+async function cleanWav(kind: MediaKind, file: Upload): Promise<Cleaned> {
+  const { header, from, to, ms } = await planWav(file)
+  if (kind === 'voice_sample' && (ms < SAMPLE_MS.least || ms > SAMPLE_MS.most)) throw new Unclean()
+  const size = to - from
+  async function* all(): AsyncGenerator<Bytes, undefined> {
+    yield header
+    yield* streamed(await file.read(from, to))
+    if (size % 2 === 1) yield new Uint8Array(1)
+  }
+  return { bytes: header.length + size + (size % 2), content: streamOf(all()), heard: { ms } }
+}
+
+async function* passingBy(
+  file: Upload,
+  pass: (source: Source) => AsyncGenerator<Bytes>,
+): AsyncGenerator<Bytes, undefined> {
   const source = sourceOf(await file.read(0, file.size))
   try {
-    yield* packed(cleanWebm(source, file.size))
+    yield* packed(pass(source))
   } finally {
     await source.close()
   }

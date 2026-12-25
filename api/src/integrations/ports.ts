@@ -164,11 +164,8 @@ export interface TemporaryLink {
 }
 
 export interface FilesPort {
-  /**
-   * For one file of this type and, unless `bytes` is null, exactly this size. It never replaces a file that is
-   * already there.
-   */
-  uploadLink(input: { path: string; contentType: string; bytes: number | null }): Promise<TemporaryLink>
+  /** For one file of this type and exactly this size. It never replaces a file that is already there. */
+  uploadLink(input: { path: string; contentType: string; bytes: number }): Promise<TemporaryLink>
   playLink(path: string): Promise<TemporaryLink>
   exists(path: string): Promise<boolean>
   /** In bytes. Null when there is no such file. */

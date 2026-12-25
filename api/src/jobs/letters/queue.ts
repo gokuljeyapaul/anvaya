@@ -1,5 +1,6 @@
-import type { Language, LetterDraftId, LetterId } from '@anvaya/shared'
+import type { Language, LetterDraftId, LetterId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
+import { lastServed, noteServed, WAITED_LONGEST } from '../../served'
 
 export type LetterJobKind = 'dictate' | 'read_pages' | 'translate' | 'forget'
 
@@ -8,6 +9,8 @@ export interface LetterJob {
   kind: LetterJobKind
   draftId: LetterDraftId | null
   letterId: LetterId | null
+  /** Who asked for a translation. Null for anything else, and once they have left. */
+  askedBy: PersonId | null
   /** What to translate into. */
   language: Language | null
   externalId: string | null
@@ -24,24 +27,28 @@ const MOST_MISSES = 10
 /** How long until a job at Sarvam is looked at again. */
 export const SOON = 5
 
-const JOB = `id, kind, draft_id as "draftId", letter_id as "letterId", language, external_id as "externalId",
-  began_at is not null as "hasBegun", takes, starts, misses`
+const JOB = `job.id, job.kind, job.draft_id as "draftId", job.letter_id as "letterId", job.asked_by as "askedBy", job.language,
+  job.external_id as "externalId", job.began_at is not null as "hasBegun", job.takes, job.starts, job.misses`
 /** Expects the job's id and takes as $1 and $2. */
 const STILL_MINE = `id = $1 and takes = $2 and status = 'running'`
 /** Longer than any step takes, so whoever took it was interrupted. */
 const STUCK = `(status = 'running' and started_at < now() - interval '30 minutes')`
 
-/** Takes the next job that is due. Two workers never take the same one, and each runs at most once per round. */
+/** Takes the next job that is due, of each person in turn. Two workers never take the same one, and each runs at most once per round. */
 export async function takeLetterJob(db: DatabasePort, round: string): Promise<LetterJob | null> {
   const [job] = await db.query<LetterJob>(
-    `update letter_job
+    `with next as (
+       select job.id, coalesce(draft.writer_id, job.asked_by) as person
+         from letter_job job left join letter_draft draft on draft.id = job.draft_id
+         ${lastServed('coalesce(draft.writer_id, job.asked_by)', 'letter')}
+        where ((status in ('waiting', 'daily_limit') and wait_until <= clock_timestamp()) or ${STUCK})
+          and (started_at is null or started_at < $1::timestamptz)
+        order by ${WAITED_LONGEST}, wait_until, job.id limit 1 for update of job skip locked),
+     ${noteServed('letter')}
+     update letter_job job
         set status = 'running', started_at = clock_timestamp(), takes = takes + 1, misses = misses + 1,
             starts = starts + case when external_id is null then 1 else 0 end
-      where id = (
-        select id from letter_job
-         where ((status in ('waiting', 'daily_limit') and wait_until <= clock_timestamp()) or ${STUCK})
-           and (started_at is null or started_at < $1::timestamptz)
-         order by wait_until, id limit 1 for update skip locked)
+       from next where job.id = next.id
      returning ${JOB}`,
     [round],
   )
@@ -67,6 +74,9 @@ export const noteStarted = (db: DatabasePort, job: LetterJob, externalId: string
 /** Nothing went wrong. It just isn't done yet. */
 export const lookLater = (db: DatabasePort, job: LetterJob, seconds: number) =>
   changeMine(db, job, `status = 'waiting', misses = 0, wait_until = now() + $3::int * interval '1 second'`, seconds)
+
+/** Nothing went wrong. The recording is kept as it is, and this says why there is no text. */
+export const leaveTooLong = (db: DatabasePort, job: LetterJob) => changeMine(db, job, `status = 'too_long'`)
 
 /** Running out of money is not its fault, so it doesn't use up a start. */
 export const waitForMoney = (db: DatabasePort, job: LetterJob) =>

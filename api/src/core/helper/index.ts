@@ -53,7 +53,7 @@ const NOT_UNDERSTOOD: Understood = { want: 'unclear', name: null }
  * them and perhaps a name: it never sees a message, and never decides that one may be sent. Owns: helper_conversation, helper_day.
  */
 export function createHelper(needs: HelperNeeds) {
-  const { db, can, ai, media, now } = needs
+  const { db, can, aiFor, media, now } = needs
   const { attempt, reply } = createReplies(needs)
   const sending = createSending({ ...needs, reply })
   const share = createShare(needs)
@@ -75,6 +75,7 @@ export function createHelper(needs: HelperNeeds) {
   }
 
   async function heard(talker: Talker, talk: Conversation, turn: Extract<HelperTurn, { kind: 'said' }>): Told {
+    const ai = aiFor?.(talk.personId)
     if (!ai) return 'helper_unavailable'
     const audio = await soundIn(talk, turn.audioId)
     if (typeof audio === 'string') return audio
@@ -98,7 +99,7 @@ export function createHelper(needs: HelperNeeds) {
   /** Their share of the day is used up. Nothing they say is listened to, and nothing that waits is lost. */
   async function untilTomorrow(talk: Conversation, isAloud: boolean): Told {
     if (talk.state.step === 'yes') return sending.askForTap(talk, talk.state, isAloud)
-    return reply(talk.language, (say) => say.tomorrow, { wants: 'nothing', isAloud })
+    return reply(talk, (say) => say.tomorrow, { wants: 'nothing', isAloud })
   }
 
   /** What waits to be sent is for somebody else, and is never listened to. */
@@ -123,7 +124,7 @@ export function createHelper(needs: HelperNeeds) {
     if (kind) return sending.begin(talk, kind, name)
     if (!(await moveOn(db, talk, NOTHING_WANTED))) return 'not_found'
     const way = WAYS.get(want)
-    return way ? way(talk, name) : reply(talk.language, (say) => say.notUnderstood)
+    return way ? way(talk, name) : reply(talk, (say) => say.notUnderstood)
   }
 
   /** With what `kindToSend` knows, this is all there is. Whatever else a model says changes nothing. */
@@ -133,17 +134,17 @@ export function createHelper(needs: HelperNeeds) {
     ['stop', stop],
   ])
 
-  async function stop({ id, language }: Conversation): Promise<HelperReply> {
-    await end(db, id)
-    return reply(language, (say) => say.goodbye, { wants: 'nothing' })
+  async function stop(talk: Conversation): Promise<HelperReply> {
+    await end(db, talk.id)
+    return reply(talk, (say) => say.goodbye, { wants: 'nothing' })
   }
 
-  async function tellNews({ personId, language }: Conversation): Promise<HelperReply> {
-    const news = await newsOf(needs, personId)
-    if (news.length === 0) return reply(language, (say) => say.noNews)
+  async function tellNews(talk: Conversation): Promise<HelperReply> {
+    const news = await newsOf(needs, talk.personId)
+    if (news.length === 0) return reply(talk, (say) => say.noNews)
     const first = news.slice(0, MOST_SAID)
     return reply(
-      language,
+      talk,
       (say) =>
         say.news(
           news.length,
@@ -154,14 +155,15 @@ export function createHelper(needs: HelperNeeds) {
   }
 
   /** The newest that is new to them, from whoever they named. The page plays it as it always does. */
-  async function play({ personId, language }: Conversation, name: string | null): Promise<HelperReply> {
+  async function play(talk: Conversation, name: string | null): Promise<HelperReply> {
+    const { personId } = talk
     const names = name === null ? null : namesOf(placesOf(await peopleOf(db, personId), name))
     const news = await newsOf(needs, personId)
     const item = news.find(({ from }) => names === null || (from !== null && names.includes(from)))
     if (!item || !(await mayOpen(personId, item))) {
-      return reply(language, (say) => (name === null ? say.noNews : say.nothingFrom(name)))
+      return reply(talk, (say) => (name === null ? say.noNews : say.nothingFrom(name)))
     }
-    return reply(language, (say) => say.opens(say.item(item.kind, item.from)), { open: item })
+    return reply(talk, (say) => say.opens(say.item(item.kind, item.from)), { open: item })
   }
 
   const mayOpen = (personId: PersonId, { kind, id }: HelperItem) =>
@@ -171,11 +173,11 @@ export function createHelper(needs: HelperNeeds) {
 
   return {
     async isThereFor(personId: PersonId): Promise<boolean> {
-      return ai !== null && (await holdAiConsent(db, personId))
+      return aiFor !== null && (await holdAiConsent(db, personId))
     },
 
     async start({ personId, sessionToken }: Talker): Promise<Output<'startHelper'> | ErrorCode> {
-      if (!ai) return 'helper_unavailable'
+      if (!aiFor) return 'helper_unavailable'
       const endsAt = new Date(now().getTime() + LASTS_MS)
       const id = await db.transaction(async (tx) => {
         await mustStillBeHere(tx, personId)
@@ -188,7 +190,7 @@ export function createHelper(needs: HelperNeeds) {
       return {
         conversationId: id,
         endsAt: endsAt.toISOString(),
-        ...(await reply(talk.language, (say) => say.hello, { isAloud })),
+        ...(await reply(talk, (say) => say.hello, { isAloud })),
       }
     },
 

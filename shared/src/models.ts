@@ -135,7 +135,8 @@ export type Media = z.infer<typeof Media>
 
 /** Set apart from the original, because it is made by AI and can fail or be remade. Null when nobody allowed it. */
 export const Understanding = z.object({
-  status: z.enum(['waiting', 'ready', 'failed', 'daily_limit']),
+  /** With `too_long`, the recording is longer than half an hour. It plays, and AI does nothing with it. */
+  status: z.enum(['waiting', 'ready', 'failed', 'daily_limit', 'too_long']),
   transcript: Transcript.nullable(),
   translation: z.array(z.object({ fromWord: z.int().min(0), toWord: z.int().min(0), text: z.string() })),
   wordsWorthKeeping: z.array(z.object({ word: z.int().min(0), meaning: z.string(), spelling: z.string() })),
