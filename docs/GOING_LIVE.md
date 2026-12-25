@@ -224,8 +224,9 @@ Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no sec
 Two of those hold down what the AI costs:
 
 - `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
-- `NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
+
+`NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that.
 
 ## When something changes later
 
