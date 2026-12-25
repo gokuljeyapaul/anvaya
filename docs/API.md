@@ -23,7 +23,7 @@ Everything else needs a `v2` beside it, because a phone app that somebody instal
 ## Rules
 
 1. **Addresses are things, not actions.** `POST /circles/:circleId/letters`, not `/sendLetter`. They are in lower case, with hyphens. What needs more than `GET`, `PUT` and `DELETE` is a thing of its own, such as a `completion` or a `closure`.
-2. **`GET` changes nothing that anybody asked to change. `PUT` and `DELETE` can be repeated safely.** Opening a circle or a thread does note that it was opened. Repeating `PUT /me/password` changes nothing more, but needs a new proof, because each proof works once. Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
+2. **`GET` changes nothing that anybody asked to change. `PUT` and `DELETE` can be repeated safely.** Opening a circle or a thread does note that it was opened. Repeating `PUT /me/password` changes nothing more, but needs a new proof, because a proof with a passkey works once. Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
 3. **Every endpoint says who may call it.** `can()` runs before its code does.
 4. **"Not yours" and "doesn't exist" look the same:** `404 not_found`.
 5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
