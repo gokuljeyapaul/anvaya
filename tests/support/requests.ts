@@ -88,6 +88,7 @@ export const REQUESTS: Record<string, Asked> = {
   seeShow: is('GET /turns/:turnId/show', 200),
   directShow: is('PUT /turns/:turnId/show', 200),
 
+  seeLimits: is('GET /limits', 200),
   startMedia: is('POST /media', 201, { at: 'seeMedia' }),
   finishMedia: is('PATCH /media/:mediaId', 200),
   seeMedia: is('GET /media/:mediaId', 200),

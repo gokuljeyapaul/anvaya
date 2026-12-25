@@ -40,6 +40,7 @@ describe('the contract', () => {
       'join',
       'requestPasswordReset',
       'seeInvitation',
+      'seeLimits',
       'signIn',
       'signUp',
       'startPasskeyAccount',
