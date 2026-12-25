@@ -1,0 +1,8 @@
+[
+  {
+    "AllowedOrigins": ["https://anvaya.dabll.ing"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type", "if-none-match"],
+    "MaxAgeSeconds": 3600
+  }
+]

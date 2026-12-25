@@ -42,29 +42,29 @@ jobs:
           DATABASE: supabase
           FILES: r2
           SIGN_IN: supabase
+          R2_BUCKET: anvaya
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
-          not_connected() {
-            echo "The live database and storage are not connected yet."
+          missing=0
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "So nothing was looked at, and nothing was cleared."
+            # Before Anvaya is live that is no trouble, so nobody is woken up for it.
             if [ "$GITHUB_EVENT_NAME" = schedule ]; then exit 0; fi
             exit 1
-          }
-          saved=0
-          for one in "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" "$R2_ENDPOINT"; do
-            if [ -n "$one" ]; then saved=$((saved + 1)); fi
-          done
-          if [ "$saved" = 0 ]; then not_connected; fi
-          if [ "$saved" != 3 ]; then echo "Some of the live settings are missing."; exit 1; fi
-
-          code=0
-          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$WHAT" = clean ]; then
-            said=$(npm run clean -- --confirm 2>&1) || code=$?
-          else
-            said=$(npm run clean 2>&1) || code=$?
           fi
-          echo "$said"
-          # The keys are saved before our own code can use them.
-          if [ "$code" != 0 ] && [[ "$said" == *"is not connected yet"* ]]; then not_connected; fi
-          exit "$code"
+
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$WHAT" = clean ]; then
+            npm run clean -- --confirm
+          else
+            npm run clean
+          fi

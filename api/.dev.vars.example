@@ -7,8 +7,30 @@ DATABASE=folder
 FILES=folder
 DATA_FOLDER=.data
 SIGN_IN=rehearsal
-# Invitations and password resets are printed in the terminal.
+# Invitations and password resets are printed in the terminal. With off, whoever invites somebody gets the link to pass
+# on, and nobody can choose a new password.
+# With resend, both of these are needed. EMAIL_FROM is like: Anvaya <hello@example.com>
 EMAIL=rehearsal
+RESEND_API_KEY=
+EMAIL_FROM=
+
+# The real services. They go together: DATABASE=supabase, FILES=r2 and SIGN_IN=supabase.
+# First bring the database up to date: npm run migrate. It needs only DATABASE_URL and DATABASE_CA.
+# Supabase shows both under Database: the address of the transaction pooler, and its certificate, in quotes.
+DATABASE_URL=
+DATABASE_CA=
+SUPABASE_URL=
+# The new kind of key, which starts with sb_secret_.
+SUPABASE_SECRET_KEY=
+# Of the account, not the bucket: https://<account>.r2.cloudflarestorage.com
+R2_ENDPOINT=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
+
+# What private links and the counting of wrong passwords are made with. Left out, it is a new one each time.
+# This makes one: openssl rand -base64 32
+LINK_SECRET=
 
 # The website, which the API expects changes to come from. The website looks for the API at port 8787.
 PORT=8787

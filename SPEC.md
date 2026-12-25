@@ -208,7 +208,7 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 | ----------------------------------------------- | --------------------- | ------------- |
 | Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
 | Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
-| Links and invitations, after they end           | `KEEP_ENDED_LINKS`    | 30 days       |
+| Links, invitations and wrong tries, once over   | `KEEP_ENDED_LINKS`    | 30 days       |
 | Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
 | Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
 | Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
@@ -268,6 +268,8 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Theatre      | show_choice                                                             |
 | Words        | kept_word                                                               |
 | Consent      | consent                                                                 |
+| Sessions     | session, password_reset                                                 |
+| Guessing     | guess                                                                   |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
 | Housekeeping | clean_up                                                                |
 
@@ -304,13 +306,13 @@ The four marked Connected were tried for real on 25 December 2026, with made-up 
 
 Each outside service sits behind an interface in `integrations/ports.ts`. A setting chooses who does the job, never a code change.
 
-| Job      | Building and tests                                      | Live         |
-| -------- | ------------------------------------------------------- | ------------ |
-| Database | `memory`, or `folder` on the machine doing the building | `supabase`   |
-| Files    | `memory` or `folder`                                    | `r2`         |
-| Sign-in  | `rehearsal`                                             | `supabase`   |
-| Email    | `rehearsal`                                             | To be chosen |
-| AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`     |
+| Job      | Building and tests                                      | Live              |
+| -------- | ------------------------------------------------------- | ----------------- |
+| Database | `memory`, or `folder` on the machine doing the building | `supabase`        |
+| Files    | `memory` or `folder`                                    | `r2`              |
+| Sign-in  | `rehearsal`                                             | `supabase`        |
+| Email    | `rehearsal`                                             | `off` or `resend` |
+| AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`          |
 
 - The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
 - Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.

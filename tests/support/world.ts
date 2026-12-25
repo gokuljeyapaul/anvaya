@@ -3,12 +3,13 @@ import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
-import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
+import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
+import { LINK_SECRET } from './live'
 import { giveJudge } from './judge'
 import type { Judgement } from './judge'
 import type { CleanUpReport, Housekeeper, Keep } from './housekeeping'
@@ -27,12 +28,12 @@ export interface World {
   restart: () => void
   /** Unexpected errors. A passing use case leaves this empty. */
   problems: unknown[]
-  /** A new browser with no cookies. */
-  browser: (linkUrl?: string) => Call
+  /** A new browser with no cookies. Everybody is at the same address unless a test says where. */
+  browser: (linkUrl?: string, address?: string) => Call
   /** The cookie a browser holds now, as a thief might copy it. */
   cookieOf: (browser: Call) => string
   /** A raw request, for trying what the web client would never do. */
-  send: (method: string, path: string, headers: Record<string, string>) => Promise<Response>
+  send: (method: string, path: string, headers: Record<string, string>, body?: string) => Promise<Response>
   /** What a phone does with an upload link. Without a file, it sends a small recording of the promised type. */
   upload: Storage['receive']
   /** The same, as the outbox sees it. */
@@ -49,6 +50,8 @@ export interface World {
   settle: () => Promise<void>
   /** The regular catch-up, as if a few minutes had passed. */
   tick: () => Promise<void>
+  /** The same, without waiting for anything that was started before. */
+  tickAlone: () => Promise<void>
   /** Clears up as the nightly run does, or only shows what would go. */
   cleanUp: (input?: { confirm: boolean; batch?: number }) => Promise<CleanUpReport>
   /** Removes everything there is. */
@@ -58,6 +61,14 @@ export interface World {
 export interface WorldOptions {
   /** A database with something in it already. Otherwise an empty one. */
   db?: PGlite
+  /** Another way to the same database. Otherwise directly. */
+  database?: DatabasePort
+  /** Another email service, instead of the rehearsal. Null is EMAIL=off: nobody sends any. */
+  email?: EmailPort | null
+  /** Another sign-in service, instead of the rehearsal. */
+  signIn?: SignInPort
+  /** What links and the counting of tries are made with. */
+  linkSecret?: string
   dailyLimitPaise?: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -75,6 +86,9 @@ export interface WorldOptions {
 /** All of Anvaya with a real database and router. Only outside services are fake. */
 export async function createWorld({
   db: given,
+  database,
+  signIn: otherSignIn,
+  email: otherEmail,
   dailyLimitPaise = 7500,
   outside,
   ...chosen
@@ -90,6 +104,7 @@ export async function createWorld({
   const signIn = createFakeSignIn()
   const working: Promise<void>[] = []
   const settings = {
+    linkSecret: LINK_SECRET,
     ...chosen,
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
@@ -97,18 +112,20 @@ export async function createWorld({
     background: (work: Promise<void>) => working.push(work),
   }
   const ports = {
-    database: asPort(
-      db,
-      (sql) => {
-        queries.push(sql)
-        world.beforeQuery(sql)
-      },
-      changed,
-    ),
-    signIn,
+    database:
+      database ??
+      asPort(
+        db,
+        (sql) => {
+          queries.push(sql)
+          world.beforeQuery(sql)
+        },
+        changed,
+      ),
+    signIn: otherSignIn ?? signIn,
     files,
     ai: outside?.ai ?? ai,
-    email,
+    email: otherEmail === undefined ? email : (otherEmail as unknown as EmailPort),
   }
   let anvaya = createAnvaya(ports, settings) as Housekeeper
 
@@ -122,8 +139,15 @@ export async function createWorld({
   }
 
   const cookies = new Map<Call, () => string>()
-  const browser = (linkUrl?: string) => {
-    const { call, cookie } = openBrowser({ send: (request) => anvaya.app.request(request), linkUrl })
+  const browser: World['browser'] = (linkUrl, address = '203.0.113.7') => {
+    const { call, cookie } = openBrowser({
+      send: (request) => {
+        // Cloudflare adds this one itself, whatever anybody sent.
+        request.headers.set('cf-connecting-ip', address)
+        return anvaya.app.request(request)
+      },
+      linkUrl,
+    })
     cookies.set(call, cookie)
     return call
   }
@@ -150,6 +174,7 @@ export async function createWorld({
       await anvaya.tick()
       await settle()
     },
+    tickAlone: () => anvaya.tick(),
     cleanUp: async (input = { confirm: true }) => {
       expect(anvaya.cleanUp, 'cleanUp from createAnvaya').toBeTypeOf('function')
       const report = await anvaya.cleanUp(input)
@@ -161,8 +186,12 @@ export async function createWorld({
       await anvaya.wipe(input)
       await settle()
     },
-    send: async (method, path, headers) =>
-      anvaya.app.request(path, { method, headers: { origin: WEB_ORIGIN, ...headers } }),
+    send: async (method, path, headers, body = '') =>
+      anvaya.app.request(path, {
+        method,
+        headers: { origin: WEB_ORIGIN, ...headers },
+        ...(body === '' ? {} : { body }),
+      }),
     upload: files.receive,
     put: (url) => {
       files.receive(url)

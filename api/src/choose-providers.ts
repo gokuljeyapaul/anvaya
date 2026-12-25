@@ -2,8 +2,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
-import { readChoices, settingOr, WrongSetting } from './choices'
+import { readChoices, settingOr, webOriginIn, WrongSetting } from './choices'
 import type { Settings } from './choices'
+import { connectDatabase, connectEmail, connectFiles, connectSignIn } from './connect-live'
+import { sendResetWith } from './reset-email'
 import { createFakeAi } from './integrations/fake'
 import {
   createFolderShelf,
@@ -15,71 +17,98 @@ import {
   takeFolder,
 } from './integrations/local'
 import type { LocalFiles } from './integrations/local'
+import type { DatabasePort, EmailPort, FilesPort } from './integrations/ports'
 
 const PROJECT = fileURLToPath(new URL('../../', import.meta.url))
 
-export interface Providers extends Ports {
-  files: LocalFiles
+interface Storage {
+  database: DatabasePort
+  files: FilesPort
+  /** Answers a phone that follows a link to a file here. Null when links lead straight to the real storage. */
+  followLink: LocalFiles['respond'] | null
+  /** Where everything is kept on this machine, or null when nothing is. */
+  folder: string | null
+}
+
+export interface Providers extends Ports, Storage {
   /** The rehearsal speech service's next "finished" message, or null when nothing is waiting. */
   nextCallback: () => Request | null
-  /** Where everything is kept, or null when nothing is. */
-  folder: string | null
   close: () => Promise<void>
 }
 
-/** Everything outside Anvaya, for the build machine. Changing who does a job is a setting, never a code change. */
+const EMAILS = {
+  rehearsal: () => createPrintedEmail((text) => process.stdout.write(text)),
+  off: () => null,
+  resend: connectEmail,
+} satisfies Record<string, (settings: Settings, send: typeof fetch) => EmailPort | null>
+
+/** What to close again, the last one first. */
+type Opened = (() => Promise<void>)[]
+
+/** Everything outside Anvaya, for a computer of ours. Changing who does a job is a setting, never a code change. */
 export async function chooseProviders(settings: Settings, send: typeof fetch = fetch): Promise<Providers> {
-  const remembers = readWhetherToRemember(settings)
+  const chosen = readChoices(settings)
+  refuseHalves(chosen)
   const rehearsal = createFakeAi()
   const ai = chooseAi(settings, send, rehearsal)
-  const folder = remembers ? resolve(PROJECT, settingOr(settings, 'DATA_FOLDER', '.data')) : null
-  const email = createPrintedEmail((text) => process.stdout.write(text))
+  const email = EMAILS[chosen.email](settings, send)
 
-  const opened: (() => Promise<void>)[] = []
+  const opened: Opened = []
   const close = async () => {
     for (let one = opened.pop(); one; one = opened.pop()) await one()
   }
   try {
-    if (folder !== null) opened.push(await takeFolder(folder))
-    const { database, close: closeDatabase } = await openDatabase(
-      resolve(PROJECT, settingOr(settings, 'MIGRATIONS_FOLDER', 'db/migrations')),
-      folder === null ? undefined : join(folder, 'database'),
-    )
-    opened.push(closeDatabase)
-    const files = createLocalFiles(
-      folder === null ? createMemoryShelf() : await createFolderShelf(join(folder, 'files')),
-    )
-    const signIn = await createRehearsalSignIn({
-      db: database,
+    const storage =
+      chosen.database === 'supabase'
+        ? connectStorage(settings, send, opened)
+        : await openStorage(settings, chosen.database === 'folder', opened)
+    const needs = {
+      db: storage.database,
       webOrigin: webOriginIn(settings),
-      sendReset: (to, linkUrl) =>
-        email.send({ to, subject: 'Choose a new password', text: `This link works once, for an hour.\n\n${linkUrl}` }),
-    })
-    return { database, files, signIn, email, ai, nextCallback: rehearsal.nextCallback, folder, close }
+      sendReset: sendResetWith(email),
+    }
+    const signIn =
+      chosen.signIn === 'supabase' ? connectSignIn(settings, send, needs) : await createRehearsalSignIn(needs)
+    return { ...storage, signIn, email, ai, nextCallback: rehearsal.nextCallback, close }
   } catch (error) {
     await close()
     throw error
   }
 }
 
-export const webOriginIn = (settings: Settings) => settingOr(settings, 'WEB_ORIGIN', 'http://localhost:5173')
+export const migrationsIn = (settings: Settings) =>
+  resolve(PROJECT, settingOr(settings, 'MIGRATIONS_FOLDER', 'db/migrations'))
+
+/** On this machine: in a folder, or forgotten when it stops. */
+async function openStorage(settings: Settings, remembers: boolean, opened: Opened): Promise<Storage> {
+  const folder = remembers ? resolve(PROJECT, settingOr(settings, 'DATA_FOLDER', '.data')) : null
+  if (folder !== null) opened.push(await takeFolder(folder))
+  const { database, close } = await openDatabase(
+    migrationsIn(settings),
+    folder === null ? undefined : join(folder, 'database'),
+  )
+  opened.push(close)
+  const files = createLocalFiles(folder === null ? createMemoryShelf() : await createFolderShelf(join(folder, 'files')))
+  return { database, files, followLink: (request) => files.respond(request), folder }
+}
+
+function connectStorage(settings: Settings, send: typeof fetch, opened: Opened): Storage {
+  const files = connectFiles(settings, send)
+  const { database, close } = connectDatabase(settings)
+  opened.push(close)
+  return { database, files, followLink: null, folder: null }
+}
 
 /** The database and the files remember together, or not at all. */
-function readWhetherToRemember(settings: Settings): boolean {
-  const { database, files, signIn } = readChoices(settings)
-  if (database === 'supabase') throw notConnected('DATABASE', database)
-  if (files === 'r2') throw notConnected('FILES', files)
-  if (signIn === 'supabase') throw notConnected('SIGN_IN', signIn)
-  if (database !== files) {
+function refuseHalves({ database, files, signIn }: ReturnType<typeof readChoices>): void {
+  if (files !== (database === 'supabase' ? 'r2' : database)) {
     throw new WrongSetting(
       'DATABASE',
       database,
-      `and FILES=${files} don't go together: one would forget what the other remembers. Choose the same for both.`,
+      `and FILES=${files} don't go together: one would forget what the other remembers.`,
     )
   }
-  return database === 'folder'
-}
-
-function notConnected(setting: string, name: string): Error {
-  return new WrongSetting(setting, name, 'is not connected yet.')
+  if (database === 'supabase' && signIn === 'rehearsal') {
+    throw new WrongSetting('SIGN_IN', signIn, 'only pretends, so it never goes with DATABASE=supabase.')
+  }
 }

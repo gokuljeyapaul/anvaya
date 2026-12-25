@@ -1,8 +1,54 @@
 {
-  "name": "anvaya-api",
+  "name": "anvaya",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
+  // The database library needs it.
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The only place that says where Anvaya lives. After moving, change api/r2-cors.json too, and give it to R2.
+  "routes": [
+    { "pattern": "anvaya.dabll.ing", "custom_domain": true },
+    { "pattern": "dabll.ing/anvaya", "zone_name": "dabll.ing" },
+    { "pattern": "dabll.ing/anvaya/*", "zone_name": "dabll.ing" },
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "triggers": { "crons": ["* * * * *"] },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true,
+  },
+  // A release puts the real id in its place.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "from-the-release" }],
+  // Our own reports. A note of every request would hold private links.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+
+  // Saved in GitHub, in the environment called live. A release hands them over.
+  "secrets": {
+    "required": [
+      "LINK_SECRET",
+      "R2_ACCESS_KEY_ID",
+      "R2_ENDPOINT",
+      "R2_SECRET_ACCESS_KEY",
+      "SARVAM_API_KEY",
+      "SARVAM_CALLBACK_TOKEN",
+      "SUPABASE_SECRET_KEY",
+      "SUPABASE_URL",
+    ],
+  },
   "vars": {
+    "APP_ENV": "live",
+    "WEB_ORIGIN": "https://anvaya.dabll.ing",
+    "DATABASE": "supabase",
+    "FILES": "r2",
+    "R2_BUCKET": "anvaya",
+    "SIGN_IN": "supabase",
+    "EMAIL": "off",
+    "AI": "sarvam",
+    "AI_PAGES": "off",
     "DAILY_LIMIT_INR": "75",
     "CIRCLE_PEOPLE_MAX": "15",
     "CIRCLE_CORE_MAX": "5",

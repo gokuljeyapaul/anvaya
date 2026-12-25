@@ -83,7 +83,8 @@ export const circles = endpoints({
     path: '/circles/:circleId/invitations',
     access: member('invite', 'circle'),
     input: z.object({ circleId: CircleId, email: Email, who: Invitee }),
-    output: Done,
+    /** The link is there only while nobody sends email, for whoever invited them to pass on. */
+    output: Done.extend({ linkUrl: z.url().nullable() }),
   },
   seeInvitation: {
     method: 'POST',

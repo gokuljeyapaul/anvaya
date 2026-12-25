@@ -2,6 +2,9 @@ node_modules/
 dist/
 .wrangler/
 
+# Written by a release, and gone after it
+api/wrangler.release.json
+
 # Made-up families, kept by npm run dev:api
 .data/
 

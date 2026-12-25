@@ -14,6 +14,7 @@ export interface IdentityNeeds {
   background: (work: Promise<void>) => void
   /** Whether the account behind a login has closed, and the login itself is still to go. */
   isClosing: (loginId: string) => Promise<boolean>
+  sendsEmail: boolean
 }
 
 /** Google doesn't say which language someone reads, so they start here and can change it. */
@@ -22,8 +23,10 @@ const FIRST_LANGUAGE: Language = 'en-IN'
 const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity({ signIn, db, report, background, isClosing }: IdentityNeeds) {
+export function createIdentity({ signIn, db, report, background, isClosing, sendsEmail }: IdentityNeeds) {
   return {
+    sendsEmail,
+
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
       const person = login && (await findPerson(db, login.loginId))
@@ -32,7 +35,14 @@ export function createIdentity({ signIn, db, report, background, isClosing }: Id
 
     async signUp({ name, language, email, password }: Input<'signUp'>): Promise<Session | null> {
       const login = await signIn.signUp({ email, password })
-      return login && { person: await ensurePerson(db, login.loginId, name, language), token: login.sessionToken }
+      if (!login) return null
+      try {
+        return { person: await ensurePerson(db, login.loginId, name, language), token: login.sessionToken }
+      } catch (error) {
+        // A login without a person could never sign in, or sign up again.
+        await signIn.removeLogin(login.loginId).catch(report)
+        throw error
+      }
     },
 
     async signIn(details: Input<'signIn'>): Promise<Session | null> {
