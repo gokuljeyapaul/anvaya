@@ -90,6 +90,8 @@ Someone who already has an account returns, usually from a link.
 - **8.4** A password reset never reveals who has an account, and signs out other phones.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 - **8.6** Someone with a passkey signs in without typing anything.
+- **8.7** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.
+- **8.8** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.
 
 ### 9. Invite more family
 
@@ -187,6 +189,7 @@ A memory gathers pictures, videos, stories and letters under a title. People cho
 - **15.1** A memory starts private, and its owner chooses which circles see it.
 - **15.2** Sharing a memory never shares something its owner couldn't share by itself.
 - **15.3** If something in it is deleted, it disappears from the memory too.
+- **15.4** Whoever changes a memory on two phones never loses a picture without meaning it. The phone that is behind has to look again first.
 
 ### 16. A story in someone's voice
 

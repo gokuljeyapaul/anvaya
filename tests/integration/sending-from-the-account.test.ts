@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson, PASSWORD, relativeIn, send, setRole } from '../support/circles'
 import { saysIsThem } from '../support/confirming'
+import { markHeard } from '../support/home'
 import { everything } from '../support/housekeeping'
 import { joinWithPasskey } from '../support/passkeys'
 import { arjunAsksAppa, invitationToken, must, storyIn } from '../support/people'
@@ -122,7 +123,8 @@ describe('Appa records from his link, joins, and only then presses send', () => 
     const theirs = await records(stranger.call, 'startUpload')
     const before = (await everything(world)).turn
     for (const audioId of [his, theirs]) expect(await sends(stranger.call, audioId)).toEqual(HIDDEN)
-    for (const name of ['seeThread', 'markHeard']) expect(await send(stranger.call, name, { threadId })).toEqual(HIDDEN)
+    expect(await send(stranger.call, 'seeThread', { threadId })).toEqual(HIDDEN)
+    expect(await markHeard(stranger.call, threadId, crypto.randomUUID())).toEqual(HIDDEN)
     for (const call of [link, world.browser()]) {
       expect(await send(call, 'seeThread', { threadId })).toEqual({ ok: false, error: 'sign_in_required' })
       expect(await sends(call, his)).toEqual({ ok: false, error: 'sign_in_required' })

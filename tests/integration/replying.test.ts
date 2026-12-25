@@ -18,7 +18,7 @@ import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { joins } from '../support/invitations'
-import { atHome } from '../support/home'
+import { atHome, hearsThread, markHeard } from '../support/home'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -151,7 +151,7 @@ describe('coming back', () => {
   })
 
   it('stops calling something new once it has been heard', async () => {
-    must(await asked.arjun('markHeard', { threadId: asked.thread.id }))
+    await hearsThread(asked.arjun, asked.thread.id)
     expect(must(await atHome(asked.arjun)).news).toEqual([])
 
     const appa = await appaJoins(world, asked)
@@ -162,7 +162,7 @@ describe('coming back', () => {
   it("never tells someone about a turn they can't hear", async () => {
     const cousin = await cousinIn(world, asked.circle)
     expect(must(await atHome(cousin)).news).toEqual([])
-    expect(await cousin('markHeard', { threadId: asked.thread.id })).toEqual(HIDDEN)
+    expect(await markHeard(cousin, asked.thread.id, (await storyIn(asked)).id)).toEqual(HIDDEN)
   })
 
   it('lets only a core member remove someone, and never the last of them', async () => {
