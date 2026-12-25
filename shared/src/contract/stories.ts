@@ -15,7 +15,16 @@ const Said = z.union([
 /** Asking, answering, listening, and what grows from a story. */
 export const stories = endpoints({
   // Asking
-  startUpload: { method: 'POST', path: '/uploads', access: signedIn, input: AudioType, output: Upload },
+  startUpload: {
+    method: 'POST',
+    path: '/uploads',
+    summary: 'Get an address to send a recording to',
+    tag: 'Stories',
+    success: [201],
+    access: signedIn,
+    input: AudioType,
+    output: Upload,
+  },
   /**
    * Only a core member may choose `withoutJoining`. Then `linkUrl` opens without signing in, but only for a
    * teller's first story. Otherwise it needs signing in, and `expiresAt` is null.
@@ -23,6 +32,10 @@ export const stories = endpoints({
   ask: {
     method: 'POST',
     path: '/circles/:circleId/threads',
+    summary: 'Ask somebody in a circle a question',
+    tag: 'Stories',
+    success: [201],
+    made: { at: '/threads/:threadId', from: 'thread.id' },
     access: member('ask', 'circle'),
     input: z.object({ circleId: CircleId, tellerId: PersonId, question: Said, withoutJoining: z.boolean() }),
     output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
@@ -30,6 +43,9 @@ export const stories = endpoints({
   cancelLink: {
     method: 'DELETE',
     path: '/threads/:threadId/link',
+    summary: 'Cancel the private link to a question',
+    tag: 'Stories',
+    success: [204],
     access: member('cancel_link', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Done,
@@ -38,7 +54,10 @@ export const stories = endpoints({
   // Answering with a private link, without signing in
   seeQuestion: {
     method: 'GET',
-    path: '/answer',
+    path: '/question',
+    summary: 'See the question behind a private link',
+    tag: 'Private link',
+    success: [200],
     access: linkHolder,
     input: none,
     output: z.object({
@@ -52,10 +71,22 @@ export const stories = endpoints({
       originalUrl: z.url().nullable(),
     }),
   },
-  startAnswerUpload: { method: 'POST', path: '/answer/uploads', access: linkHolder, input: AudioType, output: Upload },
+  startAnswerUpload: {
+    method: 'POST',
+    path: '/question/uploads',
+    summary: 'Get an address to send the answer to',
+    tag: 'Private link',
+    success: [201],
+    access: linkHolder,
+    input: AudioType,
+    output: Upload,
+  },
   answer: {
     method: 'POST',
-    path: '/answer',
+    path: '/question/answer',
+    summary: 'Answer the question behind a private link',
+    tag: 'Private link',
+    success: [204],
     access: { who: 'link_holder', evenIfUsed: true },
     input: z.object({ audioId: AudioId, aiAllowed: z.boolean() }),
     output: Done,
@@ -65,6 +96,9 @@ export const stories = endpoints({
   seeThread: {
     method: 'GET',
     path: '/threads/:threadId',
+    summary: 'See a question, its story and the replies',
+    tag: 'Stories',
+    success: [200],
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Thread,
@@ -73,6 +107,9 @@ export const stories = endpoints({
   markHeard: {
     method: 'PUT',
     path: '/threads/:threadId/heard',
+    summary: 'Say that you have heard what is new in a thread',
+    tag: 'Stories',
+    success: [204],
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
     output: Done,
@@ -80,13 +117,19 @@ export const stories = endpoints({
   play: {
     method: 'GET',
     path: '/turns/:turnId/audio',
+    summary: 'Get a short-lived link to a recording',
+    tag: 'Stories',
+    success: [200],
     access: member('hear', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: PlayLink,
   },
   confirmSpeaker: {
-    method: 'POST',
-    path: '/turns/:turnId/speaker',
+    method: 'PUT',
+    path: '/turns/:turnId/speaker-confirmation',
+    summary: 'Say that a story was really told by them',
+    tag: 'Stories',
+    success: [200],
     access: member('confirm_speaker', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Turn,
@@ -94,6 +137,9 @@ export const stories = endpoints({
   reply: {
     method: 'POST',
     path: '/threads/:threadId/turns',
+    summary: 'Tell a story or reply, spoken or written',
+    tag: 'Stories',
+    success: [201, 200],
     access: member('reply', 'thread'),
     input: z.object({ threadId: ThreadId, said: Said }),
     output: Turn,
@@ -101,6 +147,9 @@ export const stories = endpoints({
   deleteTurn: {
     method: 'DELETE',
     path: '/turns/:turnId',
+    summary: 'Delete something you told',
+    tag: 'Stories',
+    success: [204],
     access: member('delete', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Done,
@@ -110,6 +159,9 @@ export const stories = endpoints({
   keepWord: {
     method: 'POST',
     path: '/turns/:turnId/words',
+    summary: 'Keep a word from a story',
+    tag: 'Words and shows',
+    success: [201, 200],
     access: member('keep_word', 'turn'),
     input: z.object({ turnId: TurnId, word: z.int().min(0) }),
     output: KeptWord,
@@ -117,6 +169,9 @@ export const stories = endpoints({
   ourWords: {
     method: 'GET',
     path: '/circles/:circleId/words',
+    summary: 'See every word a circle has kept',
+    tag: 'Words and shows',
+    success: [200],
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
     output: z.object({ words: z.array(KeptWord) }),
@@ -126,6 +181,9 @@ export const stories = endpoints({
   seeShow: {
     method: 'GET',
     path: '/turns/:turnId/show',
+    summary: 'See the shadow show made from a story',
+    tag: 'Words and shows',
+    success: [200],
     access: member('hear', 'turn'),
     input: z.object({ turnId: TurnId }),
     output: Show,
@@ -134,6 +192,9 @@ export const stories = endpoints({
   directShow: {
     method: 'PUT',
     path: '/turns/:turnId/show',
+    summary: 'Choose the scenes of a show, or turn it off',
+    tag: 'Words and shows',
+    success: [200],
     access: member('direct_show', 'turn'),
     input: z.object({ turnId: TurnId, status: z.enum(['approved', 'off']), keepScenes: z.array(z.int().min(0)) }),
     output: Show,

@@ -1,4 +1,4 @@
-import { contract, ErrorBody } from '@anvaya/shared'
+import { API_VERSION, contract, ErrorBody } from '@anvaya/shared'
 import type { Endpoint, EndpointName, ErrorCode, Output, PersonId, RequestInput } from '@anvaya/shared'
 
 /** `people` are those whose city is needed. */
@@ -25,7 +25,12 @@ export function createClient({ baseUrl, linkToken, fetch: send = globalThis.fetc
 
     let response: Response
     try {
-      response = await send(baseUrl + path, { method: endpoint.method, headers, body, credentials: 'include' })
+      response = await send(baseUrl + API_VERSION + path, {
+        method: endpoint.method,
+        headers,
+        body,
+        credentials: 'include',
+      })
     } catch {
       return { ok: false, error: 'offline' }
     }
@@ -41,8 +46,7 @@ function splitInput(endpoint: Endpoint, input: object): { path: string; body: st
     return encodeURIComponent(value)
   })
   if (endpoint.method === 'GET') return { path: path + queryOf(rest), body: null }
-  const hasBody = endpoint.method !== 'DELETE' || rest.size > 0
-  return { path, body: hasBody ? JSON.stringify(Object.fromEntries(rest)) : null }
+  return { path, body: endpoint.method === 'DELETE' ? null : JSON.stringify(Object.fromEntries(rest)) }
 }
 
 /** Whatever wasn't asked for is left out. */
@@ -52,11 +56,14 @@ function queryOf(rest: Map<string, unknown>): string {
 }
 
 async function readResult(endpoint: Endpoint, response: Response): Promise<Result<unknown>> {
-  const body: unknown = await response.json().catch(() => null)
+  // Nothing to say, which screens know as `done`.
+  const body: unknown = response.status === 204 ? { done: true } : await response.json().catch(() => null)
   if (response.ok) {
     const data = endpoint.output.safeParse(body)
     return data.success ? { ok: true, data: data.data } : { ok: false, error: 'internal' }
   }
   const refusal = ErrorBody.safeParse(body)
-  return refusal.success ? { ok: false, ...refusal.data } : { ok: false, error: 'internal' }
+  if (!refusal.success) return { ok: false, error: 'internal' }
+  const { code: error, people } = refusal.data
+  return { ok: false, error, ...(people && { people }) }
 }
