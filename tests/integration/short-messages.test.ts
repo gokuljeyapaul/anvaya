@@ -23,7 +23,8 @@ const VOICE = { kind: 'voice', contentType: 'audio/wav' } as const
 const FILM = { kind: 'video', contentType: 'video/mp4' } as const
 
 const voice = ({ world, arjun }: SafeFamily, seconds: number) => sends(world, arjun.call, wav(seconds), VOICE)
-const film = ({ world, arjun }: SafeFamily, seconds: number) => sends(world, arjun.call, mp4({ seconds }), FILM)
+const film = ({ world, arjun }: SafeFamily, seconds: number) =>
+  sends(world, arjun.call, mp4({ lasts: [seconds * 1000, 1000] }), FILM)
 
 /** In seconds, though a made sound goes by minutes. */
 const says = async (world: World, call: Call, seconds: number) =>
@@ -80,6 +81,16 @@ it('what others hear already stays when the limit goes down, and its words can s
   must(await changePost(arjun.call, id, { text: 'The well' }))
   await world.settle()
   expect(must(await seePost(meera.call, id)).text).toBe('The well')
+})
+
+it.each([
+  ['with short times', { lasts: [2 ** 32 - 2, 1] as const }],
+  ['with long times', { lasts: [2 ** 52, 1] as const, long: true }],
+])('a film %s that says it lasts for ages arrives, and is simply too long to share', async (_, says) => {
+  const { world, arjun, circle } = await safeFamily(SHORT)
+  const mediaIds = [await sends(world, arjun.call, mp4(says), FILM)]
+  expect(await createPost(arjun.call, { text: null, mediaIds, circleIds: [circle.id] })).toEqual(TOO_LONG)
+  expect(world.problems).toEqual([])
 })
 
 it('a question or a reply is refused in the same way, and the same recording can still be sent', async () => {
