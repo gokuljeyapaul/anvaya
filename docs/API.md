@@ -31,7 +31,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
-- When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `waiting`, `yes`, `no`, or null when there is nothing to say. After a no, anything private to them is `said_not_them`.
+- When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
 ## Answering from a link, then joining
@@ -62,6 +62,13 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 - What waits for "Yes, that's them" is not even hinted at to the person it waits for.
 - `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted.
 
+## Lending a voice
+
+1. Record at least three seconds and turn them into a WAV file with plain PCM sound. Phones record other kinds, so the page has to convert it. Upload it as media of the kind `voice_sample`.
+2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
+3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
+4. Always show that a reading was made by AI, and whose voice it copies.
+
 ## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.
@@ -80,8 +87,8 @@ Each is agreed in detail in its own pull request.
 | Letter drafts      | `POST /letter-drafts`, `GET /letter-drafts/:draftId`                                                                                                                        |
 | Letters translated | `POST /letters/:letterId/translations`                                                                                                                                      |
 | Memories           | `GET` `POST` `/memories`, `GET /circles/:circleId/memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`             |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                            |
-| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                     |
+| Voices             | `GET` `PUT` `DELETE` `/me/voice`, `GET /circles/:circleId/voices`. `PUT` is the only way to say yes                                                                         |
+| Stories read aloud | `GET /tales`, `GET` `POST` `/circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`. Asking twice gives the same one                                            |
 | Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |
 | Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                          |
 | Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                                   |

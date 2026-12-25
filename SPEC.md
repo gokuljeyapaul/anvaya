@@ -4,7 +4,7 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** most stages have a tested backend. Voices, children and the voice helper (16 to 18) are being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
+**Status:** most stages have a tested backend. Children and the voice helper (17 and 18) are being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
@@ -111,11 +111,11 @@ Whoever holds a link by email has shown that they can read that email. So someon
 Appa was in the circle before he joined. Meera may have asked him something in private, heard his answer and written to him. Arjun chose where his invitation went, so neither a copied link nor an email proves to Meera who used it. Only she can tell, by talking to him. Checks 9.5 to 9.9 are about anyone who takes a place that was already there, with a new account or one they had. Someone new joins without any of it.
 
 - **What stays closed.** Questions and answers between the two of them, and letters from one to the other, from before he joined and after. He can't open, answer or delete any of it. What the whole circle can see opens at once, and so does everything between him and Arjun.
-- **Everyone is asked, whether or not they have anything private.** Asking only those who do would tell the others something. It is one tap each: "Yes, that's them" or "Not them". Appa and Arjun tap nothing more than before.
+- **Everyone is asked, whether or not they have anything private.** Asking only those who do would tell the others something. It is one tap each: "Yes, that's them" or "Not them". Appa taps nothing more than before, and Arjun only if he wants to hear Appa's copied voice.
 - **What Meera is told.** Appa is marked `waiting` for her among the members, and a letter she sent him `waits_for_you`. The screens ask her there, and where she writes to him, and suggest that she calls him first.
 - **What Appa is told.** Nothing, not even that something waits. In a small family that alone would tell whoever invited him that Meera had written. No email says so either.
 - **What he writes himself** goes to Meera at once, and he can see it. Her answer waits for her yes.
-- **Changing one's mind.** Yes and no can be said again at any time. Arjun counts as having said yes, and can say no when his link reached the wrong person.
+- **Changing one's mind.** Yes and no can be said again at any time. Arjun counts as having said yes for what is private between them, but not for a copied voice (16.7), and can say no when his link reached the wrong person.
 - **When someone goes, closed wins.** An answer counts for that account in that circle, also after either of them left and came back. Without an answer it stays closed for good if Meera leaves or closes her account. If the circle closes, a letter that still waited was never delivered, and Meera keeps hers. If Arjun closes his account, nobody is shown as the inviter, and nothing opens.
 - **Whoever has the account can close it,** and then everything Appa told goes, as for any account.
 
@@ -184,12 +184,17 @@ A memory gathers pictures, videos, stories and letters under a title. People cho
 
 Any adult member can lend their voice, so a story such as the Ramayana can be read in it.
 
+Our shelf holds tales told in our own words. A story that somebody told in a circle is free words too: anyone can type one, and whoever holds a private link can answer. So a copied voice never reads one, with a single exception: its owner's own story, when they ask for it themselves while signed in. Anyone who may hear a story can have it read in the standard voice.
+
 - **16.1** A voice is used only after that person has recorded a short sample for this purpose and said yes. A story, letter or post is never used as a sample.
 - **16.2** Without a yes, the story is read in a standard voice.
 - **16.3** It is always labelled as made by AI, and names whose voice it is.
 - **16.4** They can say no at any time. The sample and everything made with it are deleted.
 - **16.5** It reads only stories from our shelf. Nobody can type words for someone else's voice to say.
 - **16.6** The sample isn't kept as a saved voice at the AI company. It is sent with each request.
+- **16.7** When somebody took a place that was already there, their copied voice is closed to each person until that person has said "Yes, that's them" themselves. Inviting them doesn't count. "Not them" closes it again at once.
+
+Closed means that nobody is told there is such a voice: it isn't offered, and nothing read in it is shown. Asking gives the standard voice, as for anyone who hasn't lent theirs. Whoever lent it isn't told who has said yes. Somebody who joined as a new person needs no such yes.
 
 ### 17. Children
 
@@ -303,25 +308,27 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner        | Tables                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation          |
-| Stories      | thread, turn, link, heard                                                                        |
-| Trash        | file_to_delete                                                                                   |
-| Media        | media                                                                                            |
-| Events       | event                                                                                            |
-| Posts        | post, post_circle, post_media                                                                    |
-| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                          |
-| Memories     | memory, memory_circle, memory_thing                                                              |
-| Timelines    | timeline_key                                                                                     |
-| Theatre      | show_choice                                                                                      |
-| Words        | kept_word                                                                                        |
-| Consent      | consent                                                                                          |
-| Sessions     | session, password_reset                                                                          |
-| Guessing     | guess                                                                                            |
-| Passkeys     | passkey, passkey_challenge, recovery_code                                                        |
-| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made |
-| Housekeeping | clean_up                                                                                         |
+| Owner        | Tables                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation                       |
+| Stories      | thread, turn, link, heard                                                                                     |
+| Trash        | file_to_delete                                                                                                |
+| Media        | media                                                                                                         |
+| Events       | event                                                                                                         |
+| Posts        | post, post_circle, post_media                                                                                 |
+| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                                       |
+| Memories     | memory, memory_circle, memory_thing                                                                           |
+| Voices       | voice, voice_circle                                                                                           |
+| Readings     | reading                                                                                                       |
+| Timelines    | timeline_key                                                                                                  |
+| Theatre      | show_choice                                                                                                   |
+| Words        | kept_word                                                                                                     |
+| Consent      | consent                                                                                                       |
+| Sessions     | session, password_reset                                                                                       |
+| Guessing     | guess                                                                                                         |
+| Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
+| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
+| Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
@@ -407,6 +414,6 @@ WhatsApp integration, phone apps, AI-generated images or video, live call record
 - Whether the hackathon allows work begun before Dec 25.
 - How accurate word timings are for older speakers. Test on a real recording first.
 - How well Sarvam copies an older person's voice from 15 seconds. It is in beta.
-- Which short tellings of the Ramayana go on the shelf. They must be our own words, checked by a family.
+- The tales on the shelf, in English and Hindi, must be checked by a family before real families hear them. More languages too.
 - Whether a 5-minute recording streams within Cloudflare's free limits.
 - Tamil wording needs a check by a fluent speaker.

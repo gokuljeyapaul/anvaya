@@ -7,6 +7,7 @@ import { planMp4 } from './mp4'
 import { cleanPng } from './png'
 import { cleanWebm, packed } from './webm'
 import { cleanWebp } from './webp'
+import { cleanWav } from './wav'
 
 export { Unclean } from './bytes'
 export type { Bytes, Upload } from './bytes'
@@ -69,6 +70,14 @@ export async function clean(contentType: string, file: Upload): Promise<Cleaned>
   const changes = await planMp4(file, contentType === 'audio/mp4' ? 'voice' : 'video')
   return { bytes: file.size, content: (await file.read(0, file.size)).pipeThrough(changing(changes, file.size)) }
 }
+
+/** Somebody's voice, to be copied. Only a WAV of the right length will do. */
+export async function cleanSample(file: Upload): Promise<Cleaned> {
+  const bytes = cleanWav(await readAll(await file.read(0, file.size)), SAMPLE_SECONDS)
+  return { bytes: bytes.length, content: new Blob([bytes]).stream() }
+}
+/** Any shorter doesn't sound like them. Sarvam takes no longer ones. */
+const SAMPLE_SECONDS = { least: 3, most: 15 }
 
 async function* webm(file: Upload): AsyncGenerator<Bytes, undefined> {
   const source = sourceOf(await file.read(0, file.size))

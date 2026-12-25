@@ -11,7 +11,7 @@ import type { Refusal } from './rules'
 import { makeRoom } from './start'
 import { areFree, hold, letterSourceOf } from './uses'
 
-export { dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
+export { dropMedia, dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
 export { UNUSED, UNUSED_BUT_FOR_DRAFTS } from './uses'
 export type { Recording } from './recordings'
 export type { MediaLimits, Refusal } from './rules'
@@ -83,6 +83,7 @@ export function createMedia(needs: MediaNeeds) {
     recordings: createRecordings(needs),
 
     areFree,
+    isFreeSample: (tx: DatabasePort, owner: PersonId, mediaId: MediaId) => areFree(tx, owner, [mediaId], true),
     /** Until the transaction ends, nobody else can use or delete these. */
     hold,
     letterSourceOf,

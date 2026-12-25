@@ -40,6 +40,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
   failedWork: [
     { table: 'job', key: 'id', since: `case when status = 'failed' then finished_at end` },
     { table: 'letter_job', key: 'id', since: `case when status = 'failed' then finished_at end` },
+    { table: 'reading_job', key: 'reading_id', since: `case when status = 'failed' then finished_at end` },
     { table: 'event', key: 'id', since: 'set_aside_at' },
   ],
   records: [

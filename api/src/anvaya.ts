@@ -24,10 +24,14 @@ import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
+import { createReadings, forgetWhatAiMadeOf } from './core/readings'
 import { createStories } from './core/stories'
+import { createShelf } from './core/tales'
+import type { TaleOnShelf } from './core/tales'
 import { createTheatre } from './core/theatre'
 import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
+import { createVoices } from './core/voices'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
 import type { EventKind } from './events'
@@ -38,7 +42,7 @@ import { createHandlers } from './http/handlers'
 import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
-import { createJobs, forgetTranslationsOf } from './jobs'
+import { createJobs } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
@@ -71,6 +75,8 @@ export interface Settings {
   /** How far a letter by post gets in a day, and how many days it takes at most. */
   letterKmADay?: number
   letterDaysMax?: number
+  /** What stands on our shelf, to be read aloud. Our own tales unless a test brings others. */
+  tales?: TaleOnShelf[]
   /** For how many days things are kept, or `never` cleared. Each has a length of its own to start with. */
   keep?: Partial<Keep>
   /** Lets work go on after the answer has been sent. */
@@ -95,8 +101,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const identity = createIdentity({ ...settings, signIn, db: database, isClosing, sendsEmail: email !== null })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const trash = createTrash({ ...settings, db: database, files })
   const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })
-  const circles = createCircles({ ...settings, db: database, limits, now })
+  const circles = createCircles({ ...settings, db: database, limits, trash, now })
   /** While nobody sends email, nothing waits for the day somebody does. */
   const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
     if (email !== null) await saveEvent(tx, kind, thingId)
@@ -108,6 +115,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     signIn,
     messages,
     limits,
+    trash,
     isClosing,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     wake,
@@ -120,8 +128,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     enterAs: (loginId) => identity.enterAs(loginId),
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
-  const trash = createTrash({ ...settings, db: database, files })
-  const jobs = createJobs({ ...settings, db: database, files, ai, trash })
+  const shelf = createShelf(settings.tales)
+  const jobs = createJobs({ ...settings, db: database, files, ai, trash, tales: shelf })
   const media = createMedia({
     ...settings,
     db: database,
@@ -203,8 +211,12 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
-  const consent: Modules['consent'] = (personId, choice) =>
-    database.transaction((tx) => setConsent(tx, personId, choice, forgetTranslationsOf))
+  const voices = createVoices({ ...settings, db: database, media, trash })
+  const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
+  const consent: Modules['consent'] = async (personId, choice) => {
+    await database.transaction((tx) => setConsent(tx, personId, choice, () => forgetWhatAiMadeOf(tx, trash, personId)))
+    settings.background(trash.empty())
+  }
   const app = createApp(
     createHandlers({
       identity,
@@ -219,9 +231,11 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       passkeys,
       posts,
       timelines,
+      readings,
       stories,
       words,
       theatre,
+      voices,
       consent,
     }),
     {

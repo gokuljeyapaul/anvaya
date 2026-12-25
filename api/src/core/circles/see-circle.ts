@@ -12,7 +12,8 @@ export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: Ci
             person.picture_id as "pictureId",
             member.role, called.name as "callName", member.invited_by as "invitedBy",
             case when member.was_here_before and person.login_id is not null and person.id <> $2 then
-              case said.is_them when true then 'yes' when false then 'no' else 'waiting' end end as confirmed
+              case when said.is_them is null then 'waiting' when not said.is_them then 'no'
+                   when said.said_themselves then 'yes' else 'invited' end end as confirmed
        from circle_member member
        join person on person.id = member.person_id
        left join call_name called

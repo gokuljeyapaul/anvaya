@@ -99,9 +99,16 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 `createMemory` gathers posts, stories, letters and files under one title. It starts private, and `shareMemory` shows it to a circle. Everyone sees only what they could open anyway. When `someForOthers` is true, say that there is more they can't see, and not what.
 
+### A story in someone's voice
+
+- `lendVoice` is the only way to say yes. Show every promise in `VOICE_PROMISES`, and record a new sample for it. [API.md](API.md#lending-a-voice) has the steps. `takeVoiceBack` deletes the sample and everything read with it, so say so first.
+- `seeTales` lists the tales on our shelf, and `seeVoices` whose voice may be used in a circle. Show only what it gives, and don't hint at anybody else.
+- `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
+- For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
+
 ### Soon
 
-Stories read in a family member's voice, children's profiles and the voice helper are built or being built, and not on `main` yet. Leave room for them: a yes to lending one's voice, a child's view that takes a grown-up's passkey or password to leave, and one large button on the home screen for the helper. [SPEC.md](../SPEC.md) has their rules, in stages 16 to 18.
+Children's profiles and the voice helper are built or being built, and not on `main` yet. Leave room for them: a child's view that takes a grown-up's passkey or password to leave, and one large button on the home screen for the helper. [SPEC.md](../SPEC.md) has their rules, in stages 17 and 18.
 
 ## The design
 

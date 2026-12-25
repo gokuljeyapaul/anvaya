@@ -6,9 +6,11 @@ import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
 import type { Passkeys } from '../core/passkeys'
 import type { Posts } from '../core/posts'
+import type { Readings } from '../core/readings'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
+import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
@@ -29,9 +31,11 @@ export interface Modules {
   passkeys: Passkeys
   posts: Posts
   timelines: Timelines
+  readings: Readings
   stories: Stories
   words: Words
   theatre: Theatre
+  voices: Voices
   consent: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
 }
 
@@ -49,9 +53,11 @@ export function createHandlers({
   passkeys,
   posts,
   timelines,
+  readings,
   stories,
   words,
   theatre,
+  voices,
   consent,
 }: Modules): Handlers {
   const refuseLink = async (address: string): Promise<never> => {
@@ -252,6 +258,23 @@ export function createHandlers({
 
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
     directShow: async (input, { caller }) => orInvalid(await theatre.direct(caller.personId, input)),
+
+    seeVoice: async (_input, { caller }) => ({ voice: await voices.see(caller.personId) }),
+    lendVoice: async (input, { caller }) => ({ voice: orInvalid(await voices.lend(caller.personId, input)) }),
+    takeVoiceBack: async (_input, { caller }) => {
+      await voices.takeBack(caller.personId)
+      return DONE
+    },
+    seeVoices: async ({ circleId }, { caller }) => ({ people: await voices.inCircle(caller.personId, circleId) }),
+
+    seeTales: () => Promise.resolve({ tales: readings.tales() }),
+    askForReading: async (input, { caller }) => orRefused(await readings.ask(caller.personId, input)),
+    seeReadings: async (input, { caller }) => orInvalid(await readings.inCircle(caller.personId, input)),
+    seeReading: async ({ readingId }, { caller }) => orMissing(await readings.see(caller.personId, readingId)),
+    deleteReading: async ({ readingId }) => {
+      if (!(await readings.remove(readingId))) throw new AppError('not_found')
+      return DONE
+    },
 
     setConsent: async (input, { caller }) => {
       await consent(caller.personId, input)

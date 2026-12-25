@@ -2,6 +2,7 @@ import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
+import type { Trash } from '../trash'
 import { createMembers } from './members'
 import { addMember, saveCallName } from './places'
 import type { CircleLimits } from './places'
@@ -10,6 +11,7 @@ import { seeCircle } from './see-circle'
 export interface CirclesNeeds {
   db: DatabasePort
   limits: CircleLimits
+  trash: Trash
   now: () => Date
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
@@ -21,7 +23,8 @@ const TODAY = `(now() at time zone 'utc')::date`
  * People, circles, relationships and invitations.
  * Owns: person, circle, circle_member, relationship, call_name, invitation, member_confirmation.
  */
-export function createCircles({ db, limits, now, background, report }: CirclesNeeds) {
+export function createCircles(needs: CirclesNeeds) {
+  const { db, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
     start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
@@ -70,7 +73,7 @@ export function createCircles({ db, limits, now, background, report }: CirclesNe
       return Promise.all(mine.map(({ id }) => seeCircle(db, viewer, id)))
     },
 
-    ...createMembers(db, limits, now),
+    ...createMembers(needs),
   }
 }
 
