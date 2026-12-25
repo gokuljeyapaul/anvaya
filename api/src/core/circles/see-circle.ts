@@ -9,6 +9,7 @@ export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: Ci
 
   const members = await db.query<Member>(
     `select person.id, person.name, person.language, person.login_id is not null as joined, ${CITY} as city,
+            person.picture_id as "pictureId",
             member.role, called.name as "callName"
        from circle_member member
        join person on person.id = member.person_id

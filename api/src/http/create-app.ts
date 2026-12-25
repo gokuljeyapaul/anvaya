@@ -86,9 +86,10 @@ function checkLink(caller: Caller, evenIfUsed: boolean): void {
 }
 
 async function readInput(c: HonoContext, endpoint: Endpoint): Promise<unknown> {
-  const body = endpoint.method === 'POST' || endpoint.method === 'PUT' ? await readJsonObject(c) : {}
+  const hasBody = endpoint.method === 'POST' || endpoint.method === 'PUT'
+  const given = hasBody ? await readJsonObject(c) : c.req.query()
   // Path parameters come last: they are what checkAccess approved.
-  const result = endpoint.input.safeParse({ ...body, ...c.req.param() })
+  const result = endpoint.input.safeParse({ ...given, ...c.req.param() })
   if (!result.success) throw new AppError('invalid_request')
   return result.data
 }

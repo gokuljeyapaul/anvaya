@@ -1,6 +1,7 @@
 import type { FilesPort } from '../ports'
 import { createLinks, FILES_AT } from './links'
 import { play } from './play'
+import type { Pass } from './links'
 import type { Shelf } from './shelf'
 
 export interface LocalFiles extends FilesPort {
@@ -12,9 +13,9 @@ export interface LocalFiles extends FilesPort {
 export function createLocalFiles(shelf: Shelf): LocalFiles {
   const links = createLinks()
 
-  async function upload(path: string, contentType: string, request: Request): Promise<Response> {
+  async function upload({ path, contentType, bytes }: Pass, request: Request): Promise<Response> {
     if (!request.body) return refuse(400)
-    const content = request.body.pipeThrough(wholeOnly(request.headers.get('content-length')))
+    const content = request.body.pipeThrough(wholeOnly(bytes ?? promisedBy(request)))
     try {
       return new Response(null, { status: (await shelf.keep({ path, contentType, content }, false)) ? 200 : 409 })
     } catch (error) {
@@ -24,20 +25,24 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
   }
 
   return {
-    async uploadLink({ path, contentType }) {
-      return Promise.resolve(links.make({ path: safe(path), may: 'upload', contentType }))
+    async uploadLink({ path, contentType, bytes }) {
+      return Promise.resolve(links.make({ path: safe(path), may: 'upload', contentType, bytes }))
     },
     async playLink(path) {
-      return Promise.resolve(links.make({ path: safe(path), may: 'play', contentType: '' }))
+      return Promise.resolve(links.make({ path: safe(path), may: 'play', contentType: '', bytes: null }))
     },
     exists: async (path) => (await shelf.find(safe(path))) !== null,
-    async read(path) {
+    size: async (path) => (await shelf.find(safe(path)))?.size ?? null,
+    async read(path, part) {
       const kept = await shelf.find(safe(path))
       if (!kept) throw new Error('There is no such file')
-      return kept.read(0, kept.size)
+      return part ? kept.read(part.from, part.to) : kept.read(0, kept.size)
     },
     async write({ path, content, contentType }) {
       await shelf.keep({ path: safe(path), contentType, content: new Blob([content]).stream() }, true)
+    },
+    async writeStream({ path, content, contentType, bytes }) {
+      await shelf.keep({ path: safe(path), contentType, content: content.pipeThrough(wholeOnly(bytes)) }, true)
     },
     async remove(paths) {
       for (const path of paths) await shelf.remove(safe(path))
@@ -47,7 +52,7 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
       const pass = links.read(new URL(request.url).pathname.slice(FILES_AT.length))
       const wanted = { PUT: 'upload', GET: 'play' }[request.method]
       if (pass?.may !== wanted || !pass) return refuse(403)
-      if (pass.may === 'upload') return upload(pass.path, pass.contentType, request)
+      if (pass.may === 'upload') return upload(pass, request)
       const kept = await shelf.find(pass.path)
       return kept ? play(kept, request.headers.get('range')) : refuse(404)
     },
@@ -64,16 +69,22 @@ function safe(path: string): string {
 
 class HalfAFile extends Error {}
 
-/** Breaks off when fewer bytes arrive than were promised, or none. */
-function wholeOnly(promised: string | null): TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>> {
+function promisedBy(request: Request): number | null {
+  const length = request.headers.get('content-length')
+  return length === null ? null : Number(length)
+}
+
+/** Breaks off when more or fewer bytes arrive than were promised, or none. */
+function wholeOnly(promised: number | null): TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>> {
   let size = 0
   return new TransformStream({
     transform(chunk, out) {
       size += chunk.byteLength
-      out.enqueue(chunk)
+      if (promised !== null && size > promised) out.error(new HalfAFile())
+      else out.enqueue(chunk)
     },
     flush(out) {
-      if (size === 0 || (promised !== null && size !== Number(promised))) out.error(new HalfAFile())
+      if (size === 0 || (promised !== null && size !== promised)) out.error(new HalfAFile())
     },
   })
 }

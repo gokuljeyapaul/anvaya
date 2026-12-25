@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CircleId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { CircleId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
 import { Scene, Transcript } from './story'
 
 export const Language = z.enum([
@@ -64,7 +64,11 @@ function isKnownTimeZone(timeZone: string): boolean {
 }
 
 /** Only its owner sees all of it. */
-export const Profile = Person.extend({ city: City.nullable(), timeZone: TimeZone.nullable() })
+export const Profile = Person.extend({
+  city: City.nullable(),
+  timeZone: TimeZone.nullable(),
+  pictureId: MediaId.nullable(),
+})
 export type Profile = z.infer<typeof Profile>
 
 /** A core member runs the circle: they invite, remove and choose other core members. */
@@ -74,6 +78,7 @@ export type Role = z.infer<typeof Role>
 export const Member = Person.extend({
   role: Role,
   city: City.nullable(),
+  pictureId: MediaId.nullable(),
   /** What the person asking calls them, such as "Appa". */
   callName: Name.nullable(),
 })
@@ -81,6 +86,20 @@ export type Member = z.infer<typeof Member>
 
 export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
 export type Circle = z.infer<typeof Circle>
+
+/** A page is a photo of something handwritten. */
+export const MediaKind = z.enum(['voice', 'picture', 'video', 'page'])
+export type MediaKind = z.infer<typeof MediaKind>
+
+/** `waiting` until it has arrived and we have looked at it. */
+export const Media = z.object({
+  id: MediaId,
+  kind: MediaKind,
+  contentType: z.string(),
+  bytes: z.int().min(0),
+  status: z.enum(['waiting', 'ready', 'refused']),
+})
+export type Media = z.infer<typeof Media>
 
 /** Set apart from the original, because it is made by AI and can fail or be remade. Null when nobody allowed it. */
 export const Understanding = z.object({

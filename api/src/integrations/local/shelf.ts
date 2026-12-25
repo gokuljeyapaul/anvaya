@@ -2,7 +2,7 @@ export interface Kept {
   contentType: string
   size: number
   /** From one byte up to, but not including, another. */
-  read: (from: number, to: number) => ReadableStream
+  read: (from: number, to: number) => ReadableStream<Uint8Array<ArrayBuffer>>
 }
 
 export interface NewFile {

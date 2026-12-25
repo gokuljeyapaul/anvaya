@@ -2,5 +2,12 @@
   "name": "anvaya-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
-  "vars": { "DAILY_LIMIT_INR": "75", "CIRCLE_PEOPLE_MAX": "15", "CIRCLE_CORE_MAX": "5" },
+  "vars": {
+    "DAILY_LIMIT_INR": "75",
+    "CIRCLE_PEOPLE_MAX": "15",
+    "CIRCLE_CORE_MAX": "5",
+    "MEDIA_PICTURE_MAX_MB": "10",
+    "MEDIA_VOICE_MAX_MB": "50",
+    "MEDIA_VIDEO_MAX_MB": "50",
+  },
 }

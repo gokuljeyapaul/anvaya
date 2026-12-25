@@ -1,0 +1,101 @@
+import { randomUUID } from 'node:crypto'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { Pool } from 'pg'
+import type { PoolClient } from 'pg'
+import { afterAll, beforeAll, expect, vi } from 'vitest'
+import type { DatabasePort } from '../../../api/src/integrations/ports'
+
+const MIGRATIONS = fileURLToPath(new URL('../../../db/migrations', import.meta.url))
+const THIS_MACHINE = ['localhost', '127.0.0.1', '[::1]']
+
+/** Where Postgres is. Never quietly nowhere, and never a server that could hold a real family. */
+export function serverIn(settings: Record<string, string | undefined>): URL {
+  const given = settings.POSTGRES_URL ?? ''
+  if (given === '') throw new Error('Set POSTGRES_URL to a Postgres on this machine, or these tests prove nothing.')
+  if (!URL.canParse(given)) throw new Error('POSTGRES_URL is not an address.')
+  const url = new URL(given)
+  // A host in the search part would win over the one we checked.
+  if (!THIS_MACHINE.includes(url.hostname) || url.search !== '') {
+    throw new Error('POSTGRES_URL must be on this machine, with nothing after the name of the database.')
+  }
+  return url
+}
+
+export interface RealDatabase {
+  pool: Pool
+  port: DatabasePort
+  /** Waits until this many connections are held up by a lock. */
+  heldUp: (count: number) => Promise<void>
+}
+
+/** A new database with every migration, for one test file. Dropped afterwards. */
+export function realDatabase(): () => RealDatabase {
+  let made: RealDatabase | undefined
+  const name = `anvaya_test_${randomUUID().replaceAll('-', '')}`
+
+  beforeAll(async () => {
+    await onServer(`create database ${name}`)
+    const url = serverIn(process.env)
+    url.pathname = `/${name}`
+    const pool = new Pool({ connectionString: url.href, max: 20 })
+    made = { pool, port: asPort(pool), heldUp: (count) => heldUp(pool, count) }
+    const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).toSorted()
+    for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))
+  })
+  afterAll(async () => {
+    await made?.pool.end()
+    if (made) await onServer(`drop database ${name} with (force)`)
+  })
+
+  return () => {
+    if (!made) throw new Error('The database is not there yet')
+    return made
+  }
+}
+
+async function onServer(sql: string): Promise<void> {
+  const server = new Pool({ connectionString: serverIn(process.env).href, max: 1 })
+  try {
+    await server.query(sql)
+  } finally {
+    await server.end()
+  }
+}
+
+function heldUp(pool: Pool, count: number): Promise<void> {
+  return vi.waitFor(
+    async () => {
+      const { rows } = await pool.query(
+        `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+      )
+      expect(rows.length, 'connections waiting for the lock').toBe(count)
+    },
+    { timeout: 5000, interval: 20 },
+  )
+}
+
+function asPort(on: Pool | PoolClient): DatabasePort {
+  return {
+    query: async <Row>(sql: string, params: readonly unknown[] = []) =>
+      (await on.query(sql, [...params])).rows as Row[],
+    transaction: (work) => (on instanceof Pool ? transaction(on, work) : work(asPort(on))),
+  }
+}
+
+/** Everything inside happens, or none of it does. */
+export async function transaction<T>(pool: Pool, work: (db: DatabasePort) => Promise<T>): Promise<T> {
+  const client = await pool.connect()
+  try {
+    await client.query('begin')
+    const result = await work(asPort(client))
+    await client.query('commit')
+    return result
+  } catch (error) {
+    await client.query('rollback')
+    throw error
+  } finally {
+    client.release()
+  }
+}

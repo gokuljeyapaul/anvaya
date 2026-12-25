@@ -1,6 +1,7 @@
 import type { PersonId, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
+import { dropRecording } from '../media'
 import type { Trash } from '../trash'
 
 export interface DeletingNeeds {
@@ -15,11 +16,9 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, { jobs, trash
     [turnId],
   )
   const readAloud = await jobs.readAloudOf(tx, turnId)
-  await trash.add(
-    tx,
-    [turn?.path, readAloud?.path].filter((path) => typeof path === 'string'),
-  )
+  if (readAloud) await trash.add(tx, [readAloud.path])
   await tx.query('delete from turn where id = $1', [turnId])
+  if (turn?.path) await dropRecording(tx, trash, turn.path)
 }
 
 /** Moves what someone told before having a login to their own account. */

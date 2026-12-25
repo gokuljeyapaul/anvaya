@@ -9,6 +9,8 @@ export interface Pass {
   path: string
   may: 'upload' | 'play'
   contentType: string
+  /** Null when the size wasn't known, and for playing. */
+  bytes: number | null
 }
 
 /** The address the current request came to. Links start with it too, so they also work through the website's proxy. */

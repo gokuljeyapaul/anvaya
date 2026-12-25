@@ -1,10 +1,12 @@
 import type { z } from 'zod'
 import { accounts } from './contract/accounts'
 import { circles } from './contract/circles'
+import { media } from './contract/media'
 import { stories } from './contract/stories'
+import { timelines } from './contract/timelines'
 
 /** Every request the interface can make. The backend and the web client are both built from this. */
-export const contract = { ...accounts, ...circles, ...stories }
+export const contract = { ...accounts, ...circles, ...media, ...stories, ...timelines }
 
 export type Contract = typeof contract
 export type EndpointName = keyof Contract

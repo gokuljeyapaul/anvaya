@@ -21,8 +21,8 @@ const noHttp = ['(?:^|/)http(?:/|$)', 'Only http/ knows about requests and respo
 /** Which folder may import what. Tested in tests/unit/boundaries.test.ts. */
 export const boundaries = [
   rule(['shared/src/**/*.ts'], onlyPackages('zod'), ['(?:api|web)/', 'Agreements depend on nothing else.']),
-  rule(['api/src/{access,core,identity,jobs}/**/*.ts'], onlyPackages('@anvaya/shared'), noVendors, noHttp, [
-    '(?:^|/)(?:circles|stories|words|consent|messages|trash|theatre)/',
+  rule(['api/src/{access,core,events,identity,jobs}/**/*.ts'], onlyPackages('@anvaya/shared'), noVendors, noHttp, [
+    '(?:^|/)(?:circles|stories|words|consent|messages|trash|theatre|media|posts|timelines)/',
     'Use another module through its index.',
   ]),
   rule(

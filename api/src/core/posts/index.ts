@@ -1,0 +1,99 @@
+import type { CircleId, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
+import { isStillIn } from '../../access/still-in'
+import type { DatabasePort } from '../../integrations/ports'
+import type { MediaDoor } from '../media'
+import { isStillToCome } from './happened'
+import { readPosts } from './reading'
+
+export { HAPPENED } from './happened'
+export { readPosts } from './reading'
+
+export interface PostsNeeds {
+  db: DatabasePort
+  media: Pick<MediaDoor, 'areFree' | 'drop' | 'emptyTrash'>
+}
+
+/** What people write for themselves and their circles. Owns: post, post_circle, post_media. */
+export function createPosts({ db, media }: PostsNeeds) {
+  async function see(viewer: PersonId, postId: PostId, on: DatabasePort = db): Promise<Post | null> {
+    const [post] = await readPosts(on, viewer, [postId])
+    return post ?? null
+  }
+
+  return {
+    see: (viewer: PersonId, postId: PostId) => see(viewer, postId),
+
+    /** Null when it can't be made as asked. Then nothing is. */
+    create(author: PersonId, { text, mediaIds, happened, circleIds }: Input<'createPost'>): Promise<Post | null> {
+      if (happened && isStillToCome(happened)) return Promise.resolve(null)
+      return db.transaction(async (tx) => {
+        if (!(await isStillIn(tx, author, circleIds))) return null
+        if (!(await media.areFree(tx, author, mediaIds))) return null
+        const [post] = await tx.query<{ id: PostId }>(
+          `insert into post (author_id, text, happened_year, happened_month, happened_day)
+           values ($1, $2, $3, $4, $5) returning id`,
+          [author, text, happened?.year ?? null, happened?.month ?? null, happened?.day ?? null],
+        )
+        if (!post) throw new Error('An insert returned no id')
+        await addMedia(tx, post.id, mediaIds)
+        await shareWith(tx, post.id, circleIds)
+        return see(author, post.id, tx)
+      })
+    },
+
+    /** Its pictures and voices go with it. False when somebody else deleted it a moment ago. */
+    async remove(postId: PostId): Promise<boolean> {
+      const removed = await db.transaction(async (tx) => {
+        if (!(await hold(tx, postId))) return false
+        const files = await tx.query<{ id: MediaId }>(
+          'select media_id as id from post_media where post_id = $1 order by media_id',
+          [postId],
+        )
+        await tx.query('delete from post where id = $1', [postId])
+        for (const { id } of files) await media.drop(tx, id)
+        return true
+      })
+      media.emptyTrash()
+      return removed
+    },
+
+    /** Sharing it again changes nothing, not even when it arrived. */
+    share(author: PersonId, { postId, circleId }: Input<'sharePost'>): Promise<'shared' | Refused> {
+      return db.transaction(async (tx) => {
+        if (!(await hold(tx, postId))) return 'not_found'
+        if (!(await isStillIn(tx, author, [circleId]))) return 'invalid_request'
+        await shareWith(tx, postId, [circleId])
+        return 'shared'
+      })
+    },
+
+    /** Also from a circle its author has left. */
+    async unshare({ postId, circleId }: Input<'unsharePost'>): Promise<void> {
+      await db.query('delete from post_circle where post_id = $1 and circle_id = $2', [postId, circleId])
+    },
+  }
+}
+
+type Refused = 'not_found' | 'invalid_request'
+export type Posts = ReturnType<typeof createPosts>
+
+/** So it can't be deleted halfway through. */
+async function hold(tx: DatabasePort, postId: PostId): Promise<boolean> {
+  return (await tx.query('select 1 from post where id = $1 for update', [postId])).length > 0
+}
+
+async function addMedia(tx: DatabasePort, postId: PostId, mediaIds: MediaId[]): Promise<void> {
+  await tx.query(
+    `insert into post_media (post_id, media_id, place)
+     select $1, chosen.id, chosen.place - 1 from unnest($2::uuid[]) with ordinality as chosen (id, place)`,
+    [postId, mediaIds],
+  )
+}
+
+async function shareWith(tx: DatabasePort, postId: PostId, circleIds: CircleId[]): Promise<void> {
+  await tx.query(
+    `insert into post_circle (post_id, circle_id) select $1, unnest($2::uuid[])
+     on conflict (post_id, circle_id) do nothing`,
+    [postId, circleIds],
+  )
+}

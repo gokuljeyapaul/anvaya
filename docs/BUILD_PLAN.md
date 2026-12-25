@@ -61,11 +61,12 @@ Known gaps, each owned by a later pull request.
 | Replies are made ready to read aloud, but the thread doesn't offer that sound yet                                                                                     | Interface                                                        |
 | The website's client must ask for `/api`, and needs pages at `/reset-password` and `/sign-in/google`. Printed links already point there                               | Interface                                                        |
 | The sign-in cookie hasn't been tried in Safari on `localhost`                                                                                                         | Interface                                                        |
-| There is no limit yet on the size of an upload                                                                                                                        | PR 28, media                                                     |
 | Prism is less sure about real danger told lightly, where nobody was hurt. The highest of these reached 0.847, and a show needs 0.9. Arjun's preview is the safety net | The wording, with new held-back stories                          |
-| An invitation stays good after the person who sent it stops being a core member                                                                                       | PR 28                                                            |
 | The last core member can't leave, because a circle can't be closed yet                                                                                                | PR 30                                                            |
-| The locks that keep circle limits were tried by hand on a real Postgres server, with changes at the same moment. No committed test does that yet                      | Real Supabase                                                    |
+| Cleaning a 50 MB video took 31 to 73 ms of computing here, and a big picture 22 to 56 ms. Cloudflare's free plan may allow only about 10 ms at a time                 | The first deployment, by measuring it there                      |
+| Hidden tags are cut from pictures, videos and M4A voices, but not from WebM, Ogg, MP3 or WAV voices, which are kept exactly as recorded                               | Before real families                                             |
+| An older-style recording doesn't say its size before it is sent, so one that is too big arrives before it is refused                                                  | Real Supabase and R2                                             |
+| Everyone who can see a post can also see when it was first written, even if it was private for months. Only its author should                                         | PR 30                                                            |
 
 ## How a pull request is built
 

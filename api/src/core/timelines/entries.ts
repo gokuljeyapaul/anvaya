@@ -1,0 +1,76 @@
+import type { CircleId, Entry, Input, PersonId } from '@anvaya/shared'
+import { heardSince, mayHear } from '../../access/hearing'
+import { maySeePost } from '../../access/seeing-posts'
+import type { DatabasePort } from '../../integrations/ports'
+import { HAPPENED } from '../posts'
+import { isoTime } from '../time'
+
+/** Exactly where an entry is: the day it happened, if that matters, when it arrived, and its id to tell twins apart. */
+export type Place = [happened: number, arrived: string, id: string]
+
+export interface EntryRow extends Omit<Entry, 'post'> {
+  place: Place
+}
+
+interface Wanted {
+  viewer: PersonId
+  /** Null for all the viewer's circles, and what they keep for themselves. */
+  circleId: CircleId | null
+  order: Input<'seeTimeline'>['order']
+  /** The last entry already seen. */
+  from: Place | null
+  count: number
+}
+
+/** Someone's own post arrived when they made it. Another's did when it first reached a circle they are in now. */
+const POST_ARRIVED = `case when $2::uuid is null and post.author_id = $1 then post.created_at else (
+  select min(shared.shared_at) from post_circle shared
+    join circle_member mine on mine.circle_id = shared.circle_id and mine.person_id = $1 and mine.removed_at is null
+   where shared.post_id = post.id and ($2::uuid is null or shared.circle_id = $2)) end`
+
+/** Sorts as a number. "1974" comes before "June 1974", which comes before "2 June 1974". */
+const HAPPENED_ON = `post.happened_year * 10000 + coalesce(post.happened_month, 0) * 100 + coalesce(post.happened_day, 0)`
+
+/** JavaScript would lose the last three digits, and so skip or repeat entries that arrived together. */
+const EXACTLY = `to_char(arrived_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+
+const ENTRIES = `
+  select post.id, 'post' as kind, ${POST_ARRIVED} as arrived_at, ${HAPPENED} as happened, ${HAPPENED_ON} as happened_on,
+         post.author_id as from_id, null::uuid as thread_id, null::uuid as circle_id
+    from post
+   where ${maySeePost('$1')}
+     and ($2::uuid is null or exists (select 1 from post_circle where post_id = post.id and circle_id = $2))
+  union all
+  select turn.id, turn.kind, ${heardSince('$1')}, null, null, turn.author_id, thread.id, thread.circle_id
+    from turn join thread on thread.id = turn.thread_id
+   where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)`
+
+/** The newest first, in one question to the database however many there are. */
+export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
+  const { viewer, circleId, order, from, count } = wanted
+  return db.query<EntryRow>(
+    `with entry as (${ENTRIES}),
+     sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
+     page as (
+       select * from sorted
+        where first is not null and arrived_at is not null
+          and ($4::integer is null or (first, arrived_at, id) < ($4, $5::timestamptz, $6::uuid))
+        order by first desc, arrived_at desc, id desc limit $7)
+     select page.id, page.kind, ${isoTime('page.arrived_at')} as "arrivedAt", page.happened,
+            json_build_object('personId', sender.id, 'name', sender.name) as "from",
+            (select coalesce(json_agg(json_build_object('id', circle.id, 'name', circle.name)
+                                      order by circle.name, circle.id), '[]')
+               from circle join circle_member mine on mine.circle_id = circle.id
+              where mine.person_id = $1 and mine.removed_at is null
+                and (circle.id = page.circle_id
+                     or circle.id in (select shared.circle_id from post_circle shared where shared.post_id = page.id))
+            ) as circles,
+            page.kind = 'post' and not exists (select 1 from post_circle where post_id = page.id) as private,
+            case when page.thread_id is not null then
+              json_build_object('threadId', page.thread_id, 'turnId', page.id) end as turn,
+            json_build_array(page.first, ${EXACTLY}, page.id) as place
+       from page join person sender on sender.id = page.from_id
+      order by page.first desc, page.arrived_at desc, page.id desc`,
+    [viewer, circleId, order, from?.[0] ?? null, from?.[1] ?? null, from?.[2] ?? null, count],
+  )
+}
