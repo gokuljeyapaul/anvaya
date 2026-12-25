@@ -75,11 +75,11 @@ describe('signing in with Supabase', () => {
   it('asks for the password again without opening anything', async () => {
     const { loginId } = await signUp()
     const before = await whatWeKeep()
-    expect(await our.signIn.prove(loginId, { password: PAATI.password })).toEqual({ email: PAATI.email })
-    for (const proof of [{ password: NEW_PASSWORD }, { email: PAATI.email }, { password: PAATI.email }, {}]) {
+    expect(await our.signIn.prove(loginId, PAATI.password)).toEqual({ email: PAATI.email })
+    for (const proof of [NEW_PASSWORD, PAATI.email, '']) {
       expect(await our.signIn.prove(loginId, proof)).toBeNull()
     }
-    expect(await our.signIn.prove(crypto.randomUUID(), { password: PAATI.password })).toBeNull()
+    expect(await our.signIn.prove(crypto.randomUUID(), PAATI.password)).toBeNull()
     expect(await whatWeKeep()).toBe(before)
   })
 
@@ -203,7 +203,7 @@ describe('signing in with Supabase', () => {
       () => again(),
       () => our.signIn.signUp({ ...PAATI, email: 'thatha@example.com' }),
       () => our.signIn.emailOf(loginId),
-      () => our.signIn.prove(loginId, { password: PAATI.password }),
+      () => our.signIn.prove(loginId, PAATI.password),
       () => our.signIn.sendPasswordReset(PAATI.email),
     ]) {
       const error: unknown = await work().then(

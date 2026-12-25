@@ -37,15 +37,6 @@ it('someone signs up, comes back, and signs out, and never holds anything of Sup
   expect(world.problems).toEqual([])
 })
 
-it('Google says it is not ready yet, and nothing goes wrong', async () => {
-  const { our, world } = await live()
-  const NOT_READY = { ok: false, error: 'not_ready' }
-  expect(await world.browser()('startGoogle', {})).toEqual(NOT_READY)
-  expect(await world.browser()('finishGoogle', { code: 'made-up', state: 'made-up' })).toEqual(NOT_READY)
-  expect(our.supabase.asked).toEqual([])
-  expect(world.problems).toEqual([])
-})
-
 it('is told that something went wrong, not that the password was, when Supabase is down', async () => {
   const { our, world } = await live()
   await newPerson(world, 'Meera')

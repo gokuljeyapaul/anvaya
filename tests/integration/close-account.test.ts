@@ -5,7 +5,7 @@ import { closeAccount } from '../support/closing'
 import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
 import { everything } from '../support/housekeeping'
-import { seeCircleTimeline, seePost, sees, writes } from '../support/timelines'
+import { seeCircleTimeline, seePost, sees } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -100,7 +100,7 @@ describe('closing an account', () => {
     const wrong: Parameters<typeof closeAccount>[1][] = [
       { password: 'not-her-password' },
       { password: ARJUN.password },
-      // She has a password, so knowing her email is not enough.
+      // The whole family knows her email.
       { email: MEERA.email },
       { email: ARJUN.email },
       {} as { email: string },
@@ -110,17 +110,6 @@ describe('closing an account', () => {
     expect((await closeAccount(world.browser(), { password: PASSWORD })).ok).toBe(false)
     expect(await everything(world)).toEqual(before)
     must(await world.browser()('signIn', MEERA))
-  })
-
-  it('asks someone who signs in with Google for their email instead', async () => {
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', { code: 'kavya@example.com', state: 'state-1' }))
-    await writes(kavya, 'Only mine')
-    for (const proof of [{ email: 'meera@example.com' }, { password: PASSWORD }, { password: 'kavya@example.com' }]) {
-      expect((await closeAccount(kavya, proof)).ok).toBe(false)
-    }
-    must(await closeAccount(kavya, { email: 'Kavya@Example.com' }))
-    expect(JSON.stringify(await everything(world))).not.toContain('Only mine')
   })
 
   it('waits until the last core member has handed over, and until then changes nothing at all', async () => {

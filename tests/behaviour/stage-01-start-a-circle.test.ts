@@ -14,18 +14,13 @@ describe('1. Start a circle', () => {
     expect(world.problems).toEqual([])
   })
 
-  it('1.1 Arjun can start with a passkey and only his name, with Google, or with an email and password.', async () => {
+  it('1.1 Arjun can start with a passkey and only his name, or with an email and password.', async () => {
     const { call: withPasskey } = await passkeyPerson(world, 'Arjun')
     expect(must(await withPasskey('startCircle', FAMILY)).name).toBe('Raman family')
 
     const withPassword = world.browser()
     must(await withPassword('signUp', ARJUN))
     expect(must(await withPassword('startCircle', FAMILY)).name).toBe('Raman family')
-
-    const withGoogle = world.browser()
-    expect(must(await withGoogle('startGoogle', {})).url).toContain('google')
-    must(await withGoogle('finishGoogle', { code: 'someone-else@example.com', state: 'state-1' }))
-    expect(must(await withGoogle('startCircle', FAMILY)).name).toBe('Raman family')
   })
 
   it('1.2 Appa exists in the circle before he has any login.', async () => {
