@@ -57,7 +57,7 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
       ? recordingIn(own, id, askProvider)
       : recordedService(provider, { folder: TESTS_FOLDER, recording: false })
   const verdicts = recordingIn(new URL(`../recorded/judge-of-${provider}/${job}/`, HERE), id, askJudge)
-  const ai = chooseAi(SETTINGS[provider], provider === 'sarvam' && askProvider ? metered(answers.send) : answers.send)
+  const ai = chooseAi(SETTINGS[provider], allowed(asking, answers.send))
 
   const judged = { asked: false }
   try {
@@ -82,6 +82,20 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
     if (!(error instanceof NotRecorded)) throw error
     if (judged.asked) return { missing: 'not judged yet' }
     return { missing: isOwn ? 'out of date' : 'not recorded yet' }
+  }
+}
+
+function allowed({ provider, job, askProvider }: Asking, send: typeof fetch): typeof fetch {
+  const checked = job === 'judging' ? onlyPrism(send) : send
+  return provider === 'sarvam' && askProvider ? metered(checked) : checked
+}
+
+/** Judging has a budget for Sarvam Prism alone, so nothing dearer can be asked by mistake. */
+function onlyPrism(send: typeof fetch): typeof fetch {
+  return (input, init) => {
+    const model = typeof init?.body === 'string' ? (JSON.parse(init.body) as { model?: string }).model : undefined
+    if (model !== 'sarvam-prism') return Promise.reject(new Error('Judging may ask only Sarvam Prism'))
+    return send(input, init)
   }
 }
 
