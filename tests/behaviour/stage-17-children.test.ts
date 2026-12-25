@@ -7,6 +7,7 @@ import {
   handedOver,
   KAVYA,
   leaveView,
+  NOT_FOUND,
   previewFor,
   removeChild,
 } from '../support/children'
@@ -15,7 +16,12 @@ import { seeChildren, seeStories, seeStory, seeView, shelves, TITLE, VIEW_OPEN, 
 import { openView, tellsAStory } from '../support/children'
 import { membersOf, PASSWORD, relativeIn, send } from '../support/circles'
 import { everything } from '../support/housekeeping'
+import { seeLetter, sendLetter } from '../support/letters'
+import { wav } from '../support/made/wav'
+import { sends } from '../support/media'
 import { must } from '../support/people'
+import { lendVoice } from '../support/readings'
+import { changePost, createPost, seeChildPosts, seePost, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { WEBM } from '../support/made/voices'
@@ -51,13 +57,23 @@ describe('17. Children', () => {
     expect(refused).toEqual({ ok: false, error: 'not_for_children' })
   })
 
-  it("17.3 A child's voice is never copied, because Anvaya never records a child.", async () => {
-    const { phone, child } = await handedOver(world)
+  it("17.3 A child's voice is never copied. What an adult records for a child is never used as anybody's voice.", async () => {
+    const { phone, meera, circle, child } = await handedOver(world)
     expect(await phone('startUpload', WEBM)).toEqual(VIEW_OPEN)
     expect(await phone('startMedia', { kind: 'voice', contentType: 'audio/wav', bytes: 1000 })).toEqual(VIEW_OPEN)
     expect(await send(phone, 'setConsent', { kind: 'voice_cloning', granted: true })).toEqual(VIEW_OPEN)
     const { rows } = await world.db.query('select 1 from person where id = $1', [child.id])
     expect(rows).toEqual([])
+
+    must(await leaveView(phone, { password: PASSWORD }))
+    // As long and as clear as a sample has to be.
+    const singing = await sends(world, meera.call, wav(5), { kind: 'voice', contentType: 'audio/wav' })
+    const post = { mediaIds: [singing], circleIds: [circle.id], forChildId: child.id }
+    must(await createPost(meera.call, post))
+    const lends = async () => (await lendVoice(meera.call, singing, [circle])).ok
+    expect(await lends()).toBe(false)
+    must(await removeChild(meera.call, child.id))
+    expect(await lends()).toBe(false)
   })
 
   it("17.4 A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.", async () => {
@@ -93,5 +109,38 @@ describe('17. Children', () => {
     for (let n = 1; n < CHILDREN_MAX; n += 1) must(await createChild(meera.call, circle))
     expect(await createChild(meera.call, circle)).toEqual({ ok: false, error: 'children_full' })
     expect(must(await seeChildren(meera.call)).items).toHaveLength(CHILDREN_MAX)
+  })
+
+  it("17.8 An adult can post or send something for their own child. It stays the adult's own, and whoever sees it sees the child's nickname, and never their age group.", async () => {
+    const { arjun, meera, circle, child } = await withAChild(world)
+    const forHer = { text: 'I drew a mango', forChildId: child.id }
+    const { id } = must(await createPost(meera.call, { ...forHer, circleIds: [circle.id] }))
+    const letter = must(await sendLetter(meera.call, circle, { ...forHer, to: { personId: arjun.id } }))
+    const seen = [must(await seePost(arjun.call, id)), must(await seeLetter(arjun.call, letter.id))]
+    expect(seen).toMatchObject([{ author: { name: 'Meera' } }, { from: { name: 'Meera' } }])
+    for (const one of seen) expect(one.forChild).toEqual({ name: 'Kuttima' })
+    for (const one of seen) expect(JSON.stringify(one.forChild)).not.toContain(child.ageBand)
+    expect(await createPost(arjun.call, forHer)).toEqual(NOT_FOUND)
+  })
+
+  it('17.9 That adult finds everything they posted for a child in one place, and can put the child on a post or take them off later.', async () => {
+    const { arjun, meera, circle, child } = await withAChild(world)
+    const first = await writes(meera.call, 'Her first tooth', [circle], { forChildId: child.id })
+    const second = await writes(meera.call, 'Her second tooth')
+    must(await changePost(meera.call, second, { forChildId: child.id }))
+    const found = async () => must(await seeChildPosts(meera.call, child.id)).items.map(({ id }) => id)
+    expect(await found()).toEqual([second, first])
+    must(await changePost(meera.call, first, { forChildId: null }))
+    expect(await found()).toEqual([second])
+    expect(await seeChildPosts(arjun.call, child.id)).toEqual(NOT_FOUND)
+  })
+
+  it("17.10 When the child's profile goes, what was posted for them stays the adult's, without the nickname.", async () => {
+    const { arjun, meera, circle, child } = await withAChild(world)
+    const id = await writes(meera.call, 'Her first tooth', [circle], { forChildId: child.id })
+    expect(must(await seePost(arjun.call, id)).forChild).toEqual({ name: 'Kuttima' })
+    must(await removeChild(meera.call, child.id))
+    expect(must(await seePost(arjun.call, id))).toMatchObject({ text: 'Her first tooth', author: { name: 'Meera' } })
+    expect(JSON.stringify(await everything(world))).not.toContain('Kuttima')
   })
 })

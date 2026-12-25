@@ -1,6 +1,8 @@
 import type { Envelope, Letter, LetterId, PersonId } from '@anvaya/shared'
 import { hasLanded, isOnItsWay, maySeeLetter, waitsForItsSender } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
+import { forChild, leaveOutNulls } from '../for-child'
+import type { Found } from '../for-child'
 import { MEDIA } from '../media'
 import { isoTime } from '../time'
 
@@ -14,8 +16,9 @@ export async function readLetters(
   letterIds: string[],
   now: Date,
 ): Promise<Letter[]> {
-  const letters = await db.query<Omit<Letter, 'textFrom'> & { textFrom: Letter['textFrom'] | null }>(
+  const letters = await db.query<Found<Letter>>(
     `select letter.id, letter.text, letter.text_from as "textFrom", ${isoTime('letter.sent_at')} as "sentAt",
+            ${forChild('letter', '$1')} as "forChild",
             (select ${NAMED} from person where person.id = letter.from_id) as "from",
             case when not letter.to_everyone then
               (select ${NAMED} from letter_delivery join person on person.id = person_id
@@ -36,13 +39,13 @@ export async function readLetters(
        from letter where letter.id = any($2::uuid[]) and ${maySeeLetter('$1', '$3')}`,
     [viewer, letterIds, now.toISOString()],
   )
-  return letters.map(({ textFrom, ...letter }) => (textFrom ? { ...letter, textFrom } : letter))
+  return letters.map(leaveOutNulls)
 }
 
 /** What is still coming to them, the soonest first. Asks for nothing they may not know yet, and leaves out what waits. */
 export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Date): Promise<Envelope[]> {
-  return db.query<Envelope>(
-    `select letter.id, ${NAMED} as "from", true as "onItsWay", ${day('coming.lands_on')} as "landsOn"
+  const coming = await db.query<Found<Envelope>>(
+    `select letter.id, ${NAMED} as "from", ${forChild('letter', '$1')} as "forChild", true as "onItsWay", ${day('coming.lands_on')} as "landsOn"
        from letter_delivery coming
        join letter on letter.id = coming.letter_id
        join person on person.id = letter.from_id
@@ -50,6 +53,7 @@ export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Dat
       order by coming.lands_on, letter.id`,
     [viewer, now.toISOString()],
   )
+  return coming.map(leaveOutNulls)
 }
 
 export interface LandedLetter {

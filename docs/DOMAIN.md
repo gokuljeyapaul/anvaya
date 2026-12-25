@@ -46,7 +46,7 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
 | Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
 | **Share**                                                                    |                       |                 |
-| Write a post, share it, delete it                                            | Owner                 | Yes             |
+| Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
@@ -54,6 +54,7 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | **Voices and children**                                                      |                       |                 |
 | Lend a voice, take it back, have something read                              | Member                | Yes             |
 | Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
+| Post or send a letter for their child, and see those posts together          | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
@@ -202,65 +203,66 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Sharing
 
-|        | Address                               |                                                      | Name               |
-| ------ | ------------------------------------- | ---------------------------------------------------- | ------------------ |
-| GET    | /posts                                | One's own. `?private=true` for what nobody else sees | `seePosts`         |
-| POST   | /posts                                |                                                      | `createPost`       |
-| GET    | /posts/{id}                           |                                                      | `seePost`          |
-| DELETE | /posts/{id}                           |                                                      | `deletePost`       |
-| PATCH  | /posts/{id}                           | Its words, and when it happened                      | `changePost`       |
-| PUT    | /posts/{id}/circles/{circleId}        |                                                      | `sharePost`        |
-| DELETE | /posts/{id}/circles/{circleId}        |                                                      | `unsharePost`      |
-| GET    | /letters                              |                                                      | `seeLetters`       |
-| POST   | /letters                              | `circleId` in the body                               | `sendLetter`       |
-| GET    | /letters/{id}                         |                                                      | `seeLetter`        |
-| DELETE | /letters/{id}                         |                                                      | `takeBackLetter`   |
-| DELETE | /letters/{id}/copy                    |                                                      | `removeLetter`     |
-| GET    | /letters/{id}/translations/{language} | How it is going. Starts nothing                      | `seeLetterIn`      |
-| PUT    | /letters/{id}/translations/{language} | Asks for it                                          | `readLetterIn`     |
-| GET    | /envelopes                            |                                                      | `seeEnvelopes`     |
-| POST   | /letter-drafts                        |                                                      | `startLetterDraft` |
-| GET    | /letter-drafts/{id}                   |                                                      | `seeLetterDraft`   |
-| GET    | /memories                             | `?private=true` for what nobody else sees            | `seeMemories`      |
-| POST   | /memories                             |                                                      | `createMemory`     |
-| GET    | /memories/{id}                        |                                                      | `seeMemory`        |
-| PUT    | /memories/{id}                        |                                                      | `changeMemory`     |
-| DELETE | /memories/{id}                        |                                                      | `deleteMemory`     |
-| PUT    | /memories/{id}/circles/{circleId}     |                                                      | `shareMemory`      |
-| DELETE | /memories/{id}/circles/{circleId}     |                                                      | `unshareMemory`    |
-| POST   | /media                                |                                                      | `startMedia`       |
-| GET    | /media/{id}                           |                                                      | `seeMedia`         |
-| DELETE | /media/{id}                           |                                                      | `deleteMedia`      |
-| PATCH  | /media/{id}                           | `{ "status": "sent" }`                               | `finishMedia`      |
+|        | Address                               |                                                                         | Name               |
+| ------ | ------------------------------------- | ----------------------------------------------------------------------- | ------------------ |
+| GET    | /posts                                | One's own. `?private=true` for what nobody else sees                    | `seePosts`         |
+| POST   | /posts                                | `draftId` for a spoken or handwritten one, `forChildId` for one's child | `createPost`       |
+| GET    | /posts/{id}                           |                                                                         | `seePost`          |
+| DELETE | /posts/{id}                           |                                                                         | `deletePost`       |
+| PATCH  | /posts/{id}                           | Its words, when it happened, and which child it is for                  | `changePost`       |
+| PUT    | /posts/{id}/circles/{circleId}        |                                                                         | `sharePost`        |
+| DELETE | /posts/{id}/circles/{circleId}        |                                                                         | `unsharePost`      |
+| GET    | /letters                              |                                                                         | `seeLetters`       |
+| POST   | /letters                              | `circleId` in the body                                                  | `sendLetter`       |
+| GET    | /letters/{id}                         |                                                                         | `seeLetter`        |
+| DELETE | /letters/{id}                         |                                                                         | `takeBackLetter`   |
+| DELETE | /letters/{id}/copy                    |                                                                         | `removeLetter`     |
+| GET    | /letters/{id}/translations/{language} | How it is going. Starts nothing                                         | `seeLetterIn`      |
+| PUT    | /letters/{id}/translations/{language} | Asks for it                                                             | `readLetterIn`     |
+| GET    | /envelopes                            |                                                                         | `seeEnvelopes`     |
+| POST   | /letter-drafts                        |                                                                         | `startLetterDraft` |
+| GET    | /letter-drafts/{id}                   |                                                                         | `seeLetterDraft`   |
+| GET    | /memories                             | `?private=true` for what nobody else sees                               | `seeMemories`      |
+| POST   | /memories                             |                                                                         | `createMemory`     |
+| GET    | /memories/{id}                        |                                                                         | `seeMemory`        |
+| PUT    | /memories/{id}                        |                                                                         | `changeMemory`     |
+| DELETE | /memories/{id}                        |                                                                         | `deleteMemory`     |
+| PUT    | /memories/{id}/circles/{circleId}     |                                                                         | `shareMemory`      |
+| DELETE | /memories/{id}/circles/{circleId}     |                                                                         | `unshareMemory`    |
+| POST   | /media                                |                                                                         | `startMedia`       |
+| GET    | /media/{id}                           |                                                                         | `seeMedia`         |
+| DELETE | /media/{id}                           |                                                                         | `deleteMedia`      |
+| PATCH  | /media/{id}                           | `{ "status": "sent" }`                                                  | `finishMedia`      |
 
 ### Voices, children and the helper
 
-|        | Address                                  |                              | Name                    |
-| ------ | ---------------------------------------- | ---------------------------- | ----------------------- |
-| GET    | /tales                                   |                              | `seeTales`              |
-| GET    | /circles/{id}/readings                   |                              | `seeReadings`           |
-| POST   | /circles/{id}/readings                   |                              | `askForReading`         |
-| GET    | /readings/{id}                           |                              | `seeReading`            |
-| DELETE | /readings/{id}                           |                              | `deleteReading`         |
-| GET    | /children                                |                              | `seeChildren`           |
-| POST   | /children                                | `circleId` in the body       | `createChild`           |
-| GET    | /children/{id}                           |                              | `seeChild`              |
-| PUT    | /children/{id}                           |                              | `updateChild`           |
-| DELETE | /children/{id}                           |                              | `removeChild`           |
-| GET    | /children/{id}/stories                   |                              | `seeShelf`              |
-| PUT    | /children/{id}/stories/{turnId}          |                              | `putOnShelf`            |
-| DELETE | /children/{id}/stories/{turnId}          |                              | `takeOffShelf`          |
-| POST   | /children/{id}/previews                  | Keeps nothing                | `previewForChild`       |
-| POST   | /child-sessions                          | `childId` in the body        | `openChildView`         |
-| GET    | /child-sessions/current                  |                              | `seeChildView`          |
-| GET    | /child-sessions/current/stories          |                              | `seeChildStories`       |
-| GET    | /child-sessions/current/stories/{turnId} |                              | `seeChildStory`         |
-| POST   | /child-sessions/current/closure          |                              | `leaveChildView`        |
-| POST   | /child-sessions/current/closure/options  |                              | `startLeavingChildView` |
-| GET    | /helper                                  | Whether there is one         | `seeHelper`             |
-| POST   | /helper/conversations                    | Ends the one before          | `startHelper`           |
-| POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone | `tellHelper`            |
-| DELETE | /helper/conversations/{id}               |                              | `endHelper`             |
+|        | Address                                  |                                | Name                    |
+| ------ | ---------------------------------------- | ------------------------------ | ----------------------- |
+| GET    | /tales                                   |                                | `seeTales`              |
+| GET    | /circles/{id}/readings                   |                                | `seeReadings`           |
+| POST   | /circles/{id}/readings                   |                                | `askForReading`         |
+| GET    | /readings/{id}                           |                                | `seeReading`            |
+| DELETE | /readings/{id}                           |                                | `deleteReading`         |
+| GET    | /children                                |                                | `seeChildren`           |
+| POST   | /children                                | `circleId` in the body         | `createChild`           |
+| GET    | /children/{id}                           |                                | `seeChild`              |
+| PUT    | /children/{id}                           |                                | `updateChild`           |
+| DELETE | /children/{id}                           |                                | `removeChild`           |
+| GET    | /children/{id}/posts                     | One's own posts for that child | `seeChildPosts`         |
+| GET    | /children/{id}/stories                   |                                | `seeShelf`              |
+| PUT    | /children/{id}/stories/{turnId}          |                                | `putOnShelf`            |
+| DELETE | /children/{id}/stories/{turnId}          |                                | `takeOffShelf`          |
+| POST   | /children/{id}/previews                  | Keeps nothing                  | `previewForChild`       |
+| POST   | /child-sessions                          | `childId` in the body          | `openChildView`         |
+| GET    | /child-sessions/current                  |                                | `seeChildView`          |
+| GET    | /child-sessions/current/stories          |                                | `seeChildStories`       |
+| GET    | /child-sessions/current/stories/{turnId} |                                | `seeChildStory`         |
+| POST   | /child-sessions/current/closure          |                                | `leaveChildView`        |
+| POST   | /child-sessions/current/closure/options  |                                | `startLeavingChildView` |
+| GET    | /helper                                  | Whether there is one           | `seeHelper`             |
+| POST   | /helper/conversations                    | Ends the one before            | `startHelper`           |
+| POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone   | `tellHelper`            |
+| DELETE | /helper/conversations/{id}               |                                | `endHelper`             |
 
 ## 6. Where we don't go further, and why
 

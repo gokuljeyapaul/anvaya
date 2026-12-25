@@ -138,12 +138,12 @@ Someone may record an answer from a private link, join, and only then press send
 
 `PUT /me/consents/ai_processing` with a no deletes what AI made of that person's stories. With a yes it is made again, except for a story that was told with a no.
 
-## Letters that are spoken or handwritten
+## Letters and posts that are spoken or handwritten
 
 1. Upload one recording, or a picture of each page, as media. `POST /letter-drafts` with their `mediaIds` in order starts the work, and sends nothing to anyone in the family.
 2. `GET /letter-drafts/:draftId` until its `status` is `ready`. Then `text` is for the writer to check, and `doubtful` has the words to ask them about.
-   All pages together may have 25 MB. More is `file_too_big`.
-3. Send the letter with the `draftId` and the text they agreed to. A draft that isn't sent is cleared after a day.
+   The recording, or all pages together, may have 25 MB. More is `file_too_big`.
+3. Send the letter, or make the post with `POST /posts`, with the `draftId` and the text they agreed to. The pages always go along, and a recording only when it is in `mediaIds`. `textFrom` then says where the words came from. A draft that isn't used is cleared after a day.
 
 `PUT /letters/:letterId/translations/:language` asks for a translation, and `GET` there says how it is going. The `GET` never starts one: it is `not_found` until somebody has asked. Show it beside the letter, as made by AI.
 
@@ -192,6 +192,17 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 2. Show every promise in `VOICE_PROMISES`. `PUT /me/voice` takes the `mediaId`, the `circleIds`, and the promises they agreed to in `understood`, all of them and in the same order.
 3. `POST /circles/:circleId/readings` asks for a tale or a story. `voiceOf` is whose voice, or null for the standard one. Look at the `voice` that comes back: it is the standard one when they haven't lent theirs here. Ask again until `status` is `ready`.
 4. Always show that a reading was made by AI, and whose voice it copies.
+
+## For a child
+
+An adult can post, or send a letter, for a child whose profile they keep: `POST /posts` and `POST /letters` take `forChildId`. The adult is still its writer, so everything about who may see, change or delete it stays the same. It can go to any circle the adult may post in.
+
+- Whoever may see the post, the letter or its envelope gets `forChild: { name }`. Only that adult also gets `childId`. Without a child, there is no `forChild`.
+- `PATCH /posts/:postId` with `forChildId` changes which child it is for, and null takes the child off. Neither counts as `changed`.
+- `GET /children/:childId/posts` lists the adult's own posts for that child, the private ones too. Letters aren't in it.
+- A child that isn't theirs is `not_found`, exactly like one that never was, and nothing is made.
+- When the profile goes, posts and letters stay the adult's own, without `forChild`. That includes a letter on its way.
+- Turning a child's recording or page into text sends it to Sarvam, as any draft does, and only when the adult asks with `POST /letter-drafts`. Posting the recording itself sends it nowhere.
 
 ## A child's view
 
