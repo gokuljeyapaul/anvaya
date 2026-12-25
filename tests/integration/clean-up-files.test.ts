@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
-import { clearedIn, daysPass, everything, lineOf, SHOW } from '../support/housekeeping'
+import { clearedIn, clearsAll, daysPass, everything, lineOf, SHOW } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { opens, seeMedia, sends, startMedia } from '../support/media'
 import { must } from '../support/people'
@@ -47,7 +47,7 @@ describe('comparing files with records', () => {
     await daysPass(world, 0.2)
     const line = { kind: 'lostFiles', count: 7, bytes: 700 }
     expect(lineOf(await world.cleanUp(SHOW), 'lostFiles')).toEqual(line)
-    expect(lineOf(await world.cleanUp(), 'lostFiles')).toEqual(line)
+    expect(lineOf(await clearsAll(world), 'lostFiles')).toEqual(line)
     expect(world.files.stored).toEqual(new Set([...before, '0/new']))
   })
 

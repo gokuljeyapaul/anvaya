@@ -8,6 +8,7 @@ import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
 import { accepts } from '../support/invitations'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 
@@ -54,7 +55,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
   }
 
   it.each(['joining', 'answering'])('his story is kept once, and his, with %s first', async (first) => {
-    const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
     outside.files.receive(uploadUrl)
     const answer = () => link('answer', { audioId, aiAllowed: true })
     const both = await inLine<unknown>('media', audioId, first === 'joining' ? [join, answer] : [answer, join])
@@ -75,7 +76,7 @@ describe('Appa joins with the account he has, at the moment his link is used', (
     'he can join, and is told plainly about recording, with %s first',
     async (first) => {
       let started: Result<unknown> | undefined
-      const record = async () => (started = await link('startAnswerUpload', { contentType: 'audio/webm' }))
+      const record = async () => (started = await link('startAnswerUpload', WEBM))
       let joined: unknown
       const comeIn = async () => (joined = await join())
       await inLine('person', asked.thread.tellerId, first === 'joining' ? [comeIn, record] : [record, comeIn])

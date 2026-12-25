@@ -14,6 +14,7 @@ import {
 } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { M4A } from '../support/made/voices'
 
 describe('understanding', () => {
   let world: World
@@ -177,7 +178,7 @@ describe('reading the question aloud', () => {
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'Hello?', startMs: 0, endMs: 400 }] }
     const { arjun, circle } = await arjunStartsACircle(world)
     must(await arjun('setConsent', { kind: 'ai_processing', granted: true }))
-    const { audioId, uploadUrl } = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
+    const { audioId, uploadUrl } = must(await arjun('startUpload', M4A))
     world.upload(uploadUrl)
     const question = { kind: 'audio', audioId } as const
     const { linkUrl } = must(

@@ -7,6 +7,7 @@ import { must } from '../support/people'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 const ROUNDS = 8
@@ -30,7 +31,7 @@ it('two yeses at the same moment send one message', async () => {
   await database().pool.query(add, [circle.id, paati.id])
   await allowsAi(paati.call)
   const sound = async () => {
-    const { audioId, uploadUrl } = must(await paati.call('startUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await paati.call('startUpload', WEBM))
     outside.files.receive(uploadUrl)
     return audioId
   }

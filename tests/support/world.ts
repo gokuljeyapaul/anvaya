@@ -14,7 +14,7 @@ import { giveHelper } from './helper'
 import type { GivenHelper } from './helper'
 import { giveJudge } from './judge'
 import type { Judgement } from './judge'
-import type { CleanUpReport, Housekeeper, Keep } from './housekeeping'
+import type { CleanUp, CleanUpReport, Housekeeper, Keep } from './housekeeping'
 import { createStorage } from './storage'
 import type { Storage } from './storage'
 
@@ -57,7 +57,7 @@ export interface World {
   /** The same, without waiting for anything that was started before. */
   tickAlone: () => Promise<void>
   /** Clears up as the nightly run does, or only shows what would go. */
-  cleanUp: (input?: { confirm: boolean; batch?: number }) => Promise<CleanUpReport>
+  cleanUp: (input?: CleanUp) => Promise<CleanUpReport>
   /** Removes everything there is. */
   wipe: (input: { appName: string }) => Promise<void>
 }
@@ -76,6 +76,8 @@ export interface WorldOptions {
   /** What links and the counting of tries are made with. */
   linkSecret?: string
   dailyLimitPaise?: number
+  /** How much of it may be spent on what one person made. Otherwise all of it, so that other tests needn't care. */
+  dailySharePaise?: number
   /** How many new accounts all of Anvaya can have in a day. */
   newAccountsDailyMax?: number
   /** How many of them can come from one network. */
@@ -89,6 +91,10 @@ export interface WorldOptions {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** What one person can send in a day, and keep in all. */
+  mediaDailyFilesMax?: number
+  mediaDailyMbMax?: number
+  mediaTotalMbMax?: number
   /** What stands on our shelf, instead of the real tales. */
   tales?: { id: string; texts: Partial<Record<string, { title: string; text: string }>> }[]
   /** How long things are kept, in days. */
@@ -121,6 +127,7 @@ export async function createWorld({
   const working: Promise<void>[] = []
   const settings = {
     linkSecret: LINK_SECRET,
+    dailySharePaise: dailyLimitPaise,
     ...chosen,
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),

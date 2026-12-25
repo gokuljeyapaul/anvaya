@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import type { World } from './world'
 import { joins } from './invitations'
+import { WEBM } from './made/voices'
 
 export const ARJUN = { name: 'Arjun', email: 'arjun@example.com', password: 'murukku-1996', language: 'en-IN' } as const
 export const FAMILY = {
@@ -52,7 +53,7 @@ export async function arjunAsksAppa(world: Pick<World, 'browser'>): Promise<Aske
 /** Appa records and sends, the way the answering page does. */
 export async function appaAnswers(world: World, linkUrl: string, aiAllowed = false): Promise<string> {
   const appa = world.browser(linkUrl)
-  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
   world.upload(uploadUrl)
   must(await appa('answer', { audioId, aiAllowed }))
   return audioId

@@ -5,7 +5,7 @@ import { household, readyToSend, waitingIn, records, talksToHelper } from '../su
 import type { Household, Talk } from '../support/helper'
 import { has, letterWorld } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
-import { VOICES } from '../support/made/voices'
+import { VOICES, WEBM } from '../support/made/voices'
 import { finishMedia, uploads } from '../support/media'
 import { must } from '../support/people'
 import { expectProblem } from '../support/problems'
@@ -96,7 +96,7 @@ describe('a yes counts for one message, once', () => {
       error: 'not_found',
     })
     world.helper.words.push('Yes')
-    const { audioId, uploadUrl } = must(await family.paati.call('startUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await family.paati.call('startUpload', WEBM))
     world.upload(uploadUrl)
     await talk.tell({ kind: 'said', audioId, pendingId: waitingIn(first) })
     expect([await arrived(), (await has(family.meera.call)).letters.length]).toEqual([0, 0])

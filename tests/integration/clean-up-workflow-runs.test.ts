@@ -70,7 +70,7 @@ describe('the clean-up workflow, when it runs', () => {
       const CLEAR = ['run clean -- --confirm']
       const LOOK = ['run clean']
       expect(await askedOfNpm({ event: 'schedule', secret })).toEqual(CLEAR)
-      const [choice = ''] = await choices()
+      const choice = 'what'
       const byHand = (chosen: string): Asked => ({ event: 'workflow_dispatch', inputs: { [choice]: chosen }, secret })
       expect(await askedOfNpm(byHand('show'))).toEqual(LOOK)
       expect(await askedOfNpm(byHand('clean'))).toEqual(CLEAR)
@@ -83,16 +83,31 @@ describe('the clean-up workflow, when it runs', () => {
     SLOW,
   )
 
-  async function choices(): Promise<string[]> {
-    const { on } = await readWorkflow('clean-up.yml')
-    const { workflow_dispatch: byHand } = on as Record<string, { inputs?: object }>
-    return Object.keys(byHand?.inputs ?? {})
-  }
+  it(
+    'passes on how many lost files somebody is sure of, and nothing else they may have typed there',
+    async () => {
+      const lost = (what: string, number: string): Asked => ({
+        event: 'workflow_dispatch',
+        inputs: { what, lost: number },
+        secret: connected,
+      })
+      expect(await askedOfNpm(lost('clean', '34'))).toEqual(['run clean -- --confirm --lost 34'])
+      expect(await askedOfNpm(lost('clean', ''))).toEqual(['run clean -- --confirm'])
+      expect(await askedOfNpm(lost('show', '34'))).toEqual(['run clean'])
+      const odd = ['--wipe --app-name anvaya', '3 --wipe', '-1', '$(npm run wipe)', '"; npm run x; "', '*', '1\n--wipe']
+      for (const number of odd) {
+        const { npm, code } = await watched(lost('clean', number))
+        expect(code, number).not.toBe(0)
+        expect(npm, number).toEqual([])
+      }
+    },
+    SLOW,
+  )
 
   it(
     'says which settings are missing and touches nothing, which is fine at night and a mistake by hand',
     async () => {
-      const [choice = ''] = await choices()
+      const choice = 'what'
       const before = await readdir(house)
       for (const missing of [NEEDED, ...NEEDED.map((one) => [one])]) {
         const secret = (name: string) => (missing.includes(name) ? '' : connected(name))

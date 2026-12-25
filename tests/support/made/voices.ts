@@ -11,3 +11,11 @@ export const VOICES: Record<string, () => Bytes> = {
   'audio/mpeg': () => SPOKEN['audio/mpeg']({}),
   'audio/wav': () => SPOKEN['audio/wav']({}),
 }
+
+const sending = (contentType: 'audio/webm' | 'audio/mp4') => ({
+  contentType,
+  bytes: VOICES[contentType]?.().length ?? 0,
+})
+/** What a phone says before it sends one of these. */
+export const WEBM = sending('audio/webm')
+export const M4A = sending('audio/mp4')
