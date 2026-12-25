@@ -1,5 +1,6 @@
 import { chooseAi } from '../../api/src/choose-ai'
 import type { AiPorts } from '../../api/src/integrations/ports'
+import { withForm } from './forms'
 import { SECRETS } from './sarvam'
 
 const API = 'https://api.sarvam.ai'
@@ -57,7 +58,8 @@ export function createStandInProducts(settings: Record<string, string> = {}) {
     unknown: () => Response.json({ error: { code: 'not_found_error' } }, { status: 404 }),
   }
 
-  const send: typeof fetch = async (input, init = {}) => {
+  const send: typeof fetch = async (input, given) => {
+    const init = await withForm(given)
     const url = input instanceof Request ? input.url : String(input)
     const { method = 'GET', body } = init
     const one: Sent = {

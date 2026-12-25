@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { withForm } from './forms'
 import { harmless } from './harmless'
 
 const RECORDING = process.env.RECORD === '1'
@@ -41,9 +42,10 @@ export function recordedService(
   /** Signed links are private, so a recording holds a harmless one. This finds the real one while recording. */
   const realLinks = new Map<string, string>()
 
-  const send: typeof fetch = async (input, init) => {
+  const send: typeof fetch = async (input, given) => {
+    const init = await withForm(given)
     const url = input instanceof Request ? input.url : String(input)
-    const request = [init?.method ?? 'GET', url, await written(init?.body)].join(' ').trim()
+    const request = [init.method ?? 'GET', url, await written(init.body)].join(' ').trim()
     if (!recording) {
       const known = answers.get(request)
       if (!known) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)

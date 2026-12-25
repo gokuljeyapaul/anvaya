@@ -9,6 +9,7 @@ import { temporaryFolders } from '../support/temporary'
 const MIGRATIONS = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 /** The last change while a word had only one keeper. */
 const LAST = '0021'
+const TOLD = { language: 'en-IN', words: ['Did', 'you', 'cry?'].map((text) => ({ text, startMs: 0, endMs: 400 })) }
 const newFolder = temporaryFolders()
 
 it('a word kept before several people could keep it still has its keeper', async () => {
@@ -27,6 +28,7 @@ it('a word kept before several people could keep it still has its keeper', async
       values ('${IDS.thread}', '${IDS.circle}', '${IDS.arjun}', '${IDS.appa}');
     insert into turn (id, thread_id, author_id, kind, text)
       values ('${IDS.turn}', '${IDS.thread}', '${IDS.arjun}', 'question', 'Did you cry?');
+    insert into derived (turn_id, kind, content) values ('${IDS.turn}', 'transcript', '${JSON.stringify(TOLD)}');
     insert into kept_word (turn_id, word, kept_by) values
       ('${IDS.turn}', 0, '${IDS.arjun}'), ('${IDS.turn}', 1, '${IDS.appa}'), ('${IDS.turn}', 2, '${IDS.arjun}');`)
   const { rows: before } = await db.query('select id, word, kept_by as keeper from kept_word order by word')

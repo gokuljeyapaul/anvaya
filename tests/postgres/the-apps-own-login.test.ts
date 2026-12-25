@@ -13,6 +13,7 @@ import { makeCertificate } from '../support/certificates'
 import { ARJUN, must } from '../support/people'
 import { askFor, seeReading } from '../support/readings'
 import { copyRepository } from '../support/terminal'
+import { SUPABASE, SUPABASE_SETTINGS } from '../support/supabase'
 import { temporaryFolders } from '../support/temporary'
 import { jobsOf, readWorkflow, runJob } from '../support/workflow'
 import { createWorld } from '../support/world'
@@ -32,13 +33,13 @@ async function setUp(): Promise<string> {
   const [folder, house] = [await newFolder(), await newFolder()]
   const cloudflare = standInCloudflare(folder)
   await copyRepository(house, '')
-  await cloudflare.begin({ password: 'the-owners-password' })
+  await cloudflare.begin({ password: 'the-owners-password', supabaseKey: SUPABASE.secretKey })
   const secrets: Record<string, string> = {
     CLOUDFLARE_SETUP_TOKEN: CLOUDFLARE.token,
     CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account,
-    DATABASE_URL: 'postgresql://postgres.madeup:the-owners-password@pooler.supabase.com:6543/postgres',
+    DATABASE_URL: 'postgresql://postgres.madeupproject:the-owners-password@pooler.supabase.com:6543/postgres',
     DATABASE_CA: makeCertificate('root.example.com').cert,
-    SUPABASE_URL: 'https://madeup.supabase.co',
+    ...SUPABASE_SETTINGS,
   }
   const workflow = await readWorkflow('set-up.yml')
   const [job = {}] = jobsOf(workflow)

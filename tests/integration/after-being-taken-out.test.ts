@@ -8,6 +8,7 @@ import { aFamily } from '../support/family'
 import { letterWorld } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
 import { jpeg } from '../support/made/jpeg'
+import { WEBM } from '../support/made/voices'
 import { sends } from '../support/media'
 import {
   changeMemory,
@@ -115,7 +116,7 @@ describe('a private link', () => {
 
     must((await goes(arjun, meera, circle)) as never)
     expect.soft(await holder('seeQuestion', {})).toEqual(UNUSABLE)
-    expect.soft(await holder('startAnswerUpload', { contentType: 'audio/webm' })).toEqual(UNUSABLE)
+    expect.soft(await holder('startAnswerUpload', WEBM)).toEqual(UNUSABLE)
     // Appa can still answer Arjun.
     expect((await world.browser(arjuns.linkUrl)('seeQuestion', {})).ok).toBe(true)
   })

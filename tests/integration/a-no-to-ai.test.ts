@@ -121,7 +121,7 @@ describe('a no afterwards', () => {
 
   it('leaves what other people said, and what was made of it', async () => {
     await allowsAi(asked.arjun)
-    const question = { circleId: asked.circle.id, tellerId: asked.thread.tellerId, question: QUESTION }
+    const question = { circleId: asked.circle.id, tellerId: asked.thread.teller.personId, question: QUESTION }
     const { thread } = must(await ask(asked.arjun, { ...question, withoutJoining: false }))
     await world.settle()
     const aloud = [...world.files.stored].filter((path) => path.includes('read-aloud'))
@@ -218,7 +218,7 @@ describe('the names that go along with a recording', () => {
     const calls = async (call: Call, personId: string, callName: string) =>
       must(await send(call, 'changeRelationship', { circleId: asked.circle.id, personId, callName }))
     await calls(meera.call, kavya.id, 'The one who owes me money')
-    await calls(meera.call, asked.thread.tellerId, 'Grumpy')
+    await calls(meera.call, asked.thread.teller.personId, 'Grumpy')
     await calls(asked.arjun, kavya.id, 'Kutti')
     const names: string[] = []
     const startTranscription = world.ai.speech.startTranscription.bind(world.ai.speech)

@@ -106,7 +106,12 @@ describe("one person's share of the day", () => {
 
     world.ai.transcript = { language: 'en-IN', words: [{ text: 'x', startMs: 0, endMs: 1000 }] }
     await allowsAi(asked.arjun)
-    const arjun = { call: asked.arjun, id: asked.thread.askedBy, circle: asked.circle, tellerId: asked.thread.tellerId }
+    const arjun = {
+      call: asked.arjun,
+      id: asked.thread.askedBy.personId,
+      circle: asked.circle,
+      tellerId: asked.thread.teller.personId,
+    }
     const { threadId } = await asksAloud(world, arjun, { minutes: 20 })
     await world.settle()
     expect(must(await asked.arjun('seeThread', { threadId })).turns[0]?.understanding?.status).toBe('ready')
@@ -201,7 +206,7 @@ describe("one person's share of the day", () => {
     await world.settle()
     const before = await spentIn(world)
     expect(before).toBeGreaterThanOrEqual(HALF_AN_HOUR)
-    must(await closeCircle(stranger.call, stranger.circle, stranger.circle.name))
+    must(await closeCircle(stranger.call, stranger.circle, stranger.circle.name, { password: PASSWORD }))
     must(await closeAccount(stranger.call, { password: PASSWORD }))
     await world.settle()
     expect(await spentIn(world)).toBe(before)

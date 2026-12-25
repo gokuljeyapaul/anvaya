@@ -1,6 +1,7 @@
 import { fingerprint } from '../../evals/support/asked'
 import type { Step } from '../../evals/support/steps'
 import { PRODUCTS, stepOf } from '../../evals/support/steps'
+import { withForm } from './forms'
 import { block, parsed } from './sarvam-products'
 
 export const ERROR_PAGE = '<html><body>Bad gateway</body></html>'
@@ -76,7 +77,8 @@ export function standInSarvam() {
     judge: () => Response.json({}),
   }
 
-  const answer: typeof fetch = async (input, { method = 'GET', body } = {}) => {
+  const answer: typeof fetch = async (input, init) => {
+    const { method = 'GET', body } = await withForm(init)
     const url = input instanceof Request ? input.url : String(input)
     const step = stepOf(method, url)
     seen.push(step)
@@ -108,7 +110,7 @@ export type StandIn = ReturnType<typeof standInSarvam>
 const soundOf = (asked: string) => btoa(`ID3${encodeURIComponent(asked)}`)
 
 async function wordsOf(body: unknown): Promise<string> {
-  if (body instanceof ArrayBuffer) return new TextDecoder().decode(body)
+  if (body instanceof ArrayBuffer || body instanceof ReadableStream) return new Response(body as BodyInit).text()
   if (!(body instanceof FormData)) return typeof body === 'string' ? body : ''
   const parts = [...body.values()].map(async (one) => (one instanceof File ? fingerprint(await one.text()) : one))
   return (await Promise.all(parts)).join(' ')

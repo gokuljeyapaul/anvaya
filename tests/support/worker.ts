@@ -115,7 +115,12 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
 export async function appaAnswersFromAfar(live: Deployed, linkUrl: string): Promise<void> {
   const appa = live.browser(linkUrl)
   const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
-  const sent = await live.r2.phone('PUT', uploadUrl, { 'content-type': 'audio/webm', 'if-none-match': '*' }, webm())
+  const sent = await live.r2.phone(
+    'PUT',
+    uploadUrl,
+    { 'content-type': 'audio/webm', 'if-none-match': '*' },
+    webm({ live: true, sound: true }),
+  )
   expect(sent.status).toBe(200)
   must(await appa('answer', { audioId, aiAllowed: true }))
 }

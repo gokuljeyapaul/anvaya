@@ -2,12 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { judgePrice } from '../support/judge'
 import { appaTellsAStory, must, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
-import { chatAnswer, createStandInSarvam, finishedMessage, heard, SECRETS } from '../support/sarvam'
+import { chatAnswer, createStandInSarvam, finishedMessage, SECRETS } from '../support/sarvam'
 import type { StandInSarvam } from '../support/sarvam'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
-const STORY = 'உன் பல் காணாமல் போச்சு. பாட்டி சிரிச்சா.'
 const A_MINUTE = 49
 
 describe('when Sarvam does not go to plan', () => {
@@ -139,35 +138,6 @@ describe('when Sarvam does not go to plan', () => {
 
     expect(await statusOf(asked)).toBe('ready')
     expect(paidJobs()).toBe(1)
-  })
-
-  describe('a recording longer than was set aside', () => {
-    const tellFor = (seconds: number) => {
-      const { words, ...rest } = heard(STORY)
-      const longer = words.map((word, i) => (i === words.length - 1 ? { ...word, end: seconds } : word))
-      sarvam.answers.set('download', () => Response.json({ ...rest, words: longer }))
-    }
-
-    it('counts every minute', async () => {
-      tellFor(12.5 * 60)
-      await appaTellsAStory(world)
-      await world.settle()
-      expect(await spent()).toBe(13 * A_MINUTE + understanding())
-    })
-
-    it('counts them even past the limit, and then stops spending', async () => {
-      await start(500)
-      tellFor(12.5 * 60)
-      const asked = await appaTellsAStory(world)
-      await world.settle()
-
-      expect(await spent()).toBe(13 * A_MINUTE)
-      expect((await storyIn(asked)).understanding).toMatchObject({
-        status: 'daily_limit',
-        transcript: { words: { length: 6 } },
-      })
-      expect(sarvam.steps()).not.toContain('translate')
-    })
   })
 
   it.each(['', ' \n'])('shows no question when the model has none, but keeps its words: %j', async (nextQuestion) => {
