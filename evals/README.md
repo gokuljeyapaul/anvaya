@@ -58,6 +58,8 @@ To choose the threshold:
 
 Judging refuses to ask anything but Sarvam Prism.
 
+**Result, 25 December 2026, each held-back story asked once.** All 7 hurtful stories were kept from being gentle, 9 of 10 gentle ones were called gentle, and all 19 kinds were right. The miss is `first-day-at-school`, at 0.856 against the 0.9 needed. It was closer than it sounds: `the-bus-on-the-ghat-road`, a near-fatal accident told as a joke, reached 0.847 for gentle. Only the high threshold stopped it, and no lower one would safely fit between those two. The threshold, wording, labels and marks were not changed afterwards. Everyone has now seen these answers, so a new wording needs new held-back stories.
+
 **The old 66.6% can't be compared.** Until Prism, Sarvam-105B gave the kind and mood along with the scenes, and one score covered all of it. The tooth story lost its points for being called sad. The puppet show row now covers scenes only, so its 100% is not an improvement. The tooth story's mood waits to be judged again.
 
 ## Rules
