@@ -3,7 +3,7 @@ import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
 import { isStillIn } from '../../access/still-in'
-import { hasBlocked } from '../../access/safe'
+import { hasBlocked, wasOpened } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -154,7 +154,15 @@ export function createStories(needs: StoriesNeeds) {
     async reply(
       author: PersonId,
       { threadId, said }: Input<'reply'>,
-    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'not_found' | 'said_not_them' | 'you_blocked_them' | null> {
+    ): Promise<
+      | { turn: Turn; isNew: boolean }
+      | Refusal
+      | 'not_found'
+      | 'said_not_them'
+      | 'you_blocked_them'
+      | 'still_working'
+      | null
+    > {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
       const replied = await db.transaction(async (tx) => {
@@ -169,6 +177,9 @@ export function createStories(needs: StoriesNeeds) {
         if (!thread) return null
         if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
         if (await hasBlocked(tx, author, thread.reader)) return 'you_blocked_them'
+        // Else a reply would show the other that something before it is held.
+        const isSentAgain = (await sentBefore(tx, { threadId, authorId: author, ...content })) !== null
+        if (!isSentAgain && (await isFirstHeld(tx, threadId, author))) return 'still_working'
         const isNew = await mayUse(tx, content)
         const id = isNew
           ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
@@ -242,6 +253,16 @@ export function createStories(needs: StoriesNeeds) {
     },
   }
 }
+
+/** Whether their own question or story here has never been open to the other. */
+const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonId) =>
+  (
+    await tx.query(
+      `select 1 from turn where thread_id = $1 and author_id = $2 and kind <> 'reply'
+        and not ${wasOpened({ kind: 'turn', id: 'turn.id' })}`,
+      [threadId, author],
+    )
+  ).length > 0
 
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'

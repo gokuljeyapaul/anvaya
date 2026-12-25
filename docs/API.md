@@ -211,7 +211,7 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 - At `words`, `choice` or `recording`, they may also just say something else they want, or "stop". Send it as a `said` whose `pendingId` is null. What they were told to record is then forgotten.
 - The sound of what they say is deleted before anybody listens to it. To try again, upload it again. It isn't listened to when it is longer than half a minute.
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
-- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.
+- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later. From `reply` it can also mean that their own story or question in this conversation was never open to the other. Then they write again once it is, or after deleting it.
 - `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
 - Each person can say `HELPER_DAILY_MAX` things a day, which begins at midnight in India. After that, `says` mentions tomorrow and `wants` is `nothing`: show it and close. If a message waits, `wants` stays `yes`, and only the yes and no buttons still work. `speech` comes with it only the first time.
 - After as many openings in a day, the hello has no `speech` either. Show `says`.

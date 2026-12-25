@@ -2,7 +2,7 @@ import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
-import { isFine } from '../../access/safe'
+import { isFine, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -55,9 +55,10 @@ export async function createLink(
   return { linkUrl: `${webOrigin}/answer#${token}`, expiresAt }
 }
 
-/** Private links are for a teller's first story only. After that, or once they join, they sign in. */
+/** Private links are for a teller's first story only, and one that nobody could hear yet isn't it. After that, or once they join, they sign in. */
 const FIRST_STORY_STILL_TO_COME = `(person.login_id is null and not exists (
-  select 1 from turn told where told.author_id = person.id and told.kind = 'story'))`
+  select 1 from turn told where told.author_id = person.id and told.kind = 'story'
+    and ${wasOpened({ kind: 'turn', id: 'told.id' })}))`
 
 export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<boolean> {
   const rows = await db.query(`select 1 from person where id = $1 and ${FIRST_STORY_STILL_TO_COME}`, [personId])

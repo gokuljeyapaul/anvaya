@@ -75,9 +75,13 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
       await db.query('delete from child_shelf where child_id = $1 and turn_id = $2', [childId, turnId])
     },
 
+    /** One that their adult can't hear any more isn't there, as if it had been deleted. */
     async see(childId: ChildId): Promise<OnShelf[]> {
       const all = await everythingOn(childId)
-      return Promise.all(all.map(async (kept) => ({ ...kept, isOpen: (await openOne(childId, kept)) !== null })))
+      const looked = await Promise.all(all.map(async (kept) => ({ kept, story: await read(childId, kept.turnId) })))
+      return looked.flatMap(({ kept, story }) =>
+        story === 'not_found' ? [] : [{ ...kept, isOpen: typeof story !== 'string' && story.seen === kept.seen }],
+      )
     },
 
     /** For the child, who isn't told that anything is closed. */

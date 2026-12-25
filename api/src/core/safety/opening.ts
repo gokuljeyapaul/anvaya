@@ -43,6 +43,11 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         `update turn set created_at = now() where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
+      await tx.query(
+        `update thread set created_at = now() from turn
+          where turn.id = any($1::uuid[]) and turn.kind = 'question' and thread.id = turn.thread_id`,
+        [arrived.map((turn) => turn.id)],
+      )
       for (const turn of arrived) {
         await beginJobs(tx, turn.id)
         await noteLeft(tx, turn.id)
