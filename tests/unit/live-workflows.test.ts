@@ -45,7 +45,7 @@ last: ''`
 })
 
 /** The ones that may touch what is live. */
-const LIVE = ['clean-up.yml', 'deploy.yml']
+const LIVE = ['clean-up.yml', 'deploy.yml', 'set-up.yml']
 
 describe.each(LIVE)('%s', (file) => {
   let workflow: Settings
@@ -123,7 +123,7 @@ it('a release is only ever started by hand', async () => {
   expect(typeof on === 'string' ? [on] : Object.keys(inside(on))).toEqual(['workflow_dispatch'])
 })
 
-it('only the clean-up cleans, none can wipe, and only two know any secret', async () => {
+it('only the clean-up cleans, none can wipe, and only three know any secret', async () => {
   const names = await workflowNames()
   expect(names).toContain('clean-up.yml')
   for (const name of names) {
