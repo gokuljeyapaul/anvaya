@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ARJUN, arjunStartsACircle, FAMILY, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 describe('accounts and circles', () => {
   let world: World
@@ -28,7 +29,7 @@ describe('accounts and circles', () => {
     expect(await visitor('signIn', { email: ARJUN.email, password: 'not-this-one' })).toEqual(refused)
     expect(await visitor('signIn', { email: 'nobody@example.com', password: 'not-this-one' })).toEqual(refused)
     expect(await visitor('signUp', ARJUN)).toEqual(refused)
-    expect(await visitor('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await atHome(visitor)).toEqual({ ok: false, error: 'sign_in_required' })
   })
 
   it('hides a circle from people outside it and from people who were removed', async () => {

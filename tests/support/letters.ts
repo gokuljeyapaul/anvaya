@@ -8,6 +8,7 @@ import { seeCircleTimeline, seeTimeline } from './timelines'
 import type { Entry, Page, Paging } from './timelines'
 import { createWorld } from './world'
 import type { World, WorldOptions } from './world'
+import type { List } from './home'
 
 interface Who {
   personId: string
@@ -43,14 +44,9 @@ export interface Letter {
   /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
   textFrom?: 'speech' | 'pages'
 }
-export interface Letters {
-  onTheWay: Envelope[]
-  items: Letter[]
-  next: string | null
-}
-/** `letter` is null for any other kind. `onTheWay` is left out when there is nothing, and after the first page. */
+/** `letter` is null for any other kind. */
 export type LetterEntry = Entry & { letter: Letter | null }
-export type LetterPage = Omit<Page, 'items'> & { items: LetterEntry[]; onTheWay?: Envelope[] }
+export type LetterPage = Omit<Page, 'items'> & { items: LetterEntry[] }
 
 export type SendAs = 'now' | 'post' | { at: string }
 export type Written = Partial<{ to: { personId: string } | 'everyone'; text: string | null; mediaIds: string[] }> & {
@@ -67,7 +63,9 @@ export const writeTo = (call: Call, circle: Home, { id }: Person, text: string, 
 export const writeToAll = (call: Call, circle: Home, text: string, sendAs: SendAs = 'now') =>
   sendLetter(call, circle, { to: 'everyone', text, sendAs })
 export const seeLetter = (call: Call, letterId: string) => send<Letter>(call, 'seeLetter', { letterId })
-export const seeLetters = (call: Call, paging: Paging = {}) => send<Letters>(call, 'seeLetters', { ...paging })
+export const seeLetters = (call: Call, paging: Paging = {}) => send<List<Letter>>(call, 'seeLetters', { ...paging })
+/** What is still on its way to somebody. */
+export const seeEnvelopes = (call: Call) => send<List<Envelope>>(call, 'seeEnvelopes', {})
 export const takeBack = (call: Call, letterId: string) => send<object>(call, 'takeBackLetter', { letterId })
 /** From their own side only. */
 export const removeLetter = (call: Call, letterId: string) => send<object>(call, 'removeLetter', { letterId })
@@ -79,8 +77,8 @@ export const circleTimelineOf = async (call: Call, circle: Home, paging: Paging 
 
 /** What somebody has in hand, and how many are still on their way to them. */
 export async function has(call: Call): Promise<{ letters: (string | null)[]; coming: number }> {
-  const { items, onTheWay } = must(await seeLetters(call))
-  return { letters: items.map(({ text }) => text), coming: onTheWay.length }
+  const [letters, envelopes] = [must(await seeLetters(call)), must(await seeEnvelopes(call))]
+  return { letters: letters.items.map(({ text }) => text), coming: envelopes.items.length }
 }
 /** How each delivery is going, by name, as only the sender can see. */
 export async function goingTo(sender: Call, letterId: string): Promise<Record<string, string>> {

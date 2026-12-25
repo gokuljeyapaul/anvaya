@@ -18,6 +18,7 @@ import { createStandInSupabase } from '../support/supabase'
 import { copyRepository } from '../support/terminal'
 import { temporaryFolders } from '../support/temporary'
 import { outsideWith, PAGE } from '../support/worker'
+import { atHome } from '../support/home'
 
 const newFolder = temporaryFolders()
 const startPooler = startsPoolers()
@@ -92,7 +93,7 @@ it('what we upload really runs there: the website, a new circle, and the work of
 
   const browser = () => openBrowser({ send: visit, baseUrl: `${origin}/api`, origin }).call
   const { arjun, circle } = await arjunStartsACircle({ browser })
-  expect(must(await arjun('home', {})).circles.map(({ id }) => id)).toEqual([circle.id])
+  expect(must(await atHome(arjun)).circles.map(({ id }) => id)).toEqual([circle.id])
   must(await browser()('signIn', { email: ARJUN.email, password: ARJUN.password }))
 
   // The check of a passkey is a package of its own, so it has to be seen working there.

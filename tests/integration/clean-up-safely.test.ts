@@ -10,6 +10,7 @@ import { must } from '../support/people'
 import { createPost } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const JPEG = { contentType: 'image/jpeg' }
 const NOT_YET = Symbol('not yet')
@@ -76,7 +77,7 @@ describe('a clean-up', () => {
     const use = async () => {
       // Whoever holds on to the database now would keep Diya waiting for ever.
       const late = new Promise((resolve) => setTimeout(resolve, 1000, NOT_YET))
-      if (waits.length < 6) waits.push(await Promise.race([diya('home', {}), late]))
+      if (waits.length < 6) waits.push(await Promise.race([atHome(diya), late]))
     }
     world.files.beforeRemoving = use
     world.files.afterListing = use

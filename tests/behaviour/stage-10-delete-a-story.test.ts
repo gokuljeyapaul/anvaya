@@ -3,6 +3,7 @@ import { appaJoins, appaTellsAStory, cousinIn, must, storyIn } from '../support/
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { ourWords } from '../support/words'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 
@@ -34,7 +35,7 @@ describe('10. Delete a story', () => {
     expect(await rowsAbout(world, turnId)).toEqual([])
     expect(filesOf(world, asked.thread.tellerId)).toEqual([])
     expect(await asked.arjun('play', { turnId })).toEqual(HIDDEN)
-    expect(must(await asked.arjun('ourWords', { circleId: asked.circle.id })).words).toEqual([])
+    expect(must(await ourWords(asked.arjun, asked.circle)).items).toEqual([])
     const { turns } = must(await asked.arjun('seeThread', { threadId: asked.thread.id }))
     expect(turns.map((turn) => turn.kind)).toEqual(['question'])
   })

@@ -9,6 +9,8 @@ import { startJoin, UNUSABLE } from '../support/passkeys'
 import { newPhone } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { accepts, declines, joins, seesInvitation } from '../support/invitations'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -31,13 +33,13 @@ describe('joining with a passkey', () => {
     await world.settle()
     expect(world.email.sent).toEqual([])
     const [kamala, phone] = [world.browser(), newPhone()]
-    expect(must(await kamala('seeInvitation', { token }))).toMatchObject({ invitedBy: 'Arjun', name: 'Kamala' })
+    expect(must(await seesInvitation(kamala, token))).toMatchObject({ invitedBy: 'Arjun', name: 'Kamala' })
     const { options } = must(await startJoin(kamala, token))
     expect(options.user.name).toBe('Kamala')
     const { person, recoveryCode } = must(await finishJoin(kamala, token, await phone.create(options)))
     expect(person).toMatchObject({ name: 'Kamala', language: 'ta-IN', joined: true })
     expect(recoveryCode).not.toBe('')
-    expect(must(await kamala('home', {})).circles.map(({ id }) => id)).toEqual([circle.id])
+    expect(must(await atHome(kamala)).circles.map(({ id }) => id)).toEqual([circle.id])
     expect(must(await signInWith(world.browser(), phone)).id).toBe(person.id)
   })
 
@@ -51,9 +53,9 @@ describe('joining with a passkey', () => {
     const phone = newPhone()
     expect(await finishJoin(second, token, await phone.create(started.options))).toEqual(UNUSABLE)
     expect(await startJoin(second, token)).toEqual(UNUSABLE)
-    expect(await second('seeInvitation', { token })).toEqual(UNUSABLE)
+    expect(await seesInvitation(second, token)).toEqual(UNUSABLE)
     const { call } = await newPerson(world, 'Diya')
-    expect(await call('acceptInvitation', { token })).toEqual(UNUSABLE)
+    expect(await accepts(call, token)).toEqual(UNUSABLE)
     expect(world.cookieOf(second)).toBe('')
     expect((await everything(world)).circle_member).toEqual(before.circle_member)
   })
@@ -72,7 +74,7 @@ describe('joining with a passkey', () => {
     await daysPassIn(world.db, 7)
     expect(await startJoin(world.browser(), old)).toEqual(UNUSABLE)
     const declined = await inviteByName(arjun, circle, 'Kamala')
-    must(await world.browser()('declineInvitation', { token: declined }))
+    must(await declines(world.browser(), declined))
     expect(await startJoin(world.browser(), declined)).toEqual(UNUSABLE)
   })
 
@@ -103,7 +105,7 @@ describe('joining with a passkey', () => {
     must(await invite(arjun, circle, 'Meera'))
     const token = await invitationFor(world, 'Meera')
     must(await joinWithPasskey(world.browser(), token))
-    expect(await world.browser()('join', { token, password: PASSWORD })).toEqual(UNUSABLE)
+    expect(await joins(world.browser(), token, { password: PASSWORD })).toEqual(UNUSABLE)
   })
 
   it('an invitation by name can be used with an email and password, which only the one who joins says', async () => {
@@ -111,31 +113,31 @@ describe('joining with a passkey', () => {
     const login = { email: 'kamala@example.com', password: PASSWORD }
     const kamala = world.browser()
     // It can't be guessed for them.
-    expect(await kamala('join', { token, password: PASSWORD })).toEqual({ ok: false, error: 'invalid_request' })
-    must(await send(kamala, 'join', { token, ...login }))
+    expect(await joins(kamala, token, { password: PASSWORD })).toEqual({ ok: false, error: 'invalid_request' })
+    must(await joins(kamala, token, login))
     must(await world.browser()('signIn', login))
   })
 
   it('an invitation to an email is never moved to another one', async () => {
     must(await invite(arjun, circle, 'Meera'))
     const token = await invitationFor(world, 'Meera')
-    const input = { token, email: 'someone-else@example.com', password: PASSWORD }
-    expect(await send(world.browser(), 'join', input)).toEqual({ ok: false, error: 'invalid_request' })
-    must(await world.browser()('join', { token, password: PASSWORD }))
+    const input = { email: 'someone-else@example.com', password: PASSWORD }
+    expect(await joins(world.browser(), token, input)).toEqual({ ok: false, error: 'invalid_request' })
+    must(await joins(world.browser(), token, { password: PASSWORD }))
   })
 
   it('someone who has an account without an email accepts with the link alone', async () => {
     const kamala = await passkeyPerson(world, 'Kamala')
-    must(await kamala.call('acceptInvitation', { token: await inviteByName(arjun, circle, 'Kamala') }))
-    expect(must(await kamala.call('home', {})).circles.map(({ id }) => id)).toEqual([circle.id])
+    must(await accepts(kamala.call, await inviteByName(arjun, circle, 'Kamala')))
+    expect(must(await atHome(kamala.call)).circles.map(({ id }) => id)).toEqual([circle.id])
 
     // One that came by email is refused only for an account with a different email.
     const other = must(await arjun('startCircle', { name: 'Paati’s side' }))
     must(await invite(arjun, other, 'Meera'))
     const token = await invitationFor(world, 'Meera')
     const { call: diya } = await newPerson(world, 'Diya')
-    expect(await diya('acceptInvitation', { token })).toEqual(UNUSABLE)
-    must(await kamala.call('acceptInvitation', { token }))
+    expect(await accepts(diya, token)).toEqual(UNUSABLE)
+    must(await accepts(kamala.call, token))
   })
 
   it('only a core member of that circle gets a link', async () => {
@@ -147,7 +149,7 @@ describe('joining with a passkey', () => {
   it('the link is shown once, and is nowhere to be read afterwards', async () => {
     const token = await inviteByName(arjun, circle, 'Kamala')
     expect(JSON.stringify(await everything(world))).not.toContain(token)
-    const seen = [must(await arjun('home', {})), must(await arjun('seeCircle', { circleId: circle.id }))]
+    const seen = [must(await atHome(arjun)), must(await arjun('seeCircle', { circleId: circle.id }))]
     expect(JSON.stringify(seen)).not.toContain(token)
   })
 })

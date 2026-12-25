@@ -18,6 +18,7 @@ import {
 import type { Page, Paging } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const INVALID = { ok: false, error: 'invalid_request' }
 
@@ -172,7 +173,7 @@ describe('pages of a timeline', () => {
   it('refuse a place that was changed or made up, and say nothing readable about it', async () => {
     await many(3)
     const next = await nextOf(seeTimeline(arjun, { limit: 1 }))
-    const { id } = must(await arjun('home', {})).me
+    const { id } = must(await atHome(arjun)).me
     for (const encoding of ['base64url', 'utf8', 'hex'] as const) {
       expect(Buffer.from(next, encoding).toString('latin1')).not.toContain(id)
     }

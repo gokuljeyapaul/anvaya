@@ -1,6 +1,9 @@
 import { createClient } from '../../web/src/api/client'
-import type { Call } from '../../web/src/api/client'
+import type { Call, ClientOptions } from '../../web/src/api/client'
 import { WEB_ORIGIN } from './api'
+
+/** The same browser, for whoever holds the invitation with this secret. */
+const holders = new WeakMap<Call, (invitationToken: string) => Call>()
 
 /** The real web client, with a browser's cookies and origin. */
 export function openBrowser({
@@ -25,7 +28,16 @@ export function openBrowser({
     return response
   }
   const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
-  return { call: createClient({ baseUrl, linkToken, fetch: withCookies }), cookie: () => cookie }
+  const options = { baseUrl, linkToken, fetch: withCookies }
+  const call = createClient(options)
+  holders.set(call, (invitationToken) => createClient({ ...options, invitationToken } as ClientOptions))
+  return { call, cookie: () => cookie }
+}
+
+export function holding(call: Call, invitationToken: string): Call {
+  const holder = holders.get(call)
+  if (!holder) throw new Error('This is not a browser of ours')
+  return holder(invitationToken)
 }
 
 /** The token travels after "#", which browsers never send to a server. */

@@ -11,7 +11,9 @@ const allowed = { ...arjun, can: () => Promise.resolve(true) }
 const path = `/circles/${IDS.circle}`
 
 describe('router: who gets in', () => {
-  const guarded = Object.entries<Endpoint>(contract).filter(([, e]) => e.access.who !== 'anyone')
+  const guarded = Object.entries<Endpoint>(contract).filter(([, e]) =>
+    ['link_holder', 'member', 'signed_in'].includes(e.access.who),
+  )
 
   it.each(guarded)('%s refuses a stranger', async (_name, e) => {
     const { send } = testApp()
@@ -38,7 +40,7 @@ describe('router: who gets in', () => {
   it('does not let a private link act as a sign-in', async () => {
     const services = { identify: () => Promise.resolve(asAppaWithLink), can: () => Promise.resolve(true) }
     expect((await testApp({}, services).send('GET', path)).status).toBe(401)
-    expect((await testApp({}, services).send('GET', '/home')).status).toBe(401)
+    expect((await testApp({}, services).send('GET', '/circles')).status).toBe(401)
   })
 
   it('does not let a signed-in person use a link endpoint', async () => {

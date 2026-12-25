@@ -9,7 +9,7 @@ const COPIED = ['as', 'bn', 'en', 'gu', 'hi', 'kn', 'ml', 'mr', 'od', 'pa', 'ta'
 
 it('shows what is on the shelf, with each title in its own language, to someone signed in', async () => {
   const { world, arjun } = await readingWorld()
-  const { tales } = must(await seeTales(arjun))
+  const { items: tales } = must(await seeTales(arjun))
   expect(tales).toHaveLength(2)
   expect(tales.find(({ id }) => id === SHORT.taleId)?.languages).toEqual([
     { language: 'en-IN', title: 'The squirrel' },
@@ -22,7 +22,7 @@ it('has a real shelf, where every tale can be read in every language it is offer
   const world = await createWorld({ dailyLimitPaise: 1_000_000 })
   const voices = listenTo(world.ai)
   const { arjun, circle } = await arjunStartsACircle(world)
-  const { tales } = must(await seeTales(arjun))
+  const { items: tales } = must(await seeTales(arjun))
   expect(tales.length).toBeGreaterThan(0)
   expect(new Set(tales.map(({ id }) => id)).size).toBe(tales.length)
   for (const { id, languages } of tales) {

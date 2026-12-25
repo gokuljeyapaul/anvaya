@@ -17,6 +17,9 @@ import { goingTo, letterWorld, seeLetter, writeTo } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { accepts, declines, joins, seesInvitation } from '../support/invitations'
+import { atHome } from '../support/home'
+import { ourWords } from '../support/words'
 
 const UNUSABLE = { ok: false, error: 'link_unusable' }
 const HIDDEN = { ok: false, error: 'not_found' }
@@ -39,19 +42,19 @@ describe('9. Invite more family', () => {
     const token = await arjunInvitesPaati(world, asked)
     const cousin = world.browser()
     must(await cousin('signUp', { ...ARJUN, email: 'someone-else@example.com' }))
-    expect(await cousin('acceptInvitation', { token })).toEqual(UNUSABLE)
+    expect(await accepts(cousin, token)).toEqual(UNUSABLE)
 
     const paati = world.browser()
-    const me = must(await paati('join', { token, password: PAATI_LOGIN.password }))
+    const me = must(await joins(paati, token, { password: PAATI_LOGIN.password }))
 
     expect(me).toMatchObject({ name: PAATI.name, language: PAATI.language, joined: true })
     expect(await membersNow()).toContainEqual(expect.objectContaining({ id: me.id, callName: 'Paati', role: 'member' }))
     must(await world.browser()('signIn', PAATI_LOGIN))
-    expect(await world.browser()('join', { token, password: 'another-password' })).toEqual(UNUSABLE)
+    expect(await joins(world.browser(), token, { password: 'another-password' })).toEqual(UNUSABLE)
 
     const late = await arjunInvitesPaati(world, asked)
     await world.db.exec(`update invitation set expires_at = expires_at - interval '7 days'`)
-    expect(await paati('acceptInvitation', { token: late })).toEqual(UNUSABLE)
+    expect(await accepts(paati, late)).toEqual(UNUSABLE)
   })
 
   it('9.2 Opening or ignoring it never adds anyone.', async () => {
@@ -59,14 +62,14 @@ describe('9. Invite more family', () => {
     const token = await arjunInvitesPaati(world, asked)
     const visitor = world.browser()
 
-    const seen = must(await visitor('seeInvitation', { token }))
+    const seen = must(await seesInvitation(visitor, token))
     expect(seen).toMatchObject({ invitedBy: 'Arjun', circleName: 'Raman family', name: PAATI.name })
-    expect(must(await visitor('seeInvitation', { token }))).toEqual(seen)
+    expect(must(await seesInvitation(visitor, token))).toEqual(seen)
     expect(await membersNow()).toEqual(before)
 
-    must(await visitor('declineInvitation', { token }))
+    must(await declines(visitor, token))
     expect(await membersNow()).toEqual(before)
-    expect(await visitor('join', { token, password: PAATI_LOGIN.password })).toEqual(UNUSABLE)
+    expect(await joins(visitor, token, { password: PAATI_LOGIN.password })).toEqual(UNUSABLE)
   })
 
   it("9.3 Members of one circle can't see another circle's stories.", async () => {
@@ -79,13 +82,13 @@ describe('9. Invite more family', () => {
     const other = must(await asked.arjun('startCircle', { ...FAMILY, name: "Paati's side" }))
     const token = await arjunInvitesPaati(world, { arjun: asked.arjun, circle: other })
     const paati = world.browser()
-    must(await paati('join', { token, password: PAATI_LOGIN.password }))
+    must(await joins(paati, token, { password: PAATI_LOGIN.password }))
 
-    expect(must(await paati('home', {}))).toMatchObject({ circles: [{ id: other.id }], news: [] })
-    expect(must(await paati('ourWords', { circleId: other.id })).words).toEqual([])
+    expect(must(await atHome(paati))).toMatchObject({ circles: [{ id: other.id }], news: [] })
+    expect(must(await ourWords(paati, other)).items).toEqual([])
     const refusals = await Promise.all([
       paati('seeCircle', { circleId: asked.circle.id }),
-      paati('ourWords', { circleId: asked.circle.id }),
+      ourWords(paati, asked.circle),
       paati('seeThread', { threadId: asked.thread.id }),
       paati('play', { turnId: story.id }),
       paati('keepWord', { turnId: word.turnId, word: 0 }),

@@ -24,6 +24,7 @@ import {
 } from '../support/readings'
 import type { ReadingWorld } from '../support/readings'
 import { createPost } from '../support/timelines'
+import { atHome } from '../support/home'
 
 const REFUSED = { ok: false, error: 'invalid_request' }
 const HIDDEN = { ok: false, error: 'not_found' }
@@ -33,7 +34,7 @@ beforeEach(async () => {
   family = await readingWorld()
 })
 const lent = async (call: Call) => must(await seeVoice(call)).voice
-const voicesIn = async (call: Call, circle: Pick<Circle, 'id'>) => must(await seeVoices(call, circle)).people
+const voicesIn = async (call: Call, circle: Pick<Circle, 'id'>) => must(await seeVoices(call, circle)).items
 
 /** One more circle with both of them in it. */
 async function cousins(): Promise<Circle> {
@@ -83,7 +84,7 @@ describe('the sample', () => {
     }
     const seen = [
       await arjun('seeCircle', { circleId: circle.id }),
-      await arjun('home', {}),
+      await atHome(arjun),
       await seeVoices(arjun, circle),
     ]
     expect(JSON.stringify(seen)).not.toContain(sampleId)

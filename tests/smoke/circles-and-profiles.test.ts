@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { coreOf, leaveCircle, relativeIn, setRole, startAlone, updateProfile } from '../support/circles'
 import { arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
+import { atHome } from '../support/home'
 
 it('a person can fill in a profile, share a circle and leave it for another', async () => {
   const world = await createWorld()
@@ -15,6 +16,6 @@ it('a person can fill in a profile, share a circle and leave it for another', as
   must(await startAlone(arjun, 'Berlin friends'))
 
   expect(await coreOf(meera.call, circle)).toEqual(['Meera'])
-  expect(must(await arjun('home', {})).circles.map(({ name }) => name)).toEqual(['Berlin friends'])
+  expect(must(await atHome(arjun)).circles.map(({ name }) => name)).toEqual(['Berlin friends'])
   expect(world.problems).toEqual([])
 })

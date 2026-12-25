@@ -2,12 +2,12 @@ import { contract, Delivery, ERROR_STATUS, Member } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { expect, it } from 'vitest'
 
-const confirm = () => new Map(Object.entries<Endpoint>(contract)).get('confirmMember')
+const confirm = () => new Map(Object.entries<Endpoint>(contract)).get('changeRelationship')
 
 it('offers one request for "Yes, that\'s them", "Not them", and changing one\'s mind', () => {
   expect(confirm()).toMatchObject({
-    method: 'PUT',
-    path: '/circles/:circleId/members/:personId/confirmation',
+    method: 'PATCH',
+    path: '/circles/:circleId/members/:personId/relationship',
     access: { who: 'member', action: 'see_circle', thing: 'circle' },
   })
 })

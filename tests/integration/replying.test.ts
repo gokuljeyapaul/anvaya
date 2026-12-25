@@ -17,6 +17,8 @@ import {
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { joins } from '../support/invitations'
+import { atHome } from '../support/home'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const INVALID = { ok: false, error: 'invalid_request' }
@@ -89,7 +91,7 @@ describe('replying and joining', () => {
       await world.settle()
       return invitationToken(world)
     }
-    const join = (token: string) => world.browser()('join', { token, password: APPA_LOGIN.password })
+    const join = (token: string) => joins(world.browser(), token, { password: APPA_LOGIN.password })
 
     const replaced = await invite()
     const expired = await invite()
@@ -122,7 +124,7 @@ describe('replying and joining', () => {
     // The login was made, but the connection dropped before it became his.
     await world.signIn.signUp(APPA_LOGIN)
 
-    const joined = must(await world.browser()('join', { token: invitationToken(world), password: APPA_LOGIN.password }))
+    const joined = must(await joins(world.browser(), invitationToken(world), { password: APPA_LOGIN.password }))
     expect(joined).toMatchObject({ id: asked.thread.tellerId, joined: true })
   })
 
@@ -134,8 +136,8 @@ describe('replying and joining', () => {
 
     const token = invitationToken(world)
     const refused = { ok: false, error: 'wrong_credentials' }
-    expect(await world.browser()('join', { token, password: 'a-guess-of-ten' })).toEqual(refused)
-    expect(await world.browser()('join', { token, password: APPA_LOGIN.password })).toEqual(refused)
+    expect(await joins(world.browser(), token, { password: 'a-guess-of-ten' })).toEqual(refused)
+    expect(await joins(world.browser(), token, { password: APPA_LOGIN.password })).toEqual(refused)
   })
 })
 
@@ -150,16 +152,16 @@ describe('coming back', () => {
 
   it('stops calling something new once it has been heard', async () => {
     must(await asked.arjun('markHeard', { threadId: asked.thread.id }))
-    expect(must(await asked.arjun('home', {})).news).toEqual([])
+    expect(must(await atHome(asked.arjun)).news).toEqual([])
 
     const appa = await appaJoins(world, asked)
     must(await appa('reply', { threadId: asked.thread.id, said: REPLY }))
-    expect(must(await asked.arjun('home', {})).news).toHaveLength(1)
+    expect(must(await atHome(asked.arjun)).news).toHaveLength(1)
   })
 
   it("never tells someone about a turn they can't hear", async () => {
     const cousin = await cousinIn(world, asked.circle)
-    expect(must(await cousin('home', {})).news).toEqual([])
+    expect(must(await atHome(cousin)).news).toEqual([])
     expect(await cousin('markHeard', { threadId: asked.thread.id })).toEqual(HIDDEN)
   })
 
