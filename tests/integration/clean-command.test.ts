@@ -12,6 +12,8 @@ import { copyRepository, runsScripts } from '../support/terminal'
 import { temporaryFolders } from '../support/temporary'
 
 const SLOW = 90_000
+/** What an outside service may really put in an error. */
+const TALKATIVE = 'postgres://anvaya:a-database-password@db.anvaya.example:5432 (email)=(appa@example.com) raman/tooth'
 const start = startsLocally()
 const open = openProviders()
 const run = runsScripts()
@@ -167,10 +169,9 @@ describe('npm run clean', () => {
   it(
     'names nothing when the database refuses, and ends as failed',
     async () => {
-      const said = 'postgres://anvaya:a-database-password@db.anvaya.example:5432 (email)=(appa@example.com) raman/tooth'
       await inside(async ({ query }) => {
         await query(
-          `create function no_change() returns trigger language plpgsql as $$ begin raise exception '${said}'; end $$`,
+          `create function no_change() returns trigger language plpgsql as $$ begin raise exception '${TALKATIVE}'; end $$`,
         )
         await query(
           'create trigger no_change before update or delete on media for each row execute function no_change()',
@@ -198,6 +199,12 @@ describe('npm run clean', () => {
       const { said } = await clean(['--confirm'])
       expectNothingPrivate(said, ['raman', 'tooth', settings.DATA_FOLDER])
       expect(await uploadsLeft()).toBe(0)
+
+      const changes = await newFolder()
+      await writeFile(join(changes, '0001_no.sql'), `do $$ begin raise exception '${TALKATIVE}'; end $$`)
+      const refused = await clean(['--confirm'], { MIGRATIONS_FOLDER: changes, DATA_FOLDER: await newFolder() })
+      expect(refused.code, refused.said).toBe(1)
+      expectNothingPrivate(refused.said, ['a-database-password', 'anvaya.example', changes])
 
       const version = join(settings.DATA_FOLDER, 'database', 'PG_VERSION')
       expect(await readFile(version, 'utf8')).not.toBe('')
