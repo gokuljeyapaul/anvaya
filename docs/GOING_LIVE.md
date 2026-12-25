@@ -226,6 +226,10 @@ Two of those hold down what the AI costs:
 - `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
 
+`NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that. `NEW_ACCOUNTS_NETWORK_MAX` is how many of them can come from one internet connection, invited or not.
+
+Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, such as a demo, an office or a hall with judges, because they all share one connection. Phone companies also put thousands of people behind one, so raise it too when strangers are turned away. If more than 200 may come in a day, raise `NEW_ACCOUNTS_DAILY_MAX` as well. Then run **Deploy**. Put them back afterwards, because they stop programs that open accounts without end.
+
 ## When something changes later
 
 - **A new database password:** save `DATABASE_URL` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya can't reach its database.

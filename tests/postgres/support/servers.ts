@@ -13,12 +13,16 @@ import type { WorldOptions } from '../../support/world'
 import type { RealDatabase } from './database'
 
 export interface Server {
-  browser: (linkUrl?: string) => Call
+  /** Everybody is at an address of their own unless a test says where. */
+  browser: (linkUrl?: string, address?: string) => Call
   tick: () => Promise<void>
   settle: () => Promise<void>
 }
 
-type Limits = Pick<WorldOptions, 'dailyLimitPaise' | 'helperDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'>
+type Limits = Pick<
+  WorldOptions,
+  'dailyLimitPaise' | 'newAccountsDailyMax' | 'helperDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'
+>
 
 export interface Outside {
   ai: FakeAi
@@ -35,6 +39,13 @@ export interface Outside {
       sendsEmail?: boolean
     },
   ) => Server
+}
+
+let homes = 0
+/** So that one test never uses up the new accounts of another, which share its database. */
+function nextAddress(): string {
+  homes += 1
+  return `198.18.${String(homes >> 8)}.${String(homes & 255)}`
 }
 
 export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
@@ -75,7 +86,13 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
         settings,
       )
       return {
-        browser: (linkUrl) => openBrowser({ send: (request) => app.request(request), linkUrl }).call,
+        browser: (linkUrl, address = nextAddress()) => {
+          const send = (request: Request) => {
+            request.headers.set('cf-connecting-ip', address)
+            return app.request(request)
+          }
+          return openBrowser({ send, linkUrl }).call
+        },
         tick: () => begins(tick()),
         async settle() {
           while (working.length > 0) await Promise.all(working.splice(0))

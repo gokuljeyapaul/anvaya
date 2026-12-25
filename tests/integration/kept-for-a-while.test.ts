@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, newPerson } from '../support/circles'
 import { aFamily, whatTheySee } from '../support/family'
-import { clearedIn, countOf, daysPass, everything, tablesInUse } from '../support/housekeeping'
+import { clearedIn, countOf, daysPass, everything, forgetTries, tablesInUse } from '../support/housekeeping'
 import type { Keep, Kind } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { sends, startMedia, uploads } from '../support/media'
@@ -30,6 +30,7 @@ describe('things that are kept for a while', () => {
 
   /** Still there one day before its time, and gone one day after. */
   async function goesAfter(days: number, kind: Kind, count: number, left: () => Promise<unknown>) {
+    await forgetTries(world)
     const before = await left()
     await daysPass(world, days - 1)
     expect(countOf(await world.cleanUp(), kind)).toBe(0)
@@ -85,6 +86,7 @@ describe('things that are kept for a while', () => {
     it('stay while they can be used', async () => {
       await begin({ endedLinks: 1 })
       const { linkUrl } = await arjunAsksAppa(world)
+      await forgetTries(world)
       await daysPass(world, 3)
       expect(clearedIn(await world.cleanUp())).toEqual([])
       must(await world.browser(linkUrl)('seeQuestion', {}))
@@ -98,6 +100,7 @@ describe('things that are kept for a while', () => {
     await daysPass(world, 3)
     must(await declines(world.browser(), await invitationFor(world, 'Diya')))
     must(await joins(world.browser(), await invitationFor(world, 'Kavya'), { password: 'coffee-at-dawn' }))
+    await forgetTries(world)
 
     await daysPass(world, 3)
     // Three days ago is not yet five, and Suresh can still come.

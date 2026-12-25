@@ -39,7 +39,13 @@ describe('circles', () => {
     expect(world.problems).toEqual([])
   })
 
-  const relative = (name: string) => relativeIn(world, house.circle, name)
+  let homes = 0
+  /** Each lives somewhere else, because one home can't open so many accounts in a day. */
+  const relative = (name: string) => {
+    homes += 1
+    const browser = () => world.browser(undefined, `198.51.100.${String(homes)}`)
+    return relativeIn({ ...world, browser }, house.circle, name)
+  }
   const join = async (name: string, password = PASSWORD) =>
     joins(world.browser(), await invitationFor(world, name), { password })
   const namesNow = async () => (await membersOf(house.arjun, house.circle)).map(({ name }) => name).toSorted()

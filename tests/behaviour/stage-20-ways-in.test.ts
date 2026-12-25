@@ -2,7 +2,9 @@ import { contract } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newPerson, PASSWORD } from '../support/circles'
+import { daysPassIn } from '../support/housekeeping'
 import { sendLetter } from '../support/letters'
+import { moveIn, signsUp, TOO_MANY } from '../support/new-accounts'
 import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
 import {
   addPhone,
@@ -28,6 +30,7 @@ import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
 vi.setConfig({ testTimeout: 30_000 })
+const HOME = '198.51.100.7'
 
 describe('20. Ways in', () => {
   let world: World
@@ -135,5 +138,24 @@ describe('20. Ways in', () => {
     must(await closeWithPasskey(call, (await proofBy({ call, phone }, 'close_account')).passkey))
     await world.settle()
     expect(await signInWith(world.browser(), phone)).toEqual(WRONG)
+  })
+
+  it('20.9 Up to 10 new accounts a day can be opened from one home, and up to 200 in all of Anvaya, which is a setting. The second number never stops anybody with a good invitation.', async () => {
+    await moveIn(world, HOME, 10)
+    expect(await signsUp(world.browser(undefined, HOME), 'Diya')).toEqual(TOO_MANY)
+    const small = await createWorld({ newAccountsDailyMax: 2 })
+    const { arjun, circle } = await arjunStartsACircle(small)
+    must(await signsUp(small.browser(), 'Meera'))
+    expect(await signsUp(small.browser(undefined, HOME), 'Diya')).toEqual(TOO_MANY)
+    must(await joinWithPasskey(small.browser(undefined, HOME), await inviteByName(arjun, circle, 'Diya')))
+  })
+
+  it('20.10 Whoever is refused for that can come back the next day. It never stops anybody who has an account from signing in.', async () => {
+    const { phone } = await passkeyPerson(world, 'Kamala')
+    await moveIn(world, HOME, 10)
+    expect(await signsUp(world.browser(undefined, HOME), 'Diya')).toEqual(TOO_MANY)
+    must(await signInWith(world.browser(undefined, HOME), phone))
+    await daysPassIn(world.db, 1)
+    must(await signsUp(world.browser(undefined, HOME), 'Diya'))
   })
 })
