@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "test:smoke": "vitest run --project smoke",
+    "test:journeys": "node scripts/journeys.js",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
