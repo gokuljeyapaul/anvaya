@@ -195,16 +195,22 @@ describe('what is remembered about tries', () => {
 
   it('can’t be worked out without our own secret, even by someone who can read the code', async () => {
     const linkSecret = Buffer.alloc(32, 'jasmine').toString('base64')
-    const words: string[] = []
-    for (const world of [await createWorld(), await createWorld({ linkSecret })]) {
+    // Both share one database, as two copies of Anvaya would.
+    const worlds = [await createWorld(), await createWorld({ linkSecret })]
+    const seen = new Set<string>()
+    const left: string[][] = []
+    for (const world of worlds) {
       await guess(world, 0, FROM)
       const { guess: tries = [] } = await everythingAndTries(world)
-      expect(tries.length).toBeGreaterThan(0)
+      const added = tries.filter((row) => !seen.has(row))
+      for (const row of added) seen.add(row)
       // Whatever is long enough to be a fingerprint.
-      words.push(...tries.flatMap((row) => row.match(/[\w+/-]{20,}/g) ?? []))
+      left.push(added.flatMap((row) => row.match(/[\w+/-]{20,}/g) ?? []))
     }
-    expect(words.length).toBeGreaterThan(1)
-    expect(new Set(words).size).toBe(words.length)
+    const [ours = [], theirs = []] = left
+    expect(ours.length).toBeGreaterThan(0)
+    expect(theirs).toHaveLength(ours.length)
+    expect(new Set([...ours, ...theirs]).size).toBe(ours.length + theirs.length)
   })
 
   it('is cleared by the clean-up once it no longer matters', async () => {
