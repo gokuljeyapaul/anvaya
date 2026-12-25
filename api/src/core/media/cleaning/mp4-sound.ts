@@ -41,6 +41,8 @@ const SLOWEST = 8000
 /** The plain kinds of AAC, and the two that add to them. */
 const KNOWN = [1, 2, 3, 4, 5, 29]
 const [STREAM, DECODER, SETTINGS] = [3, 4, 5]
+/** The kind of sound, in a decoder's description. */
+const AAC = 0x40
 /** What a decoder's description says before its settings. */
 const [STREAM_HEADER, DECODER_HEADER] = [3, 13]
 
@@ -70,13 +72,22 @@ function entryAs(bytes: Bytes, entry: Box, isNewer: boolean): Played | null {
   if (another || boxes.some(({ type }) => type === 'wave')) return null
   // Without any, nothing says how fast it is, so it is counted as the longest it can be.
   if (!box) return { rate: SLOWEST, mostBytes: MOST_BYTES }
+  return settingsIn(bytes, box)
+}
+
+function settingsIn(bytes: Bytes, box: Box): Played | null {
   const stream = describedIn(bytes, box.start + 4, box.end, STREAM)
   const decoder = stream && describedIn(bytes, stream.start + STREAM_HEADER, stream.end, DECODER)
-  const settings = decoder && describedIn(bytes, decoder.start + DECODER_HEADER, decoder.end, SETTINGS)
+  // Players go by the kind it says, and find every frame of an MP3 in a packet by themselves.
+  if (!decoder || numberAt(bytes, decoder.start, 1) !== AAC) return null
+  const settings = describedIn(bytes, decoder.start + DECODER_HEADER, decoder.end, SETTINGS)
   if (!settings) return null
   const first = numberAt(bytes, settings.start, 2)
   const rate = RATES[(first >> 7) & 15]
-  return rate && KNOWN.includes(first >> 11) ? { rate, mostBytes: MOST_BYTES * Math.max(1, (first >> 3) & 15) } : null
+  // Nobody's phone records with more than two, and saying so would only make room for more packets in one.
+  const channels = (first >> 3) & 15
+  const isPlain = KNOWN.includes(first >> 11) && (channels === 1 || channels === 2)
+  return rate && isPlain ? { rate, mostBytes: MOST_BYTES * channels } : null
 }
 
 /** One part of a description. Its size has seven bits a byte. */
