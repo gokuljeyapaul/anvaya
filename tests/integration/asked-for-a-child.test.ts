@@ -6,7 +6,7 @@ import type { Someone } from '../support/circles'
 import { asks, seeThread, tells } from '../support/conversations'
 import { everything } from '../support/housekeeping'
 import { appaIn, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
-import { BAD, found, report } from '../support/safety'
+import { found, report } from '../support/safety'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -46,21 +46,24 @@ it('when the child’s profile goes, the question stays, without the nickname', 
   expect(JSON.stringify(await everything(world))).not.toContain('Kuttima')
 })
 
-it('the nickname is checked with the question, when it is asked and when it changes', async () => {
-  const { meera, arjun, circle, child } = family
-  const before = await found(arjun.call, circle)
-  must(await updateChild(meera.call, child.id, { name: BAD, ageBand: '4-6' }))
-  const held = await asksForHer()
+it('the check gets the question without the nickname, and a new nickname never closes it', async () => {
+  const { meera, arjun, child } = family
+  world.safety.asked = []
+  const thread = await asksForHer()
   await world.settle()
-  expect(must(await seeThread(meera.call, held)).turns[0]?.check).toMatchObject({ status: 'held' })
-  expect(await found(arjun.call, circle)).toBe(before)
+  const forChild = async () => must(await seeThread(arjun.call, thread)).turns[0]?.forChild
+  expect(await forChild()).toEqual({ name: 'Kuttima' })
 
-  must(await updateChild(meera.call, child.id, { name: 'Kuttima', ageBand: '4-6' }))
+  must(await updateChild(meera.call, child.id, { name: 'Chinnu', ageBand: '4-6' }))
+  // Also before anything that goes on behind it is done.
+  expect(await forChild()).toEqual({ name: 'Chinnu' })
   await world.settle()
-  expect(must(await seeThread(arjun.call, held)).turns[0]?.forChild).toEqual({ name: 'Kuttima' })
-  must(await updateChild(meera.call, child.id, { name: BAD, ageBand: '4-6' }))
-  await world.settle()
-  expect(await seeThread(arjun.call, held)).toEqual({ ok: false, error: 'not_found' })
+  expect(await forChild()).toEqual({ name: 'Chinnu' })
+
+  const asked = JSON.stringify(world.safety.asked)
+  expect(asked).toContain('Why is the sea salty?')
+  expect(asked).not.toContain('Kuttima')
+  expect(asked).not.toContain('Chinnu')
 })
 
 it('whoever can’t read the question isn’t told for whom it was', async () => {
