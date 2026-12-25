@@ -24,7 +24,7 @@ describe('joining with a passkey', () => {
   afterEach(() => {
     expect(world.problems).toEqual([])
   })
-  const namesNow = async () => (await membersOf(arjun, circle)).map(({ name }) => name)
+  const namesNow = async () => (await membersOf(arjun, circle)).map(({ name }) => name).toSorted()
 
   it('someone invited by name only opens the copied link, and is in', async () => {
     const token = await inviteByName(arjun, circle, 'Kamala')
@@ -64,7 +64,7 @@ describe('joining with a passkey', () => {
     for (let n = 0; n < 3; n += 1) must(await startJoin(world.browser(), token))
     expect(await namesNow()).toEqual(before)
     must(await joinWithPasskey(world.browser(), token))
-    expect(await namesNow()).toEqual([...before, 'Kamala'])
+    expect(await namesNow()).toEqual([...before, 'Kamala'].toSorted())
   })
 
   it('the link ends after 7 days, when it is declined, and when a new one is asked for by a core member', async () => {

@@ -82,13 +82,15 @@ describe('9. Invite more family', () => {
     for (const refusal of refusals) expect(refusal).toEqual(HIDDEN)
   })
   it('9.4 Without an email, Arjun passes the link on himself. Whoever uses it first has joined, and nobody else can.', async () => {
+    await world.settle()
+    const before = [...world.email.sent]
     const token = await inviteByName(asked.arjun, asked.circle, 'Kamala')
     await world.settle()
-    expect(world.email.sent).toEqual([])
+    expect(world.email.sent).toEqual(before)
     const { person } = must(await joinWithPasskey(world.browser(), token))
     expect(await membersNow()).toContainEqual(expect.objectContaining({ id: person.id, name: 'Kamala', joined: true }))
-    const before = await membersNow()
+    const members = await membersNow()
     expect(await joinWithPasskey(world.browser(), token)).toEqual(UNUSABLE)
-    expect(await membersNow()).toEqual(before)
+    expect(await membersNow()).toEqual(members)
   })
 })

@@ -1,7 +1,7 @@
 import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { invite, setRole } from '../support/circles'
+import { invitationFor, invite, setRole } from '../support/circles'
 import { everything, tablesInUse } from '../support/housekeeping'
 import { sendLetter } from '../support/letters'
 import { arjunStartsACircle, ask, must, QUESTION } from '../support/people'
@@ -90,6 +90,17 @@ describe('someone without an email', () => {
       expect(left).not.toContain(gone)
     }
     for (const table of ['passkey', 'recovery_code']) expect([table, await rowsOf(table)]).toEqual([table, 0])
+  })
+
+  it('nor does the email they were invited by, which the account itself never knew', async () => {
+    must(await invite(arjun, circle, 'Meera'))
+    const token = await invitationFor(world, 'Meera')
+    const [call, phone] = [world.browser(), newPhone()]
+    must(await joinWithPasskey(call, token, phone))
+    must(await closeWithPasskey(call, (await proofBy({ call, phone }, 'close_account')).passkey))
+    await world.settle()
+    const left = JSON.stringify(await everything(world))
+    for (const gone of ['Meera', 'meera@example.com']) expect(left).not.toContain(gone)
   })
 
   it('also when others keep the questions they asked them', async () => {
