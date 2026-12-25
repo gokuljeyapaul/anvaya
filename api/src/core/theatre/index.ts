@@ -35,7 +35,9 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
     /** Null for a choice that isn't allowed: see each reason below. */
     direct(chooser: PersonId, { turnId, status, keepScenes }: Input<'directShow'>): Promise<Show | 'not_found' | null> {
       return db.transaction(async (tx) => {
-        if (!(await stillMay(tx, chooser, 'direct_show', turnId))) return 'not_found'
+        if (!(await stillMay(tx, chooser, 'direct_show', { kind: 'turn', id: turnId }))) return 'not_found'
+        // So nobody can delete the story halfway through.
+        await tx.query('select 1 from turn where id = $1 for key share', [turnId])
         const choice = await readChoice(tx, chooser, turnId)
         if (!choice) return null
         if (status === 'approved') {

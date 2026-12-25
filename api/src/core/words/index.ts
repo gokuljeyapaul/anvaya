@@ -26,7 +26,7 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       const understanding = await jobs.understandingOf(db, turnId)
       if (!understanding?.transcript?.words[word]) return null
       const isNew = await db.transaction(async (tx) => {
-        if (!(await stillMay(tx, keeper, 'keep_word', turnId))) return null
+        if (!(await stillMay(tx, keeper, 'keep_word', { kind: 'turn', id: turnId }))) return null
         // Written over with itself, so that nobody can let it go in between.
         const [kept] = await tx.query<{ id: WordId }>(
           `with told as (select id from turn where id = $1 for key share)

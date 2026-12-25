@@ -1,42 +1,45 @@
 import type { z } from 'zod'
 
-export type Action =
-  | 'see_circle'
-  | 'invite'
-  | 'remove_member'
-  | 'change_member'
-  | 'set_role'
-  | 'set_member_city'
-  | 'correct_member'
-  | 'rename_circle'
-  | 'close_circle'
-  | 'ask'
-  | 'cancel_link'
-  | 'hear'
-  | 'reply'
-  | 'confirm_speaker'
-  | 'keep_word'
-  | 'let_word_go'
-  | 'direct_show'
-  | 'delete'
-  | 'see_media'
-  | 'change_media'
-  | 'see_post'
-  | 'change_post'
-  | 'send_letter'
-  | 'see_letter'
-  | 'take_back_letter'
-  | 'see_letter_draft'
-  | 'see_memory'
-  | 'change_memory'
-  | 'add_child'
-  | 'look_after'
-  | 'ask_for_reading'
-  | 'see_reading'
-  | 'delete_reading'
+/** What can() may be asked about each kind of thing. A pair that isn't here does not compile. */
+export interface ActionsOn {
+  circle:
+    | 'see_circle'
+    | 'invite'
+    | 'remove_member'
+    | 'change_member'
+    | 'set_role'
+    | 'set_member_city'
+    | 'correct_member'
+    | 'rename_circle'
+    | 'close_circle'
+    | 'ask'
+    | 'send_letter'
+    | 'add_child'
+    | 'ask_for_reading'
+  thread: 'cancel_link' | 'hear' | 'reply'
+  turn: 'hear' | 'confirm_speaker' | 'keep_word' | 'direct_show' | 'delete'
+  word: 'let_word_go'
+  media: 'see_media' | 'change_media'
+  post: 'see_post' | 'change_post'
+  letter: 'see_letter' | 'take_back_letter'
+  letter_draft: 'see_letter_draft'
+  memory: 'see_memory' | 'change_memory'
+  reading: 'see_reading' | 'delete_reading'
+  child: 'look_after'
+}
+export type ThingKind = keyof ActionsOn
+export type Action = ActionsOn[ThingKind]
 
-export type ThingKind =
-  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading' | 'word' | 'child'
+/** Checked by can() before any handler runs. */
+type OfMember = {
+  [T in ThingKind]: {
+    who: 'member'
+    action: ActionsOn[T]
+    thing: T
+    param: string
+    fields?: Record<string, ActionsOn[T]>
+  }
+}[ThingKind]
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
@@ -54,7 +57,7 @@ export type Access =
    * `param` names the thing, in the address or else in the body. When some fields have a rule of their own, can() is
    * asked that too for each one that is sent.
    */
-  | { who: 'member'; action: Action; thing: ThingKind; param: string; fields?: Record<string, Action> }
+  | OfMember
 
 /** The secret of a private link, and of an invitation. In a header, they stay out of addresses and logs. */
 export const LINK_HEADER = 'x-anvaya-link'

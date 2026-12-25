@@ -39,7 +39,7 @@ export async function newsFor(
 /** False when they may no longer hear it. */
 export function markHeard(db: DatabasePort, listener: PersonId, threadId: ThreadId): Promise<boolean> {
   return db.transaction(async (tx) => {
-    if (!(await stillMay(tx, listener, 'hear', threadId))) return false
+    if (!(await stillMay(tx, listener, 'hear', { kind: 'thread', id: threadId }))) return false
     await tx.query(
       `insert into heard (thread_id, person_id) values ($1, $2)
        on conflict (thread_id, person_id) do update set heard_at = now()`,

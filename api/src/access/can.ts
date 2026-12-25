@@ -11,7 +11,7 @@ import {
   TurnId,
   WordId,
 } from '@anvaya/shared'
-import type { Action, PersonId, ThingKind } from '@anvaya/shared'
+import type { Action, ActionsOn, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isTalking, isTheirOwn, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
@@ -46,12 +46,11 @@ export interface ChildCaller {
 
 export type Caller = MemberCaller | LinkCaller | ChildCaller | { kind: 'stranger' }
 
-export interface Thing {
-  kind: ThingKind
-  id: string
-}
-
-export type Can = (caller: Caller, action: Action, thing: Thing) => Promise<boolean>
+export type Can = <T extends ThingKind>(
+  caller: Caller,
+  action: ActionsOn[T],
+  thing: { kind: T; id: string },
+) => Promise<boolean>
 
 /** Some things can be seen only from a certain moment. */
 interface Asked {

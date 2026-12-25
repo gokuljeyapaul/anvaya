@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Action, ThingKind } from '../endpoint'
+import type { ActionsOn, ThingKind } from '../endpoint'
 import { MediaId } from '../ids'
 import { canBeKept } from '../models'
 
@@ -8,7 +8,7 @@ export const linkHolder = { who: 'link_holder' } as const
 export const invitationHolder = { who: 'invitation_holder' } as const
 export const signedIn = { who: 'signed_in' } as const
 export const childView = { who: 'child_view' } as const
-export const member = <A extends Action, T extends ThingKind>(action: A, thing: T) =>
+export const member = <T extends ThingKind, A extends ActionsOn[T]>(action: A, thing: T) =>
   ({ who: 'member', action, thing, param: `${thing}Id` }) as const
 
 export const none = z.object({})
