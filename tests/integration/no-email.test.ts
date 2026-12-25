@@ -2,6 +2,7 @@ import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, setRole } from '../support/circles'
+import { closeAccount } from '../support/closing'
 import { everything, tablesInUse } from '../support/housekeeping'
 import { sendLetter } from '../support/letters'
 import { arjunStartsACircle, ask, must, QUESTION } from '../support/people'
@@ -135,7 +136,7 @@ describe('someone without an email', () => {
     const { passkey: hers } = await proofBy(diya, 'close_account')
     expect(await closeWithPasskey(kamala.call, hers)).toEqual(WRONG)
     for (const proof of [{ email: 'kamala@example.com' }, { password: 'coffee-before-dawn' }, { email: '' }]) {
-      expect((await kamala.call('closeAccount', proof)).ok).toBe(false)
+      expect((await closeAccount(kamala.call, proof)).ok).toBe(false)
     }
     const after = await everything(world)
     for (const all of [before, after]) delete all.passkey_challenge

@@ -89,7 +89,7 @@ it('closing a circle takes the letters to everyone, stops those on their way, an
   const mine = await sending('In your hands', {})
   const coming = await sending('Never arrives', { sendAs: tomorrow() })
   const emails = await emailsSoFar()
-  must(await closeCircle(arjun.call, circle, 'Raman family'))
+  must(await closeCircle(arjun.call, circle, 'Raman family', { password: PASSWORD }))
   world.clock.pass({ days: 2 })
   await world.tick()
 

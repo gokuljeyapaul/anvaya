@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createChild, KAVYA } from '../support/children'
-import { invite, newPerson } from '../support/circles'
+import { invite, newPerson, PASSWORD } from '../support/circles'
 import { aFamily } from '../support/family'
 import { seeInvitations } from '../support/invited'
 import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
@@ -16,7 +16,7 @@ vi.setConfig({ testTimeout: 30_000 })
 
 /** Enough to be asked for properly, so that only whose it is can make a difference. */
 const SAID: Record<string, object> = {
-  closeCircle: { name: 'Raman family' },
+  closeCircle: { name: 'Raman family', proof: { password: PASSWORD } },
   renameCircle: { name: 'Mine now' },
   changePost: { text: 'Mine now' },
   changeMember: { role: 'member' },

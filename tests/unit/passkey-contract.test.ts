@@ -48,10 +48,35 @@ describe('the contract for passkeys', () => {
   })
 
   it('asks a proof for one named change at a time', () => {
-    for (const change of ['add_passkey', 'remove_passkey', 'add_password', 'new_recovery_code', 'close_account']) {
-      expect(accepts('startProof', { for: change })).toBe(true)
-    }
+    const changes = [
+      'add_passkey',
+      'remove_passkey',
+      'add_password',
+      'new_recovery_code',
+      'close_account',
+      'close_circle',
+    ]
+    for (const change of changes) expect(accepts('startProof', { for: change })).toBe(true)
     for (const wrong of [{}, { for: 'anything' }, { for: 'sign_in' }]) expect(accepts('startProof', wrong)).toBe(false)
+  })
+
+  it('takes a recovery code as a proof only for a new password, and that needs no email', () => {
+    const [proof, passkeyId] = [{ recoveryCode: 'AAAA-AAAA-AAAA-AAAA-AAAA' }, crypto.randomUUID()]
+    expect(accepts('addPassword', { password: 'coffee-before-dawn', proof })).toBe(true)
+    for (const name of ['startPasskey', 'removePasskey', 'newRecoveryCode']) {
+      expect(accepts(name, { passkeyId, proof }), name).toBe(false)
+    }
+    const circle = { circleId: crypto.randomUUID(), name: 'Raman family' }
+    const both = { ...A_PROOF, passkey: {} }
+    for (const [name, rest] of [
+      ['closeCircle', circle],
+      ['closeAccount', {}],
+    ] as const) {
+      expect(accepts(name, { ...rest, proof: A_PROOF }), name).toBe(true)
+      for (const wrong of [{}, A_PROOF, { proof }, { proof: both }, { proof: { email: 'meera@example.com' } }]) {
+        expect(accepts(name, { ...rest, ...wrong }), name).toBe(false)
+      }
+    }
   })
 
   it('invites somebody without an email, whether they are new or here already', () => {

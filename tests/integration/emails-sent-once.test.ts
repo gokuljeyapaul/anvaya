@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { invite, newPerson, PASSWORD } from '../support/circles'
+import { closeCircle } from '../support/closing'
 import { eventsIn, hoursPass, repeatEvents, watchEvents } from '../support/events'
 import { asPrinted, daysPassIn, everything } from '../support/housekeeping'
 import { writeTo } from '../support/letters'
@@ -151,7 +152,7 @@ describe('an email', () => {
     resend.answer = late
     must(await invite(arjun, circle, 'Ravi'))
     await world.settle()
-    must(await arjun('closeCircle', { circleId: circle.id, name: circle.name }))
+    must(await closeCircle(arjun, circle, circle.name))
     resend.answer = null
     await hours(25)
     expect(resend.delivered).toHaveLength(1)

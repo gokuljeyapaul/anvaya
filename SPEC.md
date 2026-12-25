@@ -90,6 +90,7 @@ Someone who already has an account returns, usually from a link.
 - **8.4** A password reset never reveals who has an account, signs out every phone, and ends every passkey and the recovery code.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 - **8.6** Someone with a passkey signs in without typing anything.
+- **8.7** Choosing a new password by email leaves whoever was in before with nothing: no phone, no passkey and no recovery code.
 
 ### 9. Invite more family
 
@@ -104,6 +105,7 @@ Arjun invites Paati by email, or by name only. Without an email, he copies a lin
 - **9.7** Nobody can say it for someone else. Whoever writes is told that it waits, and Appa is told nothing.
 - **9.8** After "Not them" it stays closed, and nothing private can be written to him until that person changes their mind.
 - **9.9** Nothing opens because somebody leaves, comes back or closes something.
+- **9.10** One person can send up to 30 invitations a day, and no name in an email can become a link.
 
 Whoever holds a link by email has shown that they can read that email. So someone whose account has no email may accept it too, but not someone whose account has a different one.
 
@@ -144,6 +146,7 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.9** Each member chooses what they call another, and nobody else sees it.
 - **11.10** A core member can correct the name and language of somebody who hasn't joined, and of nobody who has.
 - **11.11** Everyone can see what they said yes to, and when.
+- **11.12** Closing a circle needs its exact name and a fresh proof of who they are.
 
 ### 12. Media
 
@@ -299,6 +302,9 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **20.8** Everything works without an email, from joining to closing the account.
 - **20.9** Up to 10 new accounts a day can be opened from one home, and up to 200 in all of Anvaya. Both numbers are settings. The second number never stops anybody with a good invitation.
 - **20.10** Whoever is refused for that can come back the next day. It never stops anybody who has an account from signing in.
+- **20.11** Someone signed in can choose a new password with a fresh proof, which signs out every other phone. They can also only sign those out.
+- **20.12** Removing a passkey cancels the recovery code as well, and whoever looks at their ways in sees when theirs was made.
+- **20.13** However often strangers guess, they never lock somebody out of a phone that has signed in to that account before.
 
 **In detail**
 

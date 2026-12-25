@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { WEB_ORIGIN } from '../support/api'
 import { newPerson, PASSWORD } from '../support/circles'
+import { closeAccount } from '../support/closing'
 import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunAsksAppa, must } from '../support/people'
 import { expectProblem } from '../support/problems'
@@ -34,7 +35,7 @@ it('a story travels the whole way: asked, told, sent to Sarvam and called back, 
 it('catches up once a minute, and leaves no connection open behind any run', async () => {
   const live = await deploy()
   const { call } = await newPerson(live, 'Meera')
-  must(await call('closeAccount', { password: PASSWORD }))
+  must(await closeAccount(call, { password: PASSWORD }))
   await live.settle()
   expect(live.pooler.most()).toBeGreaterThan(0)
   await expect.poll(live.pooler.open).toBe(0)

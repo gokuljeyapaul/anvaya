@@ -29,11 +29,13 @@ export interface WaysIn {
   passkeys: Passkey[]
   hasPassword: boolean
   hasRecoveryCode: boolean
+  recoveryCodeMadeAt: string | null
 }
 /** Shown at the very moment of a change. An open session is not enough. */
 export type Proof = { password: string } | { passkey: PasskeyAnswer }
 /** What a proof can be asked for. It is good for nothing else. */
-export type Change = 'add_passkey' | 'remove_passkey' | 'add_password' | 'new_recovery_code' | 'close_account'
+export type Change =
+  'add_passkey' | 'remove_passkey' | 'add_password' | 'new_recovery_code' | 'close_account' | 'close_circle'
 
 const LANGUAGE = 'ta-IN'
 
@@ -69,9 +71,15 @@ export const removePasskey = (call: Call, passkeyId: string, proof: Proof) =>
   send<object>(call, 'removePasskey', { passkeyId, proof })
 export const addPassword = (call: Call, login: { email: string; password: string }, proof: Proof) =>
   send<object>(call, 'addPassword', { ...login, proof })
+/** The same request replaces a password. Only here is the recovery code a proof as well. */
+export const changePassword = (call: Call, password: string, proof: Proof | { recoveryCode: string }) =>
+  send<object>(call, 'addPassword', { password, proof })
+/** Every other phone. */
+export const signOutOthers = (call: Call) => send<object>(call, 'signOutOthers', {})
 export const newRecoveryCode = (call: Call, proof: Proof) =>
   send<{ recoveryCode: string }>(call, 'newRecoveryCode', { proof })
-export const closeWithPasskey = (call: Call, passkey: PasskeyAnswer) => send<object>(call, 'closeAccount', { passkey })
+export const closeWithPasskey = (call: Call, passkey: PasskeyAnswer) =>
+  send<object>(call, 'closeAccount', { proof: { passkey } })
 
 export interface PasskeyPerson {
   call: Call
@@ -105,6 +113,12 @@ export async function proofBy(
 ): Promise<{ passkey: PasskeyAnswer }> {
   const { options } = must(await startProof(call, change))
   return { passkey: await phone.get(options, trick) }
+}
+
+/** Comes back with a recovery code, on a new phone. */
+export async function recoverWith(call: Call, code: string, phone = newPhone()): Promise<Result<Entered>> {
+  const started = await startRecovery(call, code)
+  return started.ok ? finishRecovery(call, code, await phone.create(started.data.options)) : started
 }
 
 /** Puts a passkey on another phone, for someone who is signed in. */

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaTellsAStory, arjunInvitesPaati, ARJUN, FAMILY, must, PAATI, PAATI_LOGIN, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { inviteByName, joinWithPasskey } from '../support/passkeys'
-import { leaveCircle, relativeIn } from '../support/circles'
+import { leaveCircle, newPerson, PASSWORD, relativeIn } from '../support/circles'
 import { closeCircle } from '../support/closing'
 import {
   allThatIsShownTo,
@@ -109,6 +109,23 @@ describe('9. Invite more family', () => {
     expect(await joinWithPasskey(world.browser(), token)).toEqual(UNUSABLE)
     expect(await membersNow()).toEqual(members)
   })
+
+  it('9.10 One person can send up to 30 invitations a day, and no name in an email can become a link.', async () => {
+    const { call } = await newPerson(world, 'Diya')
+    const circle = must(await call('startCircle', { name: 'evil.example' }))
+    const invites = (n: number, name = 'R.Kumar') => {
+      const who = { kind: 'new', name, callName: 'Cousin', language: 'en-IN' } as const
+      return call('invite', { circleId: circle.id, email: `cousin-${String(n)}@example.com`, who })
+    }
+    expect(await invites(0, 'Sign in at https://evil.example')).toEqual({ ok: false, error: 'invalid_request' })
+    for (let n = 0; n < 30; n += 1) must(await invites(n))
+    expect(await invites(30)).toEqual({ ok: false, error: 'too_many_tries' })
+    await world.settle()
+    const { subject = '', text = '' } = world.email.sent.at(-1) ?? {}
+    expect(text.replaceAll(/\p{Cf}/gu, '')).toContain('Hello R.Kumar')
+    expect(subject.replaceAll(/\p{Cf}/gu, '')).toContain('evil.example')
+    expect(subject + text.replace(/https:\/\/anvaya\.test\/\S+/, '')).not.toMatch(/\p{L}\.\p{L}/u)
+  })
 })
 
 describe('9. Invite more family: someone who was here before they joined', () => {
@@ -171,7 +188,7 @@ describe('9. Invite more family: someone who was here before they joined', () =>
     const { arjun, meera, circle, letterId } = family
     must(await leaveCircle(arjun, circle))
     expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
-    must(await closeCircle(meera.call, circle, circle.name))
+    must(await closeCircle(meera.call, circle, circle.name, { password: PASSWORD }))
     expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
     expect(await goingTo(meera.call, letterId)).toEqual({ Raman: 'not_delivered' })
   })
