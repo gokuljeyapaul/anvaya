@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, PersonId } from '../ids'
-import { Circle, Email, Language, Name, NewsItem, Password, Person, Role, Timestamp } from '../models'
+import { Circle, City, Email, Language, Name, NewsItem, Password, Person, Role, TimeZone, Timestamp } from '../models'
 import { anyone, signedIn, member, none, Done, Token } from './parts'
 
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
@@ -54,6 +54,19 @@ export const circles = endpoints({
     path: '/circles/:circleId/members/:personId/role',
     access: member('set_role', 'circle'),
     input: z.object({ circleId: CircleId, personId: PersonId, role: Role }),
+    output: Circle,
+  },
+  /** For someone who hasn't joined, and so can't say it themselves. Nobody is ever shown the time zone. */
+  setMemberCity: {
+    method: 'PUT',
+    path: '/circles/:circleId/members/:personId/city',
+    access: member('set_member_city', 'circle'),
+    input: z.object({
+      circleId: CircleId,
+      personId: PersonId,
+      city: City.nullable(),
+      timeZone: TimeZone.nullable().default(null),
+    }),
     output: Circle,
   },
   leaveCircle: {

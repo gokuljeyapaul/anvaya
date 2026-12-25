@@ -5,6 +5,7 @@ export type Action =
   | 'invite'
   | 'remove_member'
   | 'set_role'
+  | 'set_member_city'
   | 'close_circle'
   | 'ask'
   | 'cancel_link'
@@ -18,8 +19,11 @@ export type Action =
   | 'change_media'
   | 'see_post'
   | 'change_post'
+  | 'send_letter'
+  | 'see_letter'
+  | 'take_back_letter'
 
-export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post'
+export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =

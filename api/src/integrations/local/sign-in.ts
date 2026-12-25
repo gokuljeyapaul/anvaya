@@ -1,5 +1,6 @@
 import type { DatabasePort, SignInPort } from '../ports'
-import { fingerprint, hashPassword, newToken, passwordMatches } from './secrets'
+import { fingerprint, newToken } from '../tokens'
+import { hashPassword, passwordMatches } from './secrets'
 
 /** Apart from our own tables, because the live app never has them: Supabase looks after accounts there. */
 const TABLES = [

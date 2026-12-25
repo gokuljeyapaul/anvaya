@@ -25,6 +25,9 @@ export const updateProfile = (call: Call, input: object) =>
   send<Profile>(call, 'updateProfile', { pictureId: null, ...input })
 export const setRole = (call: Call, circle: Pick<Circle, 'id'>, personId: string, role: Role) =>
   send<Circle>(call, 'setRole', { circleId: circle.id, personId, role })
+/** Where someone lives who can't say so themselves, because they have never signed in. */
+export const setMemberCity = (call: Call, { id }: Pick<Circle, 'id'>, personId: string, where: object) =>
+  send<Circle>(call, 'setMemberCity', { circleId: id, personId, timeZone: null, ...where })
 /** Asks without saying whether a private link is fine. */
 export const askUndecided = (call: Call, question: object) => send<Output<'ask'>>(call, 'ask', question)
 export const leaveCircle = (call: Call, circle: Pick<Circle, 'id'>) =>

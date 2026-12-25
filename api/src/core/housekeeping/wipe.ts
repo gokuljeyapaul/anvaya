@@ -9,6 +9,8 @@ const APP_NAME = 'anvaya'
 const TABLES = [
   ...['person', 'circle', 'circle_member', 'relationship', 'call_name', 'invitation', 'consent'],
   ...['thread', 'turn', 'link', 'heard', 'kept_word', 'show_choice', 'job', 'derived', 'spending'],
+  ...['letter', 'letter_delivery', 'letter_media'],
+  ...['session', 'password_reset'],
   ...['media', 'post', 'post_circle', 'post_media', 'timeline_key', 'event', 'file_to_delete', 'clean_up'],
 ]
 

@@ -19,7 +19,7 @@ export async function dropMedia(tx: DatabasePort, trash: Bin, mediaId: string): 
   return true
 }
 
-/** For whoever sent it. Not while a story or a post still needs it: those are deleted whole. */
+/** For whoever sent it. Not while a story, a post or a letter still needs it: those are deleted whole. */
 export async function removeMedia(tx: DatabasePort, trash: Bin, mediaId: string): Promise<Removed> {
   await holdProfile(tx, mediaId)
   if (await mustStay(tx, mediaId)) return 'media_in_use'
@@ -79,6 +79,12 @@ export async function forgetRecordings(tx: DatabasePort, trash: Bin, paths: stri
     tx,
     without.map(({ path }) => path),
   )
+}
+
+/** The same, for files that were in something else that goes. */
+export async function forgetFiles(tx: DatabasePort, trash: Bin, mediaIds: string[]): Promise<void> {
+  await tx.query('select 1 from media where id = any($1::uuid[]) order by id for update', [mediaIds])
+  await forget(tx, trash, 'id = any($1::uuid[])', mediaIds)
 }
 
 /** Everything someone sent that nothing uses any more. */

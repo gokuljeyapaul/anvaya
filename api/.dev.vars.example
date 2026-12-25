@@ -10,6 +10,20 @@ SIGN_IN=rehearsal
 # Invitations and password resets are printed in the terminal.
 EMAIL=rehearsal
 
+# The real services. They go together: DATABASE=supabase, FILES=r2 and SIGN_IN=supabase.
+# First bring the database up to date: npm run migrate. It needs only DATABASE_URL and DATABASE_CA.
+# Supabase shows both under Database: the address of the transaction pooler, and its certificate, in quotes.
+DATABASE_URL=
+DATABASE_CA=
+SUPABASE_URL=
+# The new kind of key, which starts with sb_secret_.
+SUPABASE_SECRET_KEY=
+# Of the account, not the bucket: https://<account>.r2.cloudflarestorage.com
+R2_ENDPOINT=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
+
 # The website, which the API expects changes to come from. The website looks for the API at port 8787.
 PORT=8787
 WEB_ORIGIN=http://localhost:5173
@@ -22,6 +36,10 @@ CIRCLE_CORE_MAX=5
 MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
+
+# By post, a letter takes one day, one more for each of these distances begun, and at most this many.
+LETTER_KM_A_DAY=1500
+LETTER_DAYS_MAX=10
 
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1

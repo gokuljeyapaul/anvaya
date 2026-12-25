@@ -6,6 +6,7 @@ import { aiChoice, settingOr } from './choices'
 import type { Settings } from './choices'
 import { anvayaSettingsIn } from './anvaya-settings'
 import { chooseProviders } from './choose-providers'
+import type { Providers } from './choose-providers'
 import { askedAt, FILES_AT } from './integrations/local'
 
 /** Only this machine can reach it. */
@@ -40,8 +41,8 @@ export async function startLocal(settings: Settings): Promise<{ url: string; clo
   const answer = async (received: Request): Promise<Response> => {
     const request = plain(received)
     const { origin, pathname } = new URL(request.url)
-    return pathname.startsWith(FILES_AT)
-      ? providers.files.respond(request)
+    return providers.followLink && pathname.startsWith(FILES_AT)
+      ? providers.followLink(request)
       : askedAt.run(origin, async () => app.fetch(request))
   }
 
@@ -63,7 +64,7 @@ export async function startLocal(settings: Settings): Promise<{ url: string; clo
   const timer = setInterval(catchUp, CATCH_UP_MS)
 
   const url = `http://${HOST}:${String((server.address() as AddressInfo).port)}`
-  print(`Anvaya is at ${url}. ${whatIsKept(providers.folder)}`)
+  print(`Anvaya is at ${url}. ${whatIsKept(providers)}`)
   return {
     url,
     async close() {
@@ -108,7 +109,8 @@ function refuseUnreachable(settings: Settings): void {
   )
 }
 
-function whatIsKept(folder: string | null): string {
+function whatIsKept({ folder, followLink }: Providers): string {
+  if (!followLink) return 'It uses the real database and the real storage.'
   if (folder === null) return 'It forgets everything when it stops.'
   return `It keeps everything in ${folder}: made-up families only, never a real family's stories.`
 }

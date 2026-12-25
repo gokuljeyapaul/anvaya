@@ -1,10 +1,11 @@
 import { contract, ERROR_STATUS } from '@anvaya/shared'
-import type { Endpoint, EndpointName, ErrorCode } from '@anvaya/shared'
+import type { Endpoint, EndpointName, ErrorBody } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import type { Caller } from '../access/can'
+import { NotReady } from '../integrations/ports'
 import { AppError } from './app-error'
 import { SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Handlers, Services } from './types'
@@ -23,7 +24,8 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   const app = new Hono()
 
   app.onError((error, c) => {
-    if (error instanceof AppError) return refuse(c, error.code)
+    if (error instanceof AppError) return refuse(c, error.code, error.people)
+    if (error instanceof NotReady) return refuse(c, 'not_ready')
     services.report(error)
     return refuse(c, 'internal')
   })
@@ -57,9 +59,9 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   return app
 }
 
-function refuse(c: HonoContext, error: ErrorCode): Response {
+function refuse(c: HonoContext, error: ErrorBody['error'], people?: ErrorBody['people']): Response {
   c.header('Cache-Control', 'no-store')
-  return c.json({ error }, ERROR_STATUS[error])
+  return c.json({ error, people }, ERROR_STATUS[error])
 }
 
 /** Stops another website from making changes with a visitor's session. */

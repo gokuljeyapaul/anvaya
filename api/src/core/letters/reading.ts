@@ -1,0 +1,51 @@
+import type { Envelope, Letter, PersonId } from '@anvaya/shared'
+import { hasLanded, isOnItsWay, maySeeLetter } from '../../access/seeing-letters'
+import type { DatabasePort } from '../../integrations/ports'
+import { MEDIA } from '../media'
+import { isoTime } from '../time'
+
+const NAMED = `json_build_object('personId', person.id, 'name', person.name)`
+const day = (column: string) => `to_char(${column}, 'YYYY-MM-DD')`
+
+/** Letters as one person may see them, in no particular order. Any they may not open are left out. */
+export async function readLetters(
+  db: DatabasePort,
+  viewer: PersonId,
+  letterIds: string[],
+  now: Date,
+): Promise<Letter[]> {
+  return db.query<Letter>(
+    `select letter.id, letter.text, ${isoTime('letter.sent_at')} as "sentAt",
+            (select ${NAMED} from person where person.id = letter.from_id) as "from",
+            case when not letter.to_everyone then
+              (select ${NAMED} from letter_delivery join person on person.id = person_id
+                where letter_id = letter.id) end as "to",
+            (select coalesce(json_agg(one order by one.place), '[]')
+               from (select ${MEDIA}, place from media join letter_media on media_id = id where letter_id = letter.id) one
+            ) as media,
+            case when letter.from_id = $1 then
+              (select coalesce(json_agg(json_build_object(
+                        'person', ${NAMED},
+                        'status', case when stopped_at is not null then 'not_delivered'
+                                       when ${hasLanded('letter_delivery', '$3')} then 'landed'
+                                       else 'on_its_way' end,
+                        'landsAt', ${isoTime('lands_at')},
+                        'landsOn', ${day('lands_on')}) order by person.name, person.id), '[]')
+                 from letter_delivery join person on person.id = person_id where letter_id = letter.id) end as deliveries
+       from letter where letter.id = any($2::uuid[]) and ${maySeeLetter('$1', '$3')}`,
+    [viewer, letterIds, now.toISOString()],
+  )
+}
+
+/** What is still coming to them, the soonest first. Asks for nothing they may not know yet. */
+export async function readEnvelopes(db: DatabasePort, viewer: PersonId, now: Date): Promise<Envelope[]> {
+  return db.query<Envelope>(
+    `select letter.id, ${NAMED} as "from", true as "onItsWay", ${day('coming.lands_on')} as "landsOn"
+       from letter_delivery coming
+       join letter on letter.id = coming.letter_id
+       join person on person.id = letter.from_id
+      where coming.person_id = $1 and ${isOnItsWay('coming', '$2')}
+      order by coming.lands_on, letter.id`,
+    [viewer, now.toISOString()],
+  )
+}

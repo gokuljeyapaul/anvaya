@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import type { Transaction } from '@electric-sql/pglite'
+import { migrate } from '../migrations'
 import type { DatabasePort } from '../ports'
-import { migrate } from './migrations'
 
 /** Real Postgres inside this program. Without a folder, it is forgotten when the server stops. */
 export async function openDatabase(
@@ -10,7 +10,16 @@ export async function openDatabase(
 ): Promise<{ database: DatabasePort; close: () => Promise<void> }> {
   const db = await PGlite.create(folder)
   try {
-    await migrate(db, migrations)
+    await migrate(
+      (work) =>
+        db.transaction((tx) =>
+          work(async <Row>(sql: string, params?: unknown[]) => {
+            const answers = params ? [await tx.query<Row>(sql, params)] : await tx.exec(sql)
+            return (answers.at(-1)?.rows ?? []) as Row[]
+          }),
+        ),
+      migrations,
+    )
   } catch (error) {
     await db.close()
     throw error

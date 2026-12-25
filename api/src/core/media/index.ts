@@ -11,7 +11,7 @@ import type { Refusal } from './rules'
 import { makeRoom } from './start'
 import { areFree } from './uses'
 
-export { dropRecording, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
+export { dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
 export { UNUSED } from './uses'
 export type { Recording } from './recordings'
 export type { MediaLimits, Refusal } from './rules'

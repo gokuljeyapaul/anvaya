@@ -1,5 +1,6 @@
 import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
+import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Posts } from '../core/posts'
 import type { Stories } from '../core/stories'
@@ -16,6 +17,7 @@ export interface Modules {
   profiles: Profiles
   identity: Identity
   invitations: Invitations
+  letters: Letters
   media: MediaDoor
   posts: Posts
   timelines: Timelines
@@ -34,6 +36,7 @@ export function createHandlers({
   profiles,
   identity,
   invitations,
+  letters,
   media,
   posts,
   timelines,
@@ -95,6 +98,7 @@ export function createHandlers({
       return DONE
     },
     setRole: async (input, { caller }) => orRefused(await circles.setRole(caller.personId, input)),
+    setMemberCity: async (input, { caller }) => orRefused(await circles.setCity(caller.personId, input)),
     leaveCircle: async ({ circleId }, { caller }) => {
       allow(await circles.leave(caller.personId, circleId), 'removed')
       return DONE
@@ -122,6 +126,22 @@ export function createHandlers({
       return enter(joined === 'email_taken' ? null : orRefused(joined), setSession)
     },
 
+    sendLetter: async (input, { caller }) => {
+      const sent = await letters.send(caller.personId, input)
+      if (typeof sent === 'object' && 'cityNeeded' in sent) throw new AppError('city_needed', sent.cityNeeded)
+      return orRefused(sent)
+    },
+    seeLetters: async (paging, { caller }) => orInvalid(await timelines.letters(caller.personId, paging)),
+    seeLetter: async ({ letterId }, { caller }) => orMissing(await letters.see(caller.personId, letterId)),
+    takeBackLetter: async ({ letterId }) => {
+      allow(await letters.takeBack(letterId), 'taken_back')
+      return DONE
+    },
+    removeLetter: async ({ letterId }, { caller }) => {
+      allow(await letters.remove(caller.personId, letterId), 'removed')
+      return DONE
+    },
+
     startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),
     seeMedia: ({ mediaId }) => media.see(mediaId),
@@ -144,10 +164,10 @@ export function createHandlers({
       await posts.unshare(input)
       return DONE
     },
-    seeTimeline: async (paging, { caller }) => orInvalid(await timelines.see(caller.personId, null, paging)),
-    seeCircleTimeline: async ({ circleId, ...paging }, { caller }) => {
-      circles.noteOpened(circleId)
-      return orInvalid(await timelines.see(caller.personId, circleId, paging))
+    seeTimeline: async (paging, { caller }) => orInvalid(await timelines.own(caller.personId, paging)),
+    seeCircleTimeline: async (input, { caller }) => {
+      circles.noteOpened(input.circleId)
+      return orInvalid(await timelines.ofCircle(caller.personId, input))
     },
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
