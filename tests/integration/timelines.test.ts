@@ -1,0 +1,166 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Circle } from '@anvaya/shared'
+import { newPerson, relativeIn, startAlone } from '../support/circles'
+import type { Someone } from '../support/circles'
+import { appaAnswers, appaIn, appaJoins, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
+import type { Asked } from '../support/people'
+import { joins, seeCircleTimeline, sees, seesIn, seeTimeline, sharePost, writes } from '../support/timelines'
+import { createWorld } from '../support/world'
+import type { World } from '../support/world'
+
+const HIDDEN = { ok: false, error: 'not_found' }
+
+describe('a timeline', () => {
+  let world: World
+  let arjun: Someone['call']
+  let family: Circle
+  let cousins: Circle
+  let meera: Someone
+
+  beforeEach(async () => {
+    world = await createWorld()
+    ;({ arjun, circle: family } = await arjunStartsACircle(world))
+    cousins = must(await startAlone(arjun, 'Cousins'))
+    meera = await relativeIn(world, family, 'Meera')
+  })
+  afterEach(() => {
+    expect(world.problems).toEqual([])
+  })
+
+  const askAppa = async (): Promise<Asked> => {
+    const question = { circleId: family.id, tellerId: appaIn(family), question: QUESTION, withoutJoining: true }
+    return { arjun, circle: family, ...must(await ask(arjun, question)) }
+  }
+  const entryOf = async ({ call }: Pick<Someone, 'call'>, words: string) =>
+    must(await seeTimeline(call)).items.find(({ kind, post }) => (post?.text ?? kind) === words)
+
+  it('is empty for someone new, and nobody opens one without signing in', async () => {
+    const suresh = await newPerson(world, 'Suresh')
+    expect(must(await seeTimeline(suresh.call))).toEqual({ items: [], next: null })
+    await writes(arjun, 'For the family', [family])
+    expect(await seeCircleTimeline(suresh.call, family)).toEqual(HIDDEN)
+    for (const see of [seeTimeline, (call: Someone['call']) => seeCircleTimeline(call, family)]) {
+      expect(await see(world.browser())).toEqual({ ok: false, error: 'sign_in_required' })
+    }
+  })
+
+  it('says what each entry is, who it is from and where it belongs', async () => {
+    const postId = await writes(meera.call, 'Rain at last', [family])
+    const asked = await askAppa()
+    await appaAnswers(world, asked.linkUrl)
+    const story = await storyIn(asked)
+    const [told, question, post] = must(await seeTimeline(arjun)).items
+    const home = [{ id: family.id, name: family.name }]
+
+    expect(post).toMatchObject({
+      kind: 'post',
+      from: { personId: meera.id, name: 'Meera' },
+      circles: home,
+      private: false,
+      happened: null,
+      post: { id: postId, text: 'Rain at last' },
+      turn: null,
+    })
+    expect(question).toMatchObject({ kind: 'question', from: { name: 'Arjun' }, circles: home, post: null })
+    expect(told).toMatchObject({
+      kind: 'story',
+      from: { personId: asked.thread.tellerId, name: 'Raman' },
+      circles: home,
+      happened: null,
+      post: null,
+      turn: { threadId: asked.thread.id, turnId: story.id },
+    })
+  })
+
+  it('shows a post once, and names only the circles the person looking is in', async () => {
+    const kavya = await relativeIn(world, cousins, 'Kavya')
+    await joins(world, family, kavya)
+    await writes(arjun, 'For everyone', [family, cousins])
+    await writes(arjun, 'Only for me')
+
+    const named = async (person: Pick<Someone, 'call'>) =>
+      (await entryOf(person, 'For everyone'))?.circles.map(({ name }) => name).toSorted()
+    expect(await named({ call: arjun })).toEqual(['Cousins', 'Raman family'])
+    expect(await named(kavya)).toEqual(['Cousins', 'Raman family'])
+    expect(await named(meera)).toEqual(['Raman family'])
+    expect(JSON.stringify(must(await seeTimeline(meera.call)))).not.toContain(cousins.id)
+    expect(JSON.stringify(must(await seeCircleTimeline(meera.call, family)))).not.toContain(cousins.id)
+    expect(await sees(kavya.call)).toEqual(['For everyone'])
+    expect(await entryOf({ call: arjun }, 'Only for me')).toMatchObject({ private: true, circles: [] })
+    expect(await entryOf({ call: arjun }, 'For everyone')).toMatchObject({ private: false })
+  })
+
+  it('dates a post by when it first reached the person looking', async () => {
+    const kavya = await relativeIn(world, cousins, 'Kavya')
+    const both = await relativeIn(world, family, 'Diya')
+    await joins(world, cousins, both)
+    const postId = await writes(arjun, 'Kept for a while')
+    await writes(arjun, 'First', [family, cousins])
+    must(await sharePost(arjun, postId, family))
+    await writes(arjun, 'Second', [family, cousins])
+    must(await sharePost(arjun, postId, cousins))
+    await writes(arjun, 'Third', [family, cousins])
+    // Sharing it again is not news.
+    must(await sharePost(arjun, postId, family))
+    must(await sharePost(arjun, postId, cousins))
+
+    expect(await sees(arjun)).toEqual(['Third', 'Second', 'First', 'Kept for a while'])
+    expect(await sees(meera.call)).toEqual(['Third', 'Second', 'Kept for a while', 'First'])
+    expect(await sees(kavya.call)).toEqual(['Third', 'Kept for a while', 'Second', 'First'])
+    expect(await sees(both.call)).toEqual(['Third', 'Second', 'Kept for a while', 'First'])
+  })
+
+  it('dates a story by when it was told for the two talking, and by when it was confirmed for the rest', async () => {
+    const asked = await askAppa()
+    await appaAnswers(world, asked.linkUrl)
+    await writes(arjun, 'Later that day', [family])
+    const turnId = (await storyIn(asked)).id
+    must(await arjun('confirmSpeaker', { turnId }))
+    await writes(arjun, 'The next day', [family])
+    must(await arjun('confirmSpeaker', { turnId }))
+
+    // Where the question lands for Meera has a check of its own, once that is agreed.
+    const withoutQuestion = async (call: Someone['call']) => (await sees(call)).filter((words) => words !== 'question')
+    const appa = await appaJoins(world, asked)
+    const talking = ['The next day', 'Later that day', 'story']
+    expect(await withoutQuestion(arjun)).toEqual(talking)
+    expect(await withoutQuestion(appa)).toEqual(talking)
+    expect(await withoutQuestion(meera.call)).toEqual(['The next day', 'story', 'Later that day'])
+  })
+
+  it('gives someone who joins later what the circle already had, with the dates it had', async () => {
+    await writes(arjun, 'Before', [family])
+    const asked = await askAppa()
+    await appaAnswers(world, asked.linkUrl)
+    must(await arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
+    const diya = await relativeIn(world, family, 'Diya')
+    expect(must(await seeTimeline(diya.call))).toEqual(must(await seeTimeline(meera.call)))
+    expect(await sees(diya.call)).toHaveLength(3)
+  })
+
+  it('loses a story that is deleted', async () => {
+    const asked = await askAppa()
+    await appaAnswers(world, asked.linkUrl)
+    const turnId = (await storyIn(asked)).id
+    must(await arjun('confirmSpeaker', { turnId }))
+    const appa = await appaJoins(world, asked)
+    must(await appa('deleteTurn', { turnId }))
+    for (const call of [arjun, appa, meera.call]) expect(await sees(call)).not.toContain('story')
+    // Its question was only for the two of them again.
+    expect(await sees(meera.call)).toEqual([])
+  })
+
+  it('can go by when things happened instead, and leaves out what nobody can date', async () => {
+    const dates = { Wedding: { year: 1974, month: 6 }, Moon: { year: 1969, month: 7, day: 20 }, School: { year: 1981 } }
+    for (const [text, happened] of Object.entries(dates)) await writes(arjun, text, [family], { happened })
+    await writes(arjun, 'Harvest', [cousins], { happened: { year: 1974, month: 1, day: 15 } })
+    await writes(arjun, 'Who knows when', [family])
+    await askAppa()
+
+    const order = 'happened'
+    expect(await sees(arjun, { order })).toEqual(['School', 'Wedding', 'Harvest', 'Moon'])
+    expect(await sees(meera.call, { order })).toEqual(['School', 'Wedding', 'Moon'])
+    expect(await seesIn(arjun, family, { order })).toEqual(['School', 'Wedding', 'Moon'])
+    expect(await sees(arjun, { order: 'arrived' })).toEqual(await sees(arjun))
+  })
+})
