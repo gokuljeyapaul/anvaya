@@ -90,6 +90,7 @@ describe('sending', () => {
     await talking.says('Ask Meera a question')
     expect(await talking.records()).toMatchObject({ pending: { kind: 'question', to: 'Meera' } })
     await talking.says('Yes')
+    await world.settle()
     const { items: news } = must(await family.meera.call('seeNews', {}))
     expect(news).toMatchObject([{ kind: 'question', from: { name: 'Kamala' } }])
     const [question] = news

@@ -54,7 +54,10 @@ export const PAGE = '<!doctype html><title>Anvaya</title>'
 /** The deployed app, as Cloudflare would run it, with stand-ins for everything outside. */
 export function deploysWorkers(): (settings?: Record<string, unknown>) => Promise<Deployed> {
   const startPooler = startsPoolers()
-  afterEach(() => {
+  const settling: (() => Promise<void>)[] = []
+  afterEach(async () => {
+    // They share one database, so nothing may go on into the next test.
+    for (const settle of settling.splice(0)) await settle().catch(() => undefined)
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -87,6 +90,8 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
     const settle = async () => {
       while (waiting.length > 0) await Promise.all(waiting.splice(0))
     }
+
+    settling.push(settle)
 
     return {
       pooler,

@@ -104,7 +104,7 @@ export function holdBack({ world }: Pick<SafeFamily, 'world'>): () => void {
   world.change({ safetyWaitMs: 20 })
   return () => {
     letGo?.()
-    world.change({ safetyWaitMs: 3000 })
+    world.change({ safetyWaitMs: 60_000 })
     world.safety.before = () => Promise.resolve()
   }
 }
