@@ -106,7 +106,7 @@ When Appa joins a place that was kept for him, each member says for themselves w
 ### Letters
 
 - `sendLetter` goes `now`, by `post`, or `at` a time. By post it takes days, as it really would between the two cities. For `city_needed`, ask where those people live.
-- Until it lands, the other person gets an envelope from `seeEnvelopes`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
+- Until it lands, the other person gets an envelope from `seeEnvelopes`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`, also after its day while it waits for their "Yes, that's them".
 - `startLetterDraft` writes down a spoken letter, or types out a handwritten page. The writer always checks the words first. Keep the picture of the page next to them.
 - `readLetterIn` asks for a translation, and `seeLetterIn` says how it is going. Show the original beside it, because AI can get a person wrong.
 

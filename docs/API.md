@@ -114,7 +114,7 @@ A kept word is in `GET /circles/:circleId/words` once, however many people keep 
 
 ## Answering from a link, then joining
 
-A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded.
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still answers `done`.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 

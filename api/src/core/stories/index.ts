@@ -218,11 +218,11 @@ export function createStories(needs: StoriesNeeds) {
       }
     },
 
-    /** Null when they or the question have gone. */
+    /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
     startAnswerUpload({ threadId }: LinkCaller, contentType: AudioContentType): Promise<Output<'startUpload'> | null> {
       return db.transaction(async (tx) => {
         const teller = await holdTeller(tx, threadId)
-        return teller && media.startRecording(teller.id, contentType, tx)
+        return teller?.isLinkGood ? media.startRecording(teller.id, contentType, tx) : null
       })
     },
 
@@ -238,7 +238,7 @@ export function createStories(needs: StoriesNeeds) {
         const open = await tx.query('select 1 from thread where id = $1 for key share', [threadId])
         if (!teller || open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
-          if (!(await useLink(tx, linkId))) return 'link_used'
+          if (!teller.isLinkGood || !(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
             await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
