@@ -1,0 +1,11 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/translate {\"input\":\"आदरणीय चाचाजी, हम घर नहीं बेचेंगे। माँ की तबीयत अब ठीक है। आप 20 फ़रवरी को सुनीता के साथ ज़रूर आइए। आपका रोहन।\",\"source_language_code\":\"hi-IN\",\"target_language_code\":\"ta-IN\",\"model\":\"sarvam-translate:v1\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_82583a18-fbda-4f44-a626-b4d598c137e6",
+      "translated_text": "மதிப்பிற்குரிய அத்தை, நான் வீட்டை விற்க மாட்டேன். அம்மா இப்போது நன்றாக இருக்கிறார். பிப்ரவரி 20 ஆம் தேதி சுனிதாவோடு வாருங்கள். உங்களுடைய, ரோஹன்.",
+      "source_language_code": "hi-IN"
+    }
+  }
+]

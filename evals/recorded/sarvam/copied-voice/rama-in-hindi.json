@@ -1,0 +1,198 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/voices/clone [[\"ref_audio\",\"audio/wav\"],[\"text\",\"राम वन को चले गए। सीता और लक्ष्मण भी उनके साथ गए।\"],[\"language_code\",\"hi-IN\"],[\"output_audio_codec\",\"mp3\"]]",
+    "status": 200,
+    "answer": {
+      "audio_b64": "SUQz",
+      "audio": "SUQz",
+      "request_id": "20261225_179ce891-2d35-4905-a6e9-149bc55ed7d0",
+      "audio_duration": 4.028662131519274
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1 {\"job_parameters\":{\"model\":\"saaras:v4\",\"mode\":\"transcribe\",\"language_code\":\"hi-IN\",\"timestamp_granularity\":\"word\",\"keyterms\":[\"Arjun\",\"Appa\",\"Paati\"]},\"callback\":{\"url\":\"https://api.anvaya.test/callbacks/speech\",\"auth_token\":\"never-used\"}}",
+    "status": 202,
+    "answer": {
+      "job_id": "20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4",
+      "storage_container_type": "AWS",
+      "job_parameters": {
+        "language_code": "hi-IN",
+        "model": "saaras:v4",
+        "mode": "transcribe",
+        "keyterms": [
+          "Arjun",
+          "Appa",
+          "Paati"
+        ],
+        "language_hints": null,
+        "with_timestamps": false,
+        "timestamp_granularity": "word",
+        "with_diarization": false,
+        "num_speakers": null,
+        "input_audio_codec": null
+      },
+      "job_state": "Accepted"
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/upload-files {\"job_id\":\"20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4\",\"files\":[\"recording\"]}",
+    "status": 200,
+    "answer": {
+      "job_id": "20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4",
+      "job_state": "Accepted",
+      "upload_urls": {
+        "recording": {
+          "file_url": "https://storage.test/recording",
+          "file_metadata": null
+        }
+      },
+      "storage_container_type": "AWS"
+    }
+  },
+  {
+    "request": "PUT https://storage.test/recording",
+    "status": 200,
+    "answer": null
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4/start {}",
+    "status": 200,
+    "answer": {
+      "job_state": "Pending",
+      "created_at": "2026-12-25T06:57:01.254963+00:00",
+      "updated_at": "2026-12-25T06:57:04.366749+00:00",
+      "job_id": "20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4",
+      "total_files": 1,
+      "successful_files_count": 0,
+      "failed_files_count": 0,
+      "storage_container_type": "AWS",
+      "error_message": "",
+      "job_details": []
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/speech-to-text/job/v1/20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4/status",
+    "status": 200,
+    "answer": {
+      "job_state": "Completed",
+      "created_at": "2026-12-25T06:57:01.254963+00:00",
+      "updated_at": "2026-12-25T06:57:06.468254+00:00",
+      "job_id": "20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4",
+      "total_files": 1,
+      "successful_files_count": 1,
+      "failed_files_count": 0,
+      "storage_container_type": "AWS",
+      "error_message": "",
+      "job_details": [
+        {
+          "inputs": [
+            {
+              "file_name": "recording",
+              "file_id": "0"
+            }
+          ],
+          "outputs": [
+            {
+              "file_name": "0.json",
+              "file_id": "0.json"
+            }
+          ],
+          "state": "Success",
+          "error_message": "",
+          "exception_name": null
+        }
+      ]
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/download-files {\"job_id\":\"20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4\",\"files\":[\"0.json\"]}",
+    "status": 200,
+    "answer": {
+      "job_id": "20261225_74912b27-c225-4931-bfcd-d91ec0e8eee4",
+      "job_state": "Completed",
+      "download_urls": {
+        "0.json": {
+          "file_url": "https://storage.test/transcript",
+          "file_metadata": null
+        }
+      },
+      "storage_container_type": "AWS"
+    }
+  },
+  {
+    "request": "GET https://storage.test/transcript",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_7b057bed-b0fd-4716-bb2d-7970c63393a4",
+      "transcript": "राम वन को चले गए। सीता और लक्ष्मण भी उनके साथ गए।",
+      "timestamps": null,
+      "words": [
+        {
+          "text": "राम",
+          "start": 0.07,
+          "end": 0.382
+        },
+        {
+          "text": "वन",
+          "start": 0.382,
+          "end": 0.63
+        },
+        {
+          "text": "को",
+          "start": 0.636,
+          "end": 0.793
+        },
+        {
+          "text": "चले",
+          "start": 0.793,
+          "end": 1.054
+        },
+        {
+          "text": "गए।",
+          "start": 1.054,
+          "end": 1.373
+        },
+        {
+          "text": "सीता",
+          "start": 1.593,
+          "end": 2.103
+        },
+        {
+          "text": "और",
+          "start": 2.104,
+          "end": 2.329
+        },
+        {
+          "text": "लक्ष्मण",
+          "start": 2.329,
+          "end": 2.835
+        },
+        {
+          "text": "भी",
+          "start": 2.835,
+          "end": 3.095
+        },
+        {
+          "text": "उनके",
+          "start": 3.112,
+          "end": 3.402
+        },
+        {
+          "text": "साथ",
+          "start": 3.402,
+          "end": 3.69
+        },
+        {
+          "text": "गए।",
+          "start": 3.694,
+          "end": 4.001
+        }
+      ],
+      "diarized_transcript": null,
+      "language_code": "hi-IN",
+      "language_probability": null,
+      "audio_hash": "removed",
+      "audio_mime": "audio/wav"
+    }
+  }
+]
