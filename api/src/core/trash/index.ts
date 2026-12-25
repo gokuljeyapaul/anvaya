@@ -1,5 +1,5 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { isKeptForThePolice } from '../safety/child-case'
+import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
 import { kindOf, PlainError } from '../plain-error'
 
 /** Together, because Cloudflare lets each run of ours ask others only a few times. */
@@ -40,7 +40,8 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       const failed: unknown[] = []
       const listed = await db
         .query<Listed>(
-          'select path, created_at::text as "listedAt" from file_to_delete order by file_to_delete.created_at, path',
+          `select path, created_at::text as "listedAt" from file_to_delete where not ${waitsForALook('path')}
+            order by file_to_delete.created_at, path`,
         )
         .catch((error: unknown) => {
           failed.push(error)

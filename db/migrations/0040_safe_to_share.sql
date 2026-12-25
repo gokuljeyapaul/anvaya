@@ -22,8 +22,9 @@ create table safety_check (
   author_id uuid references person on delete set null,
   -- A fingerprint of what is in it, made with our secret. Another one means that it has to be looked at again.
   content text not null,
-  -- `unsure` waits for a second look. `reported` was fine, until enough people said that it isn't.
-  status text not null check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'fine')),
+  -- `unsure` waits for a second look. `reported` was fine, until people said that it isn't. `for_admin` was reported as
+  -- sexual with a child, and only an admin gets it out of there.
+  status text not null check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'for_admin', 'fine')),
   about text,
   help boolean not null default false,
   -- When others last stopped seeing it, or were to see it first.
@@ -31,11 +32,43 @@ create table safety_check (
   next_try_at timestamptz not null default now(),
   attempts integer not null default 0,
   created_at timestamptz not null default now(),
+  -- Since when somebody could have looked. One that doesn't end within a day ends as one that nobody could do.
+  began_at timestamptz not null default now(),
+  -- When others could see it for the first time. A letter that came has come, whatever is said about it later.
+  opened_at timestamptz,
+  -- All that is in it, only while it waits for a look.
+  pending jsonb,
   constraint safety_check_of_one_thing
     check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, invitation_id) = 1)
 );
 create index on safety_check (author_id);
 create index on safety_check (next_try_at) where status in ('checking', 'waiting');
+
+-- What was deleted or changed before anybody had looked at it. It goes after that look, and its files with it, unless
+-- they have to be kept.
+create table safety_left (
+  id uuid primary key default gen_random_uuid(),
+  thing jsonb not null,
+  author_id uuid,
+  author_name text,
+  paths text[] not null,
+  left_at timestamptz not null default now(),
+  next_try_at timestamptz not null default now()
+);
+create index on safety_left (next_try_at);
+
+-- However it goes: by hand, with a circle or with an account.
+create function keep_until_looked() returns trigger language plpgsql as $$ begin
+  if tg_op = 'UPDATE' then
+    if new.content = old.content then return null; end if;
+  end if;
+  insert into safety_left (thing, author_id, author_name, paths)
+    values (old.pending, old.author_id, (select coalesce(wanted_name, name) from person where id = old.author_id),
+      array(select unnest(array[file->>'path', file->>'uploadPath']) from jsonb_array_elements(old.pending->'files') file));
+  return null;
+end $$;
+create trigger safety_check_leaves after update or delete on safety_check
+  for each row when (old.pending is not null) execute function keep_until_looked();
 
 -- What was seen in the same words or file before, so that nobody pays for them twice. Its key is a fingerprint too.
 create table safety_look (
@@ -46,12 +79,20 @@ create table safety_look (
   help boolean not null default false,
   -- How sure the look was, in tenths.
   sure smallint check (sure between 0 and 10),
+  -- How likely it is intimate, in hundredths. Words that somebody reported as that open again only below 3.
+  intimate smallint check (intimate between 0 and 100),
   -- Which rules it was looked at by.
   version smallint not null,
   -- The work at the service that writes down what is said.
   listening text,
+  -- When that was paid, as a day in India.
+  paid_on date,
+  -- What was said, only until the look at it has ended, so that nobody pays for it twice.
+  heard text,
+  heard_at timestamptz,
   began_at timestamptz not null default now()
 );
+create index on safety_look (heard_at) where heard is not null;
 
 -- What looking cost in a day, for everybody (nobody's id) and for each person. Apart from the money for stories.
 create table safety_spending (
@@ -105,6 +146,7 @@ create table child_case (
 create index on child_case using gin (paths);
 
 alter table safety_check enable row level security;
+alter table safety_left enable row level security;
 alter table safety_look enable row level security;
 alter table safety_spending enable row level security;
 alter table report enable row level security;
@@ -112,26 +154,28 @@ alter table block enable row level security;
 alter table taken_out enable row level security;
 alter table child_case enable row level security;
 
--- A new name or picture stays apart until it was looked at. Meanwhile others see the one before, or "?".
+-- A new name, city or picture stays apart until it was looked at. Meanwhile others see the one before, or "?".
 alter table person
   -- When they agreed that what they share is checked first.
   add column agreed_at timestamptz,
   add column wanted_name text check (wanted_name <> ''),
-  add column wanted_picture_id uuid references media;
+  add column wanted_picture_id uuid references media,
+  -- Its name and country.
+  add column wanted_city jsonb;
 create index on person (wanted_picture_id);
 alter table circle add column wanted_name text check (wanted_name <> '');
 
 -- What families shared before stays where it is. Nobody has looked at it, which its empty fingerprint says.
-insert into safety_check (post_id, author_id, content, status) select id, author_id, '', 'fine' from post;
-insert into safety_check (letter_id, author_id, content, status) select id, from_id, '', 'fine' from letter;
-insert into safety_check (memory_id, author_id, content, status) select id, owner_id, '', 'fine' from memory;
-insert into safety_check (turn_id, author_id, content, status) select id, author_id, '', 'fine' from turn;
-insert into safety_check (invitation_id, author_id, content, status) select id, invited_by, '', 'fine' from invitation;
+insert into safety_check (post_id, author_id, content, status, opened_at) select id, author_id, '', 'fine', now() from post;
+insert into safety_check (letter_id, author_id, content, status, opened_at) select id, from_id, '', 'fine', now() from letter;
+insert into safety_check (memory_id, author_id, content, status, opened_at) select id, owner_id, '', 'fine', now() from memory;
+insert into safety_check (turn_id, author_id, content, status, opened_at) select id, author_id, '', 'fine', now() from turn;
+insert into safety_check (invitation_id, author_id, content, status, opened_at) select id, invited_by, '', 'fine', now() from invitation;
 
 -- The login of the running app, where there is one already.
 do $$ declare ours text; begin
   if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
-  foreach ours in array array['safety_check', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out',
+  foreach ours in array array['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out',
                               'child_case'] loop
     execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
     if not exists (select from pg_policies where schemaname = 'public' and tablename = ours and policyname = 'the_app')

@@ -7,23 +7,26 @@ import { createReports } from './reports'
 import type { ReportsNeeds } from './reports'
 import { createTakingOut } from './taking-out'
 
-export { CheckNeeded } from './checking'
+export { CheckNeeded, TooLongToShare } from './checking'
 export type { Checking } from './checking'
 export { forgetSafetyOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
 export type { Which } from './things'
+export { contentOf, holdThing, readThing } from './things'
+export { closeName } from './opening'
+export { holdCheck } from './reports'
 
 /**
  * Whatever others may see is looked at first, and what they say about it afterwards.
- * Owns: safety_check, safety_look, safety_spending, report, block, taken_out, child_case.
+ * Owns: safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case.
  */
-export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'contentOf'>) {
+export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look'>) {
   const { db } = needs
   const checking = createChecking(needs)
   return {
     ...checking,
-    reports: createReports({ ...needs, open: checking.open }),
+    reports: createReports({ ...needs, open: checking.open, look: (what) => checking.lookAgain(what) }),
     blocks: createBlocks(db),
     takingOut: createTakingOut(db),
 

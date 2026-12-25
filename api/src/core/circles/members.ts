@@ -9,6 +9,7 @@ import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { lockCircle, saveCallName, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
+import { wantCity } from './profiles'
 import { seeMember } from './see-circle'
 
 type Refused = 'not_found' | 'invalid_request' | 'last_core_member'
@@ -38,6 +39,7 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     /** Everything that was sent, or nothing. So whatever could refuse comes before the first change. */
     async change(actor: PersonId, { circleId, personId, ...asked }: Input<'changeMember'>): Promise<MemberChanged> {
       const which = { kind: 'person', id: personId } as const
+      const isRead = asked.name !== undefined || Boolean(asked.city)
       const changed = await db.transaction<MemberChanged>(async (tx) => {
         await lockCircle(tx, circleId)
         if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
@@ -47,11 +49,11 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
         const refused = role && (await whyNotRole(tx, circleId, member, role))
         if (refused) return refused
         if (!(await saveAbout(tx, personId, asked))) return 'invalid_request'
-        if (asked.name !== undefined) await safety.mark(tx, which, actor)
+        if (isRead) await safety.mark(tx, which, actor)
         if (role) await saveRole(tx, circleId, personId, role)
         return (await seeMember(tx, actor, { circleId, personId })) ?? 'not_found'
       })
-      if (typeof changed === 'string' || asked.name === undefined) return changed
+      if (typeof changed === 'string' || !isRead) return changed
       await safety.settled(which)
       return (await seeMember(db, actor, { circleId, personId })) ?? 'not_found'
     },
@@ -168,20 +170,11 @@ async function saveAbout(
   if ([name, language, city].every((one) => one === undefined)) return true
   const changed = await tx.query(
     `update person set wanted_name = coalesce($2, wanted_name), language = coalesce($3, language),
-            city_name = case when $4::boolean then $5 else city_name end,
-            city_country = case when $4::boolean then $6 else city_country end,
-            time_zone = case when $4::boolean then $7 else time_zone end
+            time_zone = case when $4::boolean then $5 else time_zone end
       where id = $1 and login_id is null returning 1`,
-    [
-      personId,
-      name ?? null,
-      language ?? null,
-      city !== undefined,
-      city?.name ?? null,
-      city?.country ?? null,
-      timeZone ?? null,
-    ],
+    [personId, name ?? null, language ?? null, city !== undefined, timeZone ?? null],
   )
+  if (changed.length > 0 && city !== undefined) await wantCity(tx, personId, city)
   return changed.length > 0
 }
 

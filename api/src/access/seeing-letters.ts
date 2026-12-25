@@ -1,14 +1,14 @@
 import { isOpenBetween } from './knowing'
-import { isFine, isSafeFor } from './safe'
+import { isSafeFor, wasOpened } from './safe'
 import type { Param, Viewer } from './viewer'
 
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
  * when a worker has already told its reader does it count as landed on a server whose clock is behind. It never lands
- * before it was looked at.
+ * before it was looked at. Whether it may still be read, after somebody reported it, is another question.
  */
 export function hasLanded(delivery: string, nowParam: Param): string {
-  return `(${delivery}.stopped_at is null and ${isFine({ kind: 'letter', id: `${delivery}.letter_id` })}
+  return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` })}
     and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
 }
 

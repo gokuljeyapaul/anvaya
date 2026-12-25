@@ -22,7 +22,7 @@ async function isKept({ db }: World, words: string): Promise<boolean> {
 it('with a yes to AI a story is written down once, and the check reads that', async () => {
   const world = await createWorld()
   world.safety.hears = ONLY_FOR_THE_CHECK
-  const asked = await appaTellsAStory(world)
+  const asked = await appaTellsAStory(world, false)
   await world.settle()
   const { understanding } = await storyIn(asked)
   expect(understanding?.transcript?.words.map(({ text }) => text)).toEqual(TOOTH_STORY.words.map(({ text }) => text))
@@ -35,7 +35,7 @@ it('when the check then holds it, those words are kept nowhere', async () => {
   const world = await createWorld()
   const word = `Kizhakku${mark('violence', 0.97)}`
   world.ai.transcript = { ...TOOTH_STORY, words: [{ text: word, startMs: 0, endMs: 500 }] }
-  const asked = await appaTellsAStory(world)
+  const asked = await appaTellsAStory(world, false)
   await world.settle()
   await expect(storyIn(asked)).rejects.toThrow('no story')
   expect(await isKept(world, 'Kizhakku')).toBe(false)

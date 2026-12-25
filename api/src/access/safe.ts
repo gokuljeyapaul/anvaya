@@ -15,6 +15,10 @@ export interface Checked {
 export const isFine = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.status = 'fine')`
 
+/** Others could see it once. Nothing that happens to it later takes that back: a letter that came has come. */
+export const wasOpened = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
+  `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at is not null)`
+
 /** They reported it, or blocked whoever it is from. Nobody else is told, not even its author. */
 const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
   exists (select 1 from report join safety_check reported on reported.id = report.check_id
@@ -36,7 +40,7 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
 /** What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. */
 export const checkFor = ({ kind, id }: Pick<Checked, 'kind' | 'id'>, viewer: string) => `(
   select json_build_object(
-           'status', case when mine.status in ('unsure', 'reported') then 'held' else mine.status end,
+           'status', case when mine.status in ('unsure', 'reported', 'for_admin') then 'held' else mine.status end,
            'about', case when mine.status in ('held', 'unsure') and mine.about <> 'child_sexual' then mine.about end,
            'help', mine.help)
     from safety_check mine
@@ -47,10 +51,22 @@ export const sharedCheck = (table: 'post' | 'memory', viewer: string) => `(
   case when exists (select 1 from ${table}_circle where ${table}_id = ${table}.id)
     then ${checkFor({ kind: table, id: `${table}.id` }, viewer)} end)`
 
+const gaveIt = (table: 'person' | 'circle', viewer: string) =>
+  `exists (select 1 from safety_check mine where mine.${table}_id = ${table}.id and mine.author_id = ${viewer})`
+
 /** A name as this person reads it: the one they gave, also while nobody else can read it yet. */
-export const nameFor = (table: 'person' | 'circle', viewer: string) => `coalesce(
-  case when exists (select 1 from safety_check mine where mine.${table}_id = ${table}.id and mine.author_id = ${viewer})
-    then ${table}.wanted_name end, ${table}.name)`
+export const nameFor = (table: 'person' | 'circle', viewer: string) =>
+  `coalesce(case when ${gaveIt(table, viewer)} then ${table}.wanted_name end, ${table}.name)`
+
+const CITY = `case when person.city_name is not null
+  then json_build_object('name', person.city_name, 'country', person.city_country) end`
+/** Where they say they live, as they said it last, as SQL over `person`. Only they may read it, and what counts the days of a letter. */
+export const OWN_CITY = `coalesce(person.wanted_city::json, ${CITY})`
+export const cityFor = (viewer: string) => `case when ${gaveIt('person', viewer)} then ${OWN_CITY} else ${CITY} end`
+
+/** Whether somebody may see the picture of a person who is in a circle with them, as SQL. Who that person is, is no secret. */
+export const maySeePictureOf = (person: string, viewer: string) =>
+  `not ${isUnwanted({ kind: 'person', id: person, author: person }, viewer)}`
 
 export async function hasBlocked(db: DatabasePort, by: PersonId, person: PersonId): Promise<boolean> {
   return (await db.query('select 1 from block where by_id = $1 and person_id = $2', [by, person])).length > 0

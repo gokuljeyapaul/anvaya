@@ -48,6 +48,8 @@ export const ERROR_STATUS = {
   still_working: 409,
   // The family's own file.
   file_too_big: 413,
+  // Looking at it first would take more than one person's part of a day.
+  too_long_to_share: 413,
   // They have sent as much as one person can keep here. Deleting something makes room.
   storage_full: 413,
   // The request itself.

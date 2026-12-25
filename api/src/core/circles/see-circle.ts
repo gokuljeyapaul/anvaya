@@ -1,10 +1,9 @@
 import type { Circle, CircleId, Member, PersonId } from '@anvaya/shared'
-import { checkFor, nameFor } from '../../access/safe'
+import { checkFor, cityFor, maySeePictureOf, nameFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
 import type { Unchecked } from '../for-child'
 import { named } from '../named'
-import { CITY } from './profiles'
 
 /** The circle as one person sees it: names like "Appa" belong to whoever is looking. */
 export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle> {
@@ -35,8 +34,8 @@ function readMembers(
   only: PersonId | null = null,
 ): Promise<Member[]> {
   return db.query<Member>(
-    `select person.id, ${nameFor('person', '$2')} as name, person.language, person.login_id is not null as joined, ${CITY} as city,
-            person.picture_id as "pictureId",
+    `select person.id, ${nameFor('person', '$2')} as name, person.language, person.login_id is not null as joined, ${cityFor('$2')} as city,
+            case when ${maySeePictureOf('person.id', '$2')} then person.picture_id end as "pictureId",
             member.role, called.name as "callName", case when host.id is not null then ${named('host')} end as "invitedBy",
             case when member.was_here_before and person.login_id is not null and person.id <> $2 then
               case when said.is_them is null then 'waiting' when not said.is_them then 'no'

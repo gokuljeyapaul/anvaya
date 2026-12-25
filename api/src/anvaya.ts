@@ -93,6 +93,8 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       settings.background(work().then(() => trash.empty()))
     },
     beginJobs: (tx, turnId) => jobs.begin(tx, turnId),
+    writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
+    forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
     noteLeft: async (tx, turnId) => {
       if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
     },
@@ -137,6 +139,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     ai,
     trash,
     tales: shelf,
+    noteTried: (turnId) => void safety.lookAgain({ kind: 'turn', id: turnId }),
   })
   const media = createMedia({
     ...settings,

@@ -44,12 +44,14 @@ it('a film is seen from its beginning to its end, in 8 stills at most', async ()
     [600, 8],
   ] as const) {
     const { media } = filmOf(seconds)
-    expect(await createCloudflareCopies(filesOf(1000), { media }).stills('a')).toHaveLength(stills)
+    expect(await createCloudflareCopies(filesOf(1000), { media }).stills('a', 600)).toHaveLength(stills)
   }
+  const tooLong = createCloudflareCopies(filesOf(1000), { media: filmOf(700).media })
+  expect(await tooLong.stills('a', 600)).toBeNull()
 })
 
 it('without Cloudflare no film can be looked at, and one that gives nothing is tried again', async () => {
-  expect(await createCloudflareCopies(filesOf(1000), {}).stills('a')).toBeNull()
+  expect(await createCloudflareCopies(filesOf(1000), {}).stills('a', 600)).toBeNull()
   const nothing = createCloudflareCopies(filesOf(1000), { media: filmOf(0).media })
-  await expect(nothing.stills('a')).rejects.toMatchObject({ failure: { next: 'retry' } })
+  await expect(nothing.stills('a', 600)).rejects.toMatchObject({ failure: { next: 'retry' } })
 })

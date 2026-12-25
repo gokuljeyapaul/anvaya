@@ -13,14 +13,18 @@ export interface Verdict {
   help: boolean
   /** In tenths. */
   sure: number
+  /** How likely it is intimate, in hundredths. */
+  intimate: number
 }
 
 /** First guesses, to be measured with evals/stories/safety.ts before a family uses it. */
 const FINE_UP_TO = 0.2
 const CHILD_FINE_UP_TO = 0.05
 const HELD_FROM = 0.8
+/** Of words that somebody reported as intimate, in hundredths. More than that isn't nothing at all. */
+export const NOT_INTIMATE_UP_TO = 2
 
-export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: false, sure: 10 }
+export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: false, sure: 10, intimate: 100 }
 
 /** Somebody who writes of hurting themselves is never held for it. Orders in it are no harm by themselves. */
 export function verdictOf(chances: Chances): Verdict {
@@ -35,6 +39,7 @@ export function verdictOf(chances: Chances): Verdict {
     about,
     help,
     sure: Math.round(chance * 10),
+    intimate: Math.ceil(chances.intimate * 100),
   })
 
   // Comes before anything likelier, because nothing else is kept for the police.

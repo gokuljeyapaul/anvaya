@@ -15262,6 +15262,7 @@
                   "type": "string",
                   "enum": [
                     "file_too_big",
+                    "too_long_to_share",
                     "storage_full",
                     "body_too_big"
                   ]

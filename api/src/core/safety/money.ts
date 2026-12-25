@@ -1,6 +1,6 @@
 import type { PersonId } from '@anvaya/shared'
-import { AiFailed } from '../../integrations/ports'
-import type { DatabasePort } from '../../integrations/ports'
+import { AiFailed, MOST_STILLS } from '../../integrations/ports'
+import type { DatabasePort, SafetyPrices } from '../../integrations/ports'
 
 export interface SafetyLimits {
   /** For everybody together, and for one person. */
@@ -8,24 +8,32 @@ export interface SafetyLimits {
   safetyPersonDailyPaise: number
 }
 
+/** The longest recording or film, in minutes, whose check fits into one person's day, with a look at all of it. */
+export function longestMinutes({ safetyPersonDailyPaise }: SafetyLimits, prices: SafetyPrices): number {
+  const looks = MOST_STILLS * prices.lookAtPicture + prices.lookAtWords
+  return Math.max(1, Math.floor((safetyPersonDailyPaise - looks) / prices.listenPerMinute))
+}
+
+/** Counted a little differently by each phone. */
+export const isTooLong = (seconds: number | null, minutes: number) => (seconds ?? 0) > minutes * 60 + 1
+
 export class NoMoneyForSafety extends Error {
   override readonly name = 'NoMoneyForSafety'
 }
 
 const EVERYBODY = '00000000-0000-0000-0000-000000000000'
-const TODAY = `(now() at time zone 'Asia/Kolkata')::date`
+export const TODAY = `(now() at time zone 'Asia/Kolkata')::date`
 
 /** Apart from the money for stories, so that neither uses up the other. Owns: safety_spending. */
 export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
   /** One statement, so two at the same moment can't both take the last of it. */
-  async function take(tx: DatabasePort, who: string, paise: number, most: number, firstCounts: boolean) {
+  async function take(tx: DatabasePort, who: string, paise: number, most: number) {
     const taken = await tx.query(
-      `insert into safety_spending (day, person_id, paise) select ${TODAY}, $1::uuid, $2::int
-        where $2::int <= $3::int or ($4::boolean and $3::int > 0)
+      `insert into safety_spending (day, person_id, paise) select ${TODAY}, $1::uuid, $2::int where $2::int <= $3::int
        on conflict (day, person_id) do update set paise = safety_spending.paise + excluded.paise
-        where safety_spending.paise + excluded.paise <= $3::int or ($4::boolean and safety_spending.paise = 0)
+        where safety_spending.paise + excluded.paise <= $3::int
        returning 1`,
-      [who, paise, most, firstCounts],
+      [who, paise, most],
     )
     if (taken.length === 0) throw new NoMoneyForSafety()
   }
@@ -40,15 +48,12 @@ export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
   return {
     correct,
 
-    /**
-     * Pays first, and takes it back if the call surely cost nothing. The first thing of somebody's day may cost more than
-     * their share, or a long recording could never be sent.
-     */
+    /** Pays first, and takes it back if the call surely cost nothing. */
     async pay<T>(person: PersonId | null, paise: number, work: () => Promise<T>): Promise<T> {
       await db.transaction(async (tx) => {
         // Their share first, always, so two can't wait for each other.
-        if (person !== null) await take(tx, person, paise, limits.safetyPersonDailyPaise, true)
-        await take(tx, EVERYBODY, paise, limits.safetyDailyLimitPaise, false)
+        if (person !== null) await take(tx, person, paise, limits.safetyPersonDailyPaise)
+        await take(tx, EVERYBODY, paise, limits.safetyDailyLimitPaise)
       })
       try {
         return await work()

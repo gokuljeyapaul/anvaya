@@ -23,6 +23,8 @@ export interface Cleaned {
   heard: Heard
 }
 
+export const secondsOf = ({ ms }: Heard) => (ms === null ? null : Math.ceil(ms / 1000))
+
 const PICTURES: Partial<Record<string, (file: Bytes) => Bytes | Promise<Bytes>>> = {
   'image/jpeg': cleanJpeg,
   'image/png': cleanPng,

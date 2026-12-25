@@ -1,4 +1,5 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
+import { OWN_CITY } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from './things'
 
@@ -26,13 +27,14 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
   const open: Record<Which['kind'], (tx: DatabasePort, id: string, checkId: string) => Promise<void>> = {
     post: inCircles('post'),
     memory: inCircles('memory'),
-    async letter(tx, id) {
+    async letter(tx, id, checkId) {
       await tx.query('select 1 from letter_delivery where letter_id = $1 order by id for update', [id])
       await tx.query(
         `update letter_delivery set lands_at = $2::timestamptz, lands_on = greatest(lands_on,
                 ($2::timestamptz at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
-          where letter_id = $1 and told_at is null and lands_at < $2::timestamptz`,
-        [id, now().toISOString()],
+          where letter_id = $1 and told_at is null and lands_at < $2::timestamptz
+            and exists (select 1 from safety_check where id = $3 and opened_at is null)`,
+        [id, now().toISOString(), checkId],
       )
     },
     async turn(tx, id, checkId) {
@@ -49,7 +51,9 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
       const [replaced] = await tx.query<{ picture: MediaId | null }>(
         `with before as (select id, picture_id from person where id = $1 and wanted_picture_id is not null)
          update person set name = coalesce(wanted_name, name), picture_id = coalesce(wanted_picture_id, picture_id),
-                wanted_name = null, wanted_picture_id = null
+                city_name = coalesce(wanted_city->>'name', city_name),
+                city_country = coalesce(wanted_city->>'country', city_country),
+                wanted_name = null, wanted_picture_id = null, wanted_city = null
           where id = $1 returning (select picture_id from before) as picture`,
         [id],
       )
@@ -66,12 +70,15 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
       if (arrived.length > 0) await noteInvited(tx, id)
     },
   }
-  return (tx: DatabasePort, { kind, id }: Which, checkId: string) => open[kind](tx, id, checkId)
+  return async (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => {
+    await open[kind](tx, id, checkId)
+    await tx.query('update safety_check set opened_at = coalesce(opened_at, now()) where id = $1', [checkId])
+  }
 }
 
 export type Opening = ReturnType<typeof createOpening>
 
-/** Others read a name and a picture where they stand, so closing them takes both away from there. */
+/** Others read a name, a city and a picture where they stand, so closing them takes all of it away from there. */
 export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<void> {
   if (kind === 'circle') {
     await tx.query(`update circle set wanted_name = coalesce(wanted_name, name), name = '?' where id = $1`, [id])
@@ -79,7 +86,8 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
   if (kind !== 'person') return
   await tx.query(
     `update person set wanted_name = coalesce(wanted_name, name), name = '?',
-            wanted_picture_id = coalesce(wanted_picture_id, picture_id), picture_id = null
+            wanted_picture_id = coalesce(wanted_picture_id, picture_id), picture_id = null,
+            wanted_city = ${OWN_CITY}::jsonb, city_name = null, city_country = null
       where id = $1`,
     [id],
   )

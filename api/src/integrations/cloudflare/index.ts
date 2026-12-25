@@ -1,3 +1,4 @@
+import { MOST_STILLS } from '../copies-port'
 import type { CopiesPort, TemporaryPicture } from '../copies-port'
 import { AiFailed } from '../ports'
 import type { FilesPort } from '../ports'
@@ -29,9 +30,7 @@ const SMALL = { width: 1024, height: 1024, fit: 'scale-down' }
 /** What we send as it is, when nobody can make it smaller. */
 const FITS_BYTES = 2_000_000
 /** One every 10 seconds. A film with more than these has them further apart. */
-const MOST_STILLS = 8
 const SHORTEST_STEP = 10
-const LONGEST_STEP = 1280
 
 export function createCloudflareCopies(
   files: Pick<FilesPort, 'read' | 'size'>,
@@ -77,17 +76,15 @@ export function createCloudflareCopies(
       return bytes ? { bytes, contentType: 'image/jpeg' } : asItIs(path)
     },
 
-    async stills(path) {
+    async stills(path, longest) {
       if (!media) return null
       const first = await still(path, 0)
       // It may be the film or the service. So it is tried a few times, and then it stays closed.
       if (!first) throw new AiFailed('NoStill', { charged: true, next: 'retry' })
+      if (await still(path, longest + 1)) return null
       // We don't know how long it is, so the steps grow until 8 of them reach its end.
       let step = SHORTEST_STEP
-      while (await still(path, step * MOST_STILLS)) {
-        step *= 2
-        if (step > LONGEST_STEP) return null
-      }
+      while (step * MOST_STILLS <= longest && (await still(path, step * MOST_STILLS))) step *= 2
       const found = [first]
       for (let at = 1; at < MOST_STILLS; at += 1) {
         const next = await still(path, at * step)

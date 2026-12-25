@@ -1,7 +1,7 @@
 import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
-import { hasBlocked } from '../../access/safe'
+import { hasBlocked, OWN_CITY } from '../../access/safe'
 import { holdOwnChild } from '../../access/own-child'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -182,8 +182,7 @@ async function holdPeople(tx: DatabasePort, circleId: CircleId): Promise<Corresp
   await holdCircles(tx, [circleId])
   return tx.query<Correspondent>(
     `select person.id, person.time_zone as "timeZone",
-            case when person.city_name is not null
-              then json_build_object('name', person.city_name, 'country', person.city_country) end as city
+            ${OWN_CITY} as city
        from circle_member member join person on person.id = member.person_id
       where member.circle_id = $1 and member.removed_at is null
       order by member.person_id for share of member`,

@@ -9,6 +9,8 @@ import { askerCalled, asksAloud, recordsALetter, recordsFor } from '../support/s
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
+/** Enough to look at half an hour, too. */
+const ENOUGH = { safetyPersonDailyPaise: 5000, safetyDailyLimitPaise: 5000 }
 vi.setConfig({ testTimeout: 60_000 })
 const A_MINUTE = 49
 const TO_TYPE_A_MINUTE = 50
@@ -18,7 +20,7 @@ const MOST_MINUTES = 30
 const transcribed = (world: World) => world.ai.calls.filter((call) => call === 'transcribe').length
 /** Money has to be set aside before a paid call, so with a paisa less there is no call. */
 async function asksWith(dailyLimitPaise: number, how: Parameters<typeof recordsFor>[2]) {
-  const world = await createWorld({ dailyLimitPaise })
+  const world = await createWorld({ ...ENOUGH, dailyLimitPaise })
   const arjun = await askerCalled(world, 'Arjun')
   const asked = await asksAloud(world, arjun, how)
   await world.settle()
@@ -62,7 +64,7 @@ describe('how long a recording is', () => {
   })
 
   it('is the same for a story from a private link', async () => {
-    const world = await createWorld()
+    const world = await createWorld(ENOUGH)
     const asked = await arjunAsksAppa(world)
     const appa = world.browser(asked.linkUrl)
     const file = SPOKEN['audio/webm']({ minutes: 45 })
@@ -78,7 +80,7 @@ describe('how long a recording is', () => {
     must(await asked.arjun('play', { turnId: id }))
   })
 
-  it('is not guessed when nobody can tell: it still plays, gets no AI, and says so', async () => {
+  it('is not guessed when nobody can tell: it is kept, but nobody can look at it, so nobody else hears it', async () => {
     const file = nobodyKnows()
     const world = await createWorld()
     const asked = await arjunAsksAppa(world)
@@ -90,19 +92,18 @@ describe('how long a recording is', () => {
     must(await appa('answer', { audioId, aiAllowed: true }))
     await world.settle()
     await world.tick()
-    const { id, understanding } = await storyIn(asked)
-    expect(understanding).toMatchObject({ status: 'unknown_length', transcript: null, translation: [] })
+    await expect(storyIn(asked)).rejects.toThrow('no story')
     expect(world.ai.calls).toEqual([])
     expect(await spentIn(world)).toBe(0)
-    const { url } = must(await asked.arjun('play', { turnId: id }))
-    expect((await world.files.open(url))?.bytes.length).toBeGreaterThan(1000)
+    expect(world.safety.asked.filter(({ pass }) => pass === 'listen')).toEqual([])
+    expect(world.files.stored.size).toBe(1)
     expect(world.problems).toEqual([])
   })
 
   it('still counts all of it when hardly anything was said', async () => {
     // Sarvam listens to the quiet parts as well. The last word here is said within the first minute.
     for (const words of [undefined, []]) {
-      const world = await createWorld()
+      const world = await createWorld(ENOUGH)
       if (words) world.ai.transcript = { language: 'en-IN', words }
       const arjun = await askerCalled(world, 'Arjun')
       await asksAloud(world, arjun, { minutes: 12 })
