@@ -34,6 +34,14 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId }),
     output: Circle,
   },
+  /** The name exactly as it is, so nobody closes the wrong one. Everything in it goes, for everyone. */
+  closeCircle: {
+    method: 'DELETE',
+    path: '/circles/:circleId',
+    access: member('close_circle', 'circle'),
+    input: z.object({ circleId: CircleId, name: z.string().max(80) }),
+    output: Done,
+  },
   removeMember: {
     method: 'DELETE',
     path: '/circles/:circleId/members/:personId',

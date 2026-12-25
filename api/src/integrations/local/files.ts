@@ -47,6 +47,10 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
     async remove(paths) {
       for (const path of paths) await shelf.remove(safe(path))
     },
+    async list({ after, limit }) {
+      const page = await shelf.list(after, limit)
+      return page.map(({ storedAt, ...file }) => ({ ...file, storedAt: storedAt.toISOString() }))
+    },
 
     async respond(request) {
       const pass = links.read(new URL(request.url).pathname.slice(FILES_AT.length))

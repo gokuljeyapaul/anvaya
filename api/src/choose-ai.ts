@@ -1,4 +1,4 @@
-import { aiChoice } from './choices'
+import { aiChoice, WrongSetting } from './choices'
 import type { AiName, AiSetting, Settings } from './choices'
 import { createFakeAi } from './integrations/fake'
 import { createOllamaStory, ollamaPrices } from './integrations/ollama'
@@ -78,6 +78,6 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
 
 function needed(settings: Settings, name: string): string {
   const value = settings[name]
-  if (!value) throw new Error(`Missing setting: ${name}`)
+  if (!value) throw new WrongSetting(name, '', 'is missing.', `Missing setting: ${name}`)
   return value
 }

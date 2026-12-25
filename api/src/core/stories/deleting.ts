@@ -1,16 +1,23 @@
-import type { PersonId, TurnId } from '@anvaya/shared'
+import type { PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { dropRecording } from '../media'
-import type { Trash } from '../trash'
+import { forgetAbandoned } from './closing'
+import type { ClosingNeeds } from './closing'
 
-export interface DeletingNeeds {
-  jobs: Pick<Jobs, 'readAloudOf'>
-  trash: Pick<Trash, 'add'>
+export interface DeletingNeeds extends ClosingNeeds {
+  jobs: Pick<Jobs, 'readAloudOf' | 'soundsOf'>
+  /** Of these people, removes whoever nothing needs any more. */
+  forgetUnneeded: (tx: DatabasePort, personIds: PersonId[]) => Promise<void>
 }
 
 /** The turn's row takes everything made from it along. Its files are listed first, so none is left behind. */
-export async function deleteTurn(tx: DatabasePort, turnId: TurnId, { jobs, trash }: DeletingNeeds): Promise<void> {
+export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: DeletingNeeds): Promise<void> {
+  const { jobs, trash } = needs
+  const threads = await tx.query<{ id: ThreadId }>(
+    'select id from thread where id = (select thread_id from turn where id = $1) for update',
+    [turnId],
+  )
   const [turn] = await tx.query<{ path: string | null }>(
     'select audio_path as path from turn where id = $1 for update',
     [turnId],
@@ -19,6 +26,14 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, { jobs, trash
   if (readAloud) await trash.add(tx, [readAloud.path])
   await tx.query('delete from turn where id = $1', [turnId])
   if (turn?.path) await dropRecording(tx, trash, turn.path)
+
+  // A question whose asker has closed their account stayed only for this answer.
+  const left = await forgetAbandoned(
+    tx,
+    threads.map(({ id }) => id),
+    needs,
+  )
+  await needs.forgetUnneeded(tx, left)
 }
 
 /** Moves what someone told before having a login to their own account. */

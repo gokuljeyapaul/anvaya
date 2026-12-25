@@ -255,19 +255,20 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner     | Tables                                                                  |
-| --------- | ----------------------------------------------------------------------- |
-| Circles   | person, circle, circle_member, relationship, call_name, invitation      |
-| Stories   | thread, turn, link, heard                                               |
-| Trash     | file_to_delete                                                          |
-| Media     | media                                                                   |
-| Events    | event                                                                   |
-| Posts     | post, post_circle, post_media                                           |
-| Timelines | timeline_key                                                            |
-| Theatre   | show_choice                                                             |
-| Words     | kept_word                                                               |
-| Consent   | consent                                                                 |
-| Jobs      | job, spending, derived (transcripts, translations, scenes, suggestions) |
+| Owner        | Tables                                                                  |
+| ------------ | ----------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation      |
+| Stories      | thread, turn, link, heard                                               |
+| Trash        | file_to_delete                                                          |
+| Media        | media                                                                   |
+| Events       | event                                                                   |
+| Posts        | post, post_circle, post_media                                           |
+| Timelines    | timeline_key                                                            |
+| Theatre      | show_choice                                                             |
+| Words        | kept_word                                                               |
+| Consent      | consent                                                                 |
+| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
+| Housekeeping | clean_up                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. Passwords are handled by Supabase, never by Anvaya.
 

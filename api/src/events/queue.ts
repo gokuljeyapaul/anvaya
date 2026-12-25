@@ -1,6 +1,6 @@
 import type { DatabasePort } from '../integrations/ports'
 
-export type EventKind = 'media_arrived'
+export type EventKind = 'media_arrived' | 'account_closed'
 
 export interface HappenedEvent {
   id: string

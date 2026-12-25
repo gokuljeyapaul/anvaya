@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
+import type { Stats } from 'node:fs'
 import { link, mkdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import type { Shelf } from './shelf'
+import type { Listed, Shelf } from './shelf'
+import { walk } from './walk'
 
 /** Keeps each file as a folder holding its content and its type. */
 export async function createFolderShelf(folder: string): Promise<Shelf> {
@@ -57,12 +59,25 @@ export async function createFolderShelf(folder: string): Promise<Shelf> {
       // Fails when another file is kept further inside, or nothing was ever here. Both are fine.
       await rmdir(place).catch(() => null)
     },
+
+    async list(after, limit) {
+      const page: Listed[] = []
+      for await (const path of walk(join(folder, 'kept'), after)) {
+        const found = await lookAt(placeOf(path).content)
+        if (found) page.push({ path, bytes: found.size, storedAt: found.mtime })
+        if (page.length === limit) break
+      }
+      return page
+    },
   }
 }
 
-async function sizeOf(file: string): Promise<number | null> {
+const sizeOf = async (file: string) => (await lookAt(file))?.size ?? null
+
+/** Null when it isn't there. */
+async function lookAt(file: string): Promise<Stats | null> {
   try {
-    return (await stat(file)).size
+    return await stat(file)
   } catch (error) {
     if (['ENOENT', 'ENOTDIR'].includes(codeOf(error))) return null
     throw error

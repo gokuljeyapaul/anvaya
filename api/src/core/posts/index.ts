@@ -74,6 +74,11 @@ export function createPosts({ db, media }: PostsNeeds) {
   }
 }
 
+/** For an account that closes. Their files are still there, and nothing uses them any more. */
+export async function forgetPostsOf(tx: DatabasePort, author: PersonId): Promise<void> {
+  await tx.query('delete from post where author_id = $1', [author])
+}
+
 type Refused = 'not_found' | 'invalid_request'
 export type Posts = ReturnType<typeof createPosts>
 

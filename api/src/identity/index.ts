@@ -37,11 +37,27 @@ export function createIdentity({ signIn, db, report, background }: IdentityNeeds
       const login = await signIn.signIn(details)
       if (!login) return null
       const person = await findPerson(db, login.loginId)
-      if (!person) throw new Error('A login has no person')
-      return { person, token: login.sessionToken }
+      if (person) return { person, token: login.sessionToken }
+      // They have just closed their account, and the login itself is still going.
+      await signIn.endSession(login.sessionToken)
+      return null
     },
 
     me: (personId: PersonId) => readPerson(db, personId),
+
+    /** Their email, once they have shown that it is really them. Null when it isn't. */
+    async prove(personId: PersonId, proof: Input<'closeAccount'>): Promise<{ email: string } | null> {
+      const [person] = await db.query<{ loginId: string | null }>(
+        'select login_id as "loginId" from person where id = $1',
+        [personId],
+      )
+      return person?.loginId ? signIn.prove(person.loginId, proof) : null
+    },
+
+    /** After an account has closed. Somebody who came back through Google in the meantime keeps their login. */
+    async forgetLogin(loginId: string): Promise<void> {
+      if (!(await findPerson(db, loginId))) await signIn.removeLogin(loginId)
+    },
 
     async signOut(sessionToken: string | null): Promise<void> {
       if (sessionToken !== null) await signIn.endSession(sessionToken)

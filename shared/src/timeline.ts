@@ -11,18 +11,21 @@ export type Happened = z.infer<typeof Happened>
 /** The calendar repeats every 400 years, and JavaScript misreads the years before 100. */
 const daysIn = (year: number, month: number) => new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate()
 
-const From = z.object({ personId: PersonId, name: Name })
+const Author = z.object({ personId: PersonId, name: Name })
+/** Without a name when they have closed their account, and only their question is left beside someone's answer. */
+const From = Author.extend({ name: Name.nullable() })
 
 export const Post = z.object({
   id: PostId,
-  author: From,
+  author: Author,
   text: z.string().nullable(),
   /** In the order they were chosen. */
   media: z.array(Media),
   happened: Happened.nullable(),
   /** Where it is shared. Null for everyone but its author. */
   circles: z.array(CircleId).nullable(),
-  createdAt: Timestamp,
+  /** Null for everyone but its author: something old may have been shared only now. */
+  createdAt: Timestamp.nullable(),
 })
 export type Post = z.infer<typeof Post>
 

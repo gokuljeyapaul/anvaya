@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
-import { readChoices, settingOr } from './choices'
+import { readChoices, settingOr, WrongSetting } from './choices'
 import type { Settings } from './choices'
 import { createFakeAi } from './integrations/fake'
 import {
@@ -71,13 +71,15 @@ function readWhetherToRemember(settings: Settings): boolean {
   if (files === 'r2') throw notConnected('FILES', files)
   if (signIn === 'supabase') throw notConnected('SIGN_IN', signIn)
   if (database !== files) {
-    throw new Error(
-      `DATABASE=${database} and FILES=${files} don't go together: one would forget what the other remembers. Choose the same for both.`,
+    throw new WrongSetting(
+      'DATABASE',
+      database,
+      `and FILES=${files} don't go together: one would forget what the other remembers. Choose the same for both.`,
     )
   }
   return database === 'folder'
 }
 
 function notConnected(setting: string, name: string): Error {
-  return new Error(`${setting}=${name} is not connected yet.`)
+  return new WrongSetting(setting, name, 'is not connected yet.')
 }

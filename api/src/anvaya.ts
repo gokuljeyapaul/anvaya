@@ -3,7 +3,16 @@ import { createCan } from './access/can'
 import type { Caller } from './access/can'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
-import { createCircles, createInvitations, createProfiles } from './core/circles'
+import {
+  closeCircle,
+  createCircles,
+  createClosing,
+  createInvitations,
+  createProfiles,
+  forgetUnneeded,
+} from './core/circles'
+import { createHousekeeping, createWipe } from './core/housekeeping'
+import type { CleanUp, Keep } from './core/housekeeping'
 import { createMedia } from './core/media'
 import { setConsent } from './core/consent'
 import { createMessages } from './core/messages'
@@ -43,6 +52,8 @@ export interface Settings {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** For how many days things are kept, or `never` cleared. Each has a length of its own to start with. */
+  keep?: Partial<Keep>
   /** Lets work go on after the answer has been sent. */
   background: (work: Promise<void>) => void
 }
@@ -51,13 +62,17 @@ export interface Anvaya {
   app: Hono
   /** Retries and catches up. Called every few minutes. */
   tick: () => Promise<void>
+  /** Clears what is no longer needed, or only says what would go. Never part of `tick`: a nightly run calls it. */
+  cleanUp: (input: { confirm: boolean; batch?: number }) => Promise<CleanUp>
+  /** Removes everybody and everything. Needs the exact name of this app. */
+  wipe: (input: { appName: string }) => Promise<void>
 }
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
   const identity = createIdentity({ ...settings, signIn, db: database })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
-  const circles = createCircles(database, limits)
+  const circles = createCircles({ ...settings, db: database, limits })
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits })
   const trash = createTrash({ ...settings, db: database, files })
@@ -75,7 +90,11 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
   })
-  const events = createEvents({ ...settings, db: database, handlers: { media_arrived: media.look } })
+  const events = createEvents({
+    ...settings,
+    db: database,
+    handlers: { media_arrived: media.look, account_closed: (loginId) => identity.forgetLogin(loginId) },
+  })
   /** Events come first, because a job may need what they make. */
   async function work(): Promise<void> {
     await events.tick()
@@ -85,7 +104,25 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     settings.background(work())
   }
   const profiles = createProfiles(database, media)
-  const stories = createStories({ ...settings, db: database, files, jobs, media, wake, messages, trash })
+  const stories = createStories({
+    ...settings,
+    db: database,
+    files,
+    jobs,
+    media,
+    wake,
+    messages,
+    trash,
+    forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
+  })
+  const closing = createClosing({
+    ...settings,
+    db: database,
+    jobs,
+    trash,
+    noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
+    wake,
+  })
 
   /** A private link always wins over a session, so opening one never acts as whoever is signed in. */
   const identify = async (request: Request): Promise<Caller> => {
@@ -106,6 +143,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       identity,
       profiles,
       circles,
+      closing,
       invitations,
       media,
       posts,
@@ -124,8 +162,21 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   addCallbacks(app, ai.speech, jobs)
   const tick = async () => {
     await work()
-    await media.clearUp().catch(settings.report)
+    await media.clearLateUploads().catch(settings.report)
     await trash.empty()
   }
-  return { app, tick }
+  const housekeeping = createHousekeeping({
+    ...settings,
+    db: database,
+    files,
+    trash,
+    media,
+    closeCircle: (tx, circleId) => closeCircle(tx, circleId, { jobs, trash }),
+  })
+  return {
+    app,
+    tick,
+    cleanUp: (input) => housekeeping.cleanUp(input),
+    wipe: createWipe({ db: database, files, signIn }),
+  }
 }

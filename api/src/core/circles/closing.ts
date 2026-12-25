@@ -1,0 +1,153 @@
+import type { CircleId, Input, PersonId } from '@anvaya/shared'
+import { isStillCore } from '../../access/core-member'
+import type { DatabasePort } from '../../integrations/ports'
+import { forgetConsentOf } from '../consent'
+import { forgetMediaOf } from '../media'
+import { forgetPostsOf } from '../posts'
+import { forgetStoriesIn, forgetStoriesOf } from '../stories'
+import type { ClosingNeeds } from '../stories'
+import type { Trash } from '../trash'
+import { forgetWordsOf } from '../words'
+import { forgetUnneeded } from './forgetting'
+
+export interface CloseNeeds extends ClosingNeeds {
+  db: DatabasePort
+  trash: Trash
+  background: (work: Promise<void>) => void
+  /** Notes that a login has to go at the sign-in service too, as part of the caller's transaction. */
+  noteClosed: (tx: DatabasePort, loginId: string) => Promise<void>
+  /** Starts work on what has just been noted. Nobody waits for it. */
+  wake: () => void
+}
+
+/** Closing a circle or an account. All of it happens at once, or none of it. Files follow a moment later. */
+export function createClosing(needs: CloseNeeds) {
+  const { db, trash, background, noteClosed, wake } = needs
+
+  return {
+    async circle(
+      actor: PersonId,
+      { circleId, name }: Input<'closeCircle'>,
+    ): Promise<'closed' | 'not_found' | 'invalid_request'> {
+      const outcome = await db.transaction(async (tx) => {
+        const [circle] = await tx.query<{ name: string }>('select name from circle where id = $1 for update', [
+          circleId,
+        ])
+        if (!circle || !(await isStillCore(tx, actor, circleId))) return 'not_found'
+        if (circle.name !== name) return 'invalid_request'
+        await closeCircle(tx, circleId, needs)
+        return 'closed'
+      })
+      background(trash.empty())
+      return outcome
+    },
+
+    /** `email` is the one they sign in with. Closing it again changes nothing. */
+    async account(person: PersonId, email: string): Promise<'closed' | 'last_core_member'> {
+      const outcome = await db.transaction(async (tx) => {
+        const locked = await lockCirclesOf(tx, person)
+        const circles = await circlesOf(tx, person)
+        if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
+
+        for (const { id, hasOthers } of circles) if (!hasOthers) await closeCircle(tx, id, needs)
+        const others = await forgetStoriesOf(tx, person, needs)
+        const [login] = await tx.query<{ id: string | null }>(
+          'select login_id as id from person where id = $1 for update',
+          [person],
+        )
+        // Somebody pressed it twice.
+        if (!login?.id) return 'closed'
+        const now = await circlesOf(tx, person)
+        if (now.some(({ id }) => !locked.includes(id))) throw new Error('Someone joined a circle while closing')
+
+        await forgetThings(tx, person, email)
+        await noteClosed(tx, login.id)
+        await forgetUnneeded(tx, trash, [person, ...others])
+        return 'closed'
+      })
+      wake()
+      background(trash.empty())
+      return outcome
+    },
+  }
+
+  /** Whoever answered their question keeps it, so a row without a name may have to stay behind. */
+  async function forgetThings(tx: DatabasePort, person: PersonId, email: string): Promise<void> {
+    await forgetWordsOf(tx, person)
+    await forgetConsentOf(tx, person)
+    await forgetPostsOf(tx, person)
+    await tx.query(
+      `update person set name = null, login_id = null, city_name = null, city_country = null, time_zone = null,
+              picture_id = null
+        where id = $1`,
+      [person],
+    )
+    await forgetMediaOf(tx, trash, person)
+    await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2)', [person, email])
+    await forgetMembership(tx, person)
+  }
+}
+
+export type Closing = ReturnType<typeof createClosing>
+
+/**
+ * The circle must be locked `for update` by now. Posts stay with their authors, and only stop being shared here.
+ * Members, what they call each other and invitations go with the circle itself.
+ */
+export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: ClosingNeeds): Promise<void> {
+  const withoutLogin = await tx.query<{ id: PersonId }>(
+    `select person.id from circle_member join person on person.id = circle_member.person_id
+      where circle_id = $1 and login_id is null`,
+    [circleId],
+  )
+  await forgetStoriesIn(tx, circleId, needs)
+  await tx.query('delete from circle where id = $1', [circleId])
+  await forgetUnneeded(
+    tx,
+    needs.trash,
+    withoutLogin.map(({ id }) => id),
+  )
+}
+
+/** Also those they have left, because their stories are still there. */
+async function lockCirclesOf(tx: DatabasePort, person: PersonId): Promise<CircleId[]> {
+  const locked = await tx.query<{ id: CircleId }>(
+    `select id from circle where id in (select circle_id from circle_member where person_id = $1)
+      order by id for update`,
+    [person],
+  )
+  return locked.map(({ id }) => id)
+}
+
+interface Mine {
+  id: CircleId
+  hasOthers: boolean
+  isLastCore: boolean
+}
+
+function circlesOf(tx: DatabasePort, person: PersonId): Promise<Mine[]> {
+  const another = `select 1 from circle_member other
+    where other.circle_id = mine.circle_id and other.person_id <> mine.person_id and other.removed_at is null`
+  return tx.query<Mine>(
+    `select circle_id as id, exists (${another}) as "hasOthers",
+            role = 'core' and not exists (${another} and other.role = 'core') as "isLastCore"
+       from circle_member mine where person_id = $1 and removed_at is null order by circle_id`,
+    [person],
+  )
+}
+
+/** Where a question of theirs stays, they are someone who left. */
+async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<void> {
+  await tx.query('delete from call_name where $1 in (caller_id, person_id)', [person])
+  await tx.query('delete from relationship where $1 in (person_id, relative_id)', [person])
+  await tx.query(
+    `delete from circle_member where person_id = $1 and not exists (
+       select 1 from thread
+        where thread.circle_id = circle_member.circle_id and $1 in (thread.asked_by, thread.teller_id))`,
+    [person],
+  )
+  await tx.query(
+    `update circle_member set removed_at = coalesce(removed_at, now()), role = 'member' where person_id = $1`,
+    [person],
+  )
+}

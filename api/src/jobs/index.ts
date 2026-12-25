@@ -17,10 +17,12 @@ import {
   waitForMoney,
 } from './queue'
 import type { Job } from './queue'
-import { readResults, saveResult, scenesFor, understandingOf } from './results'
+import { readResults, saveResult, scenesFor, soundsOf, understandingOf } from './results'
 import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
+
+export { SOUND_PLACE } from './steps'
 
 export interface JobsNeeds {
   db: DatabasePort
@@ -45,6 +47,8 @@ export interface Jobs {
   /** Null while the theatre is still to come. Empty when there is no show to offer. */
   scenesFor: (db: DatabasePort, turnId: TurnId) => Promise<Scene[] | null>
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
+  /** Where the sounds made from these turns are kept. */
+  soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
 }
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
@@ -71,12 +75,14 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
   async function storeTranscript(job: Job, externalId: string): Promise<void> {
     const transcript = await needs.ai.fetchTranscript(externalId)
     await db.transaction(async (tx) => {
+      // The turn before the job, as when a turn is deleted, so the two can't wait for each other.
+      const [turn] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>(
+        'select kind from turn where id = $1 for key share',
+        [job.turnId],
+      )
       if (!(await finishJob(tx, job))) return
       await needs.ai.countMinutes(tx, transcript)
       await saveResult(tx, job.turnId, 'transcript', transcript)
-      const [turn] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>('select kind from turn where id = $1', [
-        job.turnId,
-      ])
       for (const kind of turn ? stepsAfterTranscript(turn.kind) : []) await addJob(tx, job.turnId, kind)
     })
   }
@@ -135,5 +141,6 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
     understandingOf,
     scenesFor,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
+    soundsOf,
   }
 }
