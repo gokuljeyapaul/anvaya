@@ -72,7 +72,7 @@ async function agree(tx: DatabasePort, person: PersonId, mediaId: MediaId): Prom
     `insert into voice (person_id, media_id) values ($1, $2) on conflict (person_id) do update set agreed_at = now()`,
     [person, mediaId],
   )
-  await setConsent(tx, person, { kind: 'voice_cloning', granted: true }, () => Promise.resolve())
+  await setConsent(tx, person, { kind: 'voice_cloning', granted: true })
 }
 
 const circlesOf = (db: DatabasePort, person: PersonId) =>

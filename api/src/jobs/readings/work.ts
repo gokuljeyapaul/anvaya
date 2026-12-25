@@ -1,7 +1,8 @@
 import type { Trash } from '../../core/trash'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import type { PaidAi } from '../paid-ai'
+import { NoLongerAllowed } from '../paid-ai'
+import type { AiFor } from '../paid-ai'
 import { DailyLimitReached } from '../spending'
 import { whatToSay } from './asked'
 import type { Tales, ToSay } from './asked'
@@ -23,16 +24,17 @@ export interface ReadingWorkNeeds {
   db: DatabasePort
   files: Pick<FilesPort, 'read' | 'write'>
   trash: Pick<Trash, 'add' | 'empty'>
-  ai: Pick<PaidAi, 'readAloud' | 'readAloudAs'>
+  aiFor: AiFor
   tales: Tales
   report: (error: unknown) => void
 }
 
 /** Reads tales and stories aloud, a piece at a time. Each piece is kept once it is paid for. */
-export function createReadingWork({ db, files, trash, ai, tales, report }: ReadingWorkNeeds) {
+export function createReadingWork({ db, files, trash, aiFor, tales, report }: ReadingWorkNeeds) {
   const bytesAt = async (path: string) => new Response(await files.read(path)).arrayBuffer()
 
-  async function say(piece: string, { language, copied }: ToSay) {
+  async function say(piece: string, { language, copied, payer }: ToSay) {
+    const ai = aiFor(payer)
     if (!copied) return ai.readAloud({ text: piece, language })
     const { samplePath, consent } = copied
     return ai.readAloudAs({ sample: await bytesAt(samplePath), text: piece, language, consent })
@@ -78,7 +80,7 @@ export function createReadingWork({ db, files, trash, ai, tales, report }: Readi
   async function afterFailure(job: ReadingJob, error: unknown): Promise<void> {
     const next = error instanceof AiFailed ? error.failure.next : 'retry'
     if (error instanceof DailyLimitReached || next === 'wait_for_credits') await waitForMoney(db, job)
-    else if (next === 'give_up') await giveUp(db, job)
+    else if (next === 'give_up' || error instanceof NoLongerAllowed) await giveUp(db, job)
     else await tryAgain(db, job)
   }
 
@@ -99,7 +101,7 @@ export function createReadingWork({ db, files, trash, ai, tales, report }: Readi
     if (!failed) return
     const { error } = failed
     // The original error may quote the story or name somebody, so only its kind is reported.
-    if (!(error instanceof DailyLimitReached)) {
+    if (!(error instanceof DailyLimitReached || error instanceof NoLongerAllowed)) {
       report(new Error(`AI step read_tale failed: ${error instanceof Error ? error.name : 'unknown'}`))
     }
     await afterFailure(job, error)

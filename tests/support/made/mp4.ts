@@ -2,7 +2,8 @@ import { join, number, readNumber, readText } from './bytes'
 import type { Bytes } from './bytes'
 import { FILMED_AT, HIDDEN, XMP } from './hidden'
 
-const box = (type: string, ...data: (Uint8Array | string | number[])[]): Bytes => {
+/** One part of an MP4. */
+export const box = (type: string, ...data: (Uint8Array | string | number[])[]): Bytes => {
   const content = join(...data)
   return join(number(content.length + 8, 4), type, content)
 }

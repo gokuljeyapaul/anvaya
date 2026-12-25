@@ -1,6 +1,7 @@
 import type { CircleId, PersonId, ReadingId, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { filesOfReadings, forgetTranslationsOf } from '../../jobs'
+import { filesOfReadings, forgetMadeOf, forgetTranslationsOf } from '../../jobs'
+import { forgetApprovedShowsOf } from '../theatre'
 import type { Trash } from '../trash'
 
 type Bin = Pick<Trash, 'add'>
@@ -31,9 +32,11 @@ export const forgetReadingsInVoice = (tx: DatabasePort, trash: Bin, person: Pers
 export const forgetReadingsOfTurns = (tx: DatabasePort, trash: Bin, turnIds: TurnId[]) =>
   forget(tx, trash, 'turn_id = any($1::uuid[])', [turnIds])
 
-/** What AI made for others of what somebody said and wrote. For when they no longer allow it. */
+/** What AI made of what somebody said and wrote. For when they no longer allow it. Their recordings and letters stay. */
 export async function forgetWhatAiMadeOf(tx: DatabasePort, trash: Bin, person: PersonId): Promise<void> {
   await forgetTranslationsOf(tx, person)
+  await forgetMadeOf(tx, trash, person)
+  await forgetApprovedShowsOf(tx, person)
   await forget(tx, trash, 'turn_id in (select id from turn where author_id = $1)', [person])
 }
 

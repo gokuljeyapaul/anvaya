@@ -1,6 +1,6 @@
 import type { AudioId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { checkVoice, isReally, Unclean } from './cleaning'
+import { clean, isReally, Unclean } from './cleaning'
 import type { Upload } from './cleaning'
 import { openUpload } from './look'
 import type { MediaNeeds } from './needs'
@@ -27,10 +27,10 @@ export function createRecordings({ db, files, trash, limits, background, noteArr
   async function whyRefuse(contentType: string, file: Upload): Promise<Refusal | null> {
     if (file.size > mostBytes(limits, 'voice')) return 'file_too_big'
     if (!(await isReally(contentType, file))) return 'file_type_refused'
-    if (contentType !== 'audio/mp4') return null
     try {
-      // Found out later, it would be too late to ask someone to tell their story again.
-      await checkVoice(file)
+      // All of it. Found out later, it would be too late to ask someone to tell their story again.
+      const { content } = await clean('voice', contentType, file)
+      await content.pipeTo(new WritableStream())
       return null
     } catch (error) {
       if (error instanceof Unclean) return 'file_type_refused'
@@ -70,20 +70,15 @@ export function createRecordings({ db, files, trash, limits, background, noteArr
      * False when it already belongs to something.
      */
     async use(tx: DatabasePort, { audioId, bytes }: Recording): Promise<boolean> {
-      const [media] = await tx.query<{ isNew: boolean; isClean: boolean }>(
-        `select arrived_at is null as "isNew", path = upload_path as "isClean"
-           from media where id = $1 and deleted_at is null and status <> 'refused' for update`,
+      const [media] = await tx.query<{ isNew: boolean }>(
+        `select arrived_at is null as "isNew" from media where id = $1 and deleted_at is null and status <> 'refused' for update`,
         [audioId],
       )
       if (!media) throw new Error('A recording disappeared while being used')
       if (!(await isUnused(tx, audioId))) return false
       if (!media.isNew) return true
-      await tx.query('update media set arrived_at = now(), bytes = coalesce($2, bytes), status = $3 where id = $1', [
-        audioId,
-        bytes,
-        media.isClean ? 'ready' : 'waiting',
-      ])
-      if (!media.isClean) await noteArrival(tx, audioId)
+      await tx.query('update media set arrived_at = now(), bytes = coalesce($2, bytes) where id = $1', [audioId, bytes])
+      await noteArrival(tx, audioId)
       return true
     },
   }

@@ -3,24 +3,34 @@ import type { DatabasePort, VoiceConsent } from '../../integrations/ports'
 import { isoTime } from '../time'
 
 type Choice = Pick<Consent, 'kind' | 'granted'>
-type ForgetWhatAiMade = (tx: DatabasePort, personId: PersonId) => Promise<void>
+export interface WhatAiMade {
+  /** After a no. */
+  forget: () => Promise<void>
+  /** After a yes that comes later. */
+  makeAgain: () => Promise<void>
+}
 
 /**
  * What each person agreed to. The latest answer is the one that counts. Part of a transaction, because a no to AI also
- * forgets what it made of their letters and stories for others. Owns: consent.
+ * forgets what it made of their letters and stories, and a yes that comes later makes that again. Owns: consent.
  */
 export async function setConsent(
   tx: DatabasePort,
   personId: PersonId,
   { kind, granted }: Choice,
-  forgetWhatAiMade: ForgetWhatAiMade,
+  whatAiMade?: WhatAiMade,
 ): Promise<void> {
+  const [before] = await tx.query<{ granted: boolean }>(
+    'select granted from consent where person_id = $1 and kind = $2 for update',
+    [personId, kind],
+  )
   await tx.query(
     `insert into consent (person_id, kind, granted) values ($1, $2, $3)
      on conflict (person_id, kind) do update set granted = excluded.granted, changed_at = now()`,
     [personId, kind, granted],
   )
-  if (kind === 'ai_processing' && !granted) await forgetWhatAiMade(tx, personId)
+  if (!granted) await whatAiMade?.forget()
+  else if (before?.granted === false) await whatAiMade?.makeAgain()
 }
 
 /** Everything they have answered. */

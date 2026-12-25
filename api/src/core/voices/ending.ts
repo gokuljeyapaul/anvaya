@@ -29,7 +29,7 @@ export async function endVoice(tx: DatabasePort, trash: Bin, person: PersonId): 
   await tx.query('delete from voice_circle where person_id = $1', [person])
   await tx.query('delete from voice where person_id = $1', [person])
   await dropMedia(tx, trash, sample)
-  await setConsent(tx, person, { kind: 'voice_cloning', granted: false }, () => Promise.resolve())
+  await setConsent(tx, person, { kind: 'voice_cloning', granted: false })
 }
 
 /** In one circle. After the last one nobody may use it any more, so nothing of it is kept. */

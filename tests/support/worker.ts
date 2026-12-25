@@ -15,6 +15,7 @@ import { createStandInSarvam } from './sarvam'
 import type { StandInSarvam } from './sarvam'
 import { createStandInSupabase } from './supabase'
 import type { StandInSupabase } from './supabase'
+import { WEBM } from './made/voices'
 
 interface Run {
   waitUntil: (work: Promise<unknown>) => void
@@ -113,8 +114,13 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
 /** Appa tells his story from his own phone, straight to storage. */
 export async function appaAnswersFromAfar(live: Deployed, linkUrl: string): Promise<void> {
   const appa = live.browser(linkUrl)
-  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
-  const sent = await live.r2.phone('PUT', uploadUrl, { 'content-type': 'audio/webm', 'if-none-match': '*' }, webm())
+  const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
+  const sent = await live.r2.phone(
+    'PUT',
+    uploadUrl,
+    { 'content-type': 'audio/webm', 'if-none-match': '*' },
+    webm({ live: true, sound: true }),
+  )
   expect(sent.status).toBe(200)
   must(await appa('answer', { audioId, aiAllowed: true }))
 }

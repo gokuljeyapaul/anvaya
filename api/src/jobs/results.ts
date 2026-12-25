@@ -1,5 +1,7 @@
-import type { Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
+import type { PersonId, Scene, Transcript, TurnId, Understanding } from '@anvaya/shared'
+import type { Trash } from '../core/trash'
 import type { DatabasePort, Judgement } from '../integrations/ports'
+import { WITHOUT_AI } from './length'
 import type { JobStatus } from './queue'
 import { canBeAShow } from './scenes'
 
@@ -24,7 +26,10 @@ interface Results {
   scenes: Scene[]
 }
 
-/** False when the turn was deleted while AI was working on it. */
+/**
+ * False when the turn was deleted while AI was working on it, or its author said no to that. Until this is saved, they
+ * can't change their mind.
+ */
 export async function saveResult<K extends keyof Results>(
   db: DatabasePort,
   turnId: TurnId,
@@ -33,7 +38,9 @@ export async function saveResult<K extends keyof Results>(
 ): Promise<boolean> {
   const saved = await db.query(
     `insert into derived (turn_id, kind, content)
-     select id, $2, $3::jsonb from turn where id = $1 for key share
+     select turn.id, $2, $3::jsonb from turn
+       join consent on consent.person_id = turn.author_id and consent.kind = 'ai_processing' and consent.granted
+      where turn.id = $1 for key share of turn for share of consent
      on conflict (turn_id, kind) do update set content = excluded.content, created_at = now()
      returning 1`,
     [turnId, kind, JSON.stringify(content)],
@@ -47,6 +54,20 @@ export async function readResults(db: DatabasePort, turnId: TurnId): Promise<Par
     [turnId],
   )
   return Object.fromEntries(rows.map(({ kind, content }) => [kind, content]))
+}
+
+/** For someone who no longer allows AI. Their recordings stay. */
+export async function forgetMadeOf(tx: DatabasePort, trash: Pick<Trash, 'add'>, author: PersonId): Promise<void> {
+  const theirs = 'turn_id in (select id from turn where author_id = $1)'
+  const made = await tx.query<{ path: string | null }>(
+    `delete from derived where ${theirs} returning case when kind = 'read_aloud' then content->>'path' end as path`,
+    [author],
+  )
+  await trash.add(
+    tx,
+    made.flatMap(({ path }) => path ?? []),
+  )
+  await tx.query(`delete from job where ${theirs}`, [author])
 }
 
 export async function soundsOf(db: DatabasePort, turnIds: TurnId[]): Promise<string[]> {
@@ -110,10 +131,13 @@ export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene
   ])
   const last = jobs.find((job) => job.kind === 'direct') ?? jobs.find((job) => job.kind === 'transcribe')
   // The transcript asks for the scenes, so once it is done without them, they failed and have been cleared.
-  return last && last.status !== 'failed' && last.status !== 'done' ? null : []
+  return last && STILL_COMING.has(last.status) ? null : []
 }
+const STILL_COMING = new Set<JobStatus>(['waiting', 'running', 'daily_limit'])
 
 function overall(statuses: ReadonlySet<JobStatus>, isDone: boolean): Understanding['status'] {
+  const whyNoAi = WITHOUT_AI.find((why) => statuses.has(why))
+  if (whyNoAi) return whyNoAi
   if (statuses.has('failed')) return 'failed'
   if (statuses.has('daily_limit')) return 'daily_limit'
   if (statuses.has('waiting') || statuses.has('running')) return 'waiting'

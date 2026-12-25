@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { createStandInSarvam } from '../support/sarvam'
 
 function handOver({ ai }: ReturnType<typeof createStandInSarvam>, bytes: number[] | string = 'OggS and sound') {
-  const audio = new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)]).stream()
-  return ai.speech.startTranscription({ audio, language: 'ta-IN', names: [] })
+  const recording = new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)])
+  return ai.speech.startTranscription({
+    audio: recording.stream(),
+    bytes: recording.size,
+    language: 'ta-IN',
+    names: [],
+  })
 }
 
 describe('the kind of recording', () => {

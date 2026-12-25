@@ -4,7 +4,7 @@ import type { Bytes } from '../support/made/bytes'
 import { hiddenIn } from '../support/made/hidden'
 import { jpeg } from '../support/made/jpeg'
 import { mp4 } from '../support/made/mp4'
-import { VOICES } from '../support/made/voices'
+import { VOICES, WEBM } from '../support/made/voices'
 import { arjunAsksAppa, ask, appaIn, must, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
@@ -31,7 +31,7 @@ describe('a recording that is not what it says', () => {
 
   const appaSends = async (file: Bytes, contentType: 'audio/webm' | 'audio/mp4' = 'audio/webm') => {
     const appa = world.browser(asked.linkUrl)
-    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType }))
+    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { ...WEBM, contentType }))
     world.upload(uploadUrl, file)
     return appa('answer', { audioId, aiAllowed: true })
   }
@@ -55,7 +55,7 @@ describe('a recording that is not what it says', () => {
   it('is refused in a question and in a reply', async () => {
     const { arjun, circle, thread } = asked
     const upload = async () => {
-      const { audioId, uploadUrl } = must(await arjun('startUpload', { contentType: 'audio/webm' }))
+      const { audioId, uploadUrl } = must(await arjun('startUpload', WEBM))
       world.upload(uploadUrl, text('<html>hello</html>'))
       return { kind: 'audio', audioId } as const
     }

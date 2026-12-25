@@ -10,6 +10,7 @@ import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { accepts, joins } from '../support/invitations'
+import { WEBM } from '../support/made/voices'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -34,7 +35,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
   })
 
   async function records(call: Call, how: 'startAnswerUpload' | 'startUpload'): Promise<string> {
-    const { audioId, uploadUrl } = must(await call(how, { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await call(how, WEBM))
     world.upload(uploadUrl)
     return audioId
   }

@@ -24,7 +24,11 @@ beforeAll(async () => {
 
 const jobs: Record<Product, (ai: AiPorts) => Promise<unknown>> = {
   dictation: (ai) =>
-    productIn(ai, 'dictation').startTidying({ audio: new Blob([sound()]).stream(), language: 'en-IN' }),
+    productIn(ai, 'dictation').startTidying({
+      audio: new Blob([sound()]).stream(),
+      bytes: sound().length,
+      language: 'en-IN',
+    }),
   pages: (ai) => productIn(ai, 'pages').startReading({ pages: [jpeg().buffer], language: 'en-IN' }),
   translation: (ai) => productIn(ai, 'translation').translate({ text: LETTER, from: 'en-IN', to: 'ta-IN' }),
   cloneVoice: (ai) =>

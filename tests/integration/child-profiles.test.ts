@@ -207,7 +207,7 @@ describe('when the adult goes, so does everything kept for the child', () => {
     await quiet.cleanUp()
     expect(JSON.stringify(await everything(quiet))).not.toContain(child.id)
     expect(must(await seeChildren(meera.call)).items).toEqual([])
-    await world.wipe({ appName: 'anvaya' })
+    await quiet.wipe({ appName: 'anvaya' })
     expect(await traces()).toEqual([])
   })
 })

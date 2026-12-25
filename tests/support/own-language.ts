@@ -6,6 +6,7 @@ import { atHome } from './home'
 import type { List } from './home'
 import { allowAi } from './letter-drafts'
 import { appaJoins, arjunAsksAppa, must, QUESTION } from './people'
+import { WEBM } from './voices'
 import type { World } from './world'
 
 /** What was said, in the language of whoever it was made for, and the sound of it. */
@@ -77,7 +78,7 @@ export const replies = async (call: Call, threadId: string, said: Said): Promise
   must(await send<SeenTurn>(call, 'reply', { threadId, said }))
 
 export async function records(world: World, call: Call): Promise<Said> {
-  const { audioId, uploadUrl } = must(await call('startUpload', { contentType: 'audio/webm' }))
+  const { audioId, uploadUrl } = must(await call('startUpload', WEBM))
   world.upload(uploadUrl)
   return { kind: 'audio', audioId }
 }

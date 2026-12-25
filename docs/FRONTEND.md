@@ -32,7 +32,7 @@ else if (circles.error === 'sign_in_required') openSignIn()
 - `sign_in_required` can come at any time. Send them to sign in, then back to where they were going. `web/src/navigation/open-page.ts` does this.
 - `not_found` also means "not yours". Say one thing for both.
 
-Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
+Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `too_many_files` means that this person has sent as much as one may in a day, so keep the file and try again tomorrow. `storage_full` means that they have to delete something first. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
 
 ## Addresses the backend already links to
 
@@ -74,7 +74,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 1. `seeQuestion`, with the link's secret given to `createClient` as `linkToken`. Play the question, and show its words in his language.
 2. Record with `web/src/recording/microphone.ts`. Let him listen, and record again.
-3. Ask whether Anvaya may write it down and translate it. Choose neither for him. No is a proper answer.
+3. Ask whether Anvaya may write it down and translate it. Choose neither for him. No is a proper answer, and this story is then never sent to AI, whatever he says later.
 4. Send through `web/src/recording/outbox.ts`, which keeps the recording on his phone until it has arrived.
 
 [API.md](API.md#answering-from-a-link-then-joining) has what to do when he joins first and sends afterwards.
@@ -82,9 +82,9 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. Share `linkUrl` with the phone's own share sheet.
-- `seeThread` gives the story and its replies, and `play` a short-lived address for the sound. **The original always plays**, whatever happened to the AI.
+- `seeThread` gives the story and its replies, and `play` an address for the sound that works for 10 minutes, so ask again for each play. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
-- `understanding.status` is `waiting` at first. Ask again every few seconds while it is, and then stop. With `daily_limit` it goes on by itself on another day.
+- `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is anything else. With `daily_limit` it goes on by itself on another day. At `too_long`, say that the recording is kept, and too long to write down. At `unknown_length`, say that it is kept, and can't be written down.
 - When a turn has `readAloud`, show its `text` and play its `url`: it is the question, or something typed, in this person's own language. An elder who has joined needs it as much as Appa with his link. Mark it as made by AI, with the original one tap away.
 - When `expiresAt` is null although `ask` was `withoutJoining`, they have told their first story already. Say that they need to join now, and offer `invite`.
 - Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it. `letWordGo` is for a word that is `mine`, and it stays while anybody else keeps it.
@@ -95,7 +95,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
 
-`seeConsents` has what somebody said yes to, for their settings.
+`seeConsents` has what somebody said yes to, for their settings, and `setConsent` changes the one about AI. Before a no, say what it does: "What AI wrote down, translated and made of your stories will be deleted. Your recordings stay, and so do words somebody kept." After a yes it is made again, which can take a while.
 
 ### "Yes, that's them"
 

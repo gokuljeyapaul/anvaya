@@ -6,6 +6,7 @@ import { arjunAsksAppa, must } from '../support/people'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { WEBM } from '../support/made/voices'
 
 const database = realDatabase()
 
@@ -65,7 +66,7 @@ describe('two workers at the same moment', () => {
     const poor = outside.startServer({ dailyLimitPaise: 0 })
     const { linkUrl } = await arjunAsksAppa(poor)
     const appa = poor.browser(linkUrl)
-    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
     outside.files.receive(uploadUrl)
     must(await appa('answer', { audioId, aiAllowed: true }))
     await poor.settle()

@@ -6,6 +6,7 @@ import { cardFor, IN_TAMIL, talkers, turnFor } from '../support/own-language'
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 describe('2. Ask a question', () => {
   let world: World
@@ -42,14 +43,13 @@ describe('2. Ask a question', () => {
   })
 
   it("2.2 A cancelled or expired link can't be used to record.", async () => {
-    const recording = { contentType: 'audio/webm' } as const
     const unusable = { ok: false, error: 'link_unusable' }
 
     const cancelled = await arjunAsksAppa(world)
     const appa = world.browser(cancelled.linkUrl)
-    expect(must(await appa('startAnswerUpload', recording)).uploadUrl).toContain('https://')
+    expect(must(await appa('startAnswerUpload', WEBM)).uploadUrl).toContain('https://')
     must(await cancelled.arjun('cancelLink', { threadId: cancelled.thread.id }))
-    expect(await appa('startAnswerUpload', recording)).toEqual(unusable)
+    expect(await appa('startAnswerUpload', WEBM)).toEqual(unusable)
     expect(await appa('seeQuestion', {})).toEqual(unusable)
 
     const { circleId } = cancelled.thread
@@ -57,7 +57,7 @@ describe('2. Ask a question', () => {
     const expired = world.browser(must(await ask(cancelled.arjun, { ...again, withoutJoining: true })).linkUrl)
     must(await expired('seeQuestion', {}))
     await world.db.exec(`update link set expires_at = now() - interval '1 second'`)
-    expect(await expired('startAnswerUpload', recording)).toEqual(unusable)
+    expect(await expired('startAnswerUpload', WEBM)).toEqual(unusable)
   })
 
   it('2.3 Someone with an account sees and hears what was said to them in their own language too, and nobody else can tell.', async () => {

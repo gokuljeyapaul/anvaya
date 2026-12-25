@@ -140,7 +140,7 @@ describe('a story, understood by Sarvam', () => {
   })
 
   it('sends Sarvam nothing when the day has no room for a recording', async () => {
-    world = await createWorld({ outside: sarvam, dailyLimitPaise: 489 })
+    world = await createWorld({ outside: sarvam, dailyLimitPaise: 48 })
     const asked = await appaTellsAStory(world)
     await world.settle()
     expect((await storyIn(asked)).understanding?.status).toBe('daily_limit')
