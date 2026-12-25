@@ -2,6 +2,7 @@ import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
+import type { Memories } from '../core/memories'
 import type { Posts } from '../core/posts'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
@@ -19,6 +20,7 @@ export interface Modules {
   invitations: Invitations
   letters: Letters
   media: MediaDoor
+  memories: Memories
   posts: Posts
   timelines: Timelines
   stories: Stories
@@ -38,6 +40,7 @@ export function createHandlers({
   invitations,
   letters,
   media,
+  memories,
   posts,
   timelines,
   stories,
@@ -144,6 +147,24 @@ export function createHandlers({
     readLetterIn: async (input) => orRefused(await letters.readIn(input)),
     startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
     seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
+
+    createMemory: async (input, { caller }) => orRefused(await memories.create(caller.personId, input)),
+    seeMemories: async (paging, { caller }) => orInvalid(await timelines.ownMemories(caller.personId, paging)),
+    seeCircleMemories: async (input, { caller }) => orInvalid(await timelines.memoriesOfCircle(caller.personId, input)),
+    seeMemory: async ({ memoryId }, { caller }) => orMissing(await memories.see(caller.personId, memoryId)),
+    changeMemory: async (input, { caller }) => orRefused(await memories.change(caller.personId, input)),
+    deleteMemory: async ({ memoryId }) => {
+      if (!(await memories.remove(memoryId))) throw new AppError('not_found')
+      return DONE
+    },
+    shareMemory: async (input, { caller }) => {
+      allow(await memories.share(caller.personId, input), 'shared')
+      return DONE
+    },
+    unshareMemory: async (input) => {
+      await memories.unshare(input)
+      return DONE
+    },
 
     startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),

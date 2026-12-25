@@ -3,11 +3,12 @@ import { accounts } from './contract/accounts'
 import { circles } from './contract/circles'
 import { letters } from './contract/letters'
 import { media } from './contract/media'
+import { memories } from './contract/memories'
 import { stories } from './contract/stories'
 import { timelines } from './contract/timelines'
 
 /** Every request the interface can make. The backend and the web client are both built from this. */
-export const contract = { ...accounts, ...circles, ...letters, ...media, ...stories, ...timelines }
+export const contract = { ...accounts, ...circles, ...letters, ...media, ...memories, ...stories, ...timelines }
 
 export type Contract = typeof contract
 export type EndpointName = keyof Contract

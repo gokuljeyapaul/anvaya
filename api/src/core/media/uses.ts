@@ -6,10 +6,12 @@ const IN_A_PROFILE = 'exists (select 1 from person where person.picture_id = med
 const IN_A_TURN = 'exists (select 1 from turn where turn.audio_path = media.path)'
 const IN_A_POST = 'exists (select 1 from post_media where post_media.media_id = media.id)'
 const IN_A_LETTER = 'exists (select 1 from letter_media where letter_media.media_id = media.id)'
+/** Its owner may still delete it by itself, and then the memory does without it. */
+const IN_A_MEMORY = 'exists (select 1 from memory_thing where memory_thing.media_id = media.id)'
 const IN_A_DRAFT = 'exists (select 1 from letter_draft_media where letter_draft_media.media_id = media.id)'
 
 /** Whatever becomes of the draft it may be in. */
-export const UNUSED_BUT_FOR_DRAFTS = `not ${IN_A_PROFILE} and not ${IN_A_TURN} and not ${IN_A_POST} and not ${IN_A_LETTER}`
+export const UNUSED_BUT_FOR_DRAFTS = `not ${IN_A_PROFILE} and not ${IN_A_TURN} and not ${IN_A_POST} and not ${IN_A_LETTER} and not ${IN_A_MEMORY}`
 export const UNUSED = `${UNUSED_BUT_FOR_DRAFTS} and not ${IN_A_DRAFT}`
 /** A profile can do without its picture. A story, a post or a letter can't lose a part of itself. */
 const MUST_STAY = `(${IN_A_TURN} or ${IN_A_POST} or ${IN_A_LETTER} or ${IN_A_DRAFT})`
@@ -45,6 +47,6 @@ export async function isUnused(tx: DatabasePort, mediaId: string): Promise<boole
 }
 
 /** A statement of its own: only the next one is sure to see what somebody else has just finished. */
-async function hold(tx: DatabasePort, mediaIds: string[]): Promise<void> {
+export async function hold(tx: DatabasePort, mediaIds: string[]): Promise<void> {
   await tx.query('select 1 from media where id = any($1::uuid[]) order by id for update', [mediaIds])
 }

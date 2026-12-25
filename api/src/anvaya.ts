@@ -17,6 +17,7 @@ import type { CleanUp, Keep } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia } from './core/media'
 import { setConsent } from './core/consent'
+import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
 import { createPosts } from './core/posts'
 import { createStories } from './core/stories'
@@ -159,6 +160,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   }
 
   const posts = createPosts({ db: database, media })
+  const memories = createMemories({ db: database, media, now })
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
@@ -173,6 +175,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       invitations,
       letters,
       media,
+      memories,
       posts,
       timelines,
       stories,

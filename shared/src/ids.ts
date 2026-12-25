@@ -10,7 +10,8 @@ export const MediaId = z.uuid().brand<'MediaId'>()
 export const PostId = z.uuid().brand<'PostId'>()
 export const LetterId = z.uuid().brand<'LetterId'>()
 export const LetterDraftId = z.uuid().brand<'LetterDraftId'>()
-/** A post's, a letter's or a turn's. */
+export const MemoryId = z.uuid().brand<'MemoryId'>()
+/** A post's, a letter's, a memory's or a turn's. */
 export const EntryId = z.uuid().brand<'EntryId'>()
 export const AudioId = z.uuid().brand<'AudioId'>()
 
@@ -23,5 +24,6 @@ export type MediaId = z.infer<typeof MediaId>
 export type PostId = z.infer<typeof PostId>
 export type LetterId = z.infer<typeof LetterId>
 export type LetterDraftId = z.infer<typeof LetterDraftId>
+export type MemoryId = z.infer<typeof MemoryId>
 export type EntryId = z.infer<typeof EntryId>
 export type AudioId = z.infer<typeof AudioId>
