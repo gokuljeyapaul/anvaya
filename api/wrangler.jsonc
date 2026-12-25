@@ -56,6 +56,9 @@
     // For looking at what is shared before others see it. SAFETY follows AI, and can't be off.
     "SAFETY_DAILY_LIMIT_INR": "25",
     "SAFETY_PERSON_DAILY_INR": "5",
+    // Before others see what was private, or is for a child.
+    "SHARE_WAIT_MINUTES": "10",
+    "ASK_AGAIN_SECONDS": "5",
     "DAILY_SHARE_INR": "20",
     "HELPER_DAILY_MAX": "40",
     "LINKS_DAILY_MAX": "10",

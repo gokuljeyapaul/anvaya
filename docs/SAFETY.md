@@ -57,7 +57,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - It makes mistakes both ways. Sarvam says Prism is wrong about 1 time in 45 when it is 90% sure, and 1 in 23 in Indian languages.
 - **It is less sure in Indian languages:** 90% sure for 38% of texts, against 68% in English. With "in doubt, closed" and no second look, Tamil and Hindi families would have more held than English ones. That is why the second look comes next, before the admins.
 - It stops at the first part that isn't fine, so what comes after that isn't looked at.
-- A link to a file works for up to 10 minutes after the file was closed.
+- A link to a file that somebody already had ends a few seconds after the file was closed. If storage is down, it can work until it ends by itself, after at most 5 minutes. What they have saved or photographed by then stays with them.
 - One false report can keep a picture closed until whoever reported it takes that back, or its author puts another in its place. One about a child can keep anything closed until there are admins.
 - It counts a film's length only after hearing it, so one that is far longer than its size says can cost more than what was left of one person's share, once a day.
 - What was reported as sexual with a child is known by its exact file. A copy that was cut or saved anew isn't, nor is a file of more than 12 MB, nor a recording whose teller said yes to AI, because there the words are read.

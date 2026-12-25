@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, and stage 20 is about getting in. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, and stage 27 is about sharing calmly and taking back. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -180,7 +180,7 @@ Voice, pictures, video and handwritten pages all go through one door.
 
 - One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`. What they say to the voice helper has a count of its own, also 100: `MEDIA_DAILY_CLIPS_MAX`.
 - All who answer through the private links of one person are counted together, beside that person. Whatever others have sent, there is always room for one recording for each link that waits for an answer. One person can make 10 private links in a day, `LINKS_DAILY_MAX`, and none while what came through their links is more than one may keep. Asking without one always works.
-- The address to play or see a file works for 10 minutes, and the one to send a file for an hour.
+- The address to play or see a file works for 5 minutes, and for nobody any more once somebody who has it may no longer open the file (27.10). When it ends while something plays, the screen asks for a new one. The address to send a file works for an hour.
 - Voices are cleaned as well as pictures and videos. Only the sound is kept, so a voice that has a picture or a film in it is refused.
 - A picture has at most 50 million dots, counted before anybody's phone has to open it.
 
@@ -392,6 +392,44 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words. `agreed_at` on a person keeps when, for everybody with an account.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off. With ₹5 a day, the longest recording or film that can be shared has 9 minutes. ₹16 allow half an hour.
 
+### 27. Calm sharing
+
+Arjun shares a page of his diary with the whole family, sees it, and stops it before anybody has read it. Meera does the same with a picture of her daughter.
+
+- **27.1** What was only one’s own waits ten minutes before a circle can see it. An ordinary post made straight into a circle doesn’t.
+- **27.2** Whatever is for a child, or holds something that is, waits wherever it is shared.
+- **27.3** Its author sees until when they can stop it, and nobody else can tell that anything is coming.
+- **27.4** What is stopped in time was never seen by anybody and leaves no trace. Sharing it again waits again.
+- **27.5** Changing it while it waits begins the wait anew. So does changing what is for a child, or making what is already shared be for one.
+- **27.6** It is checked while it waits, so that costs no more time. What the check holds never opens.
+- **27.7** Before something is shared, its owner can see who would see it, whether a child is in it and when it opens. Asking shares nothing.
+- **27.8** A yes counts only for the people it was shown with. When somebody has joined since, they are asked again.
+- **27.9** What is taken back is gone at once, for everybody and everywhere it could be found.
+- **27.10** A link to a file that somebody got before stops working too, once they may no longer open it. Whoever still may just asks again.
+- **27.11** An open screen hears at once what it may show no longer. Never why, never who, and nothing it couldn’t see before.
+- **27.12** It hears that there is something new, and nothing at all of what waits, is held or was stopped.
+- **27.13** A screen that was away for more than a day is told to clear everything and to start anew.
+- **27.14** Whatever ends what somebody can see, their open screens hear of it.
+- **27.15** Somebody can keep a thing from a circle for themselves. Nobody learns of it, it goes no further, and it is gone when they may no longer see it.
+
+**In detail**
+
+- **What waits:** a post or a memory that nobody else could see until then, also when it is in a circle with nobody else in it. And whatever is for a child: a post or a letter made for one, and a memory that holds such a thing. Sharing with one more circle what others can see already doesn't wait, unless it is for a child. Later kinds, such as a question in a child's name, follow the same two rules.
+- **How long:** `SHARE_WAIT_MINUTES`, 10 unless set, and never less than 1. The time is written down when somebody shares, by the database's own clock, which also decides when it is over. So neither a phone's clock nor a server's can shorten it, and a new setting changes nothing that waits already.
+- **Each circle waits by itself.** Somebody who is in two of them, and can see it through one, isn't told that it is on its way to the other.
+- **Its author** finds it where they always do, with `waits` on it. They can go on reading it, change it, stop it or delete it.
+- **A change that changes nothing** begins no new wait. Neither does sharing the same again while it is shared, however often a phone sends it. When a child is taken off something that is open, it stays open.
+- **When its author leaves the circle** while something waits, or is taken out of it, it never opens there. Nobody could stop it any more.
+- **What opens** arrives then, on a timeline and in a list, and not when it was shared.
+- **The yes** is a mark that stands for the people in that circle, for the child, and for whether it waits. It is made with our own secret and kept nowhere. Joining and sharing wait for each other, so nobody can slip in between.
+- **Who would see it** lists everybody in the circle but oneself, as the list of members does. So it can't tell somebody who has blocked them.
+- **Changes** are kept for a day, and say what is gone and that there is something new. Something that can be seen again by the time a screen asks isn't named. What is too much to list, such as a whole circle, is `startAnew`. When a child's profile goes, that is so for everybody who could see the nickname.
+- **One place in the code** knows for each kind who can see it. Whatever may end that, is done through that place: it looks who could see the thing before and who can after, and writes down the difference in the same transaction. A kind that isn't there doesn't compile.
+- **Something new** is written down when it opens, by the regular minute's work for what has waited. So a screen may hear of it up to a minute later, though it can be seen on time.
+- **Files.** We note who got a link to which file, until the link ends by itself. When somebody loses sight of it before that, the file is copied to a new place and the old one is removed, right after the change and again every minute until it worked. All tables go on using its first name, and one table knows where it lies. Whoever may still open it asks for a new link. A link works for 5 minutes, long enough for a story to play.
+- **Keeping something for oneself** is a memory with that thing in it, shared with nobody. It is a pointer, so there is nothing to copy. The title is their own words, and stays.
+- **What we can't promise:** what somebody has read, heard, photographed or saved can't be called back. That is what the wait is for.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -457,6 +495,8 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Helper       | helper_conversation, helper_day                                                                                                       |
 | Safety       | safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case                                         |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
+| Screens      | change                                                                                                                                |
+| Files        | file_link, file_place                                                                                                                 |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 

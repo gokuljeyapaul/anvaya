@@ -44,9 +44,13 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 38   | The voice helper, our own                                                                                                                        | 18.1 to 18.7                   |
 | 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.6                   |
 | 48   | Safe to share: the first look at everything, reports, blocks and taking things out of a circle                                                   | 21.1 to 21.19                  |
+| 60   | Calm sharing: a wait before private things and things for children open, and taking back everywhere at once                                      | 27.1 to 27.15                  |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
+
+**The personal coach** is not in the hackathon version, and nothing shows that it may come.
+It would read only somebody's own private notes, never a circle's, and only after a yes of its own, apart from the one to AI.
 
 Known gaps, each owned by a later pull request.
 
