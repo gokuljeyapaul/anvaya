@@ -17,8 +17,16 @@ Within `v1` we may add:
 - a request
 - a field to an answer
 - something to send that may be left out
+- a new `kind` of thing in a list, and a new code for a refusal
 
-Everything else needs a `v2` beside it, because a phone app that somebody installed months ago still asks the old way. That includes taking something away or renaming it, needing more than before, and changing what something means. It also includes a new value where an answer has a fixed list of them, such as a `status` or a `kind`. An app only knows the values from its own day, and gives up on an answer with any other.
+Everything else needs a `v2` beside it, because a phone app that somebody installed months ago still asks the old way. That includes taking something away or renaming it, needing more than before, and changing what something means. It also includes a new value anywhere else where an answer has a fixed list of them, such as a `status`. An app only knows the values from its own day, and gives up on an answer with any other.
+
+So every app, whoever writes it, follows two rules from its first day:
+
+1. **It skips anything in a list whose `kind` it doesn't know, and shows the rest.** Whoever adds a kind makes sure that the rest still makes sense without it.
+2. **For a `code` it doesn't know, it goes by the status.** `401` means signing in again, `409` means looking again, and any other `4xx` that it doesn't know means that asking the same again won't help.
+
+`web/src/api/newer-answers.ts` does both for the web client.
 
 ## Rules
 
