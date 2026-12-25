@@ -1,17 +1,35 @@
 import { chmod, readdir, readFile, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { expectNothingPrivate } from '../support/housekeeping'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { clean } from '../../api/src/clean'
+import { createTestDatabase } from '../support/database'
+import { LIVE_SECRETS } from '../support/live'
+import { startsPoolers } from '../support/pooler'
+import type { Settings } from '../support/providers'
+import { createStandInR2 } from '../support/r2'
+import { createStandInResend } from '../support/resend'
+import { createStandInSarvam } from '../support/sarvam'
+import { createStandInSupabase } from '../support/supabase'
 import { copyRepository } from '../support/terminal'
 import { temporaryFolders } from '../support/temporary'
-import { jobsOf, readWorkflow, runJob } from '../support/workflow'
+import { envOf, jobsOf, readWorkflow, runJob, stepsOf } from '../support/workflow'
 import type { Asked } from '../support/workflow'
+import { outsideWith } from '../support/worker'
 
 const SLOW = 90_000
 const newFolder = temporaryFolders()
 const { PATH = '', HOME = '' } = process.env
 const connected = (name: string) => `the-secret-${name.toLowerCase()}`
-const nothingSaved = () => ''
+const NEEDED = [
+  'DATABASE_URL',
+  'DATABASE_CA',
+  'R2_ENDPOINT',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'SUPABASE_URL',
+  'SUPABASE_SECRET_KEY',
+]
+const startPooler = startsPoolers()
 
 /** The workflow's own scripts, run here. */
 describe('the clean-up workflow, when it runs', () => {
@@ -28,17 +46,21 @@ describe('the clean-up workflow, when it runs', () => {
     return runJob(workflow, job, asked, house, { PATH: path, HOME })
   }
 
-  /** What it asks npm for. Nothing really runs. */
-  async function askedOfNpm(asked: Asked): Promise<string[]> {
+  /** What it asks npm for, too. Nothing really runs. */
+  async function watched(asked: Asked, npmCode = 0) {
     const folder = await newFolder()
     const npm = join(folder, 'npm')
-    await writeFile(npm, `#!/bin/sh\necho "$@" >> '${folder}/asked'\n`)
+    await writeFile(npm, `#!/bin/sh\necho "$@" >> '${folder}/asked'\nexit ${String(npmCode)}\n`)
     await chmod(npm, 0o755)
-    const { code, output } = await run(asked, `${folder}${delimiter}${PATH}`)
+    const done = await run(asked, `${folder}${delimiter}${PATH}`)
+    const said = await readFile(join(folder, 'asked'), 'utf8').catch(() => '')
+    return { ...done, npm: said.split('\n').filter((line) => line !== '') }
+  }
+  async function askedOfNpm(asked: Asked): Promise<string[]> {
+    const { code, output, npm } = await watched(asked)
     expect(code, output).toBe(0)
     expect(output).not.toContain('the-secret-')
-    const said = await readFile(join(folder, 'asked'), 'utf8').catch(() => '')
-    return said.split('\n').filter((line) => line !== '')
+    return npm
   }
 
   it(
@@ -68,24 +90,24 @@ describe('the clean-up workflow, when it runs', () => {
   }
 
   it(
-    'says it is not connected yet while nothing is saved, which is fine at night and a mistake by hand',
+    'says which settings are missing and touches nothing, which is fine at night and a mistake by hand',
     async () => {
       const [choice = ''] = await choices()
       const before = await readdir(house)
-      const byHand = (chosen: string): Asked => ({
-        event: 'workflow_dispatch',
-        inputs: { [choice]: chosen },
-        secret: nothingSaved,
-      })
-      const runs: [Asked, number][] = [
-        [{ event: 'schedule', secret: nothingSaved }, 0],
-        [byHand('show'), 1],
-        [byHand('clean'), 1],
-      ]
-      for (const [asked, expected] of runs) {
-        const { code, output } = await run(asked)
-        expect(output).toMatch(/not connected yet/i)
-        expect(code, output).toBe(expected)
+      for (const missing of [NEEDED, ...NEEDED.map((one) => [one])]) {
+        const secret = (name: string) => (missing.includes(name) ? '' : connected(name))
+        const runs: [Asked, number][] = [
+          [{ event: 'schedule', secret }, 0],
+          [{ event: 'workflow_dispatch', inputs: { [choice]: 'show' }, secret }, 1],
+          [{ event: 'workflow_dispatch', inputs: { [choice]: 'clean' }, secret }, 1],
+        ]
+        for (const [asked, expected] of runs) {
+          const { code, output, npm } = await watched(asked)
+          expect(code, output).toBe(expected)
+          expect(NEEDED.filter((name) => new RegExp(`\\b${name}\\b`).test(output))).toEqual(missing)
+          expect(output).not.toContain('the-secret-')
+          expect(npm).toEqual([])
+        }
       }
       // It must not have cleaned a new, empty house instead.
       expect(await readdir(house)).toEqual(before)
@@ -93,18 +115,32 @@ describe('the clean-up workflow, when it runs', () => {
     SLOW,
   )
 
-  it(
-    'fails, and shows no setting, when what was saved is only half of it',
-    async () => {
-      for (const missing of ['APP_ENV', 'DATABASE', 'FILES']) {
-        const secret = (name: string) => (name.includes(missing) ? '' : connected(name))
-        const { code, output } = await run({ event: 'workflow_dispatch', inputs: {}, secret })
-        expect(code, output).toBe(1)
-        expect(output).not.toContain('the-secret-')
-        const said = output.split('\n').filter((line) => !/^(?:>|npm )/.test(line))
-        expectNothingPrivate(said.join('\n'), [house])
-      }
-    },
-    SLOW,
-  )
+  it('ends as the clean-up itself did', async () => {
+    expect((await watched({ event: 'schedule', secret: connected }, 1)).code).not.toBe(0)
+  })
+
+  it('is told enough to reach the real database, files and logins, and nobody else', async () => {
+    const pooler = await startPooler(await createTestDatabase())
+    const [r2, supabase, strays] = [createStandInR2(), createStandInSupabase(), [] as string[]]
+    const [sarvam, resend] = [createStandInSarvam(), createStandInResend()]
+    vi.stubGlobal('fetch', outsideWith({ r2, supabase, sarvam, resend }, strays))
+    const saved: Record<string, string> = {
+      ...LIVE_SECRETS,
+      DATABASE_URL: pooler.url(),
+      DATABASE_CA: pooler.certificate,
+    }
+    const workflow = await readWorkflow('clean-up.yml')
+    const [job = {}] = jobsOf(workflow)
+    const asked: Asked = { event: 'schedule', secret: (name) => saved[name] ?? '' }
+    const settings = Object.assign({}, ...[workflow, job, ...stepsOf(job)].map((one) => envOf(one, asked))) as Settings
+    expect(settings.R2_BUCKET).toBe('anvaya')
+
+    const said: string[] = []
+    expect(await clean(settings, ['--confirm'], (text) => said.push(text)), said.join('\n')).toBe(0)
+    expect(said.join('\n')).toContain('Cleared')
+    expect(r2.steps).toContain('list')
+    expect(pooler.queries.length).toBeGreaterThan(0)
+    expect(strays).toEqual([])
+    vi.unstubAllGlobals()
+  }, 60_000)
 })
