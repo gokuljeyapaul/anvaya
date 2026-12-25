@@ -89,6 +89,7 @@ Choose your profile icon, then **Settings**, then **API tokens**, then **Create 
 | Your account                | **Workers Scripts** | Edit   |
 | Your account                | **Hyperdrive**      | Read   |
 | The domain `dabll.ing` only | **Workers Routes**  | Edit   |
+| The domain `dabll.ing` only | **Zone**            | Read   |
 
 **For setting up.** Let it expire after 7 days. Save it as `CLOUDFLARE_SETUP_TOKEN`.
 
@@ -213,7 +214,7 @@ No real account existed while this was built. The first run is the first real te
 
 **Deploying**
 
-- Whether the token for deployments is enough. It must look up the domain by its name. If it is refused there, add **Zone**, **Read**, for `dabll.ing`.
+- Whether the four permissions of the token for deployments are enough.
 - The new address, its certificate, and `dabll.ing/anvaya`.
 - Whether the tests and the deployment fit into 30 minutes on GitHub.
 
