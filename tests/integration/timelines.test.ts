@@ -1,10 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Circle } from '@anvaya/shared'
-import { newPerson, relativeIn, startAlone } from '../support/circles'
+import { newPerson, relativeIn, removeMember, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { appaAnswers, appaIn, appaJoins, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
-import { joins, seeCircleTimeline, sees, seesIn, seeTimeline, sharePost, writes } from '../support/timelines'
+import {
+  joins,
+  seeCircleTimeline,
+  sees,
+  seesIn,
+  seeTimeline,
+  sharePost,
+  unsharePost,
+  writes,
+} from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -110,6 +119,31 @@ describe('a timeline', () => {
     expect(await sees(both.call)).toEqual(['Third', 'Second', 'Kept for a while', 'First'])
   })
 
+  it('dates a post in one circle by when it reached that circle', async () => {
+    const both = await relativeIn(world, family, 'Diya')
+    await joins(world, cousins, both)
+    const postId = await writes(arjun, 'Kept for a while', [family])
+    await writes(arjun, 'In between', [family, cousins])
+    must(await sharePost(arjun, postId, cousins))
+    for (const call of [arjun, both.call]) {
+      expect(await seesIn(call, family)).toEqual(['In between', 'Kept for a while'])
+      expect(await seesIn(call, cousins)).toEqual(['Kept for a while', 'In between'])
+      expect(await sees(call)).toEqual(['In between', 'Kept for a while'])
+    }
+
+    // Only the circles they are in now count.
+    must(await removeMember(arjun, family, both.id))
+    expect(await sees(both.call)).toEqual(['Kept for a while', 'In between'])
+  })
+
+  it('counts a post that was taken back and shared again as new', async () => {
+    const postId = await writes(arjun, 'On second thought', [family])
+    await writes(arjun, 'In between', [family])
+    must(await unsharePost(arjun, postId, family))
+    must(await sharePost(arjun, postId, family))
+    expect(await sees(meera.call)).toEqual(['On second thought', 'In between'])
+  })
+
   it('dates a story by when it was told for the two talking, and by when it was confirmed for the rest', async () => {
     const asked = await askAppa()
     await appaAnswers(world, asked.linkUrl)
@@ -119,13 +153,14 @@ describe('a timeline', () => {
     await writes(arjun, 'The next day', [family])
     must(await arjun('confirmSpeaker', { turnId }))
 
-    // Where the question lands for Meera has a check of its own, once that is agreed.
-    const withoutQuestion = async (call: Someone['call']) => (await sees(call)).filter((words) => words !== 'question')
     const appa = await appaJoins(world, asked)
-    const talking = ['The next day', 'Later that day', 'story']
-    expect(await withoutQuestion(arjun)).toEqual(talking)
-    expect(await withoutQuestion(appa)).toEqual(talking)
-    expect(await withoutQuestion(meera.call)).toEqual(['The next day', 'story', 'Later that day'])
+    const talking = ['The next day', 'Later that day', 'story', 'question']
+    expect(await sees(arjun)).toEqual(talking)
+    expect(await sees(appa)).toEqual(talking)
+    // For her the question is as new as the story it belongs to.
+    expect(await sees(meera.call)).toEqual(['The next day', 'story', 'question', 'Later that day'])
+    const [told, question] = must(await seeTimeline(meera.call, { limit: 3 })).items.slice(1)
+    expect(Date.parse(told?.arrivedAt ?? '') - Date.parse(question?.arrivedAt ?? '')).toBeLessThan(1000)
   })
 
   it('gives someone who joins later what the circle already had, with the dates it had', async () => {
