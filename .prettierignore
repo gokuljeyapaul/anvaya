@@ -3,3 +3,4 @@ dist/
 .wrangler/
 evals/recorded/
 docs/openapi.json
+docs/design/prototype/
