@@ -77,7 +77,7 @@ it('a core member can report somebody whom they once named, now that it is that 
   const world = await createWorld()
   const asked = await arjunAsksAppa(world)
   await appaJoins(world, asked)
-  must(await report(asked.arjun, { kind: 'person', id: asked.thread.tellerId }))
+  must(await report(asked.arjun, { kind: 'person', id: asked.thread.teller.personId }))
 })
 
 it('somebody who was named by another hears that their own name was closed', async () => {
@@ -88,8 +88,8 @@ it('somebody who was named by another hears that their own name was closed', asy
     await relativeIn(world, asked.circle, 'Meera'),
     await relativeIn(world, asked.circle, 'Radha'),
   ]
-  for (const { call } of [meera, radha]) must(await report(call, { kind: 'person', id: asked.thread.tellerId }))
-  expect(await nameOf(meera.call, asked.circle, asked.thread.tellerId)).toBe('?')
+  for (const { call } of [meera, radha]) must(await report(call, { kind: 'person', id: asked.thread.teller.personId }))
+  expect(await nameOf(meera.call, asked.circle, asked.thread.teller.personId)).toBe('?')
   expect(must(await seeProfile(appa))).toMatchObject({ check: { status: 'held' } })
 })
 
