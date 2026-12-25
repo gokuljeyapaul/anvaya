@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appaJoins, appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
+import { appaJoins, appaTellsAStory, cousinIn, must, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -27,13 +27,13 @@ describe('10. Delete a story', () => {
     must(await asked.arjun('directShow', { turnId, status: 'approved', keepScenes: [0] }))
     const appa = await appaJoins(world, asked)
     expect(await rowsAbout(world, turnId)).toEqual(['derived', 'job', 'kept_word', 'show_choice'])
-    expect(filesOf(world, asked.thread.tellerId)).toHaveLength(1)
+    expect(filesOf(world, appaIn(asked.circle))).toHaveLength(1)
 
     must(await appa('deleteTurn', { turnId }))
     await world.settle()
 
     expect(await rowsAbout(world, turnId)).toEqual([])
-    expect(filesOf(world, asked.thread.tellerId)).toEqual([])
+    expect(filesOf(world, appaIn(asked.circle))).toEqual([])
     expect(await asked.arjun('play', { turnId })).toEqual(HIDDEN)
     expect(must(await ourWords(asked.arjun, asked.circle)).items).toEqual([])
     const { turns } = must(await asked.arjun('seeThread', { threadId: asked.thread.id }))

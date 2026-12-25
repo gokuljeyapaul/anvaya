@@ -29,7 +29,7 @@ export const REQUESTS: Record<string, Asked> = {
   updateProfile: is('PUT /me', 200),
   closeAccount: is('POST /me/closure', 204),
   seeNews: is('GET /me/news', 200),
-  markHeard: is('DELETE /me/news/:threadId', 204),
+  markHeard: is('PUT /me/news/:threadId', 204),
   seeConsents: is('GET /me/consents', 200),
   setConsent: is('PUT /me/consents/:kind', 204),
   seeTimeline: is('GET /me/timeline', 200),

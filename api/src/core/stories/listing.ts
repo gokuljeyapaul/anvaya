@@ -1,6 +1,7 @@
 import type { Input, Output, PersonId, ThreadCard } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import type { DatabasePort } from '../../integrations/ports'
+import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
@@ -21,10 +22,12 @@ export async function readThreads(
   if (from === undefined) return null
   const rows = await db.query<ThreadCard & Place>(
     `with card as (
-       select thread.id, thread.circle_id as "circleId", thread.asked_by as "askedBy", thread.teller_id as "tellerId",
+       select thread.id, thread.circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
               ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
               not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place
          from thread
+         join person asker on asker.id = thread.asked_by
+         join person teller on teller.id = thread.teller_id
         where thread.circle_id = $1 and exists (${heard('true')})
           and ($3::bigint is null or (${AT}, thread.id) < ($3::bigint, $4::uuid)))
      select *, place::text as at from card where waiting or not $5::boolean order by place desc, id desc limit $6`,

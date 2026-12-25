@@ -17,7 +17,7 @@ import { accepts, joins } from './invitations'
  * said it yet. Null when there is nothing to say.
  */
 export type Confirmed = 'invited' | 'waiting' | 'yes' | 'no' | null
-export type Known = Relative & { invitedBy?: string | null; confirmed?: Confirmed }
+export type Known = Relative & { confirmed?: Confirmed }
 type Home = Pick<Circle, 'id'>
 
 export const saysIsThem = (call: Call, circle: Home, personId: string, isThem: boolean) =>

@@ -6109,13 +6109,17 @@
                     "items": {
                       "$ref": "#/components/schemas/Put"
                     }
+                  },
+                  "changedAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": [
                   "title",
                   "text",
                   "happened",
-                  "things"
+                  "things",
+                  "changedAt"
                 ]
               }
             }
@@ -8864,9 +8868,9 @@
       }
     },
     "/v1/me/news/{threadId}": {
-      "delete": {
+      "put": {
         "operationId": "markHeard",
-        "summary": "Say that you have heard what is new in a thread",
+        "summary": "Say how far you have heard a thread",
         "tags": [
           "Stories"
         ],
@@ -8885,6 +8889,24 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turnId": {
+                    "$ref": "#/components/schemas/TurnId"
+                  }
+                },
+                "required": [
+                  "turnId"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Done. There is nothing more to say."
@@ -10937,19 +10959,7 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "personId": {
-                            "$ref": "#/components/schemas/PersonId"
-                          },
-                          "name": {
-                            "$ref": "#/components/schemas/StoryTitle"
-                          }
-                        },
-                        "required": [
-                          "personId",
-                          "name"
-                        ]
+                        "$ref": "#/components/schemas/Named"
                       }
                     },
                     "next": {
@@ -12169,19 +12179,7 @@
           "invitedBy": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "personId": {
-                    "$ref": "#/components/schemas/PersonId"
-                  },
-                  "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
-                  }
-                },
-                "required": [
-                  "personId",
-                  "name"
-                ]
+                "$ref": "#/components/schemas/Named"
               },
               {
                 "type": "null"
@@ -12554,7 +12552,7 @@
           "invitedBy": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonId"
+                "$ref": "#/components/schemas/Named"
               },
               {
                 "type": "null"
@@ -12598,19 +12596,7 @@
             "$ref": "#/components/schemas/MemoryId"
           },
           "owner": {
-            "type": "object",
-            "properties": {
-              "personId": {
-                "$ref": "#/components/schemas/PersonId"
-              },
-              "name": {
-                "$ref": "#/components/schemas/StoryTitle"
-              }
-            },
-            "required": [
-              "personId",
-              "name"
-            ]
+            "$ref": "#/components/schemas/Named"
           },
           "title": {
             "type": "string"
@@ -12662,6 +12648,16 @@
           },
           "someForOthers": {
             "type": "boolean"
+          },
+          "changedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12673,7 +12669,8 @@
           "circles",
           "createdAt",
           "things",
-          "someForOthers"
+          "someForOthers",
+          "changedAt"
         ]
       },
       "MemoryCard": {
@@ -12683,19 +12680,7 @@
             "$ref": "#/components/schemas/MemoryId"
           },
           "owner": {
-            "type": "object",
-            "properties": {
-              "personId": {
-                "$ref": "#/components/schemas/PersonId"
-              },
-              "name": {
-                "$ref": "#/components/schemas/StoryTitle"
-              }
-            },
-            "required": [
-              "personId",
-              "name"
-            ]
+            "$ref": "#/components/schemas/Named"
           },
           "title": {
             "type": "string"
@@ -12852,16 +12837,9 @@
             "$ref": "#/components/schemas/TurnId"
           },
           "from": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StoryTitle"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Named"
           },
-          "createdAt": {
+          "arrivedAt": {
             "$ref": "#/components/schemas/Timestamp"
           }
         },
@@ -12872,7 +12850,7 @@
           "threadId",
           "turnId",
           "from",
-          "createdAt"
+          "arrivedAt"
         ]
       },
       "OnShelf": {
@@ -12975,19 +12953,7 @@
             "$ref": "#/components/schemas/PostId"
           },
           "author": {
-            "type": "object",
-            "properties": {
-              "personId": {
-                "$ref": "#/components/schemas/PersonId"
-              },
-              "name": {
-                "$ref": "#/components/schemas/StoryTitle"
-              }
-            },
-            "required": [
-              "personId",
-              "name"
-            ]
+            "$ref": "#/components/schemas/Named"
           },
           "forChild": {
             "$ref": "#/components/schemas/ForChild"
@@ -13257,19 +13223,7 @@
                     "const": "copied"
                   },
                   "person": {
-                    "type": "object",
-                    "properties": {
-                      "personId": {
-                        "$ref": "#/components/schemas/PersonId"
-                      },
-                      "name": {
-                        "$ref": "#/components/schemas/StoryTitle"
-                      }
-                    },
-                    "required": [
-                      "personId",
-                      "name"
-                    ]
+                    "$ref": "#/components/schemas/Named"
                   }
                 },
                 "required": [
@@ -13286,19 +13240,7 @@
           "askedBy": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "personId": {
-                    "$ref": "#/components/schemas/PersonId"
-                  },
-                  "name": {
-                    "$ref": "#/components/schemas/StoryTitle"
-                  }
-                },
-                "required": [
-                  "personId",
-                  "name"
-                ]
+                "$ref": "#/components/schemas/Named"
               },
               {
                 "type": "null"
@@ -13722,10 +13664,10 @@
             "$ref": "#/components/schemas/CircleId"
           },
           "askedBy": {
-            "$ref": "#/components/schemas/PersonId"
+            "$ref": "#/components/schemas/Named"
           },
-          "tellerId": {
-            "$ref": "#/components/schemas/PersonId"
+          "teller": {
+            "$ref": "#/components/schemas/Named"
           },
           "turns": {
             "type": "array",
@@ -13738,7 +13680,7 @@
           "id",
           "circleId",
           "askedBy",
-          "tellerId",
+          "teller",
           "turns"
         ]
       },
@@ -13752,10 +13694,10 @@
             "$ref": "#/components/schemas/CircleId"
           },
           "askedBy": {
-            "$ref": "#/components/schemas/PersonId"
+            "$ref": "#/components/schemas/Named"
           },
-          "tellerId": {
-            "$ref": "#/components/schemas/PersonId"
+          "teller": {
+            "$ref": "#/components/schemas/Named"
           },
           "askedAt": {
             "$ref": "#/components/schemas/Timestamp"
@@ -13774,7 +13716,7 @@
           "id",
           "circleId",
           "askedBy",
-          "tellerId",
+          "teller",
           "askedAt",
           "question",
           "waiting"
@@ -13858,8 +13800,8 @@
           "threadId": {
             "$ref": "#/components/schemas/ThreadId"
           },
-          "authorId": {
-            "$ref": "#/components/schemas/PersonId"
+          "author": {
+            "$ref": "#/components/schemas/Named"
           },
           "kind": {
             "type": "string",
@@ -13898,7 +13840,7 @@
         "required": [
           "id",
           "threadId",
-          "authorId",
+          "author",
           "kind",
           "text",
           "hasAudio",

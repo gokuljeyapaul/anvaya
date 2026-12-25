@@ -1,5 +1,5 @@
 import { contract } from '@anvaya/shared'
-import type { Circle, Member, Output, Person, PersonId } from '@anvaya/shared'
+import type { Circle, Member, Named, Output, Person, PersonId } from '@anvaya/shared'
 import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import { ARJUN } from './people'
@@ -12,7 +12,12 @@ export interface City {
 export type Profile = Person & { city: City | null; timeZone: string | null; pictureId: string | null }
 export type Role = 'core' | 'member'
 /** Someone as the rest of the circle sees them. */
-export type Relative = Omit<Member, 'role'> & { role: Role; city: City | null; pictureId: string | null }
+export type Relative = Omit<Member, 'role' | 'invitedBy'> & {
+  role: Role
+  invitedBy: Named | null
+  city: City | null
+  pictureId: string | null
+}
 
 /** Says which endpoint is missing, instead of failing somewhere inside the client. */
 export function send<T>(call: Call, name: string, input: object): Promise<Result<T>> {

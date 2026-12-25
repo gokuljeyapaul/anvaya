@@ -4,9 +4,10 @@ import type { DatabasePort } from '../../integrations/ports'
 import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
 import { MEDIA } from '../media'
+import { named } from '../named'
 import { isoTime } from '../time'
 
-const NAMED = `json_build_object('personId', person.id, 'name', person.name)`
+const NAMED = named('person')
 const day = (column: string) => `to_char(${column}, 'YYYY-MM-DD')`
 
 /** Letters as one person may see them, in no particular order. Any they may not open are left out. */

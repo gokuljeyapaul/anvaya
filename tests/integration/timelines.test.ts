@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Circle } from '@anvaya/shared'
-import { newPerson, relativeIn, removeMember, startAlone } from '../support/circles'
+import { leaveCircle, newPerson, relativeIn, removeMember, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { appaAnswers, appaIn, appaJoins, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
@@ -73,7 +73,7 @@ describe('a timeline', () => {
     expect(question).toMatchObject({ kind: 'question', from: { name: 'Arjun' }, circles: home, post: null })
     expect(told).toMatchObject({
       kind: 'story',
-      from: { personId: asked.thread.tellerId, name: 'Raman' },
+      from: { personId: appaIn(asked.circle), name: 'Raman' },
       circles: home,
       happened: null,
       post: null,
@@ -97,6 +97,15 @@ describe('a timeline', () => {
     expect(await sees(kavya.call)).toEqual(['For everyone'])
     expect(await entryOf({ call: arjun }, 'Only for me')).toMatchObject({ private: true, circles: [] })
     expect(await entryOf({ call: arjun }, 'For everyone')).toMatchObject({ private: false })
+  })
+
+  it('names no circle that they have left, though the others stay', async () => {
+    await joins(world, cousins, meera)
+    await writes(meera.call, 'For everyone', [family, cousins])
+    must(await leaveCircle(meera.call, cousins))
+    const circles = [{ id: family.id, name: family.name }]
+    expect(await entryOf(meera, 'For everyone')).toMatchObject({ circles, private: false })
+    expect((await entryOf({ call: arjun }, 'For everyone'))?.circles).toHaveLength(2)
   })
 
   it('dates a post by when it first reached the person looking', async () => {
@@ -163,6 +172,22 @@ describe('a timeline', () => {
     expect(Date.parse(told?.arrivedAt ?? '') - Date.parse(question?.arrivedAt ?? '')).toBeLessThan(1000)
   })
 
+  it('shows a question just before the story that brought it, every time', async () => {
+    const kamala = await relativeIn(world, family, 'Kamala')
+    const threads: string[] = []
+    for (let i = 0; i < 6; i += 1) {
+      const question = { circleId: family.id, tellerId: kamala.id, question: QUESTION, withoutJoining: false }
+      const threadId = must(await ask(arjun, question)).thread.id
+      const said = { kind: 'text', text: 'You hid the key.' } as const
+      must(await arjun('confirmSpeaker', { turnId: must(await kamala.call('reply', { threadId, said })).id }))
+      threads.unshift(threadId)
+    }
+    const { items } = must(await seeTimeline(meera.call))
+    expect(items.map(({ kind, turn }) => [kind, turn?.threadId])).toEqual(
+      threads.flatMap((id) => ['story', 'question'].map((kind) => [kind, id])),
+    )
+  })
+
   it('gives someone who joins later what the circle already had, with the dates it had', async () => {
     await writes(arjun, 'Before', [family])
     const asked = await askAppa()
@@ -183,6 +208,14 @@ describe('a timeline', () => {
     for (const call of [arjun, appa, meera.call]) expect(await sees(call)).not.toContain('story')
     // Its question was only for the two of them again.
     expect(await sees(meera.call)).toEqual([])
+  })
+
+  it('goes by the day too, when more is known of one month', async () => {
+    const written = { Second: { day: 2 }, Twentieth: { day: 20 }, Ninth: { day: 9 }, 'Some day': {} }
+    for (const [text, day] of Object.entries(written)) {
+      await writes(arjun, text, [family], { happened: { year: 1974, month: 6, ...day } })
+    }
+    expect(await sees(meera.call, { order: 'happened' })).toEqual(['Twentieth', 'Ninth', 'Second', 'Some day'])
   })
 
   it('can go by when things happened instead, and leaves out what nobody can date', async () => {

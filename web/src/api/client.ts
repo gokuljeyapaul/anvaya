@@ -1,5 +1,6 @@
 import { API_VERSION, contract, ErrorBody, INVITATION_HEADER, LINK_HEADER } from '@anvaya/shared'
 import type { Endpoint, EndpointName, ErrorCode, Output, PersonId, RequestInput } from '@anvaya/shared'
+import { codeFor, withoutUnknownKinds } from './newer-answers'
 
 /** `people` are those whose city is needed. */
 export type Result<T> =
@@ -66,15 +67,22 @@ function queryOf(rest: Map<string, unknown>): string {
   return given.length === 0 ? '' : `?${new URLSearchParams(given).toString()}`
 }
 
+/** A refusal as we write them, with a code that came after this app. */
+const NewerRefusal = ErrorBody.extend({ code: ErrorBody.shape.title })
+
 async function readResult(endpoint: Endpoint, response: Response): Promise<Result<unknown>> {
   // Nothing to say, which screens know as `done`.
   const body: unknown = response.status === 204 ? { done: true } : await response.json().catch(() => null)
   if (response.ok) {
-    const data = endpoint.output.safeParse(body)
+    const seen = endpoint.output.safeParse(body)
+    const data = seen.success ? seen : endpoint.output.safeParse(withoutUnknownKinds(body, seen.error.issues))
     return data.success ? { ok: true, data: data.data } : { ok: false, error: 'internal' }
   }
   const refusal = ErrorBody.safeParse(body)
-  if (!refusal.success) return { ok: false, error: 'internal' }
+  if (!refusal.success) {
+    const isOurs = NewerRefusal.safeParse(body).success
+    return { ok: false, error: isOurs ? codeFor(response.status) : 'internal' }
+  }
   const { code: error, people } = refusal.data
   return { ok: false, error, ...(people && { people }) }
 }

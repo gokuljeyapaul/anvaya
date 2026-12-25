@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { PASSWORD } from '../support/circles'
-import { arjunAsksAppa, must, storyIn } from '../support/people'
+import { arjunAsksAppa, must, storyIn, appaIn } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
@@ -23,7 +23,8 @@ it.each([true, false])(
     outside = createOutside(database())
     const server = outside.startServer()
     const asked = await arjunAsksAppa(server)
-    const { tellerId: personId, circleId } = asked.thread
+    const personId = appaIn(asked.circle)
+    const { circleId } = asked.thread
     const link = server.browser(asked.linkUrl)
     const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
     outside.files.receive(uploadUrl)

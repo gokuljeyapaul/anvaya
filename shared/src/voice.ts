@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { CircleId, MediaId, PersonId, ReadingId, TurnId } from './ids'
-import { Language, Name, Timestamp } from './models'
+import { CircleId, MediaId, ReadingId, TurnId } from './ids'
+import { Language, Name, Named, Timestamp } from './models'
 
 /** What somebody is told before they lend their voice, in this order. A yes repeats every one of them. */
 export const VOICE_PROMISES = [
@@ -21,9 +21,6 @@ export const LentVoice = z.object({
 })
 export type LentVoice = z.infer<typeof LentVoice>
 
-/** Somebody who is still here, so there is always a name to show. */
-const StillHere = z.object({ personId: PersonId, name: Name })
-
 /** What to read. Never words: whoever asks can only point to something. */
 export const ToRead = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('tale'), taleId: z.string().min(1).max(100) }),
@@ -42,12 +39,12 @@ export const Reading = z.object({
   language: Language,
   voice: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('standard') }),
-    z.object({ kind: z.literal('copied'), person: StillHere }),
+    z.object({ kind: z.literal('copied'), person: Named }),
   ]),
   /** Never anything else, so no screen can forget to say it. */
   madeByAi: z.literal(true),
   /** Null once they have closed their account. */
-  askedBy: StillHere.nullable(),
+  askedBy: Named.nullable(),
   status: z.enum(['waiting', 'ready', 'failed', 'daily_limit']),
   url: z.url().nullable(),
   expiresAt: Timestamp.nullable(),

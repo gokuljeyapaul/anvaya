@@ -220,8 +220,8 @@ export function createHandlers({
       return thread
     },
     seeNews: async (paging, { caller }) => orInvalid(await stories.newsFor(caller.personId, paging)),
-    markHeard: async ({ threadId }, { caller }) => {
-      if (!(await stories.markHeard(caller.personId, threadId))) throw new AppError('not_found')
+    markHeard: async (heard, { caller }) => {
+      allow(orInvalid(await stories.markHeard(caller.personId, heard)), 'heard')
       return DONE
     },
     reply: async (input, { caller, wasThere }) => {
