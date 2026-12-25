@@ -37,7 +37,7 @@ it('a link and another password at the same moment never stand in each other’s
     const name = `Paati${String(round)}`
     const login = { email: `${name.toLowerCase()}@example.com`, password: PASSWORD }
     const { call } = await newPerson(server, name)
-    await signIn.sendPasswordReset(login.email)
+    for (let sent = 0; sent < 6; sent += 1) await signIn.sendPasswordReset(login.email)
     const token = resets.at(-1)?.linkUrl.split('#')[1] ?? ''
     const byLink = { token, password: 'chosen-with-a-link' }
     const [linked, changed] = await Promise.all([
