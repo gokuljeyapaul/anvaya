@@ -39,19 +39,20 @@ describe('a no at the very moment', () => {
     const { arjun, circle } = await arjunStartsACircle(server)
     for (let round = 0; round < 30; round += 1) {
       await allowsAi(arjun)
-      let no: Promise<unknown> | undefined
+      // A yes has all that was asked before read aloud again, so there can be more than one.
+      const saysNo: Promise<unknown>[] = []
       const readAloud = outside.ai.voice.readAloud.bind(outside.ai.voice)
       outside.ai.voice.readAloud = async (input) => {
         const read = await readAloud(input)
-        no = pause(round % 10).then(() => allowsAi(arjun, false))
+        saysNo.push(pause(round % 10).then(() => allowsAi(arjun, false)))
         return read
       }
       const question = { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: false }
       must(await ask(arjun, question))
       await server.settle()
       outside.ai.voice.readAloud = readAloud
-      expect(no, 'read aloud').toBeDefined()
-      await no
+      expect(saysNo, 'read aloud').not.toHaveLength(0)
+      await Promise.all(saysNo)
       await server.settle()
       const { rows } = await database().pool.query('select kind from derived')
       expect(rows, `round ${String(round)}`).toEqual([])
