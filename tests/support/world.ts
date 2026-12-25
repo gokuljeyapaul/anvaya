@@ -1,18 +1,20 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite'
+import type { PGlite } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import {
   createFakeAi,
   createFakeCopies,
   createFakeEmail,
+  createFakeLive,
   createFakeSafety,
   createFakeSignIn,
 } from '../../api/src/integrations/fake'
-import type { FakeAi, FakeCopies, FakeEmail, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
+import type { FakeAi, FakeCopies, FakeEmail, FakeLive, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { V1, WEB_ORIGIN } from './api'
+import { asPort } from './as-port'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LINK_SECRET } from './live'
@@ -62,6 +64,10 @@ export interface World {
   /** Starts again with other settings, as a new release does. */
   change: (settings: WorldOptions) => void
   email: FakeEmail
+  /** Every live line of every open screen. */
+  live: FakeLive
+  /** LIVE=off. */
+  withoutLive: () => void
   files: Storage
   signIn: FakeSignIn
   /** Delivers a message from an outside service, and gives back the status. */
@@ -155,6 +161,7 @@ export async function createWorld({
   const judge = giveJudge(ai)
   const helper = giveHelper(ai, hasHelper)
   const email = createFakeEmail()
+  const live = createFakeLive()
   const signIn = createFakeSignIn()
   const safety = createFakeSafety()
   const copies = createFakeCopies(files)
@@ -190,7 +197,8 @@ export async function createWorld({
     ai: outside?.ai ?? ai,
     email: otherEmail === undefined ? email : (otherEmail as unknown as EmailPort),
   }
-  let anvaya = createAnvaya(ports, settings) as Housekeeper
+  const withLive: { live: FakeLive | null } = { live }
+  let anvaya = createAnvaya({ ...ports, ...withLive }, settings) as Housekeeper
 
   const settle = async () => {
     for (;;) {
@@ -224,7 +232,7 @@ export async function createWorld({
       ahead += minutes
     },
     restart: () => {
-      anvaya = createAnvaya(ports, settings)
+      anvaya = createAnvaya({ ...ports, ...withLive }, settings)
     },
     problems,
     browser,
@@ -240,6 +248,11 @@ export async function createWorld({
       world.restart()
     },
     email,
+    live,
+    withoutLive: () => {
+      withLive.live = null
+      world.restart()
+    },
     files,
     signIn,
     settle,
@@ -273,25 +286,4 @@ export async function createWorld({
     },
   }
   return world
-}
-
-type Note = (sql: string) => void | Promise<void>
-
-/** `changed` gets the size of each change: a whole transaction, or a query on its own. */
-function asPort(db: PGlite | Transaction, note: Note, changed: number[]): DatabasePort {
-  return {
-    query: async <Row>(sql: string, params: readonly unknown[] = []) => {
-      await note(sql)
-      const { rows, affectedRows = 0 } = await db.query<Row>(sql, [...params])
-      if (!/^\s*select/i.test(sql)) changed.push(affectedRows)
-      return rows
-    },
-    transaction: async (work) => {
-      if (!('transaction' in db)) return work(asPort(db, note, changed))
-      const inside: number[] = []
-      const result = await db.transaction((tx) => work(asPort(tx, note, inside)))
-      changed.push(inside.reduce((sum, rows) => sum + rows, 0))
-      return result
-    },
-  }
 }

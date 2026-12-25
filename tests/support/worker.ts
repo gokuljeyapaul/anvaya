@@ -41,6 +41,7 @@ export interface Deployed {
   /** What anyone at all can ask of it. A path is on our own address. */
   visit: (address: string, init?: RequestInit) => Promise<Response>
   browser: (linkUrl?: string) => ReturnType<typeof openBrowser>['call']
+  cookiesOf: (call: ReturnType<typeof openBrowser>['call']) => string
   /** Waits for whatever goes on after an answer. */
   settle: () => Promise<void>
   /** Once a minute. */
@@ -67,6 +68,7 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
     const [sarvam, resend] = [createStandInSarvam(), createStandInResend()]
     const [pages, strays, logged]: [string[], string[], unknown[][]] = [[], [], []]
     const waiting: Promise<unknown>[] = []
+    const cookies = new Map<unknown, () => string>()
     vi.stubGlobal('fetch', outsideWith({ supabase, r2, sarvam, resend }, strays))
     for (const way of ['log', 'info', 'warn', 'error', 'debug'] as const) {
       vi.spyOn(console, way).mockImplementation((...said: unknown[]) => void logged.push(said))
@@ -104,8 +106,13 @@ export function deploysWorkers(): (settings?: Record<string, unknown>) => Promis
       env,
       visit,
       settle,
-      browser: (linkUrl) =>
-        openBrowser({ send: (request) => worker.fetch(request, env, run), baseUrl: `${WEB_ORIGIN}/api`, linkUrl }).call,
+      browser: (linkUrl) => {
+        const send = (request: Request) => worker.fetch(request, env, run)
+        const opened = openBrowser({ send, baseUrl: `${WEB_ORIGIN}/api`, linkUrl })
+        cookies.set(opened.call, opened.cookies)
+        return opened.call
+      },
+      cookiesOf: (call) => cookies.get(call)?.() ?? '',
       tick: async () => {
         expect(worker.scheduled, 'scheduled, beside fetch, in api/src/index.ts').toBeTypeOf('function')
         await worker.scheduled?.({ cron: '* * * * *', scheduledTime: Date.now(), type: 'scheduled' }, env, run)
