@@ -125,7 +125,8 @@ const WAV_A_SECOND = 8000
 function wav(spoken: Spoken): Bytes {
   const note = join('INFOIART', number(HIDDEN.author.length, 4, true), HIDDEN.author)
   const list = join(note, new Uint8Array(note.length % 2))
-  const place = join('LIST', number(list.length, 4, true), list, 'bext', number(HIDDEN.place.length + 1, 4, true))
+  const made = join(HIDDEN.place, new Uint8Array(HIDDEN.place.length % 2))
+  const place = join('LIST', number(list.length, 4, true), list, 'bext', number(made.length, 4, true), made)
   const sound = new Uint8Array(Math.ceil((spoken.minutes ?? 0.01) * 60 * WAV_A_SECOND)).fill(128)
   const body = join(
     'WAVEfmt ',
@@ -135,7 +136,7 @@ function wav(spoken: Spoken): Bytes {
     // How many bytes go by in a second.
     number(spoken.lies ? 0x7fffffff : WAV_A_SECOND, 4, true),
     [1, 0, 8, 0],
-    join(place, HIDDEN.place, [0]),
+    place,
     'data',
     number(sound.length, 4, true),
     sound,

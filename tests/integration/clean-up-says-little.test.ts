@@ -119,10 +119,9 @@ describe('what a clean-up says', () => {
 
     const fresh = await createWorld()
     await fresh.cleanUp()
-    // In an empty house, whatever a run leaves is its record.
-    const tables = await tablesInUse(fresh)
-    expect(tables).toHaveLength(1)
-    const [table = ''] = tables
+    // In an empty house, whatever a run leaves is its record, and which bucket belongs to this database.
+    expect(await tablesInUse(fresh)).toEqual(['clean_up', 'storage_pair'])
+    const table = 'clean_up'
     expect(before[table]).toEqual([])
     const records = after[table] ?? []
     expect(records.length).toBeGreaterThan(0)
