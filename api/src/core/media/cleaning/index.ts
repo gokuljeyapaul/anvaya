@@ -19,7 +19,7 @@ export type { Bytes, Upload } from './bytes'
 export interface Cleaned {
   bytes: number
   content: ReadableStream<Bytes>
-  /** Of a voice, once all of its content has gone by. */
+  /** Of a voice, once all of its content has gone by. Of a film, what an MP4 says about itself. */
   heard: Heard
 }
 

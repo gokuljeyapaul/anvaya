@@ -23,10 +23,11 @@ export { holdCheck } from './reports'
  * Owns: safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case.
  */
 export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look' | 'closeEverywhere'>) {
-  const { db } = needs
+  const { db, messageMostSeconds, storyMostSeconds } = needs
   const checking = createChecking(needs)
   return {
     ...checking,
+    limits: { messageSeconds: messageMostSeconds, storySeconds: storyMostSeconds },
     reports: createReports({
       ...needs,
       open: checking.open,
