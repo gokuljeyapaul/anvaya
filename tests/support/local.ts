@@ -1,6 +1,7 @@
 import { afterAll, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { must } from './people'
+import { webm } from './made/webm'
 import { openBrowser } from './browser'
 import { built } from './providers'
 import type { Settings } from './providers'
@@ -80,10 +81,14 @@ export function watchTerminal(): () => string {
   return () => printed.join('\n')
 }
 
+/** Begins like a real recording, or nobody would take it. */
+const FIRST_BYTES = webm().subarray(0, 32)
+
 /** A made-up recording. Bigger than any JSON the API accepts, as real ones are. */
 export function madeUpRecording(bytes = 200_000): Uint8Array<ArrayBuffer> {
   const recording = new Uint8Array(bytes)
   for (let i = 0; i < bytes; i += 1) recording[i] = (i * 7 + (i >> 8)) % 256
+  recording.set(FIRST_BYTES.subarray(0, bytes))
   return recording
 }
 
