@@ -6,6 +6,7 @@ import { temporaryFolders } from '../support/temporary'
 
 /** Starting a database from nothing can take a busy machine more than the usual 5 seconds. */
 const SLOW = 30_000
+const IN_A_FOLDER = { DATABASE: 'folder', FILES: 'folder' }
 const newFolder = temporaryFolders()
 const open = openProviders()
 
@@ -41,7 +42,7 @@ describe('a database in a folder', () => {
     const folder = await newFolder()
     const migrations = join(folder, 'migrations')
     await mkdir(migrations)
-    const settings = { DATABASE: 'folder', DATA_FOLDER: join(folder, 'data'), MIGRATIONS_FOLDER: migrations }
+    const settings = { ...IN_A_FOLDER, DATA_FOLDER: join(folder, 'data'), MIGRATIONS_FOLDER: migrations }
     const write = (name: string, sql: string) => writeFile(join(migrations, name), sql)
     await write('0001_people.sql', `create table people (name text); insert into people values ('Raman');`)
     return { settings, write, reopen: () => open(settings) }
@@ -121,7 +122,7 @@ describe('people who signed up', () => {
   it(
     'can still sign in after a restart, and their passwords are nowhere to be read',
     async () => {
-      const settings = { DATABASE: 'folder', SIGN_IN: 'rehearsal', DATA_FOLDER: await newFolder() }
+      const settings = { ...IN_A_FOLDER, SIGN_IN: 'rehearsal', DATA_FOLDER: await newFolder() }
       const raman = { email: 'raman@example.com', password: 'murukku-in-a-tin-1961' }
       const before = await open(settings)
       const phone = await before.signIn.signUp(raman)
@@ -155,7 +156,7 @@ describe('files in a folder', () => {
   it(
     'are the same bytes after a restart, until they are removed',
     async () => {
-      const settings = { FILES: 'folder', DATA_FOLDER: await newFolder(), MIGRATIONS_FOLDER: await newFolder() }
+      const settings = { ...IN_A_FOLDER, DATA_FOLDER: await newFolder(), MIGRATIONS_FOLDER: await newFolder() }
       const before = await open(settings)
       await before.files.write({ path: 'raman/one', content: RECORDING, contentType: 'audio/webm' })
       await before.files.write({ path: 'raman/two', content: RECORDING, contentType: 'audio/webm' })
@@ -176,7 +177,7 @@ describe('files in a folder', () => {
     async () => {
       const root = await newFolder()
       const { files, close } = await open({
-        FILES: 'folder',
+        ...IN_A_FOLDER,
         DATA_FOLDER: join(root, 'data'),
         MIGRATIONS_FOLDER: await newFolder(),
       })

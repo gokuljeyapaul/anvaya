@@ -32,7 +32,7 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
   afterAll(() => Promise.all([...running].map((one) => one.close())))
 
   return async (settings = {}) => {
-    const all = { PORT: '0', FILES: 'folder', DATA_FOLDER: await newFolder(), ...settings }
+    const all = { PORT: '0', DATABASE: 'folder', FILES: 'folder', DATA_FOLDER: await newFolder(), ...settings }
     const start = async () => {
       const startLocal = (await built('local.ts', 'startLocal')) as (settings: Settings) => Promise<Running>
       const one = await startLocal(all)
@@ -45,19 +45,24 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
     }
     return {
       url: () => current.url,
-      browser: (linkUrl, origin = settings.WEB_ORIGIN ?? LOCAL_ORIGIN) => {
-        const send = (request: Request) => {
-          const { pathname, search } = new URL(request.url)
-          return realFetch(new Request(current.url + pathname + search, request))
-        }
-        return openBrowser({ send, origin, linkUrl }).call
-      },
+      browser: browsersFor(() => current.url, settings.WEB_ORIGIN),
       close,
       restart: async () => {
         await close()
         current = await start()
       },
     }
+  }
+}
+
+/** Browsers for a server that is already running somewhere on this machine. */
+export function browsersFor(url: () => string, webOrigin = LOCAL_ORIGIN): Local['browser'] {
+  return (linkUrl, origin = webOrigin) => {
+    const send = (request: Request) => {
+      const { pathname, search } = new URL(request.url)
+      return realFetch(new Request(url() + pathname + search, request))
+    }
+    return openBrowser({ send, origin, linkUrl }).call
   }
 }
 
@@ -95,7 +100,7 @@ export async function listen(url: string, range?: string) {
 
 /** Appa records and sends through his private link, bytes and all. */
 export async function appaSends(
-  local: Local,
+  local: Pick<Local, 'browser'>,
   linkUrl: string,
   recording: Uint8Array<ArrayBuffer>,
   aiAllowed = false,
