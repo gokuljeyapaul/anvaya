@@ -1,6 +1,6 @@
 import type { CircleId, Input, KeptWord, PersonId, TurnId, Understanding, WordId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
-import { mustStillBeHere } from '../../access/still-in'
+import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
@@ -18,7 +18,7 @@ const isMine = (viewer: string) =>
 /** The words a family keeps. Each one plays from the original recording. Owns: kept_word, word_keeper. */
 export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'>) {
   return {
-    /** Null when that word was never said. Keeping it twice is the same as once. */
+    /** Null when that word was never said, or its story has just gone. Keeping it twice is the same as once. */
     async keep(
       keeper: PersonId,
       { turnId, word }: Input<'keepWord'>,
@@ -26,20 +26,23 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       const understanding = await jobs.understandingOf(db, turnId)
       if (!understanding?.transcript?.words[word]) return null
       const isNew = await db.transaction(async (tx) => {
+        await holdCircles(tx, await circlesWith(tx, turnId))
         await mustStillBeHere(tx, keeper)
         // Written over with itself, so that nobody can let it go in between.
         const [kept] = await tx.query<{ id: WordId }>(
-          `insert into kept_word (turn_id, word) values ($1, $2)
+          `with told as (select id from turn where id = $1 for key share)
+           insert into kept_word (turn_id, word) select id, $2::integer from told
            on conflict (turn_id, word) do update set word = excluded.word returning id`,
           [turnId, word],
         )
-        if (!kept) throw new Error('An insert returned no id')
+        if (!kept) return null
         const added = await tx.query(
           'insert into word_keeper (word_id, person_id) values ($1, $2) on conflict do nothing returning 1',
           [kept.id, keeper],
         )
         return added.length > 0
       })
+      if (isNew === null) return null
       const [row] = await db.query<KeptRow>(
         `select id, turn_id as "turnId", word, ${isMine('$3')} as mine from kept_word where turn_id = $1 and word = $2`,
         [turnId, word, keeper],
@@ -78,6 +81,15 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       return words
     },
   }
+}
+
+/** The one it was said in, or none when it has just gone. */
+async function circlesWith(tx: DatabasePort, turnId: TurnId): Promise<CircleId[]> {
+  const homes = await tx.query<{ id: CircleId }>(
+    'select circle_id as id from thread join turn on turn.thread_id = thread.id where turn.id = $1',
+    [turnId],
+  )
+  return homes.map(({ id }) => id)
 }
 
 /** For an account that closes. */
