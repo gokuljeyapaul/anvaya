@@ -15,7 +15,7 @@ export interface AccountsNeeds {
   db: DatabasePort
   signIn: Pick<SignInPort, 'endSessions' | 'emailOf'>
   guessing: Pick<Guessing, 'recovery' | 'startAgain'>
-  phones: Pick<KnownPhones, 'find'>
+  phones: Pick<KnownPhones, 'find' | 'forgetOthers'>
   newAccounts: NewAccounts
   invitations: Pick<Invitations, 'look' | 'joinAs'>
   /** Opens a session for a login. Null when nobody uses it any more, or its ways in have changed since. */
@@ -136,6 +136,7 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       })
       if (next === null) return 'wrong_credentials'
       await signIn.endSessions(made.loginId)
+      await phones.forgetOthers(owner.id, here.phone)
       await forgetGuesses(owner, here)
       return enterWithCode(made.loginId, next, owner.changed)
     },

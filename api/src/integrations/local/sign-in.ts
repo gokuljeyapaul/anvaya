@@ -126,6 +126,9 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       ])
       await sendReset(email, `${webOrigin}/reset-password#${token}`)
     },
+    async endPasswordResets(loginId, tx = db) {
+      await tx.query('delete from rehearsal.reset where login_id = $1', [loginId])
+    },
     async finishPasswordReset({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) {
       const passwordHash = await hashPassword(password)
       return db.transaction(async (tx) => {
