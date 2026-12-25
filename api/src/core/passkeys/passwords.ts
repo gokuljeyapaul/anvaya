@@ -38,6 +38,9 @@ interface Chosen {
   phone: string | null
 }
 
+/** It was refused, so nothing that was done on the way may stay. */
+class NotChosen extends Error {}
+
 /** Choosing a password, with a proof or with a link from an email. */
 export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds, prove: Prove) {
   /** After the change is saved, or somebody who is just coming in could slip through. */
@@ -64,19 +67,23 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
     codeHash: string | null,
     choose: (tx: DatabasePort) => Promise<{ email: string; endsCode: boolean } | null>,
   ): Promise<Written | null> {
-    return db.transaction(async (tx) => {
+    const work = async (tx: DatabasePort) => {
       // Before anything else is held, because whoever uses such a link holds that first as well.
       await signIn.endPasswordResets(me.loginId, tx)
-      if (!(await holdMyself(tx, me))) return null
+      if (!(await holdMyself(tx, me))) throw new NotChosen()
       const [code] = await tx.query<{ hash: string }>(
         'select code_hash as hash from recovery_code where person_id = $1',
         [me.id],
       )
-      if (codeHash !== null && code?.hash !== codeHash) return null
+      if (codeHash !== null && code?.hash !== codeHash) throw new NotChosen()
       const chosen = await choose(tx)
-      if (!chosen) return null
+      if (!chosen) throw new NotChosen()
       const isOver = code !== undefined && (chosen.endsCode || codeHash !== null)
       return { email: chosen.email, recoveryCode: isOver ? await giveNewCode(tx, me.id) : null }
+    }
+    return db.transaction(work).catch((error: unknown) => {
+      if (error instanceof NotChosen) return null
+      throw error
     })
   }
 
