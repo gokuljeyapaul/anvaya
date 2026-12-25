@@ -1,4 +1,5 @@
-import { settingOr, webOriginIn } from './choices'
+import { NEW_ACCOUNTS_DAILY_MAX } from './access/new-accounts'
+import { settingOr, webOriginIn, wholeNumber } from './choices'
 import type { Settings } from './choices'
 import { circleLimitsIn } from './circle-limits'
 import { keepIn } from './keep'
@@ -14,6 +15,7 @@ export function anvayaSettingsIn(settings: Settings) {
     ...mediaLimitsIn(settings),
     ...letterTimesIn(settings),
     ...passkeySettingsIn(settings),
+    newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),
     keep: keepIn(settings),
     webOrigin: webOriginIn(settings),
     linkSecret: linkSecretIn(settings),

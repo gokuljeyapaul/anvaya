@@ -5,6 +5,9 @@ import type { DatabasePort } from '../../integrations/ports'
 
 const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 
+/** In all their circles together. Far more than any family needs, so that nobody can fill the database. */
+const MOST = 12
+
 /** A nickname and an age group, which only their own adult ever sees. */
 export function createChildProfiles(db: DatabasePort) {
   return {
@@ -16,16 +19,21 @@ export function createChildProfiles(db: DatabasePort) {
       return child ?? null
     },
 
-    /** Null when they have just stopped being a core member. */
-    create(guardianId: PersonId, { circleId, name, ageBand }: Input<'createChild'>): Promise<Child | null> {
+    /** Not found when they have just stopped being a core member. */
+    create(
+      guardianId: PersonId,
+      { circleId, name, ageBand }: Input<'createChild'>,
+    ): Promise<Child | 'not_found' | 'children_full'> {
       return db.transaction(async (tx) => {
         await holdCircles(tx, [circleId])
-        if (!(await isStillCore(tx, guardianId, circleId))) return null
+        if (!(await isStillCore(tx, guardianId, circleId))) return 'not_found'
+        if (!(await hasRoom(tx, guardianId))) return 'children_full'
         const [child] = await tx.query<Child>(
           `insert into child (circle_id, guardian_id, name, age_band) values ($1, $2, $3, $4) returning ${CHILD}`,
           [circleId, guardianId, name, ageBand],
         )
-        return child ?? null
+        if (!child) throw new Error('An insert returned no child')
+        return child
       })
     },
 
@@ -41,4 +49,10 @@ export function createChildProfiles(db: DatabasePort) {
       await db.query('delete from child where id = $1', [childId])
     },
   }
+}
+
+/** Two at once wait for each other here, also in different circles, or both would get the last place. */
+async function hasRoom(tx: DatabasePort, guardianId: PersonId): Promise<boolean> {
+  await tx.query('select 1 from person where id = $1 for no key update', [guardianId])
+  return (await tx.query('select 1 from child where guardian_id = $1', [guardianId])).length < MOST
 }

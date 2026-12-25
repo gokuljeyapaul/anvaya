@@ -46,6 +46,9 @@ PASSKEY_ORIGINS=
 CIRCLE_PEOPLE_MAX=15
 CIRCLE_CORE_MAX=5
 
+# How many accounts can be made in a day, by everybody together. Invitations still work after that.
+NEW_ACCOUNTS_DAILY_MAX=200
+
 # The biggest file of each kind, in MB. A handwritten page counts as a picture.
 MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50

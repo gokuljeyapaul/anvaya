@@ -32,6 +32,8 @@ export const ERROR_STATUS = {
   look_again: 409,
   // Someone with neither a password nor a passkey could never close a child's view.
   way_in_needed: 409,
+  // They look after as many children here as one person can.
+  children_full: 409,
   // A recording that is still being cleaned. Asking again in a moment works.
   still_working: 409,
   // The family's own file.

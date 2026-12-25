@@ -63,7 +63,7 @@ export function createCircleHandlers(
       return DONE
     },
     join: async (input, { address, invitation, setSession }) => {
-      const joined = await invitations.join(invitation, input)
+      const joined = await invitations.join(invitation, input, address)
       if (joined === 'link_unusable') return refuseLink(address)
       if (joined !== 'email_taken') return enter(joined, setSession)
       // It may be the password that was wrong, so this is a way to guess one too.

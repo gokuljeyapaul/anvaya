@@ -1,5 +1,6 @@
 import type { CircleId, Input, Output, Person, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import type { NewAccounts } from '../../access/new-accounts'
 import { hashToken, signedWith } from '../../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
@@ -22,6 +23,7 @@ export interface InvitationsNeeds {
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   limits: CircleLimits
+  newAccounts: Pick<NewAccounts, 'make'>
   trash: Trash
   background: (work: Promise<void>) => void
   /** Whether the account behind a login has closed, and the login itself is still to go. */
@@ -29,7 +31,7 @@ export interface InvitationsNeeds {
 }
 
 type NoEntry = 'link_unusable' | 'circle_full'
-export type Joined = { person: Person; token: string } | NoEntry | 'email_taken' | 'invalid_request'
+export type Joined = { person: Person; token: string } | NoEntry | 'email_taken' | 'invalid_request' | 'too_many_tries'
 
 export interface JoinWith {
   loginId: string
@@ -45,7 +47,8 @@ interface LoginToJoinWith extends SignedIn {
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
 export function createInvitations(needs: InvitationsNeeds) {
-  const { db, signIn, messages, webOrigin, linkSecret, limits, isClosing, noteInvited, wake, trash, background } = needs
+  const { db, signIn, messages, webOrigin, linkSecret, limits, newAccounts, isClosing } = needs
+  const { noteInvited, wake, trash, background } = needs
 
   /** Made anew each time from our secret, so an email that is tried again has the same link, which is never stored. */
   const tokenOf = (invitationId: string) => signedWith(linkSecret, `invitation/${invitationId}`)
@@ -114,6 +117,15 @@ export function createInvitations(needs: InvitationsNeeds) {
       await alsoSave(tx, person.id)
       return person
     })
+  }
+
+  async function joinWithLogin(token: string, email: string, password: string): Promise<Joined> {
+    const login = await loginToJoinWith(email, password)
+    if (!login) return 'email_taken'
+    const person = await joinAs(token, { loginId: login.loginId, alsoSave: () => Promise.resolve() })
+    if (typeof person !== 'string') return { person, token: login.sessionToken }
+    await undoLogin(login)
+    return person
   }
 
   return {
@@ -207,18 +219,12 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone without an account. They say their email only when the invitation doesn't. */
-    async join(token: string, { email, password }: Input<'join'>): Promise<Joined> {
+    async join(token: string, { email, password }: Input<'join'>, address: string): Promise<Joined> {
       const invitation = await look(token)
       if (typeof invitation === 'string') return invitation
       const theirs = invitation.email ?? email
       if (theirs === undefined || (invitation.email !== null && email !== undefined)) return 'invalid_request'
-      const login = await loginToJoinWith(theirs, password)
-      if (!login) return 'email_taken'
-
-      const person = await joinAs(token, { loginId: login.loginId, alsoSave: () => Promise.resolve() })
-      if (typeof person !== 'string') return { person, token: login.sessionToken }
-      await undoLogin(login)
-      return person
+      return newAccounts.make(address, 'invited', () => joinWithLogin(token, theirs, password))
     },
 
     /** For someone signed in. One that came by email is no good to an account with another email. */
