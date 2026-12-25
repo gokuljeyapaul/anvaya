@@ -90,7 +90,14 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
-**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. **None has been asked yet.** The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+
+**Result, 25 December 2026, the seven practice phrases asked once,** for ₹0.024 before GST. Both rows are under their marks: 83.3% for doing what was asked and 57.1% for asking again when in doubt, against 90%. The held-back phrases have not been asked, because the wording isn't settled.
+
+- "Did anybody send me anything?" became `play`, not `news`. It would open the newest thing at once.
+- "Kamala", said alone, came back without her name. So after "Who is it for?" a name alone isn't understood.
+- "Call Arjun, I want to talk to him now" became a message to Arjun. Nothing goes without a yes.
+- The other four were right, one of them in Tamil. The first answer took 1.1 seconds, and the others about 0.4.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 
