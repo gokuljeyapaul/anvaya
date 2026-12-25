@@ -1,6 +1,14 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 
+/** Their account closed while they were asking for something. They are signed out by now, and nothing went wrong. */
+export class AccountClosed extends Error {
+  constructor() {
+    super('The account closed meanwhile')
+    this.name = 'AccountClosed'
+  }
+}
+
 /**
  * Comes first in every change that adds something to a circle. Until it ends, nobody can close the circle, and whoever
  * is closing it is waited for.
@@ -27,5 +35,5 @@ export async function isStillIn(tx: DatabasePort, personId: PersonId, circleIds:
  */
 export async function mustStillBeHere(tx: DatabasePort, personId: PersonId): Promise<void> {
   const here = await tx.query('select 1 from person where id = $1 and name is not null for key share', [personId])
-  if (here.length === 0) throw new Error('A signed-in person disappeared')
+  if (here.length === 0) throw new AccountClosed()
 }
