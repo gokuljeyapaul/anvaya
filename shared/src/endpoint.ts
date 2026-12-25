@@ -76,6 +76,7 @@ export type Tag =
   | 'Private link'
   | 'Stories'
   | 'Timelines'
+  | 'Voice helper'
   | 'Voices'
   | 'Words and shows'
 

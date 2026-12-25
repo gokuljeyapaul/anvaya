@@ -4,6 +4,7 @@ import type { FakeAi, FakeEmail } from '../../../api/src/integrations/fake'
 import type { Call } from '../../../web/src/api/client'
 import { WEB_ORIGIN } from '../../support/api'
 import { openBrowser } from '../../support/browser'
+import { giveHelper } from '../../support/helper'
 import { giveJudge } from '../../support/judge'
 import { LINK_SECRET } from '../../support/live'
 import { createStorage } from '../../support/storage'
@@ -20,11 +21,12 @@ export interface Server {
 
 type Limits = Pick<
   WorldOptions,
-  'dailyLimitPaise' | 'newAccountsDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'
+  'dailyLimitPaise' | 'newAccountsDailyMax' | 'helperDailyMax' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'
 >
 
 export interface Outside {
   ai: FakeAi
+  helper: ReturnType<typeof giveHelper>
   email: FakeEmail
   files: Storage
   problems: unknown[]
@@ -49,6 +51,7 @@ function nextAddress(): string {
 export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
   const [ai, email, files] = [createFakeAi(), createFakeEmail(), createStorage()]
   giveJudge(ai)
+  const helper = giveHelper(ai)
   const signIn = createFakeSignIn()
   const problems: unknown[] = []
   const begun = new Set<Promise<void>>()
@@ -61,6 +64,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
 
   return {
     ai,
+    helper,
     email,
     files,
     problems,

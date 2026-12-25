@@ -4,6 +4,7 @@ import { createClient } from './client'
 import type { SarvamNeeds } from './client'
 import { createCloneVoice } from './clone'
 import { createDictation } from './dictate'
+import { createHelper } from './helper'
 import { createJudge } from './judge'
 import { createPages } from './pages'
 import { createSpeech } from './speech'
@@ -25,6 +26,9 @@ export const sarvamPrices: Prices = {
   readPage: 50,
   translatePerThousandCharacters: 200,
   cloneVoicePerThousandCharacters: 200,
+  hearClip: 25,
+  // About 600 tokens with the names of a large family, and a short answer.
+  understand: 2,
 }
 
 const MOST_WRITING = 16_000
@@ -40,6 +44,7 @@ export function createSarvam(needs: SarvamNeeds & CallbackSettings): Omit<AiPort
     pages: createPages(call),
     translation: createTranslation(call),
     cloneVoice: createCloneVoice(call),
+    helper: createHelper(call),
     // With "medium" it thinks first. Without that, it mistook a tooth for a toothpick.
     story: createStoryReader(async (input) =>
       answerIn(

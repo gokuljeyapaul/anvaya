@@ -5,6 +5,7 @@ import type {
   CloneVoicePort,
   DatabasePort,
   DictationPort,
+  HelperPort,
   JudgePort,
   PagesPort,
   SpeechPort,
@@ -38,11 +39,13 @@ export interface PaidAi extends StoryPort {
   fetchReading: PagesPort['fetchReading']
   translateLetter: TranslationPort['translate']
   readAloudAs: CloneVoicePort['readAloud']
+  /** Null when there is no voice helper. */
+  helper: HelperPort | null
 }
 
 /** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
 export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
-  const { speech, voice, spelling, story, judge, dictation, pages, translation, cloneVoice, prices } = ai
+  const { speech, voice, spelling, story, judge, dictation, pages, translation, cloneVoice, helper, prices } = ai
 
   /** Sets the money aside, and gives it back if the call surely cost nothing. */
   async function pay<T>(paise: number, work: () => Promise<T>, wasFree = surelyFree): Promise<T> {
@@ -92,6 +95,10 @@ export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
       pay(forText(input.text, prices.translatePerThousandCharacters), () => translation.translate(input)),
     readAloudAs: (input) =>
       pay(forText(input.text, prices.cloneVoicePerThousandCharacters), () => cloneVoice.readAloud(input)),
+    helper: helper && {
+      hear: (input) => pay(prices.hearClip, () => helper.hear(input)),
+      understand: (input) => pay(prices.understand, () => helper.understand(input)),
+    },
   }
 }
 

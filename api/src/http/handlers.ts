@@ -3,6 +3,7 @@ import type { Guessing } from '../access/guessing'
 import type { NewAccounts } from '../access/new-accounts'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
+import type { Helper } from '../core/helper'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
@@ -18,6 +19,7 @@ import type { Identity } from '../identity'
 import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
+import { createHelperHandlers } from './helper-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
@@ -29,6 +31,7 @@ export interface Modules {
   closing: Closing
   guessing: Guessing
   newAccounts: NewAccounts
+  helper: Helper
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -56,6 +59,7 @@ export function createHandlers({
   closing,
   guessing,
   newAccounts,
+  helper,
   profiles,
   identity,
   invitations,
@@ -80,6 +84,7 @@ export function createHandlers({
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
     ...createChildrenHandlers(children),
+    ...createHelperHandlers(helper),
 
     signUp: async (input, { address, setSession }) =>
       enter(await newAccounts.make(address, 'alone', () => identity.signUp(input)), setSession),
@@ -87,6 +92,7 @@ export function createHandlers({
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
 
     signOut: async (_input, { sessionToken, setSession }) => {
+      if (sessionToken !== null) await helper.endOnPhone(sessionToken)
       await identity.signOut(sessionToken)
       setSession(null)
       return DONE

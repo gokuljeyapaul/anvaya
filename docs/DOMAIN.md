@@ -19,8 +19,6 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 
 ## 2. What they do
 
-The voice helper is built on a branch of its own, and not on `main` yet.
-
 |                                                                              | Who                   | Can they today? |
 | ---------------------------------------------------------------------------- | --------------------- | --------------- |
 | **Get in**                                                                   |                       |                 |
@@ -58,7 +56,7 @@ The voice helper is built on a branch of its own, and not on `main` yet.
 | Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
-| Talk with the voice helper                                                   | Member                | Not on `main`   |
+| Talk with the voice helper                                                   | Member                | Yes             |
 
 ## 3. The things
 
@@ -104,7 +102,7 @@ The voice helper is built on a branch of its own, and not on `main` yet.
 
 ## 5. The addresses
 
-The last column has the name each request goes by in the contract. The helper joins the contract when it reaches `main`.
+The last column has the name each request goes by in the contract.
 
 ### Getting in
 
@@ -237,32 +235,32 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Voices, children and the helper
 
-|        | Address                                  |                        | Name                    |
-| ------ | ---------------------------------------- | ---------------------- | ----------------------- |
-| GET    | /tales                                   |                        | `seeTales`              |
-| GET    | /circles/{id}/readings                   |                        | `seeReadings`           |
-| POST   | /circles/{id}/readings                   |                        | `askForReading`         |
-| GET    | /readings/{id}                           |                        | `seeReading`            |
-| DELETE | /readings/{id}                           |                        | `deleteReading`         |
-| GET    | /children                                |                        | `seeChildren`           |
-| POST   | /children                                | `circleId` in the body | `createChild`           |
-| GET    | /children/{id}                           |                        | `seeChild`              |
-| PUT    | /children/{id}                           |                        | `updateChild`           |
-| DELETE | /children/{id}                           |                        | `removeChild`           |
-| GET    | /children/{id}/stories                   |                        | `seeShelf`              |
-| PUT    | /children/{id}/stories/{turnId}          |                        | `putOnShelf`            |
-| DELETE | /children/{id}/stories/{turnId}          |                        | `takeOffShelf`          |
-| POST   | /children/{id}/previews                  | Keeps nothing          | `previewForChild`       |
-| POST   | /child-sessions                          | `childId` in the body  | `openChildView`         |
-| GET    | /child-sessions/current                  |                        | `seeChildView`          |
-| GET    | /child-sessions/current/stories          |                        | `seeChildStories`       |
-| GET    | /child-sessions/current/stories/{turnId} |                        | `seeChildStory`         |
-| POST   | /child-sessions/current/closure          |                        | `leaveChildView`        |
-| POST   | /child-sessions/current/closure/options  |                        | `startLeavingChildView` |
-| GET    | /helper                                  |                        | Not on `main`           |
-| POST   | /helper/conversations                    |                        | Not on `main`           |
-| POST   | /helper/conversations/{id}/turns         |                        | Not on `main`           |
-| DELETE | /helper/conversations/{id}               |                        | Not on `main`           |
+|        | Address                                  |                              | Name                    |
+| ------ | ---------------------------------------- | ---------------------------- | ----------------------- |
+| GET    | /tales                                   |                              | `seeTales`              |
+| GET    | /circles/{id}/readings                   |                              | `seeReadings`           |
+| POST   | /circles/{id}/readings                   |                              | `askForReading`         |
+| GET    | /readings/{id}                           |                              | `seeReading`            |
+| DELETE | /readings/{id}                           |                              | `deleteReading`         |
+| GET    | /children                                |                              | `seeChildren`           |
+| POST   | /children                                | `circleId` in the body       | `createChild`           |
+| GET    | /children/{id}                           |                              | `seeChild`              |
+| PUT    | /children/{id}                           |                              | `updateChild`           |
+| DELETE | /children/{id}                           |                              | `removeChild`           |
+| GET    | /children/{id}/stories                   |                              | `seeShelf`              |
+| PUT    | /children/{id}/stories/{turnId}          |                              | `putOnShelf`            |
+| DELETE | /children/{id}/stories/{turnId}          |                              | `takeOffShelf`          |
+| POST   | /children/{id}/previews                  | Keeps nothing                | `previewForChild`       |
+| POST   | /child-sessions                          | `childId` in the body        | `openChildView`         |
+| GET    | /child-sessions/current                  |                              | `seeChildView`          |
+| GET    | /child-sessions/current/stories          |                              | `seeChildStories`       |
+| GET    | /child-sessions/current/stories/{turnId} |                              | `seeChildStory`         |
+| POST   | /child-sessions/current/closure          |                              | `leaveChildView`        |
+| POST   | /child-sessions/current/closure/options  |                              | `startLeavingChildView` |
+| GET    | /helper                                  | Whether there is one         | `seeHelper`             |
+| POST   | /helper/conversations                    | Ends the one before          | `startHelper`           |
+| POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone | `tellHelper`            |
+| DELETE | /helper/conversations/{id}               |                              | `endHelper`             |
 
 ## 6. Where we don't go further, and why
 

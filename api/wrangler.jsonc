@@ -50,6 +50,7 @@
     "AI": "sarvam",
     "AI_PAGES": "off",
     "DAILY_LIMIT_INR": "75",
+    "HELPER_DAILY_MAX": "40",
     "CIRCLE_PEOPLE_MAX": "15",
     "CIRCLE_CORE_MAX": "5",
     "NEW_ACCOUNTS_DAILY_MAX": "200",

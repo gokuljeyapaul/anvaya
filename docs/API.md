@@ -134,6 +134,37 @@ Both are `ai_not_allowed` when the writer hasn't said yes to AI. For a translati
 - What waits for "Yes, that's them" is not even hinted at to the person it waits for.
 - `PUT /memories/:memoryId` takes everything at once. What is left out is taken out of the memory, and a file that is left out is deleted.
 
+## The voice helper
+
+One large button. `web/src/helper/listening.ts` opens the microphone when it is pressed, and closes it when it is pressed again, after 3 seconds of silence, or after 28 seconds. The page gives it `record` and a way to measure how loud it is.
+
+1. `GET /helper`. Show the button only when `isThere`. It is false for someone who hasn't said yes to AI.
+2. `POST /helper/conversations` when they open it. Keep the `conversationId`. It works until `endsAt`, on this phone only.
+3. Every answer looks the same. Show `says`, and play `speech`, an MP3 in base64. When `speech` is null, the words on the screen have to do. Never listen while something plays.
+4. `wants` says what comes next. Each goes to `POST /helper/conversations/:conversationId/turns` as `turn`:
+
+| `wants`     | What the page does                                                                                                                                                                                              | `turn`                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `words`     | They press the button and talk. Upload the sound with `POST /uploads`                                                                                                                                           | `{ "kind": "said", "audioId": "…", "pendingId": null }` |
+| `choice`    | Show `choices`, with each circle's name. They tap one                                                                                                                                                           | `{ "kind": "choice", "personId": "…" }`                 |
+| `recording` | They record their message. Upload it with `POST /media` as `voice`, then `PATCH /media/:mediaId` with `{ "status": "sent" }`, and ask `GET /media/:mediaId` until it is `ready`. The `mediaId` is the `audioId` | `{ "kind": "recording", "audioId": "…" }`               |
+| `yes`       | Play `speech`, then **their own recording**. Show who it is `to`, with a yes and a no button                                                                                                                    | `{ "kind": "tap", "pendingId": "…", "yes": true }`      |
+| `nothing`   | It is over. Close it                                                                                                                                                                                            |                                                         |
+
+5. At `yes`, they can also press the button and say it. That is a `said` whose `pendingId` is `pending.id`.
+6. `open` is something to play or show now, exactly as if they had tapped it. `news` is everything new. For a question, story or reply, `id` is the turn's, and `GET /me/news` has the same one with its thread. For a letter it is the letter's.
+7. `DELETE /helper/conversations/:conversationId` when they close it. If the page can't, it ends by itself. `not_found` then only means that it was over already.
+
+- At `words`, `choice` or `recording`, they may also just say something else they want.
+- The sound of what they say is deleted before anybody listens to it. To try again, upload it again.
+- `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
+- `still_working` means that a recording is still being cleaned. Send the same `turn` a moment later.
+- `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
+- Each person can say `HELPER_DAILY_MAX` things a day, which begins at midnight in India. After that, `says` mentions tomorrow and `wants` is `nothing`: show it and close. If a message waits, `wants` stays `yes`, and only the yes and no buttons still work. `speech` comes with it only the first time.
+- After as many openings in a day, the hello has no `speech` either. Show `says`.
+- In a child's view, all four requests are `child_view_open`. If the account closes meanwhile, it is `sign_in_required`.
+- While building, `HELPER=rehearsal` hears the same few phrases in turn: news, play, message, yes.
+
 ## Lending a voice
 
 1. Record at least three seconds and turn them into a WAV file with plain PCM sound. Phones record other kinds, so the page has to convert it. Upload it as media of the kind `voice_sample`.

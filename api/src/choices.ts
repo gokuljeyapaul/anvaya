@@ -33,6 +33,8 @@ const CHOICES = {
   AI_PAGES: { ...AI, off: 'live' },
   AI_TRANSLATION: AI,
   AI_CLONE_VOICE: AI,
+  /** The voice helper. With `off`, everything it does still has its button. */
+  HELPER: { rehearsal: 'building', sarvam: 'live', off: 'live' },
 } as const satisfies Record<string, Record<string, Kind>>
 
 type Setting = keyof typeof CHOICES
@@ -49,6 +51,7 @@ const AI_SETTINGS = [
   'AI_PAGES',
   'AI_TRANSLATION',
   'AI_CLONE_VOICE',
+  'HELPER',
 ] as const satisfies readonly Setting[]
 export type AiSetting = (typeof AI_SETTINGS)[number]
 

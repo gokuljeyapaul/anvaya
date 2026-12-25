@@ -221,6 +221,11 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
 
+Two of those hold down what the AI costs:
+
+- `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
+- `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
+
 ## When something changes later
 
 - **A new database password:** save `DATABASE_URL` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya can't reach its database.

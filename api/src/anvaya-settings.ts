@@ -2,6 +2,7 @@ import { NEW_ACCOUNTS_DAILY_MAX } from './access/new-accounts'
 import { settingOr, webOriginIn, wholeNumber } from './choices'
 import type { Settings } from './choices'
 import { circleLimitsIn } from './circle-limits'
+import { HELPER_DAILY_MAX } from './core/helper'
 import { keepIn } from './keep'
 import { letterTimesIn } from './letter-times'
 import { linkSecretIn } from './link-secret'
@@ -20,5 +21,6 @@ export function anvayaSettingsIn(settings: Settings) {
     webOrigin: webOriginIn(settings),
     linkSecret: linkSecretIn(settings),
     dailyLimitPaise: Number(settingOr(settings, 'DAILY_LIMIT_INR', '75')) * 100,
+    helperDailyMax: wholeNumber(settings, 'HELPER_DAILY_MAX', HELPER_DAILY_MAX, 1),
   }
 }

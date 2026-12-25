@@ -4,7 +4,7 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** most stages have a tested backend. The voice helper (18) is being finished. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
+**Status:** most stages have a tested backend. There are no screens yet. [FEATURES.md](docs/FEATURES.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
@@ -238,14 +238,29 @@ Sarvam has no video generation, so the show is drawn from our own puppets. Stori
 Paati presses one large button and talks: "Any new messages?", "Play the one from Arjun", "Send a message to Arjun". The helper answers in her language and does it for her. It is for anyone who finds screens hard. Every screen also works without it.
 
 - **18.1** It can check for news, play something, ask a question, record a message and send it, and nothing else. It can't delete, invite, remove, share, or change a setting or a consent.
-- **18.2** It can never do or see more than the person it is helping. It holds a pass for that person alone, which ends with the conversation.
-- **18.3** Before sending, it says who it is for and what it says, and waits for a clear yes. If two people could be meant, it asks which.
+- **18.2** It can never do or see more than the person it is helping. Its conversation belongs to that person on that one phone, and ends after 10 minutes.
+- **18.3** Before sending, it says who it is for and plays back what she recorded, and waits for a clear yes. If two people could be meant, it asks which.
 - **18.4** A message goes in her own recorded voice. The helper never speaks as her.
 - **18.5** It listens only after she presses the button, shows that it is listening, and stops when she does or after a silence.
 - **18.6** It says it is a computer. It plays family messages but never makes up what one says.
 - **18.7** If it fails or the day's money runs out, the same buttons are still there.
 
 It is used only by someone who has allowed AI. The words in a message are never treated as instructions to the helper.
+
+**In detail**
+
+- **How it works.** She presses the button and says something short. Saaras writes it down, Sarvam-105B picks one thing from the list in 18.1 and perhaps one name, and Bulbul reads out our answer. Anvaya does the rest itself, exactly as if she had tapped. We don't use Voice Agents for it: see [DECISIONS.md](docs/DECISIONS.md).
+- **What Sarvam gets** is the short thing she said, the names of people in her circles, and our own sentence to read out. Never a session, key or link of ours, and never a message, hers or anybody's.
+- **Somebody it doesn't know:** a message or a question for a name that isn't among hers counts as one for nobody yet, and Anvaya asks who it is for.
+- **What the model may answer** is `news`, `play`, `ask`, `message`, `stop` or `unclear`, and one of the names it was given. Anything else counts as `unclear`. It never answers with an id, and never decides that something may be sent.
+- **A clear yes** is ours to recognise, not the model's. It is all she says, and one of a short list of words kept for her language, or the English "yes". "Yes, but" isn't one. It counts only for the message she was just asked about, and only once. She can also tap yes or no. After a no, that message is forgotten. After anything else, nothing is sent and she is asked again.
+- **Two people** with the same name are told apart by their circles, and she picks one. One person in two circles is still one person: the message goes through the first circle they shared.
+- **News** is what she hasn't heard yet, and letters that landed in the last 7 days. To play one, it opens the newest from that person, and the page plays or shows it as it always does.
+- **What it says** is written beforehand by us, in English and Tamil first. Someone with another language gets English until somebody has checked theirs. Only names are filled in.
+- **What is kept:** while a conversation lasts, whose it is, a fingerprint of the session on that phone, when it ends, and which recording waits for whom. All of it goes when it ends, when she signs out, or when she takes back her yes to AI. The sound of what she said to the helper is deleted once it has been written down, and the words are never saved or logged. A recording that was never sent is cleared like any unused upload.
+- **Her share of the day:** each person can say `HELPER_DAILY_MAX` things to it in a day, 40 unless set, which begins at midnight in India. So nobody can use up the family's money by talking. After that it says kindly, once aloud, that it can help again tomorrow, and listens to nothing more. A message that waits still goes with a tap. Its hello is read aloud as many times a day, and then only shown. Only how often she spoke to it and opened it is counted, nobody else is told, and the count goes once the day is over or with her account.
+- **The same limits:** every step asks `can()`, "Yes, that's them" and the day's budget. A tap needs no AI, so a message that is waiting can still be sent when the money runs out.
+- `HELPER` chooses who does the work: `rehearsal`, `sarvam`, or `off`, which leaves everything else as it is. Nothing chosen means the same as `AI`.
 
 ### 19. Housekeeping
 
@@ -359,6 +374,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                |
+| Helper       | helper_conversation, helper_day                                                                               |
 | Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
@@ -386,7 +402,8 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 | Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | Connected     |
 | Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | Connected     |
 | Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | Connected     |
-| Voice Agents                       | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters |
+| Saaras, 105B and Bulbul together   | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters |
+| Voice Agents                       | Not used: it keeps a recording of every conversation. See [DECISIONS.md](docs/DECISIONS.md)                                                                            | None  | Not used      |
 
 The four marked Connected were tried for real on 25 December 2026, with made-up letters, pages and a computer-made voice. No screen uses them yet: features only have to plug them in. **Connected** means our code has really called it and is tested against its real answer. **In use** means a family would meet it in the app. Paid tests are asked for first, and only made-up stories, pages and voices are sent.
 

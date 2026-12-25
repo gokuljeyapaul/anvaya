@@ -1,4 +1,5 @@
 import type { Transcript } from '@anvaya/shared'
+import { rehearseHelper } from './helper'
 import type { AiPorts, Direction } from '../ports'
 
 const CALLBACK_TOKEN = 'callback-secret'
@@ -88,6 +89,8 @@ export function createFakeAi(): FakeAi {
       readPage: 50,
       translatePerThousandCharacters: 200,
       cloneVoicePerThousandCharacters: 200,
+      hearClip: 25,
+      understand: 2,
     },
     speech: {
       async startTranscription({ beforeStart }) {
@@ -143,6 +146,7 @@ export function createFakeAi(): FakeAi {
     cloneVoice: {
       readAloud: () => answer('clone_voice', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
     },
+    helper: rehearseHelper(answer),
   }
   return fake
 }

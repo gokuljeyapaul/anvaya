@@ -76,10 +76,13 @@ KEEP_QUIET_CIRCLES=never
 #   AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE, for stories
 #   AI_DICTATION, AI_PAGES and AI_TRANSLATION, for letters
 #   AI_CLONE_VOICE, for a story in someone's voice
+#   HELPER, for the voice helper. It can also be off, which takes only the helper away. It can't be ollama
 # AI_PAGES can also be off, so no picture of a page is ever sent. Sarvam keeps every page for up to 45 days, and we can't
 # delete one. So the live app sends pages only with AI_PAGES_KEPT_BY_SARVAM=accepted, once the family has been told.
 AI=rehearsal
 DAILY_LIMIT_INR=75
+# How many things one person can say to the voice helper in a day, which begins at midnight in India. 1 or more.
+HELPER_DAILY_MAX=40
 SARVAM_API_KEY=
 SARVAM_CALLBACK_TOKEN=
 # Sarvam calls this when it has listened to a recording, so it must be a public https address.
