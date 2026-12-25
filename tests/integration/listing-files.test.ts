@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { FilesPort } from '../../api/src/integrations/ports'
 import { openProviders } from '../support/providers'
 import type { Settings } from '../support/providers'
+import { createStandInR2, filesInR2 } from '../support/r2'
 import type { StoredFile } from '../support/storage'
 import { temporaryFolders } from '../support/temporary'
 
@@ -12,7 +14,12 @@ const newFolder = temporaryFolders()
 const PATHS = ['b/one', 'b/one/clean', 'a/two', 'a-b/three', 'b/read-aloud/four', 'c/five', 'c/six']
 
 async function storage(settings: Settings) {
+  if (settings.FILES === 'r2') return pagesOf(await filesInR2(createStandInR2()), () => Promise.resolve())
   const { files, close } = await open(settings)
+  return pagesOf(files, close)
+}
+
+function pagesOf(files: FilesPort, close: () => Promise<void>) {
   const { list } = files as unknown as {
     list?: (page: { after?: string; limit: number }) => Promise<StoredFile[]>
   }
@@ -24,7 +31,7 @@ async function storage(settings: Settings) {
   return { page, write, remove: (path: string) => files.remove([path]), close }
 }
 
-describe.each(['memory', 'folder'])('listing the files kept in %s', (where) => {
+describe.each(['memory', 'folder', 'r2'])('listing the files kept in %s', (where) => {
   const settings = async () => ({ DATABASE: where, FILES: where, DATA_FOLDER: await newFolder() })
 
   it(

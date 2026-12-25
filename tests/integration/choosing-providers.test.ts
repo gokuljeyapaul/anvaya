@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { readChoices } from '../../api/src/choices'
 import { openProviders, refusalOf } from '../support/providers'
+import { R2_SETTINGS } from '../support/r2'
 import { SECRETS } from '../support/sarvam'
+import { SUPABASE_SETTINGS } from '../support/supabase'
 import { temporaryFolders } from '../support/temporary'
 
 /** As close to the real thing as settings can get. Email has no live provider yet. */
@@ -14,6 +16,15 @@ const LIVE = {
   AI: 'sarvam',
   AI_PAGES_KEPT_BY_SARVAM: 'accepted',
   ...SECRETS,
+}
+
+const REAL = { DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase' }
+const { R2_BUCKET, ...R2_KEYS } = R2_SETTINGS
+/** Everything the real services need to know. */
+const CONNECTED = {
+  DATABASE_URL: 'postgresql://postgres.madeupproject:not-a-password@pooler.example.com:6543/postgres',
+  ...R2_KEYS,
+  ...SUPABASE_SETTINGS,
 }
 
 describe('choosing who does each job', () => {
@@ -32,21 +43,42 @@ describe('choosing who does each job', () => {
     for (const part of [`${setting}=${name}`, ...choices]) expect(refusal).toContain(part)
   })
 
+  it.each(Object.keys(CONNECTED))('refuses to start without %s, and shows nothing of the others', async (missing) => {
+    for (const nothing of [undefined, '']) {
+      const refusal = await refusalOf(open, { ...REAL, R2_BUCKET, ...CONNECTED, [missing]: nothing })
+      expect(refusal).toContain(missing)
+      for (const [name, value] of Object.entries(CONNECTED)) {
+        expect(refusal).not.toContain(value)
+        if (name !== missing) expect(refusal).not.toMatch(new RegExp(`\\b${name}\\b`))
+      }
+    }
+  })
+
   it.each([
-    ['DATABASE', 'supabase'],
-    ['FILES', 'r2'],
-    ['SIGN_IN', 'supabase'],
-  ])('says that %s=%s is not connected yet', async (setting, name) => {
-    const refusal = await refusalOf(open, { [setting]: name })
-    expect(refusal).toContain(`${setting}=${name}`)
-    expect(refusal).toContain('not connected yet')
+    ['DATABASE_URL', 'coconut-husk-1974'],
+    ['DATABASE_URL', 'https://db.example.com/coconut-husk-1974'],
+    ['R2_ENDPOINT', 'coconut-husk-1974'],
+    ['R2_ENDPOINT', 'http://coconut-husk-1974.r2.cloudflarestorage.com'],
+    ['SUPABASE_URL', 'coconut-husk-1974'],
+    ['SUPABASE_URL', 'http://coconut-husk-1974.supabase.co'],
+  ])('refuses a %s that is no use, or would send secrets where all can read them', async (setting, value) => {
+    const refusal = await refusalOf(open, { ...REAL, R2_BUCKET, ...CONNECTED, [setting]: value })
+    expect(refusal).toContain(setting)
+    expect(refusal).not.toContain('coconut-husk')
   })
 
   it.each([
     ['folder', 'memory'],
     ['memory', 'folder'],
+    ['supabase', 'memory'],
+    ['folder', 'r2'],
   ])('refuses DATABASE=%s with FILES=%s, because half of every story would vanish', async (database, files) => {
-    const refusal = await refusalOf(open, { DATABASE: database, FILES: files, DATA_FOLDER: await newFolder() })
+    const refusal = await refusalOf(open, {
+      ...CONNECTED,
+      DATABASE: database,
+      FILES: files,
+      DATA_FOLDER: await newFolder(),
+    })
     expect(refusal).toContain(`DATABASE=${database}`)
     expect(refusal).toContain(`FILES=${files}`)
   })

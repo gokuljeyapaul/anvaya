@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
-import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
+import type { AiPorts, DatabasePort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { WEB_ORIGIN } from './api'
@@ -58,6 +58,10 @@ export interface World {
 export interface WorldOptions {
   /** A database with something in it already. Otherwise an empty one. */
   db?: PGlite
+  /** Another way to the same database. Otherwise directly. */
+  database?: DatabasePort
+  /** Another sign-in service, instead of the rehearsal. */
+  signIn?: SignInPort
   dailyLimitPaise?: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
@@ -75,6 +79,8 @@ export interface WorldOptions {
 /** All of Anvaya with a real database and router. Only outside services are fake. */
 export async function createWorld({
   db: given,
+  database,
+  signIn: otherSignIn,
   dailyLimitPaise = 7500,
   outside,
   ...chosen
@@ -97,15 +103,17 @@ export async function createWorld({
     background: (work: Promise<void>) => working.push(work),
   }
   const ports = {
-    database: asPort(
-      db,
-      (sql) => {
-        queries.push(sql)
-        world.beforeQuery(sql)
-      },
-      changed,
-    ),
-    signIn,
+    database:
+      database ??
+      asPort(
+        db,
+        (sql) => {
+          queries.push(sql)
+          world.beforeQuery(sql)
+        },
+        changed,
+      ),
+    signIn: otherSignIn ?? signIn,
     files,
     ai: outside?.ai ?? ai,
     email,
