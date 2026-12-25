@@ -5,7 +5,11 @@ interface TryAgainProps {
 }
 
 export function TryAgain({ onRetry }: TryAgainProps) {
-  const retry = onRetry ?? (() => { window.location.reload() })
+  const retry =
+    onRetry ??
+    (() => {
+      window.location.reload()
+    })
   return (
     <div className="state">
       <p className="state-heading">{en.states.tryAgain}</p>

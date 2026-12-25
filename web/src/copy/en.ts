@@ -29,7 +29,7 @@ export const en = {
     offline: 'No connection',
     offlineBody: 'Check your internet and try again.',
     nothingHere: 'Nothing here',
-    nothingHereBody: "That page doesn’t exist, or you may not have permission to see it.",
+    nothingHereBody: 'That page doesn’t exist, or you may not have permission to see it.',
     tryAgain: 'Something went wrong',
     tryAgainBody: 'An unexpected error occurred.',
   },

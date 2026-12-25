@@ -31,7 +31,9 @@ export function Field({
         type={type}
         className="field-input"
         value={value}
-        onChange={(e) => { onChange(e.target.value) }}
+        onChange={(e) => {
+          onChange(e.target.value)
+        }}
         placeholder={placeholder}
         required={required}
         autoComplete={autoComplete}

@@ -55,17 +55,25 @@ function App() {
     void openPage(call, location.pathname, location.search).then((p) => {
       if (!cancelled) setPage(p)
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
-    const onPop = () => { load(setPage) }
+    const onPop = () => {
+      load(setPage)
+    }
     window.addEventListener('popstate', onPop)
-    return () => { window.removeEventListener('popstate', onPop) }
+    return () => {
+      window.removeEventListener('popstate', onPop)
+    }
   }, [])
 
   if (page === null) return <Loading />
-  return renderPage(page, () => { load(setPage) })
+  return renderPage(page, () => {
+    load(setPage)
+  })
 }
 
 const root = document.getElementById('root')
