@@ -111,7 +111,16 @@ describe('every request, now and later', () => {
   ]
 
   /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
-  const SHORT = new Set(['ourWords', 'seeCircles', 'seeEnvelopes', 'seeMembers', 'seeTales', 'seeVoices'])
+  const SHORT = new Set([
+    'ourWords',
+    'seeCircles',
+    'seeConsents',
+    'seeEnvelopes',
+    'seeInvitations',
+    'seeMembers',
+    'seeTales',
+    'seeVoices',
+  ])
 
   it('gives every list as items and what comes next, and one that can grow in pages', () => {
     const odd = all
