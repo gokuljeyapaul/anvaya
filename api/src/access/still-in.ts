@@ -20,3 +20,12 @@ export async function isStillIn(tx: DatabasePort, personId: PersonId, circleIds:
   )
   return rows.length === new Set(circleIds).size
 }
+
+/**
+ * Comes before anything new is written for someone. Their account may have closed since the request came in, and leave a
+ * row without a name. Until the transaction ends, it can't close.
+ */
+export async function mustStillBeHere(tx: DatabasePort, personId: PersonId): Promise<void> {
+  const here = await tx.query('select 1 from person where id = $1 and name is not null for key share', [personId])
+  if (here.length === 0) throw new Error('A signed-in person disappeared')
+}

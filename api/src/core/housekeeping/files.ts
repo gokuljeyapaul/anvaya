@@ -31,6 +31,27 @@ export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<
   return new Set(unknown.map(({ path }) => path))
 }
 
+/** Fewer than this could really all be lost. */
+const A_FEW = 10
+
+class DatabaseKnowsNoFile extends Error {
+  override readonly name = 'DatabaseKnowsNoFile'
+}
+
+/**
+ * With an empty or a wrong database beside the right storage, every file a family has would look lost. So when it knows
+ * none of them at all, nothing is removed, and somebody has to look.
+ */
+export async function checkTheyBelongTogether(db: DatabasePort, listing: Listing, batch: number): Promise<void> {
+  if (listing.size < A_FEW) return
+  const paths = [...listing.keys()]
+  for (let i = 0; i < paths.length; i += batch) {
+    const some = paths.slice(i, i + batch)
+    if ((await unknownOf(db, some)).size < some.length) return
+  }
+  throw new DatabaseKnowsNoFile()
+}
+
 /** Every file that should be there now. Not one still on its way, or that was refused or deleted. */
 const EXPECTED = `
   select path from media where status = 'ready' and deleted_at is null

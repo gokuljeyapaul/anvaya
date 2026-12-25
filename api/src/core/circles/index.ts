@@ -1,4 +1,5 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
+import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import { createMembers } from './members'
@@ -24,6 +25,7 @@ export function createCircles({ db, limits, background, report }: CirclesNeeds) 
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
     start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
       return db.transaction(async (tx) => {
+        await mustStillBeHere(tx, starter)
         const circleId = await insertedId<CircleId>(tx, 'insert into circle (name) values ($1) returning id', [name])
         await tx.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`, [
           circleId,

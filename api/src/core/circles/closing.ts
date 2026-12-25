@@ -44,7 +44,7 @@ export function createClosing(needs: CloseNeeds) {
 
     /** `email` is the one they sign in with. Closing it again changes nothing. */
     async account(person: PersonId, email: string): Promise<'closed' | 'last_core_member'> {
-      const outcome = await db.transaction(async (tx) => {
+      const close = async (tx: DatabasePort) => {
         const locked = await lockCirclesOf(tx, person)
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
@@ -58,13 +58,14 @@ export function createClosing(needs: CloseNeeds) {
         // Somebody pressed it twice.
         if (!login?.id) return 'closed'
         const now = await circlesOf(tx, person)
-        if (now.some(({ id }) => !locked.includes(id))) throw new Error('Someone joined a circle while closing')
+        if (now.some(({ id }) => !locked.includes(id))) throw new JoinedMeanwhile()
 
         await forgetThings(tx, person, email)
         await noteClosed(tx, login.id)
         await forgetUnneeded(tx, trash, [person, ...others])
         return 'closed'
-      })
+      }
+      const outcome = await untilNobodyJoins(() => db.transaction(close))
       wake()
       background(trash.empty())
       return outcome
@@ -85,6 +86,22 @@ export function createClosing(needs: CloseNeeds) {
     await forgetMediaOf(tx, trash, person)
     await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2)', [person, email])
     await forgetMembership(tx, person)
+  }
+}
+
+/** They joined or started a circle after the others were locked. Nothing has changed yet. */
+class JoinedMeanwhile extends Error {
+  override readonly name = 'JoinedMeanwhile'
+}
+
+const MOST_TRIES = 5
+
+async function untilNobodyJoins<T>(close: () => Promise<T>, tries = 1): Promise<T> {
+  try {
+    return await close()
+  } catch (error) {
+    if (!(error instanceof JoinedMeanwhile) || tries === MOST_TRIES) throw error
+    return untilNobodyJoins(close, tries + 1)
   }
 }
 

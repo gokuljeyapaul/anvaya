@@ -88,8 +88,8 @@ function whyNot(error: unknown): string {
 const sayable = (error: unknown) => (error instanceof PlainError ? error.message : 'Something else went wrong.')
 
 function table({ lines, missingFiles }: CleanUp): string {
-  const rows = lines.map(
-    ({ kind, count, bytes }) => `  ${kind.padEnd(15)}${String(count).padStart(8)}   ${size(bytes)}`,
+  const rows = lines.map(({ kind, count, bytes }) =>
+    `  ${kind.padEnd(15)}${String(count).padStart(8)}   ${size(bytes)}`.trimEnd(),
   )
   return [...rows, `Records whose file is missing: ${String(missingFiles)}`].join('\n')
 }

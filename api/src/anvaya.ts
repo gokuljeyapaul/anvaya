@@ -22,7 +22,7 @@ import { createTheatre } from './core/theatre'
 import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
 import { createWords } from './core/words'
-import { createEvents, saveEvent } from './events'
+import { createEvents, isUnderWay, saveEvent } from './events'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
@@ -70,11 +70,12 @@ export interface Anvaya {
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
-  const identity = createIdentity({ ...settings, signIn, db: database })
+  const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
+  const identity = createIdentity({ ...settings, signIn, db: database, isClosing })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const circles = createCircles({ ...settings, db: database, limits })
   const messages = createMessages({ ...settings, db: database, email, signIn })
-  const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits })
+  const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits, isClosing })
   const trash = createTrash({ ...settings, db: database, files })
   const jobs = createJobs({ ...settings, db: database, files, ai, trash })
   const media = createMedia({

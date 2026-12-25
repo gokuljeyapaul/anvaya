@@ -2,7 +2,7 @@ import type { DatabasePort } from '../integrations/ports'
 import { finishEvent, retryEvent, setAsideStuck, takeEvent } from './queue'
 import type { EventKind, HappenedEvent } from './queue'
 
-export { saveEvent } from './queue'
+export { isUnderWay, saveEvent } from './queue'
 export type { EventKind } from './queue'
 
 export interface EventsNeeds {

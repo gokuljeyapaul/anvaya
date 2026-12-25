@@ -2,7 +2,7 @@ import type { CircleId, MediaId } from '@anvaya/shared'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
 import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD } from './due'
-import { unknownOf } from './files'
+import { checkTheyBelongTogether, unknownOf } from './files'
 import type { Listing } from './files'
 import type { Kind } from './kinds'
 
@@ -108,8 +108,10 @@ async function clearUploads({ db, media, days, batch, listing, note }: Round): P
 type Lost = (file: { path: string; bytes: number }) => Promise<void>
 
 async function eachLost({ db, days, batch, listing }: Round, work: Lost): Promise<void> {
+  if (!listing) return
+  await checkTheyBelongTogether(db, listing, batch)
   const before = Date.now() - asDays(days) * 24 * 60 * 60 * 1000
-  const old = [...(listing?.values() ?? [])].filter(({ storedAt }) => Date.parse(storedAt) < before)
+  const old = [...listing.values()].filter(({ storedAt }) => Date.parse(storedAt) < before)
   for (let i = 0; i < old.length; i += batch) {
     const some = old.slice(i, i + batch)
     const unknown = await unknownOf(

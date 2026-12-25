@@ -12,6 +12,8 @@ export interface IdentityNeeds {
   db: DatabasePort
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
+  /** Whether the account behind a login has closed, and the login itself is still to go. */
+  isClosing: (loginId: string) => Promise<boolean>
 }
 
 /** Google doesn't say which language someone reads, so they start here and can change it. */
@@ -20,7 +22,7 @@ const FIRST_LANGUAGE: Language = 'en-IN'
 const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
-export function createIdentity({ signIn, db, report, background }: IdentityNeeds) {
+export function createIdentity({ signIn, db, report, background, isClosing }: IdentityNeeds) {
   return {
     async identify(sessionToken: string | null): Promise<Caller> {
       const login = sessionToken === null ? null : await signIn.loginFor(sessionToken)
@@ -54,7 +56,7 @@ export function createIdentity({ signIn, db, report, background }: IdentityNeeds
       return person?.loginId ? signIn.prove(person.loginId, proof) : null
     },
 
-    /** After an account has closed. Somebody who came back through Google in the meantime keeps their login. */
+    /** After an account has closed. A login that somebody uses is never taken away. */
     async forgetLogin(loginId: string): Promise<void> {
       if (!(await findPerson(db, loginId))) await signIn.removeLogin(loginId)
     },
@@ -79,12 +81,15 @@ export function createIdentity({ signIn, db, report, background }: IdentityNeeds
 
     async finishGoogle(details: Input<'finishGoogle'>): Promise<Session | null> {
       const login = await signIn.finishGoogle(details)
-      return (
-        login && {
-          person: await ensurePerson(db, login.loginId, login.name, FIRST_LANGUAGE),
-          token: login.sessionToken,
-        }
-      )
+      if (!login) return null
+      if (await isClosing(login.loginId)) {
+        await signIn.endSession(login.sessionToken)
+        return null
+      }
+      return {
+        person: await ensurePerson(db, login.loginId, login.name, FIRST_LANGUAGE),
+        token: login.sessionToken,
+      }
     },
   }
 }
