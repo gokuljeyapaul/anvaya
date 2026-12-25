@@ -1,11 +1,11 @@
-import type { CircleId, Input, Language, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay } from '../../access/seeing-letters'
+import { holdOwnChild } from '../../access/own-child'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
-import { createDrafts } from './drafts'
-import type { FromDraft } from './drafts'
+import { createDrafts, orUnusable } from './drafts'
 import { createLanding } from './landing'
 import type { LandingNeeds } from './landing'
 import { NOBODYS } from './leaving'
@@ -14,7 +14,8 @@ import { createTranslations } from './translations'
 import { landingsOf } from './when'
 import type { Correspondent, Landing, Landings, LetterTimes } from './when'
 
-export { forgetDraftsOf, forgetOldDrafts, oldDraft } from './drafts'
+export { forgetDraftsOf, forgetOldDrafts, oldDraft, orUnusable } from './drafts'
+export type { Contents } from './drafts'
 export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters } from './leaving'
 export { readLetters } from './reading'
 export type { LandedLetter } from './reading'
@@ -27,18 +28,6 @@ export interface LettersNeeds extends LandingNeeds {
   forgetUnneeded: (tx: DatabasePort, personIds: PersonId[]) => Promise<void>
   /** Has the landed ones noticed now, and not only at the next catch-up. */
   wake: () => void
-}
-
-/** Found out only after something had already changed. */
-class NotSent extends Error {}
-
-const TYPED: FromDraft = { mediaIds: null, from: null, language: null }
-
-interface Contents {
-  mediaIds: MediaId[]
-  textFrom: NonNullable<Letter['textFrom']> | null
-  /** Null for the one its writer uses. */
-  language: Language | null
 }
 
 type Sent = Letter | 'not_found' | 'said_not_them' | Exclude<Landings, Landing[]>
@@ -74,26 +63,12 @@ export function createLetters(needs: LettersNeeds) {
     )
   }
 
-  /** What goes into it. Null when its draft isn't theirs. */
-  async function contentsOf(
-    tx: DatabasePort,
-    sender: PersonId,
-    { text, mediaIds: chosen, draftId }: Input<'sendLetter'>,
-  ): Promise<Contents | null> {
-    const draft = draftId === undefined ? TYPED : await drafts.use(tx, sender, draftId, chosen)
-    if (!draft) return null
-    const mediaIds = draft.mediaIds ?? chosen
-    // The draft may already be undone by now, so this undoes everything.
-    if (text === null && mediaIds.length === 0) throw new NotSent()
-    if (!(await media.areFree(tx, sender, mediaIds))) throw new NotSent()
-    return { mediaIds, textFrom: text === null ? null : draft.from, language: draft.language }
-  }
-
   return {
     /** Nothing is saved unless all of it can be sent as asked. */
     async send(sender: PersonId, input: Input<'sendLetter'>): Promise<Sent> {
-      const { circleId, to, sendAs } = input
+      const { circleId, to, sendAs, forChildId } = input
       const send = async (tx: DatabasePort): Promise<Sent> => {
+        if (!(await holdOwnChild(tx, sender, { forChildId, circleIds: [circleId] }))) return 'not_found'
         const people = await holdPeople(tx, circleId)
         const me = people.find(({ id }) => id === sender)
         if (!me) return 'not_found'
@@ -107,13 +82,21 @@ export function createLetters(needs: LettersNeeds) {
         const sentAt = now()
         const landings = landingsOf(sendAs, { sender: me, readers, sentAt, times })
         if (!Array.isArray(landings)) return landings
-        const contents = await contentsOf(tx, sender, input)
-        if (!contents) return 'invalid_request'
+        const contents = await drafts.contentsOf(tx, sender, input)
 
         const [letter] = await tx.query<{ id: LetterId }>(
-          `insert into letter (from_id, circle_id, to_everyone, text, sent_at, text_from, language)
-           select id, $2, $3, $4, $5, $6, coalesce($7, language) from person where id = $1 returning id`,
-          [sender, circleId, to === 'everyone', input.text, sentAt.toISOString(), contents.textFrom, contents.language],
+          `insert into letter (from_id, circle_id, to_everyone, text, sent_at, text_from, child_id, language)
+           select id, $2, $3, $4, $5, $6, $7, coalesce($8, language) from person where id = $1 returning id`,
+          [
+            sender,
+            circleId,
+            to === 'everyone',
+            input.text,
+            sentAt.toISOString(),
+            contents.textFrom,
+            forChildId ?? null,
+            contents.language,
+          ],
         )
         if (!letter) throw new Error('An insert returned no id')
         await address(tx, letter.id, landings)
@@ -122,10 +105,7 @@ export function createLetters(needs: LettersNeeds) {
         if (!saved) throw new Error('A letter disappeared while being sent')
         return saved
       }
-      const sent = await db.transaction(send).catch((error: unknown) => {
-        if (error instanceof NotSent) return 'invalid_request' as const
-        throw error
-      })
+      const sent = await db.transaction(send).catch(orUnusable)
       if (sendAs === 'now') wake()
       if (input.draftId !== undefined) media.emptyTrash()
       return sent
@@ -178,6 +158,8 @@ export function createLetters(needs: LettersNeeds) {
 
     startDraft: drafts.start,
     seeDraft: (draftId: LetterDraftId) => drafts.see(draftId),
+    /** For a post that was spoken or handwritten, too. */
+    contentsOf: drafts.contentsOf,
     ...createTranslations(needs),
     ...createLanding(needs),
   }

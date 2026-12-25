@@ -1,11 +1,15 @@
 import type { ChildId } from '@anvaya/shared'
 import type { Children } from '../core/children'
+import type { Timelines } from '../core/timelines'
 import { AppError } from './app-error'
-import { allow, DONE, orMissing, orRefused, whole } from './results'
+import { allow, DONE, orInvalid, orMissing, orRefused, whole } from './results'
 import type { Handlers } from './types'
 
 /** For the adult first, and then the five things that a phone in a child's hand can do. */
-export function createChildrenHandlers({ profiles, shelf, view }: Children): Pick<Handlers, ChildrenEndpoint> {
+export function createChildrenHandlers(
+  { profiles, shelf, view }: Children,
+  timelines: Pick<Timelines, 'postsForChild'>,
+): Pick<Handlers, ChildrenEndpoint> {
   async function seeView(childId: ChildId) {
     const seen = await view.see(childId)
     // The profile has just gone, and this phone's session with it.
@@ -22,6 +26,8 @@ export function createChildrenHandlers({ profiles, shelf, view }: Children): Pic
       await profiles.remove(childId)
       return DONE
     },
+
+    seeChildPosts: async (input, { caller }) => orInvalid(await timelines.postsForChild(caller.personId, input)),
 
     previewForChild: async (input) => orRefused(await shelf.preview(input)),
     seeShelf: async ({ childId }) => whole(await shelf.see(childId)),
@@ -55,6 +61,7 @@ type ChildrenEndpoint =
   | 'seeChild'
   | 'updateChild'
   | 'removeChild'
+  | 'seeChildPosts'
   | 'previewForChild'
   | 'seeShelf'
   | 'putOnShelf'
