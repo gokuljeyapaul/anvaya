@@ -17,7 +17,6 @@ describe('when Sarvam does not go to plan', () => {
   const start = async (dailyLimitPaise = 7500) => {
     sarvam = createStandInSarvam()
     world = await createWorld({ outside: sarvam, dailyLimitPaise })
-    world.files.read = () => Promise.resolve(new Blob(['OggS and sound']).stream())
   }
   beforeEach(() => start())
 

@@ -101,6 +101,32 @@ describe('a database in a folder', () => {
     SLOW,
   )
 
+  it.each([
+    ['two changes with one number', '0001_zz.sql', '0001_zz.sql'],
+    ['a change with no number', 'more.sql', 'more.sql'],
+    ['a change with a short number', '2_more.sql', '2_more.sql'],
+  ])(
+    'refuses %s',
+    async (_what, name, named) => {
+      const { settings, write } = await house()
+      await write(name, `insert into people values ('Meera');`)
+      expect(await refusalOf(open, settings)).toContain(named)
+    },
+    SLOW,
+  )
+
+  it(
+    'refuses to go on when a change it ran has gone missing',
+    async () => {
+      const { settings, write, reopen } = await house()
+      await write('0002_more.sql', `insert into people values ('Meera');`)
+      await (await reopen()).close()
+      await rm(join(settings.MIGRATIONS_FOLDER, '0002_more.sql'))
+      expect(await refusalOf(open, settings)).toContain('0002_more.sql')
+    },
+    SLOW,
+  )
+
   it(
     'keeps everything in a transaction, or nothing',
     async () => {

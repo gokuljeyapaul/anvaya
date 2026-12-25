@@ -26,7 +26,9 @@ export async function createFolderShelf(folder: string): Promise<Shelf> {
         size,
         read: (from, to) =>
           to > from
-            ? (Readable.toWeb(createReadStream(content, { start: from, end: to - 1 })) as ReadableStream)
+            ? (Readable.toWeb(createReadStream(content, { start: from, end: to - 1 })) as ReadableStream<
+                Uint8Array<ArrayBuffer>
+              >)
             : new Blob().stream(),
       }
     },

@@ -79,7 +79,7 @@ describe('11. Circles and profiles', () => {
     expect(await leaveCircle(meera.call, circle)).toEqual(last)
   })
 
-  // The picture arrives with media, in PR 28.
+  // The picture has its own tests, in profile-pictures.test.ts.
   it('11.4 Everyone has one profile: name, language, city and time zone, plus a picture if they like. The city is typed in, never taken from their phone.', async () => {
     const { arjun, circle } = await arjunStartsACircle(world)
     const meera = await relativeIn(world, circle, 'Meera')

@@ -4,12 +4,12 @@ import { isStillCore } from '../../access/core-member'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
+import type { MediaDoor, Recording, Refusal } from '../media'
 import type { Messages } from '../messages'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
 import { markHeard, newsFor } from './news'
-import { findRecording, startUpload } from './recordings'
 import { readThread } from './threads'
 
 export interface StoriesNeeds {
@@ -17,40 +17,45 @@ export interface StoriesNeeds {
   files: FilesPort
   webOrigin: string
   jobs: Jobs
+  media: Pick<MediaDoor, 'startRecording' | 'recordings'>
+  /** Starts work on what has just been saved. Nobody waits for it. */
+  wake: () => void
   messages: Pick<Messages, 'somethingWaiting'>
   trash: Trash
   background: (work: Promise<void>) => void
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
-export function createStories({ db, files, webOrigin, jobs, messages, trash, background }: StoriesNeeds) {
+export function createStories({ db, files, webOrigin, jobs, media, wake, messages, trash, background }: StoriesNeeds) {
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
+  const { recordings } = media
 
-  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, audioPath, text }: NewTurn): Promise<TurnId> {
+  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
+    if (recording) await recordings.use(tx, recording)
     const [turn] = await tx.query<{ id: TurnId }>(
       'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
-      [threadId, authorId, kind, audioPath, text],
+      [threadId, authorId, kind, recording?.path ?? null, text],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.begin(tx, turn.id)
     return turn.id
   }
 
-  /** Null when the recording never arrived. */
-  async function readSaid(author: PersonId, said: Input<'reply'>['said']): Promise<Said | null> {
-    if (said.kind === 'text') return { audioPath: null, text: said.text }
-    const audioPath = await findRecording(files, author, said.audioId)
-    return audioPath === null ? null : { audioPath, text: null }
+  /** Null when the recording never arrived. Refused when it isn't one. */
+  async function readSaid(author: PersonId, said: Input<'reply'>['said']): Promise<Said | Refusal | null> {
+    if (said.kind === 'text') return { recording: null, text: said.text }
+    const recording = await recordings.check(author, said.audioId)
+    return recording === null || typeof recording === 'string' ? recording : { recording, text: null }
   }
 
   /** What happens once a turn is safely stored. Nobody waits for it. */
   function after(threadId: ThreadId, author: PersonId): void {
-    jobs.wake()
+    wake()
     messages.somethingWaiting(threadId, author)
   }
 
   return {
-    startUpload: (owner: PersonId, contentType: string) => startUpload(files, owner, contentType),
+    startUpload: media.startRecording,
     openLink: (token: string) => openLink(db, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
@@ -61,9 +66,9 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | 'not_found' | null> {
+    ): Promise<Output<'ask'> | Refusal | 'not_found' | null> {
       const said = await readSaid(asker, question)
-      if (!said) return null
+      if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
@@ -105,9 +110,9 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 
     /** The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask. */
-    async reply(author: PersonId, { threadId, said }: Input<'reply'>): Promise<Turn | null> {
+    async reply(author: PersonId, { threadId, said }: Input<'reply'>): Promise<Turn | Refusal | null> {
       const content = await readSaid(author, said)
-      if (!content) return null
+      if (!content || typeof content === 'string') return content
       const turn = await db.transaction(async (tx) => {
         const [thread] = await tx.query<{ kind: 'story' | 'reply' }>(
           `select case when teller_id = $2 and not exists (
@@ -130,18 +135,20 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
       background(trash.empty())
     },
 
-    /** Null when the turn was only written, never spoken. */
-    async play(turnId: TurnId): Promise<Output<'play'> | null> {
-      const [turn] = await db.query<{ path: string | null }>('select audio_path as path from turn where id = $1', [
-        turnId,
-      ])
-      return turn?.path ? files.playLink(turn.path) : null
+    /** Null when the turn was only written, never spoken. `not_ready` for the moment it takes to clean it. */
+    async play(turnId: TurnId): Promise<Output<'play'> | 'not_ready' | null> {
+      const [turn] = await db.query<{ path: string | null; isReady: boolean }>(
+        `select turn.audio_path as path, ${IS_READY} as "isReady" from turn where turn.id = $1`,
+        [turnId],
+      )
+      if (!turn?.path) return null
+      return turn.isReady ? files.playLink(turn.path) : 'not_ready'
     },
 
     async seeQuestion({ threadId, personId }: LinkCaller): Promise<Output<'seeQuestion'>> {
       const [question] = await db.query<QuestionRow>(
         `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
-                turn.id as "turnId", turn.text as question, turn.audio_path as "audioPath"
+                turn.id as "turnId", turn.text as question, case when ${IS_READY} then turn.audio_path end as "audioPath"
            from thread
            join turn on turn.thread_id = thread.id and turn.kind = 'question'
            join person asker on asker.id = thread.asked_by
@@ -168,19 +175,20 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
       { linkId, threadId, personId }: LinkCaller,
       { audioId, aiAllowed }: Input<'answer'>,
     ): Promise<Answered> {
-      const path = await findRecording(files, personId, audioId)
-      if (path === null) return 'recording_missing'
+      const recording = await recordings.check(personId, audioId)
+      if (recording === null) return 'recording_missing'
+      if (typeof recording === 'string') return recording
 
       const answered = await db.transaction(async (tx) => {
         if (await useLink(tx, linkId)) {
           await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
-          await addTurn(tx, { threadId, authorId: personId, kind: 'story', audioPath: path, text: null })
+          await addTurn(tx, { threadId, authorId: personId, kind: 'story', recording, text: null })
           return 'saved'
         }
         const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
           threadId,
           personId,
-          path,
+          recording.path,
         ])
         return same.length > 0 ? 'saved' : 'link_used'
       })
@@ -192,12 +200,15 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
 
 export { handOverStories } from './deleting'
 
-export type Answered = 'saved' | 'recording_missing' | 'link_used'
+/** Recordings from before there was a list of files have no row in it. */
+const IS_READY = `not exists (select 1 from media where media.path = turn.audio_path and media.status <> 'ready')`
+
+export type Answered = Refusal | 'saved' | 'recording_missing' | 'link_used'
 
 export type Stories = ReturnType<typeof createStories>
 
 interface Said {
-  audioPath: string | null
+  recording: Recording | null
   text: string | null
 }
 

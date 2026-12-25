@@ -1,5 +1,6 @@
 import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
 import type { Circles, Invitations, Profiles } from '../core/circles'
+import type { MediaDoor } from '../core/media'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Words } from '../core/words'
@@ -12,6 +13,7 @@ export interface Modules {
   profiles: Profiles
   identity: Identity
   invitations: Invitations
+  media: MediaDoor
   stories: Stories
   words: Words
   theatre: Theatre
@@ -26,6 +28,7 @@ export function createHandlers({
   profiles,
   identity,
   invitations,
+  media,
   stories,
   words,
   theatre,
@@ -52,7 +55,7 @@ export function createHandlers({
     },
 
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
-    updateProfile: (input, { caller }) => profiles.update(caller.personId, input),
+    updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
     home: async (_input, { caller: { personId } }) => {
       const [me, mine, news] = await Promise.all([
@@ -97,6 +100,14 @@ export function createHandlers({
       return enter(joined === 'email_taken' ? null : orRefused(joined), setSession)
     },
 
+    startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
+    finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),
+    seeMedia: ({ mediaId }) => media.see(mediaId),
+    deleteMedia: async ({ mediaId }) => {
+      if (!(await media.remove(mediaId))) throw new AppError('not_found')
+      return DONE
+    },
+
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     cancelLink: async ({ threadId }) => {
@@ -109,7 +120,7 @@ export function createHandlers({
     answer: async (input, { caller }) => {
       const answered = await stories.answer(caller, input)
       if (answered === 'recording_missing') throw new AppError('invalid_request')
-      if (answered === 'link_used') throw new AppError('link_unusable')
+      allow(answered === 'link_used' ? 'link_unusable' : answered, 'saved')
       return DONE
     },
 
@@ -118,7 +129,7 @@ export function createHandlers({
       await stories.markHeard(caller.personId, threadId)
       return DONE
     },
-    reply: async (input, { caller }) => orInvalid(await stories.reply(caller.personId, input)),
+    reply: async (input, { caller }) => orRefused(orInvalid(await stories.reply(caller.personId, input))),
     deleteTurn: async ({ turnId }) => {
       await stories.deleteTurn(turnId)
       return DONE
@@ -126,7 +137,7 @@ export function createHandlers({
     play: async ({ turnId }) => {
       const link = await stories.play(turnId)
       if (!link) throw new AppError('not_found')
-      return link
+      return orRefused(link)
     },
 
     confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),

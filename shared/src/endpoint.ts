@@ -13,8 +13,10 @@ export type Action =
   | 'keep_word'
   | 'direct_show'
   | 'delete'
+  | 'see_media'
+  | 'change_media'
 
-export type ThingKind = 'circle' | 'thread' | 'turn'
+export type ThingKind = 'circle' | 'thread' | 'turn' | 'media'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =
