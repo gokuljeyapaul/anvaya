@@ -27,7 +27,8 @@ describe('two changes to a circle at the same moment', () => {
     circle = must(await startAlone(arjun.call, 'Raman family'))
     meera = await joined('Meera', 'core')
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
 

@@ -34,7 +34,8 @@ describe('at the very moment a letter lands', () => {
     circle = must(await startAlone(arjun.call, 'Raman family'))
     await joins()
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
   const serverWith = ({ now }: Clock) => outside.startServer({ now } as Parameters<Outside['startServer']>[0])

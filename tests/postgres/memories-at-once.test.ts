@@ -30,7 +30,8 @@ describe('changing a memory while something in it is being deleted', () => {
     ;({ arjun, circle } = asked)
     threadId = asked.thread.id
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
 

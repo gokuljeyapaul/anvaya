@@ -27,7 +27,8 @@ beforeEach(async () => {
   arjun = (await newPerson(server, 'Arjun')).call
   meera = await newPerson(server, 'Meera')
 })
-afterEach(() => {
+afterEach(async () => {
+  await outside.settle()
   expect(outside.problems).toEqual([])
 })
 

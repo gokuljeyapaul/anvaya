@@ -1,11 +1,18 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { PASSWORD } from '../support/circles'
 import { arjunAsksAppa, must, storyIn } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
+import type { Outside } from './support/servers'
 import { joins } from '../support/invitations'
 
 const database = realDatabase()
+let outside: Outside
+
+afterEach(async () => {
+  await outside.settle()
+  expect(outside.problems).toEqual([])
+})
 
 /** Looking whether he has joined isn't enough: he may be joining at that very moment. */
 it.each([true, false])(
@@ -13,7 +20,7 @@ it.each([true, false])(
   async (aiAllowed) => {
     const { pool, heldUp } = database()
     await pool.query('truncate person, circle cascade')
-    const outside = createOutside(database())
+    outside = createOutside(database())
     const server = outside.startServer()
     const asked = await arjunAsksAppa(server)
     const { tellerId: personId, circleId } = asked.thread
@@ -38,6 +45,5 @@ it.each([true, false])(
 
     await storyIn(asked)
     expect((await pool.query('select granted from consent where person_id = $1', [personId])).rows).toEqual([])
-    expect(outside.problems).toEqual([])
   },
 )

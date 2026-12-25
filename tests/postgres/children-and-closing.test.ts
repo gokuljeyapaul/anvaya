@@ -17,7 +17,8 @@ beforeEach(async () => {
   outside = createOutside(database())
 })
 /** Two that wait for each other are ended by Postgres, and that is reported here. */
-afterEach(() => {
+afterEach(async () => {
+  await outside.settle()
   expect(outside.problems).toEqual([])
 })
 const left = async (): Promise<string[]> => {
@@ -38,7 +39,10 @@ it('opening a child’s view and closing the account never wait for each other',
     ])
     // The view may have been first, and then this phone can close nothing.
     if (closed.ok) expect(await left()).toEqual([])
-    else await database().pool.query('truncate person, circle cascade')
+    else {
+      await outside.settle()
+      await database().pool.query('truncate person, circle cascade')
+    }
   }
 }, 60_000)
 

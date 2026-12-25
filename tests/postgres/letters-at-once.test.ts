@@ -26,7 +26,8 @@ describe('two people and one letter at the same moment', () => {
     ;({ arjun, circle } = await arjunStartsACircle(server))
     meera = await newPerson(server, 'Meera')
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
 

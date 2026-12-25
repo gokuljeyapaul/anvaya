@@ -42,7 +42,8 @@ describe('passkeys used twice at the same moment', () => {
     outside = createOutside(database())
     servers = [outside.startServer(), outside.startServer()]
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await outside.settle()
     expect(outside.problems).toEqual([])
   })
   const count = async (table: string) => (await database().pool.query(`select 1 from ${table}`)).rows.length
