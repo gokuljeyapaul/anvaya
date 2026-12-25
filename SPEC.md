@@ -166,6 +166,8 @@ Everything that happens is an entry on a timeline. Each circle has one, and each
 - **13.6** Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.
 - **13.7** Whoever wrote a post can correct its words and when it happened, and others see that it was changed. They are never told when, and it keeps its place.
 - **13.8** Somebody can list only what they have kept private.
+- **13.9** A post can start as something spoken or handwritten, by the same rules as a letter (14.6 and 14.7).
+- **13.10** Whatever is posted, for oneself or for a child, is found by exactly those it was shared with, file and all, and by nobody else once it is taken back or they have left.
 
 ### 14. Messages and letters
 
@@ -210,16 +212,21 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 
 - **17.1** A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.
 - **17.2** That adult opens the child's view, which shows only what they put there, one thing at a time, after seeing it as the child will. Only stories judged gentle can be put there.
-- **17.3** A child's voice is never copied, because Anvaya never records a child.
+- **17.3** A child's voice is never copied. What an adult records for a child is never used as anybody's voice.
 - **17.4** A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.
 - **17.5** Removing the child's profile removes everything kept for them.
 - **17.6** Leaving the child's view takes the adult's own password or passkey. Until then, that phone can do nothing else.
 - **17.7** One adult can keep up to 12 children's profiles.
+- **17.8** An adult can post or send something for their own child. It stays the adult's own, and whoever sees it sees the child's nickname, and never their age group.
+- **17.9** That adult finds everything they posted for a child in one place, and can put the child on a post or take them off later.
+- **17.10** When the child's profile goes, what was posted for them stays the adult's, without the nickname.
 
 **In detail**
 
-- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists. Another parent makes a profile of their own.
-- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording. Neither ever goes to an AI, a log or an email.
+- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists, until that adult posts or sends something for them. Another parent makes a profile of their own.
+- **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email.
+- **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in. The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
+- **A child's recording** is a file like any other of the adult's. Turning it into text sends it to Sarvam, as with any draft, and only when the adult asks for it and has allowed AI.
 - **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
 - **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
 - **Seeing it first.** The preview is exactly what the child will get: title, teller, sound and scenes. It carries a mark, and only that mark puts the story on the shelf. If anything about it changes later, such as its scenes or its judgement, or if the adult can no longer hear it, the child can't open it until the adult has looked again.
