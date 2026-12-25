@@ -24,7 +24,10 @@ MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
 
 # Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
-# AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE each override AI for one job.
+# Each of these overrides AI for one job:
+#   AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE, for stories
+#   AI_DICTATION, AI_PAGES and AI_TRANSLATION, for letters
+#   AI_CLONE_VOICE, for a story in someone's voice
 AI=rehearsal
 DAILY_LIMIT_INR=75
 SARVAM_API_KEY=

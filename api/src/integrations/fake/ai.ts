@@ -80,6 +80,10 @@ export function createFakeAi(): FakeAi {
       readAloudPerThousandCharacters: 200,
       readStory: 100,
       judgeStory: 2,
+      dictatePerMinute: 50,
+      readPage: 50,
+      translatePerThousandCharacters: 200,
+      cloneVoicePerThousandCharacters: 200,
     },
     speech: {
       async startTranscription({ beforeStart }) {
@@ -119,6 +123,19 @@ export function createFakeAi(): FakeAi {
     },
     judge: {
       story: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
+    },
+    dictation: {
+      tidy: () => answer('dictate', { text: 'Dear Meera, the mangoes came. Love, Paati.' }),
+    },
+    pages: {
+      read: ({ pages }) =>
+        answer('read_pages', { text: pages.map((_page, i) => `Page ${String(i + 1)}`).join('\n\n') }),
+    },
+    translation: {
+      translate: ({ text, to }) => answer('translate_letter', `[${to}] ${text}`),
+    },
+    cloneVoice: {
+      readAloud: () => answer('clone_voice', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
     },
   }
   return fake

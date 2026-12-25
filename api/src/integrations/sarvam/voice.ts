@@ -1,8 +1,8 @@
 import type { Language } from '@anvaya/shared'
-import { UnusableAnswer } from '../chat'
 import { AiFailed } from '../ports'
 import type { VoicePort } from '../ports'
 import type { CallSarvam } from './client'
+import { mp3In } from './sound'
 
 /** One calm voice for each language Bulbul speaks. */
 const VOICES: Partial<Record<Language, string>> = {
@@ -33,10 +33,7 @@ export function createVoice(call: CallSarvam): VoicePort {
         pace: 0.9,
         output_audio_codec: 'mp3',
       })) as { audios?: string[] }
-      const [sound] = audios ?? []
-      if (!sound) throw new UnusableAnswer()
-      const bytes = Uint8Array.from(atob(sound), (character) => character.charCodeAt(0))
-      return { audio: bytes.buffer, contentType: 'audio/mpeg' }
+      return mp3In(audios?.[0])
     },
   }
 }

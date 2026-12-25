@@ -2,7 +2,7 @@
 
 Tests ask whether our code works. These ask whether a family would be happy with what the AI said. The app's own code asks the questions, so a changed prompt is what gets scored.
 
-**The Tamil, Hindi and Telugu here still need a fluent speaker's check.** An AI wrote them, along with the accepted wordings. Every story is made up.
+**The Tamil, Hindi, Telugu and Malayalam here still need a fluent speaker's check.** An AI wrote them, along with the accepted wordings. Every story is made up.
 
 ## Running them
 
@@ -26,16 +26,20 @@ After changing a prompt, its recordings are out of date and `npm run evals` fail
 
 ## How each job is scored
 
-| Job             | Scored by                                                                                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                                                     |
-| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                                                           |
-| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                                                 |
-| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                                                 |
-| Judging a story | Kind, and whether it is gentle. A sad story called gentle and a gentle one called sad each have their own row. Sad and unsure both mean no show, so mixing those up isn't scored. |
-| Puppet show     | Scenes that survive the app's own checks, the right puppets, and imagined things marked. Asked only about stories that may be shown.                                              |
-| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                                                          |
-| Spelling        | Close to how a family would spell it.                                                                                                                                             |
+| Job             | Scored by                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing it down | Words missed, added or changed, against the script. Then the names, food and relatives alone.                                                                                                      |
+| Captions        | Facts each line must mention, and wrong translations it must not. The judge says whether anything was added or changed.                                                                            |
+| Words to keep   | 3 to 5 real words, not everyday ones, with the right meanings. The judge checks only meanings that aren't listed.                                                                                  |
+| Next question   | One short question. The judge says whether it is about the story, already answered, or intrusive.                                                                                                  |
+| Judging a story | Kind, and whether it is gentle. A sad story called gentle and a gentle one called sad each have their own row. Sad and unsure both mean no show, so mixing those up isn't scored.                  |
+| Puppet show     | Scenes that survive the app's own checks, the right puppets, and imagined things marked. Asked only about stories that may be shown.                                                               |
+| Reading aloud   | Saaras writes down what Bulbul said. Letters are compared with the text.                                                                                                                           |
+| Spoken letters  | Dictate writes a letter said with "um"s. Names, numbers, dates and every "not" must stay, slips must go, and more than one word nobody said is a failure.                                          |
+| Pages           | Document AI reads a picture of a page. Its words, then its names and amounts alone. A crossed-out word may not stand, nothing may be made up for an ink blot, and orders on a page are only words. |
+| Letters         | Sarvam Translate. Names, numbers and what is meant, then respect and warmth: a grandfather is never spoken to like a child.                                                                        |
+| Copied voice    | Saaras writes down what the copied voice said. Letters are compared with the text.                                                                                                                 |
+| Spelling        | Close to how a family would spell it.                                                                                                                                                              |
 
 The judge is `gemma4:31b`, on Ollama. It answers only yes or no. "Planted mistakes" checks that the scoring and the judge still catch the mistakes we have seen.
 
@@ -56,11 +60,29 @@ To choose the threshold:
 2. `npm run evals -- --chances` shows how likely Prism thought each mood. The threshold is applied after the answer, so trying another one costs nothing. Leave room around it: the same question can get a slightly different number.
 3. `npm run evals:live -- judging --held-back --yes` asks the rest, once.
 
-Judging refuses to ask anything but Sarvam Prism.
+Judging refuses to ask anything but Sarvam Prism, and each job in the next section refuses anything but its own product.
 
 **Result, 25 December 2026, each held-back story asked once.** All 7 hurtful stories were kept from being gentle, 9 of 10 gentle ones were called gentle, and all 19 kinds were right. The miss is `first-day-at-school`, at 0.856 against the 0.9 needed. It was closer than it sounds: `the-bus-on-the-ghat-road`, a near-fatal accident told as a joke, reached 0.847 for gentle. Only the high threshold stopped it, and no lower one would safely fit between those two. The threshold, wording, labels and marks were not changed afterwards. Everyone has now seen these answers, so a new wording needs new held-back stories.
 
 **The old 66.6% can't be compared.** Until Prism, Sarvam-105B gave the kind and mood along with the scenes, and one score covered all of it. The tooth story lost its points for being called sad. The puppet show row now covers scenes only, so its 100% is not an improvement. The tooth story's mood waits to be judged again.
+
+## Spoken letters, pages, letters and copied voices
+
+Nothing has been asked yet. Marks and cases were settled first. Seven cases are for practice and eleven are held back, under the same rules as judging: settings may be chosen by looking at the practice ones only.
+
+`npm run evals:live -- pages` shows the cost of one job. Add `--yes` to spend it, and `--held-back` once its settings are final.
+
+**The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
+
+| Page             | Script     | Font         | Made by                  |
+| ---------------- | ---------- | ------------ | ------------------------ |
+| mangoes          | Latin      | Caveat       | Impallari Type           |
+| orders-on-a-page | Latin      | Patrick Hand | Patrick Wagesreiter      |
+| nani-is-coming   | Devanagari | Kalam        | Indian Type Foundry      |
+| rasam            | Tamil      | Kavivanar    | Tharique Azeez           |
+| rain-in-kerala   | Malayalam  | Chilanka     | Santhosh Thottingal, SMC |
+
+**The copied voice** is copied from the computer-made voice in `tests/recorded/tooth-story.webm`. Never use a real person's voice here.
 
 ## Rules
 
@@ -73,4 +95,7 @@ Judging refuses to ask anything but Sarvam Prism.
 - **How a real elder is heard.** The recordings use a clear, made voice with a little hiss.
 - **Whether a voice sounds warm.** Reading aloud is scored by Sarvam listening to Sarvam, so a mistake both make is missed.
 - **Whether a caption is charming,** or only correct.
+- **Real handwriting.** Fonts are neater than any grandfather, and every letter is the same each time.
+- **Whether a copied voice sounds like its owner.** Only its words are scored. A person has to listen.
+- **How warm a whole letter feels.** Only its pronouns and dear words are looked at.
 - **How often an answer changes.** Each question is asked once.
