@@ -118,7 +118,7 @@ export function createFakeAi(): FakeAi {
       direct: () => answer('direct', fake.direction),
     },
     judge: {
-      judge: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
+      story: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
     },
   }
   return fake
