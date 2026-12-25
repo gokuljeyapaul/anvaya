@@ -11,7 +11,7 @@ import { wav } from '../support/made/wav'
 import { sends } from '../support/media'
 import { changeMemory, createMemory, put, seeMemory } from '../support/memories'
 import { must } from '../support/people'
-import { BAD, CHILD, holdBack, NOT_FOUND, picturePost, postOf, report, safeFamily } from '../support/safety'
+import { BAD, CHILD, holdBack, mark, NOT_FOUND, picturePost, postOf, report, safeFamily } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
 import { changePost, deletePost, seePost, sharePost, unsharePost, writes } from '../support/timelines'
 
@@ -67,13 +67,14 @@ it('and so does a picture of a person that two reported, when only the name chan
   expect(rows).toEqual([{ picture: null }])
 })
 
-it('a picture reported as sexual with a child can’t be deleted and shared anew by its author', async () => {
+it('a picture reported as sexual with a child can’t be deleted and shared anew by its author, unless it is clearly fine', async () => {
   const family = await safeFamily()
   const { arjun, meera, appa } = family
-  const { postId } = await picturePost(family, 'the garden')
+  const doubtful = `the garden ${mark('child_sexual', 0.04)}`
+  const { postId } = await picturePost(family, doubtful)
   must(await report(meera.call, postOf(postId), 'child_sexual'))
   must(await deletePost(arjun.call, postId))
-  const again = await picturePost(family, 'the garden')
+  const again = await picturePost(family, doubtful)
   await looksAgain(family)
   expect(await seePost(appa.call, again.postId)).toEqual(NOT_FOUND)
 })

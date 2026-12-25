@@ -6,11 +6,11 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
-import { isName, isOfAChild, reasonToClose } from './closing'
+import { isName, reasonToClose, sayItIsOfAChild } from './closing'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
-import type { SharedFile, Thing } from './things'
+import type { SharedFile, Thing, Which } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -21,7 +21,7 @@ export interface ReportsNeeds {
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
-  closeEverywhere: (files: SharedFile[]) => void
+  suspect: (thing: Which, files: SharedFile[], by: PersonId, isSaidByTwo: boolean) => void
 }
 
 const DAILY_MAX = 10
@@ -34,7 +34,7 @@ const FROM = 'from report join safety_check looked on looked.id = report.check_i
 const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
-export function createReports({ db, linkSecret, counting, can, open, look, closeEverywhere }: ReportsNeeds) {
+export function createReports({ db, linkSecret, counting, can, open, look, suspect }: ReportsNeeds) {
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -57,7 +57,8 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
   /** Closes it when that is enough. */
   async function closeIfEnough(tx: DatabasePort, held: Held): Promise<Closed> {
     const { id, status, thing, seen } = held
-    const kept = (await isOfAChild(tx, seen, held.shown)) ? seen.files : null
+    const sayingSo = await sayItIsOfAChild(tx, seen, held.shown)
+    const kept = sayingSo > 0 ? { files: seen.files, isSaidByTwo: sayingSo > 1 } : null
     if (kept) {
       await keepForThePolice(tx, seen)
       if (!isName(thing)) {
@@ -90,9 +91,9 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
     return isLook
   }
 
-  function goOn(what: SafetyThing, { again, kept }: Closed): void {
+  function goOn(by: PersonId, what: SafetyThing, { again, kept }: Closed): void {
     if (again) void look(what)
-    if (kept) closeEverywhere(kept)
+    if (kept) suspect(what, kept.files, by, kept.isSaidByTwo)
   }
 
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
@@ -127,7 +128,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
         (outcome) => outcome !== 'not_found',
       )
       if (typeof saved === 'string') return saved
-      goOn(input.what, saved)
+      goOn(by, input.what, saved)
       const after = await find(by, input.what)
       return after ? after.report : 'not_found'
     },
@@ -182,8 +183,8 @@ const rankOf = (row: 'report' | 'excluded') =>
 interface Closed {
   /** Whether it has to be looked at again. */
   again: boolean
-  /** What is kept for the police, and must not come back. */
-  kept: SharedFile[] | null
+  /** What is kept for the police, and mustn't come back before it was looked at strictly. */
+  kept: { files: SharedFile[]; isSaidByTwo: boolean } | null
 }
 
 interface Held {

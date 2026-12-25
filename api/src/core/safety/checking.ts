@@ -9,6 +9,7 @@ import { createLooking, NotCleanedYet, NotWrittenYet, TooLongToShare } from './l
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
 import { isTooLong, NoMoneyForSafety, OLD_DAYS_GO } from './money'
+import { createEverywhere } from './everywhere'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
@@ -50,18 +51,24 @@ interface Check {
   authorName: string | null
   attempts: number
   isEndless: boolean
+  /** Of this look. */
+  from: string
 }
 const CHECK = `id, content, attempts, author_id as "authorId",
   (select coalesce(wanted_name, name) from person where id = author_id) as "authorName",
-  status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless"`
+  status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless", clock_timestamp()::text as from`
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
 export function createChecking(needs: CheckingNeeds) {
   const { db, linkSecret, safetyWaitMs, cleanFiles, forgetWritten, wake, background, report } = needs
   const looking = createLooking(needs)
+  const everywhere = createEverywhere(db, looking, linkSecret)
   const open = createOpening(needs)
 
-  /** Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. */
+  /**
+   * Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. So does a file
+   * of which somebody said more meanwhile.
+   */
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
@@ -72,8 +79,11 @@ export function createChecking(needs: CheckingNeeds) {
       const decided = await tx.query(
         `update safety_check set status = $3, about = $4, help = $5, pending = null,
                 opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
-          where id = $1 and content = $2 and ${PENDING} returning 1`,
-        [check.id, check.content, status, seen.about, seen.help],
+          where id = $1 and content = $2 and ${PENDING}
+            and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
+                                              where path = any($6::text[]) and said_at >= $7::timestamptz))
+         returning 1`,
+        [check.id, check.content, status, seen.about, seen.help, thing.files.map(({ path }) => path), check.from],
       )
       if (decided.length === 0) return false
       if (status === 'fine') await open(tx, thing, check.id)
@@ -178,15 +188,31 @@ export function createChecking(needs: CheckingNeeds) {
     return done
   }
 
+  /** Whatever had to wait, the oldest first, and a few at once, so that a slow one holds up less. Never throws. */
+  async function tick(): Promise<void> {
+    try {
+      await everywhere.settle()
+      for (let due = await takeDue(db); due.length > 0; due = await takeDue(db)) {
+        await Promise.all(
+          due.map(({ kind, id }) => (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))),
+        )
+      }
+    } catch (error) {
+      report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
+    }
+  }
+
   return {
     open,
     lookAgain,
-    closeEverywhere(shared: SharedFile[]): void {
-      background(
-        looking.closeEverywhere(shared).catch((error: unknown) => {
-          report(new PlainError(`What was reported can come up again: ${kindOf(error)}`))
-        }),
-      )
+    /** Closes files wherever they are, or opens them again. What holds them follows by itself, in `tick`. */
+    everywhere,
+    /** The same for what people report. Nobody waits for it. */
+    suspect({ id }: Which, files: SharedFile[], by: PersonId, isSaidByTwo: boolean): void {
+      const suspected = everywhere.suspect(files, id, by, isSaidByTwo).catch((error: unknown) => {
+        report(new PlainError(`What was reported can come up again: ${kindOf(error)}`))
+      })
+      background(suspected.then(tick))
     },
 
     /**
@@ -229,19 +255,7 @@ export function createChecking(needs: CheckingNeeds) {
       await Promise.race([done, new Promise((resolve) => (timer = setTimeout(resolve, safetyWaitMs)))])
       clearTimeout(timer)
     },
-
-    /** Whatever had to wait, the oldest first, and a few at once, so that a slow one holds up less. Never throws. */
-    async tick(): Promise<void> {
-      try {
-        for (let due = await takeDue(db); due.length > 0; due = await takeDue(db)) {
-          await Promise.all(
-            due.map(({ kind, id }) => (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))),
-          )
-        }
-      } catch (error) {
-        report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
-      }
-    },
+    tick,
   }
 }
 

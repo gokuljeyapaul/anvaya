@@ -21,6 +21,8 @@ export class NoMoneyForSafety extends Error {
 }
 
 const EVERYBODY = '00000000-0000-0000-0000-000000000000'
+/** Pays for the strict look at files that people reported, so that neither they nor whoever shares those can use up more. */
+export const FOR_REPORTED = '00000000-0000-0000-0000-000000000002'
 /** The rest is only for words, so an ordinary message still opens when others have shared a lot. */
 const BUT_FOR_WORDS = 4 / 5
 export const TODAY = `(now() at time zone 'Asia/Kolkata')::date`

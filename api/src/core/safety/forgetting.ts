@@ -5,6 +5,7 @@ import type { DatabasePort } from '../../integrations/ports'
 export async function forgetSafetyOf(tx: DatabasePort, person: PersonId): Promise<void> {
   await tx.query('delete from block where $1 in (by_id, person_id)', [person])
   await tx.query('update report set by_id = null where by_id = $1', [person])
+  await tx.query('update closed_file set by_id = null where by_id = $1', [person])
   await tx.query('delete from safety_check where person_id = $1', [person])
   // The name they gave a circle stays with it.
   await tx.query('update safety_check set author_id = null where author_id = $1 and circle_id is not null', [person])

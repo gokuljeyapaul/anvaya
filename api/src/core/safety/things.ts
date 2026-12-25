@@ -131,3 +131,31 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
 /** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
 export const contentOf = (secret: string, { words, files }: Thing) =>
   signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)
+
+/** Everything that a file is in, but for people, whose picture is closed by itself. */
+export const whatHolds = (db: DatabasePort, print: string) =>
+  db.query<Which>(
+    `with file as (select id, path from media where print = $1)
+     select 'post' as kind, post_id as id from post_media where media_id in (select id from file)
+     union select 'letter', letter_id from letter_media where media_id in (select id from file)
+     union select 'memory', memory_id from memory_thing where media_id in (select id from file)
+     union select 'turn', id from turn where audio_path in (select path from file)`,
+    [print],
+  )
+
+const filesWhere = (which: string) => `select file from (select ${FILE} as file from media where ${which}) found`
+const READY = `media.status = 'ready' and media.deleted_at is null`
+
+export async function copyOf(db: DatabasePort, print: string): Promise<SharedFile | null> {
+  const [found] = await db.query<{ file: SharedFile }>(filesWhere(`print = $1 and ${READY} limit 1`), [print])
+  return found?.file ?? null
+}
+
+/** No more than somebody can read at once. */
+export async function withoutPrint(db: DatabasePort, { kind, bytes }: SharedFile): Promise<SharedFile[]> {
+  const found = await db.query<{ file: SharedFile }>(
+    filesWhere(`print is null and kind = $1 and bytes = $2 and ${READY} limit 100`),
+    [kind, bytes],
+  )
+  return found.map(({ file }) => file)
+}
