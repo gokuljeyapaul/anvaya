@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, LetterDraftId, LetterId, PersonId } from '../ids'
+import { ChildId, CircleId, LetterDraftId, LetterId, PersonId } from '../ids'
 import { Envelope, Letter, LetterDraft, LetterTranslation } from '../letter'
 import { Language, Timestamp } from '../models'
 import { Done, listOf, MediaIds, member, none, Paging, signedIn, Text } from './parts'
@@ -29,6 +29,8 @@ export const letters = endpoints({
         sendAs: SendAs,
         /** Gone once the letter is sent. Its pages always go along, and a recording only when it is in `mediaIds`. */
         draftId: LetterDraftId.optional(),
+        /** Their own child, whom they send it for. They stay its writer. */
+        forChildId: ChildId.optional(),
       })
       .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Letter,

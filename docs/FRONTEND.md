@@ -97,9 +97,9 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 ### Timelines and posts
 
-`seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back.
+`seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back. A post can be spoken or handwritten too: use `startLetterDraft` as for a letter, and give `createPost` the `draftId`.
 
-`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words or the date. When a post is `changed`, say so, though nobody can say when.
+`seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words, the date, or which child it is for. When a post is `changed`, say so, though nobody can say when.
 
 `happened` may be only a year, or a month. Show just what is known.
 
@@ -123,12 +123,14 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 ### Children
 
-A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else is ever told that the profile exists.
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else ever sees the profile. They see the nickname only on what the adult posts or sends for the child.
 
 - `seeChildren` lists the children they look after, and `seeChild` is one of them.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
+- `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
+- Writing down a child's recording with `startLetterDraft` sends it to Sarvam. Do it only when the adult asks, and say so. Posting the recording as it is sends it nowhere.
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
 - Show one thing at a time. No counts, no "next", and nothing that starts by itself.

@@ -3,7 +3,8 @@ import { AgeBand, Child, ChildStory, ChildStoryCard, OnShelf, StoryTitle } from 
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, TurnId } from '../ids'
 import { Name } from '../models'
-import { childView, Done, listOf, member, none, signedIn } from './parts'
+import { Post } from '../timeline'
+import { childView, Done, listOf, member, none, Paging, signedIn } from './parts'
 import { Asked, Proven } from './passkeys'
 
 const About = z.object({ name: Name, ageBand: AgeBand })
@@ -67,6 +68,18 @@ export const children = endpoints({
     access: lookAfter,
     input: OneChild,
     output: Done,
+  },
+
+  /** The private ones too, the last one written first. */
+  seeChildPosts: {
+    method: 'GET',
+    path: '/children/:childId/posts',
+    summary: 'See the posts you made for a child',
+    tag: 'Children',
+    statuses: [200],
+    access: lookAfter,
+    input: Paging.extend(OneChild.shape),
+    output: listOf(Post),
   },
 
   /** Exactly what the child will get. */

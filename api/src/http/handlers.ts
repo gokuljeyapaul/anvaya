@@ -83,7 +83,7 @@ export function createHandlers({
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
-    ...createChildrenHandlers(children),
+    ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
 
     signUp: async (input, { address, setSession }) =>
@@ -162,7 +162,7 @@ export function createHandlers({
       return DONE
     },
 
-    createPost: async (input, { caller }) => orInvalid(await posts.create(caller.personId, input)),
+    createPost: async (input, { caller }) => orRefused(await posts.create(caller.personId, input)),
     seePosts: async (which, { caller }) => orInvalid(await timelines.ownPosts(caller.personId, which)),
     changePost: async (input, { caller }) => orRefused(await posts.change(caller.personId, input)),
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),

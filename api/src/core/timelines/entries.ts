@@ -1,4 +1,4 @@
-import type { CircleId, Entry, Input, PersonId } from '@anvaya/shared'
+import type { ChildId, CircleId, Entry, Input, PersonId } from '@anvaya/shared'
 import { heardSince, mayHear } from '../../access/hearing'
 import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
@@ -21,6 +21,8 @@ interface Wanted {
   viewer: PersonId
   /** Null for all the viewer's circles, and what they keep for themselves. */
   circleId: CircleId | null
+  /** Only for `child_posts`. */
+  childId?: ChildId | undefined
   order: Input<'seeTimeline'>['order']
   show: Shown
   /** Which letters have landed by now. */
@@ -80,6 +82,7 @@ const SHOWN = {
   own_memories: OWN_MEMORIES,
   private_memories: `${OWN_MEMORIES} and not exists (select 1 from memory_circle where memory_id = memory.id)`,
   own_posts: OWN_POSTS,
+  child_posts: `${OWN_POSTS} and post.child_id = $9`,
   private_posts: `${OWN_POSTS} and not exists (select 1 from post_circle where post_id = post.id)`,
 }
 
@@ -91,10 +94,10 @@ const SHARED = `
 
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
-  const { viewer, circleId, order, show, now, from, count } = wanted
-  // Only letters ask for the time, and Postgres refuses a parameter that nothing mentions.
+  const { viewer, circleId, childId, order, show, now, from, count } = wanted
+  // Not every kind asks for the time or a child, and Postgres refuses a parameter that nothing mentions.
   return db.query<EntryRow>(
-    `with clock as (select $8::timestamptz),
+    `with clock as (select $8::timestamptz, $9::uuid),
      entry as (${SHOWN[show]}),
      sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
      page as (
@@ -118,6 +121,6 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,
-    [viewer, circleId, order, from?.[0] ?? null, from?.[1] ?? null, from?.[2] ?? null, count, now.toISOString()],
+    [viewer, circleId, order, ...(from ?? [null, null, null]), count, now.toISOString(), childId ?? null],
   )
 }

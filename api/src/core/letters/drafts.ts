@@ -14,8 +14,8 @@ export interface DraftNeeds {
   wake: () => void
 }
 
-/** What a draft leaves to the letter it becomes. */
-export interface FromDraft {
+/** What a draft leaves to the letter or post it becomes. */
+interface FromDraft {
   /** Null for just what the writer chose. */
   mediaIds: MediaId[] | null
   /** Both are null when AI had made nothing of it yet, so whatever is sent was typed. */
@@ -23,13 +23,67 @@ export interface FromDraft {
   language: Language | null
 }
 
-/** A letter that is spoken or handwritten, before it is sent. */
+const TYPED: FromDraft = { mediaIds: null, from: null, language: null }
+
+type Written = Pick<Input<'createPost'>, 'text' | 'mediaIds' | 'draftId'>
+
+/** What goes into a letter or a post. */
+export interface Contents {
+  mediaIds: MediaId[]
+  textFrom: LetterSource | null
+  /** Null for the one its writer uses. */
+  language: Language | null
+}
+
+/** Found out only after something had already changed, so it undoes everything. */
+class Unusable extends Error {}
+
+/** For whoever began the transaction. */
+export function orUnusable(error: unknown): 'invalid_request' {
+  if (error instanceof Unusable) return 'invalid_request'
+  throw error
+}
+
+/** A letter or a post that is spoken or handwritten, before it is sent. */
 export function createDrafts({ db, media, wake }: DraftNeeds) {
   async function read(on: DatabasePort, draftId: LetterDraftId): Promise<LetterDraft> {
     const { isDue, ...made } = await madeForDraft(on, draftId)
     // Whoever is looking is waiting for it.
     if (isDue) wake()
     return { id: draftId, ...made, media: await mediaIn(on, draftId) }
+  }
+
+  /** Part of the transaction that sends it. Null when it isn't theirs, or was sent already. */
+  async function use(
+    tx: DatabasePort,
+    writer: PersonId,
+    draftId: LetterDraftId,
+    chosen: MediaId[],
+  ): Promise<FromDraft | null> {
+    const [draft] = await tx.query<{ source: LetterSource; language: Language }>(
+      'select source, language from letter_draft where id = $1 and writer_id = $2 for update',
+      [draftId, writer],
+    )
+    if (!draft) return null
+    const { status } = await madeForDraft(tx, draftId)
+    const own = (await mediaIn(tx, draftId)).map(({ id }) => id)
+    await deleteDrafts(tx, [draftId])
+    const { source, language } = draft
+    const words = status === 'ready' ? { from: source, language } : { from: null, language: null }
+    // The reading of a page may be wrong, so its picture always stays beside it.
+    if (source === 'pages') return { mediaIds: [...new Set([...own, ...chosen])], ...words }
+    for (const id of own) if (!chosen.includes(id)) await media.drop(tx, id)
+    return { mediaIds: null, ...words }
+  }
+
+  /** Part of the transaction that sends it. Its draft must be theirs, and is used up. */
+  async function contentsOf(tx: DatabasePort, writer: PersonId, written: Written): Promise<Contents> {
+    const { text, mediaIds: chosen, draftId } = written
+    const draft = draftId === undefined ? TYPED : await use(tx, writer, draftId, chosen)
+    const mediaIds = draft?.mediaIds ?? chosen
+    if (!draft || (text === null && mediaIds.length === 0)) throw new Unusable()
+    if (!(await media.areFree(tx, writer, mediaIds))) throw new Unusable()
+    return { mediaIds, textFrom: text === null ? null : draft.from, language: draft.language }
   }
 
   return {
@@ -66,28 +120,7 @@ export function createDrafts({ db, media, wake }: DraftNeeds) {
 
     see: (draftId: LetterDraftId) => read(db, draftId),
 
-    /** Part of the transaction that sends it. Null when it isn't theirs, or was sent already. */
-    async use(
-      tx: DatabasePort,
-      writer: PersonId,
-      draftId: LetterDraftId,
-      chosen: MediaId[],
-    ): Promise<FromDraft | null> {
-      const [draft] = await tx.query<{ source: LetterSource; language: Language }>(
-        'select source, language from letter_draft where id = $1 and writer_id = $2 for update',
-        [draftId, writer],
-      )
-      if (!draft) return null
-      const { status } = await madeForDraft(tx, draftId)
-      const own = (await mediaIn(tx, draftId)).map(({ id }) => id)
-      await deleteDrafts(tx, [draftId])
-      const { source, language } = draft
-      const words = status === 'ready' ? { from: source, language } : { from: null, language: null }
-      // The reading of a page may be wrong, so its picture always stays beside it.
-      if (source === 'pages') return { mediaIds: [...new Set([...own, ...chosen])], ...words }
-      for (const id of own) if (!chosen.includes(id)) await media.drop(tx, id)
-      return { mediaIds: null, ...words }
-    },
+    contentsOf,
   }
 }
 

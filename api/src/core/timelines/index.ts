@@ -1,4 +1,4 @@
-import type { CircleId, Entry, EntryId, Input, Output, PersonId } from '@anvaya/shared'
+import type { ChildId, CircleId, Entry, EntryId, Input, Output, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { readLetters } from '../letters'
 import { readMemories } from '../memories'
@@ -12,6 +12,7 @@ interface Asked {
   viewer: PersonId
   /** Null for everything the viewer can see. */
   circleId: CircleId | null
+  childId?: ChildId
   order: Input<'seeTimeline'>['order']
   show: Shown
   now: Date
@@ -23,8 +24,8 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
 
   /** Null when `before` isn't a place in this very timeline. */
   async function readPage(asked: Asked, { before, limit }: Input<'seeLetters'>) {
-    const { viewer, circleId, order, show } = asked
-    const timeline = [viewer, show, circleId ?? 'everywhere', order]
+    const { viewer, circleId, childId, order, show } = asked
+    const timeline = [viewer, show, childId ?? circleId ?? 'everywhere', order]
     let from: Place | null = null
     if (before !== undefined) {
       from = await places.read(timeline, before)
@@ -55,8 +56,14 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
   }
 
   /** Only one kind of thing, by when each arrived. */
-  async function listed(show: Shown, viewer: PersonId, circleId: CircleId | null, paging: Input<'seeLetters'>) {
-    const asked = { viewer, circleId, order: 'arrived', show, now: now() } as const
+  async function listed(
+    show: Shown,
+    viewer: PersonId,
+    circleId: CircleId | null,
+    paging: Input<'seeLetters'>,
+    of: Pick<Asked, 'childId'> = {},
+  ) {
+    const asked = { viewer, circleId, order: 'arrived', show, now: now(), ...of } as const
     const page = await readPage(asked, paging)
     return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
   }
@@ -95,6 +102,15 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
       { private: hidden, ...paging }: Input<'seePosts'>,
     ): Promise<Output<'seePosts'> | null> {
       const page = await listed(hidden ? 'private_posts' : 'own_posts', viewer, null, paging)
+      return page && { items: page.items.flatMap(({ post }) => post ?? []), next: page.next }
+    },
+
+    /** Those someone wrote for a child of theirs. */
+    async postsForChild(
+      viewer: PersonId,
+      { childId, ...paging }: Input<'seeChildPosts'>,
+    ): Promise<Output<'seeChildPosts'> | null> {
+      const page = await listed('child_posts', viewer, null, paging, { childId })
       return page && { items: page.items.flatMap(({ post }) => post ?? []), next: page.next }
     },
 
