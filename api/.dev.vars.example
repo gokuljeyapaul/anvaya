@@ -23,6 +23,10 @@ MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
 
+# By post, a letter takes one day, one more for each of these distances begun, and at most this many.
+LETTER_KM_A_DAY=1500
+LETTER_DAYS_MAX=10
+
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1
 KEEP_LOST_FILES=1

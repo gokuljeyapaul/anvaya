@@ -40,6 +40,10 @@ export type AudioContentType = z.infer<typeof AudioContentType>
 export const Person = z.object({ id: PersonId, name: Name, language: Language, joined: z.boolean() })
 export type Person = z.infer<typeof Person>
 
+/** Somebody, wherever they are named. Without a name once they have closed their account. */
+export const Named = z.object({ personId: PersonId, name: Name.nullable() })
+export type Named = z.infer<typeof Named>
+
 /** As its owner typed it. The country is two letters, such as DE. */
 export const City = z.object({
   name: Name,

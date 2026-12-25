@@ -1,7 +1,8 @@
-import { CircleId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
+import { CircleId, LetterId, MediaId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { mayHear } from './hearing'
+import { maySeeLetter } from './seeing-letters'
 import { maySeePost } from './seeing-posts'
 
 export interface MemberCaller {
@@ -28,7 +29,12 @@ export interface Thing {
 
 export type Can = (caller: Caller, action: Action, thing: Thing) => Promise<boolean>
 
-type Rule = (db: DatabasePort, personId: PersonId, thingId: string) => Promise<boolean>
+/** Some things can be seen only from a certain moment. */
+interface Asked {
+  db: DatabasePort
+  now: Date
+}
+type Rule = (asked: Asked, personId: PersonId, thingId: string) => Promise<boolean>
 
 /** One rule for every action. Adding an action without a rule does not compile. */
 const RULES: Record<Action, Rule> = {
@@ -43,20 +49,25 @@ const RULES: Record<Action, Rule> = {
   invite: isCore,
   remove_member: isCore,
   set_role: isCore,
+  set_member_city: isCore,
   close_circle: isCore,
   delete: hasTold,
   see_media: maySee,
   change_media: isOwner,
   see_post: isShownPost,
   change_post: isAuthor,
+  send_letter: isInCircle,
+  see_letter: isOpenLetter,
+  take_back_letter: isSender,
 }
 
 /** The only privacy check. */
-export function createCan(db: DatabasePort): Can {
-  return async (caller, action, thing) => caller.kind === 'member' && RULES[action](db, caller.personId, thing.id)
+export function createCan(db: DatabasePort, now = () => new Date()): Can {
+  return async (caller, action, thing) =>
+    caller.kind === 'member' && RULES[action]({ db, now: now() }, caller.personId, thing.id)
 }
 
-async function isInCircle(db: DatabasePort, personId: PersonId, circleId: string): Promise<boolean> {
+async function isInCircle({ db }: Asked, personId: PersonId, circleId: string): Promise<boolean> {
   if (!CircleId.safeParse(circleId).success) return false
   const rows = await db.query(
     'select 1 from circle_member where circle_id = $1 and person_id = $2 and removed_at is null',
@@ -66,7 +77,7 @@ async function isInCircle(db: DatabasePort, personId: PersonId, circleId: string
 }
 
 /** True for a thread or any turn in it. Someone who has left the circle no longer counts. */
-async function isAsker(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+async function isAsker({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
@@ -79,7 +90,7 @@ async function isAsker(db: DatabasePort, personId: PersonId, threadOrTurnId: str
 }
 
 /** For a thread, true when there is anything in it this person may hear. */
-async function isAudible(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+async function isAudible({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from turn join thread on thread.id = turn.thread_id
@@ -89,7 +100,7 @@ async function isAudible(db: DatabasePort, personId: PersonId, threadOrTurnId: s
   return rows.length > 0
 }
 
-async function isCore(db: DatabasePort, personId: PersonId, circleId: string): Promise<boolean> {
+async function isCore({ db }: Asked, personId: PersonId, circleId: string): Promise<boolean> {
   if (!CircleId.safeParse(circleId).success) return false
   const rows = await db.query(
     `select 1 from circle_member
@@ -100,7 +111,7 @@ async function isCore(db: DatabasePort, personId: PersonId, circleId: string): P
 }
 
 /** One of the two people in a thread: the one who asked, or the one who was asked. */
-async function isTalking(db: DatabasePort, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+async function isTalking({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
@@ -112,7 +123,7 @@ async function isTalking(db: DatabasePort, personId: PersonId, threadOrTurnId: s
   return rows.length > 0
 }
 
-async function isOwner(db: DatabasePort, personId: PersonId, mediaId: string): Promise<boolean> {
+async function isOwner({ db }: Asked, personId: PersonId, mediaId: string): Promise<boolean> {
   if (!MediaId.safeParse(mediaId).success) return false
   const rows = await db.query('select 1 from media where id = $1 and owner_id = $2 and deleted_at is null', [
     mediaId,
@@ -121,25 +132,28 @@ async function isOwner(db: DatabasePort, personId: PersonId, mediaId: string): P
   return rows.length > 0
 }
 
-/** Whoever can see the thing a file belongs to: a post, or a profile, which everyone in the same circle sees. */
-async function maySee(db: DatabasePort, personId: PersonId, mediaId: string): Promise<boolean> {
-  if (await isOwner(db, personId, mediaId)) return true
+/** Whoever can see the thing a file belongs to: a post, a letter, or a profile, which everyone in the same circle sees. */
+async function maySee({ db, now }: Asked, personId: PersonId, mediaId: string): Promise<boolean> {
+  if (await isOwner({ db, now }, personId, mediaId)) return true
   if (!MediaId.safeParse(mediaId).success) return false
   const rows = await db.query(
     `select 1 from post join post_media on post_media.post_id = post.id
       where post_media.media_id = $1 and ${maySeePost('$2')}
+     union all
+     select 1 from letter join letter_media on letter_media.letter_id = letter.id
+      where letter_media.media_id = $1 and ${maySeeLetter('$2', '$3')}
      union all
      select 1 from person owner
        join media on media.id = owner.picture_id and media.deleted_at is null
        join circle_member theirs on theirs.person_id = owner.id and theirs.removed_at is null
        join circle_member mine on mine.circle_id = theirs.circle_id and mine.removed_at is null
       where owner.picture_id = $1 and mine.person_id = $2 limit 1`,
-    [mediaId, personId],
+    [mediaId, personId, now.toISOString()],
   )
   return rows.length > 0
 }
 
-async function isShownPost(db: DatabasePort, personId: PersonId, postId: string): Promise<boolean> {
+async function isShownPost({ db }: Asked, personId: PersonId, postId: string): Promise<boolean> {
   if (!PostId.safeParse(postId).success) return false
   return (
     (await db.query(`select 1 from post where post.id = $1 and ${maySeePost('$2')}`, [postId, personId])).length > 0
@@ -147,16 +161,36 @@ async function isShownPost(db: DatabasePort, personId: PersonId, postId: string)
 }
 
 /** Stays true after leaving every circle it is in. */
-async function isAuthor(db: DatabasePort, personId: PersonId, postId: string): Promise<boolean> {
+async function isAuthor({ db }: Asked, personId: PersonId, postId: string): Promise<boolean> {
   if (!PostId.safeParse(postId).success) return false
   return (await db.query('select 1 from post where id = $1 and author_id = $2', [postId, personId])).length > 0
 }
 
 /** Stays true after leaving a circle: a person's own words are always theirs to delete. */
-async function hasTold(db: DatabasePort, personId: PersonId, turnId: string): Promise<boolean> {
+async function hasTold({ db }: Asked, personId: PersonId, turnId: string): Promise<boolean> {
   if (!TurnId.safeParse(turnId).success) return false
   const rows = await db.query(`select 1 from turn where id = $1 and author_id = $2 and kind <> 'question'`, [
     turnId,
+    personId,
+  ])
+  return rows.length > 0
+}
+
+async function isOpenLetter({ db, now }: Asked, personId: PersonId, letterId: string): Promise<boolean> {
+  if (!LetterId.safeParse(letterId).success) return false
+  const rows = await db.query(`select 1 from letter where letter.id = $1 and ${maySeeLetter('$2', '$3')}`, [
+    letterId,
+    personId,
+    now.toISOString(),
+  ])
+  return rows.length > 0
+}
+
+/** Until they remove their own copy. */
+async function isSender({ db }: Asked, personId: PersonId, letterId: string): Promise<boolean> {
+  if (!LetterId.safeParse(letterId).success) return false
+  const rows = await db.query('select 1 from letter where id = $1 and from_id = $2 and removed_at is null', [
+    letterId,
     personId,
   ])
   return rows.length > 0

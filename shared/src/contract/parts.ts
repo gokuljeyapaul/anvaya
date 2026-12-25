@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Action, ThingKind } from '../endpoint'
+import { MediaId } from '../ids'
 
 export const anyone = { who: 'anyone' } as const
 export const linkHolder = { who: 'link_holder' } as const
@@ -10,3 +11,24 @@ export const member = <A extends Action, T extends ThingKind>(action: A, thing: 
 export const none = z.object({})
 export const Done = z.object({ done: z.literal(true) })
 export const Token = z.string().min(32).max(256)
+
+const LONGEST_TEXT = 5000
+const MOST_MEDIA = 10
+
+/** Something somebody wrote. Nothing but spaces counts as nothing. */
+export const Text = z
+  .string()
+  .trim()
+  .max(LONGEST_TEXT)
+  // A database can't keep this one character.
+  .refine((text) => !text.includes('\0'))
+  .transform((text) => (text === '' ? null : text))
+  .nullable()
+export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
+
+/** These arrive in the address, so a number arrives as text. */
+export const Paging = z.object({
+  /** `next` from the page before. */
+  before: z.string().min(1).max(500).optional(),
+  limit: z.coerce.number<number | string>().int().min(1).max(50).default(20),
+})

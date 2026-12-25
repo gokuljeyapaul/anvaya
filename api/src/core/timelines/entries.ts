@@ -1,5 +1,6 @@
 import type { CircleId, Entry, Input, PersonId } from '@anvaya/shared'
 import { heardSince, mayHear } from '../../access/hearing'
+import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
 import { HAPPENED } from '../posts'
@@ -8,7 +9,7 @@ import { isoTime } from '../time'
 /** Exactly where an entry is: the day it happened, if that matters, when it arrived, and its id to tell twins apart. */
 export type Place = [happened: number, arrived: string, id: string]
 
-export interface EntryRow extends Omit<Entry, 'post'> {
+export interface EntryRow extends Omit<Entry, 'post' | 'letter'> {
   place: Place
 }
 
@@ -17,6 +18,9 @@ interface Wanted {
   /** Null for all the viewer's circles, and what they keep for themselves. */
   circleId: CircleId | null
   order: Input<'seeTimeline'>['order']
+  onlyLetters: boolean
+  /** Which letters have landed by now. */
+  now: Date
   /** The last entry already seen. */
   from: Place | null
   count: number
@@ -34,6 +38,15 @@ const HAPPENED_ON = `post.happened_year * 10000 + coalesce(post.happened_month, 
 /** JavaScript would lose the last three digits, and so skip or repeat entries that arrived together. */
 const EXACTLY = `to_char(arrived_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
 
+/** For its sender when they sent it, and for its reader when it landed. On a circle's timeline only when it is for everyone. */
+const LETTERS = `
+  select letter.id, 'letter' as kind, case when letter.from_id = $1 then letter.sent_at else (
+           select lands_at from letter_delivery where letter_id = letter.id and person_id = $1) end as arrived_at,
+         null::json as happened, null::integer as happened_on, letter.from_id, null::uuid as thread_id,
+         case when letter.to_everyone then letter.circle_id end as circle_id
+    from letter
+   where ${maySeeLetter('$1', '$8')} and ($2::uuid is null or (letter.to_everyone and letter.circle_id = $2))`
+
 const ENTRIES = `
   select post.id, 'post' as kind, ${POST_ARRIVED} as arrived_at, ${HAPPENED} as happened, ${HAPPENED_ON} as happened_on,
          post.author_id as from_id, null::uuid as thread_id, null::uuid as circle_id
@@ -43,13 +56,14 @@ const ENTRIES = `
   union all
   select turn.id, turn.kind, ${heardSince('$1')}, null, null, turn.author_id, thread.id, thread.circle_id
     from turn join thread on thread.id = turn.thread_id
-   where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)`
+   where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)
+  union all ${LETTERS}`
 
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
-  const { viewer, circleId, order, from, count } = wanted
+  const { viewer, circleId, order, onlyLetters, now, from, count } = wanted
   return db.query<EntryRow>(
-    `with entry as (${ENTRIES}),
+    `with entry as (${onlyLetters ? LETTERS : ENTRIES}),
      sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
      page as (
        select * from sorted
@@ -71,6 +85,6 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,
-    [viewer, circleId, order, from?.[0] ?? null, from?.[1] ?? null, from?.[2] ?? null, count],
+    [viewer, circleId, order, from?.[0] ?? null, from?.[1] ?? null, from?.[2] ?? null, count, now.toISOString()],
   )
 }

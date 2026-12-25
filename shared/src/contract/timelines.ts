@@ -1,34 +1,22 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, MediaId, PostId } from '../ids'
+import { CircleId, PostId } from '../ids'
+import { Envelope } from '../letter'
 import { Entry, Happened, Post } from '../timeline'
-import { Done, member, signedIn } from './parts'
+import { Done, MediaIds, member, Paging, signedIn, Text } from './parts'
 
-const LONGEST_TEXT = 5000
-const MOST_MEDIA = 10
 const MOST_CIRCLES = 50
-
-const Text = z
-  .string()
-  .trim()
-  .max(LONGEST_TEXT)
-  // A database can't keep this one character.
-  .refine((text) => !text.includes('\0'))
-  .transform((text) => (text === '' ? null : text))
-  .nullable()
 
 const One = z.object({ postId: PostId })
 const InCircle = z.object({ postId: PostId, circleId: CircleId })
 
-/** These arrive in the address, so a number arrives as text. */
-const Paging = z.object({
-  /** `next` from the page before. */
-  before: z.string().min(1).max(500).optional(),
-  limit: z.coerce.number<number | string>().int().min(1).max(50).default(20),
+const Ordered = Paging.extend({
   /** By when things arrived, or by when they happened. The second leaves out what nobody can date. */
   order: z.enum(['arrived', 'happened']).default('arrived'),
 })
 const Page = z.object({ items: z.array(Entry), next: z.string().nullable() })
+/** Only on the first page, and left out when nothing is coming. */
+const OwnPage = Page.extend({ onTheWay: z.array(Envelope).optional() })
 
 /** Posts, and the timelines that show them beside questions, stories and replies. */
 export const timelines = endpoints({
@@ -39,7 +27,7 @@ export const timelines = endpoints({
     input: z
       .object({
         text: Text,
-        mediaIds: z.array(MediaId).max(MOST_MEDIA),
+        mediaIds: MediaIds,
         happened: Happened.nullable(),
         circleIds: z.array(CircleId).max(MOST_CIRCLES),
       })
@@ -75,12 +63,12 @@ export const timelines = endpoints({
     output: Done,
   },
 
-  seeTimeline: { method: 'GET', path: '/timeline', access: signedIn, input: Paging, output: Page },
+  seeTimeline: { method: 'GET', path: '/timeline', access: signedIn, input: Ordered, output: OwnPage },
   seeCircleTimeline: {
     method: 'GET',
     path: '/circles/:circleId/timeline',
     access: member('see_circle', 'circle'),
-    input: Paging.extend({ circleId: CircleId }),
+    input: Ordered.extend({ circleId: CircleId }),
     output: Page,
   },
 })

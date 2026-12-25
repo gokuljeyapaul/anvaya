@@ -10,6 +10,7 @@ import { seeCircle } from './see-circle'
 export interface CirclesNeeds {
   db: DatabasePort
   limits: CircleLimits
+  now: () => Date
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
 }
@@ -20,7 +21,7 @@ const TODAY = `(now() at time zone 'utc')::date`
  * People, circles, relationships and invitations.
  * Owns: person, circle, circle_member, relationship, call_name, invitation.
  */
-export function createCircles({ db, limits, background, report }: CirclesNeeds) {
+export function createCircles({ db, limits, now, background, report }: CirclesNeeds) {
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
     start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
@@ -69,7 +70,7 @@ export function createCircles({ db, limits, background, report }: CirclesNeeds) 
       return Promise.all(mine.map(({ id }) => seeCircle(db, viewer, id)))
     },
 
-    ...createMembers(db, limits),
+    ...createMembers(db, limits, now),
   }
 }
 

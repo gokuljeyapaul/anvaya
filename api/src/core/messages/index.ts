@@ -1,4 +1,4 @@
-import type { PersonId, ThreadId } from '@anvaya/shared'
+import type { LetterId, PersonId, ThreadId } from '@anvaya/shared'
 import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/ports'
 
 export interface MessagesNeeds {
@@ -16,6 +16,12 @@ export interface InvitationMessage {
   invitedBy: string
   circleName: string
   linkUrl: string
+}
+
+export interface LetterMessage {
+  loginId: string
+  from: string
+  letterId: LetterId
 }
 
 /** Emails. Sent in the background, so a slow or broken mail service never loses a story. Owns no tables. */
@@ -38,6 +44,15 @@ export function createMessages({ db, email, signIn, webOrigin, report, backgroun
           text: `Hello ${name},\n\n${invitedBy} would like you to join ${circleName} on Anvaya.\n\n${linkUrl}\n\nThis link works once, for 7 days. If you'd rather not, you can ignore it.`,
         }),
       )
+    },
+
+    /** Sent for an event, so it is waited for, and tried again if it fails. */
+    async letterLanded({ loginId, from, letterId }: LetterMessage): Promise<void> {
+      await email.send({
+        to: await signIn.emailOf(loginId),
+        subject: `A letter from ${from} has come`,
+        text: `A letter from ${from} is waiting for you on Anvaya.\n\n${webOrigin}/letters/${letterId}`,
+      })
     },
 
     /** Tells the other person in a thread that something is waiting. Someone who hasn't joined has no address. */
