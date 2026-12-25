@@ -24,3 +24,16 @@ create index on helper_conversation (person_id);
 create index on helper_conversation (ends_at);
 
 alter table helper_conversation enable row level security;
+
+-- How much one person used the voice helper on one day in India, so that nobody uses up the family's money. Never what
+-- they said. A row goes once its day is over.
+create table helper_day (
+  person_id uuid not null references person,
+  day date not null,
+  said integer not null default 0 check (said >= 0),
+  opened integer not null default 0 check (opened >= 0),
+  primary key (person_id, day)
+);
+create index on helper_day (day);
+
+alter table helper_day enable row level security;

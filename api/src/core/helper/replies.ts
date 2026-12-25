@@ -25,10 +25,15 @@ export function createReplies({ ai, report }: RepliesNeeds) {
     }
   }
 
-  async function reply(language: Language, words: (say: Say) => string, more: More = {}): Promise<HelperReply> {
+  async function reply(
+    language: Language,
+    words: (say: Say) => string,
+    { isAloud = true, ...more }: More & { isAloud?: boolean } = {},
+  ): Promise<HelperReply> {
     const spoken = sentencesFor(language)
     const says = words(spoken.say)
-    const read = ai && (await attempt('read_aloud', () => ai.readAloud({ text: says, language: spoken.language })))
+    const read =
+      ai && isAloud ? await attempt('read_aloud', () => ai.readAloud({ text: says, language: spoken.language })) : null
     const speech = read && base64(new Uint8Array(read.audio))
     return { wants: 'words', choices: [], pending: null, news: [], open: null, ...more, says, speech }
   }

@@ -78,6 +78,8 @@ KEEP_QUIET_CIRCLES=never
 # delete one. So the live app sends pages only with AI_PAGES_KEPT_BY_SARVAM=accepted, once the family has been told.
 AI=rehearsal
 DAILY_LIMIT_INR=75
+# How many things one person can say to the voice helper in a day, which begins at midnight in India. 1 or more.
+HELPER_DAILY_MAX=40
 SARVAM_API_KEY=
 SARVAM_CALLBACK_TOKEN=
 # Sarvam calls this when it has listened to a recording, so it must be a public https address.

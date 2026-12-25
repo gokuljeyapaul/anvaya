@@ -88,6 +88,8 @@ One large button. `web/src/helper/listening.ts` opens the microphone when it is 
 - `not_found` means that the conversation is over, or that what waited has been sent or forgotten. Start again.
 - `not_ready` means that a recording is still being looked at. Send the same `turn` a moment later.
 - `helper_unavailable` means that it can't listen now, or the day's money is used up. Show the ordinary buttons. A message that waits can still be sent with a tap.
+- Each person can say `HELPER_DAILY_MAX` things a day, which begins at midnight in India. After that, `says` mentions tomorrow and `wants` is `nothing`: show it and close. If a message waits, `wants` stays `yes`, and only the yes and no buttons still work. `speech` comes with it only the first time.
+- After as many openings in a day, the hello has no `speech` either. Show `says`.
 - While building, `HELPER=rehearsal` hears the same few phrases in turn: news, play, message, yes.
 
 ## Lending a voice

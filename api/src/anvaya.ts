@@ -69,6 +69,8 @@ export interface Settings {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** How many things one person can say to the voice helper in a day. */
+  helperDailyMax?: number
   /** The biggest file of each kind, in MB. A handwritten page counts as a picture. */
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number

@@ -24,10 +24,13 @@ import { createReplies } from './replies'
 import type { RepliesNeeds } from './replies'
 import { createSending } from './sending'
 import type { SendingNeeds } from './sending'
+import { createShare } from './share'
+import type { ShareNeeds } from './share'
 
 export { forgetConversationsOf } from './conversations'
+export { forgetShareOf, HELPER_DAILY_MAX } from './share'
 
-export interface HelperNeeds extends RepliesNeeds, SendingNeeds, NewsNeeds {
+export interface HelperNeeds extends RepliesNeeds, SendingNeeds, NewsNeeds, ShareNeeds {
   media: SendingNeeds['media'] & Pick<MediaDoor, 'takeClip'>
   letters: SendingNeeds['letters'] & NewsNeeds['letters']
   stories: SendingNeeds['stories'] & NewsNeeds['stories']
@@ -47,18 +50,21 @@ const NOT_UNDERSTOOD: Understood = { want: 'unclear', name: null }
 
 /**
  * Does a few things for someone who finds screens hard, exactly as if they had tapped them. The model only picks one of
- * them and perhaps a name: it never sees a message, and never decides that one may be sent. Owns: helper_conversation.
+ * them and perhaps a name: it never sees a message, and never decides that one may be sent. Owns: helper_conversation, helper_day.
  */
 export function createHelper(needs: HelperNeeds) {
   const { db, can, ai, media, now } = needs
   const { attempt, reply } = createReplies(needs)
   const sending = createSending({ ...needs, reply })
+  const share = createShare(needs)
   const findNow = (talker: Talker, id: HelperConversationId) => find(db, { ...talker, id, now: now() })
 
   async function heard(talker: Talker, talk: Conversation, turn: Extract<HelperTurn, { kind: 'said' }>): Told {
     if (!ai) return 'helper_unavailable'
     const audio = await soundIn(talk, turn.audioId)
     if (typeof audio === 'string') return audio
+    const left = await share.say(talk.personId)
+    if (left !== 'left') return untilTomorrow(talk, left === 'just_used_up')
 
     const { language } = talk
     const names = namesOf(await peopleOf(db, talk.personId))
@@ -71,6 +77,12 @@ export function createHelper(needs: HelperNeeds) {
     const understood =
       said === '' ? NOT_UNDERSTOOD : await attempt('understand', () => ai.understand({ said, language, names }))
     return understood ? act(current, understood, names) : 'helper_unavailable'
+  }
+
+  /** Their share of the day is used up. Nothing they say is listened to, and nothing that waits is lost. */
+  async function untilTomorrow(talk: Conversation, isAloud: boolean): Told {
+    if (talk.state.step === 'yes') return sending.askForTap(talk, talk.state, isAloud)
+    return reply(talk.language, (say) => say.tomorrow, { wants: 'nothing', isAloud })
   }
 
   /** What waits to be sent is for somebody else, and is never listened to. */
@@ -156,10 +168,11 @@ export function createHelper(needs: HelperNeeds) {
       if (id === null) return 'ai_not_allowed'
       const talk = await findNow({ personId, sessionToken }, id)
       if (!talk) return 'not_found'
+      const isAloud = await share.open(personId)
       return {
         conversationId: id,
         endsAt: endsAt.toISOString(),
-        ...(await reply(talk.language, (say) => say.hello)),
+        ...(await reply(talk.language, (say) => say.hello, { isAloud })),
       }
     },
 
@@ -179,7 +192,11 @@ export function createHelper(needs: HelperNeeds) {
     },
 
     endOnPhone: (sessionToken: string) => endOnPhone(db, sessionToken),
-    clearEnded: () => clearEnded(db, now()),
+    /** Conversations that are over, and how much was said on days that are. */
+    async clearEnded(): Promise<void> {
+      await clearEnded(db, now())
+      await share.clearPast()
+    },
   }
 }
 

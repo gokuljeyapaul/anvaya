@@ -36,11 +36,12 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
     return place ? calledAs(place) : null
   }
 
-  async function shallI(talk: Conversation, waiting: Waiting, how: 'shallISend' | 'notClear'): Told {
+  type Asking = 'shallISend' | 'notClear' | 'tapToSend'
+  async function shallI(talk: Conversation, waiting: Waiting, how: Asking, isAloud = true): Told {
     const to = await nameOf(talk, waiting)
     if (to === null) return 'not_found'
     const { kind, pendingId: id } = waiting
-    return reply(talk.language, (say) => say[how](kind, to), { wants: 'yes', pending: { id, kind, to } })
+    return reply(talk.language, (say) => say[how](kind, to), { wants: 'yes', pending: { id, kind, to }, isAloud })
   }
 
   const deliver = ({ personId }: Conversation, { kind, to, circleId, recordingId }: Waiting) => {
@@ -112,6 +113,8 @@ export function createSending({ db, can, media, letters, stories, reply }: Sendi
     },
 
     askAgain: (talk: Conversation, waiting: Waiting) => shallI(talk, waiting, 'notClear'),
+    /** We listen no more today, but a tap needs no listening. */
+    askForTap: (talk: Conversation, waiting: Waiting, isAloud: boolean) => shallI(talk, waiting, 'tapToSend', isAloud),
 
     /** Their own clear answer, about this very message. */
     async answer(talk: Conversation, pendingId: PendingId, isYes: boolean): Told {

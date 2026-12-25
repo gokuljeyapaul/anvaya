@@ -20,6 +20,8 @@ interface Sentences {
   sent: (to: string) => string
   notSent: string
   goodbye: string
+  tomorrow: string
+  tapToSend: (kind: Kind, to: string) => string
 }
 
 const ENGLISH: Sentences = {
@@ -42,6 +44,9 @@ const ENGLISH: Sentences = {
   sent: (to) => `I sent it to ${to}. Is there anything else?`,
   notSent: 'I did not send it. Is there anything else?',
   goodbye: 'Goodbye.',
+  tomorrow: 'We have talked a lot today, and I will be happy to help again tomorrow. All the buttons still work.',
+  tapToSend: (kind, to) =>
+    `I have not sent your ${kind === 'question' ? 'question' : 'message'} for ${to}. I can listen again tomorrow. To send it now, tap yes.`,
 }
 
 const TAMIL_ITEMS: Record<ItemKind, string> = {
@@ -73,6 +78,9 @@ const TAMIL: Sentences = {
   sent: (to) => `${to} என்பவருக்கு அனுப்பிவிட்டேன். வேறு ஏதாவது வேண்டுமா?`,
   notSent: 'அனுப்பவில்லை. வேறு ஏதாவது வேண்டுமா?',
   goodbye: 'போய் வருகிறேன்.',
+  tomorrow: 'இன்று நிறையப் பேசிவிட்டோம். நாளை மீண்டும் உதவுகிறேன். எல்லாப் பொத்தான்களும் வேலை செய்யும்.',
+  tapToSend: (kind, to) =>
+    `${to} என்பவருக்கு ${tamilFor(kind)} இன்னும் அனுப்பவில்லை. நாளை மீண்டும் பேசலாம். இப்போதே அனுப்ப, ஆமாம் என்ற பொத்தானை அழுத்துங்கள்.`,
 }
 
 const IN: Partial<Record<Language, Sentences>> = { 'ta-IN': TAMIL }
