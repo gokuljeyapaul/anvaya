@@ -183,8 +183,8 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 **Steps**
 
-1. Sarvam-105B reads the transcript once. It decides the kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`), and suggests scenes. This comes after the captions, so the theatre never uses up money they need.
-2. Sarvam Prism judges the kind and mood, because that is a choice and not a piece of writing. It gives a probability, and only a story it is very sure is gentle counts as `gentle`. This comes first, so no money goes on scenes for a story that won't have a show.
+1. Sarvam Prism reads the transcript and picks its kind (`memory`, `tale`, `recipe`, `other`) and mood (`gentle`, `sad`, `unsure`). It gives a probability for each, and only a story it is very sure is gentle counts as `gentle`. This comes after the captions, so the theatre never uses up money they need.
+2. Only if a show can be offered does Sarvam-105B read it and suggest scenes, so no money goes on scenes nobody will see.
 3. The show is offered only for a `memory` or `tale` that is `gentle`. Anything `unsure` is not offered.
 4. It is asked for 3 to 8 scenes, using only puppets from `shared/src/puppets.ts`. A very short story may have fewer.
 5. The backend checks every scene and drops any that fails. If none is left, no show is offered.
