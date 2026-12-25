@@ -30,6 +30,8 @@ it.each([
       await writes(meera.call, 'From Meera', [circle])
     }
     const count = async () => {
+      // Work in the background asks things as well.
+      await world.settle()
       const counts: number[] = []
       for (const paging of [{ limit: 50 }, { limit: 50, order: 'happened' }]) {
         for (const see of [seeTimeline, (call: typeof arjun, page: object) => seeCircleTimeline(call, circle, page)]) {
