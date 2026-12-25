@@ -15,6 +15,10 @@ export const letters = endpoints({
   sendLetter: {
     method: 'POST',
     path: '/circles/:circleId/letters',
+    summary: 'Send a letter to one person, or to everyone in a circle',
+    tag: 'Letters',
+    statuses: [201],
+    made: { at: '/letters/:letterId', from: 'id' },
     access: member('send_letter', 'circle'),
     input: z
       .object({
@@ -33,6 +37,9 @@ export const letters = endpoints({
   seeLetters: {
     method: 'GET',
     path: '/letters',
+    summary: 'See your letters, sent and received',
+    tag: 'Letters',
+    statuses: [200],
     access: signedIn,
     input: Paging,
     output: z.object({ onTheWay: z.array(Envelope), items: z.array(Letter), next: z.string().nullable() }),
@@ -40,6 +47,9 @@ export const letters = endpoints({
   seeLetter: {
     method: 'GET',
     path: '/letters/:letterId',
+    summary: 'See one letter',
+    tag: 'Letters',
+    statuses: [200],
     access: member('see_letter', 'letter'),
     input: One,
     output: Letter,
@@ -48,6 +58,9 @@ export const letters = endpoints({
   takeBackLetter: {
     method: 'DELETE',
     path: '/letters/:letterId',
+    summary: 'Take a letter back before it lands',
+    tag: 'Letters',
+    statuses: [204],
     access: member('take_back_letter', 'letter'),
     input: One,
     output: Done,
@@ -56,6 +69,9 @@ export const letters = endpoints({
   removeLetter: {
     method: 'DELETE',
     path: '/letters/:letterId/copy',
+    summary: 'Remove your own copy of a letter',
+    tag: 'Letters',
+    statuses: [204],
     access: member('see_letter', 'letter'),
     input: One,
     output: Done,
@@ -67,6 +83,9 @@ export const letters = endpoints({
   readLetterIn: {
     method: 'POST',
     path: '/letters/:letterId/translations',
+    summary: 'Ask for a letter in another language, or how that is going',
+    tag: 'Letters',
+    statuses: [202, 200],
     access: member('see_letter', 'letter'),
     input: z.object({ letterId: LetterId, language: Language }),
     output: LetterTranslation,
@@ -75,6 +94,10 @@ export const letters = endpoints({
   startLetterDraft: {
     method: 'POST',
     path: '/letter-drafts',
+    summary: 'Turn a recording or handwritten pages into text for a letter',
+    tag: 'Letters',
+    statuses: [202, 200],
+    made: { at: '/letter-drafts/:draftId', from: 'id' },
     access: signedIn,
     input: z.object({ mediaIds: MediaIds.min(1), language: Language.optional() }),
     output: LetterDraft,
@@ -83,6 +106,9 @@ export const letters = endpoints({
   seeLetterDraft: {
     method: 'GET',
     path: '/letter-drafts/:draftId',
+    summary: 'See how a draft is going, and what it says',
+    tag: 'Letters',
+    statuses: [200],
     access: { who: 'member', action: 'see_letter_draft', thing: 'letter_draft', param: 'draftId' },
     input: z.object({ draftId: LetterDraftId }),
     output: LetterDraft,

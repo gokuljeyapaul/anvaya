@@ -71,6 +71,8 @@ describe('the contract', () => {
   })
 
   it('has a readable body for every error', () => {
-    for (const error of Object.keys(ERROR_STATUS)) expect(ErrorBody.safeParse({ error }).success).toBe(true)
+    for (const [code, status] of Object.entries(ERROR_STATUS)) {
+      expect(ErrorBody.safeParse({ type: 'about:blank', title: 'Words', status, code }).success, code).toBe(true)
+    }
   })
 })

@@ -21,6 +21,10 @@ export const timelines = endpoints({
   createPost: {
     method: 'POST',
     path: '/posts',
+    summary: 'Write a post, for yourself or for circles',
+    tag: 'Timelines',
+    statuses: [201],
+    made: { at: '/posts/:postId', from: 'id' },
     access: signedIn,
     input: z
       .object({
@@ -35,6 +39,9 @@ export const timelines = endpoints({
   seePost: {
     method: 'GET',
     path: '/posts/:postId',
+    summary: 'See one post',
+    tag: 'Timelines',
+    statuses: [200],
     access: member('see_post', 'post'),
     input: One,
     output: Post,
@@ -42,6 +49,9 @@ export const timelines = endpoints({
   deletePost: {
     method: 'DELETE',
     path: '/posts/:postId',
+    summary: 'Delete a post',
+    tag: 'Timelines',
+    statuses: [204],
     access: member('change_post', 'post'),
     input: One,
     output: Done,
@@ -49,6 +59,9 @@ export const timelines = endpoints({
   sharePost: {
     method: 'PUT',
     path: '/posts/:postId/circles/:circleId',
+    summary: 'Share a post with a circle',
+    tag: 'Timelines',
+    statuses: [204],
     access: member('change_post', 'post'),
     input: InCircle,
     output: Done,
@@ -56,15 +69,30 @@ export const timelines = endpoints({
   unsharePost: {
     method: 'DELETE',
     path: '/posts/:postId/circles/:circleId',
+    summary: 'Stop sharing a post with a circle',
+    tag: 'Timelines',
+    statuses: [204],
     access: member('change_post', 'post'),
     input: InCircle,
     output: Done,
   },
 
-  seeTimeline: { method: 'GET', path: '/timeline', access: signedIn, input: Ordered, output: OwnPage },
+  seeTimeline: {
+    method: 'GET',
+    path: '/me/timeline',
+    summary: 'See your own timeline',
+    tag: 'Timelines',
+    statuses: [200],
+    access: signedIn,
+    input: Ordered,
+    output: OwnPage,
+  },
   seeCircleTimeline: {
     method: 'GET',
     path: '/circles/:circleId/timeline',
+    summary: 'See the timeline of a circle',
+    tag: 'Timelines',
+    statuses: [200],
     access: member('see_circle', 'circle'),
     input: Ordered.extend({ circleId: CircleId }),
     output: Page,

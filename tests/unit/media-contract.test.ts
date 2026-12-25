@@ -5,7 +5,7 @@ const all = new Map<string, unknown>(Object.entries(contract))
 
 it.each([
   ['startMedia', 'POST', '/media', { who: 'signed_in' }],
-  ['finishMedia', 'POST', '/media/:mediaId/finish', { who: 'member' }],
+  ['finishMedia', 'POST', '/media/:mediaId/completion', { who: 'member' }],
   ['seeMedia', 'GET', '/media/:mediaId', { who: 'member', action: 'see_media' }],
   ['deleteMedia', 'DELETE', '/media/:mediaId', { who: 'member' }],
 ])('offers %s at %s %s', (name, method, path, access) => {

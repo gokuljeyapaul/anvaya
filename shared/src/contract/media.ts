@@ -12,6 +12,10 @@ export const media = endpoints({
   startMedia: {
     method: 'POST',
     path: '/media',
+    summary: 'Get an address to send a file to',
+    tag: 'Media',
+    statuses: [201],
+    made: { at: '/media/:mediaId', from: 'mediaId' },
     access: signedIn,
     // Any type may be asked for, so a wrong one is refused as `file_type_refused`.
     input: z.object({ kind: MediaKind, contentType: z.string().max(100), bytes: z.int().min(1) }),
@@ -19,7 +23,10 @@ export const media = endpoints({
   },
   finishMedia: {
     method: 'POST',
-    path: '/media/:mediaId/finish',
+    path: '/media/:mediaId/completion',
+    summary: 'Say that a file has been sent',
+    tag: 'Media',
+    statuses: [200],
     access: member('change_media', 'media'),
     input: One,
     output: Media,
@@ -28,6 +35,9 @@ export const media = endpoints({
   seeMedia: {
     method: 'GET',
     path: '/media/:mediaId',
+    summary: 'See how a file is doing, and get a short-lived link to it',
+    tag: 'Media',
+    statuses: [200],
     access: member('see_media', 'media'),
     input: One,
     output: Media.extend({ url: z.url().nullable(), expiresAt: Timestamp.nullable() }),
@@ -35,6 +45,9 @@ export const media = endpoints({
   deleteMedia: {
     method: 'DELETE',
     path: '/media/:mediaId',
+    summary: 'Delete one of your files',
+    tag: 'Media',
+    statuses: [204],
     access: member('change_media', 'media'),
     input: One,
     output: Done,
