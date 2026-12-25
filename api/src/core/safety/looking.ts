@@ -27,6 +27,11 @@ export class NotWrittenYet extends Error {
   override readonly name = 'NotWrittenYet'
 }
 
+/** Checking it would take more than one person's share of a day. */
+export class TooLongToShare extends Error {
+  override readonly name = 'TooLongToShare'
+}
+
 /** We are still making the copy that others may see. */
 export class NotCleanedYet extends Error {
   override readonly name = 'NotCleanedYet'
@@ -84,7 +89,9 @@ export function createLooking(needs: LookingNeeds) {
 
   async function lookAtFile(payer: string | null, file: SharedFile): Promise<Verdict> {
     if (file.status === 'waiting') throw new NotCleanedYet()
-    if (file.status === 'refused' || !canBeHeard(file)) return CANT_BE_OPENED
+    // What nobody could count is never paid for by guessing.
+    if (file.status === 'refused' || (isVoice(file) && file.seconds === null)) return CANT_BE_OPENED
+    if (isVoice(file) && isTooLong(file.seconds, most)) throw new TooLongToShare()
     const print = await printOf(file)
     const seePicture = (picture: TemporaryPicture | null) =>
       picture ? lookAt(payer, { kind: 'picture', picture }) : Promise.resolve(CANT_BE_OPENED)
@@ -105,9 +112,6 @@ export function createLooking(needs: LookingNeeds) {
       ])
     })
   }
-
-  /** What nobody could count is never paid for by guessing. */
-  const canBeHeard = (file: SharedFile) => !isVoice(file) || (file.seconds !== null && !isTooLong(file.seconds, most))
 
   async function lookAtWords(payer: string | null, text: string): Promise<Verdict> {
     const print = await signedWith(linkSecret, `safety/words/${text}`)
