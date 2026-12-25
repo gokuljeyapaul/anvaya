@@ -3,6 +3,7 @@ import { WEB_ORIGIN } from '../support/api'
 import { newPerson, PASSWORD } from '../support/circles'
 import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunAsksAppa, must } from '../support/people'
+import { expectProblem } from '../support/problems'
 import { PAGE, appaAnswersFromAfar, deploysWorkers } from '../support/worker'
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -58,7 +59,7 @@ it('shows the website at every address but the API’s, and never the website as
 
   for (const path of ['/api', '/api/', '/api/nothing-here', '/api/join']) {
     const answer = await live.visit(path)
-    expect([path, answer.status, await answer.json()]).toEqual([path, 404, { error: 'not_found' }])
+    await expectProblem(answer, 404, 'not_found')
   }
   // Without /api it is a page, never the API.
   expect((await live.visit('/home')).headers.get('content-type')).toContain('text/html')
@@ -76,8 +77,7 @@ it('says it is well only when it can reach its database', async () => {
 /** Nothing is served, nothing outside is asked, and the log names the setting but shows no value. */
 async function refuses(settings: Record<string, unknown>, named: string): Promise<void> {
   const live = await deploy(settings)
-  const answer = await live.visit('/api/home')
-  expect([answer.status, await answer.json()]).toEqual([500, { error: 'internal' }])
+  await expectProblem(await live.visit('/api/v1/home'), 500, 'internal')
   expect((await live.visit('/api/health')).status).toBeGreaterThanOrEqual(500)
   expect(live.log()).toContain(named)
   await live.tick().catch(() => undefined)

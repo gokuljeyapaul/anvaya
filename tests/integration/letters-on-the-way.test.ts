@@ -117,8 +117,10 @@ describe('until it lands', () => {
   // Even fields the web client would throw away.
   it('says no more than that in the answer itself', async () => {
     const cookie = world.cookieOf(family.meera.call)
-    for (const path of ['/letters', '/timeline', '/letters?order=happened', '/timeline?order=happened']) {
-      const answer = await (await world.send('GET', path, { cookie })).text()
+    for (const path of ['/letters', '/me/timeline', '/letters?order=happened', '/me/timeline?order=happened']) {
+      const response = await world.send('GET', path, { cookie })
+      expect([path, response.status]).toEqual([path, 200])
+      const answer = await response.text()
       expect(answer).not.toMatch(/train|2027-01-10|2027-01-13T|image|picture/u)
       expect(answer).not.toContain(mediaId)
     }
