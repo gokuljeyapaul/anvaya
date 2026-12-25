@@ -113,7 +113,8 @@ Everything that others may see is looked at first, by an AI, also without a yes 
   - `waiting`: "We can't check it right now. It appears as soon as we could."
   - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Offer to change it or take it back.
 - **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
-- `too_long_to_share` is for a recording or film of more than 9 minutes. Nothing was saved. Show how long somebody has been recording, and warn at 8 minutes. The same is true of an answer from a private link.
+- `too_long_to_share` is for a recording or film of more than 9 minutes in a post, a letter or a memory. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. Show how long somebody has been recording, and warn at 8 minutes.
+- A story, a question or a reply is never refused for that. With its teller's yes to AI, up to half an hour is checked like any other. Else, `check` is `too_long`: "Your story is safe with us. It is too long for us to check, so your family can't hear it yet." It still plays for its teller. Somebody without an account can't look, so say that before they send more than 9 minutes without a yes to AI.
 - A story with a yes to AI is written down before it is checked, so it is `checking` for a minute.
 - A new city shows to others once it was checked, like a name. A letter by post counts with it at once.
 - A person or a circle may be called "?" until a first name was checked.

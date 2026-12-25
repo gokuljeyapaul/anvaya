@@ -64,6 +64,8 @@ describe('the last place', () => {
 
   it('in all of Anvaya goes to one person, wherever they are, and no login is left of the others', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
+      // Their names are still being looked at.
+      await outside.settle()
       await database().pool.query('truncate person, circle, guess cascade')
       const all = servers({ newAccountsDailyMax: 3 })
       const names = times(AT_ONCE, (n) => `Guest ${String(round)} ${String(n)}`)
@@ -73,6 +75,7 @@ describe('the last place', () => {
       expect(await people()).toBe(3)
 
       // Whoever was refused can open one another day. A login left behind would be in the way.
+      await outside.settle()
       await database().pool.query('truncate guess')
       const later = names.filter((_, n) => !done[n]?.ok)
       for (const name of later.slice(0, 3)) must(await signsUp(at(all, 0).browser(), name))

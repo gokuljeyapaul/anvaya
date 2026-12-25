@@ -106,7 +106,7 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
         )
         const thing = check && (await readThing(tx, what))
         if (!thing) return 'not_found'
-        if (['checking', 'waiting', 'disputed', 'fine'].includes(check.status)) return 'disputed'
+        if (['checking', 'waiting', 'too_long', 'disputed', 'fine'].includes(check.status)) return 'disputed'
         const caseId = await tellAdmins(
           tx,
           { ...thing, author, content: check.content, about: check.about },

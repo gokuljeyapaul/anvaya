@@ -7,7 +7,7 @@ import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { staysClosed, tellOfReports } from './closing'
 import { lookAtLeft } from './left'
-import { createLooking, NotCleanedYet, NotWrittenYet } from './looking'
+import { createLooking, NotCleanedYet, NotWrittenYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
 import { isTooLong, NoMoneyForSafety, OLD_DAYS_GO } from './money'
@@ -37,12 +37,7 @@ export class CheckNeeded extends Error {
   override readonly name = 'CheckNeeded'
 }
 
-/** Checking it would take more than one person's share of a day, so it could never be seen. */
-export class TooLongToShare extends Error {
-  override readonly name = 'TooLongToShare'
-}
-
-const PENDING = `status in ('checking', 'waiting')`
+const PENDING = `status in ('checking', 'waiting', 'too_long')`
 /** Whoever is looking has stopped halfway by then. */
 const LONGEST_LOOK = '2 minutes'
 /** After so many answers that were paid for and no use, nobody can look at it. */
@@ -102,10 +97,16 @@ export function createChecking(needs: CheckingNeeds) {
     await tellOfReports(tx, tellAdmins, thing, content)
   }
 
-  async function later(check: Check, status: 'checking' | 'waiting', wait: string, wasPaid = false): Promise<void> {
+  async function later(
+    check: Check,
+    status: 'checking' | 'waiting' | 'too_long',
+    wait: string,
+    wasPaid = false,
+  ): Promise<void> {
     await db.query(
       `update safety_check set status = $3, next_try_at = now() + $4::interval * (attempts + 1),
-              attempts = attempts + $5::int, began_at = case when $3 = 'waiting' then now() else began_at end
+              attempts = attempts + $5::int, began_at = case when $3 = 'checking' then began_at else now() end,
+              pending = case when $3 = 'too_long' then null else pending end
         where id = $1 and content = $2 and ${PENDING}`,
       [check.id, check.content, status, wait, wasPaid ? 1 : 0],
     )
@@ -118,6 +119,8 @@ export function createChecking(needs: CheckingNeeds) {
       return
     }
     if (wait) return later(check, 'checking', wait)
+    // One day somebody may allow more, and then it opens by itself.
+    if (error instanceof TooLongToShare) return later(check, 'too_long', '1 day')
     if (error instanceof NoMoneyForSafety) return later(check, 'waiting', '1 hour')
     const { wasPaid, isHopeless } = whatWentWrong(error)
     // The original error may quote what was shared.
@@ -199,7 +202,9 @@ export function createChecking(needs: CheckingNeeds) {
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
       if (!thing?.isShared) return
-      if (thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
+      // Nobody may lose a story: the phone may hold the only copy. So that is kept, and closed.
+      const isStory = which.kind === 'turn'
+      if (!isStory && thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
       const author = by ?? thing.author
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
