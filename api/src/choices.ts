@@ -17,14 +17,28 @@ const CHOICES = {
   AI_SPELLING: AI,
   AI_STORY: AI,
   AI_JUDGE: AI,
+  AI_DICTATION: AI,
+  AI_PAGES: AI,
+  AI_TRANSLATION: AI,
+  AI_CLONE_VOICE: AI,
 } as const satisfies Record<string, Record<string, Kind>>
 
 type Setting = keyof typeof CHOICES
 type Choice<S extends Setting> = keyof (typeof CHOICES)[S] & string
 export type AiName = Choice<'AI'>
-export type AiSetting = 'AI_SPEECH' | 'AI_VOICE' | 'AI_SPELLING' | 'AI_STORY' | 'AI_JUDGE'
 
-const AI_SETTINGS: readonly AiSetting[] = ['AI_SPEECH', 'AI_VOICE', 'AI_SPELLING', 'AI_STORY', 'AI_JUDGE']
+const AI_SETTINGS = [
+  'AI_SPEECH',
+  'AI_VOICE',
+  'AI_SPELLING',
+  'AI_STORY',
+  'AI_JUDGE',
+  'AI_DICTATION',
+  'AI_PAGES',
+  'AI_TRANSLATION',
+  'AI_CLONE_VOICE',
+] as const satisfies readonly Setting[]
+export type AiSetting = (typeof AI_SETTINGS)[number]
 
 /** Who does each job. Refuses a name it doesn't know, and anything pretending in the live app. */
 export function readChoices(settings: Settings) {

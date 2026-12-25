@@ -1,8 +1,10 @@
 import { aiChoice } from './choices'
 import type { AiName, AiSetting, Settings } from './choices'
+import { isVoiceConsent } from './core/consent'
 import { createFakeAi } from './integrations/fake'
 import { createOllamaStory, ollamaPrices } from './integrations/ollama'
-import type { AiPorts } from './integrations/ports'
+import { AiFailed } from './integrations/ports'
+import type { AiPorts, CloneVoicePort } from './integrations/ports'
 import { createSarvam, sarvamPrices } from './integrations/sarvam'
 
 type Provider = Partial<AiPorts>
@@ -34,16 +36,13 @@ const PROVIDERS = {
 
 /**
  * Which provider does which job. Changing one is a setting, never a code change.
- * `AI` chooses for every job. `AI_SPEECH`, `AI_VOICE`, `AI_SPELLING`, `AI_STORY` and `AI_JUDGE` each override it.
+ * `AI` chooses for every job. The settings named below each override it for one.
  * `rehearsal` makes up its answers, with no network and no cost.
  */
 export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehearsal: AiPorts = createFakeAi()): AiPorts {
   const providers = new Map<string, Provider>()
 
-  function choose<Job extends 'speech' | 'voice' | 'spelling' | 'story' | 'judge'>(
-    job: Job,
-    setting: AiSetting,
-  ): Chosen<Job> {
+  function choose<Job extends Exclude<keyof AiPorts, 'prices'>>(job: Job, setting: AiSetting): Chosen<Job> {
     const name = aiChoice(settings, setting)
     const provider: Provider =
       name === 'rehearsal' ? rehearsal : (providers.get(name) ?? PROVIDERS[name](settings, send))
@@ -59,12 +58,20 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
   const spelling = choose('spelling', 'AI_SPELLING')
   const story = choose('story', 'AI_STORY')
   const judge = choose('judge', 'AI_JUDGE')
+  const dictation = choose('dictation', 'AI_DICTATION')
+  const pages = choose('pages', 'AI_PAGES')
+  const translation = choose('translation', 'AI_TRANSLATION')
+  const cloneVoice = choose('cloneVoice', 'AI_CLONE_VOICE')
   return {
     speech: speech.port,
     voice: voice.port,
     spelling: spelling.port,
     story: story.port,
     judge: judge.port,
+    dictation: dictation.port,
+    pages: pages.port,
+    translation: translation.port,
+    cloneVoice: onlyWithConsent(cloneVoice.port),
     prices: {
       transcribePerMinute: speech.prices.transcribePerMinute,
       readAloudPerThousandCharacters: voice.prices.readAloudPerThousandCharacters,
@@ -72,6 +79,20 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
       translatePerLine: story.prices.translatePerLine,
       readStory: story.prices.readStory,
       judgeStory: judge.prices.judgeStory,
+      dictatePerMinute: dictation.prices.dictatePerMinute,
+      readPage: pages.prices.readPage,
+      translatePerThousandCharacters: translation.prices.translatePerThousandCharacters,
+      cloneVoicePerThousandCharacters: cloneVoice.prices.cloneVoicePerThousandCharacters,
+    },
+  }
+}
+
+/** Whoever does it, rehearsal too. TypeScript already asks for proof, but a cast gets past TypeScript. */
+function onlyWithConsent(port: CloneVoicePort): CloneVoicePort {
+  return {
+    async readAloud(input) {
+      if (!isVoiceConsent(input.consent)) throw new AiFailed('NoVoiceConsent', { charged: false, next: 'give_up' })
+      return port.readAloud(input)
     },
   }
 }
