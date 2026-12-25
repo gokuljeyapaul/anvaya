@@ -55,9 +55,9 @@ async function runsAtCloudflare() {
   const passOn = async (request: LocalRequest) => {
     const { method, url, headers } = request
     const body = method === 'GET' || method === 'HEAD' ? {} : { body: await request.arrayBuffer() }
-    const answer = await outside(url, { method, headers: Object.fromEntries(headers), ...body })
+    const answer = await outside(url, { method, headers: [...headers], ...body })
     const { status, headers: said } = answer
-    return new LocalResponse(await answer.arrayBuffer(), { status, headers: Object.fromEntries(said) })
+    return new LocalResponse(await answer.arrayBuffer(), { status, headers: [...said] })
   }
   const cloudflare = new Miniflare(
     convertV4MiniflareOptions({
@@ -74,10 +74,11 @@ async function runsAtCloudflare() {
   const visit = async (request: Request): Promise<Response> => {
     const { method, url, headers } = request
     const body = method === 'GET' || method === 'HEAD' ? {} : { body: await request.arrayBuffer() }
-    const answer = await cloudflare.dispatchFetch(url, { method, headers: Object.fromEntries(headers), ...body })
+    const answer = await cloudflare.dispatchFetch(url, { method, headers: [...headers], ...body })
     return new Response(await answer.arrayBuffer(), {
       status: answer.status,
-      headers: Object.fromEntries(answer.headers),
+      // As a list, because an object keeps only one of two cookies.
+      headers: [...answer.headers],
     })
   }
   return { cloudflare, origin: origin ?? '', visit, pooler, supabase, strays }
@@ -90,6 +91,13 @@ it('what we upload really runs there: the website, a new circle, and the work of
   expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
   expect(await (await visit(new Request(`${origin}/assets/index-B7x2.js`))).text()).toBe('made = 1')
   expect((await visit(new Request(`${origin}/api/health`))).status).toBe(200)
+
+  // Two cookies in one header are one broken cookie, and whoever signs up would be signed out again.
+  const cousin = JSON.stringify({ ...ARJUN, email: 'cousin@example.com' })
+  const asked = { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: cousin }
+  const set = (await cloudflare.dispatchFetch(`${origin}/api/v1/accounts`, asked)).headers.getSetCookie()
+  expect(set.map((one) => one.split('=')[0])).toEqual(['__Host-session', '__Host-phone'])
+  for (const one of set) expect(one.match(/__Host-/g)).toHaveLength(1)
 
   const browser = () => openBrowser({ send: visit, baseUrl: `${origin}/api`, origin }).call
   const { arjun, circle } = await arjunStartsACircle({ browser })
