@@ -4,7 +4,7 @@ import type { Someone } from '../support/circles'
 import { hiddenIn } from '../support/made/hidden'
 import { jpeg } from '../support/made/jpeg'
 import { png } from '../support/made/png'
-import { text } from '../support/made/bytes'
+import { join, text } from '../support/made/bytes'
 import { deleteMedia, opens, seeMedia, sends, startMedia } from '../support/media'
 import { arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
@@ -40,7 +40,7 @@ describe('12. Media', () => {
 
     const page = await sends(world, arjun, text('<html>not a picture</html>'), JPEG)
     const otherKind = await sends(world, arjun, png(), JPEG)
-    const tooBig = await sends(world, arjun, new Uint8Array(1_100_000), { ...JPEG, told: 1000 })
+    const tooBig = await sends(world, arjun, join(jpeg(), new Uint8Array(1_100_000)), { ...JPEG, told: 1000 })
     for (const mediaId of [page, otherKind, tooBig]) {
       expect(must(await seeMedia(arjun, mediaId))).toMatchObject({ status: 'refused', url: null, expiresAt: null })
     }

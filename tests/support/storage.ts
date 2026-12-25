@@ -27,6 +27,8 @@ export interface Storage extends FilesPort {
   stuck: boolean
   /** Files nobody can read for now. */
   unreadable: Set<string>
+  /** Runs just before our own code writes a file. */
+  beforeWriting: () => Promise<void>
   /** Runs just after our own code has written a file, before it can note that down. */
   afterWriting: (path: string) => Promise<void>
 }
@@ -50,6 +52,7 @@ export function createStorage(): Storage {
     },
     async keep(file, replace) {
       await arriving
+      await storage.beforeWriting()
       const isNew = await shelf.keep(file, replace)
       if (isNew) stored.add(file.path)
       written.push(file.path)
@@ -71,6 +74,7 @@ export function createStorage(): Storage {
     looked,
     unreadable,
     stuck: false,
+    beforeWriting: () => Promise.resolve(),
     afterWriting: () => Promise.resolve(),
     uploadLink: ({ path, contentType }: { path: string; contentType: string }) => {
       promised.set(path, contentType)

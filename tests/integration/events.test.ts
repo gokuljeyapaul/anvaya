@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
-import { eventsIn, hoursPass, repeatEvents, whileEventsFail } from '../support/events'
-import { jpeg } from '../support/made/jpeg'
+import { eventsIn, hoursPass, repeatEvents, watchEvents, whileEventsFail } from '../support/events'
+import { readExif } from '../support/made/hidden'
+import { jpeg, readJpeg } from '../support/made/jpeg'
 import { deleteMedia, finishMedia, opens, seeMedia, sends, uploads } from '../support/media'
 import { must } from '../support/people'
 import { createWorld } from '../support/world'
@@ -18,6 +19,7 @@ describe('events', () => {
 
   beforeEach(async () => {
     world = await createWorld()
+    await watchEvents(world.db)
     arjun = (await newPerson(world, 'Arjun')).call
   })
 
@@ -26,9 +28,9 @@ describe('events', () => {
     for (let i = 0; i < times; i += 1) await world.tick()
   }
   /** Uploads a picture. Gives back its id, and the path of the file. */
-  const upload = async () => {
+  const upload = async (orientation = 6) => {
     const before = new Set(world.files.stored)
-    const mediaId = await uploads(world, arjun, jpeg(), JPEG)
+    const mediaId = await uploads(world, arjun, jpeg({ orientation }), JPEG)
     const path = [...world.files.stored].find((one) => !before.has(one)) ?? ''
     return { mediaId, path }
   }
@@ -68,8 +70,13 @@ describe('events', () => {
   it('do their work once, even when seen twice', async () => {
     const mediaId = await sends(world, arjun, jpeg(), JPEG)
     const before = await opens(world, arjun, mediaId)
+    expect(await eventsIn(world.db)).toHaveLength(1)
     await repeatEvents(world.db)
     await Promise.all([world.tick(), world.tick()])
+    // Long enough for something that can't work to be given up on, and reported.
+    await catchUp(12)
+    await hoursPass(world.db, 2, ['event'])
+    await catchUp(12)
 
     expect(await statusOf(mediaId)).toBe('ready')
     expect(await opens(world, arjun, mediaId)).toEqual(before)
@@ -101,6 +108,7 @@ describe('events', () => {
     expect(must(await seeMedia(arjun, mediaId))).toMatchObject({ status: 'waiting', url: null })
 
     world.files.afterWriting = () => Promise.resolve()
+    await hoursPass(world.db, 2, ['event'])
     await world.tick()
     expect(await statusOf(mediaId)).toBe('ready')
     expect([...world.files.stored]).toHaveLength(1)
@@ -114,6 +122,7 @@ describe('events', () => {
     for (const i of order) must(await finishMedia(arjun, all[i]?.mediaId ?? ''))
     await world.settle()
     world.files.afterWriting = () => Promise.resolve()
+    await hoursPass(world.db, 2, ['event'])
     world.files.looked.length = 0
     await world.tick()
 
@@ -124,17 +133,16 @@ describe('events', () => {
   })
 
   it('never hold up the ones behind them', async () => {
-    const [stuck, fine] = [await upload(), await upload()]
-    let first: string | undefined
-    world.files.afterWriting = (path) => {
-      first ??= path
-      return path === first ? Promise.reject(new Error('full')) : Promise.resolve()
+    const [stuck, fine] = [await upload(3), await upload(6)]
+    world.files.afterWriting = async (path) => {
+      const written = await world.files.open((await world.files.playLink(path)).url)
+      const facts = written && readJpeg(written.bytes).exif
+      if (facts && readExif(facts).orientation === 3) throw new Error('full')
     }
     must(await finishMedia(arjun, stuck.mediaId))
     must(await finishMedia(arjun, fine.mediaId))
     await world.settle()
-
-    expect(world.problems.length).toBeGreaterThan(0)
+    expect(await statusOf(stuck.mediaId)).toBe('waiting')
     expect(await statusOf(fine.mediaId)).toBe('ready')
   })
 

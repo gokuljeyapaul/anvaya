@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson, updateProfile } from '../support/circles'
 import { hoursPass } from '../support/events'
@@ -56,22 +56,27 @@ describe('files nobody needs any more', () => {
     })
   })
 
-  it('leave nothing behind when deleted while being cleaned', async () => {
-    const mediaId = await uploads(world, arjun, jpeg(), JPEG)
-    let deleted = false
-    world.files.afterWriting = async () => {
-      if (deleted) return
-      deleted = true
-      must(await deleteMedia(arjun, mediaId))
-    }
-    must(await finishMedia(arjun, mediaId))
-    await world.settle()
-    await world.tick()
+  it.each(['beforeWriting', 'afterWriting'] as const)(
+    'leave nothing behind when deleted while being cleaned: %s',
+    async (moment) => {
+      const mediaId = await uploads(world, arjun, jpeg(), JPEG)
+      let deleted = false
+      world.files[moment] = async () => {
+        if (deleted) return
+        deleted = true
+        must(await deleteMedia(arjun, mediaId))
+        // Gives the files time to go first. It is fine if they are only removed later.
+        await vi.waitUntil(() => files().length === 0, { timeout: 500 }).catch(() => null)
+      }
+      must(await finishMedia(arjun, mediaId))
+      await world.settle()
+      await world.tick()
 
-    expect(deleted).toBe(true)
-    expect(files()).toEqual([])
-    expect(await seeMedia(arjun, mediaId)).toEqual(HIDDEN)
-  })
+      expect(deleted).toBe(true)
+      expect(files()).toEqual([])
+      expect(await seeMedia(arjun, mediaId)).toEqual(HIDDEN)
+    },
+  )
 
   it('are really gone in the end, even when storage was busy', async () => {
     const mediaId = await sends(world, arjun, jpeg(), JPEG)

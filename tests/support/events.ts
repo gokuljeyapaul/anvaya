@@ -8,22 +8,30 @@ async function hasTable(db: PGlite, name: string): Promise<void> {
   expect(rows, `the table ${name}`).toEqual([{ found: true }])
 }
 
+/** Keeps a copy of every event as it was first saved. The backend may delete the ones it has handled. */
+export async function watchEvents(db: PGlite): Promise<void> {
+  await hasTable(db, 'event')
+  await db.exec(`drop schema if exists watching cascade; create schema watching;
+    create table watching.event as select * from event where false;
+    create function watching.keep() returns trigger language plpgsql as
+      $$ begin insert into watching.event select new.*; return new; end $$;
+    create or replace trigger watching after insert on event for each row execute function watching.keep()`)
+}
+
 /** Everything that was noted to have happened. */
 export async function eventsIn(db: PGlite): Promise<Row[]> {
-  await hasTable(db, 'event')
-  return (await db.query<Row>('select * from event')).rows
+  return (await db.query<Row>('select * from watching.event')).rows
 }
 
 /** Notes everything that has happened a second time, as if it were new. Whatever has a default starts over. */
 export async function repeatEvents(db: PGlite): Promise<void> {
-  await hasTable(db, 'event')
   const { rows } = await db.query<{ name: string }>(
     `select quote_ident(column_name) as name from information_schema.columns
       where table_schema = 'public' and table_name = 'event' and column_default is null
         and is_identity = 'NO' and data_type not like 'timestamp%'`,
   )
   const columns = rows.map(({ name }) => name).join(', ')
-  await db.exec(`insert into event (${columns}) select ${columns} from event on conflict do nothing`)
+  await db.exec(`insert into event (${columns}) select ${columns} from watching.event on conflict do nothing`)
 }
 
 /** Moves every time in these tables back, as if this many hours had passed. */

@@ -74,10 +74,11 @@ export function readWebm(file: Uint8Array): Clip {
       const id = readNumber(file, at, idSize)
       const first = readNumber(file, at + idSize, 1)
       const width = Math.clz32(first) - 23
-      const size = readNumber(file, at + idSize, width) - 2 ** (7 * width)
+      // The first byte also says how long the size is. Taken out first, or eight bytes are too many to count exactly.
+      const size = (first - 2 ** (8 - width)) * 256 ** (width - 1) + readNumber(file, at + idSize + 1, width - 1)
       const start = at + idSize + width
       // Something still open lasts until the end. A new piece inside it is found all the same.
-      const end = size === 2 ** (7 * width) - 1 ? to : start + size
+      const end = size >= 2 ** (7 * width) - 1 ? to : start + size
       if (end > to) throw new Error(`An element at byte ${String(at)} is longer than its file`)
       if (id === SEGMENT) segment = start
       if (id === BLOCK) blocks.push(readText(file.subarray(start + 4, end)))
