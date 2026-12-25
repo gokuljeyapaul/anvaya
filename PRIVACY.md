@@ -14,6 +14,7 @@
 
 - Names, email addresses, and who is in which family circle.
 - Recordings and written questions, and what is made from them, such as captions.
+- Posts, letters and memories, with the pictures, videos and recordings in them, and who may see each.
 - One sign-in cookie. There are no advertising or tracking cookies.
 - For passkeys, only the public half. The other half, and your fingerprint or face, never reach us.
 - What you say when someone joins: "Yes, that's them", or "Not them". They are not told what you said.
