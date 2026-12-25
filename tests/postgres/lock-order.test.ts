@@ -29,6 +29,8 @@ beforeAll(async () => {
     meera: await newPerson(server, 'Meera'),
     diya: await newPerson(server, 'Diya'),
   }
+  // Their names are still being looked at, and the tables are emptied next.
+  await outside.settle()
 })
 beforeEach(() => database().pool.query('truncate circle, post, memory, letter cascade'))
 afterEach(async () => {
