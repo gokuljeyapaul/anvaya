@@ -58,7 +58,10 @@ describe('a letter for a child', () => {
     ]
     for (const letter of seen) expect(letter?.forChild).toEqual(OTHERS_SEE)
     expect(items[0]?.from.name).toBe('Arjun')
-    for (const secret of [child.id, child.ageBand]) expect(JSON.stringify([seen, items])).not.toContain(secret)
+    // With its quotes, because a random id can hold 4-6 as well.
+    for (const secret of [child.id, child.ageBand]) {
+      expect(JSON.stringify([seen, items])).not.toContain(JSON.stringify(secret))
+    }
   })
 
   it('says it on the envelope, and nothing more of the child or the letter', async () => {
