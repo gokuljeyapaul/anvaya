@@ -142,6 +142,7 @@ One large button on the home screen, for anybody who finds screens hard. Whateve
 - `startHelper` opens a conversation, for 10 minutes on this phone. Show `says` and play `speech`, if there is any.
 - `web/src/helper/listening.ts` listens after a press, until the next press or a silence. Always show that it is listening. Never listen while something plays.
 - `tellHelper` sends what they said, recorded, chose or tapped. `wants` says what to show next.
+- At `recording`, `says` may name the wrong person, or they may not have wanted a message at all. So beside the button that records the message, keep the helper's own button, to say something else, and a way to close it. None of these needs a recording first. The two buttons must look different: what is recorded as the message is never listened to as a request, so a "no, stop" said there becomes the message. The same goes for `choice`: they can say something else instead of tapping a name.
 - At `yes`, play their own recording back, and show who it is for with a large yes and a large no. Nothing goes without one of those, or a spoken yes.
 - When `open` has something, open it as if they had tapped it. The helper may have misunderstood, and marks nothing as heard. So call `markHeard` only once they have really listened, never because it was opened.
 - For `helper_unavailable`, or when `wants` is `nothing`, go back to the ordinary buttons.
