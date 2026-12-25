@@ -101,7 +101,7 @@ describe('what everybody is told', () => {
     })
     await joinsAsAppa(world, family)
     const joined = { joined: true, invitedBy: arjunId }
-    expect(await memberSeenBy(arjun, circle, appaId)).toMatchObject({ ...joined, confirmed: 'yes' })
+    expect(await memberSeenBy(arjun, circle, appaId)).toMatchObject({ ...joined, confirmed: 'invited' })
     // Kavya has nothing from before. Saying so to anybody would tell them that Meera has.
     for (const { call } of [meera, kavya]) {
       expect(await memberSeenBy(call, circle, appaId)).toMatchObject({ ...joined, confirmed: 'waiting' })
