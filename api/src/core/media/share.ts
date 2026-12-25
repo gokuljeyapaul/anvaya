@@ -72,6 +72,11 @@ export async function handOverShare(tx: DatabasePort, from: PersonId, to: Person
   await forgetShareOf(tx, from)
 }
 
+/** For whoever sends nothing any more. */
+export async function forgetPastDays(db: DatabasePort, now: Date): Promise<void> {
+  await db.query(`delete from upload_day where day < ${dayOf('$1')}`, [now.toISOString()])
+}
+
 export async function forgetShareOf(tx: DatabasePort, owner: PersonId): Promise<void> {
   await tx.query('delete from upload_day where person_id = $1', [owner])
 }

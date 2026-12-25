@@ -65,6 +65,11 @@ export function createHelper(needs: HelperNeeds) {
     return 'not_found'
   }
 
+  /** Nobody could listen or think. That is also so once they closed their account or said no to AI meanwhile. */
+  async function unavailable(talker: Talker, id: HelperConversationId): Promise<'not_found' | 'helper_unavailable'> {
+    return (await findNow(talker, id)) ? 'helper_unavailable' : gone(talker.personId)
+  }
+
   async function tell(talker: Talker, { conversationId, turn }: Input<'tellHelper'>): Told {
     const talk = await findNow(talker, conversationId)
     if (!talk) return 'not_found'
@@ -85,7 +90,7 @@ export function createHelper(needs: HelperNeeds) {
     const { language } = talk
     const names = namesOf(await peopleOf(db, talk.personId))
     const said = await attempt('hear', () => ai.hear({ audio, language, names }))
-    if (said === null) return 'helper_unavailable'
+    if (said === null) return unavailable(talker, talk.id)
     // They may have ended it, or said no to AI, while we listened.
     const current = await findNow(talker, talk.id)
     if (!current) return 'not_found'
@@ -93,7 +98,7 @@ export function createHelper(needs: HelperNeeds) {
     const understood =
       withoutAsking(current, said, names) ??
       (await attempt('understand', () => ai.understand({ said, language, names })))
-    return understood ? act(current, understood, names) : 'helper_unavailable'
+    return understood ? act(current, understood, names) : unavailable(talker, talk.id)
   }
 
   /** Their share of the day is used up. Nothing they say is listened to, and nothing that waits is lost. */

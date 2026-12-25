@@ -56,7 +56,8 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
     }
   }
 
-  async function writeDown(lines: Line[]): Promise<void> {
+  async function finish(lines: Line[]): Promise<void> {
+    if (keep.records !== 'never') await needs.media.forgetPastDays()
     await db.query(
       'insert into clean_up (kind, count, bytes) select * from unnest($1::text[], $2::int[], $3::bigint[])',
       [lines.map(({ kind }) => kind), lines.map(({ count }) => count), lines.map(({ bytes }) => bytes)],
@@ -108,7 +109,7 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
 
       if (confirm) {
         await trash.empty()
-        await attempt('records', () => writeDown(lines))
+        await attempt('records', () => finish(lines))
       }
       return { lines, missingFiles: missing ?? 0 }
     },

@@ -3,7 +3,6 @@ import { newPerson } from '../support/circles'
 import { allowsAi, startHelper, tellHelper } from '../support/helper'
 import { madeUpRecording, put, startsLocally, watchTerminal } from '../support/local'
 import { must } from '../support/people'
-import { WEBM } from '../support/made/voices'
 
 const SLOW = 30_000
 const IN_MEMORY = { DATABASE: 'memory', FILES: 'memory' }
@@ -19,9 +18,12 @@ it(
     const { call } = await newPerson(local, 'Kamala')
     await allowsAi(call)
     const { conversationId } = must(await startHelper(call))
+    const recording = madeUpRecording()
     const says = async () => {
-      const { audioId, uploadUrl } = must(await call('startUpload', WEBM))
-      expect((await put(uploadUrl, madeUpRecording())).ok).toBe(true)
+      const { audioId, uploadUrl } = must(
+        await call('startUpload', { contentType: 'audio/webm', bytes: recording.length }),
+      )
+      expect((await put(uploadUrl, recording)).ok).toBe(true)
       return must(await tellHelper(call, conversationId, { kind: 'said', audioId, pendingId: null }))
     }
     expect((await says()).wants).toBe('words')

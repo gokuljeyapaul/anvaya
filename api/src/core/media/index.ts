@@ -5,6 +5,7 @@ import { createClearing, dropMedia, removeMedia } from './clearing'
 import type { Removed } from './clearing'
 import { createClips } from './clips'
 import { createLook } from './look'
+import { forgetPastDays } from './share'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
 import { makeRoom } from './start'
@@ -102,6 +103,7 @@ export function createMedia(needs: MediaNeeds) {
 
     look: createLook(needs),
     clearLateUploads: createClearing(needs),
+    forgetPastDays: () => forgetPastDays(db, needs.now()),
   }
 }
 

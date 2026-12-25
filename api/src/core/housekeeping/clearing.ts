@@ -12,7 +12,7 @@ import type { Kind } from './kinds'
 export interface ClearingNeeds {
   db: DatabasePort
   files: Pick<FilesPort, 'list' | 'exists' | 'remove'>
-  media: Pick<MediaDoor, 'drop'>
+  media: Pick<MediaDoor, 'drop' | 'forgetPastDays'>
   /** Everything in it, as part of the caller's transaction. The circle is locked already. */
   closeCircle: (tx: DatabasePort, circleId: CircleId) => Promise<void>
 }
