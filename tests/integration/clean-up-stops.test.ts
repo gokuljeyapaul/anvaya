@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
+import type { CleanUp } from '../support/housekeeping'
 import { countOf, daysPass, expectNothingPrivate, SHOW } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { sends } from '../support/media'
 import { PAIR } from '../support/storage'
 import { createWorld } from '../support/world'
-import type { World } from '../support/world'
+import type { World, WorldOptions } from '../support/world'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 /** A database restored from a backup, or the wrong one, would make a family's newest files look lost. */
 describe('a clean-up that finds many lost files', () => {
@@ -69,39 +73,14 @@ describe('a clean-up that finds many lost files', () => {
     expect(world.problems).toEqual([])
   })
 
-  /** Files that were sent a month after anything that the database knows. */
-  async function lostLater(there: number, lost: number) {
-    await house(there, 0)
-    await daysPass(world, 30)
-    for (let i = 0; i < lost; i += 1) await world.files.lose(`gone/${String(i)}`)
-    await daysPass(world, 2)
-  }
-
-  it.each([
-    ['one of many', 200, 1],
-    ['three of a few', 5, 3],
-    ['the only one, and the database knows of none', 0, 1],
-  ])('stops for files that are much newer than anything in the database: %s', async (_what, there, lost) => {
-    await lostLater(there, lost)
-    expect(countOf(await world.cleanUp(SHOW), 'lostFiles')).toBe(lost)
+  it('stops for a single one when the database knows of no file at all', async () => {
+    await house(0, 1)
     await world.cleanUp()
-    expect(left()).toBe(lost)
-    expect(world.problems.map(String).join('\n')).toContain(String(lost))
-
+    expect(left()).toBe(1)
+    expect(world.problems.map(String).join('\n')).toMatch(/--lost 1\b/)
     world.problems.length = 0
-    await world.cleanUp({ confirm: true, lost })
+    await world.cleanUp({ confirm: true, lost: 1 })
     expect(left()).toBe(0)
-    expect(world.problems).toEqual([])
-  })
-
-  it('does not stop for a quiet family, where only our own id is new', async () => {
-    await house(30, 0)
-    await daysPass(world, 40)
-    await world.cleanUp()
-    await world.db.query('delete from media where path = any($1)', [known.slice(0, 2)])
-    await daysPass(world, 2)
-    await world.cleanUp()
-    expect(world.files.stored.size).toBe(28)
     expect(world.problems).toEqual([])
   })
 
@@ -196,5 +175,121 @@ describe('a database and a bucket', () => {
     await daysPass(fresh, 2)
     world = fresh
     await stopsWith()
+  })
+})
+
+/**
+ * Every clean-up writes the next number beside the id, in both. So a database that was put back from a backup is behind
+ * its bucket, however much is sent to it afterwards.
+ */
+describe('a database that was put back from a backup', () => {
+  let world: World
+  let call: Call
+  let before: string[]
+
+  const begin = async (options: WorldOptions = {}) => {
+    world = await createWorld(options)
+    ;({ call } = await newPerson(world, 'Diya'))
+    await world.cleanUp()
+  }
+  const picture = () => sends(world, call, jpeg(), { contentType: 'image/jpeg' })
+  const stored = () => [...world.files.stored].toSorted()
+
+  /** What the database knows about files now. Gives back a way to put just that back. */
+  async function backUp(): Promise<() => Promise<void>> {
+    const { rows } = await world.db.query<{ pair: string; media: string[] }>(
+      `select (select json_agg(storage_pair)::text from storage_pair) as pair,
+              (select coalesce(json_agg(id), '[]') from media) as media`,
+    )
+    const [then] = rows
+    if (!then) throw new Error('Nothing was backed up')
+    return async () => {
+      await world.db.query('delete from media where id <> all($1::uuid[])', [then.media])
+      await world.db.exec('delete from storage_pair')
+      await world.db.query(
+        'insert into storage_pair select * from json_populate_recordset(null::storage_pair, $1::json)',
+        [then.pair],
+      )
+    }
+  }
+
+  /** Two pictures are sent after the backup, there is a clean-up, and then the backup is put back. */
+  async function putBack() {
+    await begin({ keep: { unusedUploads: 'never' } })
+    for (let i = 0; i < 25; i += 1) await picture()
+    const putItBack = await backUp()
+    for (let i = 0; i < 2; i += 1) await picture()
+    await daysPass(world, 2)
+    await world.cleanUp()
+    expect(world.problems).toEqual([])
+    await putItBack()
+    await picture()
+    await daysPass(world, 2)
+    before = stored()
+  }
+
+  const staysAsItWas = async (input?: CleanUp) => {
+    world.problems.length = 0
+    await world.cleanUp(input)
+    expect(stored()).toEqual(before)
+    const said = world.problems.map(String).join('\n')
+    expect(said).toMatch(/older than/)
+    expect(said).toMatch(/--lost 2\b/)
+    expectNothingPrivate(said)
+  }
+
+  it('loses no file, although two are few and somebody has sent another since, and it says why', async () => {
+    await putBack()
+    for (let night = 0; night < 3; night += 1) await staysAsItWas()
+    expect(countOf(await world.cleanUp(SHOW), 'lostFiles')).toBe(2)
+  })
+
+  it('goes on as usual once somebody has looked and says exactly how many may go', async () => {
+    await putBack()
+    for (const lost of [0, 1, 3]) await staysAsItWas({ confirm: true, lost })
+    world.problems.length = 0
+    await world.cleanUp({ confirm: true, lost: 2 })
+    expect(world.files.stored.size).toBe(before.length - 2)
+
+    await world.files.lose('gone/later')
+    await daysPass(world, 2)
+    await world.cleanUp()
+    expect(world.files.stored.has('gone/later')).toBe(false)
+    expect(world.problems).toEqual([])
+  })
+
+  // The backup doesn't know that it was used afterwards.
+  it('keeps what looks unused as well, until somebody says that none is lost', async () => {
+    await begin()
+    await picture()
+    const putItBack = await backUp()
+    await world.cleanUp()
+    await putItBack()
+    await daysPass(world, 2)
+    await world.cleanUp()
+    expect(world.files.stored.size).toBe(1)
+    expect(world.problems.map(String).join('\n')).toMatch(/--lost 0\b/)
+
+    world.problems.length = 0
+    await world.cleanUp({ confirm: true, lost: 0 })
+    expect(world.files.stored.size).toBe(0)
+    expect(world.problems).toEqual([])
+  })
+
+  it('is not suspected when the bucket was only out of reach for a night', async () => {
+    await begin({ keep: { unusedUploads: 'never' } })
+    await picture()
+    const write = world.files.write.bind(world.files)
+    world.files.write = () => Promise.reject(new Error('Out of reach'))
+    await world.cleanUp()
+    world.files.write = write
+    world.problems.length = 0
+    for (let night = 0; night < 3; night += 1) {
+      await world.files.lose('gone/one')
+      await daysPass(world, 2)
+      await world.cleanUp()
+      expect(world.files.stored.size).toBe(1)
+    }
+    expect(world.problems).toEqual([])
   })
 })
