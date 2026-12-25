@@ -101,6 +101,23 @@ For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitatio
 
 When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him, and again when `confirmed` goes back to `waiting`: then his account has taken another person's place.
 
+### What is shared is checked first
+
+Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens**, in the form for opening an account, when joining, and on the page for answering from a private link, above the button for recording:
+
+> Before your family sees or hears anything you share, an AI checks it for harmful things. A recording is written down only for this check, and the words are thrown away. This happens even if you say no to AI for everything else.
+
+- Whoever opens an account agrees by doing so. For somebody from before, sharing answers `check_needed` and nothing is saved. Show the same words, call `agree`, and send it again. `seeAgreement` says since when.
+- Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
+  - `checking`: "Being checked. It appears by itself." Ask again after a few seconds.
+  - `waiting`: "We can't check it right now. It appears as soon as we could."
+  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Offer to change it or take it back.
+- **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
+- A person or a circle may be called "?" until a first name was checked.
+- `report` hides something at once. `seeReports` and `takeBackReport` bring it back. `too_many_tries` is after 10 in a day.
+- `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see what they share there." Sending to somebody you blocked is `you_blocked_them`.
+- A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
+
 ### Pictures, videos and voices
 
 `startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.

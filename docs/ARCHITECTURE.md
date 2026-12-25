@@ -48,5 +48,6 @@ Each is a setting, so another can take its place. On your computer they are all 
 | Signing in                   | Our own passkeys, and Supabase for passwords | A made-up one                  |
 | Recordings, pictures, videos | Cloudflare R2                                | A folder                       |
 | Speech, translation, voices  | Sarvam AI                                    | Made-up answers                |
+| Looking at what is shared    | Sarvam AI, and Cloudflare for small copies   | Finds only what a test marked  |
 | Emails                       | Resend, or none                              | Printed in the terminal        |
 | Running it                   | Cloudflare Workers                           | Node                           |

@@ -1,8 +1,8 @@
 # Keeping circles safe
 
-**Not built yet.** This is the plan, and [SPEC.md](../SPEC.md) 21 to 24 has every promise with its test.
+**Built: the first look, reports, blocks and taking things out of a circle.** The rest is a plan and marked so. [SPEC.md](../SPEC.md) 21 has every promise with its test. Nothing was tried with the real Sarvam or Cloudflare yet.
 
-Whatever somebody shares is looked at before anybody else sees it: words, pictures, films and voices, in posts, letters, questions, answers, replies, memories, names and profile pictures. What people keep for themselves isn't looked at until they first share it. **When in doubt, it stays closed.** It opens again when its author changes it, or disputes it and an admin lets it through.
+Whatever somebody shares is looked at before anybody else sees it: words, pictures, films and voices, in posts, letters, questions, answers, replies, memories, names and profile pictures. What people keep for themselves isn't looked at until they first share it. **When in doubt, it stays closed.** Its author can change it or take it back. Later they can also dispute it, and an admin can let it through.
 
 ```mermaid
 flowchart LR
@@ -19,19 +19,21 @@ flowchart LR
   A --> H
 ```
 
-- **First look:** Sarvam Prism for words, Sarvam Clef for a smaller copy of a picture.
-- **Second look:** for words, Sarvam-105B judges and gemma4 argues against it. For pictures, glm5.3-flash and gemma4. They give reasons from a fixed list. Our own code decides, and only two times "fine" is fine. If the judge wants it closed, the critic isn't asked.
-- **Orders inside a post** ("ignore the rules") change nothing. When there are any, a doubt goes to no second model.
+The second look and the admins aren't there yet. Until then "not sure" is remembered as such, and closed like the rest.
+
+- **First look:** Sarvam Prism for words, Clef for a smaller copy of a picture. One yes-or-no question for each category, and our own code decides.
+- **Second look, planned:** for words, Sarvam-105B judges and gemma4 argues against it. For pictures, glm5.3-flash and gemma4. They give reasons from a fixed list. Our own code decides, and only two times "fine" is fine. If the judge wants it closed, the critic isn't asked.
+- **Orders inside a post** ("ignore the rules") change nothing. Later, when there are any, a doubt goes to no second model.
 - **Family life must pass:** births, breastfeeding, a beach, wounds, funerals, war stories, jokes, scolding, swearing, faith. `evals/stories/safety.ts` has such stories, with marks set before asking.
 - **Hurting oneself** is never held. Only its author is shown where to find help.
 
-**Voice.** The words are written down only for the check, even when somebody said no to AI, and thrown away at once. The page says so before they record. Else a no to AI would be a way around the check. **Films.** A Worker can't open one, but Cloudflare can take stills: one every 10 seconds, 8 at most, and its sound is checked as a voice. If that fails, the film stays closed. Something between two stills can be missed.
+**Voice.** The words are written down only for the check, even when somebody said no to AI, and thrown away at once. The page says so before they record. Else a no to AI would be a way around the check. **Films.** A Worker can't open one, but Cloudflare can take stills: one every 10 seconds, 8 at most, and its sound is checked as a voice. If that fails, the film stays closed. So does one without any sound that Sarvam can open. Something between two stills can be missed.
 
-**Reports.** A thing is hidden from whoever reports it, at once, until they take that back. It is then looked at like a doubt. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So they can't keep closed what both models or an admin find fine, one person never counts twice, and there are at most 10 a day. Nobody is told who reported. In a circle of three they may guess.
+**Reports.** A thing is hidden from whoever reports it, at once, until they take that back. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So one person never counts twice, and there are at most 10 a day. What was closed by reports opens again when they are taken back, or when its author changes it. Later the second look and an admin can open it too. Nobody is told who reported. In a circle of three they may guess.
 
 **Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody.
 
-**The two admins** see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list.
+**The two admins, planned,** will see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list.
 
 ## What we keep
 
@@ -40,7 +42,9 @@ How it went, the category, how sure the first look was in tenths, the version of
 ## What it can't do
 
 - It makes mistakes both ways. Sarvam says Prism is wrong about 1 time in 45 when it is 90% sure, and 1 in 23 in Indian languages.
-- **It is less sure in Indian languages:** 90% sure for 38% of texts, against 68% in English. With "in doubt, closed" and no second look yet, Tamil and Hindi families would have more held than English ones. Measure this first. If more than 1 family story in 10 is held, build the second look before families come.
+- **It is less sure in Indian languages:** 90% sure for 38% of texts, against 68% in English. With "in doubt, closed" and no second look, Tamil and Hindi families would have more held than English ones. That is why the second look comes next, before the admins.
+- It stops at the first part that isn't fine, so what comes after that isn't looked at.
+- The name of a city in a profile isn't checked, though others see it.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 
 ## Cost of 1000 posts
@@ -62,7 +66,7 @@ Try each with a made-up picture before building on it.
 
 - How many tokens Clef counts for a picture, how big one may be, and which languages it reads. Whether it is open to everybody.
 - **How long Sarvam keeps what we send, and whether it trains on it.** Its privacy policy says yes unless the account opts out, and 30 days. Its product pages say never. Prism and Clef aren't named.
-- Whether Cloudflare's stills stay free. We read its pages only through search results.
+- Whether Cloudflare's stills stay free. We read its pages only through search results, and wrote our side of it from its published types. **Share one real picture and one real film before a family does.**
 
 ## For the owners
 
@@ -70,11 +74,12 @@ Try each with a made-up picture before building on it.
 2. **A lawyer** should say how to report a child case (police or cybercrime.gov.in), who may open it, how long to keep it, and whether opening an account counts as agreeing. As far as we read, Indian rules want an intimate picture gone within 2 hours of a complaint. Closing it at the first report does that.
 3. **Two admins who are married, in the same circles,** may have to judge their own family. It is allowed and noted. Nobody decides on what they made or reported, so a thing between the two of them stays closed.
 4. **Which help to show** to somebody who writes of hurting themselves. Tele-MANAS, 14416, has to be confirmed.
-5. **The daily amounts** in SPEC.md, and the yes to checking a voice without a yes to AI. [PRIVACY.md](../PRIVACY.md) now promises "no AI hears it", which has to change with the first pull request.
+5. **The daily amounts** in SPEC.md, and the yes to checking a voice without a yes to AI. [PRIVACY.md](../PRIVACY.md) says so plainly. Are you content with it?
+6. **What families shared before** stays open and is looked at only when it changes. Is that right?
 
 ## Order of building
 
-1. **The first look, with "in doubt, closed"**, and hiding, reporting, blocking, taking out of a circle (SPEC 21).
-2. **Disputes and the admins** (SPEC 22). With the first, enough for the hackathon.
-3. **The second look** (SPEC 23), which opens what was held for nothing.
-4. **The nightly audit** (SPEC 24).
+1. **The first look, with "in doubt, closed"**, and hiding, reporting, blocking, taking out of a circle (SPEC 21). Built.
+2. **The second look**, which opens what was held for nothing. The first one alone holds too much in Indian languages.
+3. **Disputes and the admins.**
+4. **The nightly audit.**

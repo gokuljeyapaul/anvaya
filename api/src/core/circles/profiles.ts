@@ -31,7 +31,8 @@ export function createProfiles(
 
     /** Null when the picture isn't a ready one of their own, or is used elsewhere. The one it replaces is deleted. */
     async update(personId: PersonId, wanted: Input<'updateProfile'>): Promise<Profile | null> {
-      const { name, language, city, timeZone, pictureId } = wanted
+      const { name, language, timeZone, pictureId } = wanted
+      const { name: city = null, country = null } = wanted.city ?? {}
       const updated = await db.transaction(async (tx) => {
         await mustStillBeHere(tx, personId)
         const [before] = await tx.query<Shown>(
@@ -40,22 +41,15 @@ export function createProfiles(
           [personId],
         )
         if (!before) throw new Error('A signed-in person disappeared')
-        const old = before.wanted ?? before.shown
+        const { old, isNamed, isPictured, over } = changesIn(before, name, pictureId)
         if (!(await mayChange(tx, personId, old, pictureId))) return null
-        const isNamed = name !== before.name
-        const isPictured = pictureId !== null && pictureId !== old
         await tx.query(
           `update person set wanted_name = case when $2::boolean then $3 else wanted_name end, language = $4,
                   city_name = $5, city_country = $6, time_zone = $7,
                   wanted_picture_id = case when $8::boolean then $9::uuid else wanted_picture_id end
             where id = $1`,
-          [
-            ...[personId, isNamed, name, language],
-            ...[city?.name ?? null, city?.country ?? null, timeZone, isPictured, pictureId],
-          ],
+          [...[personId, isNamed, name, language], ...[city, country, timeZone, isPictured, pictureId]],
         )
-        // The one that others see stays until the new one was looked at.
-        const over = pictureId === null ? [before.wanted, before.shown] : isPictured ? [before.wanted] : []
         for (const id of over) if (id !== null) await media.drop(tx, id)
         const isChanged = isNamed || pictureId !== old
         if (isChanged) await safety.mark(tx, { kind: 'person', id: personId }, personId)
@@ -70,6 +64,14 @@ export function createProfiles(
 }
 
 export type Profiles = ReturnType<typeof createProfiles>
+
+function changesIn({ name, shown, wanted }: Shown, newName: string, picture: MediaId | null) {
+  const old = wanted ?? shown
+  const isPictured = picture !== null && picture !== old
+  // The one that others see stays until the new one was looked at.
+  const over = picture === null ? [wanted, shown] : isPictured ? [wanted] : []
+  return { old, isNamed: newName !== name, isPictured, over }
+}
 
 interface Shown {
   name: string

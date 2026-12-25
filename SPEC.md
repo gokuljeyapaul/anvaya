@@ -359,7 +359,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **How long sharing waits:** up to 3 seconds for the first look, so mostly nobody ever reads "being checked". After that the answer says `checking`, and the check goes on by itself.
 - **After a change:** a post, letter or memory is closed again until its new part was checked. For the name or picture of a person or a circle, others go on seeing the one before, and "?" when there was none.
 - **Sure enough:** clearly fine is a chance of at most 0.2 for everything, and at most 0.05 for anything sexual with a child. These are first guesses, to be measured with `evals/stories/safety.ts` before a family uses it.
-- **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages say so. `agreed_at` on a person keeps when.
+- **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words. `agreed_at` on a person keeps when, for everybody with an account.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off.
 
 ## Stage 6 in detail: the shadow theatre
@@ -425,6 +425,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                |
 | Helper       | helper_conversation, helper_day                                                                               |
+| Safety       | safety_check, safety_look, safety_spending, report, block, taken_out, child_case                              |
 | Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
@@ -447,9 +448,10 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 | Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use        |
 | Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use        |
 | Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use        |
-| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use        |
+| Clef, through Token Factory        | Looks at pictures and stills of films before others see them                                                                                                           | 21    | Not tried     |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability. Looks at all words before others see them                                                | 6     | In use        |
 | Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | Connected     |
-| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | Connected     |
+| Dictate                            | Turns a spoken letter into a neatly written one. Writes down every voice, only for the check                                                                           | 14    | Connected     |
 | Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | Connected     |
 | Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | Connected     |
 | Saaras, 105B and Bulbul together   | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters |
@@ -468,6 +470,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 | Sign-in  | `rehearsal`                                             | `supabase`        |
 | Email    | `rehearsal`                                             | `off` or `resend` |
 | AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`          |
+| Safety   | `rehearsal`, which finds only marks that a test planted | `sarvam`          |
 
 - The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
 - Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.

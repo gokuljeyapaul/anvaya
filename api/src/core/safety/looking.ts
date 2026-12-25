@@ -1,10 +1,7 @@
 import type { PersonId } from '@anvaya/shared'
 import { signedWith } from '../../access/secret-token'
-import type { CopiesPort, TemporaryPicture } from '../../integrations/copies-port'
-import { AiFailed } from '../../integrations/ports'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { STILL_LISTENING } from '../../integrations/safety-port'
-import type { Part, SafetyPort } from '../../integrations/safety-port'
+import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
+import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
 import { createLooks } from './looks'
 import { createSafetyMoney } from './money'
 import type { SafetyLimits } from './money'
@@ -32,9 +29,10 @@ const READ_UP_TO_BYTES = 12_000_000
 const BYTES_A_MINUTE = { voice: 240_000, video: 4_000_000 }
 
 /** Looks at each part of a thing, and pays for each only once. Stops at the first that isn't fine. */
-export function createLooking({ db, files, safety, copies, linkSecret, ...limits }: LookingNeeds) {
+export function createLooking(needs: LookingNeeds) {
+  const { db, files, safety, copies, linkSecret } = needs
   const looks = createLooks(db)
-  const money = createSafetyMoney(db, limits)
+  const money = createSafetyMoney(db, needs)
   const { prices } = safety
 
   const lookAt = (payer: PersonId | null, part: Part) =>
@@ -79,7 +77,7 @@ export function createLooking({ db, files, safety, copies, linkSecret, ...limits
   }
 
   return {
-    forgetOldDays: money.forgetOldDays,
+    forgetOldDays: () => money.forgetOldDays(),
 
     at: ({ author: payer, words, files: shared }: Thing): Promise<Verdict> =>
       untilNotFine([

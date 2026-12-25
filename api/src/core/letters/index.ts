@@ -48,6 +48,11 @@ export function createLetters(needs: LettersNeeds) {
     return letter ?? null
   }
 
+  async function whyNotTo(tx: DatabasePort, circleId: CircleId, writer: PersonId, reader: PersonId) {
+    if (await saidNotThem(tx, { circleId, writer, reader })) return 'said_not_them'
+    return (await hasBlocked(tx, writer, reader)) ? 'you_blocked_them' : null
+  }
+
   /** Files and all, as if it had never been. */
   async function drop(tx: DatabasePort, letterId: LetterId): Promise<void> {
     const files = await tx.query<{ id: MediaId }>(
@@ -78,10 +83,8 @@ export function createLetters(needs: LettersNeeds) {
         await mustStillBeHere(tx, sender)
         const readers = people.filter(({ id }) => id !== sender && (to === 'everyone' || to.personId === id))
         if (readers.length === 0) return 'invalid_request'
-        if (to !== 'everyone' && (await saidNotThem(tx, { circleId, writer: sender, reader: to.personId }))) {
-          return 'said_not_them'
-        }
-        if (to !== 'everyone' && (await hasBlocked(tx, sender, to.personId))) return 'you_blocked_them'
+        const refusal = to === 'everyone' ? null : await whyNotTo(tx, circleId, sender, to.personId)
+        if (refusal) return refusal
 
         const sentAt = now()
         const landings = landingsOf(sendAs, { sender: me, readers, sentAt, times })

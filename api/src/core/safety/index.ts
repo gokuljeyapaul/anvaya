@@ -1,5 +1,4 @@
 import type { Agreement, PersonId } from '@anvaya/shared'
-import type { DatabasePort } from '../../integrations/ports'
 import { isoTime } from '../time'
 import { createBlocks } from './blocks'
 import { createChecking } from './checking'

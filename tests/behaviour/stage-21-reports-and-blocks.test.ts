@@ -48,7 +48,7 @@ describe('reporting', () => {
     const { world, arjun, meera, appa, circle } = family
     const SERIOUS = ['child_sexual', 'intimate'] as const
     for (const category of SERIOUS) {
-      const { postId } = await picturePost(family, `${category}`)
+      const { postId } = await picturePost(family, category)
       must(await report(meera.call, postOf(postId), category))
       expect(await seePost(appa.call, postId), category).toEqual(NOT_FOUND)
       await world.settle()

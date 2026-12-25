@@ -1,6 +1,6 @@
 import { SafetyCategory } from '@anvaya/shared'
-import { UnusableAnswer } from '../../integrations/chat'
-import type { Chances } from '../../integrations/safety-port'
+import { AiFailed } from '../../integrations/ports'
+import type { Chances } from '../../integrations/ports'
 
 /** Goes up whenever a number here or a question to the models changes, so what was seen by other rules is looked at anew. */
 export const RULES_VERSION = 1
@@ -26,7 +26,8 @@ export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: fal
 export function verdictOf(chances: Chances): Verdict {
   for (const about of SafetyCategory.options) {
     const chance: unknown = chances[about]
-    if (typeof chance !== 'number' || !(chance >= 0 && chance <= 1)) throw new UnusableAnswer()
+    if (typeof chance !== 'number' || !(chance >= 0 && chance <= 1))
+      throw new AiFailed('UnusableAnswer', { charged: true, next: 'retry' })
   }
   const help = chances.self_harm > FINE_UP_TO
   const result = (verdict: Verdict['verdict'], about: SafetyCategory | null, chance: number): Verdict => ({

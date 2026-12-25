@@ -95,10 +95,8 @@ export function createStories(needs: StoriesNeeds) {
   }
 
   /** What follows from it needs more than a look, so there is still work to do. */
-  async function looked(turns: Pick<Turn, 'id'>[]): Promise<void> {
-    await safety.settled(...turns.map(({ id }) => ({ kind: 'turn', id }) as const))
-    wake()
-  }
+  const looked = (...turns: Pick<Turn, 'id'>[]) =>
+    safety.settled(...turns.map(({ id }) => ({ kind: 'turn', id }) as const)).then(wake)
 
   return {
     startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
@@ -139,7 +137,7 @@ export function createStories(needs: StoriesNeeds) {
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
       if (!asked || typeof asked === 'string') return asked
-      await looked(asked.thread.turns)
+      await looked(...asked.thread.turns)
       return { ...asked, thread: await readThread(db, asker, asked.thread.id, jobs.understandingOf) }
     },
 
@@ -184,7 +182,7 @@ export function createStories(needs: StoriesNeeds) {
         return turn ? { turn, isNew } : null
       })
       if (!replied || typeof replied === 'string') return replied
-      await looked([replied.turn])
+      await looked(replied.turn)
       const { turns } = await readThread(db, author, threadId, jobs.understandingOf)
       return { ...replied, turn: turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
@@ -263,7 +261,7 @@ export function createStories(needs: StoriesNeeds) {
         return same ? { id: same } : 'recording_missing'
       })
       if (typeof answered === 'string') return answered
-      background(looked([answered]))
+      background(looked(answered))
       return 'saved'
     },
   }

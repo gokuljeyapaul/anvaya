@@ -3,11 +3,12 @@ import { allow, DONE, orInvalid, orMissing, orRefused, whole } from './results'
 import type { Handlers } from './types'
 
 /** Agreeing, reporting, blocking, and taking things out of a circle. */
-export function createSafetyHandlers({ agreement, agree, reports, blocks, takingOut }: Safety) {
+export function createSafetyHandlers(safety: Safety) {
+  const { reports, blocks, takingOut } = safety
   return {
-    seeAgreement: (_input, { caller }) => agreement(caller.personId),
+    seeAgreement: (_input, { caller }) => safety.agreement(caller.personId),
     agree: async (_input, { caller }) => {
-      await agree(caller.personId)
+      await safety.agree(caller.personId)
       return DONE
     },
 

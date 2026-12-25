@@ -1,6 +1,9 @@
 import type { Language, NewPasskey, Transcript, UsedPasskey } from '@anvaya/shared'
 import type { HelperPort } from './helper-port'
 
+export type { CopiesPort, TemporaryPicture } from './copies-port'
+export { STILL_LISTENING } from './safety-port'
+export type { Chances, Part, SafetyPort } from './safety-port'
 export type { HelperPort, Understood } from './helper-port'
 export type { SignedIn, SignInPort, WhileChoosing } from './sign-in-port'
 

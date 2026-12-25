@@ -127,3 +127,15 @@ insert into safety_check (letter_id, author_id, content, status) select id, from
 insert into safety_check (memory_id, author_id, content, status) select id, owner_id, '', 'fine' from memory;
 insert into safety_check (turn_id, author_id, content, status) select id, author_id, '', 'fine' from turn;
 insert into safety_check (invitation_id, author_id, content, status) select id, invited_by, '', 'fine' from invitation;
+
+-- The login of the running app, where there is one already.
+do $$ declare ours text; begin
+  if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
+  foreach ours in array array['safety_check', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out',
+                              'child_case'] loop
+    execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
+    if not exists (select from pg_policies where schemaname = 'public' and tablename = ours and policyname = 'the_app')
+      then execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
+    end if;
+  end loop;
+end $$;

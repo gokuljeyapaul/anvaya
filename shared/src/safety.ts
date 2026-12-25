@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PersonId, ReportId } from './ids'
+import { ReportId } from './ids'
 
 /** What may not reach a family. Words about oneself in `self_harm` are never held: their author is shown help. */
 export const SafetyCategory = z.enum([

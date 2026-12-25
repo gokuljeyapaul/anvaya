@@ -64,9 +64,26 @@ it.each([
   ['a chance above 1', { threats: yes({ yes: 1.2, no: -0.2 }) }],
   ['chances that are text', { threats: yes({ yes: '0.1', no: '0.9' }) }],
   ['no chance for yes', { threats: yes({ no: 1 }) }],
+  ['no chance for no', { threats: yes({ yes: 0.1 }) }],
+  ['a third choice', { threats: yes({ yes: 0.1, no: 0.8, maybe: 0.1 }) }],
+  ['chances that are no share of one', { threats: yes({ yes: 0.1, no: 0.1 }) }],
+  ['a choice that its own chances speak against', { threats: yes({ yes: 0.1, no: 0.9 }) }],
+  ['another kind of answer', { threats: { ...yes({ yes: 0.9, no: 0.1 }), type: 'score' } }],
 ])('takes no answer with %s, and never quotes what it was asked', async (_what, but) => {
   const { safety } = await safetyWith((body) => saysNo(body, but))
   const refused = await safety.look({ kind: 'words', text: WORDS }).catch((error: unknown) => error)
   expect(refused).toMatchObject({ name: 'UnusableAnswer' })
+  expect(String(refused)).not.toContain('knee')
+})
+
+it.each([
+  [400, 'give_up'],
+  [422, 'give_up'],
+  [429, 'retry'],
+  [503, 'retry'],
+])('after a %s it says whether asking again could help', async (status, next) => {
+  const { safety } = await safetyWith(() => Response.json({ error: { message: WORDS } }, { status }))
+  const refused = await safety.look({ kind: 'words', text: WORDS }).catch((error: unknown) => error)
+  expect(refused).toMatchObject({ failure: { next } })
   expect(String(refused)).not.toContain('knee')
 })

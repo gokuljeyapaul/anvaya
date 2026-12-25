@@ -1,8 +1,6 @@
 import type { PersonId } from '@anvaya/shared'
-import { UnusableAnswer } from '../../integrations/chat'
-import { AiFailed } from '../../integrations/ports'
+import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
-import { STILL_LISTENING } from '../../integrations/safety-port'
 import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { createLooking, NotCleanedYet } from './looking'
@@ -42,8 +40,9 @@ interface Check {
   id: string
   content: string
   authorId: PersonId | null
+  attempts: number
 }
-const CHECK = 'id, content, author_id as "authorId"'
+const CHECK = 'id, content, attempts, author_id as "authorId"'
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
 export function createChecking(needs: CheckingNeeds) {
@@ -83,18 +82,13 @@ export function createChecking(needs: CheckingNeeds) {
   }
 
   async function noteFailure(thing: Thing, check: Check, error: unknown): Promise<void> {
-    if (error instanceof NotCleanedYet) return later(check, 'checking', '1 minute')
+    const wait = goesOnAfter(error)
+    if (wait) return later(check, 'checking', wait)
     if (error instanceof NoMoneyForSafety) return later(check, 'waiting', '1 hour')
-    if (error instanceof AiFailed && error.name === STILL_LISTENING) return later(check, 'checking', '30 seconds')
-    if (error instanceof AiFailed && error.failure.next === 'give_up') {
-      await decide(thing, check, CANT_BE_OPENED)
-      return
-    }
-    const wasPaid = error instanceof UnusableAnswer || (error instanceof AiFailed && error.failure.charged)
+    const { wasPaid, isHopeless } = whatWentWrong(error)
     // The original error may quote what was shared.
     if (!wasPaid && !(error instanceof AiFailed)) report(new PlainError(`A check was not finished: ${kindOf(error)}`))
-    const [tried] = await db.query<{ attempts: number }>('select attempts from safety_check where id = $1', [check.id])
-    if (wasPaid && (tried?.attempts ?? 0) + 1 >= MOST_TRIES) await decide(thing, check, CANT_BE_OPENED)
+    if (isHopeless || (wasPaid && check.attempts + 1 >= MOST_TRIES)) await decide(thing, check, CANT_BE_OPENED)
     else await later(check, 'waiting', '5 minutes', wasPaid)
   }
 
@@ -195,6 +189,18 @@ export function createChecking(needs: CheckingNeeds) {
       }
     },
   }
+}
+
+/** Nothing is wrong: it only takes longer. */
+function goesOnAfter(error: unknown): string | null {
+  if (error instanceof NotCleanedYet) return '1 minute'
+  return error instanceof AiFailed && error.name === STILL_LISTENING ? '30 seconds' : null
+}
+
+function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean } {
+  if (error instanceof AiFailed) return { wasPaid: error.failure.charged, isHopeless: error.failure.next === 'give_up' }
+  // A provider that answers with nonsense was paid for it all the same.
+  return { wasPaid: kindOf(error) === 'UnusableAnswer', isHopeless: false }
 }
 
 export type Checking = ReturnType<typeof createChecking>
