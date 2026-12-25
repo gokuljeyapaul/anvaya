@@ -2,7 +2,6 @@ import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
-import type { Checking, Which } from '../safety'
 
 const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 
@@ -10,7 +9,7 @@ const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 const MOST = 12
 
 /** A nickname and an age group, which only their own adult ever sees. */
-export function createChildProfiles(db: DatabasePort, safety: Pick<Checking, 'mark' | 'settled'>) {
+export function createChildProfiles(db: DatabasePort) {
   async function one(childId: ChildId): Promise<Child | null> {
     const [child] = await db.query<Child>(`select ${CHILD} from child where id = $1`, [childId])
     return child ?? null
@@ -41,20 +40,11 @@ export function createChildProfiles(db: DatabasePort, safety: Pick<Checking, 'ma
     },
 
     async update({ childId, name, ageBand }: Input<'updateChild'>): Promise<Child | null> {
-      const changed = await db.transaction(async (tx) => {
-        const [before] = await tx.query<{ name: string }>('select name from child where id = $1 for update', [childId])
-        const [child] = await tx.query<Child>(
-          `update child set name = $2, age_band = $3 where id = $1 returning ${CHILD}`,
-          [childId, name, ageBand],
-        )
-        if (!child) return null
-        // Whoever sees what was made for them reads the nickname there.
-        const signed = before?.name === name ? [] : await madeFor(tx, childId)
-        for (const which of signed) await safety.mark(tx, which)
-        return { child, signed }
-      })
-      if (changed) await safety.settled(...changed.signed)
-      return changed?.child ?? null
+      const [child] = await db.query<Child>(
+        `update child set name = $2, age_band = $3 where id = $1 returning ${CHILD}`,
+        [childId, name, ageBand],
+      )
+      return child ?? null
     },
 
     /** What was posted or sent for them stays the adult's own. */
@@ -69,13 +59,6 @@ export function createChildProfiles(db: DatabasePort, safety: Pick<Checking, 'ma
     },
   }
 }
-
-const madeFor = (tx: DatabasePort, childId: ChildId) =>
-  tx.query<Which>(
-    `select 'post' as kind, id from post where child_id = $1 union all
-     select 'letter', id from letter where child_id = $1 order by kind, id`,
-    [childId],
-  )
 
 /** Two at once wait for each other here, also in different circles, or both would get the last place. */
 async function hasRoom(tx: DatabasePort, guardianId: PersonId): Promise<boolean> {

@@ -141,7 +141,7 @@ it('correcting a word doesn’t close an old post for good because nobody had co
   must(await seePost(appa.call, id))
 })
 
-it('nothing gets past the look by leaving a circle and coming back with other words, or by a child’s new nickname', async () => {
+it('nothing gets past the look by leaving a circle and coming back with other words', async () => {
   const { world, arjun, appa, circle } = await safeFamily()
   const id = await writes(arjun.call, 'At the beach', [circle])
   await world.settle()
@@ -150,14 +150,18 @@ it('nothing gets past the look by leaving a circle and coming back with other wo
   must(await sharePost(arjun.call, id, circle))
   await world.settle()
   expect(await seePost(appa.call, id)).toEqual(NOT_FOUND)
+})
 
+it('a child’s nickname goes to no look, so a new one closes nothing', async () => {
+  const { world, arjun, appa, circle } = await safeFamily()
   const child = must(await createChild(arjun.call, circle, KAVYA))
   const theirs = await writes(arjun.call, 'Her first drawing', [circle], { forChildId: child.id })
   await world.settle()
   must(await seePost(appa.call, theirs))
   must(await updateChild(arjun.call, child.id, { ...KAVYA, name: `Kavya ${BAD}` }))
   await world.settle()
-  expect(await seePost(appa.call, theirs)).toEqual(NOT_FOUND)
+  must(await seePost(appa.call, theirs))
+  expect(world.safety.asked.map(({ content }) => content)).toEqual(['Her first drawing'])
 })
 
 it('a letter for later is held when it lands, too', async () => {
