@@ -187,7 +187,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     /** Only looks. Null when it is no longer good. */
     async see({ token }: Input<'seeInvitation'>): Promise<Output<'seeInvitation'> | null> {
       const invitation = await findOpen(db, await hashToken(token))
-      return invitation && { ...invitation, invitedBy: invitation.inviterName }
+      return invitation && { ...invitation, invitedBy: invitation.inviterName, needsEmail: invitation.email === null }
     },
 
     async decline({ token }: Input<'declineInvitation'>): Promise<boolean> {
