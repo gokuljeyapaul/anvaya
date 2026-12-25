@@ -228,7 +228,7 @@ Two of those hold down what the AI costs:
 
 `NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that. `NEW_ACCOUNTS_NETWORK_MAX` is how many of them can come from one internet connection, invited or not.
 
-Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, such as a demo, an office or a hall with judges, because they all share one connection. Phone companies also put thousands of people behind one, so raise it too when strangers are turned away. If more than 200 may come in a day, raise `NEW_ACCOUNTS_DAILY_MAX` as well. Then run **Deploy**. Put them back afterwards, because they stop programs that open accounts without end.
+Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, such as a wedding, an office or a hall with judges, because they all share one connection. Phone companies also put thousands of people behind one, so raise it too when strangers are turned away. If more than 200 may come in a day, raise `NEW_ACCOUNTS_DAILY_MAX` as well. Then run **Deploy**. Put them back afterwards, because they stop programs that open accounts without end.
 
 ## When something changes later
 
