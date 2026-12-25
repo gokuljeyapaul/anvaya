@@ -1,4 +1,4 @@
-import type { Circle, NewsItem as Item, Person } from '@anvaya/shared'
+import type { Circle, Named, NewsItem as Item, Person } from '@anvaya/shared'
 import type { Call, Result } from '../../web/src/api/client'
 import { send } from './circles'
 import { must } from './people'
@@ -9,7 +9,7 @@ export interface List<T> {
   next: string | null
 }
 /** `arrivedAt` is when it was first there for the person looking, as on a timeline. */
-export type NewsItem = Omit<Item, 'createdAt'> & { arrivedAt: string }
+export type NewsItem = Omit<Item, 'createdAt' | 'from'> & { arrivedAt: string; from: Named }
 export type Paged = Partial<{ before: string; limit: number }>
 
 export const seeCircles = (call: Call) => send<List<Circle>>(call, 'seeCircles', {})

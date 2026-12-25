@@ -171,7 +171,7 @@ describe('saying whether that is Appa', () => {
       else must(await closeAccount(arjun, { password: ARJUN.password }))
       expect(await isOpen()).toBe(false)
       expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({
-        invitedBy: how === 'leaves the circle' ? arjunId : null,
+        invitedBy: how === 'leaves the circle' ? { personId: arjunId, name: 'Arjun' } : null,
         confirmed: 'waiting',
       })
       must(await saysIsThem(meera.call, circle, appa.id, true))

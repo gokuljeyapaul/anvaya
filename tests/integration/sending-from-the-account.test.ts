@@ -5,7 +5,7 @@ import { saysIsThem } from '../support/confirming'
 import { markHeard } from '../support/home'
 import { everything } from '../support/housekeeping'
 import { joinWithPasskey } from '../support/passkeys'
-import { arjunAsksAppa, invitationToken, must, storyIn } from '../support/people'
+import { arjunAsksAppa, invitationToken, must, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -39,7 +39,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
     return audioId
   }
   async function invites(call: Call): Promise<string> {
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await call('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
     await world.settle()
     return invitationToken(world)
@@ -113,7 +113,7 @@ describe('Appa records from his link, joins, and only then presses send', () => 
     const appa = await byPassword(await invites(meera.call))
     expect(await sends(appa, audioId)).toEqual(HIDDEN)
 
-    must(await saysIsThem(asked.arjun, asked.circle, asked.thread.tellerId, true))
+    must(await saysIsThem(asked.arjun, asked.circle, appaIn(asked.circle), true))
     expect(must(await sends(appa, audioId)).kind).toBe('story')
   })
 

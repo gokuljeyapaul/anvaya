@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openPage } from '../../web/src/navigation/open-page'
 import { relativeIn } from '../support/circles'
-import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, ask, must, QUESTION, storyIn } from '../support/people'
+import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, ask, must, QUESTION, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { passkeyPerson, signInWith } from '../support/passkeys'
 import { createWorld } from '../support/world'
@@ -29,7 +29,12 @@ describe('8. Come back', () => {
     expect(page.home.me.name).toBe('Arjun')
     expect(page.home.circles).toEqual([asked.circle])
     expect(page.home.news).toEqual([
-      expect.objectContaining({ kind: 'story', from: 'Appa', circleName: 'Raman family', threadId: asked.thread.id }),
+      expect.objectContaining({
+        kind: 'story',
+        from: { personId: appaIn(asked.circle), name: 'Appa' },
+        circleName: 'Raman family',
+        threadId: asked.thread.id,
+      }),
     ])
     expect(await openPage(world.browser(), '/')).toEqual({ show: 'sign_in', then: '/' })
   })
@@ -84,7 +89,7 @@ describe('8. Come back', () => {
     const appa = await appaJoins(world, asked)
     must(await appa('play', { turnId: story.id }))
 
-    must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: asked.thread.tellerId }))
+    must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: appaIn(asked.circle) }))
     expect(await appa('play', { turnId: story.id })).toEqual({ ok: false, error: 'not_found' })
     expect(must(await atHome(appa))).toMatchObject({ circles: [], news: [] })
 

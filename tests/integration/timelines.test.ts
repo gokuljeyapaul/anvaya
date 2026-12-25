@@ -73,7 +73,7 @@ describe('a timeline', () => {
     expect(question).toMatchObject({ kind: 'question', from: { name: 'Arjun' }, circles: home, post: null })
     expect(told).toMatchObject({
       kind: 'story',
-      from: { personId: asked.thread.tellerId, name: 'Raman' },
+      from: { personId: appaIn(asked.circle), name: 'Raman' },
       circles: home,
       happened: null,
       post: null,

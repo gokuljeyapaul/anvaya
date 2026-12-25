@@ -91,7 +91,7 @@ describe('an app from before', () => {
   it('skips one in the news and in a memory too', async () => {
     const news = (kind: string) => ({
       ...{ kind, circleId: IDS.circle, circleName: 'Raman family', threadId: IDS.thread, turnId: IDS.turn },
-      ...{ from: 'Appa', arrivedAt: at, createdAt: at },
+      ...{ from, arrivedAt: at, createdAt: at },
     })
     const some = { items: [news('song'), news('story')], next: null }
     expect(await seeNews(answering(some))).toMatchObject({ ok: true, data: { items: [{ kind: 'story' }] } })

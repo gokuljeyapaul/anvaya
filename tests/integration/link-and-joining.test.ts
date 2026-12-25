@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { appaJoins, arjunAsksAppa, must, storyIn } from '../support/people'
+import { appaJoins, arjunAsksAppa, must, storyIn, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 
 /** Once somebody has joined, their link no longer opens. So this is an answer that was still on its way. */
@@ -31,7 +31,7 @@ it.each([true, false])(
 
     // His story is kept either way.
     await storyIn(asked)
-    const { rows } = await world.db.query('select granted from consent where person_id = $1', [asked.thread.tellerId])
+    const { rows } = await world.db.query('select granted from consent where person_id = $1', [appaIn(asked.circle)])
     expect(rows).toEqual([{ granted: !aiAllowed }])
     expect(world.problems).toEqual([])
   },

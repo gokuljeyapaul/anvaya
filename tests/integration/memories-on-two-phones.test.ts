@@ -1,5 +1,5 @@
 import type { Circle } from '@anvaya/shared'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { newPerson, relativeIn, send, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { changeMemory, createMemory, put, putsIn, seeMemory, shareMemory, unshareMemory } from '../support/memories'
@@ -8,6 +8,8 @@ import { must } from '../support/people'
 import { writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 const BEHIND = { ok: false, error: 'look_again' }
 

@@ -4,7 +4,7 @@ import { newPerson, relativeIn, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { daysPass, hearsThread, markHeard, seeCircles, seeNews } from '../support/home'
 import type { NewsItem } from '../support/home'
-import { appaJoins, appaTellsAStory, ask, must, QUESTION, storyIn } from '../support/people'
+import { appaJoins, appaTellsAStory, ask, must, QUESTION, storyIn, arjunIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { seeTimeline } from '../support/timelines'
 import { createWorld } from '../support/world'
@@ -59,7 +59,9 @@ it('is gone once it is heard, for whoever heard it, until there is more', async 
   await hears(appa)
   expect(must(await seeNews(appa)).items).toEqual([])
   await says('And then?')
-  expect(must(await seeNews(appa)).items).toMatchObject([{ kind: 'reply', from: 'Arjun' }])
+  expect(must(await seeNews(appa)).items).toMatchObject([
+    { kind: 'reply', from: { personId: arjunIn(asked.circle), name: 'Arjun' } },
+  ])
 })
 
 it('and circles are only ever one’s own', async () => {

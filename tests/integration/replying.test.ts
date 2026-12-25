@@ -13,6 +13,8 @@ import {
   QUESTION,
   storyIn,
   ask,
+  appaIn,
+  arjunIn,
 } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
@@ -36,9 +38,9 @@ describe('replying and joining', () => {
 
   it('stops an older unused link once he has told his first story', async () => {
     const fresh = await createWorld()
-    const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(fresh)
+    const { arjun, circle, linkUrl } = await arjunAsksAppa(fresh)
     const second = must(
-      await ask(arjun, { circleId: circle.id, tellerId: thread.tellerId, question: QUESTION, withoutJoining: true }),
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true }),
     )
     must(await fresh.browser(second.linkUrl)('seeQuestion', {}))
 
@@ -84,9 +86,9 @@ describe('replying and joining', () => {
   })
 
   it('refuses an invitation that is used, replaced, expired or made up', async () => {
-    const { arjun, thread } = asked
+    const { arjun, circle, thread } = asked
     const invite = async () => {
-      const who = { kind: 'already_here', personId: thread.tellerId } as const
+      const who = { kind: 'already_here', personId: appaIn(circle) } as const
       must(await arjun('invite', { circleId: thread.circleId, email: APPA_LOGIN.email, who }))
       await world.settle()
       return invitationToken(world)
@@ -107,30 +109,30 @@ describe('replying and joining', () => {
   })
 
   it('invites only someone in the circle who has no login, and only from a core member', async () => {
-    const { arjun, circle, thread } = asked
+    const { arjun, circle } = asked
     const invite = (call: Asked['arjun'], personId: string) =>
       call('invite', { circleId: circle.id, email: 'x@example.com', who: { kind: 'already_here', personId } })
     const cousin = await cousinIn(world, circle)
 
-    expect(await invite(cousin, thread.tellerId)).toEqual(HIDDEN)
+    expect(await invite(cousin, appaIn(circle))).toEqual(HIDDEN)
     expect(await invite(arjun, crypto.randomUUID())).toEqual(INVALID)
-    expect(await invite(arjun, thread.askedBy)).toEqual(INVALID)
+    expect(await invite(arjun, arjunIn(circle))).toEqual(INVALID)
   })
 
   it('lets him finish joining after it was interrupted halfway', async () => {
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: APPA_LOGIN.email, who }))
     await world.settle()
     // The login was made, but the connection dropped before it became his.
     await world.signIn.signUp(APPA_LOGIN)
 
     const joined = must(await joins(world.browser(), invitationToken(world), { password: APPA_LOGIN.password }))
-    expect(joined).toMatchObject({ id: asked.thread.tellerId, joined: true })
+    expect(joined).toMatchObject({ id: appaIn(asked.circle), joined: true })
   })
 
   it('never takes over an account that already uses that email', async () => {
     must(await world.browser()('signUp', { ...ARJUN, ...APPA_LOGIN }))
-    const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
     must(await asked.arjun('invite', { circleId: asked.circle.id, email: APPA_LOGIN.email, who }))
     await world.settle()
 
@@ -166,12 +168,12 @@ describe('coming back', () => {
   })
 
   it('lets only a core member remove someone, and never the last of them', async () => {
-    const { arjun, circle, thread } = asked
+    const { arjun, circle } = asked
     const cousin = await cousinIn(world, circle)
     const remove = (call: Asked['arjun'], personId: string) => call('removeMember', { circleId: circle.id, personId })
 
-    expect(await remove(cousin, thread.tellerId)).toEqual(HIDDEN)
-    expect(await remove(arjun, thread.askedBy)).toEqual({ ok: false, error: 'last_core_member' })
+    expect(await remove(cousin, appaIn(circle))).toEqual(HIDDEN)
+    expect(await remove(arjun, arjunIn(circle))).toEqual({ ok: false, error: 'last_core_member' })
     expect(await remove(arjun, crypto.randomUUID())).toEqual(INVALID)
   })
 
