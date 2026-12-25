@@ -1,13 +1,14 @@
 import type { LetterId, PersonId } from '@anvaya/shared'
 import { maySeeLetter } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
+import type { Messages } from '../messages'
 
 export interface LandingNeeds {
   db: DatabasePort
   now: () => Date
   /** Part of the same transaction, so each reader is told once or not yet. */
   noteLanded: (tx: DatabasePort, deliveryId: string) => Promise<void>
-  messages: { letterLanded: (letter: { loginId: string; from: string; letterId: LetterId }) => Promise<void> }
+  messages: Pick<Messages, 'letterLanded'>
 }
 
 const MOST_AT_ONCE = 100
@@ -53,7 +54,7 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
           where letter.id = $3 and reader.login_id is not null and ${maySeeLetter('$1', '$2')}`,
         [delivery.personId, now().toISOString(), delivery.letterId],
       )
-      if (found) await messages.letterLanded({ ...found, letterId: delivery.letterId })
+      if (found) await messages.letterLanded({ ...found, deliveryId, letterId: delivery.letterId })
     },
   }
 }

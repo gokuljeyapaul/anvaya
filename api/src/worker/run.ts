@@ -4,7 +4,7 @@ import { anvayaSettingsIn } from '../anvaya-settings'
 import { chooseAi } from '../choose-ai'
 import { needed, readChoices } from '../choices'
 import type { Settings } from '../choices'
-import { connectFiles, connectHyperdrive, connectSignIn } from '../connect-live'
+import { connectEmail, connectFiles, connectHyperdrive, connectSignIn } from '../connect-live'
 import type { DatabasePort } from '../integrations/ports'
 import { sendResetWith } from '../reset-email'
 import { report } from './log'
@@ -42,7 +42,7 @@ export async function withAnvaya<T>(env: Env, run: Run, work: (anvaya: Anvaya) =
 function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: DatabasePort): Ports {
   // Called on its own, because a Worker's fetch refuses to be anybody's method.
   const send: typeof fetch = (input, init) => fetch(input, init)
-  const email = null
+  const email = settings.EMAIL === 'resend' ? connectEmail(settings, send) : null
   const signIn = connectSignIn(settings, send, {
     db: database,
     webOrigin: settings.WEB_ORIGIN,

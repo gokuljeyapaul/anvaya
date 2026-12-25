@@ -355,13 +355,13 @@ The four marked Connected were tried for real on 25 December 2026, with made-up 
 
 Each outside service sits behind an interface in `integrations/ports.ts`. A setting chooses who does the job, never a code change.
 
-| Job      | Building and tests                                      | Live         |
-| -------- | ------------------------------------------------------- | ------------ |
-| Database | `memory`, or `folder` on the machine doing the building | `supabase`   |
-| Files    | `memory` or `folder`                                    | `r2`         |
-| Sign-in  | `rehearsal`                                             | `supabase`   |
-| Email    | `rehearsal`                                             | To be chosen |
-| AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`     |
+| Job      | Building and tests                                      | Live              |
+| -------- | ------------------------------------------------------- | ----------------- |
+| Database | `memory`, or `folder` on the machine doing the building | `supabase`        |
+| Files    | `memory` or `folder`                                    | `r2`              |
+| Sign-in  | `rehearsal`                                             | `supabase`        |
+| Email    | `rehearsal`                                             | `off` or `resend` |
+| AI       | `rehearsal`, or `ollama` with made-up stories           | `sarvam`          |
 
 - The database is always Postgres. `memory` and `folder` use PGlite, which is Postgres in one open source package, so a privacy rule that passes a test is the same rule that runs live.
 - Tables, relationships and rules are plain Postgres in `db/migrations`. Nothing in them may depend on Supabase, so they can move to any Postgres.

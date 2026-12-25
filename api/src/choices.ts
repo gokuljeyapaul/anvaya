@@ -21,7 +21,7 @@ const CHOICES = {
   FILES: { memory: 'building', folder: 'building', r2: 'live' },
   SIGN_IN: { rehearsal: 'building', supabase: 'live' },
   /** With `off`, whoever invites somebody passes the link on, and nobody can choose a new password. */
-  EMAIL: { rehearsal: 'building', off: 'live' },
+  EMAIL: { rehearsal: 'building', off: 'live', resend: 'live' },
   AI,
   AI_SPEECH: AI,
   AI_VOICE: AI,

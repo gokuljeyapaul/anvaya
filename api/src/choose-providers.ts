@@ -4,7 +4,7 @@ import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
 import { readChoices, settingOr, webOriginIn, WrongSetting } from './choices'
 import type { Settings } from './choices'
-import { connectDatabase, connectFiles, connectSignIn } from './connect-live'
+import { connectDatabase, connectEmail, connectFiles, connectSignIn } from './connect-live'
 import { sendResetWith } from './reset-email'
 import { createFakeAi } from './integrations/fake'
 import {
@@ -17,7 +17,7 @@ import {
   takeFolder,
 } from './integrations/local'
 import type { LocalFiles } from './integrations/local'
-import type { DatabasePort, FilesPort } from './integrations/ports'
+import type { DatabasePort, EmailPort, FilesPort } from './integrations/ports'
 
 const PROJECT = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -36,6 +36,12 @@ export interface Providers extends Ports, Storage {
   close: () => Promise<void>
 }
 
+const EMAILS = {
+  rehearsal: () => createPrintedEmail((text) => process.stdout.write(text)),
+  off: () => null,
+  resend: connectEmail,
+} satisfies Record<string, (settings: Settings, send: typeof fetch) => EmailPort | null>
+
 /** What to close again, the last one first. */
 type Opened = (() => Promise<void>)[]
 
@@ -45,7 +51,7 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
   refuseHalves(chosen)
   const rehearsal = createFakeAi()
   const ai = chooseAi(settings, send, rehearsal)
-  const email = chosen.email === 'off' ? null : createPrintedEmail((text) => process.stdout.write(text))
+  const email = EMAILS[chosen.email](settings, send)
 
   const opened: Opened = []
   const close = async () => {

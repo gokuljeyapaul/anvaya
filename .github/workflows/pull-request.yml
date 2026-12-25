@@ -12,10 +12,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: verify
+  tests:
+    name: tests ${{ matrix.shard }} of 3
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,12 +29,70 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Tests affected by this change
+        run: npm run test:changed -- --shard=${{ matrix.shard }}/3
+
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - name: Tests affected by this change
-        run: npm run test:changed
       - name: Smoke tests for everything already merged
         run: npm run test:smoke
       - name: "Evals: are the AI's recorded answers any good?"
         run: npm run evals
+
+  postgres:
+    name: postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Made up. This server lives only as long as the job, and nothing outside can reach it.
+          POSTGRES_PASSWORD: made-up
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:postgres
+        env:
+          POSTGRES_URL: postgres://postgres:made-up@localhost:5432/postgres
+
+  # The one check that GitHub requires before a merge, so its name must stay.
+  verify:
+    name: verify
+    needs: [tests, checks, postgres]
+    # Without this it would be skipped when another job fails, and GitHub counts skipped as good.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Did every one of them succeed?
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "tests, checks, postgres: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then exit 1; fi
+          done

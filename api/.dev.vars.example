@@ -9,7 +9,10 @@ DATA_FOLDER=.data
 SIGN_IN=rehearsal
 # Invitations and password resets are printed in the terminal. With off, whoever invites somebody gets the link to pass
 # on, and nobody can choose a new password.
+# With resend, both of these are needed. EMAIL_FROM is like: Anvaya <hello@example.com>
 EMAIL=rehearsal
+RESEND_API_KEY=
+EMAIL_FROM=
 
 # The real services. They go together: DATABASE=supabase, FILES=r2 and SIGN_IN=supabase.
 # First bring the database up to date: npm run migrate. It needs only DATABASE_URL and DATABASE_CA.

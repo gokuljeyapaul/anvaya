@@ -191,8 +191,21 @@ export interface StoredFile {
   storedAt: string
 }
 
+/** An email that wasn't sent. Named after what went wrong, and never says to whom it was going. */
+export class EmailFailed extends Error {
+  /** `give_up` when the same email would be refused every time. */
+  readonly next: 'give_up' | 'retry' | 'wait_for_allowance'
+
+  constructor(name: string, next: EmailFailed['next']) {
+    super(`An email was not sent (${name})`)
+    this.name = name
+    this.next = next
+  }
+}
+
 export interface EmailPort {
-  send(input: { to: string; subject: string; text: string }): Promise<void>
+  /** Of several with the same key, only the first is ever delivered. */
+  send(input: { key: string; to: string; subject: string; text: string }): Promise<void>
 }
 
 export interface DatabasePort {
