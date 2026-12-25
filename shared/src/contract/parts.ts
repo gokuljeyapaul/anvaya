@@ -1,18 +1,24 @@
 import { z } from 'zod'
-import type { Action, ThingKind } from '../endpoint'
+import type { ActionsOn, ThingKind } from '../endpoint'
 import { MediaId } from '../ids'
+import { canBeKept, TypedPassword } from '../models'
+import { UsedPasskey } from '../passkey'
 
 export const anyone = { who: 'anyone' } as const
 export const linkHolder = { who: 'link_holder' } as const
 export const invitationHolder = { who: 'invitation_holder' } as const
 export const signedIn = { who: 'signed_in' } as const
 export const childView = { who: 'child_view' } as const
-export const member = <A extends Action, T extends ThingKind>(action: A, thing: T) =>
+export const member = <T extends ThingKind, A extends ActionsOn[T]>(action: A, thing: T) =>
   ({ who: 'member', action, thing, param: `${thing}Id` }) as const
 
 export const none = z.object({})
 export const Done = z.object({ done: z.literal(true) })
 export const Token = z.string().min(32).max(256)
+
+/** Shown at the very moment of a change. For a passkey, a phone is asked first what it is for. */
+export const Proof = z.union([z.strictObject({ password: TypedPassword }), z.strictObject({ passkey: UsedPasskey })])
+export const Proven = z.object({ proof: Proof })
 
 const LONGEST_TEXT = 5000
 const MOST_MEDIA = 10
@@ -24,10 +30,11 @@ export const Text = z
   .string()
   .trim()
   .max(LONGEST_TEXT)
-  // A database can't keep this one character.
-  .refine((text) => !text.includes('\0'))
+  .refine(canBeKept)
   .transform((text) => (text === '' ? null : text))
   .nullable()
+/** A place in something, counted from 0. No list is longer than the database can count. */
+export const Position = z.int().min(0).max(2_147_483_647)
 export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
 
 /** Every list. `next` is null at the end, and always for a list that comes whole. */

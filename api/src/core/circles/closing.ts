@@ -39,7 +39,7 @@ export function createClosing(needs: CloseNeeds) {
   return {
     async circle(
       actor: PersonId,
-      { circleId, name }: Input<'closeCircle'>,
+      { circleId, name }: Omit<Input<'closeCircle'>, 'proof'>,
     ): Promise<'closed' | 'not_found' | 'invalid_request'> {
       const outcome = await db.transaction(async (tx) => {
         const [circle] = await tx.query<{ name: string }>('select name from circle where id = $1 for update', [
@@ -54,8 +54,8 @@ export function createClosing(needs: CloseNeeds) {
       return outcome
     },
 
-    /** `email` is the one they sign in with, if any. Closing it again changes nothing. */
-    async account(person: PersonId, email: string | null): Promise<'closed' | 'last_core_member'> {
+    /** Closing it again changes nothing. */
+    async account(person: PersonId): Promise<'closed' | 'last_core_member'> {
       const close = async (tx: DatabasePort) => {
         const locked = await lockCirclesOf(tx, person)
         const circles = await circlesOf(tx, person)
@@ -74,7 +74,7 @@ export function createClosing(needs: CloseNeeds) {
         const still = await circlesOf(tx, person)
         if (still.some(({ id }) => !locked.includes(id))) throw new JoinedMeanwhile()
 
-        const readers = await forgetThings(tx, person, email)
+        const readers = await forgetThings(tx, person)
         await noteClosed(tx, login.id)
         await forgetUnneeded(tx, trash, [person, ...others, ...readers])
         return 'closed'
@@ -90,7 +90,7 @@ export function createClosing(needs: CloseNeeds) {
    * Whoever answered their question or wrote to them keeps that, so a row without a name may have to stay behind.
    * Gives back whom they wrote to.
    */
-  async function forgetThings(tx: DatabasePort, person: PersonId, email: string | null): Promise<PersonId[]> {
+  async function forgetThings(tx: DatabasePort, person: PersonId): Promise<PersonId[]> {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetSpendingOf(tx, person)
@@ -110,10 +110,8 @@ export function createClosing(needs: CloseNeeds) {
       [person],
     )
     await forgetMediaOf(tx, trash, person)
-    await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2::text)', [
-      person,
-      email,
-    ])
+    // Never by an email, because anybody can type somebody else's.
+    await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
     await forgetMembership(tx, person)
     return readers
   }

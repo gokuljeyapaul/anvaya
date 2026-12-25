@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, membersOf, relativeIn, send, setRole } from '../support/circles'
 import type { Relative, Someone } from '../support/circles'
+import { closeCircle } from '../support/closing'
 import { atHome } from '../support/home'
 import type { List } from '../support/home'
 import { accepts, seesInvitation } from '../support/invitations'
@@ -133,5 +134,13 @@ describe('11. Circles and profiles: changing what is there', () => {
     // Appa said his yes beside his recording, before he had an account.
     expect(await said(await appaJoins(world, asked))).toEqual([['ai_processing', true]])
     expect(await consents(arjun)).toEqual([])
+  })
+
+  it('11.12 Closing a circle needs its exact name and a fresh proof of who they are.', async () => {
+    expect((await closeCircle(arjun, circle, circle.name, { password: 'not-his-password' })).ok).toBe(false)
+    expect((await closeCircle(arjun, circle, 'Another name')).ok).toBe(false)
+    must(await arjun('seeCircle', { circleId: circle.id }))
+    must(await closeCircle(arjun, circle, circle.name))
+    expect((await arjun('seeCircle', { circleId: circle.id })).ok).toBe(false)
   })
 })

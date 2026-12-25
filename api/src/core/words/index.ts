@@ -1,6 +1,6 @@
-import type { CircleId, Input, KeptWord, PersonId, TurnId, WordId } from '@anvaya/shared'
+import type { CircleId, Input, KeptWord, PersonId, WordId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
-import { holdCircles, mustStillBeHere } from '../../access/still-in'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
@@ -23,8 +23,7 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
       if (!said) return null
       const meaning = understanding.wordsWorthKeeping.find((suggestion) => suggestion.word === word)?.meaning ?? null
       return db.transaction(async (tx) => {
-        await holdCircles(tx, await circlesWith(tx, turnId))
-        await mustStillBeHere(tx, keeper)
+        if (!(await stillMay(tx, keeper, 'keep_word', { kind: 'turn', id: turnId }))) return null
         // Written over with itself, so that nobody can let it go in between.
         const [kept] = await tx.query<{ id: WordId }>(
           `with told as (select id from turn where id = $1 for key share)
@@ -68,15 +67,6 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
         [circleId, viewer],
       ),
   }
-}
-
-/** The one it was said in, or none when it has just gone. */
-async function circlesWith(tx: DatabasePort, turnId: TurnId): Promise<CircleId[]> {
-  const homes = await tx.query<{ id: CircleId }>(
-    'select circle_id as id from thread join turn on turn.thread_id = thread.id where turn.id = $1',
-    [turnId],
-  )
-  return homes.map(({ id }) => id)
 }
 
 /** For an account that closes. */

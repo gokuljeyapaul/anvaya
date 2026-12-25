@@ -29,11 +29,13 @@ export interface WaysIn {
   passkeys: Passkey[]
   hasPassword: boolean
   hasRecoveryCode: boolean
+  recoveryCodeMadeAt: string | null
 }
 /** Shown at the very moment of a change. An open session is not enough. */
 export type Proof = { password: string } | { passkey: PasskeyAnswer }
 /** What a proof can be asked for. It is good for nothing else. */
-export type Change = 'add_passkey' | 'remove_passkey' | 'add_password' | 'new_recovery_code' | 'close_account'
+export type Change =
+  'add_passkey' | 'remove_passkey' | 'add_password' | 'new_recovery_code' | 'close_account' | 'close_circle'
 
 const LANGUAGE = 'ta-IN'
 
@@ -68,10 +70,16 @@ export const finishPasskey = (call: Call, name: string, passkey: PasskeyAnswer) 
 export const removePasskey = (call: Call, passkeyId: string, proof: Proof) =>
   send<object>(call, 'removePasskey', { passkeyId, proof })
 export const addPassword = (call: Call, login: { email: string; password: string }, proof: Proof) =>
-  send<object>(call, 'addPassword', { ...login, proof })
+  send<{ recoveryCode: string | null }>(call, 'addPassword', { ...login, proof })
+/** The same request replaces a password, and the recovery code if there was one. Only here is the recovery code a proof as well. */
+export const changePassword = (call: Call, password: string, proof: Proof | { recoveryCode: string }) =>
+  send<{ recoveryCode: string | null }>(call, 'addPassword', { password, proof })
+/** Every other phone. */
+export const signOutOthers = (call: Call) => send<object>(call, 'signOutOthers', {})
 export const newRecoveryCode = (call: Call, proof: Proof) =>
   send<{ recoveryCode: string }>(call, 'newRecoveryCode', { proof })
-export const closeWithPasskey = (call: Call, passkey: PasskeyAnswer) => send<object>(call, 'closeAccount', { passkey })
+export const closeWithPasskey = (call: Call, passkey: PasskeyAnswer) =>
+  send<object>(call, 'closeAccount', { proof: { passkey } })
 
 export interface PasskeyPerson {
   call: Call
@@ -107,6 +115,12 @@ export async function proofBy(
   return { passkey: await phone.get(options, trick) }
 }
 
+/** Comes back with a recovery code, on a new phone. */
+export async function recoverWith(call: Call, code: string, phone = newPhone()): Promise<Result<Entered>> {
+  const started = await startRecovery(call, code)
+  return started.ok ? finishRecovery(call, code, await phone.create(started.data.options)) : started
+}
+
 /** Puts a passkey on another phone, for someone who is signed in. */
 export async function addPhone(call: Call, name: string, proof: Proof): Promise<{ phone: Phone; passkey: Passkey }> {
   const phone = newPhone()
@@ -128,6 +142,8 @@ export async function joinWithPasskey(call: Call, token: string, phone = newPhon
   return started.ok ? finishJoin(call, token, await phone.create(started.data.options)) : started
 }
 
-/** Everything that was asked for, but not answered yet, gets this much older. */
-export const minutesPass = (world: Pick<World, 'db'>, minutes: number) =>
-  hoursPass(world.db, minutes / 60, ['passkey_challenge'])
+/** For what phones were asked to sign, whether it was answered or not. */
+export async function minutesPass(world: Pick<World, 'db' | 'minutesLater'>, minutes: number): Promise<void> {
+  world.minutesLater(minutes)
+  await hoursPass(world.db, minutes / 60, ['passkey_challenge'])
+}

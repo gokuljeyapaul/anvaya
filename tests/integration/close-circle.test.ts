@@ -5,7 +5,8 @@ import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
 import { everything } from '../support/housekeeping'
 import { opens } from '../support/media'
-import { appaIn, arjunAsksAppa, appaTellsAStory, ask, must, QUESTION } from '../support/people'
+import { addPhone, proofBy, WRONG } from '../support/passkeys'
+import { appaIn, ARJUN, arjunAsksAppa, appaTellsAStory, ask, must, QUESTION } from '../support/people'
 import { seePost, sees, seesIn } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -88,6 +89,24 @@ describe('closing a circle', () => {
     }
     expect(await closeCircle(family.arjun, family.circle, undefined as never)).toEqual(INVALID)
     expect(await everything(world)).toEqual(before)
+  })
+
+  it('needs a fresh proof as well, because a stolen session must not end a family’s circle', async () => {
+    const { arjun, circle } = family
+    const { phone } = await addPhone(arjun, 'Phone', { password: ARJUN.password })
+    const before = await everything(world)
+    expect(await closeCircle(arjun, circle, NAME, null as never)).toEqual(INVALID)
+    for (const proof of [{ password: 'not-this-one' }, await proofBy({ call: arjun, phone }, 'close_account')]) {
+      expect(await closeCircle(arjun, circle, NAME, proof)).toEqual(WRONG)
+    }
+    expect((await everything(world)).circle).toEqual(before.circle)
+    must(await closeCircle(arjun, circle, NAME, await proofBy({ call: arjun, phone }, 'close_circle')))
+  })
+
+  it('can’t be guessed at for long, even with the right password in the end', async () => {
+    const { arjun, circle } = family
+    for (let n = 0; n < 20; n += 1) await closeCircle(arjun, circle, NAME, { password: `wrong-guess-${String(n)}` })
+    expect(await closeCircle(arjun, circle, NAME)).toEqual({ ok: false, error: 'too_many_tries' })
   })
 
   it('is for its core members only', async () => {

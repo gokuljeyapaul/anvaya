@@ -89,11 +89,13 @@ it('the session belongs to our exact address, and to no neighbour on the same do
     body: JSON.stringify(ARJUN),
   })
   expect(answer.status).toBe(201)
-  const cookie = answer.headers.get('set-cookie') ?? ''
-  expect(cookie).toMatch(/^__Host-session=/)
-  expect(cookie).toMatch(/; Path=\/(?:;|$)/)
-  for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax']) expect(cookie).toContain(part)
-  expect(cookie).not.toMatch(/domain/i)
+  const cookies = answer.headers.getSetCookie()
+  expect(cookies.map((one) => one.split('=')[0])).toEqual(['__Host-session', '__Host-phone'])
+  for (const cookie of cookies) {
+    expect(cookie).toMatch(/; Path=\/(?:;|$)/)
+    for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax']) expect(cookie).toContain(part)
+    expect(cookie).not.toMatch(/domain/i)
+  }
 })
 
 it('without encryption nothing is shown, only the way to the encrypted address', async () => {

@@ -1,23 +1,29 @@
 import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
-import { createSecretToken, hashToken } from '../../access/secret-token'
+import { isStillCore } from '../../access/core-member'
+import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
+export interface LinkNeeds {
+  webOrigin: string
+  linkSecret: string
+}
+
 export async function createLink(
   db: DatabasePort,
-  webOrigin: string,
+  { webOrigin, linkSecret }: LinkNeeds,
   threadId: ThreadId,
   personId: PersonId,
 ): Promise<{ linkUrl: string; expiresAt: string }> {
-  const { token, hash } = await createSecretToken()
+  const token = newSecretToken()
   const expiresAt = new Date(Date.now() + LIFETIME_MS).toISOString()
   await db.query('insert into link (thread_id, person_id, token_hash, expires_at) values ($1, $2, $3, $4)', [
     threadId,
     personId,
-    hash,
+    await hashOfLink(linkSecret, token),
     expiresAt,
   ])
   // After "#", so browsers keep the token out of requests, logs and referrers.
@@ -34,20 +40,23 @@ export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<
 }
 
 /**
- * Null for a link that is unknown, cancelled or expired, or whose holder has left the circle or needs to sign in.
- * A used link still opens, so a phone can check that its story arrived.
+ * Null for a link that is unknown, cancelled or expired, or whose holder has left the circle or needs to sign in. And
+ * while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
+ * A used link still opens whatever became of them, so a phone can check that its story arrived.
  */
-export async function openLink(db: DatabasePort, token: string): Promise<LinkCaller | null> {
+export async function openLink(db: DatabasePort, linkSecret: string, token: string): Promise<LinkCaller | null> {
   const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
     `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
        from link
        join thread on thread.id = link.thread_id
        join person on person.id = link.person_id
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
+       join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
       where link.token_hash = $1 and link.expires_at > now()
         and link.cancelled_at is null and member.removed_at is null
-        and (link.used_at is not null or ${FIRST_STORY_STILL_TO_COME})`,
-    [await hashToken(token)],
+        and (link.used_at is not null
+          or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
+    [await hashOfLink(linkSecret, token)],
   )
   return link ? { kind: 'link', ...link } : null
 }
@@ -64,8 +73,8 @@ export async function tellerOf(db: DatabasePort, threadId: ThreadId): Promise<Pe
  * have gone.
  */
 export async function holdTeller(tx: DatabasePort, threadId: ThreadId, isAgain = false): Promise<Teller | null> {
-  const [thread] = await tx.query<{ circleId: CircleId; tellerId: PersonId }>(
-    'select circle_id as "circleId", teller_id as "tellerId" from thread where id = $1',
+  const [thread] = await tx.query<{ circleId: CircleId; tellerId: PersonId; askedBy: PersonId }>(
+    'select circle_id as "circleId", teller_id as "tellerId", asked_by as "askedBy" from thread where id = $1',
     [threadId],
   )
   if (!thread) return null
@@ -76,26 +85,31 @@ export async function holdTeller(tx: DatabasePort, threadId: ThreadId, isAgain =
   ])
   // While we waited, their place went to an account they had already. The thread now says which.
   if (place.length === 0) return isAgain ? null : holdTeller(tx, threadId, true)
-  const [teller] = await tx.query<Teller>(
+  const isLinkGood = await isStillCore(tx, thread.askedBy, thread.circleId)
+  const [teller] = await tx.query<Omit<Teller, 'isLinkGood'>>(
     `select id, login_id is not null as "hasJoined" from person where id = $1 and name is not null for share`,
     [thread.tellerId],
   )
-  return teller ?? null
+  return teller ? { ...teller, isLinkGood } : null
 }
 
 interface Teller {
   id: PersonId
   hasJoined: boolean
+  /** Whoever asked still runs the circle, so nothing new is refused because of them. */
+  isLinkGood: boolean
 }
 
 export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {
   await db.query('update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null', [threadId])
 }
 
-/** True for exactly one caller, even when two answers arrive together. */
+/** True for exactly one caller, even when two answers arrive together. Never once it was cancelled. */
 export async function useLink(db: DatabasePort, linkId: string): Promise<boolean> {
-  const used = await db.query('update link set used_at = now() where id = $1 and used_at is null returning id', [
-    linkId,
-  ])
+  const used = await db.query(
+    `update link set used_at = now()
+      where id = $1 and used_at is null and cancelled_at is null and expires_at > now() returning 1`,
+    [linkId],
+  )
   return used.length === 1
 }

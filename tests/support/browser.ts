@@ -2,6 +2,7 @@ import { createClient } from '../../web/src/api/client'
 import type { Call } from '../../web/src/api/client'
 import { WEB_ORIGIN } from './api'
 
+const SESSION = '__Host-session'
 /** The same browser, for whoever holds the invitation with this secret. */
 const holders = new WeakMap<Call, (invitationToken: string) => Call>()
 
@@ -16,22 +17,27 @@ export function openBrowser({
   baseUrl?: string
   origin?: string
   linkUrl?: string | undefined
-}): { call: Call; cookie: () => string } {
-  let cookie = ''
+}): { call: Call; cookie: () => string; cookies: () => string } {
+  const jar = new Map<string, string>()
+  const cookies = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   const withCookies: typeof fetch = async (url, init) => {
     const request = new Request(url, init)
     request.headers.set('origin', origin)
-    if (cookie) request.headers.set('cookie', cookie)
+    if (jar.size > 0) request.headers.set('cookie', cookies())
     const response = await send(request)
-    const set = response.headers.get('set-cookie')
-    if (set !== null) cookie = set.includes('Max-Age=0') ? '' : (set.split(';')[0] ?? '')
+    for (const set of response.headers.getSetCookie()) {
+      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(set) ?? []
+      if (set.includes('Max-Age=0')) jar.delete(name)
+      else jar.set(name, value)
+    }
     return response
   }
   const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
   const options = { baseUrl, linkToken, fetch: withCookies }
   const call = createClient(options)
   holders.set(call, (invitationToken) => createClient({ ...options, invitationToken }))
-  return { call, cookie: () => cookie }
+  const session = () => jar.get(SESSION)
+  return { call, cookies, cookie: () => (session() === undefined ? '' : `${SESSION}=${session() ?? ''}`) }
 }
 
 export function holding(call: Call, invitationToken: string): Call {

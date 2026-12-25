@@ -21,8 +21,10 @@ globalThis.fetch = async (input, { method = 'GET', headers, body } = {}) => {
   const { host, pathname, searchParams } = new URL(String(input))
   const [, account, path] = /^\/client\/v4\/accounts\/([^/]+)(\/.*)$/.exec(pathname) ?? []
   const sent = body === undefined ? undefined : JSON.parse(String(body))
-  note({ method, host, path, sent, argv: process.argv })
+  note({ method, host, path: path ?? pathname, sent, argv: process.argv })
   const state = know()
+  if (host === 'madeupproject.supabase.co' && pathname === '/auth/v1/settings')
+    return supabase(state, new Headers(headers))
   if (host !== 'api.cloudflare.com' || path === undefined) throw new Error(`Nobody lives at ${host}`)
   if (state.silent) throw new Error('No answer')
   const allowed = new Headers(headers).get('authorization') === `Bearer ${state.token}` && account === state.account
@@ -42,6 +44,13 @@ globalThis.fetch = async (input, { method = 'GET', headers, body } = {}) => {
     },
     { status },
   )
+}
+
+/** What Supabase's sign-in service says of its own settings. The new kind of key is refused as a token. */
+function supabase({ supabaseKey, supabaseSays: { status, body } }, headers) {
+  if (status === 0) throw new Error('No answer')
+  const isOurs = headers.get('apikey') === supabaseKey && !headers.get('authorization')?.includes('sb_')
+  return isOurs ? Response.json(body, { status }) : Response.json({ message: 'Invalid API key' }, { status: 401 })
 }
 
 function answer(state, method, path, sent) {

@@ -1,5 +1,6 @@
 import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
+import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
@@ -31,6 +32,7 @@ export interface Modules {
   closing: Closing
   guessing: Guessing
   newAccounts: NewAccounts
+  phones: KnownPhones
   helper: Helper
   profiles: Profiles
   identity: Identity
@@ -59,6 +61,7 @@ export function createHandlers({
   closing,
   guessing,
   newAccounts,
+  phones,
   helper,
   profiles,
   identity,
@@ -82,14 +85,22 @@ export function createHandlers({
 
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
-    ...createCircleHandlers({ circles, closing, guessing, invitations }, refuseLink),
+    ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
 
-    signUp: async (input, { address, setSession }) =>
-      enter(await newAccounts.make(address, 'alone', () => identity.signUp(input)), setSession),
-    signIn: async (input, { address, setSession }) =>
-      enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
+    signUp: async (input, { address, phone, setPhone, setSession }) => {
+      const make = () => guessing.newEmail(address, () => identity.signUp(input))
+      const person = enter(await newAccounts.make(address, 'alone', make), setSession)
+      setPhone(await phones.remember(phone, person.id, input.email))
+      return person
+    },
+    signIn: async (input, { address, phone, setPhone, setSession }) => {
+      const knock = { email: input.email, address, phone: await phones.find(phone, input.email) }
+      const person = enter(await guessing.signIn(knock, () => identity.signIn(input, address)), setSession)
+      setPhone(await phones.remember(phone, person.id, input.email))
+      return person
+    },
 
     signOut: async (_input, { sessionToken, setSession }) => {
       if (sessionToken !== null) await helper.endOnPhone(sessionToken)
@@ -103,13 +114,11 @@ export function createHandlers({
       identity.requestPasswordReset(email)
       return DONE
     },
-    finishPasswordReset: async (input, { address }) =>
-      (await identity.finishPasswordReset(input)) ? DONE : refuseLink(address),
 
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
-    closeAccount: async (proof, { caller: { personId }, setSession }) => {
-      const { email } = orRefused(await passkeys.waysIn.proveToClose(personId, proof))
-      allow(await closing.account(personId, email), 'closed')
+    closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
+      allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
+      allow(await closing.account(personId), 'closed')
       setSession(null)
       return DONE
     },
@@ -212,7 +221,7 @@ export function createHandlers({
     },
     seeNews: async (paging, { caller }) => orInvalid(await stories.newsFor(caller.personId, paging)),
     markHeard: async ({ threadId }, { caller }) => {
-      await stories.markHeard(caller.personId, threadId)
+      if (!(await stories.markHeard(caller.personId, threadId))) throw new AppError('not_found')
       return DONE
     },
     reply: async (input, { caller, wasThere }) => {
@@ -230,7 +239,8 @@ export function createHandlers({
       return orRefused(link)
     },
 
-    confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),
+    confirmSpeaker: async ({ turnId }, { caller }) =>
+      orRefused(orInvalid(await stories.confirmSpeaker(caller.personId, turnId))),
 
     keepWord: async (input, { caller, wasThere }) => {
       const { word, isNew } = orInvalid(await words.keep(caller.personId, input))
@@ -244,7 +254,7 @@ export function createHandlers({
     ourWords: async ({ circleId }, { caller }) => whole(await words.ours(caller.personId, circleId)),
 
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
-    directShow: async (input, { caller }) => orInvalid(await theatre.direct(caller.personId, input)),
+    directShow: async (input, { caller }) => orRefused(orInvalid(await theatre.direct(caller.personId, input))),
 
     seeVoice: async (_input, { caller }) => ({ voice: await voices.see(caller.personId) }),
     lendVoice: async (input, { caller }) => ({ voice: orInvalid(await voices.lend(caller.personId, input)) }),

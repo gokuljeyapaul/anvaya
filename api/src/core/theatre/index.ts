@@ -1,5 +1,6 @@
 import type { Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
 import { isTalking } from '../../access/hearing'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
@@ -18,13 +19,13 @@ const OFF: Show = { status: 'off', scenes: [] }
 
 /** Who sees which scenes of a story's shadow show. Owns: show_choice. */
 export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
-  async function see(viewer: PersonId, turnId: TurnId): Promise<Show> {
-    const choice = await readChoice(db, viewer, turnId)
+  async function see(viewer: PersonId, turnId: TurnId, on: DatabasePort = db): Promise<Show> {
+    const choice = await readChoice(on, viewer, turnId)
     if (!choice) return NOT_OFFERED
     if (choice.status === 'off' && choice.chosenBy === choice.tellerId) {
       return choice.viewerIs === null ? NOT_OFFERED : OFF
     }
-    const scenes = await jobs.scenesFor(db, turnId)
+    const scenes = await jobs.scenesFor(on, turnId)
     return choice.viewerIs === 'asker' ? forDirector(choice, scenes) : forAudience(choice, scenes)
   }
 
@@ -32,27 +33,32 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
     see,
 
     /** Null for a choice that isn't allowed: see each reason below. */
-    async direct(chooser: PersonId, { turnId, status, keepScenes }: Input<'directShow'>): Promise<Show | null> {
-      const choice = await readChoice(db, chooser, turnId)
-      if (!choice) return null
-      if (status === 'approved') {
-        // Only the person who previewed it may share it, and only scenes that exist.
-        if (choice.viewerIs !== 'asker' || keepScenes.length === 0) return null
-        const scenes = (await jobs.scenesFor(db, turnId)) ?? []
-        if (keepScenes.some((position) => position >= scenes.length)) return null
-      }
-      const saved = await db.query(
-        `insert into show_choice (turn_id, status, keep_scenes, chosen_by) values ($1, $2, $3::int[], $4)
-         on conflict (turn_id) do update
-           set status = excluded.status, keep_scenes = excluded.keep_scenes,
-               chosen_by = excluded.chosen_by, chosen_at = now()
-           -- When the teller turns their own story's show off, it stays off.
-           where not (show_choice.status = 'off' and show_choice.chosen_by = $5)
-         returning 1`,
-        [turnId, status, keepScenes, chooser, choice.tellerId],
-      )
-      if (saved.length === 0 && chooser !== choice.tellerId) return null
-      return see(chooser, turnId)
+    direct(chooser: PersonId, { turnId, status, keepScenes }: Input<'directShow'>): Promise<Show | 'not_found' | null> {
+      return db.transaction(async (tx) => {
+        if (!(await stillMay(tx, chooser, 'direct_show', { kind: 'turn', id: turnId }))) return 'not_found'
+        // So nobody can delete the story halfway through.
+        await tx.query('select 1 from turn where id = $1 for key share', [turnId])
+        const choice = await readChoice(tx, chooser, turnId)
+        if (!choice) return null
+        if (status === 'approved') {
+          // Only the person who previewed it may share it, and only scenes that exist.
+          if (choice.viewerIs !== 'asker' || keepScenes.length === 0) return null
+          const scenes = (await jobs.scenesFor(tx, turnId)) ?? []
+          if (keepScenes.some((position) => position >= scenes.length)) return null
+        }
+        const saved = await tx.query(
+          `insert into show_choice (turn_id, status, keep_scenes, chosen_by) values ($1, $2, $3::int[], $4)
+           on conflict (turn_id) do update
+             set status = excluded.status, keep_scenes = excluded.keep_scenes,
+                 chosen_by = excluded.chosen_by, chosen_at = now()
+             -- When the teller turns their own story's show off, it stays off.
+             where not (show_choice.status = 'off' and show_choice.chosen_by = $5)
+           returning 1`,
+          [turnId, status, keepScenes, chooser, choice.tellerId],
+        )
+        if (saved.length === 0 && chooser !== choice.tellerId) return null
+        return see(chooser, turnId, tx)
+      })
     },
   }
 }

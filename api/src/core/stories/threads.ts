@@ -1,5 +1,6 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import { isoTime } from '../time'
 
@@ -30,4 +31,25 @@ export async function readThread(
   const turns: Turn[] = []
   for (const row of rows) turns.push({ ...row, understanding: await describe(db, row.id) })
   return { ...thread, turns }
+}
+
+/** "Yes, that's Appa." From now on the circle can hear it. Null for anything but a story. */
+export function confirmSpeaker(
+  db: DatabasePort,
+  listener: PersonId,
+  turnId: TurnId,
+  describe: Describe,
+): Promise<Turn | 'not_found' | null> {
+  return db.transaction(async (tx) => {
+    if (!(await stillMay(tx, listener, 'confirm_speaker', { kind: 'turn', id: turnId }))) return 'not_found'
+    const [story] = await tx.query<{ threadId: ThreadId }>(
+      `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
+              speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
+        where id = $1 and kind = 'story' returning thread_id as "threadId"`,
+      [turnId, listener],
+    )
+    if (!story) return null
+    const { turns } = await readThread(tx, listener, story.threadId, describe)
+    return turns.find((turn) => turn.id === turnId) ?? null
+  })
 }

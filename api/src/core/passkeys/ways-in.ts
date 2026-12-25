@@ -1,75 +1,49 @@
-import type { Input, Output, Passkey, PersonId, UsedPasskey } from '@anvaya/shared'
-import type { Guessing } from '../../access/guessing'
+import type { Input, Output, Passkey, PersonId } from '@anvaya/shared'
+import { noteChange } from '../../access/way-in-changes'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import { isoTime } from '../time'
 import type { Challenges, Proving } from './challenges'
 import { giveNewCode } from './codes'
-import { holdPerson, savePasskey } from './keeping'
+import { findMyself, holdMyself, savePasskey } from './keeping'
+import type { Myself } from './keeping'
+import type { createPasswords, ThisPhone } from './passwords'
+import type { AnyProof, Prove, Unproven } from './proving'
+
+type Passwords = Pick<ReturnType<typeof createPasswords>, 'set' | 'signOutOthers'>
 
 export interface WaysInNeeds {
   db: DatabasePort
   signIn: SignInPort
-  guessing: Pick<Guessing, 'ownPassword' | 'leavingChildView'>
 }
 
-type Unproven = 'wrong_credentials' | 'too_many_tries'
-/** One of the two. An email would prove nothing, because the whole family knows it. */
-interface AnyProof {
-  password?: string | undefined
-  passkey?: UsedPasskey | undefined
-}
-interface Myself {
-  loginId: string
-  name: string
-}
+/** Changes with their ways in, so a phone that was asked before opens nothing after. */
+const adding = ({ id, changed }: Myself) => `add/${id}/${String(changed)}` as const
 
-/** For someone who is signed in, and wants to change how they get in. Each change needs a fresh proof. */
-export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: Challenges) {
-  async function myself(personId: PersonId): Promise<Myself | null> {
-    const [me] = await db.query<Myself>(
-      'select login_id as "loginId", name from person where id = $1 and login_id is not null',
-      [personId],
-    )
-    return me ?? null
-  }
+export type { ThisPhone }
 
-  /** A wrong passkey isn't a guess: nobody can try one after another. */
-  async function prove(
-    personId: PersonId,
-    change: Proving,
-    { password, passkey }: AnyProof,
-  ): Promise<Myself | Unproven> {
-    if (passkey) {
-      const holder = await challenges.readUse(passkey, `prove/${change}/${personId}`)
-      if (holder?.personId !== personId) return 'wrong_credentials'
-    } else if (password === undefined) {
-      return 'wrong_credentials'
-    } else {
-      const limit = change === 'leave_child_view' ? 'leavingChildView' : 'ownPassword'
-      const proved = await guessing[limit](personId, async () => {
-        const me = await myself(personId)
-        return me && signIn.prove(me.loginId, password)
-      })
-      if (proved === null) return 'wrong_credentials'
-      if (proved === 'too_many_tries') return proved
-    }
-    return (await myself(personId)) ?? 'wrong_credentials'
-  }
-
-  /** The person is held, so of the last two only one can go. */
+/** For someone who is signed in, and wants to change how they get in, or to close something for good. */
+export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges, prove: Prove, passwords: Passwords) {
+  /** The person is held, so of the last two only one can go. Whoever has the lost phone may have made the code. */
   function removeOne(
-    personId: PersonId,
+    me: Myself,
     passkeyId: string,
     mayBeLast: boolean,
-  ): Promise<'removed' | 'not_found' | 'last_way_in'> {
+  ): Promise<'removed' | 'not_found' | 'last_way_in' | 'wrong_credentials'> {
     return db.transaction(async (tx) => {
-      await tx.query('select 1 from person where id = $1 for no key update', [personId])
-      const all = await tx.query<{ id: string }>('select id from passkey where person_id = $1', [personId])
+      if (!(await holdMyself(tx, me))) return 'wrong_credentials'
+      const all = await tx.query<{ id: string }>('select id from passkey where person_id = $1', [me.id])
       if (!all.some(({ id }) => id === passkeyId)) return 'not_found'
       if (all.length === 1 && !mayBeLast) return 'last_way_in'
       await tx.query('delete from passkey where id = $1', [passkeyId])
+      await tx.query('delete from recovery_code where person_id = $1', [me.id])
+      await noteChange(tx, me.id)
       return 'removed'
     })
+  }
+
+  async function isProved(personId: PersonId, what: Proving, proof: AnyProof, address: string) {
+    const me = await prove(personId, what, proof, address)
+    return typeof me === 'string' ? me : 'proved'
   }
 
   return {
@@ -82,33 +56,39 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
           order by passkey.added_at, id`,
         [personId],
       )
-      const codes = await db.query('select 1 from recovery_code where person_id = $1', [personId])
-      const me = await myself(personId)
+      const [code] = await db.query<{ madeAt: string }>(
+        `select ${isoTime('made_at')} as "madeAt" from recovery_code where person_id = $1`,
+        [personId],
+      )
+      const me = await findMyself(db, 'id', personId)
       const hasPassword = me !== null && (await signIn.hasPassword(me.loginId))
-      return { passkeys, hasPassword, hasRecoveryCode: codes.length > 0 }
+      return { passkeys, hasPassword, hasRecoveryCode: code !== undefined, recoveryCodeMadeAt: code?.madeAt ?? null }
     },
 
     async startPasskey(
       personId: PersonId,
       { proof }: Input<'startPasskey'>,
-    ): Promise<Pick<AskedOfPhone, 'options'> | Unproven> {
-      const me = await prove(personId, 'add_passkey', proof)
+      address: string,
+    ): Promise<AskedOfPhone | Unproven> {
+      const me = await prove(personId, 'add_passkey', proof, address)
       if (typeof me === 'string') return me
       const there = await db.query<{ id: string }>(
         'select credential_id as id from passkey where person_id = $1 order by added_at, passkey.id',
         [personId],
       )
-      return challenges.askForNew(`add/${personId}`, { ...me, except: there.map(({ id }) => id) })
+      const except = there.map(({ id }) => id)
+      return challenges.askForNew(adding(me), { ...me, except })
     },
 
     async finishPasskey(
       personId: PersonId,
       { passkeyName: name, passkey }: Input<'finishPasskey'>,
     ): Promise<Passkey | Unproven> {
-      const made = await challenges.readNew(passkey, `add/${personId}`)
+      const me = await findMyself(db, 'id', personId)
+      const made = me && (await challenges.readNew(passkey, adding(me)))
       if (!made) return 'wrong_credentials'
       return db.transaction(async (tx) => {
-        if (!(await holdPerson(tx, personId, made.loginId))) return 'wrong_credentials'
+        if (!(await holdMyself(tx, me))) return 'wrong_credentials'
         return savePasskey(tx, { personId, passkey: made, name })
       })
     },
@@ -117,59 +97,46 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
     async removePasskey(
       personId: PersonId,
       { passkeyId, proof }: Input<'removePasskey'>,
-      sessionToken: string | null,
+      here: ThisPhone,
     ): Promise<'removed' | 'not_found' | 'last_way_in' | Unproven> {
-      const me = await prove(personId, 'remove_passkey', proof)
+      const me = await prove(personId, 'remove_passkey', proof, here.address)
       if (typeof me === 'string') return me
-      let removed = await removeOne(personId, passkeyId, false)
+      let removed = await removeOne(me, passkeyId, false)
       // Asked only when it matters, and never while the person is held: somebody else has to answer.
       if (removed === 'last_way_in' && (await signIn.hasPassword(me.loginId))) {
-        removed = await removeOne(personId, passkeyId, true)
+        removed = await removeOne(me, passkeyId, true)
       }
-      if (removed === 'removed') await signIn.endSessions(me.loginId, sessionToken ?? undefined)
+      if (removed === 'removed') await passwords.signOutOthers(me, here)
       return removed
     },
 
-    async addPassword(
-      personId: PersonId,
-      { email, password, proof }: Input<'addPassword'>,
-    ): Promise<'added' | 'invalid_request' | Unproven> {
-      const me = await prove(personId, 'add_password', proof)
-      if (typeof me === 'string') return me
-      if (await signIn.hasPassword(me.loginId)) return 'invalid_request'
-      if (!(await signIn.addPassword(me.loginId, { email, password }))) return 'wrong_credentials'
-      if (await myself(personId)) return 'added'
-      // They closed their account meanwhile, and nothing of theirs may stay.
-      await signIn.removeLogin(me.loginId)
-      return 'wrong_credentials'
+    setPassword: (...given: Parameters<Passwords['set']>) => passwords.set(...given),
+
+    /** The one in their hand stays signed in. */
+    async signOutOthers(personId: PersonId, here: ThisPhone): Promise<void> {
+      const me = await findMyself(db, 'id', personId)
+      if (me) await passwords.signOutOthers(me, here)
     },
 
     async newRecoveryCode(
       personId: PersonId,
       { proof }: Input<'newRecoveryCode'>,
+      address: string,
     ): Promise<{ recoveryCode: string } | Unproven> {
-      const me = await prove(personId, 'new_recovery_code', proof)
+      const me = await prove(personId, 'new_recovery_code', proof, address)
       if (typeof me === 'string') return me
       return db.transaction(async (tx) => {
-        if (!(await holdPerson(tx, personId, me.loginId))) return 'wrong_credentials'
+        if (!(await holdMyself(tx, me))) return 'wrong_credentials'
         return { recoveryCode: await giveNewCode(tx, personId) }
       })
     },
 
     startLeavingChildView: (guardianId: PersonId) => challenges.askForUse(`prove/leave_child_view/${guardianId}`),
+    proveToLeaveChildView: (guardianId: PersonId, { proof }: Input<'leaveChildView'>, address: string) =>
+      isProved(guardianId, 'leave_child_view', proof, address),
 
-    async proveToLeaveChildView(
-      guardianId: PersonId,
-      { proof }: Input<'leaveChildView'>,
-    ): Promise<'proved' | Unproven> {
-      const me = await prove(guardianId, 'leave_child_view', proof)
-      return typeof me === 'string' ? me : 'proved'
-    },
-
-    /** Before an account is closed. Gives back the email they sign in with, if any. */
-    async proveToClose(personId: PersonId, proof: Input<'closeAccount'>): Promise<{ email: string | null } | Unproven> {
-      const me = await prove(personId, 'close_account', proof)
-      return typeof me === 'string' ? me : { email: await signIn.emailOf(me.loginId) }
-    },
+    /** Before an account or a circle is closed for good. */
+    proveToClose: (personId: PersonId, what: 'close_account' | 'close_circle', proof: AnyProof, address: string) =>
+      isProved(personId, what, proof, address),
   }
 }

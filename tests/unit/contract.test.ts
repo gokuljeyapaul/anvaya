@@ -95,4 +95,60 @@ describe('the contract', () => {
       expect(ErrorBody.safeParse({ type: 'about:blank', title: 'Words', status, code }).success, code).toBe(true)
     }
   })
+
+  /**
+   * The router asks can() about one thing for each request. Whatever else a request names is checked by its handler, so a
+   * new one is added here by hand, together with a test that somebody else's is refused.
+   */
+  it('names whatever the router leaves for a handler to check', () => {
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn']
+    const left = all.flatMap(([name, { access, input }]) =>
+      Object.keys(input.shape)
+        .filter((key) => /Ids?$/.test(key) || names.includes(key))
+        .filter((key) => access.who !== 'member' || access.param !== key)
+        .map((key) => `${name}.${key}`),
+    )
+    expect(left.toSorted()).toEqual([
+      'answer.audioId',
+      'ask.question',
+      'ask.tellerId',
+      'askForReading.voiceOf',
+      'askForReading.what',
+      'changeMember.personId',
+      'changeMemory.things',
+      'changePost.forChildId',
+      'changeRelationship.personId',
+      'createMemory.circleIds',
+      'createMemory.things',
+      'createPost.circleIds',
+      'createPost.draftId',
+      'createPost.forChildId',
+      'createPost.mediaIds',
+      'endHelper.conversationId',
+      'invite.who',
+      'lendVoice.circleIds',
+      'lendVoice.mediaId',
+      'previewForChild.turnId',
+      'putOnShelf.turnId',
+      'removeMember.personId',
+      'removePasskey.passkeyId',
+      'reply.said',
+      'seeChildStory.turnId',
+      'seeMember.personId',
+      'sendLetter.draftId',
+      'sendLetter.forChildId',
+      'sendLetter.mediaIds',
+      'sendLetter.to',
+      'shareMemory.circleId',
+      'sharePost.circleId',
+      'startLetterDraft.mediaIds',
+      'takeBackInvitation.invitationId',
+      'takeOffShelf.turnId',
+      'tellHelper.conversationId',
+      'tellHelper.turn',
+      'unshareMemory.circleId',
+      'unsharePost.circleId',
+      'updateProfile.pictureId',
+    ])
+  })
 })

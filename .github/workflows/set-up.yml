@@ -33,13 +33,19 @@ jobs:
           CLOUDFLARE_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
           missing=0
-          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_SETUP_TOKEN DATABASE_CA DATABASE_URL SUPABASE_URL; do
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_SETUP_TOKEN DATABASE_CA DATABASE_URL SUPABASE_SECRET_KEY SUPABASE_URL; do
             if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
+      - name: Can only Anvaya open accounts at Supabase?
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: node scripts/check-sign-ups.js
       - name: Connect Hyperdrive to the database
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

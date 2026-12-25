@@ -1,6 +1,7 @@
 import { createAnvaya } from '../../../api/src/anvaya'
 import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail } from '../../../api/src/integrations/fake'
+import type { SignInPort } from '../../../api/src/integrations/ports'
 import type { Call } from '../../../web/src/api/client'
 import { WEB_ORIGIN } from '../../support/api'
 import { openBrowser } from '../../support/browser'
@@ -55,11 +56,10 @@ function nextAddress(): string {
   return `198.18.${String(homes >> 8)}.${String(homes & 255)}`
 }
 
-export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {
+export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: SignInPort = createFakeSignIn()): Outside {
   const [ai, email, files] = [createFakeAi(), createFakeEmail(), createStorage()]
   giveJudge(ai)
   const helper = giveHelper(ai)
-  const signIn = createFakeSignIn()
   const problems: unknown[] = []
   const begun = new Set<Promise<void>>()
   function begins(work: Promise<void>): Promise<void> {

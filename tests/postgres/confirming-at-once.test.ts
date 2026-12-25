@@ -5,24 +5,27 @@ import { newPerson, PASSWORD } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { closeCircle } from '../support/closing'
 import { memberSeenBy, saysIsThem } from '../support/confirming'
-import { goingTo, seeLetter, writeTo } from '../support/letters'
+import { goingTo, seeLetter, takeBack, writeTo } from '../support/letters'
 import { appaIn, FAMILY, must } from '../support/people'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { endsAlone, stoppable } from './support/stopping'
 import { joins } from '../support/invitations'
 
 const database = realDatabase()
 const ROUNDS = 8
 
 let outside: Outside
+let port: ReturnType<typeof stoppable>
 let server: Server
 let arjun: Call
 let meera: Someone
 
 beforeEach(async () => {
   await database().pool.query('truncate person, circle cascade')
-  outside = createOutside(database())
+  port = stoppable(database().port)
+  outside = createOutside({ port })
   server = outside.startServer()
   arjun = (await newPerson(server, 'Arjun')).call
   meera = await newPerson(server, 'Meera')
@@ -54,7 +57,7 @@ it('Meera says yes while the circle closes: either he has her letter, or it was 
     const { circle, letterId, appa } = await appaJoinsWithALetter(round)
     const [said] = await Promise.all([
       saysIsThem(meera.call, circle, appa.id, true),
-      closeCircle(arjun, circle, circle.name).then(must),
+      closeCircle(arjun, circle, circle.name, { password: PASSWORD }).then(must),
     ])
     expect(await seeLetter(appa.call, letterId)).toMatchObject({ ok: said.ok })
     expect(Object.values(await goingTo(meera.call, letterId))).toEqual([said.ok ? 'landed' : 'not_delivered'])
@@ -71,3 +74,19 @@ it('Meera presses yes and no at once: one of them counts, everywhere', async () 
     expect(await seeLetter(appa.call, letterId)).toMatchObject({ ok: seen?.confirmed === 'yes' })
   }
 }, 30_000)
+
+/** SPEC 14.3. Wherever the two meet, what she is told about her letter is what became of it. */
+it('Meera takes a letter back while she says yes: either it is gone, or he has it', async () => {
+  for (let after = 1, isDone = false; !isDone; after += 1) {
+    const { circle, letterId, appa } = await appaJoinsWithALetter(after)
+    const { at, goOn, ends } = await port.stop(() => takeBack(meera.call, letterId), { after, onlyHolding: false })
+    const yes = saysIsThem(meera.call, circle, appa.id, true)
+    await endsAlone(database(), yes)
+    goOn()
+    const [back, said] = await Promise.all([ends, yes])
+    must(said)
+    if (!back.ok) expect(back.error).toBe('letter_landed')
+    expect(await seeLetter(appa.call, letterId)).toMatchObject({ ok: !back.ok })
+    isDone = at === null
+  }
+}, 60_000)

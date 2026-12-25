@@ -6,7 +6,11 @@ import { Media, Name, Named, Timestamp } from './models'
 
 /** When something happened, as exactly as anyone knows: 1974, June 1974, or 2 June 1974. */
 export const Happened = z
-  .object({ year: z.int().min(1).max(9999), month: z.int().min(1).max(12).optional(), day: z.int().min(1).optional() })
+  .object({
+    year: z.int().min(1).max(9999),
+    month: z.int().min(1).max(12).optional(),
+    day: z.int().min(1).max(31).optional(),
+  })
   .refine(({ year, month, day }) => day === undefined || (month !== undefined && day <= daysIn(year, month)))
 export type Happened = z.infer<typeof Happened>
 

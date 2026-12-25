@@ -86,7 +86,7 @@ it('putting a story on the shelf and closing the circle never wait for each othe
     const { mark } = must(await previewFor(call, child.id, storyId))
     const [, closed] = await Promise.all([
       many(() => putOnShelf(call, child.id, storyId, mark)),
-      closeCircle(call, circle, circle.name),
+      closeCircle(call, circle, circle.name, { password: PASSWORD }),
     ])
     must(closed)
     expect(await left()).toEqual([])

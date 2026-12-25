@@ -1,26 +1,29 @@
 import { z } from 'zod'
 
+/** For the database an id in capitals is the same id, so here too. */
+const uuid = () => z.uuid().toLowerCase()
+
 /** Each id has its own type, so a turn id can never be passed where a circle id belongs. */
-export const PersonId = z.uuid().brand<'PersonId'>()
-export const CircleId = z.uuid().brand<'CircleId'>()
-export const ThreadId = z.uuid().brand<'ThreadId'>()
-export const TurnId = z.uuid().brand<'TurnId'>()
-export const WordId = z.uuid().brand<'WordId'>()
-export const InvitationId = z.uuid().brand<'InvitationId'>()
-export const MediaId = z.uuid().brand<'MediaId'>()
-export const PostId = z.uuid().brand<'PostId'>()
-export const LetterId = z.uuid().brand<'LetterId'>()
-export const LetterDraftId = z.uuid().brand<'LetterDraftId'>()
-export const MemoryId = z.uuid().brand<'MemoryId'>()
-export const ReadingId = z.uuid().brand<'ReadingId'>()
+export const PersonId = uuid().brand<'PersonId'>()
+export const CircleId = uuid().brand<'CircleId'>()
+export const ThreadId = uuid().brand<'ThreadId'>()
+export const TurnId = uuid().brand<'TurnId'>()
+export const WordId = uuid().brand<'WordId'>()
+export const InvitationId = uuid().brand<'InvitationId'>()
+export const MediaId = uuid().brand<'MediaId'>()
+export const PostId = uuid().brand<'PostId'>()
+export const LetterId = uuid().brand<'LetterId'>()
+export const LetterDraftId = uuid().brand<'LetterDraftId'>()
+export const MemoryId = uuid().brand<'MemoryId'>()
+export const ReadingId = uuid().brand<'ReadingId'>()
 /** A post's, a letter's, a memory's or a turn's. */
-export const EntryId = z.uuid().brand<'EntryId'>()
-export const HelperConversationId = z.uuid().brand<'HelperConversationId'>()
+export const EntryId = uuid().brand<'EntryId'>()
+export const HelperConversationId = uuid().brand<'HelperConversationId'>()
 /** One message that waits for a yes. */
-export const PendingId = z.uuid().brand<'PendingId'>()
-export const PasskeyId = z.uuid().brand<'PasskeyId'>()
-export const ChildId = z.uuid().brand<'ChildId'>()
-export const AudioId = z.uuid().brand<'AudioId'>()
+export const PendingId = uuid().brand<'PendingId'>()
+export const PasskeyId = uuid().brand<'PasskeyId'>()
+export const ChildId = uuid().brand<'ChildId'>()
+export const AudioId = uuid().brand<'AudioId'>()
 
 export type PersonId = z.infer<typeof PersonId>
 export type CircleId = z.infer<typeof CircleId>

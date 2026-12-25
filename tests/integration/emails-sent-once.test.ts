@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { invite, newPerson, PASSWORD } from '../support/circles'
+import { closeCircle } from '../support/closing'
 import { eventsIn, hoursPass, repeatEvents, watchEvents } from '../support/events'
 import { asPrinted, daysPassIn, everything } from '../support/housekeeping'
 import { writeTo } from '../support/letters'
@@ -101,9 +103,16 @@ describe('an email', () => {
     })
     await repeatEvents(world.db)
     await other.tick()
-    const tokens = resend.asked.map(({ mail }) => tokenIn(mail.text))
-    expect(new Set(tokens).size).toBe(2)
-    for (const { id } of rows) expect(tokens.join()).not.toContain(id)
+    // With another secret the link comes out differently. So it isn't the one that was kept, and nothing is sent.
+    expect(resend.asked).toHaveLength(1)
+    const token = tokenIn(resend.asked[0]?.mail.text)
+    for (const { id } of rows) {
+      expect(token).not.toContain(id)
+      // Nor is it only a fingerprint of the id, which anybody could make.
+      for (const text of [id, `invitation/${id}`, `invited/${id}`]) {
+        expect(token).not.toBe(createHash('sha256').update(text).digest('hex'))
+      }
+    }
   })
 
   it('to an address that can’t be is tried once, and the report names nobody', async () => {
@@ -151,7 +160,7 @@ describe('an email', () => {
     resend.answer = late
     must(await invite(arjun, circle, 'Ravi'))
     await world.settle()
-    must(await arjun('closeCircle', { circleId: circle.id, name: circle.name }))
+    must(await closeCircle(arjun, circle, circle.name))
     resend.answer = null
     await hours(25)
     expect(resend.delivered).toHaveLength(1)

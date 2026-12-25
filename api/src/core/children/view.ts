@@ -81,8 +81,9 @@ export function createChildView({ db, waysIn }: ViewNeeds) {
       { guardianId }: ChildCaller,
       sessionToken: string,
       input: Input<'leaveChildView'>,
+      address: string,
     ): Promise<'left' | 'wrong_credentials' | 'too_many_tries'> {
-      const proved = await waysIn.proveToLeaveChildView(guardianId, input)
+      const proved = await waysIn.proveToLeaveChildView(guardianId, input, address)
       if (proved !== 'proved') return proved
       await db.query('delete from child_view where session_hash = $1', [await hashToken(sessionToken)])
       return 'left'

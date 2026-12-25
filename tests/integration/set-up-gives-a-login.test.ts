@@ -3,14 +3,14 @@ import { PASSWORD, settingUp, SLOW } from '../support/set-up'
 
 /** What becomes of this login on a real Postgres is in tests/postgres/the-apps-own-login.test.ts. */
 describe('setting up', () => {
-  const { run, setUp, saved } = settingUp()
+  const { run, setUp } = settingUp()
 
   it(
     'gives the app a login of its own, with a new password that nobody is ever shown',
     async () => {
       const first = await setUp()
       expect(first.code, first.output).toBe(0)
-      const again = await run(saved())
+      const again = await run()
       expect(again.code, again.output).toBe(0)
       expect(again.told, 'psql').toHaveLength(2)
       for (const { sql, env } of again.told) {

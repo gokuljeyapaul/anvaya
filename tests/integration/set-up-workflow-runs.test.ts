@@ -1,13 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import type { Asked, Known } from '../support/cloudflare-api'
-import { DIRECT, origin, PASSWORD, POOLER, poolerUrl, settingUp, SLOW, throughPooler } from '../support/set-up'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { makeCertificate } from '../support/certificates'
+import type { Known } from '../support/cloudflare-api'
+import { DIRECT, origin, PASSWORD, POOLER, poolerUrl, settingUp, SLOW, throughPooler, written } from '../support/set-up'
 import { applies, inside, jobsOf, readWorkflow, stepsOf, words } from '../support/workflow'
 
 describe('setting up', () => {
-  const { run, setUp, cloudflare, saved, other, house } = settingUp()
-  const written = (asked: Asked[]) => asked.filter(({ method }) => !['GET', undefined].includes(method))
+  const { at, run, setUp, known: knownNow } = settingUp()
+  let other = ''
+  beforeAll(() => {
+    other = makeCertificate('somebody-else.example.com').cert
+  })
 
   it('is only ever started by hand, from main, with what was saved for the live app', async () => {
     const workflow = await readWorkflow('set-up.yml')
@@ -36,7 +40,7 @@ describe('setting up', () => {
           mtls: { ca_certificate_id: known.certificates[0]?.id, sslmode: 'verify-full' },
         },
       ])
-      const rules = JSON.parse(await readFile(join(house(), 'api/r2-cors.json'), 'utf8')) as Record<string, unknown>[]
+      const rules = JSON.parse(await readFile(join(at.house, 'api/r2-cors.json'), 'utf8')) as Record<string, unknown>[]
       expect(known.cors).toEqual(
         rules.map((rule) => ({
           allowed: { origins: rule.AllowedOrigins, methods: rule.AllowedMethods, headers: rule.AllowedHeaders },
@@ -54,7 +58,7 @@ describe('setting up', () => {
     'can be run again, and makes nothing twice',
     async () => {
       const first = await setUp()
-      const again = await run(saved())
+      const again = await run()
       expect(again.code, again.output).toBe(0)
       expect(again.known.certificates).toEqual(first.known.certificates)
       expect(again.known.hyperdrives).toEqual(first.known.hyperdrives)
@@ -92,7 +96,7 @@ describe('setting up', () => {
     'uses a new password, which nobody can read back to compare',
     async () => {
       await setUp()
-      const known = { ...(await cloudflare().known()), password: 'tamarind-1981' }
+      const known = { ...(await knownNow()), password: 'tamarind-1981' }
       const { code, output } = await setUp(known, { DATABASE_URL: poolerUrl('tamarind-1981') })
       expect(code, output).toBe(0)
     },
@@ -133,13 +137,13 @@ describe('setting up', () => {
   it(
     'finds the right certificate again, and never takes another one for it',
     async () => {
-      const certificates = [{ id: 'made-up-certificate-old', name: 'anvaya-database', ca: true, certificates: other() }]
+      const certificates = [{ id: 'made-up-certificate-old', name: 'anvaya-database', ca: true, certificates: other }]
       const { code, output, known } = await setUp({ certificates })
       expect(code, output).toBe(0)
       expect(known.certificates).toHaveLength(2)
       expect(known.certificates[0]).toEqual(certificates[0])
       expect(known.hyperdrives[0]?.mtls?.ca_certificate_id).toBe(known.certificates[1]?.id)
-      const again = await run(saved())
+      const again = await run()
       expect(again.code, again.output).toBe(0)
       expect(again.known.certificates).toEqual(known.certificates)
     },
@@ -190,11 +194,11 @@ describe('setting up', () => {
   it(
     'says what was not saved, only its name, and asks Cloudflare nothing',
     async () => {
-      for (const missing of Object.keys(saved())) {
+      for (const missing of Object.keys(at.saved)) {
         const { code, output, asked } = await setUp({}, { [missing]: '' })
         expect(code, missing).not.toBe(0)
         expect(output).toContain(missing)
-        for (const name of Object.keys(saved())) if (name !== missing) expect(output).not.toContain(name)
+        for (const name of Object.keys(at.saved)) if (name !== missing) expect(output).not.toContain(name)
         expect(asked, missing).toEqual([])
       }
     },
@@ -222,7 +226,7 @@ describe('setting up', () => {
   it(
     'takes only one certificate, as Cloudflare does',
     async () => {
-      const { code, output, asked } = await setUp({}, { DATABASE_CA: `${saved().DATABASE_CA ?? ''}${other()}` })
+      const { code, output, asked } = await setUp({}, { DATABASE_CA: `${at.saved.DATABASE_CA ?? ''}${other}` })
       expect(code).not.toBe(0)
       expect(output).toContain('DATABASE_CA')
       expect(written(asked)).toEqual([])

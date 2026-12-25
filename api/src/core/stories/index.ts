@@ -13,7 +13,8 @@ import type {
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
-import { holdCircles } from '../../access/still-in'
+import { isStillIn } from '../../access/still-in'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
@@ -23,14 +24,14 @@ import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
+import type { LinkNeeds } from './links'
 import { readThreads } from './listing'
 import { markHeard, newsFor } from './news'
-import { readThread } from './threads'
+import { confirmSpeaker, readThread } from './threads'
 
-export interface StoriesNeeds {
+export interface StoriesNeeds extends LinkNeeds {
   db: DatabasePort
   files: FilesPort
-  webOrigin: string
   jobs: Jobs
   media: Pick<MediaDoor, 'startRecording' | 'recordings'>
   /** Starts work on what has just been saved. Nobody waits for it. */
@@ -94,12 +95,12 @@ export function createStories(needs: StoriesNeeds) {
   return {
     startUpload: (owner: PersonId, promised: Input<'startUpload'>) =>
       db.transaction((tx) => media.startRecording(tx, owner, promised)),
-    openLink: (token: string) => openLink(db, token),
+    openLink: (token: string) => openLink(db, needs.linkSecret, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when someone who isn't a core member chose to let it be answered without joining. `said_not_them`,
+     * `not_found` when they were just taken out, or aren't a core member and chose to let it be answered without joining. `said_not_them`,
      * here and for a reply, when the asker has said that this isn't really the teller.
      */
     async ask(
@@ -110,7 +111,7 @@ export function createStories(needs: StoriesNeeds) {
       if (!said || typeof said === 'string') return said
 
       const asked = await db.transaction(async (tx) => {
-        await holdCircles(tx, [circleId])
+        if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         if (!(await mayUse(tx, said))) return null
@@ -125,7 +126,7 @@ export function createStories(needs: StoriesNeeds) {
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
         const link =
           withoutJoining && (await mayUseLink(tx, tellerId))
-            ? await createLink(tx, webOrigin, thread.id, tellerId)
+            ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
@@ -136,18 +137,7 @@ export function createStories(needs: StoriesNeeds) {
     seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
       readThread(db, viewer, threadId, jobs.understandingOf),
 
-    /** "Yes, that's Appa." From now on the circle can hear it. Null for anything but a story. */
-    async confirmSpeaker(listener: PersonId, turnId: TurnId): Promise<Turn | null> {
-      const [story] = await db.query<{ threadId: ThreadId }>(
-        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
-                speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
-          where id = $1 and kind = 'story' returning thread_id as "threadId"`,
-        [turnId, listener],
-      )
-      if (!story) return null
-      const { turns } = await readThread(db, listener, story.threadId, jobs.understandingOf)
-      return turns.find((turn) => turn.id === turnId) ?? null
-    },
+    confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, jobs.understandingOf),
 
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
@@ -160,10 +150,11 @@ export function createStories(needs: StoriesNeeds) {
     async reply(
       author: PersonId,
       { threadId, said }: Input<'reply'>,
-    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'said_not_them' | null> {
+    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'not_found' | 'said_not_them' | null> {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
       const replied = await db.transaction(async (tx) => {
+        if (!(await stillMay(tx, author, 'reply', { kind: 'thread', id: threadId }))) return 'not_found'
         const [thread] = await tx.query<{ kind: 'story' | 'reply'; circleId: CircleId; reader: PersonId }>(
           `select circle_id as "circleId", case when asked_by = $2 then teller_id else asked_by end as reader, case when teller_id = $2 and not exists (
                     select 1 from turn where turn.thread_id = thread.id and turn.kind = 'story')
@@ -227,11 +218,11 @@ export function createStories(needs: StoriesNeeds) {
       }
     },
 
-    /** Null when they or the question have gone. */
+    /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
     startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
       return db.transaction(async (tx) => {
         const teller = await holdTeller(tx, threadId)
-        return teller && media.startRecording(tx, teller.id, promised)
+        return teller?.isLinkGood ? media.startRecording(tx, teller.id, promised) : null
       })
     },
 
@@ -247,7 +238,7 @@ export function createStories(needs: StoriesNeeds) {
         const open = await tx.query('select 1 from thread where id = $1 for key share', [threadId])
         if (!teller || open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
-          if (!(await useLink(tx, linkId))) return 'link_used'
+          if (!teller.isLinkGood || !(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
           if (!teller.hasJoined) {
             const forget = () => forgetWhatAiMadeOf(tx, trash, teller.id)

@@ -1,7 +1,8 @@
 import { beforeAll, expect } from 'vitest'
 import { makeCertificate } from './certificates'
 import { CLOUDFLARE, standInCloudflare } from './cloudflare-api'
-import type { Known } from './cloudflare-api'
+import type { Asked, Known } from './cloudflare-api'
+import { SUPABASE, SUPABASE_SETTINGS } from './supabase'
 import { copyRepository } from './terminal'
 import { temporaryFolders } from './temporary'
 import { jobsOf, readWorkflow, runJob } from './workflow'
@@ -19,35 +20,35 @@ export const poolerUrl = (password = PASSWORD, project = 'madeupproject') =>
 export const origin = { scheme: 'postgres', host: DIRECT, port: 5432, database: 'postgres', user: 'anvaya_app' }
 export const throughPooler = { ...origin, host: POOLER, user: 'anvaya_app.madeupproject' }
 
-/** Runs the workflow "Set up" as GitHub would, beside a made-up Cloudflare and a made-up psql. */
+/** What changed something at Cloudflare. */
+export const written = (asked: Asked[]) => asked.filter(({ method }) => !['GET', undefined].includes(method))
+
+/** Runs the workflow that sets everything up, in a copy of this repository and against made-up services. */
 export function settingUp() {
   const newFolder = temporaryFolders()
-  let house = ''
   let cloudflare: ReturnType<typeof standInCloudflare>
-  let saved: Record<string, string> = {}
-  let other = ''
   let path = ''
+  const at = { house: '', saved: {} as Record<string, string> }
 
   beforeAll(async () => {
-    house = await newFolder()
+    at.house = await newFolder()
     cloudflare = standInCloudflare(await newFolder())
     path = await cloudflare.psqlIn(PATH)
-    await copyRepository(house, '')
-    other = makeCertificate('somebody-else.example.com').cert
-    saved = {
+    await copyRepository(at.house, '')
+    at.saved = {
       CLOUDFLARE_SETUP_TOKEN: CLOUDFLARE.token,
       CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account,
       DATABASE_URL: poolerUrl(),
       DATABASE_CA: makeCertificate('root.example.com').cert,
-      SUPABASE_URL: 'https://madeupproject.supabase.co',
+      ...SUPABASE_SETTINGS,
     }
   }, SLOW)
 
-  async function run(secrets: Record<string, string>) {
+  async function run(secrets = at.saved) {
     const workflow = await readWorkflow('set-up.yml')
     const [job = {}] = jobsOf(workflow)
     const ask = { event: 'workflow_dispatch' as const, secret: (name: string) => secrets[name] ?? '' }
-    const { code, output } = runJob(workflow, job, ask, house, { PATH: path, HOME, ...cloudflare.env })
+    const { code, output } = runJob(workflow, job, ask, at.house, { PATH: path, HOME, ...cloudflare.env })
     const [known, asked, told] = [await cloudflare.known(), await cloudflare.asked(), await cloudflare.told()]
     const made = asked.flatMap(
       ({ sent }) => (sent as { origin?: { password?: string } } | undefined)?.origin?.password ?? [],
@@ -68,8 +69,8 @@ export function settingUp() {
     return { code, output, known, asked, told, made, did }
   }
   async function setUp(known: Partial<Known> = {}, different: Record<string, string> = {}) {
-    await cloudflare.begin({ password: PASSWORD, ...known })
-    return run({ ...saved, ...different })
+    await cloudflare.begin({ password: PASSWORD, supabaseKey: SUPABASE.secretKey, ...known })
+    return run({ ...at.saved, ...different })
   }
-  return { run, setUp, cloudflare: () => cloudflare, saved: () => saved, other: () => other, house: () => house }
+  return { at, run, setUp, known: () => cloudflare.known() }
 }

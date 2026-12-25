@@ -127,7 +127,7 @@ describe('Anvaya on the build machine', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
       const local = await start({ AI_STORY: 'ollama', OLLAMA_API_KEY: 'a-made-up-key', OLLAMA_MODEL: 'some-model' })
       const asked = await arjunAsksAppa(local)
-      await appaSends(local, asked.linkUrl, madeUpRecording(100), true)
+      await appaSends(local, asked.linkUrl, madeUpRecording(1000), true)
       // Translating, suggesting and directing have each had their bad moment.
       await vi.waitFor(() => {
         expect(refused).toBe(3)
@@ -146,7 +146,7 @@ describe('Anvaya on the build machine', () => {
     async () => {
       const local = await start()
       const asked = await arjunAsksAppa(local)
-      await appaSends(local, asked.linkUrl, madeUpRecording(100), true)
+      await appaSends(local, asked.linkUrl, madeUpRecording(1000), true)
       await local.restart()
 
       await understood(asked)

@@ -1,5 +1,6 @@
 import type { Input, NewsItem, Output, PersonId, ThreadId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -35,10 +36,15 @@ export async function newsFor(
   return { items: shown, next }
 }
 
-export async function markHeard(db: DatabasePort, listener: PersonId, threadId: ThreadId): Promise<void> {
-  await db.query(
-    `insert into heard (thread_id, person_id) values ($1, $2)
-     on conflict (thread_id, person_id) do update set heard_at = now()`,
-    [threadId, listener],
-  )
+/** False when they may no longer hear it. */
+export function markHeard(db: DatabasePort, listener: PersonId, threadId: ThreadId): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    if (!(await stillMay(tx, listener, 'hear', { kind: 'thread', id: threadId }))) return false
+    await tx.query(
+      `insert into heard (thread_id, person_id) values ($1, $2)
+       on conflict (thread_id, person_id) do update set heard_at = now()`,
+      [threadId, listener],
+    )
+    return true
+  })
 }

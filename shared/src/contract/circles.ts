@@ -9,18 +9,19 @@ import {
   Language,
   Member,
   Name,
+  NewName,
   Password,
   Person,
   Role,
   TimeZone,
   Timestamp,
 } from '../models'
-import { invitationHolder, signedIn, listOf, member, none, Done } from './parts'
+import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
 
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
 const Invitee = z.union([
   z.object({ kind: z.literal('already_here'), personId: PersonId }),
-  z.object({ kind: z.literal('new'), name: Name, callName: Name, language: Language }),
+  z.object({ kind: z.literal('new'), name: NewName, callName: NewName, language: Language }),
 ])
 
 const InCircle = z.object({ circleId: CircleId, personId: PersonId })
@@ -46,7 +47,10 @@ export const circles = endpoints({
     statuses: [201],
     made: { at: '/circles/:circleId', from: 'id' },
     access: signedIn,
-    input: z.object({ name: Name, teller: z.object({ name: Name, callName: Name, language: Language }).optional() }),
+    input: z.object({
+      name: NewName,
+      teller: z.object({ name: NewName, callName: NewName, language: Language }).optional(),
+    }),
     output: Circle,
   },
   seeCircle: {
@@ -66,10 +70,10 @@ export const circles = endpoints({
     tag: 'Circles',
     statuses: [200],
     access: member('rename_circle', 'circle'),
-    input: z.object({ circleId: CircleId, name: Name }),
+    input: z.object({ circleId: CircleId, name: NewName }),
     output: Circle,
   },
-  /** The name exactly as it is, so nobody closes the wrong one. Everything in it goes, for everyone. */
+  /** The name exactly as it is, so nobody closes the wrong one, and a fresh proof. Everything in it goes, for everyone. */
   closeCircle: {
     method: 'POST',
     path: '/circles/:circleId/closure',
@@ -77,7 +81,7 @@ export const circles = endpoints({
     tag: 'Circles',
     statuses: [204],
     access: member('close_circle', 'circle'),
-    input: z.object({ circleId: CircleId, name: z.string().max(80) }),
+    input: Proven.extend({ circleId: CircleId, name: z.string().max(80) }),
     output: Done,
   },
   /** What the circle has them as, and what the person asking calls them. */
@@ -134,7 +138,7 @@ export const circles = endpoints({
     },
     input: InCircle.extend({
       role: Role.optional(),
-      name: Name.optional(),
+      name: NewName.optional(),
       language: Language.optional(),
       city: City.nullable().optional(),
       timeZone: TimeZone.nullable().optional(),
@@ -154,7 +158,7 @@ export const circles = endpoints({
     tag: 'Circles',
     statuses: [200],
     access: member('see_circle', 'circle'),
-    input: InCircle.extend({ isThem: z.boolean().optional(), callName: Name.nullable().optional() }).refine(
+    input: InCircle.extend({ isThem: z.boolean().optional(), callName: NewName.nullable().optional() }).refine(
       ({ isThem, callName }) => isThem !== undefined || callName !== undefined,
     ),
     output: Member,

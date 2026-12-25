@@ -9,7 +9,7 @@ const APP_NAME = 'anvaya'
 /** Ours by name, so a table that something else keeps in the same database is never touched. */
 const TABLES = [
   ...['person', 'circle', 'circle_member', 'call_name', 'invitation', 'consent'],
-  ...['member_confirmation', 'passkey', 'passkey_challenge', 'recovery_code'],
+  ...['member_confirmation', 'passkey', 'passkey_challenge', 'recovery_code', 'known_phone'],
   ...['thread', 'turn', 'link', 'heard', 'kept_word', 'word_keeper', 'show_choice', 'job', 'derived'],
   ...['spending', 'spending_share', 'served'],
   ...['letter', 'letter_delivery', 'letter_media', 'letter_draft', 'letter_draft_media', 'letter_made', 'letter_job'],

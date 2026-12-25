@@ -120,7 +120,7 @@ export type LetterWorld = World & { clock: Clock }
 /** `now` tells the backend the time. Everything about letters must ask it, and never the database. */
 export async function letterWorld(start?: string | number, options: WorldOptions = {}): Promise<LetterWorld> {
   const clock = createClock(start)
-  const world = await createWorld({ ...options, now: clock.now } as WorldOptions)
+  const world = await createWorld({ ...options, now: clock.now })
   return Object.assign(world, { clock })
 }
 

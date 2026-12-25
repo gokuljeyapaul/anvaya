@@ -29,13 +29,14 @@ export function createLogins(ask: AskSupabase) {
     findByEmail: async (email: string) =>
       loginIn(await ask('POST', '/admin/generate_link', { type: 'recovery', email }, NOBODY)),
     /** Null when the email and password don't match. */
-    async check(email: string, password: string) {
-      const answer = await ask('POST', '/token?grant_type=password', { email, password }, ['invalid_credentials'])
+    async check(email: string, password: string, address?: string) {
+      const wrong = ['invalid_credentials']
+      const answer = await ask('POST', '/token?grant_type=password', { email, password }, wrong, address)
       return answer === null ? null : loginIn((answer as { user?: unknown }).user ?? {})
     },
-    /** False when the login has gone. */
+    /** Gives back their email. Null when the login has gone. */
     setPassword: async (loginId: string, password: string) =>
-      loginIn(await ask('PUT', at(loginId), { password }, NOBODY)) !== null,
+      loginIn(await ask('PUT', at(loginId), { password }, NOBODY))?.email ?? null,
     async removeAll() {
       const firstPage = async () => {
         const { users } = (await ask('GET', `/admin/users?page=1&per_page=${String(PAGE)}`)) as { users?: unknown }
