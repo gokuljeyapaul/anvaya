@@ -201,7 +201,7 @@ describe("one person's share of the day", () => {
     await world.settle()
     const before = await spentIn(world)
     expect(before).toBeGreaterThanOrEqual(HALF_AN_HOUR)
-    must(await closeCircle(stranger.call, stranger.circle, stranger.circle.name))
+    must(await closeCircle(stranger.call, stranger.circle, stranger.circle.name, { password: PASSWORD }))
     must(await closeAccount(stranger.call, { password: PASSWORD }))
     await world.settle()
     expect(await spentIn(world)).toBe(before)
