@@ -6,13 +6,13 @@ import type { Unchecked } from '../for-child'
 import { named } from '../named'
 
 /** The circle as one person sees it: names like "Appa" belong to whoever is looking. */
-export async function seeCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle> {
+export async function findCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle | null> {
   const [circle] = await db.query<Unchecked<Omit<Circle, 'members'>>>(
     `select id, ${nameFor('circle', '$2')} as name, ${checkFor({ kind: 'circle', id: 'circle.id' }, '$2')} as check
        from circle where id = $1`,
     [circleId, viewer],
   )
-  if (!circle) throw new Error('A circle disappeared while being read')
+  if (!circle) return null
 
   return { ...leaveOutCheck(circle), members: await readMembers(db, viewer, circleId) }
 }
@@ -53,4 +53,10 @@ function readMembers(
       order by member.role <> 'core', person.name, person.id`,
     [circleId, viewer, only],
   )
+}
+
+export async function seeCircle(...which: Parameters<typeof findCircle>): Promise<Circle> {
+  const circle = await findCircle(...which)
+  if (!circle) throw new Error('A circle disappeared while being read')
+  return circle
 }

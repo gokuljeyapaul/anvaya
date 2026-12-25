@@ -8,7 +8,7 @@ import type { Trash } from '../trash'
 import { createMembers } from './members'
 import { addMember, lockCircle, saveCallName } from './places'
 import type { CircleLimits } from './places'
-import { seeCircle, seeMember } from './see-circle'
+import { findCircle, seeCircle, seeMember } from './see-circle'
 
 export interface CirclesNeeds {
   db: DatabasePort
@@ -64,7 +64,7 @@ export function createCircles(needs: CirclesNeeds) {
     /** Null when they aren't in it. */
     member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 
-    /** For a core member. Null when they have stopped being one. */
+    /** For a core member. Null when they have stopped being one, or it has just been closed. */
     async rename(actor: PersonId, { circleId, name }: Input<'renameCircle'>): Promise<Circle | null> {
       const which = { kind: 'circle', id: circleId } as const
       const isRenamed = await db.transaction(async (tx) => {
@@ -76,7 +76,7 @@ export function createCircles(needs: CirclesNeeds) {
       })
       if (!isRenamed) return null
       await safety.settled(which)
-      return seeCircle(db, actor, circleId)
+      return findCircle(db, actor, circleId)
     },
 
     /** Noted at most once a day, and never who it was. Nobody waits for it. */
