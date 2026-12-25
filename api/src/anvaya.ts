@@ -51,7 +51,6 @@ import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import { withSafetyLimits } from './safety-settings'
 import type { DatabasePort } from './integrations/ports'
-
 export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
@@ -194,6 +193,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     files,
     jobs,
     media,
+    counting,
     wake,
     safety,
     trash,

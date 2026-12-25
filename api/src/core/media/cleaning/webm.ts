@@ -26,14 +26,17 @@ interface Found {
   sounds: number
   /** Tracks that haven't said what they play. */
   untyped: number
-  /** How the track that is going by is packed. */
+  /** How the track that is going by is packed, and how often anything said that. */
   codec: string
+  codecs: number
 }
 
 /** Enough to say how long the sound in a block lasts: which track, when, how it is packed, and two bytes of sound. */
 const BLOCK_START = 6
 const BLOCK_HEADER = 4
 const SEVERAL_FRAMES = 0x06
+/** Set when the number of the track is one byte, so that the sound begins where we look for it. */
+const SHORT_NUMBER = 0x80
 
 /**
  * Hides what a film tells about its family while it streams past. Hidden elements keep their size, so the index
@@ -42,7 +45,7 @@ const SEVERAL_FRAMES = 0x06
  */
 export async function* cleanWebm(source: Source, size: number, heard: Heard, isVoice: boolean): AsyncGenerator<Bytes> {
   const parents: Parent[] = [{ rules: FILE, end: size, unsized: false }]
-  const found: Found = { elements: 0, blocks: 0, pictures: 0, sounds: 0, untyped: 0, codec: '' }
+  const found: Found = { elements: 0, blocks: 0, pictures: 0, sounds: 0, untyped: 0, codec: '', codecs: 0 }
 
   while (source.at() < size) {
     const element = await readElement(source)
@@ -55,12 +58,16 @@ export async function* cleanWebm(source: Source, size: number, heard: Heard, isV
     } else {
       if (endOf(source, element, parent) === null) throw new Unclean()
       if (isAboutTrack(rule)) yield await aboutTrack(source, element, rule, found)
-      else if (rule === 'block' && isVoice) yield* block(source, element, found.codec, heard)
+      else if (rule === 'block' && isVoice) yield* block(source, element, found, heard)
       else yield* content(source, element, rule)
     }
   }
   if (!playsAs(isVoice, found)) throw new Unclean()
+  if (!isOneSound(found)) heard.ms = null
 }
+
+/** With another track, or another kind of sound for the same one, nobody knows which of them is played. */
+const isOneSound = ({ sounds, codecs }: Found) => sounds === 1 && codecs === 1
 
 function playsAs(isVoice: boolean, { pictures, sounds, blocks, untyped }: Found): boolean {
   const isRight = isVoice ? pictures === 0 && sounds > 0 : pictures > 0
@@ -110,6 +117,7 @@ async function aboutTrack(source: Source, element: Element, rule: AboutTrack, fo
   if (rule === 'private') return settings(element, said, neededBy(found.codec, said))
   if (rule === 'codec') {
     found.codec = textAt(said, 0, said.length)
+    found.codecs += 1
     if (!isKnownCodec(found.codec)) throw new Unclean()
   } else {
     // Only pictures and sound. A track of anything else could say where it was filmed.
@@ -134,12 +142,15 @@ function settings({ id, header }: Element, said: Bytes, needed: Bytes): Bytes {
 
 const bytesOfId = (id: number) => Math.ceil((32 - Math.clz32(id)) / 8)
 
+const isPlain = (start: Bytes) =>
+  (numberAt(start, 0, 1) & SHORT_NUMBER) !== 0 && (numberAt(start, BLOCK_HEADER - 1, 1) & SEVERAL_FRAMES) === 0
+
 /** Counts how long a voice lasts, by what a decoder goes by and not by what the file says. */
-async function* block(source: Source, { header, size }: Element, codec: string, heard: Heard): AsyncGenerator<Bytes> {
+async function* block(source: Source, { header, size }: Element, found: Found, heard: Heard): AsyncGenerator<Bytes> {
   const length = size ?? 0
   const start = await source.take(Math.min(length, BLOCK_START))
   // More frames in one block, or another kind of sound: it can't be counted this way.
-  if (codec !== 'A_OPUS' || (numberAt(start, BLOCK_HEADER - 1, 1) & SEVERAL_FRAMES) !== 0) heard.ms = null
+  if (!isOneSound(found) || found.codec !== 'A_OPUS' || !isPlain(start)) heard.ms = null
   else if (heard.ms !== null) heard.ms += opusMs(start.subarray(BLOCK_HEADER))
   yield header
   yield start

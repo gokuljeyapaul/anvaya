@@ -1,6 +1,7 @@
 import type { Hono } from 'hono'
 import type { NewAccountsMax } from './access/new-accounts'
 import type { CleanUp, CleanUpInput, Keep } from './core/housekeeping'
+import type { LinksMax } from './core/stories'
 import type { TaleOnShelf } from './core/tales'
 import type { MediaSettings } from './media-limits'
 import type {
@@ -26,7 +27,7 @@ export interface Ports {
   email: EmailPort | null
 }
 
-export interface Settings extends NewAccountsMax, MediaSettings {
+export interface Settings extends NewAccountsMax, MediaSettings, LinksMax {
   webOrigin: string
   report: (error: unknown) => void
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */

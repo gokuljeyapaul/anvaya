@@ -2,7 +2,7 @@ import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Trash } from '../trash'
 import type { MediaNeeds } from './needs'
-import { forgetShareOf, handOverShare } from './share'
+import { forgetShareOf } from './share'
 import { mustStay, UNUSED } from './uses'
 
 type Bin = Pick<Trash, 'add'>
@@ -113,7 +113,6 @@ async function forget(tx: DatabasePort, trash: Bin, which: string, param: unknow
 /** Someone who was here without a login turned out to have an account. */
 export async function handOverMedia(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
   await tx.query('update media set owner_id = $2 where owner_id = $1', [from, to])
-  await handOverShare(tx, from, to)
 }
 
 /** An upload link lasts an hour, and what was started then may still take a while to land. */

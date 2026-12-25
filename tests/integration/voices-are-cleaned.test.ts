@@ -4,9 +4,10 @@ import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
 import { join, number, readText } from '../support/made/bytes'
 import type { Bytes } from '../support/made/bytes'
-import { hiddenIn } from '../support/made/hidden'
+import { HIDDEN, hiddenIn } from '../support/made/hidden'
 import { mp4 } from '../support/made/mp4'
 import { oggPage, soundIn, SOUND_TYPES, SPOKEN } from '../support/made/sound'
+import { withABoxOfItsOwn } from '../support/made/tricks'
 import { VOICES } from '../support/made/voices'
 import { webm } from '../support/made/webm'
 import { opens, seeMedia, sends } from '../support/media'
@@ -36,6 +37,14 @@ describe('a voice', () => {
     expect(hiddenIn(opened.bytes)).toEqual([])
     expect(soundIn(type, opened.bytes)).toBe(soundIn(type, voice))
     expect(opened.contentType).toBe(type)
+  })
+
+  // Everywhere else, what we don't know is hidden.
+  it('keeps nothing that we do not know in the description of its sound', async () => {
+    const kind = { kind: 'voice', contentType: 'audio/mp4' }
+    const opened = await opens(world, arjun, await sends(world, arjun, withABoxOfItsOwn(HIDDEN.place), kind))
+    expect(readText(opened?.bytes ?? new Uint8Array())).toContain('mp4a')
+    expect(hiddenIn(opened?.bytes ?? new Uint8Array())).toEqual([])
   })
 
   // What a decoder needs to begin. Anything may be written behind it.

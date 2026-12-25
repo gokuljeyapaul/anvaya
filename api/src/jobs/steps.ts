@@ -25,6 +25,8 @@ export type StepOutcome = 'done' | { waitingFor: string }
 export interface TurnForAi {
   id: TurnId
   authorId: PersonId
+  /** Who made the private link it was answered through, if its author has no account. That person's links pay. */
+  linkMaker: PersonId | null
   text: string | null
   audioPath: string | null
   /** The language it was said in, and the language of the person it was said to. */
@@ -127,6 +129,7 @@ export function stepsAfterTranscript(turnKind: TurnKind): JobKind[] {
 export async function turnForAi(db: DatabasePort, turnId: TurnId): Promise<TurnForAi | null> {
   const [turn] = await db.query<TurnForAi>(
     `select turn.id, turn.author_id as "authorId", turn.text, turn.audio_path as "audioPath",
+            case when author.login_id is null then thread.asked_by end as "linkMaker",
             author.language as "from", listener.language as "to",
             media.seconds, media.bytes::float8 as bytes
        from turn left join media on media.path = turn.audio_path

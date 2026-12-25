@@ -96,6 +96,8 @@ DAILY_LIMIT_INR=75
 DAILY_SHARE_INR=20
 # How many things one person can say to the voice helper in a day, which begins at midnight in India. 1 or more.
 HELPER_DAILY_MAX=40
+# How many private links one person can make in a day. 1 or more. The live app allows 10.
+LINKS_DAILY_MAX=1000
 SARVAM_API_KEY=
 SARVAM_CALLBACK_TOKEN=
 # Sarvam calls this when it has listened to a recording, so it must be a public https address.
