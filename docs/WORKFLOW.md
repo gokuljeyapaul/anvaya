@@ -31,6 +31,17 @@ This began with PR 14. In PR 13 the first tests and the feature came from one ag
 
 Every AI job gets its evals before its feature is built. On a pull request they score recorded answers, which is free. Asking the real service again costs money, so that is only ever done by hand.
 
+**Journeys** in `tests/journeys/` tell whole use cases from beginning to end, in words anybody can read. They use nothing but the public API, and after each important step everybody else in the story is asked what they see. The last part of `all.test.ts` lists every request that no journey uses, or that is never refused to somebody who may not.
+
+- `npm run test:journeys` runs them in memory, and with `-- --tell` it prints the stories. They are also part of `npm test`.
+- `npm run test:journeys -- --at http://localhost:8787` runs those that can against a server that is running, with made-up families, and closes their accounts afterwards. Add `--emails <file>` when what the server prints goes to that file, and `--with-ai` to allow what may cost money. An address that isn't this machine is refused without `--even-if-live`.
+
+To add a journey:
+
+1. Write `tests/journeys/<number>-<name>.journey.ts` with `journey('who does what', { rules: ['14.2'], needs: [] }, async (all) => { … })`, starting from `theRamans(all)`. `needs` says what a running server can't give: see `support/place.ts`.
+2. Tell each step with `say()`, do it with `person.does()` or `person.cannot()`, and then ask everybody with `onlyTheseSee({ kind, id }, [arjun, meera])`. A new kind of thing gets its address and its lists in `support/seen-by.ts`.
+3. Run it. A new request that no journey uses, or that nobody was refused, is listed at the end: use it, or give the reason in `support/left-out.ts`.
+
 ## Building
 
 1. Branch `pr-NN-name` from the last finished branch, not from `main`.
