@@ -58,7 +58,7 @@ Sarvam transcribes with a time for every word, translates each line, and suggest
 **What AI may cost**
 
 - We work out ourselves how long a recording is, before anything is paid. The AI is only used for up to 30 minutes, dictated letters too. A longer one is kept and plays, and the page says that it is too long to write down. One whose length we can't work out gets no AI either.
-- Each person has a share of the day's money, `DAILY_SHARE_INR`. It is used by whoever made the thing: who told the story, wrote the draft, or asked for a reading or a translated letter. So nobody can use up the day for every other family.
+- Each person has a share of the day's money, `DAILY_SHARE_INR`. It is used by whoever made the thing: who told the story, wrote the draft, or asked for a reading or a translated letter. So nobody can use up the day for every other family. While a translated letter waits because the share of whoever asked is used up, another reader who asks takes it over.
 - Everybody's work is taken in turns, so one person with a hundred recordings doesn't make the others wait.
 
 **Yes and no**
@@ -302,7 +302,7 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 - **19.7** Everything can be wiped in one go when the hackathon ends. In the live app that needs the app's name typed in, and is never run by a schedule.
 - **19.8** Each run leaves a short record of what kind, how many and when, and nothing else.
 
-A storage and its database both hold the same made-up id. When they don't match, nothing is removed.
+A storage and its database both hold the same made-up id. When they don't match, nothing is removed. Both also count the clean-ups. When the database has the lower number, it was put back from a backup, and nothing at all is removed until somebody confirms how many files look lost. Up to three lost files never stop a clean-up, unless the database knows of no file at all.
 
 | Kept for                                        | Setting               | To start with |
 | ----------------------------------------------- | --------------------- | ------------- |

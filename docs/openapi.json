@@ -12264,7 +12264,8 @@
               "ready",
               "failed",
               "daily_limit",
-              "too_long"
+              "too_long",
+              "unknown_length"
             ]
           },
           "text": {
@@ -13797,7 +13798,8 @@
               "ready",
               "failed",
               "daily_limit",
-              "too_long"
+              "too_long",
+              "unknown_length"
             ]
           },
           "transcript": {

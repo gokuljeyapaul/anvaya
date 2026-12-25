@@ -173,9 +173,10 @@ describe('what somebody says to the helper', () => {
     )
     world.upload(uploadUrl, file)
     world.helper.words.push('Any new messages?')
+    const before = await spentIn(world)
     await talking.tell({ kind: 'said', audioId, pendingId: null })
     expect(world.helper.heard).toEqual([])
-    expect(await spentIn(world)).toBe(0)
+    expect(await spentIn(world)).toBe(before)
   })
 })
 

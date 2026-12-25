@@ -19,20 +19,21 @@ export type CallSarvam = (
 
 export function createClient({ apiKey, send }: SarvamNeeds): CallSarvam {
   return async (path, body, { method = body ? 'POST' : 'GET', headers = {} } = {}) => {
-    const isForm = body instanceof FormData || body instanceof ReadableStream
+    const { headers: ofBody, ...content } = contentOf(body)
     const response = await send(API + path, {
       method,
-      // A form comes with its own type, with the mark that keeps its parts apart.
-      headers: {
-        ...headers,
-        'api-subscription-key': apiKey,
-        ...(isForm ? {} : { 'content-type': 'application/json' }),
-      },
-      ...(body instanceof ReadableStream ? { duplex: 'half' } : {}),
-      body: isForm ? body : body ? JSON.stringify(body) : null,
+      headers: { ...headers, 'api-subscription-key': apiKey, ...ofBody },
+      ...content,
       signal: AbortSignal.timeout(LONGEST_WAIT_MS),
     })
     if (!response.ok) throw new HttpFailed('Sarvam', response.status)
     return response.status === 204 ? null : jsonFrom(response)
   }
+}
+
+/** A form comes with its own type, with the mark that keeps its parts apart. */
+function contentOf(body?: object) {
+  if (body instanceof FormData) return { body }
+  if (body instanceof ReadableStream) return { body: body as BodyInit, duplex: 'half' }
+  return { body: body ? JSON.stringify(body) : null, headers: { 'content-type': 'application/json' } }
 }
