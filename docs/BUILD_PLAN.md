@@ -22,6 +22,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 16   | Keep a scene when the model only tidied his spelling                        | 6.1                            |
 | 17   | A Christmas line in the README                                              | None                           |
 | 18   | A festive README                                                            | None                           |
+| 19   | A tree of firsts, an Arctic kitchen, privacy and notices                    | None                           |
 | Next | Real Supabase                                                               | Rerun against the real service |
 | Last | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
