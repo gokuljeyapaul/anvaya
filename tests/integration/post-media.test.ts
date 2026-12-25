@@ -109,7 +109,7 @@ describe('media in a post', () => {
     expect(await deleteMedia(arjun, mediaIds[0] ?? '')).toEqual({ ok: false, error: 'media_in_use' })
     expect(await deleteMedia(meera.call, mediaIds[0] ?? '')).toEqual(HIDDEN)
     await hoursPass(world.db, 24 * 400, ['media'])
-    await world.tick()
+    await world.cleanUp()
     for (const mediaId of mediaIds) expect(await opens(world, meera.call, mediaId)).not.toBeNull()
 
     must(await deletePost(arjun, postId))
@@ -122,7 +122,7 @@ describe('media in a post', () => {
     const mediaId = await picture()
     await writes(arjun, 'Only for me', [], { mediaIds: [mediaId] })
     await hoursPass(world.db, 48, ['media'])
-    await world.tick()
+    await world.cleanUp()
     expect(await opens(world, arjun, mediaId)).not.toBeNull()
     expect(await seeMedia(meera.call, mediaId)).toEqual(HIDDEN)
   })

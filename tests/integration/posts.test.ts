@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import { leaveCircle, newPerson, relativeIn, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { daysPass } from '../support/housekeeping'
+import { jpeg } from '../support/made/jpeg'
+import { seeMedia, sends } from '../support/media'
 import { arjunStartsACircle, must } from '../support/people'
 import {
   createPost,
@@ -9,6 +12,7 @@ import {
   seePost,
   sees,
   seesIn,
+  seeCircleTimeline,
   seeTimeline,
   sharePost,
   unsharePost,
@@ -36,7 +40,7 @@ describe('posts', () => {
     expect(world.problems).toEqual([])
   })
 
-  it('come back as they were written, and only their author is told where they are shared', async () => {
+  it('come back as they were written, and only their author is told where they are shared, and when they were written', async () => {
     const post = must(
       await createPost(meera.call, { text: ' Rain at last \n', happened: { year: 2020 }, circleIds: [family.id] }),
     )
@@ -47,11 +51,37 @@ describe('posts', () => {
       happened: { year: 2020 },
       circles: [family.id],
     })
+    expect(Date.parse(post.createdAt ?? '')).toBeGreaterThan(Date.now() - 60_000)
     expect(must(await seePost(meera.call, post.id))).toEqual(post)
 
-    expect(must(await seePost(arjun, post.id))).toEqual({ ...post, circles: null })
+    expect(must(await seePost(arjun, post.id))).toEqual({ ...post, circles: null, createdAt: null })
     const [entry] = must(await seeTimeline(arjun)).items
-    expect(entry?.post).toEqual({ ...post, circles: null })
+    expect(entry?.post).toEqual({ ...post, circles: null, createdAt: null })
+  })
+
+  it('shared months later, say nothing to others about when they were written', async () => {
+    const mediaId = await sends(world, meera.call, jpeg(), { contentType: 'image/jpeg' })
+    const postId = await writes(meera.call, 'I never told you', [], { mediaIds: [mediaId], happened: { year: 2020 } })
+    await writes(arjun, 'A week later', [family])
+    await daysPass(world, 200)
+    must(await sharePost(meera.call, postId, family))
+    await writes(arjun, 'Just now', [family])
+
+    // It stands where it was shared, not where it was written.
+    expect(await sees(arjun)).toEqual(['Just now', 'I never told you', 'A week later'])
+    const pages = [
+      must(await seeTimeline(arjun, { limit: 2 })),
+      must(await seeTimeline(arjun, { order: 'happened' })),
+      must(await seeCircleTimeline(arjun, family, { limit: 2 })),
+    ]
+    const places = pages.map(({ next }) => Buffer.from(next ?? '', 'base64url').toString('latin1'))
+    const told = [...pages, ...places, must(await seePost(arjun, postId)), must(await seeMedia(arjun, mediaId))]
+    const shown = JSON.stringify(told)
+    const times = [...shown.matchAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/g)].map(([time]) => Date.parse(time))
+    expect(times.length).toBeGreaterThan(0)
+    for (const time of times) expect(time).toBeGreaterThan(Date.now() - DAY_MS)
+    // Some kinds of id begin with the time they were made.
+    for (const id of [postId, mediaId]) expect(id[14]).toBe('4')
   })
 
   const REFUSED: [string, { text?: string; circleIds?: string[]; mediaIds?: string[] }][] = [

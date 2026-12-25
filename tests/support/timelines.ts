@@ -19,9 +19,9 @@ export interface Post {
   text: string | null
   media: Media[]
   happened: Happened | null
-  /** Null for everyone but its author. */
+  /** Null for everyone but its author, like `circles`. */
+  createdAt: string | null
   circles: string[] | null
-  createdAt: string
 }
 export interface Entry {
   id: string
