@@ -5,7 +5,7 @@ import type { MediaDoor } from '../media'
 import { isStillToCome } from './happened'
 import { readPosts } from './reading'
 
-export { HAPPENED } from './happened'
+export { happened, happenedOn, isStillToCome } from './happened'
 export { readPosts } from './reading'
 
 export interface PostsNeeds {

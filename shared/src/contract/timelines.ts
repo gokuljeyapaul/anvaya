@@ -3,9 +3,7 @@ import { endpoints } from '../endpoint'
 import { CircleId, PostId } from '../ids'
 import { Envelope } from '../letter'
 import { Entry, Happened, Post } from '../timeline'
-import { Done, MediaIds, member, Paging, signedIn, Text } from './parts'
-
-const MOST_CIRCLES = 50
+import { Done, MediaIds, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ postId: PostId })
 const InCircle = z.object({ postId: PostId, circleId: CircleId })

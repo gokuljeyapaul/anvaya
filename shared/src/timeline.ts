@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CircleId, EntryId, PersonId, PostId, ThreadId, TurnId } from './ids'
+import { CircleId, EntryId, MemoryId, PersonId, PostId, ThreadId, TurnId } from './ids'
 import { Letter } from './letter'
 import { Media, Name, Named, Timestamp } from './models'
 
@@ -28,10 +28,24 @@ export const Post = z.object({
 })
 export type Post = z.infer<typeof Post>
 
+/** What lists and timelines show of a memory. Opening one says what is in it. */
+export const MemoryCard = z.object({
+  id: MemoryId,
+  owner: Author,
+  title: z.string(),
+  text: z.string().nullable(),
+  happened: Happened.nullable(),
+  /** Where it is shared. Null for everyone but its owner. */
+  circles: z.array(CircleId).nullable(),
+  /** Null for everyone but its owner. */
+  createdAt: Timestamp.nullable(),
+})
+export type MemoryCard = z.infer<typeof MemoryCard>
+
 /** One thing on a timeline, as one person sees it. */
 export const Entry = z.object({
   id: EntryId,
-  kind: z.enum(['post', 'question', 'story', 'reply', 'letter']),
+  kind: z.enum(['post', 'question', 'story', 'reply', 'letter', 'memory']),
   /** When it reached the person looking. */
   arrivedAt: Timestamp,
   happened: Happened.nullable(),
@@ -42,6 +56,7 @@ export const Entry = z.object({
   private: z.boolean(),
   post: Post.nullable(),
   letter: Letter.nullable(),
+  memory: MemoryCard.nullable(),
   turn: z.object({ threadId: ThreadId, turnId: TurnId }).nullable(),
 })
 export type Entry = z.infer<typeof Entry>
