@@ -1,5 +1,5 @@
-import type { Input, Person, PersonId } from '@anvaya/shared'
-import type { Circles, Invitations } from '../core/circles'
+import type { ErrorCode, Input, Person, PersonId } from '@anvaya/shared'
+import type { Circles, Invitations, Profiles } from '../core/circles'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Words } from '../core/words'
@@ -9,6 +9,7 @@ import type { Handlers } from './types'
 
 export interface Modules {
   circles: Circles
+  profiles: Profiles
   identity: Identity
   invitations: Invitations
   stories: Stories
@@ -22,6 +23,7 @@ const DONE = { done: true } as const
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
   circles,
+  profiles,
   identity,
   invitations,
   stories,
@@ -49,6 +51,9 @@ export function createHandlers({
       return DONE
     },
 
+    seeProfile: (_input, { caller }) => profiles.see(caller.personId),
+    updateProfile: (input, { caller }) => profiles.update(caller.personId, input),
+
     home: async (_input, { caller: { personId } }) => {
       const [me, mine, news] = await Promise.all([
         identity.me(personId),
@@ -60,13 +65,18 @@ export function createHandlers({
     startCircle: (input, { caller }) => circles.start(caller.personId, input),
     seeCircle: ({ circleId }, { caller }) => circles.see(caller.personId, circleId),
 
-    removeMember: async (input) => {
-      if (!(await circles.remove(input))) throw new AppError('invalid_request')
+    removeMember: async (input, { caller }) => {
+      allow(await circles.remove(caller.personId, input), 'removed')
+      return DONE
+    },
+    setRole: async (input, { caller }) => orRefused(await circles.setRole(caller.personId, input)),
+    leaveCircle: async ({ circleId }, { caller }) => {
+      allow(await circles.leave(caller.personId, circleId), 'removed')
       return DONE
     },
 
     invite: async (input, { caller }) => {
-      if (!(await invitations.invite(caller.personId, input))) throw new AppError('invalid_request')
+      allow(await invitations.invite(caller.personId, input), 'invited')
       return DONE
     },
     seeInvitation: async (input) => {
@@ -79,17 +89,16 @@ export function createHandlers({
       return DONE
     },
     acceptInvitation: async (input, { caller }) => {
-      if (!(await invitations.accept(caller.personId, input))) throw new AppError('link_unusable')
+      allow(await invitations.accept(caller.personId, input), 'accepted')
       return DONE
     },
     join: async (input, { setSession }) => {
       const joined = await invitations.join(input)
-      if (joined === 'link_unusable') throw new AppError('link_unusable')
-      return enter(joined === 'email_taken' ? null : joined, setSession)
+      return enter(joined === 'email_taken' ? null : orRefused(joined), setSession)
     },
 
     startUpload: ({ contentType }, { caller }) => stories.startUpload(caller.personId, contentType),
-    ask: async (input, { caller }) => orInvalid(await stories.ask(caller.personId, input)),
+    ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
       return DONE
@@ -139,6 +148,16 @@ export function createHandlers({
 function orInvalid<T>(result: T | null): T {
   if (result === null) throw new AppError('invalid_request')
   return result
+}
+
+/** A module may instead say why not, in the words of the contract's errors. */
+function orRefused<T extends object>(result: T | ErrorCode): T {
+  if (typeof result === 'string') throw new AppError(result)
+  return result
+}
+
+function allow<Done extends string>(result: Done | ErrorCode, done: Done): void {
+  if (result !== done) throw new AppError(result as ErrorCode)
 }
 
 function enter(session: Session | null, setSession: (token: string) => void): Person {

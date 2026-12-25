@@ -39,8 +39,9 @@ const RULES: Record<Action, Rule> = {
   confirm_speaker: isAsker,
   keep_word: isAudible,
   direct_show: isTalking,
-  invite: isOrganiser,
-  remove_member: isOrganiser,
+  invite: isCore,
+  remove_member: isCore,
+  set_role: isCore,
   delete: hasTold,
 }
 
@@ -82,11 +83,11 @@ async function isAudible(db: DatabasePort, personId: PersonId, threadOrTurnId: s
   return rows.length > 0
 }
 
-async function isOrganiser(db: DatabasePort, personId: PersonId, circleId: string): Promise<boolean> {
+async function isCore(db: DatabasePort, personId: PersonId, circleId: string): Promise<boolean> {
   if (!CircleId.safeParse(circleId).success) return false
   const rows = await db.query(
     `select 1 from circle_member
-      where circle_id = $1 and person_id = $2 and role = 'organiser' and removed_at is null`,
+      where circle_id = $1 and person_id = $2 and role = 'core' and removed_at is null`,
     [circleId, personId],
   )
   return rows.length > 0

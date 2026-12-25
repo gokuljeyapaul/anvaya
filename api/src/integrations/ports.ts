@@ -131,6 +131,8 @@ export interface SignInPort {
   loginFor(sessionToken: string): Promise<{ loginId: string } | null>
   endSession(sessionToken: string): Promise<void>
   emailOf(loginId: string): Promise<string>
+  /** Only for undoing a login that was made a moment ago. Ends its sessions too. */
+  removeLogin(loginId: string): Promise<void>
   startGoogle(): Promise<{ url: string }>
   finishGoogle(input: { code: string; state: string }): Promise<(SignedIn & { name: string }) | null>
   sendPasswordReset(email: string): Promise<void>

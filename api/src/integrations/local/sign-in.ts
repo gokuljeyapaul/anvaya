@@ -74,6 +74,12 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       if (!login) throw new Error('No such login')
       return login.email
     },
+    removeLogin: (loginId) =>
+      db.transaction(async (tx) => {
+        await tx.query('delete from rehearsal.session where login_id = $1', [loginId])
+        await tx.query('delete from rehearsal.reset where login_id = $1', [loginId])
+        await tx.query('delete from rehearsal.login where id = $1', [loginId])
+      }),
     /** Comes straight back to the website, as if someone had just chosen their Google account. */
     startGoogle: () =>
       Promise.resolve({ url: `${webOrigin}/sign-in/google?code=google%40example.com&state=${GOOGLE_STATE}` }),

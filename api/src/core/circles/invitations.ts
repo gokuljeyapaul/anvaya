@@ -1,19 +1,29 @@
 import type { CircleId, Input, Language, Output, Person, PersonId } from '@anvaya/shared'
+import { isStillCore } from '../../access/core-member'
 import { createSecretToken, hashToken } from '../../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
 import { handOverConsent } from '../consent'
 import type { Messages } from '../messages'
 import { handOverStories } from '../stories'
 import { isoTime } from '../time'
+import { addMember, hasRoom, lockCircle, saveCallName } from './places'
+import type { CircleLimits } from './places'
 
 export interface InvitationsNeeds {
   db: DatabasePort
   signIn: SignInPort
   messages: Pick<Messages, 'invitation'>
   webOrigin: string
+  limits: CircleLimits
 }
 
-export type Joined = { person: Person; token: string } | 'link_unusable' | 'email_taken'
+type NoEntry = 'link_unusable' | 'circle_full'
+export type Joined = { person: Person; token: string } | NoEntry | 'email_taken'
+
+interface LoginToJoinWith extends SignedIn {
+  /** Made by this very join, so it is ours to undo. */
+  isNew: boolean
+}
 
 interface Invitation {
   id: string
@@ -32,29 +42,58 @@ interface Invitation {
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
-export function createInvitations({ db, signIn, messages, webOrigin }: InvitationsNeeds) {
+export function createInvitations({ db, signIn, messages, webOrigin, limits }: InvitationsNeeds) {
   /** A new login, or one left over from a join that was interrupted. Never a login someone already uses. */
-  async function loginToJoinWith(email: string, password: string): Promise<SignedIn | null> {
+  async function loginToJoinWith(email: string, password: string): Promise<LoginToJoinWith | null> {
     const created = await signIn.signUp({ email, password })
-    if (created) return created
+    if (created) return { ...created, isNew: true }
     const existing = await signIn.signIn({ email, password })
     if (!existing) return null
     const taken = await db.query('select 1 from person where login_id = $1', [existing.loginId])
-    if (taken.length === 0) return existing
+    if (taken.length === 0) return { ...existing, isNew: false }
     await signIn.endSession(existing.sessionToken)
     return null
   }
 
+  /** The circle filled up while they were joining. A login left behind would stand in the way next time. */
+  async function undoLogin({ isNew, loginId, sessionToken }: LoginToJoinWith): Promise<void> {
+    // Pressing "join" twice can share one login, and the other press may have found a place.
+    const used = await db.query('select 1 from person where login_id = $1', [loginId])
+    if (isNew && used.length === 0) await signIn.removeLogin(loginId)
+    else await signIn.endSession(sessionToken)
+  }
+
+  /** Someone already in the circle has their place. */
+  const fits = async (tx: DatabasePort, { personId, circleId }: Invitation) =>
+    personId !== null || (await hasRoom(tx, circleId, limits))
+
+  async function whyNotInvite(tx: DatabasePort, inviter: PersonId, circleId: CircleId, personId: PersonId | null) {
+    if (!(await isStillCore(tx, inviter, circleId))) return 'not_found'
+    if (personId !== null) return (await isWaitingToJoin(tx, circleId, personId)) ? null : 'invalid_request'
+    return (await hasRoom(tx, circleId, limits)) ? null : 'circle_full'
+  }
+
+  /** Uses the invitation up. Only one caller gets it, even when two arrive together. A full circle leaves it good. */
+  async function claim(tx: DatabasePort, hash: string): Promise<Invitation | NoEntry> {
+    const [invitation] = await tx.query<Invitation>(`${OPEN} for update of invitation`, [hash])
+    if (!invitation) return 'link_unusable'
+    if (!(await fits(tx, invitation))) return 'circle_full'
+    await tx.query('update invitation set joined_at = now() where id = $1', [invitation.id])
+    return invitation
+  }
+
   return {
-    /** A new invitation replaces the last. False for someone who isn't in the circle, or already has a login. */
-    async invite(inviter: PersonId, { circleId, email, who }: Input<'invite'>): Promise<boolean> {
+    /** A new invitation replaces the last. More may be invited than fit, but nobody new once the circle is full. */
+    async invite(inviter: PersonId, { circleId, email, who }: Input<'invite'>): Promise<Invited> {
       const { token, hash } = await createSecretToken()
       const to = email.toLowerCase()
       const personId = who.kind === 'already_here' ? who.personId : null
       const newcomer = who.kind === 'new' ? who : null
 
       const invitation = await db.transaction(async (tx) => {
-        if (personId !== null && !(await isWaitingToJoin(tx, circleId, personId))) return null
+        await lockCircle(tx, circleId)
+        const refused = await whyNotInvite(tx, inviter, circleId, personId)
+        if (refused) return refused
         await tx.query(
           `update invitation set expires_at = now()
             where circle_id = $1 and person_id is not distinct from $2::uuid and ($2::uuid is not null or email = $3)
@@ -76,13 +115,15 @@ export function createInvitations({ db, signIn, messages, webOrigin }: Invitatio
             newcomer?.language ?? null,
           ],
         )
-        return findOpen(tx, hash)
+        const saved = await findOpen(tx, hash)
+        if (!saved) throw new Error('An invitation disappeared while being made')
+        return saved
       })
-      if (!invitation) return false
+      if (typeof invitation === 'string') return invitation
       const { name, inviterName: invitedBy, circleName } = invitation
       // After "#", so browsers keep the token out of requests, logs and referrers.
       messages.invitation({ to, name, invitedBy, circleName, linkUrl: `${webOrigin}/join#${token}` })
-      return true
+      return 'invited'
     },
 
     /** Only looks. Null when it is no longer good. */
@@ -106,12 +147,14 @@ export function createInvitations({ db, signIn, messages, webOrigin }: Invitatio
       const hash = await hashToken(token)
       const invitation = await findOpen(db, hash)
       if (!invitation) return 'link_unusable'
+      if (!(await fits(db, invitation))) return 'circle_full'
       const login = await loginToJoinWith(invitation.email, password)
       if (!login) return 'email_taken'
 
       const person = await db.transaction(async (tx) => {
+        await lockCircle(tx, invitation.circleId)
         const mine = await claim(tx, hash)
-        if (!mine) return null
+        if (typeof mine === 'string') return mine
         if (mine.personId !== null) return giveLogin(tx, mine.personId, login.loginId)
         const [created] = await tx.query<Person>(
           `insert into person (login_id, name, language) values ($1, $2, $3)
@@ -119,29 +162,31 @@ export function createInvitations({ db, signIn, messages, webOrigin }: Invitatio
           [login.loginId, mine.name, mine.language],
         )
         if (!created) throw new Error('An insert returned no person')
-        await addMember(tx, mine, created.id)
+        await welcome(tx, mine, created.id)
         return created
       })
-      return person ? { person, token: login.sessionToken } : 'link_unusable'
+      if (person === 'circle_full') await undoLogin(login)
+      return typeof person === 'string' ? person : { person, token: login.sessionToken }
     },
 
-    /** For someone signed in. False unless it was sent to the email they sign in with. */
-    async accept(personId: PersonId, { token }: Input<'acceptInvitation'>): Promise<boolean> {
+    /** For someone signed in. Only good when it was sent to the email they sign in with. */
+    async accept(personId: PersonId, { token }: Input<'acceptInvitation'>): Promise<'accepted' | NoEntry> {
       const hash = await hashToken(token)
       const invitation = await findOpen(db, hash)
-      if (invitation?.email !== (await emailOf(personId))) return false
+      if (invitation?.email !== (await emailOf(personId))) return 'link_unusable'
 
       return db.transaction(async (tx) => {
+        await lockCircle(tx, invitation.circleId)
         const already = await tx.query(
           'select 1 from circle_member where circle_id = $1 and person_id = $2 and removed_at is null',
           [invitation.circleId, personId],
         )
-        if (already.length > 0) return false
+        if (already.length > 0) return 'link_unusable'
         const mine = await claim(tx, hash)
-        if (!mine) return false
-        await addMember(tx, mine, personId)
+        if (typeof mine === 'string') return mine
+        await welcome(tx, mine, personId)
         if (mine.personId !== null) await replace(tx, mine.circleId, mine.personId, personId)
-        return true
+        return 'accepted'
       })
     },
   }
@@ -155,6 +200,7 @@ export function createInvitations({ db, signIn, messages, webOrigin }: Invitatio
   }
 }
 
+type Invited = 'invited' | 'not_found' | 'invalid_request' | 'circle_full'
 export type Invitations = ReturnType<typeof createInvitations>
 
 const OPEN = `
@@ -178,14 +224,6 @@ async function findOpen(db: DatabasePort, hash: string): Promise<Invitation | nu
   return invitation ?? null
 }
 
-/** Uses the invitation up. Only one caller gets it, even when two arrive together. */
-async function claim(tx: DatabasePort, hash: string): Promise<Invitation | null> {
-  const [invitation] = await tx.query<Invitation>(`${OPEN} for update of invitation`, [hash])
-  if (!invitation) return null
-  await tx.query('update invitation set joined_at = now() where id = $1', [invitation.id])
-  return invitation
-}
-
 async function isWaitingToJoin(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {
   const rows = await tx.query(
     `select 1 from circle_member member join person on person.id = member.person_id
@@ -196,32 +234,23 @@ async function isWaitingToJoin(tx: DatabasePort, circleId: CircleId, personId: P
   return rows.length > 0
 }
 
-async function giveLogin(tx: DatabasePort, personId: PersonId, loginId: string): Promise<Person | null> {
+async function giveLogin(tx: DatabasePort, personId: PersonId, loginId: string): Promise<Person | 'link_unusable'> {
   const [person] = await tx.query<Person>(
     `update person set login_id = $2 where id = $1 and login_id is null
      returning id, name, language, true as joined`,
     [personId, loginId],
   )
-  return person ?? null
+  return person ?? 'link_unusable'
 }
 
-/** Adds someone, or welcomes them back after being removed. */
-async function addMember(
+/** Adds someone new, or someone who left. */
+async function welcome(
   tx: DatabasePort,
   { circleId, invitedBy, callName }: Invitation,
   personId: PersonId,
 ): Promise<void> {
-  await tx.query(
-    `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')
-     on conflict (circle_id, person_id) do update set removed_at = null`,
-    [circleId, personId],
-  )
-  if (callName === null) return
-  await tx.query(
-    `insert into call_name (circle_id, caller_id, person_id, name) values ($1, $2, $3, $4)
-     on conflict (circle_id, caller_id, person_id) do update set name = excluded.name`,
-    [circleId, invitedBy, personId, callName],
-  )
+  await addMember(tx, circleId, personId)
+  if (callName !== null) await saveCallName(tx, { circleId, callerId: invitedBy, personId, name: callName })
 }
 
 /** Someone who was here without a login turns out to have an account. Everything becomes that account's. */

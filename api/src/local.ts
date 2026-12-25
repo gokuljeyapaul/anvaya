@@ -4,6 +4,7 @@ import { createAdaptorServer } from '@hono/node-server'
 import { createAnvaya } from './anvaya'
 import { aiChoice, settingOr } from './choices'
 import type { Settings } from './choices'
+import { circleLimitsIn } from './circle-limits'
 import { chooseProviders, webOriginIn } from './choose-providers'
 import { askedAt, FILES_AT } from './integrations/local'
 
@@ -16,6 +17,7 @@ const GOODBYE_MS = 3000
 /** The whole backend on the build machine, with no account anywhere. */
 export async function startLocal(settings: Settings): Promise<{ url: string; close: () => Promise<void> }> {
   refuseUnreachable(settings)
+  const limits = circleLimitsIn(settings)
   const providers = await chooseProviders(settings)
   const working = new Set<Promise<void>>()
 
@@ -31,6 +33,7 @@ export async function startLocal(settings: Settings): Promise<{ url: string; clo
   }
 
   const { app, tick } = createAnvaya(providers, {
+    ...limits,
     webOrigin: webOriginIn(settings),
     report,
     dailyLimitPaise: Number(settingOr(settings, 'DAILY_LIMIT_INR', '75')) * 100,
