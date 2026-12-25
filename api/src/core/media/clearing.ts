@@ -1,9 +1,8 @@
 import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Trash } from '../trash'
-import { findDue, isStillDue } from './due'
 import type { MediaNeeds } from './needs'
-import { mustStay } from './uses'
+import { mustStay, UNUSED } from './uses'
 
 type Bin = Pick<Trash, 'add'>
 
@@ -33,8 +32,18 @@ async function holdProfile(tx: DatabasePort, mediaId: string): Promise<void> {
   await tx.query('select 1 from person where picture_id = $1 for no key update', [mediaId])
 }
 
+/** Its copy was made while somebody deleted it, or closed the circle or account it was in. Then the copy goes too. */
+export async function dropLateCopy(tx: DatabasePort, trash: Bin, media: { id: string } & Paths): Promise<void> {
+  const kept = await tx.query('select 1 from media where id = $1 and deleted_at is null', [media.id])
+  if (kept.length === 0) await trash.add(tx, [media.uploadPath, media.path])
+}
+interface Paths {
+  uploadPath: string
+  path: string
+}
+
 /** Both the shown copy and the upload, when the media has been deleted. */
-export async function putInTrash(tx: DatabasePort, trash: Bin, mediaId: string): Promise<void> {
+async function putInTrash(tx: DatabasePort, trash: Bin, mediaId: string): Promise<void> {
   const [media] = await tx.query<{ uploadPath: string; path: string }>(
     'select upload_path as "uploadPath", path from media where id = $1 and deleted_at is not null',
     [mediaId],
@@ -52,31 +61,72 @@ export async function dropRecording(tx: DatabasePort, trash: Bin, path: string):
   else await trash.add(tx, [path])
 }
 
+/**
+ * For a circle or an account that closes: the rows go at once, not only the files. A file that still lands afterwards
+ * belongs to nothing, and housekeeping clears it a day later. One that something still uses stays.
+ */
+export async function forgetRecordings(tx: DatabasePort, trash: Bin, paths: string[]): Promise<void> {
+  await tx.query('select 1 from media where path = any($1) order by id for update', [paths])
+  await forget(tx, trash, 'path = any($1)', paths)
+  // Some are from before there was a list of files, so they never had a row.
+  const without = await tx.query<{ path: string }>(
+    `select said.path from unnest($1::text[]) as said (path)
+      where not exists (select 1 from media where media.path = said.path)
+        and not exists (select 1 from turn where turn.audio_path = said.path)`,
+    [paths],
+  )
+  await trash.add(
+    tx,
+    without.map(({ path }) => path),
+  )
+}
+
+/** Everything someone sent that nothing uses any more. */
+export async function forgetMediaOf(tx: DatabasePort, trash: Bin, owner: PersonId): Promise<void> {
+  await tx.query('select 1 from media where owner_id = $1 order by id for update', [owner])
+  await forget(tx, trash, 'owner_id = $1', owner)
+}
+
+async function forget(tx: DatabasePort, trash: Bin, which: string, param: unknown): Promise<void> {
+  const gone = await tx.query<{ uploadPath: string; path: string }>(
+    `delete from media where ${which} and ${UNUSED} returning upload_path as "uploadPath", path`,
+    [param],
+  )
+  await trash.add(
+    tx,
+    gone.flatMap(({ uploadPath, path }) => [uploadPath, path]),
+  )
+}
+
 /** Someone who was here without a login turned out to have an account. */
 export async function handOverMedia(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
   await tx.query('update media set owner_id = $2 where owner_id = $1', [from, to])
 }
 
-/** The regular tidying up. */
-export function createClearing({ db, trash }: Pick<MediaNeeds, 'db' | 'trash'>) {
-  async function clearUnused(): Promise<void> {
-    for (const id of await findDue(db, 'unused')) {
-      await db.transaction(async (tx) => {
-        if (await isStillDue(tx, 'unused', id)) await dropMedia(tx, trash, id)
-      })
-    }
-  }
+/** An upload link lasts an hour, and what was started then may still take a while to land. */
+const UPLOAD_IS_OPEN = `interval '2 hours'`
+/** Nothing can arrive through its link any more, so whatever came late can go. */
+const UPLOAD_IS_OVER = `not upload_ended and (deleted_at is not null or status <> 'waiting')
+  and greatest(created_at, coalesce(deleted_at, created_at)) < now() - ${UPLOAD_IS_OPEN}`
+const MOST_AT_ONCE = 100
 
-  /** A phone can send a file again while its link lasts, even after the first was cleaned or deleted. */
-  async function clearLateUploads(): Promise<void> {
-    for (const id of await findDue(db, 'uploadOver')) {
-      await db.transaction(async (tx) => {
-        if (await isStillDue(tx, 'uploadOver', id)) await clearLateUpload(tx, id)
-      })
-    }
+/**
+ * Part of the regular catch-up. A phone can send a file again while its link lasts, even after the first was cleaned or
+ * deleted. What is kept for some days is cleared by housekeeping instead.
+ */
+export function createClearing({ db, trash }: Pick<MediaNeeds, 'db' | 'trash'>) {
+  return async (): Promise<void> => {
+    const over = await db.query<{ id: string }>(
+      `select id from media where ${UPLOAD_IS_OVER} order by created_at limit ${String(MOST_AT_ONCE)}`,
+    )
+    for (const { id } of over) await db.transaction((tx) => clearLateUpload(tx, id))
   }
 
   async function clearLateUpload(tx: DatabasePort, mediaId: string): Promise<void> {
+    await tx.query('select 1 from media where id = $1 for update', [mediaId])
+    // Asked again while holding on to it, because somebody may just have deleted it.
+    const over = await tx.query(`select 1 from media where id = $1 and ${UPLOAD_IS_OVER}`, [mediaId])
+    if (over.length === 0) return
     await putInTrash(tx, trash, mediaId)
     const deleted = await tx.query('delete from media where id = $1 and deleted_at is not null returning 1', [mediaId])
     if (deleted.length > 0) return
@@ -86,10 +136,5 @@ export function createClearing({ db, trash }: Pick<MediaNeeds, 'db' | 'trash'>) 
       [mediaId],
     )
     if (media && !media.isShown) await trash.add(tx, [media.uploadPath])
-  }
-
-  return async (): Promise<void> => {
-    await clearUnused()
-    await clearLateUploads()
   }
 }

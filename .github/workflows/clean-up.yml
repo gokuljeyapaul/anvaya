@@ -1,0 +1,70 @@
+name: Clean up
+
+on:
+  schedule:
+    - cron: '23 21 * * *' # 2:53 AM in India
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Show what would go, or clear it
+        type: choice
+        options: [show, clean]
+        default: show
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-up
+  cancel-in-progress: false
+
+jobs:
+  clean-up:
+    name: clean up
+    # Before anything can read the live settings.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: live
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Anybody can read what this prints: kinds, counts, sizes and times, and nothing else.
+      - name: Clean up
+        env:
+          WHAT: ${{ inputs.what }}
+          DATABASE: supabase
+          FILES: r2
+          SIGN_IN: supabase
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          not_connected() {
+            echo "The live database and storage are not connected yet."
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then exit 0; fi
+            exit 1
+          }
+          saved=0
+          for one in "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" "$R2_ENDPOINT"; do
+            if [ -n "$one" ]; then saved=$((saved + 1)); fi
+          done
+          if [ "$saved" = 0 ]; then not_connected; fi
+          if [ "$saved" != 3 ]; then echo "Some of the live settings are missing."; exit 1; fi
+
+          code=0
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$WHAT" = clean ]; then
+            said=$(npm run clean -- --confirm 2>&1) || code=$?
+          else
+            said=$(npm run clean 2>&1) || code=$?
+          fi
+          echo "$said"
+          # The keys are saved before our own code can use them.
+          if [ "$code" != 0 ] && [[ "$said" == *"is not connected yet"* ]]; then not_connected; fi
+          exit "$code"

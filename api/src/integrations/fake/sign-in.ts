@@ -55,9 +55,20 @@ export function createFakeSignIn(): FakeSignIn {
       const found = [...logins].find(([, login]) => login.loginId === loginId)
       return found ? Promise.resolve(found[0]) : Promise.reject(new Error('No such login'))
     },
+    prove(loginId, { password, email }) {
+      const [known, login] = [...logins].find(([, one]) => one.loginId === loginId) ?? []
+      if (known === undefined || !login) return Promise.resolve(null)
+      const isRight = login.password === null ? email === known : password === login.password
+      return Promise.resolve(isRight ? { email: known } : null)
+    },
     removeLogin(loginId) {
       for (const [email, login] of logins) if (login.loginId === loginId) logins.delete(email)
       for (const [session, owner] of sessions) if (owner === loginId) sessions.delete(session)
+      return Promise.resolve()
+    },
+    removeEveryLogin() {
+      for (const all of [logins, sessions]) all.clear()
+      resets.length = 0
       return Promise.resolve()
     },
     sendPasswordReset(email) {

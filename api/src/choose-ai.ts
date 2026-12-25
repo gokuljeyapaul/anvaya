@@ -1,10 +1,10 @@
-import { aiChoice } from './choices'
+import { aiChoice, WrongSetting } from './choices'
 import type { AiName, AiSetting, Settings } from './choices'
 import { isVoiceConsent } from './core/consent'
 import { createFakeAi } from './integrations/fake'
 import { createOllamaStory, ollamaPrices } from './integrations/ollama'
 import { AiFailed } from './integrations/ports'
-import type { AiPorts, CloneVoicePort } from './integrations/ports'
+import type { AiPorts, CloneVoicePort, PagesPort } from './integrations/ports'
 import { createSarvam, sarvamPrices } from './integrations/sarvam'
 
 type Provider = Partial<AiPorts>
@@ -44,13 +44,17 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
 
   function choose<Job extends Exclude<keyof AiPorts, 'prices'>>(job: Job, setting: AiSetting): Chosen<Job> {
     const name = aiChoice(settings, setting)
-    const provider: Provider =
-      name === 'rehearsal' ? rehearsal : (providers.get(name) ?? PROVIDERS[name](settings, send))
+    const provider = providers.get(name) ?? providerCalled(name)
     providers.set(name, provider)
     const { prices } = provider
     const port: AiPorts[Job] | undefined = provider[job]
     if (port === undefined || !prices) throw new Error(`${name} cannot do this job: ${setting}`)
     return { port, prices }
+  }
+
+  function providerCalled(name: ReturnType<typeof aiChoice>): Provider {
+    if (name === 'rehearsal') return rehearsal
+    return name === 'off' ? { pages: PAGES_OFF, prices: sarvamPrices } : PROVIDERS[name](settings, send)
   }
 
   const speech = choose('speech', 'AI_SPEECH')
@@ -87,6 +91,9 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
   }
 }
 
+const pagesAreOff = () => Promise.reject(new AiFailed('PagesAreOff', { charged: false, next: 'give_up' }))
+const PAGES_OFF: PagesPort = { startReading: pagesAreOff, fetchReading: pagesAreOff }
+
 /** Whoever does it, rehearsal too. TypeScript already asks for proof, but a cast gets past TypeScript. */
 function onlyWithConsent(port: CloneVoicePort): CloneVoicePort {
   return {
@@ -99,6 +106,6 @@ function onlyWithConsent(port: CloneVoicePort): CloneVoicePort {
 
 function needed(settings: Settings, name: string): string {
   const value = settings[name]
-  if (!value) throw new Error(`Missing setting: ${name}`)
+  if (!value) throw new WrongSetting(name, '', 'is missing.', `Missing setting: ${name}`)
   return value
 }

@@ -1,13 +1,13 @@
 import { UnusableAnswer } from '../chat'
+import { whenStatus } from '../http-failed'
 import { AiFailed } from '../ports'
 import type { PagesPort } from '../ports'
 import type { CallSarvam } from './client'
-import { createPatience } from './patience'
 import { wordsInTable } from './table'
 
 const JOBS = '/doc-ai/v1/job'
 const MOST_PAGES = 10
-const PAUSE_MS = 3000
+const WORKING = ['pending', 'running']
 /** A recipe card is often partly printed. */
 const SETTINGS = { content_type: 'mixed', output_format: 'json' }
 /** Document AI describes these in its own words, which nobody wrote on the page. */
@@ -28,13 +28,18 @@ interface Document {
   partial?: boolean
   pages?: Page[]
 }
+interface Results {
+  usage?: { pages_total?: unknown }
+  documents?: Document[]
+}
 
 export function createPages(call: CallSarvam): PagesPort {
   return {
-    async read({ pages, language }) {
+    async startReading({ pages, language }) {
       if (pages.length === 0 || pages.length > MOST_PAGES) throw refused('WrongNumberOfPages')
       const files = pages.map((page, i) => {
         const type = pictureType(page)
+        // Whoever fetches the words has only these names to put them in order.
         return new File([page], `page-${String(i + 1)}.${type === 'image/png' ? 'png' : 'jpg'}`, { type })
       })
       const form = new FormData()
@@ -44,11 +49,22 @@ export function createPages(call: CallSarvam): PagesPort {
       const headers = { 'idempotency-key': await keyFor(pages, { language, ...SETTINGS }) }
       const { job_id: jobId } = ((await call(`${JOBS}/parse`, form, { headers })) ?? {}) as { job_id?: unknown }
       if (typeof jobId !== 'string') throw new UnusableAnswer()
-      const documents = await finished(call, `${JOBS}/${encodeURIComponent(jobId)}`)
+      return { jobId }
+    },
 
-      const text = files.map(({ name }) => textOf(documents.find(({ filename }) => filename === name))).join('\n\n')
-      if (text.trim() === '') throw new AiFailed('NothingWritten', { charged: true, next: 'give_up' })
-      return { text: text.trim() }
+    async fetchReading(jobId) {
+      const job = `${JOBS}/${encodeURIComponent(jobId)}`
+      const { status } = ((await call(`${job}/status`).catch(whenStatus(404, unknownJob))) ?? {}) as {
+        status?: unknown
+      }
+      if (typeof status !== 'string') throw new UnusableAnswer()
+      if (WORKING.includes(status)) return { status: 'working' }
+      if (status !== 'completed') throw endedAs(status)
+
+      const results = await call(`${job}/results`)
+        .catch(whenStatus(404, unknownJob))
+        .catch(whenStatus(409, () => NOT_READY))
+      return results === NOT_READY ? { status: 'working' } : { status: 'done', text: wordsIn(results) }
     },
   }
 }
@@ -73,24 +89,38 @@ async function fingerprint(bytes: BufferSource): Promise<string> {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function finished(call: CallSarvam, job: string): Promise<Document[]> {
-  const askUntil = createPatience(PAUSE_MS)
-  const state = await askUntil(async () => {
-    const { status } = ((await call(`${job}/status`)) ?? {}) as { status?: unknown }
-    if (typeof status !== 'string') throw new UnusableAnswer()
-    return ['pending', 'running'].includes(status) ? null : status
-  })
-  // The same key would only find the same half-read letter, or the same failure.
-  if (state !== null && state !== 'completed') throw notAllRead()
+const NOT_READY = Symbol('not ready')
 
-  const results = state && (await askUntil(async () => ({ found: await call(`${job}/results`) })))
-  if (!results) throw new AiFailed('ReadingTookTooLong', { charged: true, next: 'retry' })
-  return listIn((results.found as { documents?: Document[] } | null)?.documents)
+/** Never made, or too old. Sarvam doesn't say which, so it may have been paid for. */
+function unknownJob(): never {
+  throw new AiFailed('ReadingUnknown', { charged: true, next: 'give_up' })
 }
 
-function textOf(document?: Document): string {
-  const pages = listIn(document?.pages)
-  if (document?.partial || pages.length === 0 || pages.some(({ status }) => status === 'failed')) throw notAllRead()
+/** The same key would only find the same half-read letter, or the same failure. */
+function endedAs(status: string): Error {
+  if (status === 'partially_completed') return notAllRead()
+  if (!['failed', 'rejected'].includes(status)) return new UnusableAnswer()
+  return new AiFailed('ReadingFailed', { charged: true, next: 'give_up' })
+}
+
+function wordsIn(results: unknown): string {
+  const { documents, usage } = (results ?? {}) as Results
+  const read = inOrder(listIn(documents), numberOf)
+  // Without the names we gave them, nobody knows which page comes first.
+  if (read.length > 1 && read.some((one) => Number.isNaN(numberOf(one)))) throw new UnusableAnswer()
+  const count = usage?.pages_total
+  if (typeof count !== 'number') throw new UnusableAnswer()
+  if (read.reduce((sum, { pages }) => sum + (pages?.length ?? 0), 0) !== count) throw notAllRead()
+
+  const text = read.map(textOf).join('\n\n').trim()
+  if (text === '') throw new AiFailed('NothingWritten', { charged: true, next: 'give_up' })
+  return text
+}
+
+const numberOf = ({ filename = '' }: Document) => Number(/^page-(\d+)\./u.exec(filename)?.[1])
+
+function textOf({ partial, pages }: Document): string {
+  if (partial || !pages?.length || pages.some(({ status }) => status === 'failed')) throw notAllRead()
   return inOrder(pages, ({ page_num: number }) => number)
     .flatMap(({ blocks }) => inOrder(listIn(blocks), ({ reading_order: order }) => order))
     .filter(({ layout_tag: tag = '' }) => !DESCRIBED.includes(tag))

@@ -43,6 +43,7 @@ const RULES: Record<Action, Rule> = {
   invite: isCore,
   remove_member: isCore,
   set_role: isCore,
+  close_circle: isCore,
   delete: hasTold,
   see_media: maySee,
   change_media: isOwner,

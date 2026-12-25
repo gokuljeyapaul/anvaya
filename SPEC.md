@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 18 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 19 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has eighteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has nineteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, and stage 19 keeps the house clean. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -191,6 +191,29 @@ Paati presses one large button and talks: "Any new messages?", "Play the one fro
 
 It is used only by someone who has allowed AI. The words in a message are never treated as instructions to the helper.
 
+### 19. Housekeeping
+
+Anvaya clears up after itself in the database, in file storage and at outside services. How long each thing is kept is a setting. The same clean-up runs every night, or whenever we ask.
+
+- **19.1** Every kind of thing below has its own setting, in days or `never`. A wrong value stops the app from starting.
+- **19.2** Asking for a clean-up by hand first shows only what would go: how many and how big, never a name or a word. Nothing goes until it is confirmed.
+- **19.3** It works in small batches, can be stopped and run again safely, and never holds up families using the app.
+- **19.4** It finds files that no record points to, and records whose file is missing. The first are removed after a day. The second are reported, never guessed at.
+- **19.5** A family's own things are never cleared by age unless that setting has been turned on. It is off by default.
+- **19.6** Closing a circle removes everything in it, everywhere. So does closing an account, apart from what belongs to other people.
+- **19.7** Everything can be wiped in one go when the hackathon ends. In the live app that needs the app's name typed in, and is never run by a schedule.
+- **19.8** Each run leaves a short record of what kind, how many and when, and nothing else.
+
+| Kept for                                        | Setting               | To start with |
+| ----------------------------------------------- | --------------------- | ------------- |
+| Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
+| Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
+| Links and invitations, after they end           | `KEEP_ENDED_LINKS`    | 30 days       |
+| Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
+| Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
+| Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
+| Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -232,19 +255,20 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner     | Tables                                                                  |
-| --------- | ----------------------------------------------------------------------- |
-| Circles   | person, circle, circle_member, relationship, call_name, invitation      |
-| Stories   | thread, turn, link, heard                                               |
-| Trash     | file_to_delete                                                          |
-| Media     | media                                                                   |
-| Events    | event                                                                   |
-| Posts     | post, post_circle, post_media                                           |
-| Timelines | timeline_key                                                            |
-| Theatre   | show_choice                                                             |
-| Words     | kept_word                                                               |
-| Consent   | consent                                                                 |
-| Jobs      | job, spending, derived (transcripts, translations, scenes, suggestions) |
+| Owner        | Tables                                                                  |
+| ------------ | ----------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation      |
+| Stories      | thread, turn, link, heard                                               |
+| Trash        | file_to_delete                                                          |
+| Media        | media                                                                   |
+| Events       | event                                                                   |
+| Posts        | post, post_circle, post_media                                           |
+| Timelines    | timeline_key                                                            |
+| Theatre      | show_choice                                                             |
+| Words        | kept_word                                                               |
+| Consent      | consent                                                                 |
+| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
+| Housekeeping | clean_up                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. Passwords are handled by Supabase, never by Anvaya.
 
@@ -266,7 +290,7 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 | Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use                |
 | Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use                |
 | Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use                |
-| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | Next                  |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use                |
 | Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | After the foundations |
 | Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | After the foundations |
 | Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | After the foundations |
@@ -309,7 +333,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 Foundations come first, because everything else stands on them.
 
 1. **Runs on the build machine:** the whole backend with no account anywhere.
-2. **Foundations:** circles, profiles and who can see what (11), events and media (12), timelines (13).
+2. **Foundations:** circles, profiles and who can see what (11), events and media (12), timelines (13), housekeeping (19).
 3. **What people do with them:** messages and letters (14), memories (15).
 4. **The magic:** a story in someone's voice (16), the voice helper (18), then children and the kids' puppet show (17).
 5. **Going live:** Supabase and R2, as soon as the accounts exist.

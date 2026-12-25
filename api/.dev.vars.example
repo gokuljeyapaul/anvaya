@@ -23,11 +23,26 @@ MEDIA_PICTURE_MAX_MB=10
 MEDIA_VOICE_MAX_MB=50
 MEDIA_VIDEO_MAX_MB=50
 
+# For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
+KEEP_UNUSED_UPLOADS=1
+KEEP_LOST_FILES=1
+# Links and invitations, after they end.
+KEEP_ENDED_LINKS=30
+# Events and AI jobs: once done, and when they failed.
+KEEP_FINISHED_WORK=7
+KEEP_FAILED_WORK=30
+# What each clean-up did, and what each day cost.
+KEEP_RECORDS=90
+# Circles nobody has opened. This removes a family's own things, so it is off.
+KEEP_QUIET_CIRCLES=never
+
 # Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
 # Each of these overrides AI for one job:
 #   AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE, for stories
 #   AI_DICTATION, AI_PAGES and AI_TRANSLATION, for letters
 #   AI_CLONE_VOICE, for a story in someone's voice
+# AI_PAGES can also be off, so no picture of a page is ever sent. Sarvam keeps every page for up to 45 days, and we can't
+# delete one. So the live app sends pages only with AI_PAGES_KEPT_BY_SARVAM=accepted, once the family has been told.
 AI=rehearsal
 DAILY_LIMIT_INR=75
 SARVAM_API_KEY=

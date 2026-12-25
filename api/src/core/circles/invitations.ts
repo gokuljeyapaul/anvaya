@@ -16,6 +16,8 @@ export interface InvitationsNeeds {
   messages: Pick<Messages, 'invitation'>
   webOrigin: string
   limits: CircleLimits
+  /** Whether the account behind a login has closed, and the login itself is still to go. */
+  isClosing: (loginId: string) => Promise<boolean>
 }
 
 type NoEntry = 'link_unusable' | 'circle_full'
@@ -43,7 +45,7 @@ interface Invitation {
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
-export function createInvitations({ db, signIn, messages, webOrigin, limits }: InvitationsNeeds) {
+export function createInvitations({ db, signIn, messages, webOrigin, limits, isClosing }: InvitationsNeeds) {
   /** A new login, or one left over from a join that was interrupted. Never a login someone already uses. */
   async function loginToJoinWith(email: string, password: string): Promise<LoginToJoinWith | null> {
     const created = await signIn.signUp({ email, password })
@@ -51,7 +53,7 @@ export function createInvitations({ db, signIn, messages, webOrigin, limits }: I
     const existing = await signIn.signIn({ email, password })
     if (!existing) return null
     const taken = await db.query('select 1 from person where login_id = $1', [existing.loginId])
-    if (taken.length === 0) return { ...existing, isNew: false }
+    if (taken.length === 0 && !(await isClosing(existing.loginId))) return { ...existing, isNew: false }
     await signIn.endSession(existing.sessionToken)
     return null
   }

@@ -1,5 +1,15 @@
 export type Settings = Record<string, string | undefined>
 
+/** `briefly` names the setting but not its value, which could be a password put in the wrong place. */
+export class WrongSetting extends Error {
+  readonly briefly: string
+
+  constructor(setting: string, value: string, problem: string, message = `${setting}=${value} ${problem}`) {
+    super(message)
+    this.briefly = `${setting} ${problem}`
+  }
+}
+
 /** `building` keeps things on this machine or makes them up. `live` is the real service. */
 type Kind = 'building' | 'live'
 
@@ -18,7 +28,8 @@ const CHOICES = {
   AI_STORY: AI,
   AI_JUDGE: AI,
   AI_DICTATION: AI,
-  AI_PAGES: AI,
+  /** Sarvam keeps every page for a while, so a family may want none sent. */
+  AI_PAGES: { ...AI, off: 'live' },
   AI_TRANSLATION: AI,
   AI_CLONE_VOICE: AI,
 } as const satisfies Record<string, Record<string, Kind>>
@@ -48,12 +59,15 @@ export function readChoices(settings: Settings) {
     signIn: choiceOf(settings, 'SIGN_IN'),
     email: choiceOf(settings, 'EMAIL'),
   }
-  if (choiceOf(settings, 'APP_ENV') === 'live') refusePretending(settings)
+  if (choiceOf(settings, 'APP_ENV') === 'live') {
+    refuseUntoldPages(settings)
+    refusePretending(settings)
+  }
   return chosen
 }
 
 /** Each AI job follows its own setting, or else `AI`. */
-export function aiChoice(settings: Settings, job: AiSetting): AiName {
+export function aiChoice(settings: Settings, job: AiSetting): AiName | 'off' {
   return choiceOf(settings, aiSettingFor(settings, job))
 }
 
@@ -67,7 +81,7 @@ export function wholeNumber(settings: Settings, name: string, otherwise: number,
   const wanted = settingOr(settings, name, String(otherwise))
   const number = Number(wanted)
   if (/^\d+$/.test(wanted) && Number.isSafeInteger(number) && number >= least) return number
-  throw new Error(`${name}=${wanted} must be a whole number, ${String(least)} or more.`)
+  throw new WrongSetting(name, wanted, `must be a whole number, ${String(least)} or more.`)
 }
 
 const aiSettingFor = (settings: Settings, job: AiSetting): Setting => (settings[job] ? job : 'AI')
@@ -78,8 +92,18 @@ function choiceOf<S extends Setting>(settings: Settings, setting: S): Choice<S> 
   const name = names.find((one) => one === wanted)
   if (name !== undefined) return name
   const problem = setting === 'APP_ENV' ? 'is not a way to run' : 'is not a provider'
-  throw new Error(`${setting}=${wanted} ${problem}. Choose ${listOf(names)}.`)
+  throw new WrongSetting(setting, wanted, `${problem}. Choose ${listOf(names)}.`)
 }
+
+/** Document AI has no way to delete a page, so a family must know before the first one is sent. */
+function refuseUntoldPages(settings: Settings): void {
+  if (aiChoice(settings, 'AI_PAGES') !== 'sarvam' || settings[PAGES_KEPT] === 'accepted') return
+  const problem =
+    'is not "accepted". In the live app, Sarvam would keep every page it reads for up to 45 days, and we cannot ' +
+    `delete one. Tell the family and set ${PAGES_KEPT}=accepted, or set AI_PAGES=off.`
+  throw new WrongSetting(PAGES_KEPT, '', problem, `${PAGES_KEPT} ${problem}`)
+}
+const PAGES_KEPT = 'AI_PAGES_KEPT_BY_SARVAM'
 
 function refusePretending(settings: Settings): void {
   const used = new Set<Setting>(['DATABASE', 'FILES', 'SIGN_IN', 'EMAIL'])
@@ -90,7 +114,13 @@ function refusePretending(settings: Settings): void {
   })
   if (pretending.length === 0) return
   const named = pretending.map((setting) => `${setting}=${settingOr(settings, setting, '(nothing chosen)')}`)
-  throw new Error(`The live app needs a live provider for every job. These are not: ${named.join(', ')}.`)
+  const problem = 'needs a live provider for every job. These are not:'
+  throw new WrongSetting(
+    'APP_ENV',
+    'live',
+    `${problem} ${pretending.join(', ')}.`,
+    `The live app ${problem} ${named.join(', ')}.`,
+  )
 }
 
 function listOf(names: string[]): string {

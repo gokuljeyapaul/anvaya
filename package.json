@@ -10,6 +10,7 @@
   "scripts": {
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
+    "clean": "node --env-file-if-exists=api/.dev.vars api/run-clean.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "build": "npm run build -w web && npm run build -w api",

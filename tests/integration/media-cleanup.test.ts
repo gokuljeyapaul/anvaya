@@ -34,12 +34,12 @@ describe('files nobody needs any more', () => {
       const neverSent = must(await startMedia(arjun, { kind: 'picture', ...JPEG, bytes: 100 })).mediaId
 
       await hoursPass(world.db, 23)
-      await world.tick()
+      await world.cleanUp()
       expect(files()).toHaveLength(2)
       expect(await opens(world, arjun, unused)).not.toBeNull()
 
       await hoursPass(world.db, 2)
-      await world.tick()
+      await world.cleanUp()
       expect(files()).toEqual([])
       for (const mediaId of [unfinished, unused, refused, neverSent]) {
         expect(await seeMedia(arjun, mediaId)).toEqual(HIDDEN)
@@ -51,7 +51,7 @@ describe('files nobody needs any more', () => {
       const profile = { name: 'Arjun', language: 'en-IN', city: null, timeZone: null }
       must(await updateProfile(arjun, { ...profile, pictureId }))
       await hoursPass(world.db, 24 * 400)
-      await world.tick()
+      await world.cleanUp()
       expect(await opens(world, arjun, pictureId)).not.toBeNull()
     })
   })

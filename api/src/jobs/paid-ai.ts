@@ -28,8 +28,14 @@ export interface PaidAi extends StoryPort {
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
-  tidyLetter: DictationPort['tidy']
-  readPages: PagesPort['read']
+  startTidying: DictationPort['startTidying']
+  /** Free, like everything that only looks or deletes. */
+  fetchLetter: DictationPort['fetchLetter']
+  forgetLetter: DictationPort['forgetLetter']
+  /** Counts the seconds really used, in the transaction that keeps the letter. None for a job that was free. */
+  countSeconds: (tx: DatabasePort, seconds: number) => Promise<void>
+  startReading: PagesPort['startReading']
+  fetchReading: PagesPort['fetchReading']
   translateLetter: TranslationPort['translate']
   readAloudAs: CloneVoicePort['readAloud']
 }
@@ -75,18 +81,13 @@ export function createPaidAi(ai: AiPorts, spending: Spending): PaidAi {
     suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
     judge: (transcript) => pay(prices.judgeStory, () => judge.story(transcript)),
     direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
-    async tidyLetter(input) {
-      let correction = 0
-      const countSeconds = (seconds: number) => {
-        correction = Math.ceil((seconds / 60 - RESERVED_MINUTES) * prices.dictatePerMinute)
-      }
-      try {
-        return await pay(RESERVED_MINUTES * prices.dictatePerMinute, () => dictation.tidy({ ...input, countSeconds }))
-      } finally {
-        if (correction !== 0) await spending.correct(correction)
-      }
-    },
-    readPages: (input) => pay(input.pages.length * prices.readPage, () => pages.read(input)),
+    startTidying: (input) => pay(RESERVED_MINUTES * prices.dictatePerMinute, () => dictation.startTidying(input)),
+    fetchLetter: (jobId) => dictation.fetchLetter(jobId),
+    forgetLetter: (jobId) => dictation.forgetLetter(jobId),
+    countSeconds: (tx, seconds) =>
+      spending.correct(Math.ceil((seconds / 60 - RESERVED_MINUTES) * prices.dictatePerMinute), tx),
+    startReading: (input) => pay(input.pages.length * prices.readPage, () => pages.startReading(input)),
+    fetchReading: (jobId) => pages.fetchReading(jobId),
     translateLetter: (input) =>
       pay(forText(input.text, prices.translatePerThousandCharacters), () => translation.translate(input)),
     readAloudAs: (input) =>

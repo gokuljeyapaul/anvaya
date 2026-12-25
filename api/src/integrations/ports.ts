@@ -77,19 +77,24 @@ export interface Suggestions {
   nextQuestion: string | null
 }
 
+export interface StillWorking {
+  status: 'working'
+}
+
+/** Writes down neatly what somebody said, without every "um". No call waits: whoever asks decides when to look again. */
 export interface DictationPort {
-  /** Writes down neatly what somebody said, without every "um". */
-  tidy(input: {
-    audio: ReadableStream
-    language: Language
-    /** Told how long the recording was once that is known, because that is what it cost. */
-    countSeconds?: (seconds: number) => void
-  }): Promise<{ text: string }>
+  startTidying(input: { audio: ReadableStream; language: Language }): Promise<{ jobId: string }>
+  /** Only reads, so a letter isn't lost when saving it fails. `seconds` is how long the recording was, and its cost. */
+  fetchLetter(jobId: string): Promise<StillWorking | { status: 'done'; text: string; seconds: number }>
+  /** Once a letter is saved, or given up on. Safe to repeat. One that is still being written can't be deleted yet. */
+  forgetLetter(jobId: string): Promise<StillWorking | { status: 'forgotten' }>
 }
 
 export interface PagesPort {
-  /** Pictures of pages, already cleaned, in the order they are read. Gives every word of them, or fails. */
-  read(input: { pages: ArrayBuffer[]; language: Language }): Promise<{ text: string }>
+  /** Pictures of pages, already cleaned, in the order they are read. The same pages give the same job. */
+  startReading(input: { pages: ArrayBuffer[]; language: Language }): Promise<{ jobId: string }>
+  /** Gives every word of all of them, or fails. */
+  fetchReading(jobId: string): Promise<StillWorking | { status: 'done'; text: string }>
 }
 
 export interface TranslationPort {
@@ -168,6 +173,19 @@ export interface FilesPort {
     bytes: number
   }): Promise<void>
   remove(paths: string[]): Promise<void>
+  /**
+   * Every file there is, a page at a time. A page may be shorter than `limit`, and only an empty one is the end.
+   * The order is always the same but otherwise unknown. `after` is the last path of the page before, even if that file
+   * has been removed since.
+   */
+  list(page: { after?: string; limit: number }): Promise<StoredFile[]>
+}
+
+export interface StoredFile {
+  path: string
+  bytes: number
+  /** ISO 8601, in UTC. */
+  storedAt: string
 }
 
 export interface EmailPort {
@@ -189,13 +207,25 @@ export interface SignInPort {
   loginFor(sessionToken: string): Promise<{ loginId: string } | null>
   endSession(sessionToken: string): Promise<void>
   emailOf(loginId: string): Promise<string>
-  /** Only for undoing a login that was made a moment ago. Ends its sessions too. */
+  /**
+   * Asks someone who is signed in to show that it is really them: with their password, or only if they have none, with
+   * the email they sign in with. Gives back that email, or null when it's wrong. Never says why, and opens no session.
+   */
+  prove(loginId: string, proof: Proof): Promise<{ email: string } | null>
+  /** Ends its sessions too. Removing one that is gone already is fine. */
   removeLogin(loginId: string): Promise<void>
+  /** Only for wiping everything. */
+  removeEveryLogin(): Promise<void>
   startGoogle(): Promise<{ url: string }>
   finishGoogle(input: { code: string; state: string }): Promise<(SignedIn & { name: string }) | null>
   sendPasswordReset(email: string): Promise<void>
   /** Also ends every other session. False when the token is no longer good. */
   finishPasswordReset(input: { token: string; password: string }): Promise<boolean>
+}
+
+export interface Proof {
+  password?: string | undefined
+  email?: string | undefined
 }
 
 export interface SignedIn {

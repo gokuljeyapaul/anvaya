@@ -1,14 +1,13 @@
 import type { Language } from '@anvaya/shared'
 import { UnusableAnswer } from '../chat'
+import { whenStatus } from '../http-failed'
 import { AiFailed } from '../ports'
 import type { DictationPort } from '../ports'
 import type { CallSarvam } from './client'
-import { createPatience } from './patience'
 import { typeOf } from './sound'
 
 const JOBS = '/v2/dictate/jobs'
-/** Dictate asks for this much between two questions. */
-const PAUSE_MS = 5000
+const WORKING = ['Accepted', 'Pending', 'Running']
 const HOPELESS = ['invalid_audio', 'audio_too_long']
 
 interface Job {
@@ -26,7 +25,7 @@ interface Result {
 /** Dictate removes every "um" and false start, which is what we want and what it does unless told otherwise. */
 export function createDictation(call: CallSarvam): DictationPort {
   return {
-    async tidy({ audio, language, countSeconds }) {
+    async startTidying({ audio, language }) {
       const recording = await new Response(audio).arrayBuffer()
       const type = typeOf(recording)
       const form = new FormData()
@@ -35,45 +34,52 @@ export function createDictation(call: CallSarvam): DictationPort {
 
       const { job_id: jobId } = ((await call(JOBS, form)) ?? {}) as { job_id?: unknown }
       if (typeof jobId !== 'string') throw new UnusableAnswer()
-      const job = `${JOBS}/${encodeURIComponent(jobId)}`
-      try {
-        return { text: textIn(await finished(call, job), countSeconds) }
-      } finally {
-        // Otherwise Sarvam keeps the letter for a week. Failing at this must not lose the letter.
-        await call(job, undefined, { method: 'DELETE' }).catch(() => null)
-      }
+      return { jobId }
+    },
+
+    async fetchLetter(jobId) {
+      const job = ((await call(pathOf(jobId)).catch(whenStatus(404, unknownJob))) ?? {}) as Job
+      if (WORKING.includes(job.job_state ?? '')) return { status: 'working' }
+      if (job.job_state === 'Failed') throw failureOf(job.error?.code)
+      if (job.job_state !== 'Completed' || !job.result) throw new UnusableAnswer()
+      return { status: 'done', ...letterIn(job.result) }
+    },
+
+    /** Otherwise Sarvam keeps it for a week. */
+    async forgetLetter(jobId) {
+      const forget = call(pathOf(jobId), undefined, { method: 'DELETE' }).then(() => FORGOTTEN)
+      return forget.catch(whenStatus(404, () => FORGOTTEN)).catch(whenStatus(409, () => ({ status: 'working' })))
     },
   }
 }
 
+const FORGOTTEN = { status: 'forgotten' } as const
+
+const pathOf = (jobId: string) => `${JOBS}/${encodeURIComponent(jobId)}`
+
 /** Only Dictate knows Odia by this code. */
 const codeFor = (language: Language) => (language === 'od-IN' ? 'or-IN' : language)
 
-async function finished(call: CallSarvam, path: string): Promise<Result> {
-  const job = await createPatience(PAUSE_MS)(async () => {
-    const now = (await call(path)) as Job | null
-    if (now === null) throw new UnusableAnswer()
-    return now.job_state === 'Completed' || now.job_state === 'Failed' ? now : null
-  })
-  // A second job would be paid for again.
-  if (!job) throw new AiFailed('DictationTookTooLong', { charged: true, next: 'give_up' })
-  if (job.job_state === 'Failed') {
-    const next = HOPELESS.includes(job.error?.code ?? '') ? 'give_up' : 'retry'
-    throw new AiFailed('DictationFailed', { charged: false, next })
-  }
-  if (!job.result) throw new UnusableAnswer()
-  return job.result
+/** Never made, deleted or too old. Sarvam doesn't say which, so it may have been paid for. */
+function unknownJob(): never {
+  throw new AiFailed('DictationUnknown', { charged: true, next: 'give_up' })
 }
 
-function textIn({ text, degraded, sections = [], usage }: Result, countSeconds?: (seconds: number) => void): string {
-  if (typeof text !== 'string') throw new UnusableAnswer()
+/** A failed job is free. */
+function failureOf(code = ''): AiFailed {
+  const name = code === 'expired' ? 'DictationExpired' : 'DictationFailed'
+  return new AiFailed(name, { charged: false, next: HOPELESS.includes(code) ? 'give_up' : 'retry' })
+}
+
+function letterIn({ text, degraded, sections = [], usage }: Result): { text: string; seconds: number } {
+  const seconds = usage?.audio_duration_s
+  if (typeof text !== 'string' || typeof seconds !== 'number') throw new UnusableAnswer()
   const untidied = sections.filter((section) => section.degraded)
   if (degraded || untidied.length > 0) {
     // Those sections are free, and hold every "um".
     const charged = sections.length === 0 || untidied.length < sections.length
     throw new AiFailed('DictationNotTidied', { charged, next: 'retry' })
   }
-  if (typeof usage?.audio_duration_s === 'number') countSeconds?.(usage.audio_duration_s)
   if (text.trim() === '') throw new AiFailed('NothingHeard', { charged: true, next: 'give_up' })
-  return text
+  return { text, seconds }
 }

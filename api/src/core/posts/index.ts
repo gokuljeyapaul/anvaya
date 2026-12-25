@@ -1,5 +1,5 @@
 import type { CircleId, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
-import { isStillIn } from '../../access/still-in'
+import { isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
 import { isStillToCome } from './happened'
@@ -28,6 +28,7 @@ export function createPosts({ db, media }: PostsNeeds) {
       if (happened && isStillToCome(happened)) return Promise.resolve(null)
       return db.transaction(async (tx) => {
         if (!(await isStillIn(tx, author, circleIds))) return null
+        await mustStillBeHere(tx, author)
         if (!(await media.areFree(tx, author, mediaIds))) return null
         const [post] = await tx.query<{ id: PostId }>(
           `insert into post (author_id, text, happened_year, happened_month, happened_day)
@@ -72,6 +73,11 @@ export function createPosts({ db, media }: PostsNeeds) {
       await db.query('delete from post_circle where post_id = $1 and circle_id = $2', [postId, circleId])
     },
   }
+}
+
+/** For an account that closes. Their files are still there, and nothing uses them any more. */
+export async function forgetPostsOf(tx: DatabasePort, author: PersonId): Promise<void> {
+  await tx.query('delete from post where author_id = $1', [author])
 }
 
 type Refused = 'not_found' | 'invalid_request'

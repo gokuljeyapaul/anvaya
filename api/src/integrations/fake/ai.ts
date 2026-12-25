@@ -64,6 +64,10 @@ export function createFakeAi(): FakeAi {
     return fake.broken.has(name) ? Promise.reject(new Error(`${name} is down: உன் பல்`)) : Promise.resolve(value)
   }
 
+  /** Free, so it isn't among the calls. */
+  const looking = <T>(name: string, value: T): Promise<T> =>
+    fake.broken.has(name) ? Promise.reject(new Error(`${name} is down`)) : Promise.resolve(value)
+
   const fake: FakeAi = {
     calls: [],
     broken: new Set(),
@@ -96,8 +100,7 @@ export function createFakeAi(): FakeAi {
         if (request.headers.get('x-callback-token') !== CALLBACK_TOKEN) return null
         return ((await request.json()) as { jobId: string }).jobId
       },
-      fetchTranscript: () =>
-        fake.broken.has('fetch') ? Promise.reject(new Error('fetch is down')) : Promise.resolve(fake.transcript),
+      fetchTranscript: () => looking('fetch', fake.transcript),
     },
     voice: {
       readAloud: () => answer('read_aloud', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
@@ -125,11 +128,14 @@ export function createFakeAi(): FakeAi {
       story: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
     },
     dictation: {
-      tidy: () => answer('dictate', { text: 'Dear Meera, the mangoes came. Love, Paati.' }),
+      startTidying: () => answer('dictate', { jobId: crypto.randomUUID() }),
+      fetchLetter: () =>
+        looking('letter', { status: 'done', text: 'Dear Meera, the mangoes came. Love, Paati.', seconds: 6 }),
+      forgetLetter: () => looking('forget', { status: 'forgotten' }),
     },
     pages: {
-      read: ({ pages }) =>
-        answer('read_pages', { text: pages.map((_page, i) => `Page ${String(i + 1)}`).join('\n\n') }),
+      startReading: () => answer('read_pages', { jobId: crypto.randomUUID() }),
+      fetchReading: () => looking('reading', { status: 'done', text: 'Page 1' }),
     },
     translation: {
       translate: ({ text, to }) => answer('translate_letter', `[${to}] ${text}`),
