@@ -47,6 +47,8 @@ it.each<[string, Place, Place, day: string]>([
     ['Zurich', 'CH', 'Europe/Zurich'],
     '2027-01-11',
   ],
+  ['Chennai to Bengaluru, 290 km', CHENNAI, ['Bengaluru', 'IN', KOLKATA], '2027-01-12'],
+  ['the same, by its older name', CHENNAI, ['Bangalore', 'IN', KOLKATA], '2027-01-12'],
   ['1,033 km', CHENNAI, ['Mumbai', 'IN', KOLKATA], '2027-01-12'],
   ['1,755 km', CHENNAI, ['Delhi', 'IN', KOLKATA], '2027-01-13'],
   ['Chennai to Singapore, 2,902 km', CHENNAI, SINGAPORE, '2027-01-13'],
