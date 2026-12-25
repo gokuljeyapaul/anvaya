@@ -31,7 +31,6 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
   const { recordings } = media
 
   async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
-    if (recording) await recordings.use(tx, recording)
     const [turn] = await tx.query<{ id: TurnId }>(
       'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
       [threadId, authorId, kind, recording?.path ?? null, text],
@@ -48,6 +47,10 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
     return recording === null || typeof recording === 'string' ? recording : { recording, text: null }
   }
 
+  /** One recording belongs to one turn. */
+  const mayUse = async (tx: DatabasePort, { recording }: Said) =>
+    recording === null || (await recordings.use(tx, recording))
+
   /** What happens once a turn is safely stored. Nobody waits for it. */
   function after(threadId: ThreadId, author: PersonId): void {
     wake()
@@ -60,7 +63,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
     /**
-     * Null when the teller isn't someone else in this circle, or the recording never arrived.
+     * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
      * `not_found` when someone who isn't a core member chose to let it be answered without joining.
      */
     async ask(
@@ -72,6 +75,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
 
       const asked = await db.transaction(async (tx) => {
         if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
+        if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
           `insert into thread (circle_id, asked_by, teller_id)
            select circle_id, $2, person_id from circle_member
@@ -97,7 +101,8 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
     /** "Yes, that's Appa." From now on the circle can hear it. Null for anything but a story. */
     async confirmSpeaker(listener: PersonId, turnId: TurnId): Promise<Turn | null> {
       const [story] = await db.query<{ threadId: ThreadId }>(
-        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2)
+        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
+                speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
           where id = $1 and kind = 'story' returning thread_id as "threadId"`,
         [turnId, listener],
       )
@@ -121,7 +126,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
              from thread where id = $1 for update`,
           [threadId, author],
         )
-        if (!thread) return null
+        if (!thread || !(await mayUse(tx, content))) return null
         const id = await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
         return turns.find((added) => added.id === id) ?? null
@@ -180,7 +185,8 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
       if (typeof recording === 'string') return recording
 
       const answered = await db.transaction(async (tx) => {
-        if (await useLink(tx, linkId)) {
+        if (await recordings.use(tx, recording)) {
+          if (!(await useLink(tx, linkId))) return 'link_used'
           await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
           await addTurn(tx, { threadId, authorId: personId, kind: 'story', recording, text: null })
           return 'saved'
@@ -190,7 +196,7 @@ export function createStories({ db, files, webOrigin, jobs, media, wake, message
           personId,
           recording.path,
         ])
-        return same.length > 0 ? 'saved' : 'link_used'
+        return same.length > 0 ? 'saved' : 'recording_missing'
       })
       if (answered === 'saved') after(threadId, personId)
       return answered

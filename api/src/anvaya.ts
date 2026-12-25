@@ -7,8 +7,10 @@ import { createCircles, createInvitations, createProfiles } from './core/circles
 import { createMedia } from './core/media'
 import { setConsent } from './core/consent'
 import { createMessages } from './core/messages'
+import { createPosts } from './core/posts'
 import { createStories } from './core/stories'
 import { createTheatre } from './core/theatre'
+import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
 import { createWords } from './core/words'
 import { createEvents, saveEvent } from './events'
@@ -94,11 +96,25 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     return holder
   }
 
+  const posts = createPosts({ db: database, media })
+  const timelines = createTimelines(database)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
   const app = createApp(
-    createHandlers({ identity, profiles, circles, invitations, media, stories, words, theatre, consent }),
+    createHandlers({
+      identity,
+      profiles,
+      circles,
+      invitations,
+      media,
+      posts,
+      timelines,
+      stories,
+      words,
+      theatre,
+      consent,
+    }),
     {
       ...settings,
       can: createCan(database),

@@ -16,3 +16,17 @@ export function mayHear(viewerParam: `$${number}`): string {
     )
   )`
 }
+
+/**
+ * Since when a turn has been there for someone who may hear it, as SQL over `turn` and `thread`. The two people talking
+ * heard it when it was said. For the rest of the circle a story arrives once its speaker is confirmed, and the
+ * question it answers comes just before it.
+ */
+export function heardSince(viewerParam: `$${number}`): string {
+  return `case
+    when ${viewerParam} in (thread.asked_by, thread.teller_id) then turn.created_at
+    else coalesce(turn.speaker_confirmed_at, (
+      select min(story.speaker_confirmed_at) from turn story where story.thread_id = thread.id
+    ) - interval '1 microsecond')
+  end`
+}

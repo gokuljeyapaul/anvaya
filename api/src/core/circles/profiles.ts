@@ -10,19 +10,23 @@ const PROFILE = `person.id, person.name, person.language, person.login_id is not
 
 /** What each person says about themselves. Only they see their time zone. */
 export function createProfiles(db: DatabasePort, media: Pick<MediaDoor, 'mayBePicture' | 'drop' | 'emptyTrash'>) {
+  const mayChange = async (tx: DatabasePort, owner: PersonId, from: MediaId | null, to: MediaId | null) =>
+    to === null || to === from || (await media.mayBePicture(tx, owner, to))
+
   return {
     see: async (personId: PersonId) =>
       only(await db.query<Profile>(`select ${PROFILE} from person where id = $1`, [personId])),
 
-    /** Null when the picture isn't their own, isn't a picture, or isn't ready. The one it replaces is deleted. */
+    /** Null when the picture isn't a ready one of their own, or is used elsewhere. The one it replaces is deleted. */
     async update(personId: PersonId, wanted: Input<'updateProfile'>): Promise<Profile | null> {
       const { name, language, city, timeZone, pictureId } = wanted
       const updated = await db.transaction(async (tx) => {
         const [before] = await tx.query<{ pictureId: MediaId | null }>(
-          'select picture_id as "pictureId" from person where id = $1 for update',
+          'select picture_id as "pictureId" from person where id = $1 for no key update',
           [personId],
         )
-        if (pictureId !== null && !(await media.mayBePicture(tx, personId, pictureId))) return null
+        const old = before?.pictureId ?? null
+        if (!(await mayChange(tx, personId, old, pictureId))) return null
         const profile = only(
           await tx.query<Profile>(
             `update person set name = $2, language = $3, city_name = $4, city_country = $5, time_zone = $6,
@@ -31,7 +35,7 @@ export function createProfiles(db: DatabasePort, media: Pick<MediaDoor, 'mayBePi
             [personId, name, language, city?.name ?? null, city?.country ?? null, timeZone, pictureId],
           ),
         )
-        if (before?.pictureId && before.pictureId !== pictureId) await media.drop(tx, before.pictureId)
+        if (old !== null && old !== pictureId) await media.drop(tx, old)
         return profile
       })
       media.emptyTrash()

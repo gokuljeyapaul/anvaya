@@ -6,6 +6,7 @@ import { openUpload } from './look'
 import type { MediaNeeds } from './needs'
 import { mostBytes } from './rules'
 import type { Refusal } from './rules'
+import { isUnused } from './uses'
 
 interface Row {
   status: 'waiting' | 'ready' | 'refused'
@@ -64,21 +65,26 @@ export function createRecordings({ db, files, trash, limits, background, noteArr
       return refusal
     },
 
-    /** Part of the transaction that saves the turn, so a recording in use is never cleared away. */
-    async use(tx: DatabasePort, { audioId, bytes }: Recording): Promise<void> {
+    /**
+     * Part of the transaction that saves the turn, so a recording in use is never cleared away.
+     * False when it already belongs to something.
+     */
+    async use(tx: DatabasePort, { audioId, bytes }: Recording): Promise<boolean> {
       const [media] = await tx.query<{ isNew: boolean; isClean: boolean }>(
         `select arrived_at is null as "isNew", path = upload_path as "isClean"
            from media where id = $1 and deleted_at is null and status <> 'refused' for update`,
         [audioId],
       )
       if (!media) throw new Error('A recording disappeared while being used')
-      if (!media.isNew) return
+      if (!(await isUnused(tx, audioId))) return false
+      if (!media.isNew) return true
       await tx.query('update media set arrived_at = now(), bytes = coalesce($2, bytes), status = $3 where id = $1', [
         audioId,
         bytes,
         media.isClean ? 'ready' : 'waiting',
       ])
       if (!media.isClean) await noteArrival(tx, audioId)
+      return true
     },
   }
 }

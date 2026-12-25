@@ -17,6 +17,19 @@ jobs:
     name: regression
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Made up. This server lives only as long as the job, and nothing outside can reach it.
+          POSTGRES_PASSWORD: made-up
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -25,3 +38,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: npm run test:postgres
+        env:
+          POSTGRES_URL: postgres://postgres:made-up@localhost:5432/postgres

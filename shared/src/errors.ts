@@ -13,6 +13,7 @@ export const ERROR_STATUS = {
   core_full: 409,
   last_core_member: 409,
   must_join_first: 409,
+  media_in_use: 409,
   file_too_big: 413,
   file_type_refused: 415,
   link_unusable: 410,
