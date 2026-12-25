@@ -15,6 +15,8 @@ const TABLES = [
      token_hash text primary key, login_id uuid not null references rehearsal.login,
      expires_at timestamptz not null default now() + interval '1 hour')`,
 ]
+/** An older folder can hold some without a password, from when Google was tried here. Those open nothing. */
+const LOGIN = '(select * from rehearsal.login where password_hash is not null) as login'
 
 export interface RehearsalSignInNeeds {
   db: DatabasePort
@@ -37,7 +39,7 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
 
   async function find(email: string) {
     const [login] = await db.query<{ id: string; passwordHash: string }>(
-      'select id, password_hash as "passwordHash" from rehearsal.login where email = $1',
+      `select id, password_hash as "passwordHash" from ${LOGIN} where email = $1`,
       [email],
     )
     return login ?? null
@@ -78,7 +80,7 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       return login?.email ?? null
     },
     async hasPassword(loginId) {
-      const rows = await db.query('select 1 from rehearsal.login where id = $1', [loginId])
+      const rows = await db.query(`select 1 from ${LOGIN} where id = $1`, [loginId])
       return rows.length > 0
     },
     async addPassword(loginId, { email, password }) {
@@ -91,7 +93,7 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
     },
     async prove(loginId, password) {
       const [login] = await db.query<{ email: string; passwordHash: string }>(
-        'select email, password_hash as "passwordHash" from rehearsal.login where id = $1',
+        `select email, password_hash as "passwordHash" from ${LOGIN} where id = $1`,
         [loginId],
       )
       return login && (await passwordMatches(password, login.passwordHash)) ? { email: login.email } : null
