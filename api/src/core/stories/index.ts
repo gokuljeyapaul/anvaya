@@ -1,15 +1,4 @@
-import type {
-  AudioId,
-  CircleId,
-  Input,
-  Language,
-  Output,
-  PersonId,
-  Thread,
-  ThreadId,
-  Turn,
-  TurnId,
-} from '@anvaya/shared'
+import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
@@ -28,10 +17,9 @@ import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, createLinkCount, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
+import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
-import { sentBefore } from './sending'
-import type { NewTurn, Said } from './sending'
-import { confirmSpeaker, readThread } from './threads'
+import { confirmSpeaker, findThread, readThread } from './threads'
 
 export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   db: DatabasePort
@@ -85,6 +73,18 @@ export function createStories(needs: StoriesNeeds) {
   const mayUse = async (tx: DatabasePort, { recording }: Said) =>
     recording === null || (await recordings.use(tx, recording))
 
+  /** The turn here that this recording already is, if they answered with it. */
+  async function sentBefore(
+    tx: DatabasePort,
+    { threadId, authorId, recording }: Pick<NewTurn, 'threadId' | 'authorId' | 'recording'>,
+  ): Promise<TurnId | null> {
+    const [turn] = await tx.query<{ id: TurnId }>(
+      `select id from turn where thread_id = $1 and author_id = $2 and audio_path = $3 and kind <> 'question'`,
+      [threadId, authorId, recording?.path ?? null],
+    )
+    return turn?.id ?? null
+  }
+
   /** There is more to do than the look. */
   const looked = (...turns: Pick<Turn, 'id'>[]) =>
     safety.settled(...turns.map(({ id }) => ({ kind: 'turn', id }) as const)).then(wake)
@@ -97,13 +97,12 @@ export function createStories(needs: StoriesNeeds) {
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when they were just taken out, or aren't core and let it be answered without joining. `said_not_them`,
-     * here and for a reply, when the asker has said that this isn't really the teller.
+     * `not_found` when they were just taken out, or let it be answered without joining and aren't a core member.
      */
     async ask(
       asker: PersonId,
       { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
-    ): Promise<Output<'ask'> | Refusal | NotAsked | 'you_blocked_them' | null> {
+    ): Promise<Output<'ask'> | Refusal | NotAsked | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
 
@@ -135,7 +134,8 @@ export function createStories(needs: StoriesNeeds) {
       const asked = await (byLink ? countedLink(asker, saved) : saved())
       if (!asked || typeof asked === 'string') return asked
       await looked(...asked.thread.turns)
-      return { ...asked, thread: await readThread(db, asker, asked.thread.id, jobs.understandingOf) }
+      const seen = await findThread(db, asker, asked.thread.id, jobs.understandingOf)
+      return { ...asked, thread: seen ?? asked.thread }
     },
 
     seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
@@ -180,8 +180,8 @@ export function createStories(needs: StoriesNeeds) {
       })
       if (!replied || typeof replied === 'string') return replied
       await looked(replied.turn)
-      const { turns } = await readThread(db, author, threadId, jobs.understandingOf)
-      return { ...replied, turn: turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
+      const seen = await findThread(db, author, threadId, jobs.understandingOf)
+      return { ...replied, turn: seen?.turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
     async deleteTurn(turnId: TurnId): Promise<void> {
@@ -199,31 +199,7 @@ export function createStories(needs: StoriesNeeds) {
       return turn.isReady ? files.playLink(turn.path) : 'still_working'
     },
 
-    async seeQuestion({ threadId }: LinkCaller): Promise<Output<'seeQuestion'>> {
-      const [question] = await db.query<QuestionRow>(
-        `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
-                turn.id as "turnId", turn.text as question, case when ${IS_READY} then turn.audio_path end as "audioPath"
-           from thread
-           join turn on turn.thread_id = thread.id and turn.kind = 'question'
-           join person asker on asker.id = thread.asked_by
-           join person teller on teller.id = thread.teller_id
-           left join call_name called on called.circle_id = thread.circle_id
-            and called.caller_id = thread.asked_by and called.person_id = teller.id
-          where thread.id = $1
-          order by turn.created_at limit 1`,
-        [threadId],
-      )
-      if (!question) throw new Error('A link has no question')
-      const { audioPath, turnId, ...rest } = question
-      const readAloud = await jobs.readAloudOf(db, turnId)
-      return {
-        ...rest,
-        threadId,
-        question: readAloud?.text ?? rest.question,
-        readAloudUrl: await playUrl(readAloud?.path ?? null),
-        originalUrl: await playUrl(audioPath),
-      }
-    },
+    seeQuestion: ({ threadId }: LinkCaller) => seeQuestion(db, threadId, jobs.readAloudOf, playUrl),
 
     /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
     startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
@@ -273,18 +249,17 @@ export { handOverStories } from './deleting'
 export { LINKS_DAILY_MAX } from './links'
 export type { LinksMax } from './links'
 
-/** Recordings from before there was a list of files have no row in it. */
-const IS_READY = `not exists (select 1 from media where media.path = turn.audio_path and media.status <> 'ready')`
-
 export type Answered = Refusal | 'saved' | 'recording_missing' | 'link_used'
 
 export type Stories = ReturnType<typeof createStories>
 
-interface QuestionRow {
-  turnId: TurnId
-  askedBy: string
-  tellerName: string
-  language: Language
-  question: string | null
-  audioPath: string | null
+interface Said {
+  recording: Recording | null
+  text: string | null
+}
+
+interface NewTurn extends Said {
+  threadId: ThreadId
+  authorId: PersonId
+  kind: Turn['kind']
 }

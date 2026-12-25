@@ -18,8 +18,9 @@ create table safety_check (
     when person_id is not null then 'person' when circle_id is not null then 'circle' else 'invitation' end) stored,
   thing_id uuid not null generated always as
     (coalesce(post_id, letter_id, memory_id, turn_id, person_id, circle_id, invitation_id)) stored,
-  -- Whoever put it there, and so hears how it is doing.
-  author_id uuid references person on delete set null,
+  -- Whoever put it there, and so hears how it is doing. No reference, or a look and somebody who closes their account
+  -- could wait for each other for ever.
+  author_id uuid,
   -- A fingerprint of what is in it, made with our secret. Another one means that it has to be looked at again.
   content text not null,
   -- `unsure` waits for a second look. `reported` was fine, until people said that it isn't. `for_admin` was reported as
@@ -97,7 +98,8 @@ create index on safety_look (heard_at) where heard is not null;
 -- What looking cost in a day, for everybody (nobody's id) and for each person. Apart from the money for stories.
 create table safety_spending (
   day date not null,
-  -- No reference, because a look that is still being paid for may outlive them.
+  -- No reference, because a look that is still being paid for may outlive them, and because all who answer through the
+  -- links of one person pay as somebody of their own.
   person_id uuid not null,
   paise integer not null check (paise >= 0),
   primary key (day, person_id)

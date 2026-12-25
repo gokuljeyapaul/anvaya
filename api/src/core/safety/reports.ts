@@ -68,7 +68,6 @@ export function createReports({ db, linkSecret, counting, can, open, tellAdmins,
     // What others see may be another name than the one that waits, and then only that one closes.
     if (why !== null && isName(thing)) await closeName(tx, thing)
     if (why === null || status !== 'fine') return false
-    await tx.query('update safety_check set closed_since = now() where id = $1', [id])
     return closeFor(tx, held, why)
   }
 
@@ -79,7 +78,8 @@ export function createReports({ db, linkSecret, counting, can, open, tellAdmins,
   ): Promise<boolean> {
     const isLook = why === 'look'
     await tx.query(
-      `update safety_check set status = $2, pending = $3::jsonb, attempts = 0, began_at = now(), next_try_at = now()
+      `update safety_check set status = $2, pending = $3::jsonb, attempts = 0, began_at = now(), next_try_at = now(),
+              closed_since = case when status = 'fine' then now() else closed_since end
         where id = $1`,
       [id, isLook ? 'checking' : 'reported', isLook ? JSON.stringify(thing) : null],
     )

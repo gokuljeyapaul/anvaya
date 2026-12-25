@@ -78,25 +78,25 @@ export function createChecking(needs: CheckingNeeds) {
       // An admin let exactly this through before, and its author has gone back to it.
       const isLetThrough = (await decidedByAdmin(tx, thing.id, check.content)) === 'open'
       const verdict = isLetThrough ? 'fine' : seen.verdict
+      const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
+      const status = isReported ? 'reported' : verdict
       const decided = await tx.query(
-        `update safety_check set status = $3, about = $4, help = $5, pending = null
+        `update safety_check set status = $3, about = $4, help = $5, pending = null,
+                opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
           where id = $1 and content = $2 and ${PENDING} returning 1`,
-        [check.id, check.content, verdict, seen.about, seen.help],
+        [check.id, check.content, status, seen.about, seen.help],
       )
       if (decided.length === 0) return false
-      if (verdict !== 'fine') {
-        if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-        return false
-      }
-      if (await staysClosed(tx, thing, check.content, seen.intimate)) {
-        await tx.query(`update safety_check set status = 'reported' where id = $1`, [check.id])
-        await closeName(tx, thing)
-        await tellOfReports(tx, tellAdmins, found, check.content)
-        return false
-      }
-      await open(tx, thing, check.id)
-      return true
+      if (status === 'fine') await open(tx, thing, check.id)
+      else if (isReported) await closeReported(tx, found, check.content)
+      else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
+      return status === 'fine'
     })
+  }
+
+  async function closeReported(tx: DatabasePort, thing: Thing, content: string): Promise<void> {
+    await closeName(tx, thing)
+    await tellOfReports(tx, tellAdmins, thing, content)
   }
 
   async function later(check: Check, status: 'checking' | 'waiting', wait: string, wasPaid = false): Promise<void> {
@@ -137,6 +137,11 @@ export function createChecking(needs: CheckingNeeds) {
     })
   }
 
+  async function hasChanged(which: Which, { content }: Check): Promise<boolean> {
+    const thing = await readThing(db, which)
+    return !thing || (await contentOf(linkSecret, thing)) !== content
+  }
+
   /** True when others can see it now. */
   async function look(which: Which): Promise<boolean> {
     const [check] = await db.query<Check>(
@@ -146,7 +151,7 @@ export function createChecking(needs: CheckingNeeds) {
     const found = check && (await readThing(db, which))
     if (!found) return false
     const thing = { ...found, author: found.author ?? check.authorId }
-    if ((await contentOf(linkSecret, found)) !== check.content) {
+    if (await hasChanged(which, check)) {
       await noteContent(which)
       return false
     }
@@ -158,7 +163,8 @@ export function createChecking(needs: CheckingNeeds) {
       })
       return await decide(thing, check, seen)
     } catch (error) {
-      await noteFailure(thing, check, error)
+      // Or a file in it was deleted meanwhile, and then this says nothing.
+      if (!(await hasChanged(which, check))) await noteFailure(thing, check, error)
       return false
     }
   }

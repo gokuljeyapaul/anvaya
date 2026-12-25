@@ -38,6 +38,7 @@ type Limits = { admins?: string[] } & Pick<
   | 'tales'
   | 'safetyWaitMs'
   | 'safetyDailyLimitPaise'
+  | 'safetyPersonDailyPaise'
 >
 
 export interface Outside {

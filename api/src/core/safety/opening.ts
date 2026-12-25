@@ -28,12 +28,13 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
     post: inCircles('post'),
     memory: inCircles('memory'),
     async letter(tx, id, checkId) {
+      // Only the first time, so one that has come is never on its way again.
       await tx.query('select 1 from letter_delivery where letter_id = $1 order by id for update', [id])
       await tx.query(
         `update letter_delivery set lands_at = $2::timestamptz, lands_on = greatest(lands_on,
                 ($2::timestamptz at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
           where letter_id = $1 and told_at is null and lands_at < $2::timestamptz
-            and exists (select 1 from safety_check where id = $3 and opened_at is null)`,
+            and exists (select 1 from safety_check where id = $3 and opened_at = now())`,
         [id, now().toISOString(), checkId],
       )
     },
@@ -70,10 +71,8 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
       if (arrived.length > 0) await noteInvited(tx, id)
     },
   }
-  return async (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => {
-    await open[kind](tx, id, checkId)
-    await tx.query('update safety_check set opened_at = coalesce(opened_at, now()) where id = $1', [checkId])
-  }
+  /** After the change to its check, in the same transaction. */
+  return (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => open[kind](tx, id, checkId)
 }
 
 export type Opening = ReturnType<typeof createOpening>

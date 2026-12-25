@@ -40,7 +40,9 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
     const now = await contentOf(linkSecret, thing)
     await tx.query(
       `update safety_check set status = $2, content = $3, pending = $4::jsonb, attempts = 0, began_at = now(),
-              next_try_at = now() where id = $1`,
+              next_try_at = now(),
+              opened_at = case when $2 = 'fine' then coalesce(opened_at, now()) else opened_at end
+        where id = $1`,
       now === content ? [check.id, 'fine', now, null] : [check.id, 'checking', now, JSON.stringify(thing)],
     )
     if (now === content) await open(tx, what, check.id)

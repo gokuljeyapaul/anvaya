@@ -94,7 +94,8 @@ it.each(LOCKING_MOST)(
     }
     expect(stuck).toEqual({})
   },
-  60_000,
+  // What is shared is looked at too, so there are twice as many places to stop at.
+  240_000,
 )
 
 it.each(Object.entries(CHANGES))(
