@@ -79,7 +79,7 @@ it('a name with a character that no database can keep is refused, whoever or wha
     ['startCircle', { name: 'Raman family', teller: person }],
     ['renameCircle', { circleId: circle.id, name }],
     ['invite', { circleId: circle.id, who: { kind: 'new', ...person } }],
-    ['changeMember', { circleId: circle.id, personId: meera.id, callName: name }],
+    ['changeRelationship', { circleId: circle.id, personId: meera.id, callName: name }],
     ['createChild', { circleId: circle.id, name, ageBand: '4-6' }],
   ] as const) {
     expect((await answerTo(world, arjun, what, input)).status, `${what} ${JSON.stringify(input)}`).toBe(400)
