@@ -4,6 +4,7 @@ import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
 import { maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
+import { forChild } from '../for-child'
 import { named } from '../named'
 import { happened, happenedOn } from '../posts'
 import { isoTime } from '../time'
@@ -135,7 +136,8 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
             ) as circles,
             page.kind in ('post', 'memory') and not exists (select 1 from shared where shared.id = page.id) as private,
             case when page.thread_id is not null then
-              json_build_object('threadId', page.thread_id, 'turnId', page.id) end as turn,
+              json_strip_nulls(json_build_object('threadId', page.thread_id, 'turnId', page.id, 'forChild', (
+                select ${forChild('turn', '$1')} from turn where turn.id = page.id))) end as turn,
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,

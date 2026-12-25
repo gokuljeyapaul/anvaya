@@ -1,7 +1,19 @@
-import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import type {
+  AudioId,
+  ChildId,
+  CircleId,
+  Input,
+  Output,
+  PersonId,
+  Thread,
+  ThreadId,
+  Turn,
+  TurnId,
+} from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
+import { holdOwnChild } from '../../access/own-child'
 import { isStillIn } from '../../access/still-in'
 import { hasBlocked, wasOpened } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
@@ -43,10 +55,13 @@ export function createStories(needs: StoriesNeeds) {
   const { describe, readAloudOf } = createDescribing(needs)
   const countedLink = createLinkCount(needs)
 
-  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
+  async function addTurn(
+    tx: DatabasePort,
+    { threadId, authorId, kind, recording, text, childId }: NewTurn,
+  ): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
-      'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
-      [threadId, authorId, kind, recording?.path ?? null, text],
+      'insert into turn (thread_id, author_id, kind, audio_path, text, child_id) values ($1, $2, $3, $4, $5, $6) returning id',
+      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.writeDown(tx, turn.id)
@@ -102,7 +117,7 @@ export function createStories(needs: StoriesNeeds) {
      */
     async ask(
       asker: PersonId,
-      { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
+      { circleId, tellerId, question, withoutJoining, forChildId }: Input<'ask'>,
     ): Promise<Output<'ask'> | Refusal | NotAsked | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
@@ -111,6 +126,7 @@ export function createStories(needs: StoriesNeeds) {
       const byLink = withoutJoining && (await mayUseLink(db, tellerId))
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
       const save = async (tx: DatabasePort) => {
+        if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
         if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'
@@ -124,7 +140,7 @@ export function createStories(needs: StoriesNeeds) {
           [circleId, asker, tellerId],
         )
         if (!thread) return null
-        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
+        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', childId: forChildId, ...said })
         const link =
           byLink && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
@@ -283,4 +299,5 @@ interface NewTurn extends Said {
   threadId: ThreadId
   authorId: PersonId
   kind: Turn['kind']
+  childId?: ChildId | undefined
 }

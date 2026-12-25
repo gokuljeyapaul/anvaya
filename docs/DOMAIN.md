@@ -58,7 +58,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Lend a voice, take it back, have something read                              | Member                | Yes             |
 | Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
 | Post or send a letter for their child, and see those posts together          | Guardian              | Yes             |
-| Ask something for their child                                                | Guardian              | Contract only   |
+| Ask something for their child                                                | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
