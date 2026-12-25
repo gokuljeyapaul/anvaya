@@ -48,6 +48,8 @@ CIRCLE_CORE_MAX=5
 
 # How many accounts can be made in a day, by everybody together. Invitations still work after that.
 NEW_ACCOUNTS_DAILY_MAX=200
+# How many of them can come from one internet connection, invited or not. On this machine nobody has one.
+NEW_ACCOUNTS_NETWORK_MAX=10
 
 # The biggest file of each kind, in MB. A handwritten page counts as a picture.
 MEDIA_PICTURE_MAX_MB=10

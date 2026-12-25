@@ -86,9 +86,9 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 
 ## How many new accounts
 
-Up to 10 new accounts a day can be opened from one internet connection, and up to 200 in all of Anvaya. After that, opening an account answers `429 too_many_tries` until the next day. A passkey account is refused at its start already, so the phone never keeps a passkey that opens nothing.
+Up to 10 new accounts a day can be opened from one internet connection, and up to 200 in all of Anvaya. Both are settings. After that, opening an account answers `429 too_many_tries` until the next day. A passkey account is refused at its start already, so the phone never keeps a passkey that opens nothing.
 
-Joining with an invitation counts too, but only the 10 can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in or accepting an invitation.
+Joining with an invitation counts too, but only the limit for one connection can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in or accepting an invitation.
 
 ## Links and invitations
 
