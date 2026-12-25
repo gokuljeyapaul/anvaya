@@ -33,13 +33,14 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 27                      | Circles and profiles                                                                                                                             | 11.1 to 11.6                    |
 | 28                      | Events and media                                                                                                                                 | 12.1 to 12.4                    |
 | 29                      | Timelines                                                                                                                                        | 13.1 to 13.6                    |
-| 30                      | Every Sarvam product connected: Dictate, Document AI, Sarvam Translate and voice cloning. Each has a rehearsal, evals and a real recorded answer | None                            |
-| 31                      | Messages and letters, sent and travelling                                                                                                        | 14.1 to 14.5                    |
-| 32                      | Letters that are spoken, handwritten or translated                                                                                               | 14.6 to 14.8                    |
-| 33                      | Memories                                                                                                                                         | 15.1 to 15.3                    |
-| 34                      | A story in someone's voice                                                                                                                       | 16.1 to 16.6                    |
-| 35                      | The voice helper, with Voice Agents                                                                                                              | 18.1 to 18.7                    |
-| 36                      | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                    |
+| 30                      | Housekeeping: how long things are kept, and a clean-up that can be run by hand                                                                   | 19.1 to 19.8                    |
+| 31                      | Every Sarvam product connected: Dictate, Document AI, Sarvam Translate and voice cloning. Each has a rehearsal, evals and a real recorded answer | None                            |
+| 32                      | Messages and letters, sent and travelling                                                                                                        | 14.1 to 14.5                    |
+| 33                      | Letters that are spoken, handwritten or translated                                                                                               | 14.6 to 14.8                    |
+| 34                      | Memories                                                                                                                                         | 15.1 to 15.3                    |
+| 35                      | A story in someone's voice                                                                                                                       | 16.1 to 16.6                    |
+| 36                      | The voice helper, with Voice Agents                                                                                                              | 18.1 to 18.7                    |
+| 37                      | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                    |
 | When the accounts exist | Supabase and R2                                                                                                                                  | Rerun against the real services |
 | Last                    | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2  |
 
@@ -63,7 +64,7 @@ Known gaps, each owned by a later pull request.
 | There is no limit yet on the size of an upload                                                                                                                        | PR 28, media                                                     |
 | Prism is less sure about real danger told lightly, where nobody was hurt. The highest of these reached 0.847, and a show needs 0.9. Arjun's preview is the safety net | The wording, with new held-back stories                          |
 | An invitation stays good after the person who sent it stops being a core member                                                                                       | PR 28                                                            |
-| The last core member can't leave, because a circle can't be closed yet                                                                                                | Before going live                                                |
+| The last core member can't leave, because a circle can't be closed yet                                                                                                | PR 30                                                            |
 | The locks that keep circle limits were tried by hand on a real Postgres server, with changes at the same moment. No committed test does that yet                      | Real Supabase                                                    |
 
 ## How a pull request is built
