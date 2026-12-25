@@ -37,7 +37,7 @@ export { DAILY_SHARE_PAISE, DailyLimitReached, forgetSpendingOf } from './spendi
 export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
 export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
-export { SOUND_PLACE } from './steps'
+export { IS_A_NEW_SOUND } from './steps'
 
 export interface JobsNeeds extends DailyLimits {
   db: DatabasePort

@@ -28,7 +28,7 @@ interface Results {
 
 /**
  * False when the turn was deleted while AI was working on it, or its author said no to that. Until this is saved, they
- * can't change their mind.
+ * can't change their mind. Also when a sound was there already: the first one stays, so nobody loses a file.
  */
 export async function saveResult<K extends keyof Results>(
   db: DatabasePort,
@@ -36,12 +36,13 @@ export async function saveResult<K extends keyof Results>(
   kind: K,
   content: Results[K],
 ): Promise<boolean> {
+  const ifThere = kind === 'read_aloud' ? 'nothing' : 'update set content = excluded.content, created_at = now()'
   const saved = await db.query(
     `insert into derived (turn_id, kind, content)
      select turn.id, $2, $3::jsonb from turn
        join consent on consent.person_id = turn.author_id and consent.kind = 'ai_processing' and consent.granted
       where turn.id = $1 for key share of turn for share of consent
-     on conflict (turn_id, kind) do update set content = excluded.content, created_at = now()
+     on conflict (turn_id, kind) do ${ifThere}
      returning 1`,
     [turnId, kind, JSON.stringify(content)],
   )

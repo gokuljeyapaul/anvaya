@@ -38,8 +38,11 @@ export interface TurnForAi {
 /** `beforeStart` notes an outside job before it can call back. */
 type Step = (needs: StepNeeds, turn: TurnForAi, beforeStart: (jobId: string) => Promise<void>) => Promise<StepOutcome>
 
-/** Where a turn is read aloud, as SQL over `turn`. The same place every time it is tried. */
-export const SOUND_PLACE = `turn.author_id || '/read-aloud/' || turn.id`
+/** A new place each time, because an older sound of the same turn may still be waiting to be deleted. */
+const newPlaceOf = ({ id, authorId }: TurnForAi) => `${authorId}/read-aloud/${id}/${crypto.randomUUID()}`
+/** A sound that is just being made, as SQL over `job`. Nothing else points to it yet. */
+export const IS_A_NEW_SOUND = (path: string) =>
+  `job.kind = 'read_aloud' and job.status = 'running' and ${path} like '%/read-aloud/' || job.turn_id || '/%'`
 
 export const STEPS: Record<JobKind, Step> = {
   async transcribe({ db, files, ai }, turn, beforeStart) {
@@ -95,7 +98,7 @@ export const STEPS: Record<JobKind, Step> = {
     const lines = turn.from === turn.to ? [said] : await ai.translate({ lines: [said], from: turn.from, to: turn.to })
     const text = lines.join(' ')
     const { audio, contentType } = await ai.readAloud({ text, language: turn.to })
-    const path = `${turn.authorId}/read-aloud/${turn.id}`
+    const path = newPlaceOf(turn)
     await files.write({ path, content: audio, contentType })
     if (!(await saveResult(db, turn.id, 'read_aloud', { text, path }))) await trash.add(db, [path])
     return 'done'
