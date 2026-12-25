@@ -40,10 +40,13 @@ const TABLES = `circle circle_member call_name member_confirmation invitation th
   show_choice post post_circle memory memory_circle memory_thing letter letter_delivery voice_circle reading child`.split(
   /\s+/,
 )
+/** What he shared before he was out may still be found fine. Then its place moves, and a name that he gave is read. */
+const AS_SHARED = `(to_jsonb(t) - array['created_at', 'shared_at', 'sent_at', 'lands_at', 'told_at', 'wanted_name']
+  || jsonb_build_object('name', coalesce(to_jsonb(t) ->> 'wanted_name', to_jsonb(t) ->> 'name')))::text`
 async function everythingThere(): Promise<Record<string, string>> {
   const all = TABLES.map(
     (table) =>
-      `select '${table}' as name, coalesce(string_agg(t::text, ' ' order by t::text), '') as rows from ${table} t`,
+      `select '${table}' as name, coalesce(string_agg(${AS_SHARED}, ' ' order by ${AS_SHARED}), '') as rows from ${table} t`,
   )
   const { rows } = await database().pool.query<{ name: string; rows: string }>(all.join(' union all '))
   return Object.fromEntries(rows.map(({ name, rows }) => [name, rows]))

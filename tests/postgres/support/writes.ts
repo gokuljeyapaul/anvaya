@@ -13,6 +13,7 @@ import { changeMemory, createMemory, deleteMemory, put, shareMemory } from '../.
 import { askFor, takeVoiceBack } from '../../support/readings'
 import { changePost, createPost, deletePost, sharePost, unsharePost } from '../../support/timelines'
 import { accepts } from '../../support/invitations'
+import { allFoundFine } from './found-fine'
 import type { Outside, Server } from './servers'
 
 export interface People {
@@ -63,6 +64,7 @@ export async function aFamily(pool: Pool, people: People): Promise<Family> {
   ])
   const [made] = rows
   if (!made) throw new Error('No family was made')
+  await allFoundFine(pool)
   const { circleId, ...ids } = made
   const linkUrl = `https://anvaya.test/answer#${token}`
   return { ...people, ...ids, circle: { id: circleId, name: 'Raman family' }, linkUrl, invitationToken: token }

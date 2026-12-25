@@ -34,6 +34,12 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
 
   return {
     async noteLandings(): Promise<void> {
+      // Every minute asks. So nothing more is asked while nothing has landed.
+      const landed = await db.query(
+        `select 1 from letter_delivery where told_at is null and ${hasLanded('letter_delivery', '$1')} limit 1`,
+        [now().toISOString()],
+      )
+      if (landed.length === 0) return
       while ((await noteSome()) === MOST_AT_ONCE);
     },
 
