@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGE_BANDS, createChild, KAVYA, NOT_FOUND, openView, previewFor, putOnShelf } from '../support/children'
+import { atHome, seeCircles } from '../support/home'
 import {
   removeChild,
   seeChildren,
@@ -28,7 +29,7 @@ beforeEach(async () => {
   world = await createWorld()
   family = await withAChild(world)
 })
-const childrenOf = async (who: 'arjun' | 'meera') => must(await seeChildren(family[who].call)).children
+const childrenOf = async (who: 'arjun' | 'meera') => must(await seeChildren(family[who].call)).items
 /** Every row and file that still says something of the child. */
 const traces = async () => {
   const rows = Object.values(await everything(world)).flat()
@@ -50,8 +51,8 @@ describe('whose child it is', () => {
     ]
     for (const refused of await Promise.all(tries)) expect(refused).toEqual(NOT_FOUND)
     expect(await childrenOf('meera')).toHaveLength(1)
-    must(await arjun.call('home', {}))
-    expect(must(await seeShelf(meera.call, child.id)).stories).toEqual([])
+    must(await seeCircles(arjun.call))
+    expect(must(await seeShelf(meera.call, child.id)).items).toEqual([])
   })
 
   it('an ordinary member cannot make one', async () => {
@@ -70,7 +71,7 @@ describe('a child is not somebody in the circle', () => {
   it('is in no list, and cannot be asked, written to or invited', async () => {
     const { arjun, meera, circle, child } = family
     for (const { call } of [arjun, meera]) {
-      expect(JSON.stringify([await membersOf(call, circle), must(await call('home', {}))])).not.toContain('Kuttima')
+      expect(JSON.stringify([await membersOf(call, circle), must(await atHome(call))])).not.toContain('Kuttima')
     }
     const childId = child.id as Household['appaId']
     const asked = { circleId: circle.id, tellerId: childId, question: QUESTION, withoutJoining: true }
@@ -137,7 +138,7 @@ describe('when the adult goes, so does everything kept for the child', () => {
     expect(await traces()).toEqual([])
     // The phone is in the child's hand, so it must not turn back into the adult's.
     expect(await seeView(phone)).toEqual({ ok: false, error: 'sign_in_required' })
-    expect(await phone('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await seeCircles(phone)).toEqual({ ok: false, error: 'sign_in_required' })
     expect(world.problems).toEqual([])
   })
 
@@ -161,7 +162,7 @@ describe('when the adult goes, so does everything kept for the child', () => {
     await daysPass(quiet, 40)
     await quiet.cleanUp()
     expect(JSON.stringify(await everything(quiet))).not.toContain(child.id)
-    expect(must(await seeChildren(meera.call)).children).toEqual([])
+    expect(must(await seeChildren(meera.call)).items).toEqual([])
     await world.wipe({ appName: 'anvaya' })
     expect(await traces()).toEqual([])
   })

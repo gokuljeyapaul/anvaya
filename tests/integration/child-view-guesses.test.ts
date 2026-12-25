@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { handedOver, leaveView, startLeaving, VIEW_OPEN } from '../support/children'
+import { seeCircles } from '../support/home'
 import { PASSWORD } from '../support/circles'
 import { closeAccount } from '../support/closing'
 import { daysPass } from '../support/housekeeping'
@@ -44,10 +45,10 @@ describe('a child who guessed the way out ten times', () => {
 
   it('gets no further that day, even with the right password', async () => {
     expect(await leaveView(phone, RIGHT)).toEqual(TOO_MANY)
-    expect(await phone('home', {})).toEqual(VIEW_OPEN)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
     await daysPass(world, 1)
     must(await leaveView(phone, RIGHT))
-    must(await phone('home', {}))
+    must(await seeCircles(phone))
   })
 })
 
@@ -69,5 +70,5 @@ it('the adult’s passkey still gets the phone back after too many guesses', asy
   await childGuesses(11)
   const { options } = must(await startLeaving(phone))
   must(await leaveView(phone, { passkey: await key.get(options) }))
-  must(await phone('home', {}))
+  must(await seeCircles(phone))
 })

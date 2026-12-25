@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createChild, leaveView, openView } from '../support/children'
+import { seeCircles } from '../support/home'
 import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { must } from '../support/people'
 import { realDatabase } from './support/database'
@@ -26,7 +27,7 @@ it('of opening a child’s view and signing in again on that phone, only one eve
     const works = [() => openView(call, child.id), signIn]
     const [first, second] = await Promise.all((round % 2 ? works : works.toReversed()).map((work) => work()))
     expect([first?.ok, second?.ok].toSorted()).toEqual([false, true])
-    const isInView = !(await call('home', {})).ok
+    const isInView = !(await seeCircles(call)).ok
     expect(isInView).toBe((round % 2 ? first : second)?.ok)
     if (isInView) must(await leaveView(call, { password: PASSWORD }))
   }

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { SignedIn } from '../../api/src/integrations/ports'
 import { handedOver, leaveView, openView, seeView } from '../support/children'
+import { seeCircles } from '../support/home'
 import { PASSWORD } from '../support/circles'
 import { addPhone, finishSignIn, startSignIn } from '../support/passkeys'
 import { must } from '../support/people'
@@ -50,6 +51,6 @@ it.each(['a password', 'a passkey'])(
     must(await seeView(phone))
     held.go()
     await late
-    expect((await phone('home', {})).ok, 'the phone opened the adult’s home').toBe(false)
+    expect((await seeCircles(phone)).ok, 'the phone opened the adult’s home').toBe(false)
   },
 )

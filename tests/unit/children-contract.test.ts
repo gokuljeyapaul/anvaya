@@ -15,27 +15,34 @@ function read(name: string, input: object): unknown {
 }
 
 it.each([
-  ['seeChildren', 'GET', '/me/children', { who: 'signed_in' }],
-  ['createChild', 'POST', '/circles/:circleId/children', { who: 'member', action: 'add_child', thing: 'circle' }],
+  ['seeChildren', 'GET', '/children', { who: 'signed_in' }],
+  ['createChild', 'POST', '/children', { who: 'member', action: 'add_child', thing: 'circle' }],
   ['seeChild', 'GET', '/children/:childId', looksAfter],
   ['updateChild', 'PUT', '/children/:childId', looksAfter],
   ['removeChild', 'DELETE', '/children/:childId', looksAfter],
-  ['previewForChild', 'GET', '/children/:childId/preview', looksAfter],
+  ['previewForChild', 'POST', '/children/:childId/previews', looksAfter],
   ['seeShelf', 'GET', '/children/:childId/stories', looksAfter],
   ['putOnShelf', 'PUT', '/children/:childId/stories/:turnId', looksAfter],
   ['takeOffShelf', 'DELETE', '/children/:childId/stories/:turnId', looksAfter],
-  ['openChildView', 'POST', '/children/:childId/view', looksAfter],
-  ['seeChildView', 'GET', '/child-view', inView],
-  ['seeChildStory', 'GET', '/child-view/stories/:turnId', inView],
-  ['startLeavingChildView', 'POST', '/child-view/exit/options', inView],
-  ['leaveChildView', 'POST', '/child-view/exit', inView],
+  ['openChildView', 'POST', '/child-sessions', looksAfter],
+  ['seeChildView', 'GET', '/child-sessions/current', inView],
+  ['seeChildStories', 'GET', '/child-sessions/current/stories', inView],
+  ['seeChildStory', 'GET', '/child-sessions/current/stories/:turnId', inView],
+  ['startLeavingChildView', 'POST', '/child-sessions/current/closure/options', inView],
+  ['leaveChildView', 'POST', '/child-sessions/current/closure', inView],
 ])('offers %s as %s %s', (name, method, path, access) => {
   expect(all.get(name)).toMatchObject({ method, path, access })
 })
 
-it('lets a child do four things, and no more', () => {
+it('lets a child do five things, and no more', () => {
   const theirs = [...all].filter(([, { access }]) => (access.who as string) === 'child_view').map(([name]) => name)
-  expect(theirs.toSorted()).toEqual(['leaveChildView', 'seeChildStory', 'seeChildView', 'startLeavingChildView'])
+  expect(theirs.toSorted()).toEqual([
+    'leaveChildView',
+    'seeChildStories',
+    'seeChildStory',
+    'seeChildView',
+    'startLeavingChildView',
+  ])
 })
 
 it('says why something is refused', () => {
@@ -72,10 +79,14 @@ describe('what the child’s phone gets', () => {
     return all.get(name)?.output.safeParse(answer).data
   }
 
-  it('is the name and the shelf, and never a count or what comes next', () => {
-    const view = { name: 'Kuttima', stories: [story] }
-    const more = { ...view, ...extras, stories: [{ ...story, ...extras, isNew: true }] }
-    expect(shown('seeChildView', more)).toEqual(view)
+  it('is a name, and nothing more about them', () => {
+    const more = { name: 'Kuttima', ...extras, id: ID, ageBand: '4-6', guardianId: ID }
+    expect(shown('seeChildView', more)).toEqual({ name: 'Kuttima' })
+  })
+
+  it('is the shelf, and never a count, or what is new', () => {
+    const more = { ...extras, items: [{ ...story, ...extras, isNew: true }], next: null }
+    expect(shown('seeChildStories', more)).toEqual({ items: [story], next: null })
   })
 
   it('is one story, with nothing after it', () => {

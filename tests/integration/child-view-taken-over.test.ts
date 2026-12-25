@@ -2,7 +2,9 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import type { SignedIn } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import { handedOver, leaveView, openView, seeView, VIEW_OPEN } from '../support/children'
+import { seeCircles } from '../support/home'
 import { PASSWORD } from '../support/circles'
+import { joins } from '../support/invitations'
 import { must } from '../support/people'
 import {
   finishAccount,
@@ -34,7 +36,7 @@ beforeEach(async () => {
   must(await leaveView(phone, { password: PASSWORD }))
 })
 
-type Opens = 'signIn' | 'signUp' | 'openSession' | 'finishGoogle'
+type Opens = 'signIn' | 'signUp' | 'openSession'
 /** Runs `meanwhile` once the new session is there, and before anybody has answered. Gives back every such session. */
 function whenOpened(how: Opens, meanwhile: () => Promise<unknown>): SignedIn[] {
   const made: SignedIn[] = []
@@ -55,16 +57,11 @@ const WAYS: [string, Opens, () => Promise<() => Promise<unknown>>][] = [
   ['signs in', 'signIn', () => Promise.resolve(() => phone('signIn', MEERA))],
   ['signs up', 'signUp', () => Promise.resolve(() => phone('signUp', { ...KAVYA, name: 'Kavya', language: 'en-IN' }))],
   [
-    'comes with Google',
-    'finishGoogle',
-    () => Promise.resolve(() => phone('finishGoogle', { code: 'google@example.com', state: 'state-1' })),
-  ],
-  [
     'joins with a password',
     'signUp',
     async () => {
       const token = await inviteByName(family.arjun.call, family.circle, 'Kavya')
-      return () => phone('join', { token, ...KAVYA })
+      return () => joins(phone, token, KAVYA)
     },
   ],
   [
@@ -110,10 +107,10 @@ it.each(WAYS)('whoever %s too late gets no cookie, and their new session has end
 it('an account that was made too late is there, and its owner can sign in elsewhere', async () => {
   const token = await inviteByName(family.arjun.call, family.circle, 'Kavya')
   whenOpened('signUp', handsOver)
-  expect(await phone('join', { token, ...KAVYA })).toEqual(VIEW_OPEN)
+  expect(await joins(phone, token, KAVYA)).toEqual(VIEW_OPEN)
   const hers = world.browser()
   must(await hers('signIn', KAVYA))
-  expect(must(await hers('home', {})).circles.map(({ id }) => id)).toEqual([family.circle.id])
+  expect(must(await seeCircles(hers)).items.map(({ id }) => id)).toEqual([family.circle.id])
 })
 
 it('a view can’t be opened with a session that was replaced while it was on its way', async () => {
@@ -127,7 +124,7 @@ it('a view can’t be opened with a session that was replaced while it was on it
   expect(await openView(phone, family.child.id)).toEqual(SIGNED_OUT)
   expect(hasSignedIn).toBe(true)
   // This phone has the new session, and no child has it.
-  must(await phone('home', {}))
+  must(await seeCircles(phone))
   expect((await seeView(phone)).ok).toBe(false)
   expect((await world.send('GET', '/me', { cookie: old })).status).toBe(401)
 })
@@ -141,7 +138,7 @@ it('nor is one freed by a sign-in that began with the session before that', asyn
   })
   expect(await phone('signIn', MEERA)).toEqual(SIGNED_OUT)
   expect(isLate).toBe(false)
-  expect(await phone('home', {})).toEqual(VIEW_OPEN)
+  expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
   const alive = await Promise.all(made.map(({ sessionToken }) => world.signIn.loginFor(sessionToken)))
   expect(alive.filter((login) => login !== null)).toHaveLength(1)
 })
@@ -149,16 +146,5 @@ it('nor is one freed by a sign-in that began with the session before that', asyn
 it('pressing the button for the child’s view twice opens it', async () => {
   const both = await Promise.all([1, 2].map(() => openView(phone, family.child.id)))
   expect(both.some(({ ok }) => ok)).toBe(true)
-  must(await seeView(phone))
-})
-
-it('a Google page that was waiting when the view opened comes back to a child’s phone', async () => {
-  must(await phone('startGoogle', {}))
-  await handsOver()
-  const cookie = world.cookieOf(phone)
-  const asked = vi.spyOn(world.signIn, 'finishGoogle')
-  expect(await phone('finishGoogle', { code: 'meera@example.com', state: 'state-1' })).toEqual(VIEW_OPEN)
-  expect(asked).not.toHaveBeenCalled()
-  expect(world.cookieOf(phone)).toBe(cookie)
   must(await seeView(phone))
 })

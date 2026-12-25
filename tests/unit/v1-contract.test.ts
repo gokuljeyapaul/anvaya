@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { REQUESTS, statusesOf } from '../support/requests'
 
-const all = Object.entries<Omit<Endpoint, 'statuses'> & { statuses: readonly number[] }>(contract)
+const all = Object.entries<Endpoint & { statuses?: readonly number[] }>(contract)
 const inPath = (path: string) => [...path.matchAll(/:(\w+)/g)].map(([, param = '']) => param)
 const segmentsOf = (path: string) => path.split('/').slice(1)
 type Schema = Record<string, unknown>
@@ -106,14 +106,23 @@ describe('every request, now and later', () => {
     'seeMemory.things',
     'seePost.circles',
     'seePost.media',
-    'seeShelf.stories',
     'seeShow.scenes',
     'seeThread.turns',
     'seeWaysIn.passkeys',
   ]
 
   /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
-  const SHORT = new Set(['ourWords', 'seeCircles', 'seeEnvelopes', 'seeMembers', 'seeTales', 'seeVoices'])
+  const SHORT = new Set([
+    'ourWords',
+    'seeChildren',
+    'seeChildStories',
+    'seeCircles',
+    'seeEnvelopes',
+    'seeMembers',
+    'seeShelf',
+    'seeTales',
+    'seeVoices',
+  ])
 
   it('gives every list as items and what comes next, and one that can grow in pages', () => {
     const odd = all

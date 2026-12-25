@@ -27,7 +27,7 @@ describe('for the adult', () => {
     const { arjun, meera, circle } = await withAChild(world)
     const response = await answerTo(world, meera.call, 'createChild', { circleId: circle.id, ...KAVYA })
     const made = (await response.json()) as { id: string }
-    const asked = `https://api.anvaya.test${V1}/circles/${circle.id}/children`
+    const asked = `https://api.anvaya.test${V1}/children`
     const { pathname } = new URL(response.headers.get('location') ?? '/nowhere', asked)
     expect([response.status, pathname]).toEqual([201, `${V1}/children/${made.id}`])
 
@@ -51,7 +51,6 @@ describe('for the adult', () => {
       ['putOnShelf', { ...one, title: TITLE, mark }],
       ['takeOffShelf', one],
       ['takeOffShelf', one],
-      ['openChildView', { childId: child.id }],
     ] as const) {
       const response = await answerTo(world, meera.call, name, input)
       expect([name, response.status, await response.text()]).toEqual([name, 204, ''])
@@ -71,14 +70,14 @@ describe('a phone in a child’s hand', () => {
     expect(theirs.headers.has('set-cookie')).toBe(false)
     expect(await everythingIn(theirs)).toEqual(await everythingIn(await ask({})))
     // And it is still the child's.
-    await expectProblem(await world.send('GET', '/home', { cookie }), 403, 'child_view_open')
+    await expectProblem(await world.send('GET', '/circles', { cookie }), 403, 'child_view_open')
   }
 
   it.each([
-    ['DELETE', '/child-view', 'GET, HEAD'],
-    ['GET', '/child-view/exit', 'POST'],
+    ['DELETE', '/child-sessions/current', 'GET, HEAD'],
+    ['GET', '/child-sessions/current/closure', 'POST'],
     ['PATCH', '/me', 'GET, HEAD, PUT'],
-    ['POST', '/home', 'GET, HEAD'],
+    ['DELETE', '/circles', 'GET, HEAD, POST'],
   ])('learns nothing from the wrong method: %s %s', async (method, path, allow) => {
     await hearsWhatAnyoneHears(405, 'method_not_allowed', async (cookie) => {
       const response = await world.send(method, path, { ...JSON_TYPE, ...cookie })
@@ -133,7 +132,7 @@ describe('a phone in a child’s hand', () => {
     const elsewhere = world.browser()
     must(await elsewhere('signIn', { email: 'meera@example.com', password: PASSWORD }))
     must(await removeChild(elsewhere, child.id))
-    const answer = await world.send('GET', '/child-view', { cookie: world.cookieOf(phone) })
+    const answer = await world.send('GET', '/child-sessions/current', { cookie: world.cookieOf(phone) })
     await expectProblem(answer, 401, 'sign_in_required')
     expect(answer.headers.get('www-authenticate')).toBe('Session')
     must(await createChild(elsewhere, circle))

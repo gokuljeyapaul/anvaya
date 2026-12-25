@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TOOTH_SHOW } from '../../api/src/integrations/fake'
 import { approves, createChild, handedOver, KAVYA, leaveView, previewFor, removeChild } from '../support/children'
-import { seeChildren, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
+import { seeCircles } from '../support/home'
+import { seeChildren, seeStories, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
 import { openView, tellsAStory } from '../support/children'
 import { membersOf, PASSWORD, relativeIn, send } from '../support/circles'
 import { everything } from '../support/housekeeping'
@@ -20,7 +21,7 @@ describe('17. Children', () => {
   it("17.1 A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.", async () => {
     const { meera, arjun, circle, child } = await withAChild(world)
     expect(child).toEqual({ id: child.id, circleId: circle.id, name: KAVYA.name, ageBand: KAVYA.ageBand })
-    expect(must(await seeChildren(arjun.call)).children).toEqual([])
+    expect(must(await seeChildren(arjun.call)).items).toEqual([])
     const kavya = await relativeIn(world, circle, 'Kavya')
     expect((await createChild(kavya.call, circle)).ok).toBe(false)
     expect((await createChild(meera.call, circle, { ...KAVYA, iAmTheirGuardian: false })).ok).toBe(false)
@@ -29,10 +30,9 @@ describe('17. Children', () => {
 
   it("17.2 That adult opens the child's view, which shows only what they put there, one thing at a time, after seeing it as the child will. Only stories judged gentle can be put there.", async () => {
     const family = await handedOver(world)
-    expect(must(await seeView(family.phone))).toEqual({
-      name: 'Kuttima',
-      stories: [{ turnId: family.storyId, title: TITLE, from: expect.any(String) as unknown }],
-    })
+    expect(must(await seeView(family.phone))).toEqual({ name: 'Kuttima' })
+    const onlyOne = { turnId: family.storyId, title: TITLE, from: expect.any(String) as unknown }
+    expect(must(await seeStories(family.phone))).toEqual({ items: [onlyOne], next: null })
     must(await seeStory(family.phone, family.storyId))
     must(await leaveView(family.phone, { password: PASSWORD }))
     world.judge.says = { kind: 'memory', mood: 'sad' }
@@ -71,10 +71,10 @@ describe('17. Children', () => {
 
   it("17.6 Leaving the child's view takes the adult's own password or passkey. Until then, that phone can do nothing else.", async () => {
     const { phone } = await handedOver(world)
-    expect(await phone('home', {})).toEqual(VIEW_OPEN)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
     expect(await phone('signOut', {})).toEqual(VIEW_OPEN)
     expect((await leaveView(phone, { password: 'a-guess-by-a-child' })).ok).toBe(false)
     must(await leaveView(phone, { password: PASSWORD }))
-    must(await phone('home', {}))
+    must(await seeCircles(phone))
   })
 })

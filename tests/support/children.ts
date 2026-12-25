@@ -2,6 +2,7 @@ import type { Circle, PersonId, Scene, TurnId } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
 import { newPerson, relativeIn, send, setRole } from './circles'
 import type { Someone } from './circles'
+import type { List } from './home'
 import { appaAnswers, ask, must, QUESTION } from './people'
 import type { Asks, Proof } from './passkeys'
 import type { GetOptions } from './software-passkey'
@@ -38,10 +39,7 @@ export interface OnShelf {
   /** False when it has changed, so the child can't open it until the adult has looked again. */
   isOpen: boolean
 }
-export interface ChildView {
-  name: string
-  stories: Pick<ChildStory, 'turnId' | 'title' | 'from'>[]
-}
+export type ChildStoryCard = Pick<ChildStory, 'turnId' | 'title' | 'from'>
 
 export const NOT_FOUND = { ok: false, error: 'not_found' }
 export const VIEW_OPEN = { ok: false, error: 'child_view_open' }
@@ -49,7 +47,7 @@ export const VIEW_OPEN = { ok: false, error: 'child_view_open' }
 export const KAVYA = { name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true }
 export const createChild = (call: Call, { id }: Home, about: object = KAVYA) =>
   send<Child>(call, 'createChild', { circleId: id, ...about })
-export const seeChildren = (call: Call) => send<{ children: Child[] }>(call, 'seeChildren', {})
+export const seeChildren = (call: Call) => send<List<Child>>(call, 'seeChildren', {})
 export const updateChild = (call: Call, childId: string, about: object) =>
   send<Child>(call, 'updateChild', { childId, ...about })
 export const removeChild = (call: Call, childId: string) => send<object>(call, 'removeChild', { childId })
@@ -59,12 +57,14 @@ export const previewFor = (call: Call, childId: string, turnId: string, title = 
   send<Preview>(call, 'previewForChild', { childId, turnId, title })
 export const putOnShelf = (call: Call, childId: string, turnId: string, mark: string, title = TITLE) =>
   send<object>(call, 'putOnShelf', { childId, turnId, title, mark })
-export const seeShelf = (call: Call, childId: string) => send<{ stories: OnShelf[] }>(call, 'seeShelf', { childId })
+export const seeShelf = (call: Call, childId: string) => send<List<OnShelf>>(call, 'seeShelf', { childId })
 export const takeOffShelf = (call: Call, childId: string, turnId: string) =>
   send<object>(call, 'takeOffShelf', { childId, turnId })
 
-export const openView = (call: Call, childId: string) => send<object>(call, 'openChildView', { childId })
-export const seeView = (call: Call) => send<ChildView>(call, 'seeChildView', {})
+export const openView = (call: Call, childId: string) => send<{ name: string }>(call, 'openChildView', { childId })
+/** Whose shelf the phone in their hand shows. */
+export const seeView = (call: Call) => send<{ name: string }>(call, 'seeChildView', {})
+export const seeStories = (call: Call) => send<List<ChildStoryCard>>(call, 'seeChildStories', {})
 export const seeStory = (call: Call, turnId: string) => send<ChildStory>(call, 'seeChildStory', { turnId })
 export const startLeaving = (call: Call) => send<Asks<GetOptions>>(call, 'startLeavingChildView', {})
 export const leaveView = (call: Call, proof: Proof) => send<object>(call, 'leaveChildView', { proof })

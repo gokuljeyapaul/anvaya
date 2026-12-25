@@ -10,7 +10,17 @@ import {
   previewFor,
   putOnShelf,
 } from '../support/children'
-import { seeShelf, seeStory, seeView, shelves, takeOffShelf, tellsAStory, TITLE, withAChild } from '../support/children'
+import {
+  seeShelf,
+  seeStory,
+  seeStories,
+  shelves,
+  takeOffShelf,
+  tellsAStory,
+  TITLE,
+  withAChild,
+} from '../support/children'
+import { seeCircles } from '../support/home'
 import type { Household } from '../support/children'
 import { PASSWORD, startAlone } from '../support/circles'
 import { appaJoins, must } from '../support/people'
@@ -25,7 +35,7 @@ let world: World
 beforeEach(async () => {
   world = await createWorld()
 })
-const shelfOf = async ({ meera, child }: Household) => must(await seeShelf(meera.call, child.id)).stories
+const shelfOf = async ({ meera, child }: Household) => must(await seeShelf(meera.call, child.id)).items
 
 describe('putting a story on the shelf', () => {
   let family: Household
@@ -114,7 +124,7 @@ describe('what the child gets', () => {
     const { story, mark } = must(await previewFor(meera.call, child.id, storyId))
     expect(story).toMatchObject({ turnId: storyId, title: TITLE, scenes: [TOOTH_SHOW.scenes[1]] })
     must(await putOnShelf(meera.call, child.id, storyId, mark))
-    must(await meera.call('home', {}))
+    must(await seeCircles(meera.call))
     const { phone } = await opened(family)
     const got = must(await seeStory(phone, storyId))
     const same = ({ turnId, title, from, scenes }: typeof story) => ({ turnId, title, from, scenes })
@@ -134,7 +144,7 @@ describe('what the child gets', () => {
     const family = await handedOver(world)
     const { storyId } = await tellsAStory(world, family)
     expect(await seeStory(family.phone, storyId)).toEqual(NOT_FOUND)
-    expect(must(await seeView(family.phone)).stories.map(({ turnId }) => turnId)).toEqual([family.storyId])
+    expect(must(await seeStories(family.phone)).items.map(({ turnId }) => turnId)).toEqual([family.storyId])
   })
 })
 
@@ -144,7 +154,7 @@ describe('something changes later', () => {
     family = await handedOver(world)
   })
   const isGone = async () => {
-    expect(must(await seeView(family.phone)).stories).toEqual([])
+    expect(must(await seeStories(family.phone)).items).toEqual([])
     expect(await seeStory(family.phone, family.storyId)).toEqual(NOT_FOUND)
   }
 

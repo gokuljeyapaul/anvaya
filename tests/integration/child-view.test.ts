@@ -2,6 +2,7 @@ import { contract } from '@anvaya/shared'
 import type { Endpoint } from '@anvaya/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createChild, handedOver, leaveView, NOT_FOUND, openView, seeStory, seeView } from '../support/children'
+import { seeCircles } from '../support/home'
 import { startLeaving, VIEW_OPEN, withAChild } from '../support/children'
 import { PASSWORD, startAlone } from '../support/circles'
 import { daysPass } from '../support/housekeeping'
@@ -12,7 +13,7 @@ import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
 vi.setConfig({ testTimeout: 30_000 })
-const THEIRS = ['leaveChildView', 'seeChildStory', 'seeChildView', 'startLeavingChildView']
+const THEIRS = ['leaveChildView', 'seeChildStories', 'seeChildStory', 'seeChildView', 'startLeavingChildView']
 
 let world: World
 beforeEach(async () => {
@@ -66,8 +67,8 @@ describe('a phone in a child’s hand', () => {
     const { arjun } = await handedOver(world)
     const herOther = world.browser()
     must(await herOther('signIn', { email: 'meera@example.com', password: PASSWORD }))
-    must(await herOther('home', {}))
-    must(await arjun.call('home', {}))
+    must(await seeCircles(herOther))
+    must(await seeCircles(arjun.call))
     for (const call of [herOther, arjun.call]) {
       expect((await seeView(call)).ok).toBe(false)
       expect((await leaveView(call, { password: PASSWORD })).ok).toBe(false)
@@ -77,7 +78,7 @@ describe('a phone in a child’s hand', () => {
   it('can’t be opened for someone else’s child', async () => {
     const { arjun, child } = await withAChild(world)
     expect(await openView(arjun.call, child.id)).toEqual(NOT_FOUND)
-    must(await arjun.call('home', {}))
+    must(await seeCircles(arjun.call))
   })
 })
 
@@ -85,9 +86,9 @@ describe('getting the phone back', () => {
   it('takes the adult’s own password, and then everything is there again', async () => {
     const { phone, storyId } = await handedOver(world)
     expect(await leaveView(phone, { password: 'open-sesame' })).toEqual(WRONG)
-    expect(await phone('home', {})).toEqual(VIEW_OPEN)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
     must(await leaveView(phone, { password: PASSWORD }))
-    must(await phone('home', {}))
+    must(await seeCircles(phone))
     expect((await seeView(phone)).ok).toBe(false)
     expect((await seeStory(phone, storyId)).ok).toBe(false)
   })
@@ -95,7 +96,7 @@ describe('getting the phone back', () => {
   it('is not proved by an email, which the whole family knows', async () => {
     const { phone } = await handedOver(world)
     expect((await leaveView(phone, { email: 'meera@example.com' } as unknown as { password: string })).ok).toBe(false)
-    expect(await phone('home', {})).toEqual(VIEW_OPEN)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
   })
 
   it('stops a child who keeps guessing', async () => {
@@ -106,7 +107,7 @@ describe('getting the phone back', () => {
       answer = tried.ok ? 'let out' : tried.error
     }
     expect(answer).toBe('too_many_tries')
-    expect(await phone('home', {})).toEqual(VIEW_OPEN)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
   })
 
   it('takes a passkey asked for this, and not one asked for something else', async () => {
@@ -118,16 +119,16 @@ describe('getting the phone back', () => {
     expect(await leaveView(meera.call, forAnother)).toEqual(WRONG)
     const { options } = must(await startLeaving(meera.call))
     must(await leaveView(meera.call, { passkey: await meera.phone.get(options) }))
-    must(await meera.call('home', {}))
+    must(await seeCircles(meera.call))
   })
 
-  it('must be possible, so someone with only Google can’t open it', async () => {
-    const call = world.browser()
-    must(await call('finishGoogle', { code: 'google@example.com', state: 'state-1' }))
+  it('must be possible, so whoever has no way in left can’t open it', async () => {
+    const { call } = await passkeyPerson(world, 'Meera')
     const circle = must(await startAlone(call, 'Raman family'))
     const child = must(await createChild(call, circle))
+    await world.db.query('delete from passkey')
     expect(await openView(call, child.id)).toEqual({ ok: false, error: 'way_in_needed' })
-    must(await call('home', {}))
+    must(await seeCircles(call))
   })
 })
 
