@@ -1,0 +1,142 @@
+import type { AdminCase, Input, PersonId, SafetyThing } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
+import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
+import type { Opening, Which } from '../safety'
+import { findCase, holdCase } from './case'
+import type { Case, NoCase } from './case'
+import type { TellAdmins } from './opening'
+import { writeDown } from './records'
+
+export interface DecidingNeeds {
+  db: DatabasePort
+  linkSecret: string
+  tellAdmins: TellAdmins
+  /** As part of the caller's transaction. */
+  noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>
+  open: Opening
+  /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
+  wake: () => void
+}
+
+const MOST_DISPUTES = 2
+
+/** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
+export function createDeciding({ db, linkSecret, tellAdmins, noteWaiting, open, wake }: DecidingNeeds) {
+  /** False when it says something else by now. */
+  async function apply(tx: DatabasePort, { what, content }: Case, decision: 'open' | 'closed'): Promise<boolean> {
+    const [check] = await tx.query<{ id: string; status: string }>(
+      'select id, status from safety_check where thing_id = $1 and content = $2 for update',
+      [what.id, content],
+    )
+    const thing = check && (await readThing(tx, what))
+    if (!check || !thing) return false
+    if (decision === 'closed') {
+      await close(tx, what, check)
+      return true
+    }
+    if (check.status === 'fine') return true
+    // Its author may have said more while it was closed, and nobody has looked at that.
+    const now = await contentOf(linkSecret, thing)
+    await tx.query(
+      'update safety_check set status = $2, content = $3, attempts = 0, next_try_at = now() where id = $1',
+      [check.id, now === content ? 'fine' : 'checking', now],
+    )
+    if (now === content) await open(tx, what, check.id)
+    return true
+  }
+
+  return {
+    /** Something may have changed since they looked at it. Then there is nothing here to decide any more. */
+    async decide(admin: PersonId, { caseId, decision }: Input<'decideCase'>): Promise<'decided' | NoCase> {
+      const decided = await db.transaction(async (tx) => {
+        const found = await findCase(tx, admin, caseId)
+        if (found) await holdThing(tx, found.what)
+        const held = await holdCase(tx, admin, caseId)
+        if (typeof held === 'string') return held
+        const isThere = await apply(tx, held, decision)
+        if (!isThere && !['child', 'order'].includes(held.why)) return 'not_found'
+        await tx.query('update admin_case set decision = $2 where id = $1', [caseId, decision])
+        await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
+        return 'decided'
+      })
+      if (decided === 'decided') wake()
+      return decided
+    },
+
+    /** Closed at once. Whoever is in it can't be the one who does that. */
+    takeOrder(admin: PersonId, what: SafetyThing): Promise<{ id: string } | NoCase> {
+      return db
+        .transaction(async (tx) => {
+          const checked = await holdCheck(tx, linkSecret, what)
+          if (!checked) return 'not_found'
+          const { thing, check } = checked
+          const { content, authorId: author } = check
+          const id = await tellAdmins(tx, { ...thing, author, content, about: null }, 'order')
+          const held = await holdCase(tx, admin, id)
+          if (typeof held === 'string') throw new NotTheirs()
+          await close(tx, what, check)
+          await tx.query(`update admin_case set decision = 'closed' where id = $1`, [id])
+          await writeDown(tx, admin, 'took_order', held)
+          return { id }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof NotTheirs) return 'not_yours_to_decide'
+          throw error
+        })
+    },
+
+    /** By its author, about what it says now. Repeating it changes nothing, and nor does a third time. */
+    async dispute(author: PersonId, { what }: Input<'dispute'>): Promise<'disputed' | 'not_found'> {
+      const outcome = await db.transaction(async (tx) => {
+        await holdThing(tx, what)
+        const [check] = await tx.query<Held>(
+          `select id, status, content, about from safety_check where ${what.kind}_id = $1 and author_id = $2 for update`,
+          [what.id, author],
+        )
+        const thing = check && (await readThing(tx, what))
+        if (!thing) return 'not_found'
+        if (['checking', 'waiting', 'disputed', 'fine'].includes(check.status)) return 'disputed'
+        const caseId = await tellAdmins(
+          tx,
+          { ...thing, author, content: check.content, about: check.about },
+          'disputed',
+        )
+        const [before] = await tx.query<{ decision: AdminCase['decision']; disputes: number }>(
+          'select decision, disputes from admin_case where id = $1 for update',
+          [caseId],
+        )
+        if (!before || before.disputes >= MOST_DISPUTES) return 'disputed'
+        await tx.query(
+          `update admin_case set disputes = disputes + 1, decision = 'waiting', opened_at = now() where id = $1`,
+          [caseId],
+        )
+        await tx.query(`update safety_check set status = 'disputed' where id = $1`, [check.id])
+        if (before.decision !== 'waiting') await noteWaiting(tx, caseId)
+        return 'disputed'
+      })
+      wake()
+      return outcome
+    },
+  }
+}
+
+interface Held {
+  id: string
+  status: string
+  content: string
+  about: AdminCase['about']
+}
+
+/** Nothing of an order may stay behind when whoever took it is part of it. */
+class NotTheirs extends Error {
+  override readonly name = 'NotTheirs'
+}
+
+async function close(tx: DatabasePort, what: Which, { id, status }: { id: string; status: string }): Promise<void> {
+  await tx.query(
+    `update safety_check set closed_since = case when status = 'fine' then now() else closed_since end, status = 'held'
+      where id = $1`,
+    [id],
+  )
+  if (status === 'fine') await closeName(tx, what)
+}

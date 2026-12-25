@@ -11,8 +11,12 @@ export { CheckNeeded } from './checking'
 export type { Checking } from './checking'
 export { forgetSafetyOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
+export { closeName } from './opening'
+export type { Opening } from './opening'
+export { holdCheck } from './reports'
 export { isTakenOut } from './taking-out'
-export type { Which } from './things'
+export { contentOf, holdThing, readThing } from './things'
+export type { SharedFile, Which } from './things'
 
 /**
  * Whatever others may see is looked at first, and what they say about it afterwards.

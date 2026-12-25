@@ -28,7 +28,7 @@ describe('the contract', () => {
   )
 
   it('lets only these through without an account or a link', () => {
-    const known = ['child_view', 'invited_member', 'link_holder', 'member', 'signed_in']
+    const known = ['admin', 'admin_to_be', 'child_view', 'invited_member', 'link_holder', 'member', 'signed_in']
     const open = all.filter(([, e]) => !known.includes(e.access.who)).map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
@@ -120,6 +120,7 @@ describe('the contract', () => {
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
+      'askWhoItIs.caseId',
       'block.personId',
       'changeMember.personId',
       'changeMemory.things',
@@ -131,17 +132,22 @@ describe('the contract', () => {
       'createPost.draftId',
       'createPost.forChildId',
       'createPost.mediaIds',
+      'decideCase.caseId',
+      'dispute.what',
       'endHelper.conversationId',
       'invite.who',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
+      'lookAtCase.caseId',
       'markHeard.turnId',
+      'openAgain.caseId',
       'previewForChild.turnId',
       'putOnShelf.turnId',
       'removeMember.personId',
       'removePasskey.passkeyId',
       'reply.said',
       'report.what',
+      'seeCase.caseId',
       'seeChildStory.turnId',
       'seeMember.personId',
       'sendLetter.draftId',
@@ -150,6 +156,7 @@ describe('the contract', () => {
       'sendLetter.to',
       'shareMemory.circleId',
       'sharePost.circleId',
+      'shutDown.caseId',
       'startLetterDraft.mediaIds',
       'takeBackInvitation.invitationId',
       'takeBackReport.reportId',

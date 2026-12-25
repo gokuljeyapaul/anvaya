@@ -1,9 +1,9 @@
-import type { Check, Circle, Report, SafetyCategory, SafetyThing } from '@anvaya/shared'
+import type { AdminCase, AdminRecord, Check, Circle, Report, SafetyCategory, SafetyThing } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
-import { newPerson, relativeIn, seeProfile, send, startAlone, updateProfile } from './circles'
+import { newPerson, PASSWORD, relativeIn, seeProfile, send, startAlone, updateProfile } from './circles'
 import type { Someone } from './circles'
 import { atHome } from './home'
-import type { List } from './home'
+import type { List, Paged } from './home'
 import { daysPass } from './housekeeping'
 import { seeEnvelopes, seeLetters } from './letters'
 import { jpeg } from './made/jpeg'
@@ -37,6 +37,8 @@ export const DOUBTFUL = mark('threats', 0.5)
 export const CHILD = '[[child_sexual:0.4]]'
 export const badPicture = (seen: string = BAD) => jpeg({ seen })
 
+export const dispute = (call: Call, what: SafetyThing) =>
+  send<object>(call, 'dispute', { what, letsAnAdminSeeIt: true })
 export const report = (call: Call, what: SafetyThing, category: SafetyCategory = 'threats') =>
   send<Report>(call, 'report', { what, category })
 export const seeReports = (call: Call) => send<List<Report>>(call, 'seeReports', {})
@@ -44,6 +46,22 @@ export const takeBackReport = (call: Call, reportId: string) => send<object>(cal
 export const block = (call: Call, { id }: Pick<Someone, 'id'>) => send<object>(call, 'block', { personId: id })
 export const unblock = (call: Call, { id }: Pick<Someone, 'id'>) => send<object>(call, 'unblock', { personId: id })
 export const seeBlocked = (call: Call) => send<List<{ personId: string }>>(call, 'seeBlocked', {})
+
+export const startAdmin = (call: Call, password = PASSWORD) => send<object>(call, 'startAdmin', { proof: { password } })
+export const seeCases = (call: Call, paging: Paged = {}) => send<List<AdminCase>>(call, 'seeCases', paging)
+export const seeCase = (call: Call, caseId: string) => send<AdminCase>(call, 'seeCase', { caseId })
+export const lookAt = (call: Call, caseId: string) =>
+  send<{ words: string | null; files: { url: string }[] }>(call, 'lookAtCase', { caseId })
+export const decide = (call: Call, caseId: string, decision: 'open' | 'closed') =>
+  send<object>(call, 'decideCase', { caseId, decision })
+export const shutDown = (call: Call, caseId: string, of: 'account' | 'circle', how: 'now' | 'good') =>
+  send<object>(call, 'shutDown', { caseId, of, for: how })
+export const openAgain = (call: Call, caseId: string, of: 'account' | 'circle') =>
+  send<object>(call, 'openAgain', { caseId, of })
+export const takeOrder = (call: Call, order: SafetyThing) => send<AdminCase>(call, 'takeOrder', { order })
+export const askWho = (call: Call, caseId: string, because = 'court_order') =>
+  send<{ people: { as: string; name: string }[] }>(call, 'askWhoItIs', { caseId, because })
+export const seeRecords = (call: Call) => send<List<AdminRecord>>(call, 'seeRecords', {})
 
 /** Everything somebody can come across without knowing an id. */
 export async function allTheyFind(call: Call, circle: Home): Promise<unknown[]> {
@@ -109,7 +127,7 @@ export function holdBack({ world }: Pick<SafeFamily, 'world'>): () => void {
   }
 }
 
-/** One way to put words or a file before somebody else. `thing` is what its reader reports. */
+/** One way to put words or a file before somebody else. `thing` is what its author disputes, or its reader reports. */
 export interface Way {
   share: (family: SafeFamily, content: string) => Promise<SafetyThing>
   /** By Arjun and seen by Meera, but for a reply. */
@@ -185,4 +203,40 @@ export const postOf = (id: string): SafetyThing => ({ kind: 'post', id })
 export const picturePost = async ({ world, arjun, circle }: SafeFamily, seen: string) => {
   const mediaId = await sends(world, arjun.call, badPicture(seen), { contentType: 'image/jpeg' })
   return { mediaId, postId: await writes(arjun.call, 'Look at this', [circle], { mediaIds: [mediaId] }) }
+}
+
+export const WAR = `The jackfruit war ${DOUBTFUL}`
+
+export async function heldPost({ world, arjun, circle }: SafeFamily, text = WAR): Promise<string> {
+  const id = await writes(arjun.call, text, [circle])
+  await world.settle()
+  return id
+}
+export async function disputedPost(family: SafeFamily): Promise<string> {
+  const id = await heldPost(family)
+  must(await dispute(family.arjun.call, postOf(id)))
+  await family.world.settle()
+  return id
+}
+export async function twoAdmins(world: World): Promise<{ first: Someone; second: Someone }> {
+  const first = await newPerson(world, 'Lakshmi')
+  const second = await newPerson(world, 'Kamala')
+  world.change({ admins: [first.id, second.id] })
+  for (const { call } of [first, second]) must(await startAdmin(call))
+  return { first, second }
+}
+
+/** An account that the settings name, already in. */
+export async function admin(world: World, name = 'Lakshmi'): Promise<Someone> {
+  const someone = await newPerson(world, name)
+  world.change({ admins: [someone.id] })
+  must(await startAdmin(someone.call))
+  return someone
+}
+
+export const casesOf = async (call: Call) => must(await seeCases(call)).items
+export async function onlyCase(call: Call): Promise<AdminCase> {
+  const [only, ...others] = await casesOf(call)
+  if (!only || others.length > 0) throw new Error('Expected one case')
+  return only
 }

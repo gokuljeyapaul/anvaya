@@ -11,18 +11,25 @@ import { addressOf } from '../access/network'
 import { TooManyTries } from '../integrations/ports'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
-import { invitationTokenFrom, PHONE_COOKIE, phoneFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
-import type { Context, Handlers, Services } from './types'
+import { ADMIN_COOKIE, invitationTokenFrom, PHONE_COOKIE, phoneFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
+import type { AdminCaller, Context, Handlers, Services } from './types'
 
-const SESSION_SECONDS = 90 * 24 * 60 * 60
-const PHONE_SECONDS = 365 * 24 * 60 * 60
+/** For how many seconds a browser keeps each. */
+const KEPT = {
+  [SESSION_COOKIE]: 90 * 24 * 60 * 60,
+  [PHONE_COOKIE]: 365 * 24 * 60 * 60,
+  [ADMIN_COOKIE]: 15 * 60,
+}
 const COOKIE = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
 const MAX_BODY_BYTES = 64 * 1024
 
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: Omit<Context<EndpointName>, 'caller' | 'invitation'> & { caller: Caller; invitation: string | null },
+  context: Omit<Context<EndpointName>, 'caller' | 'invitation'> & {
+    caller: Caller | AdminCaller
+    invitation: string | null
+  },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -39,6 +46,11 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   })
   app.notFound((c) => refuse(c, 'not_found'))
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'body_too_big') }))
+  // Before anything that would answer differently where there is something.
+  app.use(`${API_VERSION}/admin/*`, async (c: HonoContext, next) => {
+    if (!(await services.admins?.mayKnow(c.req.raw))) return refuse(c, 'not_found')
+    return next()
+  })
   app.get('/health', async (c) => {
     await services.checkDatabase?.()
     return c.json({ ok: true })
@@ -50,34 +62,37 @@ export function createApp(handlers: Handlers, services: Services): Hono {
     app.on(endpoint.method, API_VERSION + endpoint.path, async (c) => {
       // HEAD gets what GET would, without the body.
       if (endpoint.method !== 'GET') await checkRequest(c, services.webOrigin)
+      const admin = await services.admins?.enter(c.req.raw, endpoint.access)
       const caller = await services.identify(c.req.raw)
-      await checkAccess(c, endpoint, caller, services)
+      if (!admin) await checkAccess(c, endpoint, caller, services)
       const input = await readInput(c, endpoint)
       if (!handler) throw new AppError('not_ready')
 
       const sessionToken = sessionTokenFrom(c.req.raw)
-      let session: string | null | undefined
-      const phone: { kept: string | null } = { kept: null }
+      const cookies = new Map<keyof typeof KEPT, string | null>()
       let isThere = false
       const output = await handler(input, {
-        caller,
+        caller: admin ?? caller,
         invitation: invitationTokenFrom(c.req.raw),
         sessionToken,
         address: addressOf(c.req.raw),
         phone: phoneFrom(c.req.raw),
         setPhone: (kept) => {
-          phone.kept = kept
+          if (kept !== null) cookies.set(PHONE_COOKIE, kept)
         },
         setSession: (token) => {
-          session = token
+          cookies.set(SESSION_COOKIE, token)
+        },
+        setAdminSession: (token) => {
+          cookies.set(ADMIN_COOKIE, token)
         },
         wasThere: () => {
           isThere = true
         },
       })
+      const session = cookies.get(SESSION_COOKIE)
       if (session) await services.takeOver?.(caller, sessionToken, session)
-      if (session !== undefined) writeSession(c, session)
-      if (phone.kept !== null) setCookie(c, PHONE_COOKIE, phone.kept, { ...COOKIE, maxAge: PHONE_SECONDS })
+      for (const [name, token] of cookies) writeCookie(c, name, token)
 
       // Parsing drops any field the contract does not declare.
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
@@ -189,7 +204,7 @@ async function readJsonObject(c: HonoContext): Promise<object> {
   throw new AppError('invalid_request')
 }
 
-function writeSession(c: HonoContext, token: string | null): void {
-  if (token === null) deleteCookie(c, SESSION_COOKIE, COOKIE)
-  else setCookie(c, SESSION_COOKIE, token, { ...COOKIE, maxAge: SESSION_SECONDS })
+function writeCookie(c: HonoContext, name: keyof typeof KEPT, token: string | null): void {
+  if (token === null) deleteCookie(c, name, COOKIE)
+  else setCookie(c, name, token, { ...COOKIE, maxAge: KEPT[name] })
 }

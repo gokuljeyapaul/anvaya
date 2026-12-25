@@ -1,4 +1,6 @@
 import type { PersonId } from '@anvaya/shared'
+import { decidedByAdmin } from '../../access/decided'
+import type { TellAdmins } from '../admins'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
@@ -21,6 +23,7 @@ export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   cleanFiles: () => Promise<void>
   /** Starts work on what was just opened, and clears what it replaced. Nobody waits for it. */
   wake: () => void
+  tellAdmins: TellAdmins
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
 }
@@ -46,7 +49,7 @@ const CHECK = 'id, content, attempts, author_id as "authorId"'
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
 export function createChecking(needs: CheckingNeeds) {
-  const { db, linkSecret, safetyWaitMs, cleanFiles, wake, background, report } = needs
+  const { db, linkSecret, safetyWaitMs, cleanFiles, wake, tellAdmins, background, report } = needs
   const looking = createLooking(needs)
   const open = createOpening(needs)
 
@@ -54,8 +57,12 @@ export function createChecking(needs: CheckingNeeds) {
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
-      if (seen.about === 'child_sexual') await keepForThePolice(tx, { ...thing, author: check.authorId })
-      const status = { fine: 'fine', unsure: 'unsure', held: 'held' }[seen.verdict]
+      if (seen.about === 'child_sexual') {
+        const found = { ...thing, author: check.authorId }
+        await keepForThePolice(tx, found)
+        await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')
+      }
+      const status = await statusOf(tx, thing.id, check.content, seen)
       const decided = await tx.query(
         `update safety_check set status = $3, about = $4, help = $5
           where id = $1 and content = $2 and ${PENDING} returning 1`,
@@ -188,6 +195,18 @@ export function createChecking(needs: CheckingNeeds) {
       }
     },
   }
+}
+
+/** What an admin decided counts for more, also when its author goes back to what it said then. */
+async function statusOf(
+  tx: DatabasePort,
+  id: string,
+  content: string,
+  { verdict }: Verdict,
+): Promise<Verdict['verdict']> {
+  const decided = await decidedByAdmin(tx, id, content)
+  if (decided === null) return verdict
+  return decided === 'open' ? 'fine' : 'held'
 }
 
 /** Nothing is wrong: it only takes longer. */

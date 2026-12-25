@@ -1,5 +1,6 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
+import { handOverCases } from '../admins'
 import { handOverConsent, holdAiConsent } from '../consent'
 import { handOverLetters } from '../letters'
 import { handOverMedia } from '../media'
@@ -21,6 +22,7 @@ export async function replace(
   await handOverLetters(tx, before, now)
   await handOverMedia(tx, before, now)
   await handOverSafety(tx, before, now)
+  await handOverCases(tx, before, now)
   await handOverConsent(tx, before, now)
   await tx.query(
     `insert into call_name (circle_id, caller_id, person_id, name)

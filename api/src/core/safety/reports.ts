@@ -2,12 +2,14 @@ import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } fro
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import type { DatabasePort } from '../../integrations/ports'
+import type { TellAdmins } from '../admins'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
+import type { Thing } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -15,6 +17,7 @@ export interface ReportsNeeds {
   counting: Pick<Counting, 'within'>
   can: Can
   open: Opening
+  tellAdmins: TellAdmins
 }
 
 const DAILY_MAX = 10
@@ -25,19 +28,21 @@ const REPORT = `report.id, json_build_object('kind', looked.kind, 'id', looked.t
 const FROM = 'from report join safety_check looked on looked.id = report.check_id'
 const AT = microseconds('report.reported_at')
 
-/** Two people, or one with something serious, about what it says now. */
+/** Two people, or one with something serious, about what it says now. Never once an admin let exactly that through. */
 export async function hasEnoughReports(tx: DatabasePort, checkId: string): Promise<boolean> {
   const [found] = await tx.query<{ enough: boolean }>(
     `select count(*) > 1 or coalesce(bool_or(category = any($2::text[])), false) as enough
        from report join safety_check looked on looked.id = report.check_id
-      where looked.id = $1 and report.content = looked.content`,
+      where looked.id = $1 and report.content = looked.content and not exists (
+        select 1 from admin_case opened
+         where opened.thing_id = looked.thing_id and opened.content = looked.content and opened.decision = 'open')`,
     [checkId, SERIOUS],
   )
   return found?.enough ?? false
 }
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
-export function createReports({ db, linkSecret, counting, can, open }: ReportsNeeds) {
+export function createReports({ db, linkSecret, counting, can, open, tellAdmins }: ReportsNeeds) {
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -56,36 +61,22 @@ export function createReports({ db, linkSecret, counting, can, open }: ReportsNe
     return report ?? null
   }
 
-  /** What was here before has no fingerprint, or no check at all. It gets one now, so the next report is about the same. */
-  async function hold(tx: DatabasePort, by: PersonId, what: SafetyThing): Promise<Held | null> {
-    await holdThing(tx, what)
-    const thing = await readThing(tx, what)
-    if (!thing) return null
-    await tx.query(
-      `insert into safety_check (${what.kind}_id, author_id, content, status) values ($1, $2, $3, 'fine')
-       on conflict (${what.kind}_id) do update set content = excluded.content where safety_check.content = ''`,
-      [what.id, what.kind === 'person' ? what.id : thing.author, await contentOf(linkSecret, thing)],
-    )
-    const [held] = await tx.query<Held>(
-      `select id, status, author_id is not distinct from $2 as "isOwn" from safety_check
-        where ${what.kind}_id = $1 for update`,
-      [what.id, by],
-    )
-    return held ?? null
-  }
-
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
     db.transaction(async (tx): Promise<'reported' | 'not_found'> => {
-      const held = await hold(tx, by, what)
-      if (!held || held.isOwn) return 'not_found'
+      const held = await holdCheck(tx, linkSecret, what)
+      if (!held || held.check.authorId === by) return 'not_found'
+      const { thing, check } = held
       await tx.query(
         `insert into report (check_id, by_id, category, content)
          select id, $2, $3, content from safety_check where id = $1 on conflict (check_id, by_id) do nothing`,
-        [held.id, by, category],
+        [check.id, by, category],
       )
-      if (held.status === 'fine' && (await hasEnoughReports(tx, held.id))) {
-        await tx.query(`update safety_check set status = 'reported', closed_since = now() where id = $1`, [held.id])
+      if (check.status === 'fine' && (await hasEnoughReports(tx, check.id))) {
+        await tx.query(`update safety_check set status = 'reported', closed_since = now() where id = $1`, [check.id])
         await closeName(tx, what)
+        const why = category === 'child_sexual' ? 'child' : 'reported'
+        const seen = { ...thing, author: check.authorId, content: check.content, about: category }
+        if (SERIOUS.includes(category)) await tellAdmins(tx, seen, why)
       }
       return 'reported'
     })
@@ -145,9 +136,25 @@ export function createReports({ db, linkSecret, counting, can, open }: ReportsNe
 }
 
 interface Held {
-  id: string
-  status: string
-  isOwn: boolean
+  thing: Thing
+  check: { id: string; status: string; content: string; authorId: PersonId | null }
+}
+
+/** What was here before has no fingerprint, or no check at all. It gets one now, so the next report is about the same. */
+export async function holdCheck(tx: DatabasePort, linkSecret: string, what: SafetyThing): Promise<Held | null> {
+  await holdThing(tx, what)
+  const thing = await readThing(tx, what)
+  if (!thing) return null
+  await tx.query(
+    `insert into safety_check (${what.kind}_id, author_id, content, status) values ($1, $2, $3, 'fine')
+     on conflict (${what.kind}_id) do update set content = excluded.content where safety_check.content = ''`,
+    [what.id, what.kind === 'person' ? what.id : thing.author, await contentOf(linkSecret, thing)],
+  )
+  const [check] = await tx.query<Held['check']>(
+    `select id, status, content, author_id as "authorId" from safety_check where ${what.kind}_id = $1 for update`,
+    [what.id],
+  )
+  return check ? { thing, check } : null
 }
 
 /** Both are in it now. Nobody shares one with themselves. */

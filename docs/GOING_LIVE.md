@@ -197,6 +197,8 @@ Nothing goes live unless every step before it worked. If only the last one fails
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
+3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works.
+
 After this, **Clean up** runs by itself every night at about 3 in the morning in India. `main` is never deployed by itself: each time, you run **Deploy**.
 
 ## Every name in one place
@@ -218,6 +220,7 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 | `SARVAM_API_KEY`         | Deploy                   | 4         |
 | `LINK_SECRET`            | Deploy                   | 4         |
 | `SARVAM_CALLBACK_TOKEN`  | Deploy                   | 4         |
+| `ADMINS`                 | Deploy, once you know it | 8         |
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 

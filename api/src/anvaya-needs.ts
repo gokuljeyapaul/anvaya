@@ -30,6 +30,8 @@ export interface Settings extends NewAccountsMax {
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
   linkSecret: string
   dailyLimitPaise: number
+  /** The accounts of the two who run Anvaya. Without any, nobody is an admin, and everything else works. */
+  admins?: readonly string[]
   /** What looking at what is shared may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
   safetyDailyLimitPaise?: number
   safetyPersonDailyPaise?: number

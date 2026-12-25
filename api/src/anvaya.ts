@@ -9,6 +9,7 @@ import { createNewAccounts } from './access/new-accounts'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
+import { createAdmins, createTellAdmins } from './core/admins'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -39,6 +40,7 @@ import { createVoices } from './core/voices'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
 import type { EventKind } from './events'
+import { createAdminDoor } from './http/admin-door'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
@@ -81,6 +83,8 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   }
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const can = createCan(database, now)
+  const noteWaiting = (tx: DatabasePort, caseId: string) => noteForEmail(tx, 'case_waits', caseId)
+  const tellAdmins = createTellAdmins(noteWaiting)
   const safety = createSafety({
     ...withSafetyLimits(settings),
     ...forSafety,
@@ -89,6 +93,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     counting,
     can,
     now,
+    tellAdmins,
     cleanFiles: () => events.tick(),
     wake: () => {
       settings.background(work().then(() => trash.empty()))
@@ -99,6 +104,21 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     },
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     dropMedia: (tx, mediaId) => dropMedia(tx, trash, mediaId),
+  })
+  const admins = createAdmins({
+    ...settings,
+    db: database,
+    admins: settings.admins ?? [],
+    files,
+    signIn,
+    messages,
+    counting,
+    tellAdmins,
+    noteWaiting,
+    open: safety.open,
+    wake: () => {
+      wake()
+    },
   })
   const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
   const circles = createCircles({ ...settings, db: database, limits, trash, now, safety })
@@ -164,6 +184,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       letter_landed: (deliveryId) => letters.tell(deliveryId),
       invited: (invitationId) => invitations.tell(invitationId),
       something_left: (turnId) => messages.somethingLeft(turnId as TurnId),
+      case_waits: (caseId) => admins.tell(caseId),
     },
   })
   /** What was just let through may be a letter to tell somebody about, or a story to work on. Events come before jobs, because a job may need what they make. */
@@ -228,6 +249,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
   const app = createApp(
     createHandlers({
+      admins,
       identity,
       children,
       profiles,
@@ -256,6 +278,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       ...settings,
       checkDatabase: () => database.query('select 1'),
       can,
+      admins: createAdminDoor({ identity, sessions: admins.sessions }),
       identify: createIdentify({ identity, stories, guessing }),
       takeOver: createTakeOver({ identity, view: children.view }),
     },

@@ -2,7 +2,7 @@
 
 **Built: the first look, reports, blocks and taking things out of a circle.** The rest is a plan and marked so. [SPEC.md](../SPEC.md) 21 has every promise with its test. Nothing was tried with the real Sarvam or Cloudflare yet.
 
-Whatever somebody shares is looked at before anybody else sees it: words, pictures, films and voices, in posts, letters, questions, answers, replies, memories, names and profile pictures. What people keep for themselves isn't looked at until they first share it. **When in doubt, it stays closed.** Its author can change it or take it back. Later they can also dispute it, and an admin can let it through.
+Whatever somebody shares is looked at before anybody else sees it: words, pictures, films and voices, in posts, letters, questions, answers, replies, memories, names and profile pictures. What people keep for themselves isn't looked at until they first share it. **When in doubt, it stays closed.** Its author can change it, take it back or dispute it, and an admin can let it through.
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ flowchart LR
   A --> H
 ```
 
-The second look and the admins aren't there yet. Until then "not sure" is remembered as such, and closed like the rest.
+The second look isn't there yet. Until then "not sure" is remembered as such, and closed like the rest.
 
 - **First look:** Sarvam Prism for words, Clef for a smaller copy of a picture. One yes-or-no question for each category, and our own code decides.
 - **Second look, planned:** for words, Sarvam-105B judges and gemma4 argues against it. For pictures, glm5.3-flash and gemma4. They give reasons from a fixed list. Our own code decides, and only two times "fine" is fine. If the judge wants it closed, the critic isn't asked.
@@ -33,7 +33,9 @@ The second look and the admins aren't there yet. Until then "not sure" is rememb
 
 **Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody.
 
-**The two admins, planned,** will see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list.
+**The two admins** see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list. Nor can the login of the running app: the database refuses it. Whoever owns the database still could.
+
+They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
 
 ## What we keep
 
@@ -81,5 +83,5 @@ Try each with a made-up picture before building on it.
 
 1. **The first look, with "in doubt, closed"**, and hiding, reporting, blocking, taking out of a circle (SPEC 21). Built.
 2. **The second look**, which opens what was held for nothing. The first one alone holds too much in Indian languages.
-3. **Disputes and the admins.**
+3. **Disputes and the admins.** Built. The page for it isn't.
 4. **The nightly audit.**

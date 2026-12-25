@@ -57,6 +57,18 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
       })
     },
 
+    /** For an admin. It says nothing about what it is. */
+    async caseWaits({ key, loginId }: { key: string; loginId: string }): Promise<void> {
+      const to = email && (await signIn.emailOf(loginId))
+      if (!to) return
+      await email.send({
+        key: `case_waits/${key}`,
+        to,
+        subject: 'Something waits for you',
+        text: `Something waits for you to look at it on Anvaya.\n\n${webOrigin}/admin`,
+      })
+    },
+
     /** Whether anybody can be told about it. */
     hasSomebodyToTell: async (tx: DatabasePort, turnId: TurnId) => (await otherOf(tx, turnId)) !== null,
 

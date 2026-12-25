@@ -1,0 +1,95 @@
+-- What waits for one of the two admins, or was decided by one: a thing, as it was then. When its author changes it, that
+-- is another thing to look at. It says nothing of what is in it.
+create table admin_case (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  thing_id uuid not null,
+  -- The fingerprint of what this is about, as in `safety_check`.
+  content text not null,
+  -- While the thing is there, so that this goes with it. Null for what has to outlive it: a child, an order from the
+  -- authorities, and whatever an account or a circle was closed for.
+  check_id uuid references safety_check on delete cascade,
+  child_case_id uuid references child_case,
+  -- What each file was, one for each path in there.
+  file_kinds text[] not null default '{}',
+  -- Points at nobody, because it may outlive them.
+  author_id uuid,
+  -- Whoever had reported it when this began, so that taking a report back lets nobody decide about it.
+  reported_by uuid[] not null default '{}',
+  -- Where it was shared then, so that taking it out of there afterwards changes nothing.
+  circle_ids uuid[] not null default '{}',
+  why text not null check (why in ('disputed', 'reported', 'order', 'child')),
+  about text,
+  -- Of the models that looked at it, in the words of `SafetyReason`.
+  reasons text[] not null default '{}',
+  disputes smallint not null default 0 check (disputes between 0 and 2),
+  decision text not null default 'waiting' check (decision in ('waiting', 'open', 'closed')),
+  opened_at timestamptz not null default now(),
+  unique (thing_id, content)
+);
+create index on admin_case (check_id);
+create index on admin_case (child_case_id);
+create index on admin_case (opened_at) where decision = 'waiting';
+create index on safety_check (thing_id);
+
+-- An account or its circles, closed because of a case. For good takes a second admin.
+create table admin_closure (
+  case_id uuid not null references admin_case on delete cascade,
+  of text not null check (of in ('account', 'circle')),
+  state text not null default 'for_now' check (state in ('for_now', 'waits_for_the_other_admin', 'for_good')),
+  -- Who asked for good first.
+  asked_by uuid,
+  primary key (case_id, of)
+);
+alter table person add column shut_at timestamptz;
+-- Everybody who was in the circle was taken out at this very moment, and comes back when it opens again.
+alter table circle add column shut_at timestamptz;
+
+-- Apart from everybody's own sessions, and only for minutes.
+create table admin_session (
+  token_hash text primary key,
+  person_id uuid not null unique references person on delete cascade,
+  expires_at timestamptz not null default now() + interval '15 minutes'
+);
+
+-- What admins did. It points at nothing, so nothing that goes can change it.
+create table admin_record (
+  id uuid primary key default gen_random_uuid(),
+  at timestamptz not null default clock_timestamp(),
+  by_id uuid not null,
+  did text not null check (did in
+    ('came_in', 'looked', 'asked_who', 'let_through', 'kept_closed', 'shut', 'opened_again', 'took_order')),
+  case_id uuid,
+  because text check (because in ('police_report', 'court_order', 'child_in_danger')),
+  in_their_circle boolean not null default false,
+  constraint admin_record_says_why check ((did = 'asked_who') = (because is not null))
+);
+create index on admin_record (at);
+
+create function admin_record_stays() returns trigger language plpgsql as $$ begin
+  raise exception 'What admins did can not be changed or deleted';
+end $$;
+create trigger admin_record_stays before update or delete on admin_record
+  for each row execute function admin_record_stays();
+
+alter table safety_check drop constraint safety_check_status_check;
+alter table safety_check add constraint safety_check_status_check
+  check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'disputed', 'fine'));
+alter table event drop constraint event_kind_check;
+alter table event add constraint event_kind_check
+  check (kind in ('media_arrived', 'account_closed', 'letter_landed', 'invited', 'something_left', 'case_waits'));
+
+alter table admin_case enable row level security;
+alter table admin_closure enable row level security;
+alter table admin_session enable row level security;
+alter table admin_record enable row level security;
+
+-- The login of the running app, where there is one already. It can add to what admins did, and not change it.
+do $$ declare ours text; begin
+  if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
+  foreach ours in array array['admin_case', 'admin_closure', 'admin_session', 'admin_record'] loop
+    execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
+    execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
+  end loop;
+  revoke update, delete on public.admin_record from anvaya_app;
+end $$;

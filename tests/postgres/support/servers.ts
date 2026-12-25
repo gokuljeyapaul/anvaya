@@ -26,7 +26,7 @@ export interface Server {
   settle: () => Promise<void>
 }
 
-type Limits = Pick<
+type Limits = { admins?: string[] } & Pick<
   WorldOptions,
   | 'dailyLimitPaise'
   | 'newAccountsDailyMax'

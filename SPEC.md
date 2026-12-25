@@ -365,6 +365,32 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words. `agreed_at` on a person keeps when, for everybody with an account.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off.
 
+### 22. Disputes, and the two admins
+
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start.
+- **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
+- **22.3** To everybody else, every address of the admins looks as if it were not there.
+- **22.4** The list says only what is needed to decide, and nothing about whose it is.
+- **22.5** No admin hears of anything else but a child case, something serious that was reported, and an order.
+- **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
+- **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
+- **22.8** What an admin lets through appears, stays through later reports, and can be closed again.
+- **22.9** Nobody decides about what they made or reported, and being in the same circle is noted.
+- **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
+- **22.11** Every look and decision is written down, quotes nothing, and nobody can change or delete it.
+- **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
+
+**In detail**
+
+- **Who:** `ADMINS` is a secret with the ids of two accounts, never a name or an email in the repository. Both can do the same.
+- **Their session** has its own cookie, `__Host-admin`. `can()` has never heard of admins, so no mistake there can open a family to one.
+- **The message** goes to the email of their account, and says only that something waits.
+- **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
+- **A child case** shows in the list only that it is there. Opening it takes a second step, `mayShowAChild`. It stays when the post, the circle or the account has gone.
+- **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. An account that is closed can't be closed by its owner, or be opened by a new password.
+- **Whoever reported it** can't decide even after they take their report back.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -429,6 +455,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Children     | child, child_shelf, child_view                                                                                |
 | Helper       | helper_conversation, helper_day                                                                               |
 | Safety       | safety_check, safety_look, safety_spending, report, block, taken_out, child_case                              |
+| Admins       | admin_case, admin_closure, admin_session, admin_record                                                        |
 | Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.

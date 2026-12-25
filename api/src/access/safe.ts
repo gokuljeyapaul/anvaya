@@ -37,7 +37,7 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
 export const checkFor = ({ kind, id }: Pick<Checked, 'kind' | 'id'>, viewer: string) => `(
   select json_build_object(
            'status', case when mine.status in ('unsure', 'reported') then 'held' else mine.status end,
-           'about', case when mine.status in ('held', 'unsure') and mine.about <> 'child_sexual' then mine.about end,
+           'about', case when mine.status in ('held', 'unsure', 'disputed') and mine.about <> 'child_sexual' then mine.about end,
            'help', mine.help)
     from safety_check mine
    where mine.${kind}_id = ${id} and mine.author_id = ${viewer} and (mine.status <> 'fine' or mine.help))`

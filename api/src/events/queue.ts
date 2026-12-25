@@ -1,6 +1,7 @@
 import type { DatabasePort, EmailFailed } from '../integrations/ports'
 
-export type EventKind = 'media_arrived' | 'account_closed' | 'letter_landed' | 'invited' | 'something_left'
+export type EventKind =
+  'media_arrived' | 'account_closed' | 'letter_landed' | 'invited' | 'something_left' | 'case_waits'
 
 export interface HappenedEvent {
   id: string

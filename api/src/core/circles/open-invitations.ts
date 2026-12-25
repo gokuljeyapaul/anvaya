@@ -32,7 +32,7 @@ export const openWhere = (which: string, visible = LOOKED_AT) => `
     join circle on circle.id = invitation.circle_id
     join person inviter on inviter.id = invitation.invited_by
     left join person on person.id = invitation.person_id
-   where ${which} and ${visible} and invitation.expires_at > now()
+   where ${which} and ${visible} and circle.shut_at is null and invitation.expires_at > now()
      and invitation.joined_at is null and invitation.declined_at is null
      and (invitation.person_id is null or (person.login_id is null and exists (
            select 1 from circle_member member

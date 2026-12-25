@@ -54,6 +54,10 @@ export type Access =
   | { who: 'signed_in' }
   /** A phone in a child's hand. It can call nothing else, not even what anyone can. */
   | { who: 'child_view' }
+  /** One of the two who run Anvaya, for 15 minutes. can() has never heard of them. */
+  | { who: 'admin' }
+  /** The same two, signed in and about to prove it. */
+  | { who: 'admin_to_be' }
   /**
    * `param` names the thing, in the address or else in the body. When some fields have a rule of their own, can() is
    * asked that too for each one that is sent.
@@ -70,6 +74,7 @@ export const API_VERSION = '/v1'
 /** The groups in docs/openapi.json. */
 export type Tag =
   | 'Accounts'
+  | 'Admins'
   | 'Children'
   | 'Circles'
   | 'Invitations'

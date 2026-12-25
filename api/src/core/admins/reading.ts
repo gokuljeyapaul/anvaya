@@ -1,0 +1,101 @@
+import type { AdminCase, Input, Output, PersonId } from '@anvaya/shared'
+import type { DatabasePort, FilesPort, SignInPort } from '../../integrations/ports'
+import { microseconds, pageFrom, placeIn } from '../page'
+import type { Place } from '../page'
+import { contentOf, readThing } from '../safety'
+import type { SharedFile } from '../safety'
+import { findCase, SHOWN, WAITS } from './case'
+import type { Case } from './case'
+import { writeDown } from './records'
+
+export interface ReadingNeeds {
+  db: DatabasePort
+  files: Pick<FilesPort, 'playLink'>
+  signIn: Pick<SignInPort, 'emailOf'>
+  linkSecret: string
+}
+
+type Shown = Pick<SharedFile, 'path' | 'kind'>
+const AT = microseconds('opened_at')
+
+/** What admins may see. Each look at a thing, and at whose it is, is written down before they get it. */
+export function createReading({ db, files, signIn, linkSecret }: ReadingNeeds) {
+  const see = async (admin: PersonId, caseId: string): Promise<AdminCase | null> => {
+    const [found] = await db.query<AdminCase>(`select ${SHOWN} from admin_case where id = $2`, [admin, caseId])
+    return found ?? null
+  }
+
+  /** Null once its author has said something else, or it has gone. What may involve a child is kept as it was. */
+  async function readWhole({
+    id,
+    what,
+    content,
+    childCaseId,
+  }: Case): Promise<{ words: string | null; files: Shown[] } | null> {
+    if (childCaseId !== null) return readChildCase(db, id)
+    const thing = await readThing(db, what)
+    if (!thing || (await contentOf(linkSecret, thing)) !== content) return null
+    return { words: thing.words.join('\n\n') || null, files: thing.files.filter(({ status }) => status === 'ready') }
+  }
+
+  return {
+    see,
+
+    /** What still waits, the last one first. Null when `before` is no place in the list. */
+    async waiting(admin: PersonId, { before, limit }: Input<'seeCases'>): Promise<Output<'seeCases'> | null> {
+      const from = placeIn(before)
+      if (from === undefined) return null
+      const rows = await db.query<AdminCase & Place>(
+        `select ${SHOWN}, ${AT}::text as at from admin_case
+          where ${WAITS} and ($2::bigint is null or (${AT}, id) < ($2::bigint, $3::uuid))
+          order by ${AT} desc, id desc limit $4`,
+        [admin, from?.at ?? null, from?.id ?? null, limit + 1],
+      )
+      const { shown, next } = pageFrom(rows, limit)
+      return { items: shown, next }
+    },
+
+    /** A child case opens only for whoever says that they mean to. */
+    async look(
+      admin: PersonId,
+      { caseId, mayShowAChild }: Input<'lookAtCase'>,
+    ): Promise<Output<'lookAtCase'> | 'not_found' | 'child_case'> {
+      const found = await findCase(db, admin, caseId)
+      if (!found) return 'not_found'
+      if (found.why === 'child' && !mayShowAChild) return 'child_case'
+      const whole = await readWhole(found)
+      if (!whole) return 'not_found'
+      await writeDown(db, admin, 'looked', found)
+      const shown = whole.files.map(async ({ kind, path }) => ({ kind, ...(await files.playLink(path)) }))
+      return { words: whole.words, files: await Promise.all(shown) }
+    },
+
+    /** Null for any other case, as if it weren't there. */
+    async whoItIs(admin: PersonId, { caseId, because }: Input<'askWhoItIs'>): Promise<Output<'askWhoItIs'> | null> {
+      const found = await findCase(db, admin, caseId)
+      if (!found || !['child', 'order'].includes(found.why)) return null
+      await writeDown(db, admin, 'asked_who', found, because)
+      const [author] = await db.query<{ name: string | null; loginId: string | null }>(
+        `select coalesce(person.wanted_name, person.name, kept.author_name) as name, login_id as "loginId"
+           from admin_case left join person on person.id = admin_case.author_id
+           left join child_case kept on kept.id = child_case_id
+          where admin_case.id = $1`,
+        [caseId],
+      )
+      if (found.authorId === null || !author?.name) return { people: [] }
+      const email = author.loginId === null ? null : await signIn.emailOf(author.loginId)
+      return { people: [{ as: 'Person A', personId: found.authorId, name: author.name, email }] }
+    },
+  }
+}
+
+/** Even when the thing itself has gone. */
+async function readChildCase(db: DatabasePort, caseId: string) {
+  const [kept] = await db.query<{ words: string | null; files: Shown[] }>(
+    `select words, coalesce((select json_agg(json_build_object('path', path, 'kind', file_kind) order by place)
+              from unnest(paths, file_kinds) with ordinality as one (path, file_kind, place)), '[]') as files
+       from admin_case join child_case kept on kept.id = child_case_id where admin_case.id = $1`,
+    [caseId],
+  )
+  return kept ?? null
+}

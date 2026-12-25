@@ -15,7 +15,9 @@ const FOR_EMAIL = ['RESEND_API_KEY', 'EMAIL_FROM']
 const file = join(import.meta.dirname, '../api/wrangler.jsonc')
 const { config } = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'))
 const EMAIL = process.env.EMAIL || config.vars.EMAIL
-const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : [])]
+// Their ids are known only once they have opened their accounts, so the first release goes without.
+const ADMINS = process.env.ADMINS ? ['ADMINS'] : []
+const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : []), ...ADMINS]
 const missing = names.filter((name) => !process.env[name])
 
 const NOTHING_SHARED = '. Without SARVAM_API_KEY nothing could be shared, because nobody could look at it first.'

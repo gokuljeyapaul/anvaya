@@ -2,6 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
+import type { Admins } from '../core/admins'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -19,6 +20,7 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createAdminHandlers } from './admin-handlers'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
@@ -29,6 +31,7 @@ import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  admins: Admins
   children: Children
   circles: Circles
   closing: Closing
@@ -59,6 +62,7 @@ export interface Modules {
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  admins,
   children,
   circles,
   closing,
@@ -93,6 +97,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createAdminHandlers(admins, passkeys.waysIn),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))

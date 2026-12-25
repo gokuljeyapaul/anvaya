@@ -137,6 +137,7 @@ export const REQUESTS: Record<string, Asked> = {
 
   seeAgreement: is('GET /me/agreement', 200),
   agree: is('PUT /me/agreement', 204),
+  dispute: is('POST /disputes', 204),
   report: is('POST /reports', 201),
   seeReports: is('GET /reports', 200),
   takeBackReport: is('DELETE /reports/:reportId', 204),
@@ -146,6 +147,18 @@ export const REQUESTS: Record<string, Asked> = {
   takeOutPost: is('DELETE /circles/:circleId/posts/:postId', 204),
   takeOutMemory: is('DELETE /circles/:circleId/memories/:memoryId', 204),
   takeOutStory: is('DELETE /circles/:circleId/turns/:turnId', 204),
+
+  startAdmin: is('POST /admin/sessions', 204),
+  endAdmin: is('DELETE /admin/sessions/current', 204),
+  seeCases: is('GET /admin/cases', 200),
+  seeCase: is('GET /admin/cases/:caseId', 200),
+  lookAtCase: is('POST /admin/cases/:caseId/looks', 200),
+  askWhoItIs: is('POST /admin/cases/:caseId/disclosures', 200),
+  decideCase: is('PUT /admin/cases/:caseId/decision', 204),
+  shutDown: is('PUT /admin/cases/:caseId/closures/:of', 204),
+  openAgain: is('DELETE /admin/cases/:caseId/closures/:of', 204),
+  takeOrder: is('POST /admin/cases', 201, { at: 'seeCase' }),
+  seeRecords: is('GET /admin/records', 200),
 
   seeHelper: is('GET /helper', 200),
   startHelper: is('POST /helper/conversations', 201),
