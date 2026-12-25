@@ -118,7 +118,7 @@ export function createChecking(needs: CheckingNeeds) {
       if (!thing) return
       if (!thing.isShared) {
         await tx.query(
-          `update safety_check set status = 'held', content = '', pending = null where ${which.kind}_id = $1 and ${PENDING}`,
+          `update safety_check set status = 'taken_back', content = '', pending = null where ${which.kind}_id = $1 and ${PENDING}`,
           [which.id],
         )
         return

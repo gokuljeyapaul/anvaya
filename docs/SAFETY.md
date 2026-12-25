@@ -31,6 +31,8 @@ The second look and the admins aren't there yet. Until then "not sure" is rememb
 
 **Once it is closed,** its pictures and films open for nobody any more, its author included. Its words and voices still open for its author. That is one rule for whatever the look or people closed, so nobody can tell from it that something was reported as sexual with a child. While it is only being checked, its author opens everything.
 
+**Its author hears why only at first.** A reason is given when the look closes something before others could ever see it. Once others could, no reason is given any more, whoever closed it, so its author can't tell a report from the look. What is lost: somebody who corrects a word in an old post, or gives a new name, and is held, isn't told what it was about.
+
 **Reports.** A thing is hidden from whoever reports it, at once, until they take that back. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So one person never counts twice, there are at most 10 a day, and:
 
 - **One serious report closes at once.** What the first look missed, it would miss again, so what happens then depends on what it is:
@@ -65,6 +67,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - One false report about a child closes that same file for everybody who shares it, until there are admins.
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
+- An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
 - An author who edits what was closed may guess why: something ordinary that people reported can open again after that, and what was reported as sexual with a child never does.
 - It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.

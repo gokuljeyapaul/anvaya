@@ -20,13 +20,15 @@ const isClosed = (which: string) =>
 
 /**
  * Whether a picture or film is in something that was closed, as SQL over `media`. Then nobody opens it, its owner
- * included, whatever the reason. Would only the worst ones stay closed for them, they'd know which it was.
+ * included, whatever the reason. The picture of a person that others see beside a new name isn't closed: reports take it
+ * away from there. Would only the worst ones stay closed for them, they'd know which it was.
  */
 export const isClosedFile = `(media.kind not in ('voice', 'voice_sample') and (
   ${isClosed('closed.post_id in (select post_id from post_media where media_id = media.id)')}
   or ${isClosed('closed.letter_id in (select letter_id from letter_media where media_id = media.id)')}
   or ${isClosed('closed.memory_id in (select memory_id from memory_thing where media_id = media.id)')}
-  or ${isClosed('closed.person_id in (select id from person where media.id in (picture_id, wanted_picture_id))')}))`
+  or ${isClosed(`closed.person_id in (
+    select id from person where wanted_picture_id = media.id and picture_id is distinct from wanted_picture_id)`)}))`
 
 /** Others could see it once. Nothing that happens to it later takes that back: a letter that came has come. */
 export const wasOpened = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
@@ -53,11 +55,15 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
   `(exists (select 1 from safety_check shared where shared.${thing.kind}_id = ${thing.id})
     and not ${isSafeFor(thing, viewer)})`
 
-/** What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. */
+/**
+ * What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. Once
+ * others could see it they may have reported it, so from then on nobody says why it was closed, whoever closed it.
+ */
 export const checkFor = ({ kind, id }: Pick<Checked, 'kind' | 'id'>, viewer: string) => `(
   select json_build_object(
            'status', case when mine.status in ('unsure', 'reported', 'for_admin') then 'held' else mine.status end,
-           'about', case when mine.status in ('held', 'unsure') and mine.about <> 'child_sexual' then mine.about end,
+           'about', case when mine.status in ('held', 'unsure') and mine.opened_at is null and mine.about <> 'child_sexual'
+                         then mine.about end,
            'help', mine.help)
     from safety_check mine
    where mine.${kind}_id = ${id} and mine.author_id = ${viewer} and (mine.status <> 'fine' or mine.help))`
