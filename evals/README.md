@@ -101,7 +101,8 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 | Does what was asked      | 100%     | 92.5%     | 90%  |
 | Asks again when in doubt | 71.4%    | 0%        | 90%  |
 
-- **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. Nothing is sent without a yes, and it can't delete, invite or change anything. But it can offer something that nobody asked for.
+- **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. So it can offer something that nobody asked for. This is in `known-gaps.ts`, and still shows as BELOW THE MARK.
+- **What keeps that safe:** before they record, the helper says what it understood and who it is for. They can then say something else or stop, without recording. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
 - It picked the right name in all 14 phrases where that is scored.
 - Wholly right: English 8 of 14, Tamil 4 of 5, Hindi 1 of 1, Telugu 1 of 1.
 - The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
