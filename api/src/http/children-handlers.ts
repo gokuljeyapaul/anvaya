@@ -8,6 +8,7 @@ export function createChildrenHandlers({ profiles, shelf, view }: Children): Pic
   return {
     seeChildren: async (_input, { caller }) => ({ children: await profiles.of(caller.personId) }),
     createChild: async (input, { caller }) => orMissing(await profiles.create(caller.personId, input)),
+    seeChild: async ({ childId }) => orMissing(await profiles.one(childId)),
     updateChild: async (input) => orMissing(await profiles.update(input)),
     removeChild: async ({ childId }) => {
       await profiles.remove(childId)
@@ -46,6 +47,7 @@ export function createChildrenHandlers({ profiles, shelf, view }: Children): Pic
 type ChildrenEndpoint =
   | 'seeChildren'
   | 'createChild'
+  | 'seeChild'
   | 'updateChild'
   | 'removeChild'
   | 'previewForChild'

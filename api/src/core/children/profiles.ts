@@ -11,6 +11,11 @@ export function createChildProfiles(db: DatabasePort) {
     of: (guardianId: PersonId) =>
       db.query<Child>(`select ${CHILD} from child where guardian_id = $1 order by created_at, id`, [guardianId]),
 
+    async one(childId: ChildId): Promise<Child | null> {
+      const [child] = await db.query<Child>(`select ${CHILD} from child where id = $1`, [childId])
+      return child ?? null
+    },
+
     /** Null when they have just stopped being a core member. */
     create(guardianId: PersonId, { circleId, name, ageBand }: Input<'createChild'>): Promise<Child | null> {
       return db.transaction(async (tx) => {

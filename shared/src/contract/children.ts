@@ -31,8 +31,19 @@ export const children = endpoints({
     summary: 'Make a profile for your own child',
     tag: 'Children',
     statuses: [201],
+    made: { at: '/children/:childId', from: 'id' },
     access: member('add_child', 'circle'),
     input: About.extend({ circleId: CircleId, iAmTheirGuardian: z.literal(true) }),
+    output: Child,
+  },
+  seeChild: {
+    method: 'GET',
+    path: '/children/:childId',
+    summary: 'See the profile of a child you look after',
+    tag: 'Children',
+    statuses: [200],
+    access: lookAfter,
+    input: OneChild,
     output: Child,
   },
   updateChild: {
@@ -71,7 +82,7 @@ export const children = endpoints({
   },
   seeShelf: {
     method: 'GET',
-    path: '/children/:childId/shelf',
+    path: '/children/:childId/stories',
     summary: 'See the stories you chose for a child',
     tag: 'Children',
     statuses: [200],
@@ -81,7 +92,7 @@ export const children = endpoints({
   },
   putOnShelf: {
     method: 'PUT',
-    path: '/children/:childId/shelf/:turnId',
+    path: '/children/:childId/stories/:turnId',
     summary: "Put a story you have just seen on a child's shelf",
     tag: 'Children',
     statuses: [204],
@@ -91,7 +102,7 @@ export const children = endpoints({
   },
   takeOffShelf: {
     method: 'DELETE',
-    path: '/children/:childId/shelf/:turnId',
+    path: '/children/:childId/stories/:turnId',
     summary: "Take a story off a child's shelf",
     tag: 'Children',
     statuses: [204],
@@ -134,7 +145,7 @@ export const children = endpoints({
   /** For an adult who leaves with a passkey. */
   startLeavingChildView: {
     method: 'POST',
-    path: '/child-view/proof',
+    path: '/child-view/exit/options',
     summary: "Get what a phone signs to leave the child's view",
     tag: 'Children',
     statuses: [200],
@@ -143,8 +154,8 @@ export const children = endpoints({
     output: Asked,
   },
   leaveChildView: {
-    method: 'DELETE',
-    path: '/child-view',
+    method: 'POST',
+    path: '/child-view/exit',
     summary: "Leave the child's view with the adult's password or passkey",
     tag: 'Children',
     statuses: [204],
