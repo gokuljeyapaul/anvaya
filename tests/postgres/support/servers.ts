@@ -38,6 +38,7 @@ type Limits = Pick<
   | 'tales'
   | 'safetyWaitMs'
   | 'safetyDailyLimitPaise'
+  | 'safetyPersonDailyPaise'
 >
 
 export interface Outside {

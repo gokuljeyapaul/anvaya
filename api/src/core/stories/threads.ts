@@ -10,20 +10,20 @@ import { isoTime } from '../time'
 
 export type Describe = (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
 
-/** A thread as one person may hear it. Turns they may not hear are left out. */
-export async function readThread(
+/** A thread as one person may hear it. Turns they may not hear are left out. Null when it has just gone. */
+export async function findThread(
   db: DatabasePort,
   viewer: PersonId,
   threadId: ThreadId,
   describe: Describe,
-): Promise<Thread> {
+): Promise<Thread | null> {
   const [thread] = await db.query<Omit<Thread, 'turns'>>(
     `select thread.id, circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller
        from thread join person asker on asker.id = asked_by join person teller on teller.id = teller_id
       where thread.id = $1`,
     [threadId],
   )
-  if (!thread) throw new Error('A thread disappeared while being read')
+  if (!thread) return null
 
   const rows = await db.query<Unchecked<Omit<Turn, 'understanding'>>>(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
@@ -37,6 +37,12 @@ export async function readThread(
   const turns: Turn[] = []
   for (const row of rows) turns.push({ ...leaveOutCheck(row), understanding: await describe(db, row.id) })
   return { ...thread, turns }
+}
+
+export async function readThread(...which: Parameters<typeof findThread>): Promise<Thread> {
+  const thread = await findThread(...which)
+  if (!thread) throw new Error('A thread disappeared while being read')
+  return thread
 }
 
 /** "Yes, that's Appa." From now on the circle can hear it. Null for anything but a story. */

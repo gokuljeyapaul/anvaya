@@ -1,14 +1,4 @@
-import type {
-  AudioId,
-  CircleId,
-  Input,
-  Output,
-  PersonId,
-  Thread,
-  ThreadId,
-  Turn,
-  TurnId,
-} from '@anvaya/shared'
+import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
@@ -29,7 +19,7 @@ import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
-import { confirmSpeaker, readThread } from './threads'
+import { confirmSpeaker, findThread, readThread } from './threads'
 
 export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   db: DatabasePort
@@ -144,7 +134,8 @@ export function createStories(needs: StoriesNeeds) {
       const asked = await (byLink ? countedLink(asker, saved) : saved())
       if (!asked || typeof asked === 'string') return asked
       await looked(...asked.thread.turns)
-      return { ...asked, thread: await readThread(db, asker, asked.thread.id, jobs.understandingOf) }
+      const seen = await findThread(db, asker, asked.thread.id, jobs.understandingOf)
+      return { ...asked, thread: seen ?? asked.thread }
     },
 
     seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
@@ -189,8 +180,8 @@ export function createStories(needs: StoriesNeeds) {
       })
       if (!replied || typeof replied === 'string') return replied
       await looked(replied.turn)
-      const { turns } = await readThread(db, author, threadId, jobs.understandingOf)
-      return { ...replied, turn: turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
+      const seen = await findThread(db, author, threadId, jobs.understandingOf)
+      return { ...replied, turn: seen?.turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
     async deleteTurn(turnId: TurnId): Promise<void> {

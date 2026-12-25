@@ -68,23 +68,19 @@ export function createChecking(needs: CheckingNeeds) {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
       if (seen.about === 'child_sexual') await keepForThePolice(tx, { ...thing, author: check.authorId })
+      const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
+      const status = isReported ? 'reported' : seen.verdict
       const decided = await tx.query(
-        `update safety_check set status = $3, about = $4, help = $5, pending = null
+        `update safety_check set status = $3, about = $4, help = $5, pending = null,
+                opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
           where id = $1 and content = $2 and ${PENDING} returning 1`,
-        [check.id, check.content, seen.verdict, seen.about, seen.help],
+        [check.id, check.content, status, seen.about, seen.help],
       )
       if (decided.length === 0) return false
-      if (seen.verdict !== 'fine') {
-        if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-        return false
-      }
-      if (await staysClosed(tx, thing, check.content, seen.intimate)) {
-        await tx.query(`update safety_check set status = 'reported' where id = $1`, [check.id])
-        await closeName(tx, thing)
-        return false
-      }
-      await open(tx, thing, check.id)
-      return true
+      if (status === 'fine') await open(tx, thing, check.id)
+      else if (isReported) await closeName(tx, thing)
+      else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
+      return status === 'fine'
     })
   }
 
@@ -126,6 +122,11 @@ export function createChecking(needs: CheckingNeeds) {
     })
   }
 
+  async function hasChanged(which: Which, { content }: Check): Promise<boolean> {
+    const thing = await readThing(db, which)
+    return !thing || (await contentOf(linkSecret, thing)) !== content
+  }
+
   /** True when others can see it now. */
   async function look(which: Which): Promise<boolean> {
     const [check] = await db.query<Check>(
@@ -135,7 +136,7 @@ export function createChecking(needs: CheckingNeeds) {
     const found = check && (await readThing(db, which))
     if (!found) return false
     const thing = { ...found, author: found.author ?? check.authorId }
-    if ((await contentOf(linkSecret, found)) !== check.content) {
+    if (await hasChanged(which, check)) {
       await noteContent(which)
       return false
     }
@@ -147,7 +148,8 @@ export function createChecking(needs: CheckingNeeds) {
       })
       return await decide(thing, check, seen)
     } catch (error) {
-      await noteFailure(thing, check, error)
+      // Or a file in it was deleted meanwhile, and then this says nothing.
+      if (!(await hasChanged(which, check))) await noteFailure(thing, check, error)
       return false
     }
   }

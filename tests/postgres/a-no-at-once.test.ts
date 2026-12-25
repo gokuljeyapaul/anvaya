@@ -62,7 +62,12 @@ describe('a no at the very moment', () => {
 
 describe('two workers at the same moment', () => {
   it("cannot both take the last of one person's share, nor of the day", async () => {
-    const waiting = outside.startServer({ dailyLimitPaise: 0 })
+    const waiting = outside.startServer({
+      dailyLimitPaise: 0,
+      // Enough to look at all of it.
+      safetyPersonDailyPaise: 5000,
+      safetyDailyLimitPaise: 10_000,
+    })
     const askers = [await askerCalled(worldOf(waiting), 'Arjun'), await askerCalled(worldOf(waiting), 'Meera')]
     for (const asker of askers) for (let i = 0; i < 4; i += 1) await asksAloud(worldOf(waiting), asker, { minutes: 10 })
     await waiting.settle()
