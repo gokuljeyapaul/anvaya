@@ -39,6 +39,8 @@ export interface Letter {
   sentAt: string
   /** Everyone it is for. Null for everyone but its sender. */
   deliveries: Delivery[] | null
+  /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
+  textFrom?: 'speech' | 'pages'
 }
 export interface Letters {
   onTheWay: Envelope[]
@@ -52,6 +54,7 @@ export type LetterPage = Omit<Page, 'items'> & { items: LetterEntry[]; onTheWay?
 export type SendAs = 'now' | 'post' | { at: string }
 export type Written = Partial<{ to: { personId: string } | 'everyone'; text: string | null; mediaIds: string[] }> & {
   sendAs?: unknown
+  draftId?: string
 }
 type Home = Pick<Circle, 'id'>
 type Person = Pick<Someone, 'id'>
