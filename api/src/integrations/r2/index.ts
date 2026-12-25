@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { whenStatus } from '../http-failed'
+import { LINK_LASTS_S } from '../link-times'
 import type { FilesPort } from '../ports'
 import { safe } from '../safe-path'
 import { sendFile } from './big-file'
@@ -27,13 +28,12 @@ export function createR2Files(needs: R2Needs): FilesPort {
     size,
     exists: async (path) => (await size(path)) !== null,
     async uploadLink({ path, contentType, bytes }) {
-      const length: Record<string, string> = bytes === null ? {} : { 'content-length': String(bytes) }
       // So a link that is used again can't replace what is already there.
-      const headers = { 'content-type': contentType, 'if-none-match': '*', ...length }
-      return Promise.resolve(bucket.link('PUT', safe(path), headers))
+      const headers = { 'content-type': contentType, 'if-none-match': '*', 'content-length': String(bytes) }
+      return Promise.resolve(bucket.link('PUT', safe(path), LINK_LASTS_S.toSend, headers))
     },
     async playLink(path) {
-      return Promise.resolve(bucket.link('GET', safe(path)))
+      return Promise.resolve(bucket.link('GET', safe(path), LINK_LASTS_S.toPlay))
     },
     async read(path, part) {
       const headers: Record<string, string> = part ? { range: `bytes=${String(part.from)}-${String(part.to - 1)}` } : {}
