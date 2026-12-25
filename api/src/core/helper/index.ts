@@ -19,7 +19,7 @@ import { end, endOnPhone, find, moveOn, NOTHING_WANTED, open } from './conversat
 import type { Conversation, Kind, Waiting } from './conversations'
 import { newsOf } from './news'
 import type { NewsNeeds } from './news'
-import { namesOf, peopleOf, placesOf } from './people'
+import { nameAlone, namesOf, peopleOf, placesOf } from './people'
 import { createReplies } from './replies'
 import type { RepliesNeeds } from './replies'
 import { createSending } from './sending'
@@ -90,7 +90,8 @@ export function createHelper(needs: HelperNeeds) {
     if (!current) return 'not_found'
     if (current.state.step === 'yes') return decide(current, current.state, { said, about: turn.pendingId })
     const understood =
-      said === '' ? NOT_UNDERSTOOD : await attempt('understand', () => ai.understand({ said, language, names }))
+      withoutAsking(current, said, names) ??
+      (await attempt('understand', () => ai.understand({ said, language, names })))
     return understood ? act(current, understood, names) : 'helper_unavailable'
   }
 
@@ -210,6 +211,13 @@ export function createHelper(needs: HelperNeeds) {
 }
 
 export type Helper = ReturnType<typeof createHelper>
+
+/** What needs no model: silence, and only a name when we have just asked who it is for. Null for anything else. */
+function withoutAsking({ state }: Conversation, said: string, names: string[]): Understood | null {
+  if (said === '') return NOT_UNDERSTOOD
+  const name = state.step === 'words' && state.kind ? nameAlone(said, names) : null
+  return name === null ? null : { ...NOT_UNDERSTOOD, name }
+}
 
 /** Null when they want to send nothing. */
 function kindToSend({ state }: Conversation, want: string, name: string | null): Kind | null {

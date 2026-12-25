@@ -1,4 +1,5 @@
 import type { Language } from '@anvaya/shared'
+import { plain } from './plain'
 
 /**
  * All that counts as a yes or a no. A few words that can mean nothing else, so "okay" isn't here. A computer wrote them,
@@ -25,13 +26,3 @@ export function clearAnswer(said: string, language: Language): 'yes' | 'no' | nu
   if (isOneOf('yes')) return 'yes'
   return isOneOf('no') ? 'no' : null
 }
-
-/** A question mark stays, because "Yes?" isn't a yes. */
-const plain = (words: string) =>
-  words
-    .normalize('NFC')
-    .toLowerCase()
-    .replaceAll(/[\u200b-\u200d]/gu, '')
-    .replaceAll(/(?![?？؟])\p{P}/gu, ' ')
-    .replaceAll(/\s+/gu, ' ')
-    .trim()
