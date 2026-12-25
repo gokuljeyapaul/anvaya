@@ -1,6 +1,7 @@
 import type { Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
+import type { Helper } from '../core/helper'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
@@ -14,6 +15,7 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createHelperHandlers } from './helper-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused } from './results'
 import type { Handlers } from './types'
@@ -22,6 +24,7 @@ export interface Modules {
   circles: Circles
   closing: Closing
   guessing: Guessing
+  helper: Helper
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -44,6 +47,7 @@ export function createHandlers({
   circles,
   closing,
   guessing,
+  helper,
   profiles,
   identity,
   invitations,
@@ -66,6 +70,7 @@ export function createHandlers({
 
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
+    ...createHelperHandlers(helper),
 
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>
@@ -74,6 +79,7 @@ export function createHandlers({
     finishGoogle: async (input, { setSession }) => enter(await identity.finishGoogle(input), setSession),
 
     signOut: async (_input, { sessionToken, setSession }) => {
+      if (sessionToken !== null) await helper.endOnPhone(sessionToken)
       await identity.signOut(sessionToken)
       setSession(null)
       return DONE

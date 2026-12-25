@@ -1,0 +1,194 @@
+import type {
+  AudioId,
+  ErrorCode,
+  HelperConversationId,
+  HelperItem,
+  HelperReply,
+  HelperTurn,
+  Input,
+  Output,
+  PendingId,
+  PersonId,
+} from '@anvaya/shared'
+import { mustStillBeHere } from '../../access/still-in'
+import type { Understood } from '../../integrations/ports'
+import { holdAiConsent } from '../consent'
+import type { MediaDoor } from '../media'
+import { clearAnswer } from './clear-yes'
+import { clearEnded, end, endOnPhone, find, moveOn, NOTHING_WANTED, open } from './conversations'
+import type { Conversation, Kind, Waiting } from './conversations'
+import { newsOf } from './news'
+import type { NewsNeeds } from './news'
+import { namesOf, peopleOf, placesOf } from './people'
+import { createReplies } from './replies'
+import type { RepliesNeeds } from './replies'
+import { createSending } from './sending'
+import type { SendingNeeds } from './sending'
+
+export { forgetConversationsOf } from './conversations'
+
+export interface HelperNeeds extends RepliesNeeds, SendingNeeds, NewsNeeds {
+  media: SendingNeeds['media'] & Pick<MediaDoor, 'takeClip'>
+  letters: SendingNeeds['letters'] & NewsNeeds['letters']
+  stories: SendingNeeds['stories'] & NewsNeeds['stories']
+}
+
+/** Who is talking, and on which phone. */
+export interface Talker {
+  personId: PersonId
+  sessionToken: string
+}
+type Told = Promise<HelperReply | ErrorCode>
+
+const LASTS_MS = 10 * 60 * 1000
+/** How many it reads out. The screen shows them all. */
+const MOST_SAID = 3
+const NOT_UNDERSTOOD: Understood = { want: 'unclear', name: null }
+
+/**
+ * Does a few things for someone who finds screens hard, exactly as if they had tapped them. The model only picks one of
+ * them and perhaps a name: it never sees a message, and never decides that one may be sent. Owns: helper_conversation.
+ */
+export function createHelper(needs: HelperNeeds) {
+  const { db, can, ai, media, now } = needs
+  const { attempt, reply } = createReplies(needs)
+  const sending = createSending({ ...needs, reply })
+  const findNow = (talker: Talker, id: HelperConversationId) => find(db, { ...talker, id, now: now() })
+
+  async function heard(talker: Talker, talk: Conversation, turn: Extract<HelperTurn, { kind: 'said' }>): Told {
+    if (!ai) return 'helper_unavailable'
+    const audio = await soundIn(talk, turn.audioId)
+    if (typeof audio === 'string') return audio
+
+    const { language } = talk
+    const names = namesOf(await peopleOf(db, talk.personId))
+    const said = await attempt('hear', () => ai.hear({ audio, language, names }))
+    if (said === null) return 'helper_unavailable'
+    // They may have ended it, or said no to AI, while we listened.
+    const current = await findNow(talker, talk.id)
+    if (!current) return 'not_found'
+    if (current.state.step === 'yes') return decide(current, current.state, { said, about: turn.pendingId })
+    const understood =
+      said === '' ? NOT_UNDERSTOOD : await attempt('understand', () => ai.understand({ said, language, names }))
+    return understood ? act(current, understood, names) : 'helper_unavailable'
+  }
+
+  /** What waits to be sent is for somebody else, and is never listened to. */
+  async function soundIn({ personId, state }: Conversation, audioId: AudioId): Promise<Blob | ErrorCode> {
+    if (state.step === 'yes' && state.recordingId === (audioId as string)) return 'not_found'
+    return (await media.takeClip(personId, audioId)) ?? 'not_found'
+  }
+
+  /** While something waits for a yes, nothing else is listened for, and no model is asked. */
+  function decide(
+    talk: Conversation,
+    waiting: Waiting,
+    { said, about }: { said: string; about: PendingId | null },
+  ): Told {
+    const answer = about === waiting.pendingId ? clearAnswer(said, talk.language) : null
+    return answer === null ? sending.askAgain(talk, waiting) : sending.answer(talk, waiting.pendingId, answer === 'yes')
+  }
+
+  async function act(talk: Conversation, { want, name: named }: Understood, names: string[]): Told {
+    const name = named !== null && names.includes(named) ? named : null
+    const kind = kindToSend(talk, want, name)
+    if (kind) return sending.begin(talk, kind, name)
+    if (!(await moveOn(db, talk, NOTHING_WANTED))) return 'not_found'
+    const way = WAYS.get(want)
+    return way ? way(talk, name) : reply(talk.language, (say) => say.notUnderstood)
+  }
+
+  /** With what `kindToSend` knows, this is all there is. Whatever else a model says changes nothing. */
+  const WAYS = new Map<string, (talk: Conversation, name: string | null) => Promise<HelperReply>>([
+    ['news', tellNews],
+    ['play', play],
+    ['stop', stop],
+  ])
+
+  async function stop({ id, language }: Conversation): Promise<HelperReply> {
+    await end(db, id)
+    return reply(language, (say) => say.goodbye, { wants: 'nothing' })
+  }
+
+  async function tellNews({ personId, language }: Conversation): Promise<HelperReply> {
+    const news = await newsOf(needs, personId)
+    if (news.length === 0) return reply(language, (say) => say.noNews)
+    const first = news.slice(0, MOST_SAID)
+    return reply(
+      language,
+      (say) =>
+        say.news(
+          news.length,
+          first.map(({ kind, from }) => say.item(kind, from)),
+        ),
+      { news },
+    )
+  }
+
+  /** The newest that is new to them, from whoever they named. The page plays it as it always does. */
+  async function play({ personId, language }: Conversation, name: string | null): Promise<HelperReply> {
+    const names = name === null ? null : namesOf(placesOf(await peopleOf(db, personId), name))
+    const news = await newsOf(needs, personId)
+    const item = news.find(({ from }) => names === null || (from !== null && names.includes(from)))
+    if (!item || !(await mayOpen(personId, item))) {
+      return reply(language, (say) => (name === null ? say.noNews : say.nothingFrom(name)))
+    }
+    return reply(language, (say) => say.opens(say.item(item.kind, item.from)), { open: item })
+  }
+
+  const mayOpen = (personId: PersonId, { kind, id }: HelperItem) =>
+    kind === 'letter'
+      ? can({ kind: 'member', personId }, 'see_letter', { kind: 'letter', id })
+      : can({ kind: 'member', personId }, 'hear', { kind: 'turn', id })
+
+  return {
+    async isThereFor(personId: PersonId): Promise<boolean> {
+      return ai !== null && (await holdAiConsent(db, personId))
+    },
+
+    async start({ personId, sessionToken }: Talker): Promise<Output<'startHelper'> | ErrorCode> {
+      if (!ai) return 'helper_unavailable'
+      const endsAt = new Date(now().getTime() + LASTS_MS)
+      const id = await db.transaction(async (tx) => {
+        await mustStillBeHere(tx, personId)
+        return (await holdAiConsent(tx, personId)) ? open(tx, { personId, sessionToken, endsAt }) : null
+      })
+      if (id === null) return 'ai_not_allowed'
+      const talk = await findNow({ personId, sessionToken }, id)
+      if (!talk) return 'not_found'
+      return {
+        conversationId: id,
+        endsAt: endsAt.toISOString(),
+        ...(await reply(talk.language, (say) => say.hello)),
+      }
+    },
+
+    async tell(talker: Talker, { conversationId, turn }: Input<'tellHelper'>): Told {
+      const talk = await findNow(talker, conversationId)
+      if (!talk) return 'not_found'
+      if (turn.kind === 'said') return heard(talker, talk, turn)
+      if (turn.kind === 'recording') return sending.keep(talk, turn.audioId)
+      if (turn.kind === 'choice') return sending.choose(talk, turn.personId)
+      return sending.answer(talk, turn.pendingId, turn.yes)
+    },
+
+    /** Changes nothing when it isn't theirs, and doesn't say so. */
+    async end(talker: Talker, id: HelperConversationId): Promise<void> {
+      const talk = await findNow(talker, id)
+      if (talk) await end(db, talk.id)
+    },
+
+    endOnPhone: (sessionToken: string) => endOnPhone(db, sessionToken),
+    clearEnded: () => clearEnded(db, now()),
+  }
+}
+
+export type Helper = ReturnType<typeof createHelper>
+
+/** Null when they want to send nothing. */
+function kindToSend({ state }: Conversation, want: string, name: string | null): Kind | null {
+  if (want === 'message') return 'letter'
+  if (want === 'ask') return 'question'
+  // Asked for whom, they said only a name.
+  return want === 'unclear' && name !== null && state.step === 'words' ? state.kind : null
+}

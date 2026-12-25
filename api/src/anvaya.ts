@@ -15,6 +15,7 @@ import {
   createProfiles,
   forgetUnneeded,
 } from './core/circles'
+import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, Keep } from './core/housekeeping'
 import { createLetters } from './core/letters'
@@ -214,9 +215,15 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const voices = createVoices({ ...settings, db: database, media, trash })
   const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
   const consent: Modules['consent'] = async (personId, choice) => {
-    await database.transaction((tx) => setConsent(tx, personId, choice, () => forgetWhatAiMadeOf(tx, trash, personId)))
+    const forget = async (tx: DatabasePort) => {
+      await forgetConversationsOf(tx, personId)
+      await forgetWhatAiMadeOf(tx, trash, personId)
+    }
+    await database.transaction((tx) => setConsent(tx, personId, choice, () => forget(tx)))
     settings.background(trash.empty())
   }
+  const can = createCan(database, now)
+  const helper = createHelper({ ...settings, db: database, can, ai: jobs.helper, media, letters, stories, now })
   const app = createApp(
     createHandlers({
       identity,
@@ -224,6 +231,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       circles,
       closing,
       guessing,
+      helper,
       invitations,
       letters,
       media,
@@ -241,7 +249,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     {
       ...settings,
       checkDatabase: () => database.query('select 1'),
-      can: createCan(database, now),
+      can,
       identify,
     },
   )
@@ -249,6 +257,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const tick = async () => {
     await work()
     await media.clearLateUploads().catch(settings.report)
+    await helper.clearEnded().catch(settings.report)
     await trash.empty()
   }
   const housekeeping = createHousekeeping({
