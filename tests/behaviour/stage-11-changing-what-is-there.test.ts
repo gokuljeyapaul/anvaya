@@ -78,7 +78,7 @@ describe('11. Circles and profiles: changing what is there', () => {
     expect(must(await calls('Thatha'))).toMatchObject({ id: appaId, callName: 'Thatha' })
 
     expect((await memberSeenBy(meera.call, appaId))?.callName).toBe('Thatha')
-    expect(must(await atHome(meera.call)).news.map(({ from }) => from)).toContain('Thatha')
+    expect(must(await atHome(meera.call)).news.map(({ from }) => from.name)).toContain('Thatha')
     expect((await memberSeenBy(arjun, appaId))?.callName).toBe('Appa')
     const appa = await appaJoins(world, asked)
     const kavya = await relativeIn(world, circle, 'Kavya')
