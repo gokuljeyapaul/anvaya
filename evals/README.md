@@ -92,14 +92,22 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 **The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
 
-**Result, 25 December 2026, the seven practice phrases asked once,** for ₹0.024 before GST. Both rows are under their marks: 83.3% for doing what was asked and 57.1% for asking again when in doubt, against 90%. The held-back phrases have not been asked, because the wording isn't settled.
+**First result, 25 December 2026:** only the seven practice phrases were asked, for ₹0.024 before GST. Four were wholly right. Then the instructions were made clearer, and a name alone after "Who is it for?" no longer needs the model.
 
-- "Did anybody send me anything?" became `play`, not `news`. It would open the newest thing at once.
-- "Kamala", said alone, came back without her name. So after "Who is it for?" a name alone isn't understood.
-- "Call Arjun, I want to talk to him now" became a message to Arjun. Nothing goes without a yes.
-- The other four were right, one of them in Tamil. The first answer took 1.1 seconds, and the others about 0.4.
+**Second result, 25 December 2026, all 21 phrases asked once,** for ₹0.080 before GST:
 
-Since then the instructions were made clearer, so these seven recordings are out of date, and `npm run evals` fails until all of it is asked again. After "Who is it for?", a name alone no longer needs the model.
+|                          | Practice | Held back | Mark |
+| ------------------------ | -------- | --------- | ---- |
+| Does what was asked      | 100%     | 92.5%     | 90%  |
+| Asks again when in doubt | 71.4%    | 0%        | 90%  |
+
+- **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. Nothing is sent without a yes, and it can't delete, invite or change anything. But it can offer something that nobody asked for.
+- It picked the right name in all 14 phrases where that is scored.
+- Wholly right: English 8 of 14, Tamil 4 of 5, Hindi 1 of 1, Telugu 1 of 1.
+- The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
+- The first answer took 1.1 seconds, and the others about 0.4.
+
+Whoever changes the instructions next must not look at the held-back phrases or their answers.
 
 **The pages** in `stories/pages` were drawn by a computer, then tilted, creased and shaded. Nobody's handwriting is in them. All five fonts are under the SIL Open Font License 1.1, which allows pictures made with them to be shared. The fonts themselves aren't here.
 
