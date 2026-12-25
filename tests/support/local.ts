@@ -94,7 +94,11 @@ export function madeUpRecording(bytes = 200_000): Uint8Array<ArrayBuffer> {
 
 /** What a phone does with an upload link. */
 export async function put(url: string, recording: Uint8Array<ArrayBuffer>, contentType = 'audio/webm') {
-  return realFetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body: recording })
+  return realFetch(url, {
+    method: 'PUT',
+    headers: { 'content-type': contentType, 'if-none-match': '*' },
+    body: recording,
+  })
 }
 
 /** What a phone's player does with a play link. */

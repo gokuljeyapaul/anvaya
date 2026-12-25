@@ -137,7 +137,10 @@ export interface OurSignIn {
 
 export async function signsInWithSupabase(): Promise<OurSignIn> {
   const db = await createTestDatabase()
-  const database = portOf(db)
+  return { db, ...(await signsInOver(portOf(db))) }
+}
+
+export async function signsInOver(database: DatabasePort): Promise<Omit<OurSignIn, 'db'>> {
   const supabase = createStandInSupabase()
   const resets: OurSignIn['resets'] = []
   const create = (await built('integrations/supabase/index.ts', 'createSupabaseSignIn')) as (
@@ -153,5 +156,5 @@ export async function signsInWithSupabase(): Promise<OurSignIn> {
       return Promise.resolve()
     },
   })
-  return { db, database, signIn, supabase, resets }
+  return { database, signIn, supabase, resets }
 }

@@ -55,3 +55,16 @@ it('is told that something went wrong, not that the password was, when Supabase 
   our.supabase.answer = null
   must(await world.browser()('signUp', ARJUN))
 })
+
+it('leaves no login behind when the person could not be saved, so signing up can be tried again', async () => {
+  const { our, world } = await live()
+  await our.db.exec(`create function no_room() returns trigger language plpgsql as $$ begin raise 'No room'; end $$;
+    create trigger no_room before insert on person execute function no_room()`)
+  expect(await world.browser()('signUp', ARJUN)).toEqual({ ok: false, error: 'internal' })
+  await world.settle()
+  expect(our.supabase.logins).toEqual([])
+  expect((await our.db.query('select 1 from session')).rows).toEqual([])
+
+  await our.db.exec('drop trigger no_room on person')
+  expect(must(await world.browser()('signUp', ARJUN)).name).toBe('Arjun')
+})

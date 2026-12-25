@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as pause } from 'node:timers/promises'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 
@@ -76,6 +77,28 @@ export function keepsTheDatabasePromise(open: () => Promise<DatabasePort>): void
       }),
     ).rejects.toThrow()
     expect(await names()).toEqual(['one', 'two'])
+  })
+
+  it('says so when something in a transaction failed, even if nobody minded, because then nothing was kept', async () => {
+    const work = db.transaction(async (tx) => {
+      await add(tx, 'seven')
+      await tx.query('select no_such_thing').catch(() => undefined)
+      return 'saved'
+    })
+    await expect(work).rejects.toThrow()
+    expect(await names()).not.toContain('seven')
+  })
+
+  it('does nothing more for a transaction that has been undone, though the rest of it is still going', async () => {
+    let tooLate: Promise<unknown> = Promise.resolve()
+    const work = db.transaction((tx) => {
+      tooLate = pause(50).then(() => add(tx, 'eight'))
+      return Promise.all([tx.query('select no_such_thing'), add(tx, 'nine'), tooLate])
+    })
+    await expect(work).rejects.toThrow()
+    await expect(tooLate).rejects.toThrow()
+    const kept = await names()
+    for (const name of ['eight', 'nine']) expect(kept).not.toContain(name)
   })
 
   it('goes on working after many failures, inside a transaction and outside', async () => {

@@ -83,6 +83,11 @@ describe('choosing who does each job', () => {
     expect(refusal).toContain(`FILES=${files}`)
   })
 
+  it('refuses to let anybody in without a password where a real database is', async () => {
+    const refusal = await refusalOf(open, { ...REAL, R2_BUCKET, ...CONNECTED, SIGN_IN: 'rehearsal' })
+    for (const part of ['SIGN_IN=rehearsal', 'DATABASE=supabase']) expect(refusal).toContain(part)
+  })
+
   it('still refuses a wrong choice of AI', async () => {
     expect(await refusalOf(open, { AI: 'nobody' })).toContain('AI=nobody is not a provider')
   })
