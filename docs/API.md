@@ -22,21 +22,35 @@ REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract
 - Settings go in `api/.dev.vars`. [.dev.vars.example](../api/.dev.vars.example) lists them all.
 - `npm run dev:web` starts the website, which reaches the API at `/api` and files at `/files`.
 
-## What stages 11 to 19 add
+## Passkeys
+
+A passkey takes two requests. The first gives `{ options }`, in the JSON that browsers and phone apps already read (`PublicKeyCredential.parseCreationOptionsFromJSON`). The phone's answer goes back as `passkey` in the second, in the JSON it already writes (`toJSON()`).
+
+- What is in `options` works once, for 5 minutes, and only for that request's own `/finish`.
+- A change to a way in carries `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code` or `close_account`. `DELETE /me` takes the same `passkey` in place of a password.
+- A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
+- Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
+- `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
+- A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
+
+## What stages 11 to 20 add
 
 Each is agreed in detail in its own pull request.
 
-| For                | Requests                                                                                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Profile            | `GET` `PUT` `/me`                                                                                                    |
-| Circle             | `PUT /circles/:circleId/members/:personId/role`, `DELETE /circles/:circleId/membership`                              |
-| Media              | `POST /media`, `POST /media/:mediaId/finish`, `GET` `DELETE` `/media/:mediaId`                                       |
-| Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                   |
-| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                    |
-| Letters            | `POST /circles/:circleId/letters`, `GET` `DELETE` `/letters/:letterId`                                               |
-| Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId` |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                     |
-| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                              |
-| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`        |
-| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                   |
-| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                            |
+| For                | Requests                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile            | `GET` `PUT` `/me`                                                                                                                                                      |
+| Circle             | `PUT /circles/:circleId/members/:personId/role`, `DELETE /circles/:circleId/membership`                                                                                |
+| Passkeys           | `POST /accounts/passkey`, `POST /sessions/passkey`, `POST /invitations/join/passkey`, each followed by the same address with `/finish`                                 |
+| Recovery           | `POST /recoveries`, `POST /recoveries/finish`                                                                                                                          |
+| Ways in            | `GET /me/ways-in`, `POST /me/proofs`, `POST /me/passkeys`, `POST /me/passkeys/finish`, `DELETE /me/passkeys/:passkeyId`, `PUT /me/password`, `POST /me/recovery-codes` |
+| Media              | `POST /media`, `POST /media/:mediaId/finish`, `GET` `DELETE` `/media/:mediaId`                                                                                         |
+| Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                                                                     |
+| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                                                                      |
+| Letters            | `POST /circles/:circleId/letters`, `GET` `DELETE` `/letters/:letterId`                                                                                                 |
+| Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`                                                   |
+| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                       |
+| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                |
+| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                          |
+| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                     |
+| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                              |

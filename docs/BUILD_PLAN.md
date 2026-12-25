@@ -37,11 +37,12 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 31   | Every Sarvam product connected: Dictate, Document AI, Sarvam Translate and voice cloning. Each has a rehearsal, evals and a real recorded answer | None                           |
 | 32   | Messages and letters, sent and travelling                                                                                                        | 14.1 to 14.5                   |
 | 33   | Going live: Supabase, R2, Cloudflare, and a deployment run by hand                                                                               | None                           |
-| 34   | Letters that are spoken, handwritten or translated                                                                                               | 14.6 to 14.8                   |
-| 35   | Memories                                                                                                                                         | 15.1 to 15.3                   |
-| 36   | A story in someone's voice                                                                                                                       | 16.1 to 16.6                   |
-| 37   | The voice helper, with Voice Agents                                                                                                              | 18.1 to 18.7                   |
-| 38   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                   |
+| 34   | Passkeys, invitations without an email, and recovery codes                                                                                       | 8.6, 9.4, 20.1 to 20.8         |
+| 35   | Letters that are spoken, handwritten or translated                                                                                               | 14.6 to 14.8                   |
+| 36   | Memories                                                                                                                                         | 15.1 to 15.3                   |
+| 37   | A story in someone's voice                                                                                                                       | 16.1 to 16.6                   |
+| 38   | The voice helper, with Voice Agents                                                                                                              | 18.1 to 18.7                   |
+| 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.5                   |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
@@ -66,9 +67,11 @@ Known gaps, each owned by a later pull request.
 | Hidden tags are cut from pictures, videos and M4A voices, but not from WebM, Ogg, MP3 or WAV voices, which are kept exactly as recorded                                          | Before real families                                                                 |
 | An older-style recording doesn't say its size before it is sent, so one that is too big arrives before it is refused                                                             | Real Supabase and R2                                                                 |
 | The guard against cleaning with the wrong database, and closing an account while its own requests are running, were tried by hand. No committed test does that yet               | Before going live                                                                    |
+| Appa can't join without an email yet: whoever holds his link could read what others told him in private. See SPEC.md, still to decide                                            | Before real families                                                                 |
+| Someone with only Google can't add a passkey, because nothing we ask for proves who they are                                                                                     | With Google sign-in                                                                  |
 | A download from R2 may say when a file was first uploaded                                                                                                                        | PR 33                                                                                |
-| Sarvam Translate can change who somebody is: a Hindi letter to an uncle became a Tamil letter to an aunt, and one to a grandmother mixed आप with तुम्हें. No check catches the first | PR 34: the writer sees the translation first, and the reader always has the original |
-| Document AI may put a crossed-out word in square brackets, or leave it out by itself. Its docs say neither, and we have seen one page of each                                    | PR 34 asks the writer about words in brackets. The other kind can't be noticed       |
+| Sarvam Translate can change who somebody is: a Hindi letter to an uncle became a Tamil letter to an aunt, and one to a grandmother mixed आप with तुम्हें. No check catches the first | PR 35: the writer sees the translation first, and the reader always has the original |
+| Document AI may put a crossed-out word in square brackets, or leave it out by itself. Its docs say neither, and we have seen one page of each                                    | PR 35 asks the writer about words in brackets. The other kind can't be noticed       |
 
 ## How a pull request is built
 

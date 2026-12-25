@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 19 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 20 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has nineteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, and stage 19 keeps the house clean. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, and stage 20 is about getting in. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -30,7 +30,7 @@ The journey has nineteen stages. Stages 1 to 10 follow one story. Stages 11 to 1
 
 Arjun signs in, creates his family circle and adds Appa as a person.
 
-- **1.1** Arjun can start with Google, or with an email and password.
+- **1.1** Arjun can start with a passkey and only his name, with Google, or with an email and password.
 - **1.2** Appa exists in the circle before he has any login.
 
 ### 2. Ask a question
@@ -88,14 +88,18 @@ Someone who already has an account returns, usually from a link.
 - **8.3** A link opened from the wrong account shows nothing of the story.
 - **8.4** A password reset never reveals who has an account, and signs out other phones.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
+- **8.6** Someone with a passkey signs in without typing anything.
 
 ### 9. Invite more family
 
-Arjun invites Paati by email. She can join, say no, or ignore it. If she already has an account, she signs in with that email and accepts. Stories she told before then stay hers.
+Arjun invites Paati by email, or by name only. Without an email, he copies a link and passes it on himself. She can join, say no, or ignore it. She joins with a passkey, or with an email and password. If she already has an account, she signs in and accepts. Stories she told before then stay hers.
 
-- **9.1** An invitation works once, only for the invited email, for 7 days.
+- **9.1** An invitation works once, for 7 days. One sent by email works only for that email.
 - **9.2** Opening or ignoring it never adds anyone.
 - **9.3** Members of one circle can't see another circle's stories.
+- **9.4** Without an email, Arjun passes the link on himself. Whoever uses it first has joined, and nobody else can.
+
+Whoever holds a link by email has shown that they can read that email. So someone whose account has no email may accept it too, but not someone whose account has a different one.
 
 ### 10. Delete a story
 
@@ -214,6 +218,30 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 | Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
 | Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
 
+### 20. Ways in
+
+Paati has no email. She types her name, looks at her phone, and is in. The phone keeps a passkey: a key that never leaves it, or that her own phone account copies to her other devices. Anvaya keeps only the public half, which opens nothing. Anyone who can't use a passkey uses an email and password, as before.
+
+- **20.1** A passkey works only on our own site, and only after the phone has checked who is holding it.
+- **20.2** What a phone is asked to sign works once, for 5 minutes, and only for what it was asked for.
+- **20.3** Someone without an email gets a recovery code, shown once. It works once, and a new one takes its place.
+- **20.4** Nobody can open an account for someone else, not even a core member. Losing every way in means joining again as a new person.
+- **20.5** Someone signed in can add a passkey, see theirs by name and date, and remove one, but never their last way in.
+- **20.6** Changing a way in needs a fresh proof of who they are, not only an open session.
+- **20.7** Nobody can find out who has an account, or whose a passkey is.
+- **20.8** Everything works without an email, from joining to closing the account.
+
+**In detail**
+
+- **Ways in** are a passkey, a password, and Google. A recovery code isn't one: it is for when they are all lost.
+- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it. Someone with only Google can't add a passkey yet.
+- **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out. The old passkeys stay in the list, so their owner can remove a lost one. Someone with an email can ask for a code too.
+- **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
+- **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.
+- **Why no help from the circle:** whoever could let Paati back in could also let themselves in, and read what others told her in private. Her old things stay as they are, and she starts again as a new person.
+- **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
+- Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -269,10 +297,11 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Words        | kept_word                                                               |
 | Consent      | consent                                                                 |
 | Sessions     | session, password_reset                                                 |
+| Passkeys     | passkey, passkey_challenge, recovery_code                               |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
 | Housekeeping | clean_up                                                                |
 
-A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. Passwords are handled by Supabase, never by Anvaya.
+A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
 ## Technology
 
@@ -351,6 +380,7 @@ WhatsApp integration, phone apps, AI-generated images or video, live call record
 
 ## Still to decide or test
 
+- **How Appa joins without an email.** He is in the circle already, and others may have asked or written to him in private. Whoever holds his link becomes him and can read all of it, and a copied link is held by the core member first. So for now a copied link is only for someone new, and Appa needs an email. While the live app sends no email (`EMAIL=off`), the link to him goes to the core member as well, so this must be settled before real families.
 - Which visual theme to use. Inland letter is recommended.
 - How long Appa's question link lasts. 7 days is proposed, the same as invitations.
 - Whether the hackathon allows work begun before Dec 25.
