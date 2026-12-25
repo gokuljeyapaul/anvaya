@@ -77,9 +77,10 @@ export function createChallenges({ db, passkeys, linkSecret, now }: ChallengesNe
       const asked = await read(answer, purpose)
       if (!asked?.loginId) return null
       const passkey = await passkeys.checkNew(answer, asked.challenge)
-      if (!passkey || !(await useUp(asked))) return null
+      if (!passkey) return null
       const known = await db.query('select 1 from passkey where credential_id = $1', [passkey.credentialId])
-      return known.length > 0 ? null : { ...passkey, loginId: asked.loginId }
+      if (known.length > 0 || !(await useUp(asked))) return null
+      return { ...passkey, loginId: asked.loginId }
     },
 
     /** Whose passkey it was, once they have shown that they hold it. */
