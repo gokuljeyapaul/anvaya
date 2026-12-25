@@ -34,6 +34,7 @@ export interface RealDatabase {
 /** A new database for one test file, with every migration unless it should be empty. Dropped afterwards. */
 export function realDatabase({ empty = false } = {}): () => RealDatabase {
   let made: RealDatabase | undefined
+  let end: (() => Promise<void>) | undefined
   const name = `anvaya_test_${randomUUID().replaceAll('-', '')}`
 
   beforeAll(async () => {
@@ -41,19 +42,37 @@ export function realDatabase({ empty = false } = {}): () => RealDatabase {
     const url = serverIn(process.env)
     url.pathname = `/${name}`
     const pool = new Pool({ connectionString: url.href, max: 20 })
+    end = endsQuietly(pool)
     made = { pool, url, port: asPort(pool), heldUp: (count) => heldUp(pool, count) }
     if (empty) return
     const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).toSorted()
     for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))
   })
   afterAll(async () => {
-    await made?.pool.end()
+    await end?.()
     if (made) await onServer(`drop database ${name} with (force)`)
   })
 
   return () => {
     if (!made) throw new Error('The database is not there yet')
     return made
+  }
+}
+
+/**
+ * A pool says it has ended before its connections have really closed, so dropping the database may still cut one.
+ * That no longer matters. Any error before then does, and stops the run as it always did.
+ */
+export function endsQuietly(pool: Pool): () => Promise<void> {
+  let hasEnded = false
+  const listen = (error: Error) => {
+    if (!hasEnded) throw error
+  }
+  pool.on('error', listen)
+  pool.on('connect', (client) => client.on('error', listen))
+  return async () => {
+    await pool.end()
+    hasEnded = true
   }
 }
 
