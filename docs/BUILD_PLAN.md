@@ -24,6 +24,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 18   | A festive README                                                            | None                           |
 | 19   | A tree of firsts, an Arctic kitchen, privacy and notices                    | None                           |
 | 20   | A private way to report a problem                                           | None                           |
+| 21   | The README as a film poster                                                 | None                           |
 | Next | Real Supabase                                                               | Rerun against the real service |
 | Last | Interface                                                                   | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
