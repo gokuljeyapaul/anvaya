@@ -1,24 +1,28 @@
-import type { Input, PersonId } from '@anvaya/shared'
+import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort, VoiceConsent } from '../../integrations/ports'
 
-type ForgetTranslations = (tx: DatabasePort, personId: PersonId) => Promise<void>
+interface Choice {
+  kind: 'ai_processing' | 'voice_cloning'
+  granted: boolean
+}
+type ForgetWhatAiMade = (tx: DatabasePort, personId: PersonId) => Promise<void>
 
 /**
  * What each person agreed to. The latest answer is the one that counts. Part of a transaction, because a no to AI also
- * forgets what it made of their letters for others. Owns: consent.
+ * forgets what it made of their letters and stories for others. Owns: consent.
  */
 export async function setConsent(
   tx: DatabasePort,
   personId: PersonId,
-  { kind, granted }: Input<'setConsent'>,
-  forgetTranslationsOf: ForgetTranslations,
+  { kind, granted }: Choice,
+  forgetWhatAiMade: ForgetWhatAiMade,
 ): Promise<void> {
   await tx.query(
     `insert into consent (person_id, kind, granted) values ($1, $2, $3)
      on conflict (person_id, kind) do update set granted = excluded.granted, changed_at = now()`,
     [personId, kind, granted],
   )
-  if (kind === 'ai_processing' && !granted) await forgetTranslationsOf(tx, personId)
+  if (kind === 'ai_processing' && !granted) await forgetWhatAiMade(tx, personId)
 }
 
 /** Whether they allow AI. Until the transaction ends, they can't change their mind. */
@@ -54,11 +58,11 @@ export function isVoiceConsent(proof: unknown): boolean {
   return typeof proof === 'object' && proof !== null && proofs.has(proof)
 }
 
-/** What the account itself already answered wins. */
+/** What the account itself already answered wins. A voice is only ever lent by the account itself. */
 export async function handOverConsent(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
   await tx.query(
     `insert into consent (person_id, kind, granted, changed_at)
-     select $2, kind, granted, changed_at from consent where person_id = $1
+     select $2, kind, granted, changed_at from consent where person_id = $1 and kind <> 'voice_cloning'
      on conflict (person_id, kind) do nothing`,
     [from, to],
   )

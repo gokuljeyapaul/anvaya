@@ -11,6 +11,7 @@ const TABLES = [
   ...['thread', 'turn', 'link', 'heard', 'kept_word', 'show_choice', 'job', 'derived', 'spending'],
   ...['letter', 'letter_delivery', 'letter_media', 'letter_draft', 'letter_draft_media', 'letter_made', 'letter_job'],
   ...['memory', 'memory_circle', 'memory_thing'],
+  ...['voice', 'voice_circle', 'reading', 'reading_job'],
   ...['session', 'password_reset'],
   ...['media', 'post', 'post_circle', 'post_media', 'timeline_key', 'event', 'file_to_delete', 'clean_up'],
 ]

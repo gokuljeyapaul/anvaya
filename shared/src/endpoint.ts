@@ -25,8 +25,12 @@ export type Action =
   | 'see_letter_draft'
   | 'see_memory'
   | 'change_memory'
+  | 'ask_for_reading'
+  | 'see_reading'
+  | 'delete_reading'
 
-export type ThingKind = 'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory'
+export type ThingKind =
+  'circle' | 'thread' | 'turn' | 'media' | 'post' | 'letter' | 'letter_draft' | 'memory' | 'reading'
 
 /** Who may call an endpoint. `member` is checked by can() before any handler runs. */
 export type Access =

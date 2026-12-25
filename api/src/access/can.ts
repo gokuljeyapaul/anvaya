@@ -1,10 +1,21 @@
-import { CircleId, LetterDraftId, LetterId, MediaId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
+import {
+  CircleId,
+  LetterDraftId,
+  LetterId,
+  MediaId,
+  MemoryId,
+  PostId,
+  ReadingId,
+  ThreadId,
+  TurnId,
+} from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMemory } from './seeing-memories'
 import { maySeePost } from './seeing-posts'
+import { maySeeReading } from './seeing-readings'
 
 export interface MemberCaller {
   kind: 'member'
@@ -63,6 +74,9 @@ const RULES: Record<Action, Rule> = {
   see_letter_draft: isDrafting,
   see_memory: isShownMemory,
   change_memory: isKeeper,
+  ask_for_reading: isInCircle,
+  see_reading: isShownReading,
+  delete_reading: isInReading,
 }
 
 /** The only privacy check. */
@@ -221,4 +235,23 @@ async function isShownMemory({ db }: Asked, personId: PersonId, memoryId: string
 async function isKeeper({ db }: Asked, personId: PersonId, memoryId: string): Promise<boolean> {
   if (!MemoryId.safeParse(memoryId).success) return false
   return (await db.query('select 1 from memory where id = $1 and owner_id = $2', [memoryId, personId])).length > 0
+}
+
+async function isShownReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {
+  if (!ReadingId.safeParse(readingId).success) return false
+  const rows = await db.query(`select 1 from reading where reading.id = $1 and ${maySeeReading('$2')}`, [
+    readingId,
+    personId,
+  ])
+  return rows.length > 0
+}
+
+/** Whoever asked for it, or whose voice it is in. */
+async function isInReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {
+  if (!ReadingId.safeParse(readingId).success) return false
+  const rows = await db.query(
+    `select 1 from reading where reading.id = $1 and $2 in (asked_by, voice_of) and ${maySeeReading('$2')}`,
+    [readingId, personId],
+  )
+  return rows.length > 0
 }

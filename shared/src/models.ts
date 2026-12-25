@@ -91,8 +91,8 @@ export type Member = z.infer<typeof Member>
 export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
 export type Circle = z.infer<typeof Circle>
 
-/** A page is a photo of something handwritten. */
-export const MediaKind = z.enum(['voice', 'picture', 'video', 'page'])
+/** A page is a photo of something handwritten. A voice sample is recorded only to be copied. */
+export const MediaKind = z.enum(['voice', 'picture', 'video', 'page', 'voice_sample'])
 export type MediaKind = z.infer<typeof MediaKind>
 
 /** `waiting` until it has arrived and we have looked at it. */

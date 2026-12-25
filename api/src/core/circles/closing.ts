@@ -6,9 +6,11 @@ import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
+import { forgetWhoAsked } from '../readings'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
 import type { Trash } from '../trash'
+import { endVoice, forgetVoicesIn } from '../voices'
 import { forgetWordsOf } from '../words'
 import { forgetUnneeded } from './forgetting'
 
@@ -55,6 +57,8 @@ export function createClosing(needs: CloseNeeds) {
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
 
+        // First, as when they take it back themselves, so the two can't wait for each other.
+        await endVoice(tx, trash, person)
         for (const { id, hasOthers } of circles) if (!hasOthers) await closeCircle(tx, id, needs)
         const others = await forgetStoriesOf(tx, person, needs)
         const [login] = await tx.query<{ id: string | null }>(
@@ -84,6 +88,7 @@ export function createClosing(needs: CloseNeeds) {
    */
   async function forgetThings(tx: DatabasePort, person: PersonId, email: string): Promise<PersonId[]> {
     await forgetWordsOf(tx, person)
+    await forgetWhoAsked(tx, person)
     await forgetConsentOf(tx, person)
     await forgetDraftsOf(tx, person)
     await forgetMemoriesOf(tx, person)
@@ -130,6 +135,7 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
       where circle_id = $1 and login_id is null`,
     [circleId],
   )
+  await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
   await tx.query('delete from circle where id = $1', [circleId])
