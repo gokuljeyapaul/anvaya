@@ -114,6 +114,22 @@ export const REQUESTS: Record<string, Asked> = {
   seeReadings: is('GET /circles/:circleId/readings', 200),
   seeReading: is('GET /readings/:readingId', 200),
   deleteReading: is('DELETE /readings/:readingId', 204),
+
+  seeChildren: is('GET /children', 200),
+  createChild: is('POST /children', 201, { at: 'seeChild' }),
+  seeChild: is('GET /children/:childId', 200),
+  updateChild: is('PUT /children/:childId', 200),
+  removeChild: is('DELETE /children/:childId', 204),
+  previewForChild: is('POST /children/:childId/previews', 201),
+  seeShelf: is('GET /children/:childId/stories', 200),
+  putOnShelf: is('PUT /children/:childId/stories/:turnId', 204),
+  takeOffShelf: is('DELETE /children/:childId/stories/:turnId', 204),
+  openChildView: is('POST /child-sessions', 201, { at: 'seeChildView' }),
+  seeChildView: is('GET /child-sessions/current', 200),
+  seeChildStories: is('GET /child-sessions/current/stories', 200),
+  seeChildStory: is('GET /child-sessions/current/stories/:turnId', 200),
+  startLeavingChildView: is('POST /child-sessions/current/closure/options', 200),
+  leaveChildView: is('POST /child-sessions/current/closure', 204),
 }
 
 /** Every way each one can go well, as numbers in order. */

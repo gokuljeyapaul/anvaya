@@ -52,7 +52,7 @@ export async function emptyDatabase(): Promise<DatabasePort> {
 
 export async function consentDatabase() {
   const db = await emptyDatabase()
-  /** Somebody who joined, unless told otherwise. A child's profile never has a sign-in. */
+  /** Somebody who joined, unless told otherwise. */
   const person = async ({ joined = true } = {}) => {
     const [row] = await db.query<{ id: string }>(
       `insert into person (name, language, login_id) values ('Kamala', 'ta-IN', $1) returning id`,

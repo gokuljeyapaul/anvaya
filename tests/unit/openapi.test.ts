@@ -177,6 +177,7 @@ describe('who may call', () => {
       invitation_holder: [['apiKey header x-anvaya-invitation']],
       invited_member: [['apiKey cookie __Host-session', 'apiKey header x-anvaya-invitation']],
       signed_in: [['apiKey cookie __Host-session']],
+      child_view: [['apiKey cookie __Host-session']],
       member: [['apiKey cookie __Host-session']],
     }
     expect(
