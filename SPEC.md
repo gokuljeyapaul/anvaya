@@ -232,6 +232,7 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 - Supabase: Postgres and sign-in only.
 - Cloudflare R2: every recording, picture and video, in private storage.
 - The API is REST, and its rules are in [API.md](docs/API.md).
+- Screens are one website, designed for a phone first and adapting to tablets and laptops. A phone app may come later and would use the same API, so nothing that matters may live only in the website.
 - Sarvam: Saaras v4, Bulbul v4 Flash, Sarvam-105B and transliteration first. Sarvam-105B also translates, because it reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md). Speaker labels, Vision, voice cloning, language identification and Sarvam-Translate next.
 - If beta Bulbul access arrives, it replaces v4 Flash through one setting.
 
