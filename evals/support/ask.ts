@@ -1,8 +1,10 @@
 import type { Case, Check, Job } from './check'
+import { Stopped } from './purse'
 import { withServices } from './services'
-import type { Missing, Provider } from './services'
+import type { Live, Missing, Provider } from './services'
 
 const AT_ONCE = 4
+const RECORDED: Live = { askProvider: false, askJudge: false }
 
 export interface Asked {
   provider: Provider
@@ -16,6 +18,8 @@ export interface Answered extends Asked {
   missing?: Missing
   /** Something other than the answer went wrong. */
   problem?: string
+  /** Nothing went wrong, but there was no money left for it, or somebody stopped the run. */
+  stopped?: string
 }
 
 export function casesOf(jobs: Job[], provider: Provider): Asked[] {
@@ -23,7 +27,7 @@ export function casesOf(jobs: Job[], provider: Provider): Asked[] {
 }
 
 /** A few at a time, answered in the order they were listed, so the report never changes by chance. */
-export async function ask(all: Asked[], live = { askProvider: false, askJudge: false }): Promise<Answered[]> {
+export async function ask(all: Asked[], live = RECORDED): Promise<Answered[]> {
   const answered: Answered[] = []
   const waiting = [...all.entries()]
   const worker = async () => {
@@ -36,14 +40,12 @@ export async function ask(all: Asked[], live = { askProvider: false, askJudge: f
   return answered
 }
 
-async function answerTo(
-  { provider, job, one }: Asked,
-  live: { askProvider: boolean; askJudge: boolean },
-): Promise<Omit<Answered, keyof Asked>> {
+async function answerTo({ provider, job, one }: Asked, live: Live): Promise<Omit<Answered, keyof Asked>> {
   try {
     const outcome = await withServices({ provider, job, id: one.id, ...live }, one.run)
     return 'result' in outcome ? { checks: outcome.result } : { checks: [], missing: outcome.missing }
   } catch (error) {
+    if (error instanceof Stopped) return { checks: [], stopped: error.message }
     return { checks: [], problem: `${job} ${one.id}: ${String(error).slice(0, 200)}` }
   }
 }

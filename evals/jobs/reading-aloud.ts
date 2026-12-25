@@ -7,6 +7,7 @@ import { READ_ALOUD } from '../stories/short-texts'
 
 /** Compared letter by letter, because a listener can't hear where a writer puts the spaces. */
 const letters = (text: string) => Array.from(plain(text).replaceAll(' ', ''))
+export const likenessBySound = (text: string, heard: string) => likeness(letters(text), letters(heard))
 
 export const readingAloud: Job = {
   id: 'reading-aloud',
@@ -18,7 +19,7 @@ export const readingAloud: Job = {
     run: async ({ ai, hear }) => {
       const { audio } = await ai.voice.readAloud({ text, language })
       const heard = textOf((await hear({ audio: new Uint8Array(audio), language })).words)
-      return [check('aloud', `Says "${text}"`, likeness(letters(text), letters(heard)), heard)]
+      return [check('aloud', `Says "${text}"`, likenessBySound(text, heard), heard)]
     },
   })),
 }

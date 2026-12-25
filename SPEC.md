@@ -284,20 +284,20 @@ A person is separate from a login, so Appa can exist before he joins. Link and i
 
 ### Which Sarvam product does what
 
-| Product                            | Its job                                                                                                                                                                | Stage | Status                |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------- |
-| Sarvam 105B, through Token Factory | Translates a story, suggests words worth keeping and the next question, plans the puppet show. It reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md) | 4, 6  | In use                |
-| Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use                |
-| Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use                |
-| Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use                |
-| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use                |
-| Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | After the foundations |
-| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | After the foundations |
-| Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | After the foundations |
-| Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | After the foundations |
-| Voice Agents                       | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters         |
+| Product                            | Its job                                                                                                                                                                | Stage | Status        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------- |
+| Sarvam 105B, through Token Factory | Translates a story, suggests words worth keeping and the next question, plans the puppet show. It reads the whole story at once: see [DECISIONS.md](docs/DECISIONS.md) | 4, 6  | In use        |
+| Saaras v4                          | Writes a story down, with a time for every word                                                                                                                        | 4     | In use        |
+| Bulbul v4 Flash                    | Reads questions and replies aloud                                                                                                                                      | 2, 7  | In use        |
+| Transliteration                    | Spells a kept word in the reader's letters                                                                                                                             | 4     | In use        |
+| Sarvam Prism                       | Judges what kind of story it is and whether it is gentle, with a probability                                                                                           | 6     | In use        |
+| Sarvam Translate                   | Puts a letter in the reader's language                                                                                                                                 | 14    | Connected     |
+| Dictate                            | Turns a spoken letter into a neatly written one                                                                                                                        | 14    | Connected     |
+| Document AI                        | Reads handwritten letters and recipe cards                                                                                                                             | 14    | Connected     |
+| Voice cloning, in Content Studio   | Reads a story in someone's voice, after their yes                                                                                                                      | 16    | Connected     |
+| Voice Agents                       | The voice helper: does things in the app for someone who finds screens hard                                                                                            | 18    | After letters |
 
-The rest are connected in one pull request after the foundations, so features only have to plug them in. **Connected** means our code has really called it and is tested against its real answer. **In use** means a family would meet it in the app. Paid tests are asked for first, and only made-up stories, pages and voices are sent.
+The four marked Connected were tried for real on 25 December 2026, with made-up letters, pages and a computer-made voice. No screen uses them yet: features only have to plug them in. **Connected** means our code has really called it and is tested against its real answer. **In use** means a family would meet it in the app. Paid tests are asked for first, and only made-up stories, pages and voices are sent.
 
 ### Providers
 

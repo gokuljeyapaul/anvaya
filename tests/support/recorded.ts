@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { harmless } from './harmless'
 
 const RECORDING = process.env.RECORD === '1'
 const TESTS_FOLDER = new URL('../recorded/', import.meta.url)
@@ -9,6 +11,14 @@ interface Recorded {
   request: string
   status: number
   answer: unknown
+}
+
+interface Options {
+  folder?: URL
+  recording?: boolean
+  keepSound?: boolean
+  /** How the real service is asked. */
+  outside?: typeof fetch
 }
 
 export class NotRecorded extends Error {
@@ -22,7 +32,7 @@ export class NotRecorded extends Error {
  */
 export function recordedService(
   name: string,
-  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true } = {},
+  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true, outside }: Options = {},
 ): { send: typeof fetch; recording: boolean; save: () => void } {
   const file = new URL(`${name}.json`, folder)
   const answers = new Map<string, Recorded>(
@@ -33,22 +43,44 @@ export function recordedService(
 
   const send: typeof fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
-    const request = [init?.method ?? 'GET', url, typeof init?.body === 'string' ? init.body : ''].join(' ').trim()
+    const request = [init?.method ?? 'GET', url, await written(init?.body)].join(' ').trim()
     if (!recording) {
       const known = answers.get(request)
       if (!known) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)
-      return Response.json(known.answer, { status: known.status })
+      return answerWith(known)
     }
-    const response = await fetch(realLinks.get(url) ?? url, withoutCallback(init))
+    const response = await (outside ?? fetch)(realLinks.get(url) ?? url, withoutCallback(init))
     const answer = withoutSecrets(await response.text(), realLinks)
     answers.set(request, { request, status: response.status, answer: keepSound ? answer : withoutSound(answer) })
-    return Response.json(answer, { status: response.status })
+    return answerWith({ answer, status: response.status })
   }
 
   const save = () => {
     if (recording) writeFileSync(file, JSON.stringify([...answers.values()], null, 2) + '\n')
   }
   return { send, recording, save }
+}
+
+/** A 204 may not have a body, not even null. */
+function answerWith({ status, answer }: Pick<Recorded, 'status' | 'answer'>): Response {
+  return status === 204 ? new Response(null, { status }) : Response.json(answer, { status })
+}
+
+/** A made voice sounds a little different every time, so only its type counts. A changed picture is a new question. */
+export async function written(body: RequestInit['body']): Promise<string> {
+  if (!(body instanceof FormData)) return typeof body === 'string' ? body : ''
+  const parts = [...body.entries()].map(async ([name, value]) => {
+    if (typeof value === 'string') return [name, value]
+    if (value.type.startsWith('audio/')) return [name, value.type]
+    return [
+      name,
+      value.type,
+      createHash('sha256')
+        .update(await value.bytes())
+        .digest('hex'),
+    ]
+  })
+  return JSON.stringify(await Promise.all(parts))
 }
 
 function withoutSecrets(text: string, realLinks: Map<string, string>): unknown {
@@ -58,17 +90,18 @@ function withoutSecrets(text: string, realLinks: Map<string, string>): unknown {
     if (key === 'reasoning_content' || key === 'reasoning') return undefined
     if (typeof value !== 'string') return value
     if (key === 'file_url') {
-      const harmless = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
-      realLinks.set(harmless, value)
-      return harmless
+      const made = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
+      realLinks.set(made, value)
+      return made
     }
-    return value
+    return harmless(value)
   }) as unknown
 }
 
 function withoutSound(answer: unknown): unknown {
-  const hasSound = typeof answer === 'object' && answer !== null && 'audios' in answer
-  return hasSound ? { ...answer, audios: [START_OF_SOUND] } : answer
+  if (typeof answer !== 'object' || answer === null) return answer
+  if ('audios' in answer) return { ...answer, audios: [START_OF_SOUND] }
+  return 'audio_b64' in answer ? { ...answer, audio_b64: START_OF_SOUND, audio: START_OF_SOUND } : answer
 }
 
 /** Sarvam refuses an address that doesn't exist, and nobody is listening at ours yet. */

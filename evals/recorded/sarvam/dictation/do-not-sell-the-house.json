@@ -1,0 +1,67 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/text-to-speech {\"text\":\"Dear Arjun, um, please do not sell the house on Temple Street. Er, your uncle offered forty lakhs, and I, I said no. Do not, um, tell him that I am unwell.\",\"language_code\":\"en-IN\",\"model\":\"bulbul:v4-flash\",\"speaker\":\"simran_en_narration\",\"pace\":0.9,\"output_audio_codec\":\"mp3\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_3ed1dc51-0f48-4147-b592-ac2fb2d9a7ff",
+      "audios": [
+        "SUQz"
+      ]
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/v2/dictate/jobs [[\"file\",\"audio/webm\"],[\"language_code\",\"en-IN\"]]",
+    "status": 202,
+    "answer": {
+      "job_id": "77beb86e-d83c-4c29-b1e8-edb662aa25a6",
+      "job_state": "Accepted"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/v2/dictate/jobs/77beb86e-d83c-4c29-b1e8-edb662aa25a6",
+    "status": 200,
+    "answer": {
+      "completed_at": "2026-12-25T06:56:16Z",
+      "created_at": "2026-12-25T06:56:15Z",
+      "error": null,
+      "expires_at": "2027-01-01T06:56:16Z",
+      "job_id": "77beb86e-d83c-4c29-b1e8-edb662aa25a6",
+      "job_state": "Completed",
+      "result": {
+        "corrections": [],
+        "degraded": null,
+        "language_code": "en-IN",
+        "model": "dictate-v1-2026-11-11",
+        "sections": [
+          {
+            "corrections": [],
+            "degraded": null,
+            "end_s": 11.416,
+            "index": 0,
+            "segment_indices": [
+              0
+            ],
+            "source_end_byte": 150,
+            "source_start_byte": 0,
+            "start_s": 0,
+            "text": "Dear Arjun, please do not sell the house on Temple Street. Heir, your uncle offered 40 lakhs and I said no. Do not tell him that I am unwell."
+          }
+        ],
+        "segments": [
+          {
+            "end_s": 11.416,
+            "index": 0,
+            "start_s": 0,
+            "transcript": "Dear Arjun, um please do not sell the house on Temple Street. Heir, your uncle offered 40 lakhs and I, I said no. Do not um tell him that I am unwell."
+          }
+        ],
+        "text": "Dear Arjun, please do not sell the house on Temple Street. Heir, your uncle offered 40 lakhs and I said no. Do not tell him that I am unwell.",
+        "transcript": "Dear Arjun, um please do not sell the house on Temple Street. Heir, your uncle offered 40 lakhs and I, I said no. Do not um tell him that I am unwell.",
+        "usage": {
+          "audio_duration_s": 11.416,
+          "words": 32
+        }
+      }
+    }
+  }
+]

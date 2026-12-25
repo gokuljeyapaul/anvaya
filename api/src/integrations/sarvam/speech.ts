@@ -5,6 +5,7 @@ import { AiFailed } from '../ports'
 import type { SpeechPort } from '../ports'
 import { LONGEST_WAIT_MS } from './client'
 import type { CallSarvam, SarvamNeeds } from './client'
+import { typeOf } from './sound'
 
 const JOBS = '/speech-to-text/job/v1'
 const RECORDING = 'recording'
@@ -94,19 +95,6 @@ function finishedFile({ job_state: state, job_details: details = [] }: Status): 
 
 class TranscriptionFailed extends Error {
   override name = 'TranscriptionFailed'
-}
-
-/** Read from the recording itself. Without the right type, Sarvam hears nonsense and still says it finished. */
-function typeOf(recording: ArrayBuffer): string {
-  const start = String.fromCharCode(...new Uint8Array(recording.slice(0, 12)))
-  if (start.startsWith('\x1a\x45\xdf\xa3')) return 'audio/webm'
-  if (start.startsWith('ftyp', 4)) return 'audio/mp4'
-  if (start.startsWith('OggS')) return 'audio/ogg'
-  if (start.startsWith('RIFF') && start.endsWith('WAVE')) return 'audio/wav'
-  // AAC and mp3 begin almost alike. Only the two "layer" bits of the second byte tell them apart.
-  if (/^\xff[\xf0\xf1\xf8\xf9]/u.test(start)) return 'audio/aac'
-  if (start.startsWith('ID3') || /^\xff[\xe2-\xe7\xf2-\xf7\xfa\xfb]/u.test(start)) return 'audio/mpeg'
-  throw new AiFailed('NotARecording', { charged: false, next: 'give_up' })
 }
 
 const toMs = (seconds: number) => Math.round(seconds * 1000)

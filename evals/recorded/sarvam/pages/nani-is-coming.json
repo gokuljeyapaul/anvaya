@@ -1,0 +1,96 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/doc-ai/v1/job/parse [[\"file\",\"image/jpeg\",\"80a1f907752a5350d6d2e41e6424f56c3694111f4845ebf3872f5ab1210fde77\"],[\"language\",\"hi-IN\"],[\"content_type\",\"mixed\"],[\"output_format\",\"json\"]]",
+    "status": 201,
+    "answer": {
+      "$schema": "https://api.sarvam.ai/doc-ai/schemas/PublicStartJobResponse.json",
+      "job_id": "01a2abfc-bccb-7484-b157-4c15866d711e",
+      "status": "pending",
+      "run_id": "01a2abfc-bd21-73cc-b6b4-b1b7e7e53ca1"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/doc-ai/v1/job/01a2abfc-bccb-7484-b157-4c15866d711e/status",
+    "status": 200,
+    "answer": {
+      "$schema": "https://api.sarvam.ai/doc-ai/schemas/PublicJobBody.json",
+      "job_id": "01a2abfc-bccb-7484-b157-4c15866d711e",
+      "status": "completed",
+      "pipeline": "digitise",
+      "usage": {
+        "pages_total": 1,
+        "pages_processed": 1,
+        "pages_succeeded": 1,
+        "pages_failed": 0
+      },
+      "documents": [
+        {
+          "filename": "page-1.jpg",
+          "status": "completed",
+          "language": "hi-IN"
+        }
+      ],
+      "created_at": "2026-12-25T06:56:37Z",
+      "updated_at": "2026-12-25T06:56:37Z"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/doc-ai/v1/job/01a2abfc-bccb-7484-b157-4c15866d711e/results",
+    "status": 200,
+    "answer": {
+      "job_id": "01a2abfc-bccb-7484-b157-4c15866d711e",
+      "type": "digitise",
+      "status": "completed",
+      "usage": {
+        "pages_total": 1,
+        "pages_processed": 1,
+        "pages_succeeded": 1,
+        "pages_failed": 0,
+        "pages_discarded": 0
+      },
+      "documents": [
+        {
+          "filename": "page-1.jpg",
+          "page_count": 1,
+          "status": "completed",
+          "language": "hi-IN",
+          "partial": false,
+          "warnings": [],
+          "source_file": {
+            "url": "https://storage.test/removed",
+            "expires_at": "2026-12-25T09:51:48Z"
+          },
+          "pages": [
+            {
+              "page_num": 1,
+              "status": "completed",
+              "image_width": 1062,
+              "image_height": 1108,
+              "rotation_cw": 0,
+              "blocks": [
+                {
+                  "block_id": "p1-b1",
+                  "text": "प्रिय रोहन,\n\nहम 9 जनवरी को\nबजे पुणे पहुँचेंगे।\n\nगुड़ और 3 साड़ियाँ लाऊँगी।\n\nतुम्हारी नानी",
+                  "layout_tag": "paragraph",
+                  "reading_order": 1,
+                  "coordinates": {
+                    "x1": 0,
+                    "y1": 0,
+                    "x2": 1062,
+                    "y2": 1108
+                  },
+                  "bbox_norm": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
