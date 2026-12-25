@@ -10,7 +10,7 @@ export interface ActionsOn {
     | 'set_role'
     | 'set_member_city'
     | 'correct_member'
-    | 'rename_circle'
+    | 'change_circle'
     | 'close_circle'
     | 'ask'
     | 'send_letter'

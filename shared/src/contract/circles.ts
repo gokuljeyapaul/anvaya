@@ -16,12 +16,15 @@ import {
   TimeZone,
   Timestamp,
 } from '../models'
+import { NewTag } from '../tag'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
 
+/** What whoever invites them would say. Only they see it, and only they can make it theirs. */
+const Suggested = { tag: NewTag.optional() }
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
 const Invitee = z.union([
-  z.object({ kind: z.literal('already_here'), personId: PersonId }),
-  z.object({ kind: z.literal('new'), name: NewName, callName: NewName, language: Language }),
+  z.object({ kind: z.literal('already_here'), personId: PersonId, ...Suggested }),
+  z.object({ kind: z.literal('new'), name: NewName, callName: NewName, language: Language, ...Suggested }),
 ])
 
 const InCircle = z.object({ circleId: CircleId, personId: PersonId })
@@ -50,6 +53,7 @@ export const circles = endpoints({
     input: z.object({
       name: NewName,
       teller: z.object({ name: NewName, callName: NewName, language: Language }).optional(),
+      withoutChildren: z.boolean().optional(),
     }),
     output: Circle,
   },
@@ -63,14 +67,20 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId }),
     output: Circle,
   },
-  renameCircle: {
+  /**
+   * Its name, or whether children can be in it. Making it one without children takes whatever is there for a child away at
+   * once, and changing it back brings nothing back.
+   */
+  changeCircle: {
     method: 'PATCH',
     path: '/circles/:circleId',
-    summary: 'Rename a circle',
+    summary: 'Rename a circle, or keep children out of it',
     tag: 'Circles',
     statuses: [200],
-    access: member('rename_circle', 'circle'),
-    input: z.object({ circleId: CircleId, name: NewName }),
+    access: member('change_circle', 'circle'),
+    input: z
+      .object({ circleId: CircleId, name: NewName.optional(), withoutChildren: z.boolean().optional() })
+      .refine(({ name, withoutChildren }) => name !== undefined || withoutChildren !== undefined),
     output: Circle,
   },
   /** The name exactly as it is, so nobody closes the wrong one, and a fresh proof. Everything in it goes, for everyone. */

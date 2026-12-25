@@ -1,4 +1,4 @@
-import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } from '@anvaya/shared'
+import type { Input, Output, PersonId, Report, SafetyCategory } from '@anvaya/shared'
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import type { DatabasePort } from '../../integrations/ports'
@@ -10,7 +10,10 @@ import { isName, isOfAChild, reasonToClose } from './closing'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
-import type { SharedFile, Thing } from './things'
+import type { SharedFile, Thing, Which } from './things'
+
+/** Words in a tag can be reported too, once somebody can have one. */
+type ToReport = Input<'report'> & { what: Which }
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -19,7 +22,7 @@ export interface ReportsNeeds {
   can: Can
   open: Opening
   /** Looks at it again. Nobody waits for that. */
-  look: (what: SafetyThing) => Promise<void>
+  look: (what: Which) => Promise<void>
   /** Nobody waits for that either. */
   closeEverywhere: (files: SharedFile[]) => void
 }
@@ -35,7 +38,7 @@ const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
 export function createReports({ db, linkSecret, counting, can, open, look, closeEverywhere }: ReportsNeeds) {
-  async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
+  async function mayReport(personId: PersonId, { kind, id }: Which): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
     if (kind === 'letter') return can(caller, 'see_letter', { kind, id })
@@ -45,7 +48,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
     return shareACircle(db, personId, id)
   }
 
-  async function find(by: PersonId, { kind, id }: SafetyThing) {
+  async function find(by: PersonId, { kind, id }: Which) {
     const [found] = await db.query<{ report: Report; category: SafetyCategory }>(
       `select (select to_json(told) from (select ${REPORT}) told) as report, report.category ${FROM}
         where looked.${kind}_id = $1 and report.by_id = $2`,
@@ -90,12 +93,12 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
     return isLook
   }
 
-  function goOn(what: SafetyThing, { again, kept }: Closed): void {
+  function goOn(what: Which, { again, kept }: Closed): void {
     if (again) void look(what)
     if (kept) closeEverywhere(kept)
   }
 
-  const save = (by: PersonId, { what, category }: Input<'report'>) =>
+  const save = (by: PersonId, { what, category }: ToReport) =>
     db.transaction(async (tx) => {
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
@@ -115,7 +118,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
      * Only what reached them. It is hidden from them at once. A name that is new since then can be reported anew, and
      * anything as something more serious.
      */
-    async report(by: PersonId, input: Input<'report'>): Promise<Report | 'not_found' | 'too_many_tries'> {
+    async report(by: PersonId, input: ToReport): Promise<Report | 'not_found' | 'too_many_tries'> {
       const before = await find(by, input.what)
       const isMore = before !== null && isMoreSerious(input.category, before.category)
       if (before && !isMore && !isName(input.what)) return before.report
@@ -149,7 +152,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, close
     /** False when there is no such report of theirs. What only reports had closed opens again, but never `for_admin`. */
     async takeBack(by: PersonId, { reportId }: Input<'takeBackReport'>): Promise<boolean> {
       const taken = await db.transaction(async (tx) => {
-        const [report] = await tx.query<SafetyThing>(
+        const [report] = await tx.query<Which>(
           `select looked.kind, looked.thing_id as id ${FROM} where report.id = $1 and report.by_id = $2`,
           [reportId, by],
         )
@@ -202,7 +205,7 @@ interface Held {
  * Holds a thing and its check. What was here before has no fingerprint, or no check at all. It gets one now, so the next
  * report is about the same.
  */
-export async function holdCheck(tx: DatabasePort, linkSecret: string, what: SafetyThing): Promise<Held | null> {
+export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Which): Promise<Held | null> {
   await holdThing(tx, what)
   const thing = await readThing(tx, what)
   const seen = await readThing(tx, what, 'shown')

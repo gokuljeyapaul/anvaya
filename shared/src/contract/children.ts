@@ -58,7 +58,7 @@ export const children = endpoints({
     input: OneChild.extend(About.shape),
     output: Child,
   },
-  /** Everything kept for them goes too. */
+  /** Everything kept for them goes too. Refused while there is another parent. */
   removeChild: {
     method: 'DELETE',
     path: '/children/:childId',

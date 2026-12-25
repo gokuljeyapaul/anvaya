@@ -76,7 +76,7 @@ const RULES: Record<Action, Rule> = {
   set_role: isCore,
   set_member_city: isCore,
   correct_member: isCore,
-  rename_circle: isCore,
+  change_circle: isCore,
   close_circle: isCore,
   delete: hasTold,
   see_media: maySee,

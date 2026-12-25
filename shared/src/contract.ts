@@ -7,9 +7,11 @@ import { helper } from './contract/helper'
 import { letters } from './contract/letters'
 import { media } from './contract/media'
 import { memories } from './contract/memories'
+import { parents } from './contract/parents'
 import { passkeys } from './contract/passkeys'
 import { safety } from './contract/safety'
 import { stories } from './contract/stories'
+import { tags } from './contract/tags'
 import { timelines } from './contract/timelines'
 import { voices } from './contract/voices'
 
@@ -18,7 +20,9 @@ export const contract = {
   ...accounts,
   ...changes,
   ...children,
+  ...parents,
   ...circles,
+  ...tags,
   ...helper,
   ...letters,
   ...media,

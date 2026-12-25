@@ -53,7 +53,7 @@ export function createChildProfiles(db: DatabasePort) {
       if (!child) return
       await db.transaction(async (tx) => {
         // First, because a circle that closes takes its letters before the child, and this takes the child first.
-        await holdCircles(tx, [child.circleId])
+        await holdCircles(tx, child.circleId ? [child.circleId] : [])
         await tx.query('delete from child where id = $1', [childId])
       })
     },
