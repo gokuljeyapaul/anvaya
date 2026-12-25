@@ -8,6 +8,7 @@ import type { Asked } from '../support/people'
 import { askFor, hears, lends, readingsIn, readingWorld, seeReading } from '../support/readings'
 import type { ReadingWorld } from '../support/readings'
 import { accepts } from '../support/invitations'
+import { WEBM } from '../support/made/voices'
 
 vi.setConfig({ testTimeout: 30_000 })
 const REFUSED = { ok: false, error: 'invalid_request' }
@@ -52,7 +53,7 @@ describe('a copied voice', () => {
     return id
   }
   async function repliesAloud(call: Call): Promise<string> {
-    const { audioId, uploadUrl } = must(await call('startUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await call('startUpload', WEBM))
     family.world.upload(uploadUrl)
     const { id } = must(await call('reply', { threadId: asked.thread.id, said: { kind: 'audio', audioId } }))
     await family.world.settle()

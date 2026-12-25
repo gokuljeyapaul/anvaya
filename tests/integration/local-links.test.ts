@@ -4,6 +4,7 @@ import type { Call } from '../../web/src/api/client'
 import { appaIn, arjunStartsACircle, must, ask } from '../support/people'
 import { listen, madeUpRecording, put, startsLocally, watchTerminal } from '../support/local'
 import type { Local } from '../support/local'
+import { WEBM } from '../support/made/voices'
 
 const SLOW = 30_000
 
@@ -44,7 +45,7 @@ async function open(): Promise<House> {
   }
 }
 
-const newUpload = async ({ arjun }: House) => must(await arjun('startUpload', { contentType: 'audio/webm' }))
+const newUpload = async ({ arjun }: House) => must(await arjun('startUpload', WEBM))
 
 /** A recording that has arrived, with the link that brought it and the link that plays it. */
 async function kept(recording = madeUpRecording(2000)) {

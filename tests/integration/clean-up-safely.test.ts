@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
 import { aFamily, whatTheySee } from '../support/family'
-import { countOf, daysPass, everything, forgetTries, KINDS, lineOf, SHOW } from '../support/housekeeping'
+import { clearsAll, countOf, daysPass, everything, forgetTries, KINDS, lineOf, SHOW } from '../support/housekeeping'
 import type { Kind } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { opens, sends, startMedia, uploads } from '../support/media'
@@ -52,7 +52,7 @@ describe('a clean-up', () => {
     expect(lineOf(shown, 'unusedUploads')?.bytes).toBe(2 * jpeg().length)
     expect(lineOf(shown, 'lostFiles')?.bytes).toBe(100)
 
-    expect(await world.cleanUp()).toEqual(shown)
+    expect(await clearsAll(world)).toEqual(shown)
     expect(world.files.stored.size).toBe(0)
     const again = await world.cleanUp()
     expect(again.lines).toEqual(KINDS.map((kind) => ({ kind, count: 0, bytes: 0 })))
@@ -82,13 +82,15 @@ describe('a clean-up', () => {
     }
     world.files.beforeRemoving = use
     world.files.afterListing = use
-    await world.cleanUp()
+    await clearsAll(world)
     expect(waits).toHaveLength(6)
     for (const home of waits) expect(home).toMatchObject({ ok: true })
   })
 
   it('is safe when two run at the same moment', async () => {
     await aMess()
+    // How many are lost changes while the other one works, and then neither would be sure.
+    for (const path of ['0/lost', 'zz/lost']) await world.files.vanish(path)
     const family = await aFamily(world)
     const before = await whatTheySee(world, family)
     const reports = await Promise.all([world.cleanUp(), world.cleanUp()])
@@ -119,7 +121,7 @@ describe('a clean-up', () => {
         left -= 1
       }
       // It may give up or carry on with what it can. Either is fine.
-      await world.cleanUp().catch(() => null)
+      await clearsAll(world).catch(() => null)
       world.beforeQuery = () => undefined
       expect(stops, 'times stopped').toBeLessThan(300)
     }
@@ -128,7 +130,7 @@ describe('a clean-up', () => {
     world.problems.length = 0
     // Whatever lost its record on the way is a lost file by tomorrow.
     await daysPass(world, 2)
-    await world.cleanUp()
+    await clearsAll(world)
     expect(world.files.stored.size).toBe(files)
     for (const kind of MESS.filter((one) => one !== 'records')) {
       expect(countOf(await world.cleanUp(SHOW), kind), kind).toBe(0)
@@ -142,13 +144,13 @@ describe('a clean-up', () => {
     await aMess()
     const [first = ''] = world.files.stored
     for (const path of [first, '0/lost']) world.files.stuckOn.add(path)
-    await world.cleanUp()
+    await clearsAll(world)
     expect(world.files.stored).toEqual(world.files.stuckOn)
     expect(world.problems.length).toBeGreaterThan(0)
 
     world.problems.length = 0
     world.files.stuckOn.clear()
-    await world.cleanUp()
+    await clearsAll(world)
     expect(world.files.stored.size).toBe(0)
     expect(world.problems).toEqual([])
   })

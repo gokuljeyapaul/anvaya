@@ -6,6 +6,7 @@ import type { Someone } from '../support/circles'
 import { arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -33,7 +34,7 @@ describe('sending the same recording again, because the phone never heard back',
   const asks = async ({ id: tellerId }: Someone) =>
     must(await ask(arjun, { circleId: circle.id, tellerId, question: QUESTION, withoutJoining: false })).thread.id
   async function records(call: Call): Promise<string> {
-    const upload = must(await call('startUpload', { contentType: 'audio/webm' }))
+    const upload = must(await call('startUpload', WEBM))
     world.upload(upload.uploadUrl)
     return upload.audioId
   }

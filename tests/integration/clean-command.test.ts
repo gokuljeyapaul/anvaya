@@ -107,6 +107,43 @@ describe('npm run clean', () => {
   )
 
   it(
+    'keeps lost files when there are more than usual, says how many, and clears them once somebody is sure',
+    async () => {
+      const folder = join(settings.DATA_FOLDER, 'files', 'kept', 'raman', 'tooth')
+      const long = new Date('2020-01-01')
+      await mkdir(folder, { recursive: true })
+      for (const [name, content] of [
+        ['content', 'sound'],
+        ['type', 'audio/webm'],
+      ] as const) {
+        await writeFile(join(folder, name), content)
+        await utimes(join(folder, name), long, long)
+      }
+      const isThere = async () => (await readFile(join(folder, 'content'), 'utf8').catch(() => '')) !== ''
+      const stopped = await clean(['--confirm'])
+      expect(await isThere()).toBe(true)
+      expect(stopped.code, stopped.said).toBe(1)
+      expect(stopped.said).toContain('--lost 1')
+      expectNothingPrivate(stopped.said, [settings.DATA_FOLDER])
+
+      for (const words of [
+        ['--lost', '1'],
+        ['--confirm', '--lost', '2'],
+        ['--confirm', '--lost', 'x'],
+        ['--confirm', '--lost', '-1'],
+      ]) {
+        expect((await clean(words)).code, words.join(' ')).toBe(1)
+        expect(await isThere()).toBe(true)
+      }
+      const sure = await clean(['--confirm', '--lost', '1'])
+      expect(sure.code, sure.said).toBe(0)
+      expect(await isThere()).toBe(false)
+      await storyPlays()
+    },
+    SLOW,
+  )
+
+  it(
     'refuses while the server has the folder open, and says so without naming it',
     async () => {
       const local = await start(settings)

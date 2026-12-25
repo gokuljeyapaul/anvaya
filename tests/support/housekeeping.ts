@@ -28,15 +28,26 @@ export interface CleanUpReport {
   /** Records whose file is gone. Only counted, never touched. */
   missingFiles: number
 }
+export interface CleanUp {
+  confirm: boolean
+  batch?: number
+  /** How many lost files somebody has looked at and said may go. Needed only when they are more than usual. */
+  lost?: number
+}
 /** What createAnvaya gives back, with its housekeeping. */
 export type Housekeeper = ReturnType<typeof createAnvaya> & {
-  cleanUp: (input: { confirm: boolean; batch?: number }) => Promise<CleanUpReport>
+  cleanUp: (input: CleanUp) => Promise<CleanUpReport>
   wipe: (input: { appName: string }) => Promise<void>
 }
 
 export const SHOW = { confirm: false }
 export const lineOf = ({ lines }: CleanUpReport, kind: Kind) => lines.find((line) => line.kind === kind)
 export const countOf = (report: CleanUpReport, kind: Kind) => lineOf(report, kind)?.count
+/** Somebody looked first, and says that this many lost files may go. */
+export async function clearsAll(world: Pick<World, 'cleanUp'>, more: Partial<CleanUp> = {}): Promise<CleanUpReport> {
+  const lost = countOf(await world.cleanUp(SHOW), 'lostFiles') ?? 0
+  return world.cleanUp({ confirm: true, lost, ...more })
+}
 /** Which kinds had something to clear. */
 export const clearedIn = ({ lines }: CleanUpReport) => lines.filter(({ count }) => count > 0).map(({ kind }) => kind)
 

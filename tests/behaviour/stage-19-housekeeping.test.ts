@@ -4,6 +4,7 @@ import { closeAccount, closeCircle } from '../support/closing'
 import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
 import {
+  clearsAll,
   clearedIn,
   countOf,
   daysPass,
@@ -85,7 +86,7 @@ describe('19. Housekeeping', () => {
     await world.files.vanish(rows[0]?.path ?? '')
     expect(countOf(await world.cleanUp(), 'lostFiles')).toBe(0)
     await daysPass(world, 2)
-    const report = await world.cleanUp()
+    const report = await clearsAll(world)
     expect(lineOf(report, 'lostFiles')).toEqual({ kind: 'lostFiles', count: 1, bytes: 70 })
     expect(report.missingFiles).toBe(1)
     expect(world.files.stored.has('nobody/knows')).toBe(false)

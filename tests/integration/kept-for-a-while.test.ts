@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { invitationFor, invite, newPerson } from '../support/circles'
 import { aFamily, whatTheySee } from '../support/family'
-import { clearedIn, countOf, daysPass, everything, forgetTries, tablesInUse } from '../support/housekeeping'
+import { clearsAll, clearedIn, countOf, daysPass, everything, forgetTries, tablesInUse } from '../support/housekeeping'
 import type { Keep, Kind } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { sends, startMedia, uploads } from '../support/media'
@@ -230,6 +230,6 @@ describe('things that are kept for a while', () => {
     const before = await sizes()
     for (let i = 0; i < 3; i += 1) await world.tick()
     expect(await sizes()).toEqual(before)
-    expect(clearedIn(await world.cleanUp())).toEqual(['unusedUploads', 'lostFiles', 'endedLinks'])
+    expect(clearedIn(await clearsAll(world))).toEqual(['unusedUploads', 'lostFiles', 'endedLinks'])
   })
 })

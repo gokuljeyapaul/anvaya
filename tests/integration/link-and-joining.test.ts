@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { appaJoins, arjunAsksAppa, must, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
+import { WEBM } from '../support/made/voices'
 
 /** Once somebody has joined, their link no longer opens. So this is an answer that was still on its way. */
 it.each([true, false])(
@@ -9,7 +10,7 @@ it.each([true, false])(
     const world = await createWorld()
     const asked = await arjunAsksAppa(world)
     const link = world.browser(asked.linkUrl)
-    const { audioId, uploadUrl } = must(await link('startAnswerUpload', { contentType: 'audio/webm' }))
+    const { audioId, uploadUrl } = must(await link('startAnswerUpload', WEBM))
     world.upload(uploadUrl)
     let letGo = (): void => undefined
     const held = new Promise<void>((resolve) => (letGo = resolve))

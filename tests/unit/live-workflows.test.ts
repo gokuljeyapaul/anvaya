@@ -100,6 +100,12 @@ describe.each(LIVE)('%s', (file) => {
     for (const { run } of stepsOf(job)) expect(words(run)).not.toContain('${{')
   })
 
+  // A script that comes with a package would otherwise run beside the secrets.
+  it('lets no package run anything of its own while it is installed', () => {
+    const installs = jobs.flatMap(stepsOf).flatMap(({ run }) => words(run).match(/npm (?:ci|install|i)\b.*/g) ?? [])
+    for (const install of installs) expect(install).toMatch(/^npm ci --ignore-scripts$/)
+  })
+
   it('uses nothing but the code and Node, and keeps nothing it printed', () => {
     const uses = jobs.flatMap(stepsOf).flatMap(({ uses: action }) => (action === undefined ? [] : [words(action)]))
     expect(uses.map((action) => action.split('@')[0])).toEqual(['actions/checkout', 'actions/setup-node'])
@@ -117,9 +123,19 @@ it('runs once a night, or by hand with one choice that begins at only showing', 
   const inIndia = ((Number(hour) * 60 + Number(minute) + 330) / 60) % 24
   expect(inIndia >= 22 || inIndia < 6, `at ${String(inIndia)} in India`).toBe(true)
 
-  const choices = Object.values(inside(inside(on.workflow_dispatch).inputs)).map(inside)
-  expect(choices).toHaveLength(1)
-  expect(choices[0]).toMatchObject({ type: 'choice', default: 'show', options: ['show', 'clean'] })
+  const choices = inside(inside(on.workflow_dispatch).inputs)
+  expect(Object.keys(choices).toSorted()).toEqual(['lost', 'what'])
+  expect(choices.what).toMatchObject({ type: 'choice', default: 'show', options: ['show', 'clean'] })
+  // Typed in by somebody who has looked, and only needed when there are more than usual.
+  expect(inside(choices.lost).required ?? 'false').toBe('false')
+  expect(inside(choices.lost).default ?? '').toBe('')
+})
+
+it('every action is the one we looked at, by its full commit id', async () => {
+  for (const name of await workflowNames()) {
+    const used = [...(await textOf(name)).matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)].map(([, action]) => action ?? '')
+    for (const action of used) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
+  }
 })
 
 it('a release is only ever started by hand', async () => {

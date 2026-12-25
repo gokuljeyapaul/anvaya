@@ -4,6 +4,7 @@ import { aFamily } from '../support/family'
 import {
   asPrinted,
   clearedIn,
+  clearsAll,
   daysPass,
   everything,
   expectNothingPrivate,
@@ -14,6 +15,7 @@ import {
 } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { uploads } from '../support/media'
+import type { CleanUp } from '../support/housekeeping'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -44,7 +46,7 @@ describe('what a clean-up says', () => {
   })
 
   /** All that came out of one run: its report, its error, and what it noted for us. */
-  async function saidBy(input: { confirm: boolean }): Promise<{ shown: string; failed: boolean }> {
+  async function saidBy(input: CleanUp): Promise<{ shown: string; failed: boolean }> {
     world.problems.length = 0
     const outcome = await world.cleanUp(input).catch((error: unknown) => ({ error }))
     const shown = [outcome, ...world.problems, ...world.problems.map(String), JSON.stringify(outcome)]
@@ -52,7 +54,7 @@ describe('what a clean-up says', () => {
   }
 
   it('is only kinds and numbers', async () => {
-    for (const input of [SHOW, { confirm: true }]) {
+    for (const input of [SHOW, { confirm: true, lost: 1 }]) {
       const report = await world.cleanUp(input)
       expect(Object.keys(report).toSorted()).toEqual(['lines', 'missingFiles'])
       for (const { kind, count, bytes, ...more } of report.lines) {
@@ -64,7 +66,7 @@ describe('what a clean-up says', () => {
     expect(world.problems).toEqual([])
   })
 
-  it.each([SHOW, { confirm: true }])(
+  it.each([SHOW, { confirm: true, lost: 1 }])(
     'names nothing when the database fails, at any moment: %o',
     async (input) => {
       let failed = true
@@ -94,7 +96,7 @@ describe('what a clean-up says', () => {
       const breaks = () => Promise.reject(talkative(secrets))
       if (how === 'afterListing' || how === 'beforeRemoving') world.files[how] = breaks
       else world.files[how] = true
-      const { shown, failed } = await saidBy({ confirm: true })
+      const { shown, failed } = await saidBy({ confirm: true, lost: 1 })
       expect(failed).toBe(true)
       expectNothingPrivate(shown, secrets)
     },
@@ -104,7 +106,7 @@ describe('what a clean-up says', () => {
     world.files.unlisted = true
     await world.cleanUp().catch(() => null)
     world.files.unlisted = false
-    await world.cleanUp()
+    await clearsAll(world)
     expect([...world.files.stored]).not.toContain('raman/tooth')
     expect(clearedIn(await world.cleanUp(SHOW))).toEqual([])
   })
@@ -112,7 +114,7 @@ describe('what a clean-up says', () => {
   it('leaves a record of kinds, numbers and when, and nothing else', async () => {
     const before = await everything(world)
     const started = Date.now()
-    const { lines } = await world.cleanUp()
+    const { lines } = await clearsAll(world)
     const after = await everything(world)
 
     const fresh = await createWorld()
