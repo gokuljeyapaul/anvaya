@@ -30,4 +30,4 @@ An email service will be added to this list once we choose one.
 
 ## In this repository
 
-Every story, name and recording here is made up. No real family's words belong in it. If you think you've found some, or a way to see something you shouldn't, please [report it privately](https://github.com/gokuljeyapaul/anvaya/security/advisories/new), not in a public issue.
+Every story, name and recording here is made up. No real family's words belong in it. If you think you've found some, or a way to see something you shouldn't, please [report it privately](https://github.com/nishthara/anvaya/security/advisories/new), not in a public issue.

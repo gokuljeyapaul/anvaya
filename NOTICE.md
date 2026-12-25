@@ -13,7 +13,7 @@ Names and logos belong to their owners. We show them only to say what Anvaya is 
 - **Sarvam AI:** the Sarvam name and wordmark belong to Sarvam AI. The wordmark in `docs/images/cooking-now.svg` is the official file, unaltered, used under their [brand guidelines](https://www.sarvam.ai/brand-guidelines).
 - **Node.js, TypeScript, Hono, Cloudflare Workers, PostgreSQL, React, Vite, Vitest and GitHub Actions:** trademarks of their respective owners. The icons come from [Simple Icons](https://simpleicons.org), which shares its files under CC0. That covers the files, not the trademarks. We show them in a single colour to match the pictures.
 
-If you own one of these marks and would like it changed or removed, [open an issue](https://github.com/gokuljeyapaul/anvaya/issues/new) and we'll do it.
+If you own one of these marks and would like it changed or removed, [open an issue](https://github.com/nishthara/anvaya/issues/new) and we'll do it.
 
 ## Lettering
 
