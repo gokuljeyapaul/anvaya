@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import type { ErrorCode } from './errors'
 import { Scene, Transcript } from './story'
 
 export const Language = z.enum([
@@ -30,8 +31,26 @@ export const Language = z.enum([
 export type Language = z.infer<typeof Language>
 
 export const Name = z.string().trim().min(1).max(80)
+/**
+ * A name somebody chooses now, for a person or a circle. It goes into emails, so it can't lead anywhere or begin a new
+ * line. Older ones are still shown as `Name`.
+ */
+export const NewName = Name.refine((name) => !/:\/\/|www\.|[\p{Cc}\u2028\u2029]/iu.test(name))
 export const Email = z.email().max(254).toLowerCase()
-export const Password = z.string().min(10).max(128)
+
+/** More than anybody types. It is here only so that nothing endless is looked at. */
+const PASSWORD_MAX = 1000
+/** What is behind our sign-in looks at no more of a password than this. */
+const PASSWORD_MAX_BYTES = 72
+export const isTooLong = (password: string) => new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES
+/** One that somebody types to come in, or to show who they are. */
+export const TypedPassword = z.string().min(1).max(PASSWORD_MAX)
+/** One that somebody chooses. */
+export const Password = z
+  .string()
+  .min(10)
+  .max(PASSWORD_MAX)
+  .refine((password) => !isTooLong(password), { params: { refusal: 'password_too_long' satisfies ErrorCode } })
 export const Timestamp = z.iso.datetime()
 
 export const AudioContentType = z.enum(['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav'])

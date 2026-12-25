@@ -34,19 +34,21 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
   return {
     sendsEmail: email !== null,
 
-    async invitation({ id, to, name, invitedBy, circleName, linkUrl }: InvitationMessage): Promise<void> {
+    async invitation({ id, to, name, linkUrl, ...names }: InvitationMessage): Promise<void> {
+      const [invitedBy, circleName] = [plain(names.invitedBy), plain(names.circleName)]
       await email?.send({
         key: `invited/${id}`,
         to,
         subject: `${invitedBy} invited you to ${circleName}`,
-        text: `Hello ${name},\n\n${invitedBy} would like you to join ${circleName} on Anvaya.\n\n${linkUrl}\n\nThis link works once, for 7 days. If you'd rather not, you can ignore it.`,
+        text: `Hello ${plain(name)},\n\n${invitedBy} would like you to join ${circleName} on Anvaya.\n\n${linkUrl}\n\nThis link works once, for 7 days. If you'd rather not, you can ignore it.`,
       })
     },
 
     /** Not everybody has an email. */
-    async letterLanded({ deliveryId, loginId, from, letterId }: LetterMessage): Promise<void> {
+    async letterLanded({ deliveryId, loginId, letterId, ...names }: LetterMessage): Promise<void> {
       const to = email && (await signIn.emailOf(loginId))
       if (!to) return
+      const from = plain(names.from)
       await email.send({
         key: `letter_landed/${deliveryId}`,
         to,
@@ -64,15 +66,25 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
       const other = await otherOf(db, turnId)
       const to = other && (await signIn.emailOf(other.loginId))
       if (!to) return
+      const from = plain(other.from)
       await email.send({
         key: `something_left/${turnId}`,
         to,
-        subject: `${other.from} left you something`,
-        text: `${other.from} left you something on Anvaya.\n\n${webOrigin}/threads/${other.threadId}`,
+        subject: `${from} left you something`,
+        text: `${from} left you something on Anvaya.\n\n${webOrigin}/threads/${other.threadId}`,
       })
     },
   }
 }
+
+const NOTHING_TO_SEE = '\u200B'
+
+/**
+ * Somebody chose it, and email programs make a link out of whatever looks like an address. Something that nobody sees
+ * keeps the parts of one apart.
+ */
+const plain = (name: string) =>
+  name.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').replace(/([.:/@])(?=\S)/g, `$1${NOTHING_TO_SEE}`)
 
 export type Messages = ReturnType<typeof createMessages>
 

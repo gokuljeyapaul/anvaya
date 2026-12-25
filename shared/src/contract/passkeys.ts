@@ -1,20 +1,15 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { PasskeyId } from '../ids'
-import { Email, Language, Name, Password, Person } from '../models'
+import { Email, Language, NewName, Password, Person, Timestamp } from '../models'
 import { Change, Entered, NewPasskey, Passkey, PasskeyOptions, UsedPasskey } from '../passkey'
-import { anyone, Done, invitationHolder, none, signedIn } from './parts'
+import { anyone, Done, invitationHolder, none, Proof, Proven, signedIn } from './parts'
 
 export const Asked = z.object({ options: PasskeyOptions })
-const Account = z.object({ name: Name, language: Language })
+const Account = z.object({ name: NewName, language: Language })
 /** `passkeyName` is how its owner tells it from their others, such as "The big tablet". */
-const Made = z.object({ passkeyName: Name, passkey: NewPasskey })
+const Made = z.object({ passkeyName: NewName, passkey: NewPasskey })
 const RecoveryCode = z.string().min(1).max(100)
-const Proof = z.union([
-  z.strictObject({ password: z.string().min(1).max(128) }),
-  z.strictObject({ passkey: UsedPasskey }),
-])
-export const Proven = z.object({ proof: Proof })
 
 /**
  * Coming in without typing a password. Each start gives what the phone has to sign, once and for 5 minutes, and its
@@ -104,11 +99,11 @@ export const passkeys = endpoints({
     output: Entered,
   },
 
-  // Changing a way in. An open session is not enough for any of these.
+  // Changing a way in, or closing something for good. An open session is not enough for any of these.
   startProof: {
     method: 'POST',
     path: '/me/proofs',
-    summary: 'Get what a phone signs before a way in is changed, or the account closed',
+    summary: 'Get what a phone signs before a way in is changed, or an account or a circle closed',
     tag: 'Passkeys',
     statuses: [200],
     access: signedIn,
@@ -124,7 +119,13 @@ export const passkeys = endpoints({
     access: signedIn,
     input: none,
     /** The passkeys come oldest first. */
-    output: z.object({ passkeys: z.array(Passkey), hasPassword: z.boolean(), hasRecoveryCode: z.boolean() }),
+    output: z.object({
+      passkeys: z.array(Passkey),
+      hasPassword: z.boolean(),
+      hasRecoveryCode: z.boolean(),
+      /** So that its owner sees one that somebody else made. */
+      recoveryCodeMadeAt: Timestamp.nullable(),
+    }),
   },
   startPasskey: {
     method: 'POST',
@@ -146,6 +147,7 @@ export const passkeys = endpoints({
     input: Made,
     output: Passkey,
   },
+  /** Ends the recovery code too, because whoever has the lost phone may have made it. */
   removePasskey: {
     method: 'POST',
     path: '/me/passkeys/:passkeyId/closure',
@@ -156,15 +158,22 @@ export const passkeys = endpoints({
     input: Proven.extend({ passkeyId: PasskeyId }),
     output: Done,
   },
-  /** For someone who has none yet. */
+  /**
+   * The first one needs an email. A new one in place of the last needs none, and signs out every other phone. Only here is
+   * the recovery code a proof as well, and it is used up.
+   */
   addPassword: {
     method: 'PUT',
     path: '/me/password',
-    summary: 'Add an email and a password to an account without one',
+    summary: 'Add an email and a password, or replace the password',
     tag: 'Passkeys',
     statuses: [204],
     access: signedIn,
-    input: Proven.extend({ email: Email, password: Password }),
+    input: z.object({
+      email: Email.optional(),
+      password: Password,
+      proof: z.union([...Proof.options, z.strictObject({ recoveryCode: RecoveryCode })]),
+    }),
     output: Done,
   },
   /** Takes the place of the last one. */

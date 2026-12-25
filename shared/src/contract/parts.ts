@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { Action, ThingKind } from '../endpoint'
 import { MediaId } from '../ids'
+import { TypedPassword } from '../models'
+import { UsedPasskey } from '../passkey'
 
 export const anyone = { who: 'anyone' } as const
 export const linkHolder = { who: 'link_holder' } as const
@@ -13,6 +15,10 @@ export const member = <A extends Action, T extends ThingKind>(action: A, thing: 
 export const none = z.object({})
 export const Done = z.object({ done: z.literal(true) })
 export const Token = z.string().min(32).max(256)
+
+/** Shown at the very moment of a change. For a passkey, a phone is asked first what it is for. */
+export const Proof = z.union([z.strictObject({ password: TypedPassword }), z.strictObject({ passkey: UsedPasskey })])
+export const Proven = z.object({ proof: Proof })
 
 const LONGEST_TEXT = 5000
 const MOST_MEDIA = 10

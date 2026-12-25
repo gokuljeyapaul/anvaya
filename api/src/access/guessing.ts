@@ -1,90 +1,88 @@
 import type { PersonId } from '@anvaya/shared'
-import type { Counting } from './counting'
-import { networkOf } from './network'
+import { networkLimits } from './counting'
+import type { Counting, Limit } from './counting'
 
 /** Wrong tries in a day. A whole family may share one address, and a whole town one that belongs to its phone company. */
 const MOST = {
   accountFromAddress: 10,
   account: 90,
   address: 90,
+  /** On a phone where somebody came into this account before. What others guess elsewhere doesn't count there. */
+  knownPhone: 10,
+  /** Apart from passwords, so that wrong links keep nobody behind the same connection from signing in. */
+  link: 90,
   resetsForAccount: 5,
+  resetsFromAddress: 90,
+  /** How often one is told that an email has an account already. */
+  takenEmail: 30,
   ownPassword: 10,
   leavingChildView: 10,
   recovery: 10,
-  /** Not wrong tries, but how often something was asked of a phone and nobody signed in. It stops a full database. */
-  asked: 300,
 } as const
 
-interface Limit {
-  kind: keyof typeof MOST
-  of: string
+type Kind = keyof typeof MOST
+
+/** Who wants to come in, and from where. */
+export interface Knock {
+  email: string
+  address: string
+  /** What names this phone, when somebody came into this very account on it before. */
+  phone: string | null
 }
 
 /** Stops whoever goes on guessing. It remembers nobody by name or address. */
 export function createGuessing(counting: Counting) {
-  const takeTry = (limits: Limit[]) => counting.take(limits.map((limit) => ({ ...limit, most: MOST[limit.kind] })))
+  const one = (kind: Kind, of: string): Limit => ({ kind, of, most: MOST[kind] })
+  const from = (kind: Kind, address: string, also?: string) => networkLimits(kind, MOST[kind], address, also)
 
   /** Only a wrong answer, which is null, counts. */
-  async function guard<T>(limits: Limit[], check: () => Promise<T | null>): Promise<T | null | 'too_many_tries'> {
-    const taken = await takeTry(limits)
-    if (!taken) return 'too_many_tries'
-    let isWrong = false
-    try {
-      const answer = await check()
-      isWrong = answer === null
-      return answer
-    } finally {
-      if (!isWrong) await taken.giveBack()
-    }
-  }
+  const guard = <T>(limits: Limit[], check: () => Promise<T | null>) =>
+    counting.within<T | null>(limits, check, (answer) => answer === null)
+
+  const ofAccount = (account: string, address: string) => [
+    one('account', account),
+    ...from('accountFromAddress', address, `/${account}`),
+  ]
 
   return {
-    signIn<T>(email: string, address: string, check: () => Promise<T | null>) {
-      const [account, network] = [email.toLowerCase(), networkOf(address)]
-      const limits: Limit[] = [
-        { kind: 'accountFromAddress', of: `${network}/${account}` },
-        { kind: 'account', of: account },
-        { kind: 'address', of: network },
-      ]
-      return guard(limits, check)
+    signIn<T>({ email, address, phone }: Knock, check: () => Promise<T | null>) {
+      const account = email.toLowerCase()
+      if (phone !== null) return guard([one('knownPhone', `${phone}/${account}`)], check)
+      return guard([...ofAccount(account, address), ...from('address', address)], check)
     },
+
+    /** Once they have shown in another way who they are, whatever strangers guessed counts for nothing. */
+    startAgain: (email: string, address: string): Promise<void> =>
+      counting.forget(ofAccount(email.toLowerCase(), address)),
 
     /** For somebody who is signed in, and has to show that it is really them. */
     ownPassword<T>(personId: PersonId, check: () => Promise<T | null>) {
-      return guard([{ kind: 'ownPassword', of: personId }], check)
+      return guard([one('ownPassword', personId)], check)
     },
 
     /** Counted apart, because it may be a child who guesses. That never locks the adult out of anything else. */
     leavingChildView<T>(personId: PersonId, check: () => Promise<T | null>) {
-      return guard([{ kind: 'leavingChildView', of: personId }], check)
+      return guard([one('leavingChildView', personId)], check)
     },
 
     /** For a recovery code. Once there were too many wrong ones, the right one is refused as well. */
     recovery<T>(address: string, check: () => Promise<T | null>) {
-      return guard([{ kind: 'recovery', of: networkOf(address) }], check)
+      return guard(from('recovery', address), check)
     },
 
-    /** Every challenge counts, because each one is kept until it is answered. */
-    mayBeAsked: async (address: string): Promise<boolean> =>
-      (await takeTry([{ kind: 'asked', of: networkOf(address) }])) !== null,
-
-    /** Whoever signs in needed their challenge, so a big family or a whole town never runs out. */
-    async cameIn(address: string): Promise<void> {
-      await counting.giveBack({ kind: 'asked', of: networkOf(address) })
+    /** For giving an account an email. Null says that it has one already, so this would tell who is here. */
+    newEmail<T>(address: string, make: () => Promise<T | null>) {
+      return guard(from('takenEmail', address), make)
     },
 
     /** Every request counts, because each one sends an email. */
     async mayAskForReset(email: string, address: string): Promise<boolean> {
-      const limits: Limit[] = [
-        { kind: 'resetsForAccount', of: email.toLowerCase() },
-        { kind: 'address', of: networkOf(address) },
-      ]
-      return (await takeTry(limits)) !== null
+      const limits = [one('resetsForAccount', email.toLowerCase()), ...from('resetsFromAddress', address)]
+      return (await counting.take(limits)) !== null
     },
 
     /** After something wrong, such as a private link that is no good. One that is good always opens, and never counts. */
-    isOneTooMany: async (address: string): Promise<boolean> =>
-      (await takeTry([{ kind: 'address', of: networkOf(address) }])) === null,
+    isOneTooMany: async (address: string): Promise<boolean> => (await counting.take(from('link', address))) === null,
   }
 }
 

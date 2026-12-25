@@ -4,18 +4,20 @@ import type { NewAccounts } from '../../access/new-accounts'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Session } from '../../identity'
 import type { Invitations } from '../circles'
+import { someoneAt } from './challenges'
 import type { Challenges } from './challenges'
 import { fingerprintOfCode, giveNewCode } from './codes'
-import { holdPerson, savePasskey } from './keeping'
+import { findMyself, holdMyself, savePasskey } from './keeping'
 
 export interface AccountsNeeds {
   db: DatabasePort
-  signIn: Pick<SignInPort, 'endSessions'>
-  guessing: Pick<Guessing, 'mayBeAsked' | 'cameIn' | 'recovery'>
+  signIn: Pick<SignInPort, 'endSessions' | 'emailOf'>
+  guessing: Pick<Guessing, 'recovery' | 'startAgain'>
   newAccounts: NewAccounts
   invitations: Pick<Invitations, 'look' | 'joinAs'>
-  /** Opens a session for a login. Null when nobody uses it any more. */
-  enterAs: (loginId: string) => Promise<Session | null>
+  /** Opens a session for a login. Null when nobody uses it any more, or its ways in have changed since. */
+  enterAs: (loginId: string, changed: number) => Promise<Session | null>
+  report: (error: unknown) => void
 }
 
 type Asked = Pick<AskedOfPhone, 'options'>
@@ -26,16 +28,12 @@ type NoEntry = 'link_unusable' | 'circle_full'
 
 /** For someone who isn't signed in: a new account, signing in, joining, and coming back with a code. */
 export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
-  const { db, signIn, guessing, newAccounts, invitations, enterAs } = needs
+  const { db, signIn, guessing, newAccounts, invitations, enterAs, report } = needs
   // Ours, and not from the service behind the sign-in port, which never hears of them.
   const newLoginId = () => crypto.randomUUID()
 
-  async function askAnyone(address: string, ask: () => Promise<Asked>): Promise<Asked | TooMany> {
-    return (await guessing.mayBeAsked(address)) ? ask() : 'too_many_tries'
-  }
-
-  async function enterWithCode(loginId: string, recoveryCode: string): Promise<EnteredWithCode | Wrong> {
-    const session = await enterAs(loginId)
+  async function enterWithCode(loginId: string, recoveryCode: string, changed = 0): Promise<EnteredWithCode | Wrong> {
+    const session = await enterAs(loginId, changed)
     return session ? { ...session, recoveryCode } : 'wrong_credentials'
   }
 
@@ -57,7 +55,7 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
   return {
     async startAccount({ name }: Input<'startPasskeyAccount'>, address: string): Promise<Asked | TooMany> {
       if (!(await newAccounts.mayStart(address, 'alone'))) return 'too_many_tries'
-      return askAnyone(address, () => challenges.askForNew('account', { loginId: newLoginId(), name }))
+      return challenges.askForNew('account', someoneAt(address), { loginId: newLoginId(), name })
     },
 
     async finishAccount(
@@ -65,25 +63,21 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       address: string,
     ): Promise<EnteredWithCode | Wrong | TooMany> {
       const made = await newAccounts.make(address, 'alone', () => makeAccount(input))
-      if (typeof made === 'string') return made
-      await guessing.cameIn(address)
-      return enterWithCode(made.loginId, made.recoveryCode)
+      return typeof made === 'string' ? made : enterWithCode(made.loginId, made.recoveryCode)
     },
 
-    startSignIn: (address: string) => askAnyone(address, () => challenges.askForUse('sign_in')),
+    startSignIn: (address: string): Promise<Asked> => challenges.askForUse('sign_in', someoneAt(address)),
 
-    async finishSignIn({ passkey }: Input<'finishPasskeySignIn'>, address: string): Promise<Session | null> {
+    async finishSignIn({ passkey }: Input<'finishPasskeySignIn'>): Promise<Session | null> {
       const holder = await challenges.readUse(passkey, 'sign_in')
-      if (!holder) return null
-      await guessing.cameIn(address)
-      return enterAs(holder.loginId)
+      return holder && enterAs(holder.loginId, holder.changed)
     },
 
     async startJoin(token: string, address: string): Promise<Asked | NoEntry | TooMany> {
       const invitation = await invitations.look(token)
       if (typeof invitation === 'string') return invitation
       if (!(await newAccounts.mayStart(address, 'invited'))) return 'too_many_tries'
-      return challenges.askForNew(`join/${token}`, { loginId: newLoginId(), name: invitation.name })
+      return challenges.askForNew(`join/${token}`, someoneAt(address), { loginId: newLoginId(), name: invitation.name })
     },
 
     async finishJoin(
@@ -116,17 +110,19 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
         return found ?? null
       })
       if (owner === null) return 'wrong_credentials'
-      return owner === 'too_many_tries' ? owner : challenges.askForNew(`recover/${hash}`, owner)
+      if (owner === 'too_many_tries') return owner
+      return challenges.askForNew(`recover/${hash}`, someoneAt(address), owner)
     },
 
     /** Every other phone of theirs is signed out, because one of them may be in the wrong hands. */
-    async finishRecovery(input: Input<'finishRecovery'>): Promise<EnteredWithCode | Wrong> {
+    async finishRecovery(input: Input<'finishRecovery'>, address: string): Promise<EnteredWithCode | Wrong> {
       const hash = await fingerprintOfCode(input.code)
       const made = await challenges.readNew(input.passkey, `recover/${hash}`)
       if (!made) return 'wrong_credentials'
+      const owner = await findMyself(db, 'login_id', made.loginId)
+      if (!owner) return 'wrong_credentials'
       const next = await db.transaction(async (tx) => {
-        const [owner] = await tx.query<{ id: PersonId }>('select id from person where login_id = $1', [made.loginId])
-        if (!owner || !(await holdPerson(tx, owner.id, made.loginId))) return null
+        if (!(await holdMyself(tx, owner))) return null
         const used = await tx.query('delete from recovery_code where person_id = $1 and code_hash = $2 returning 1', [
           owner.id,
           hash,
@@ -137,7 +133,18 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       })
       if (next === null) return 'wrong_credentials'
       await signIn.endSessions(made.loginId)
-      return enterWithCode(made.loginId, next)
+      await forgetGuesses(made.loginId, address)
+      return enterWithCode(made.loginId, next, owner.changed)
     },
+  }
+
+  /** Coming back never depends on the service that keeps the emails, and the new code must reach them. */
+  async function forgetGuesses(loginId: string, address: string): Promise<void> {
+    try {
+      const email = await signIn.emailOf(loginId)
+      if (email !== null) await guessing.startAgain(email, address)
+    } catch (error) {
+      report(error)
+    }
   }
 }

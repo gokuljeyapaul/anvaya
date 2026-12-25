@@ -27,8 +27,8 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
         throw error
       }
     },
-    async signIn({ email, password }) {
-      const login = await logins.check(email, password)
+    async signIn({ email, password }, address) {
+      const login = await logins.check(email, password, address)
       return login && sessions.open(login.id)
     },
     loginFor: (sessionToken) => sessions.loginFor(sessionToken),
@@ -39,10 +39,11 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
     // We never make a login there without one.
     hasPassword: async (loginId) => (await logins.find(loginId)) !== null,
     addPassword: (loginId, { email, password }) => logins.addTo(loginId, email, password),
-    async prove(loginId, password) {
+    replacePassword: (loginId, password) => logins.setPassword(loginId, password),
+    async prove(loginId, password, address) {
       const login = await logins.find(loginId)
       if (!login) return null
-      const proven = await logins.check(login.email, password)
+      const proven = await logins.check(login.email, password, address)
       return proven?.id === loginId ? { email: login.email } : null
     },
     async removeLogin(loginId) {
@@ -59,7 +60,7 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
       if (!login) return
       await sendReset(login.email, `${webOrigin}/reset-password#${await sessions.newReset(login.id)}`)
     },
-    finishPasswordReset: ({ token, password }) =>
-      sessions.useReset(token, (loginId) => logins.setPassword(loginId, password)),
+    finishPasswordReset: ({ token, password }, also = async (_chosen, choose) => (await choose()) !== null) =>
+      sessions.useReset(token, (tx, loginId) => also({ loginId, tx }, () => logins.setPassword(loginId, password))),
   }
 }

@@ -28,7 +28,7 @@ export async function giveNewCode(tx: DatabasePort, personId: PersonId): Promise
   const code = newCode()
   await tx.query(
     `insert into recovery_code (person_id, code_hash) values ($1, $2)
-     on conflict (person_id) do update set code_hash = excluded.code_hash`,
+     on conflict (person_id) do update set code_hash = excluded.code_hash, made_at = now()`,
     [personId, await fingerprintOfCode(code)],
   )
   return code

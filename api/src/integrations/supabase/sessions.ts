@@ -45,7 +45,7 @@ export function createSessions(db: DatabasePort) {
     },
 
     /** Uses up every link this person has. When `work` fails, all of them still work. False for one that is no good. */
-    useReset: (token: string, work: (loginId: string) => Promise<boolean>) =>
+    useReset: (token: string, work: (tx: DatabasePort, loginId: string) => Promise<boolean>) =>
       db.transaction(async (tx) => {
         // All in the same order, so two links used at once wait for each other and the second finds nothing.
         const links = await tx.query<{ tokenHash: string; loginId: string; inTime: boolean }>(
@@ -56,7 +56,7 @@ export function createSessions(db: DatabasePort) {
           [fingerprint(token)],
         )
         const link = links.find(({ tokenHash }) => tokenHash === fingerprint(token))
-        if (!link?.inTime || !(await work(link.loginId))) return false
+        if (!link?.inTime || !(await work(tx, link.loginId))) return false
         // Only now, so nobody can come in with the old password after this.
         await forget(tx, link.loginId)
         return true

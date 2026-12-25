@@ -77,9 +77,12 @@ The checks run in this order, and the first that fails is the answer:
 A passkey takes two requests. The first gives `{ options }`, in the JSON that browsers and phone apps already read (`PublicKeyCredential.parseCreationOptionsFromJSON`). The phone's answer goes back as `passkey` in the second, in the JSON it already writes (`toJSON()`).
 
 - What is in `options` works once, for 5 minutes, and only for the same address without `/options`.
-- A change to a way in carries `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code` or `close_account`. `POST /me/closure` takes the same `passkey` in place of a password.
+- A change to a way in carries `proof`: `{ password }` or `{ passkey }`. So do `POST /me/closure` and `POST /circles/:circleId/closure`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code`, `close_account` or `close_circle`.
+- `PUT /me/password` adds the first password, and then needs an `email`, or replaces the one there is. A different email than theirs is `invalid_request`. Only here `proof` can also be `{ recoveryCode }`, which uses the code up. Replacing it signs out every other phone, as `DELETE /sessions` does by itself.
+- A password can have at most 72 bytes in UTF-8. A longer one is `400 password_too_long` wherever it is chosen. Where it is only typed to come in, it is simply wrong.
+- `POST /password-resets/completion` ends every session, every passkey and the recovery code.
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
-- Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
+- Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`. Removing any other passkey also ends the recovery code. `GET /me/ways-in` has `recoveryCodeMadeAt`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
 - When someone who was here already joins, each member says whether it is them: `PATCH /circles/:circleId/members/:personId/relationship` with `{ "isThem": true }`. It answers with that member. Every member has `invitedBy` and `confirmed`: `invited`, `waiting`, `yes`, `no`, or null when there is nothing to say. `invited` is for whoever invited them and hasn't said it yet: private things are open between the two, but a copied voice stays closed until their own yes. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
@@ -90,9 +93,17 @@ Up to 10 new accounts a day can be opened from one internet connection, and up t
 
 Joining with an invitation counts too, but only the limit for one connection can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in or accepting an invitation.
 
+## Wrong tries
+
+Too many wrong tries in a day are `429 too_many_tries`, without saying until when. They are counted for the account, and for the internet connection. A connection has its own count for each of these: passwords, private links and invitations, recovery codes, emails that already have an account, and requests for a new password.
+
+After somebody came in with a password, the phone gets a second cookie, `__Host-phone`. It proves nothing and opens nothing. It only means that wrong tries made elsewhere don't stop this phone from signing in to that account. Joining with an email that already has a login counts exactly like signing in, and answers `wrong_credentials`.
+
 ## Links and invitations
 
 What follows `#` in a private link or an invitation is its secret. It is sent as a header, `x-anvaya-link` for a question and `x-anvaya-invitation` for an invitation, so that it never ends up in an address or a log. `createClient` takes them as `linkToken` and `invitationToken`.
+
+One person can invite 30 times a day. After that it is `too_many_tries`. New names of people and circles can't hold `://`, `www.` or a line break.
 
 An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 

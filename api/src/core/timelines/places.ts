@@ -1,4 +1,4 @@
-import { createSecretToken } from '../../access/secret-token'
+import { newSecretToken } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Place } from './entries'
 
@@ -43,7 +43,7 @@ const sealed = (timeline: string[], written: Uint8Array) =>
   new TextEncoder().encode(JSON.stringify([...timeline, new TextDecoder().decode(written)]))
 
 async function loadKey(db: DatabasePort): Promise<CryptoKey> {
-  const { token } = await createSecretToken()
+  const token = newSecretToken()
   // Two copies of the backend may both be first. Then one of them wins, and both use that one.
   await db.query('insert into timeline_key (secret) values ($1) on conflict do nothing', [token])
   const [row] = await db.query<{ secret: string }>('select secret from timeline_key')

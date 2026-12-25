@@ -1,6 +1,8 @@
+import { isTooLong } from '@anvaya/shared'
 import type { ChildId, Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
 import { hashToken } from '../access/secret-token'
+import { lastChange } from '../access/way-in-changes'
 import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
 
 export interface Session {
@@ -20,10 +22,12 @@ const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
 export function createIdentity({ signIn, db, report, background, sendsEmail }: IdentityNeeds) {
-  async function enter({ loginId, sessionToken }: SignedIn): Promise<Session | null> {
-    const person = await findPerson(db, loginId)
-    if (person) return { person, token: sessionToken }
-    // They have just closed their account, or their login was never made here. Neither opens anything.
+  /** `began` is the number of the last change to anybody's ways in when they were checked. */
+  async function enter({ loginId, sessionToken }: SignedIn, began: number): Promise<Session | null> {
+    const found = await findPerson(db, loginId)
+    if (found && found.changed <= began) return { person: found.person, token: sessionToken }
+    // They have just closed their account, or their login was never made here, or what they came in with has just been
+    // replaced or removed. None of these opens anything.
     await signIn.endSession(sessionToken)
     return null
   }
@@ -48,14 +52,16 @@ export function createIdentity({ signIn, db, report, background, sendsEmail }: I
       }
     },
 
-    async signIn(details: Input<'signIn'>): Promise<Session | null> {
-      const login = await signIn.signIn(details)
-      return login && enter(login)
+    async signIn(details: Input<'signIn'>, address: string): Promise<Session | null> {
+      if (isTooLong(details.password)) return null
+      const began = await lastChange(db)
+      const login = await signIn.signIn(details, address)
+      return login && enter(login, began)
     },
 
     /** For somebody who has shown who they are without us. Null when nobody uses this login any more. */
-    async enterAs(loginId: string): Promise<Session | null> {
-      return enter(await signIn.openSession(loginId))
+    async enterAs(loginId: string, began: number): Promise<Session | null> {
+      return enter(await signIn.openSession(loginId), began)
     },
 
     /** After an account has closed. A login that somebody uses is never taken away. */
@@ -76,8 +82,6 @@ export function createIdentity({ signIn, db, report, background, sendsEmail }: I
         }),
       )
     },
-
-    finishPasswordReset: (details: Input<'finishPasswordReset'>) => signIn.finishPasswordReset(details),
   }
 }
 
@@ -105,9 +109,14 @@ async function readCaller(db: DatabasePort, loginId: string, sessionToken: strin
   return childId === null ? { kind: 'stranger' } : { kind: 'child', childId, guardianId: personId }
 }
 
-async function findPerson(db: DatabasePort, loginId: string): Promise<Person | null> {
-  const [person] = await db.query<Person>(`select ${PERSON} from person where login_id = $1`, [loginId])
-  return person ?? null
+async function findPerson(db: DatabasePort, loginId: string): Promise<{ person: Person; changed: number } | null> {
+  const [found] = await db.query<Person & { changed: number }>(
+    `select ${PERSON}, ways_in_changed as changed from person where login_id = $1`,
+    [loginId],
+  )
+  if (!found) return null
+  const { changed, ...person } = found
+  return { person, changed }
 }
 
 async function addPerson(db: DatabasePort, loginId: string, name: string, language: Language): Promise<Person> {

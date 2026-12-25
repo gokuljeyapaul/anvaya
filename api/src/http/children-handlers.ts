@@ -42,8 +42,8 @@ export function createChildrenHandlers({ profiles, shelf, view }: Children): Pic
     seeChildStories: async (_input, { caller }) => whole(await shelf.openOnes(caller.childId)),
     seeChildStory: async ({ turnId }, { caller }) => orRefused(await shelf.open(caller.childId, turnId)),
     startLeavingChildView: (_input, { caller }) => view.startLeaving(caller),
-    leaveChildView: async (input, { caller, sessionToken }) => {
-      allow(await view.leave(caller, theirs(sessionToken), input), 'left')
+    leaveChildView: async (input, { caller, sessionToken, address }) => {
+      allow(await view.leave(caller, theirs(sessionToken), input, address), 'left')
       return DONE
     },
   }

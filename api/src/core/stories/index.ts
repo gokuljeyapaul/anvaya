@@ -24,14 +24,14 @@ import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
+import type { LinkNeeds } from './links'
 import { readThreads } from './listing'
 import { markHeard, newsFor } from './news'
 import { readThread } from './threads'
 
-export interface StoriesNeeds {
+export interface StoriesNeeds extends LinkNeeds {
   db: DatabasePort
   files: FilesPort
-  webOrigin: string
   jobs: Jobs
   media: Pick<MediaDoor, 'startRecording' | 'recordings'>
   /** Starts work on what has just been saved. Nobody waits for it. */
@@ -94,7 +94,7 @@ export function createStories(needs: StoriesNeeds) {
 
   return {
     startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
-    openLink: (token: string) => openLink(db, token),
+    openLink: (token: string) => openLink(db, needs.linkSecret, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
     /**
@@ -125,7 +125,7 @@ export function createStories(needs: StoriesNeeds) {
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
         const link =
           withoutJoining && (await mayUseLink(tx, tellerId))
-            ? await createLink(tx, webOrigin, thread.id, tellerId)
+            ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
