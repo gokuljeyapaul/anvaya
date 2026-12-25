@@ -20,12 +20,12 @@ Invitations and password resets are printed in the first terminal. Delete `.data
 import { createClient } from './api/client'
 
 const call = createClient({ baseUrl: '/api' })
-const home = await call('home', {})
-if (home.ok) show(home.data)
-else if (home.error === 'sign_in_required') openSignIn()
+const circles = await call('seeCircles', {})
+if (circles.ok) show(circles.data.items)
+else if (circles.error === 'sign_in_required') openSignIn()
 ```
 
-- Requests are called by name, such as `home` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
+- Requests are called by name, such as `seeCircles` or `sendLetter`. The names, and what goes in and out, are typed from `shared/src/contract.ts`.
 - The client adds the version, `/v1`. Every request, as a list you can browse, is in [openapi.json](openapi.json), and [API.md](API.md) has the rules.
 - The client never throws. Without a connection the error is `offline`.
 - Signing in sets a cookie that the page can't read. There is no token to keep.
@@ -45,21 +45,24 @@ Changing one of these breaks links that people hold. Whatever follows `#` is a s
 | `/threads/:threadId`    | A question with its story and replies    | Yes                        |
 | `/letters/:letterId`    | A letter                                 | Yes                        |
 | `/reset-password#token` | Choosing a new password                  | No                         |
-| `/sign-in/google`       | Coming back from Google                  | No                         |
 
 ## The journeys
 
 ### Getting in
 
-`startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
+`startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. For an invitation, give the secret from its address to `createClient` as `invitationToken`. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
 
-Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button. Google works in the code, but isn't connected yet.
+Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button.
+
+### Home
+
+No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, and `markHeard` takes a thread out of it. `seeEnvelopes` has the letters on their way.
 
 ### Appa answers
 
 **The most important screen.** He has no account, may be 70, and may hold an old phone.
 
-1. `seeQuestion`, with the link's token. Play the question, and show its words in his language.
+1. `seeQuestion`, with the link's secret given to `createClient` as `linkToken`. Play the question, and show its words in his language.
 2. Record with `web/src/recording/microphone.ts`. Let him listen, and record again.
 3. Ask whether Anvaya may write it down and translate it. Choose neither for him. No is a proper answer.
 4. Send through `web/src/recording/outbox.ts`, which keeps the recording on his phone until it has arrived.
@@ -77,7 +80,7 @@ Without an email service, `invite` gives back `linkUrl`, once. The inviter passe
 
 ### "Yes, that's them"
 
-When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `confirmMember`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
+When Appa joins a place that was kept for him, each member says for themselves whether it is really him: `changeRelationship`. Until then what is private between the two stays closed, and `said_not_them` says why something can't be sent. Appa is told nothing. Ask kindly, once, where they would look for him.
 
 ### Pictures, videos and voices
 
@@ -92,9 +95,9 @@ When Appa joins a place that was kept for him, each member says for themselves w
 ### Letters
 
 - `sendLetter` goes `now`, by `post`, or `at` a time. By post it takes days, as it really would between the two cities. For `city_needed`, ask where those people live.
-- Until it lands, the other person gets an envelope in `onTheWay`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
+- Until it lands, the other person gets an envelope from `seeEnvelopes`: who it is from, and nothing of what is in it. Its sender can still use `takeBackLetter`.
 - `startLetterDraft` writes down a spoken letter, or types out a handwritten page. The writer always checks the words first. Keep the picture of the page next to them.
-- `readLetterIn` translates. Show the original beside it, because AI can get a person wrong.
+- `readLetterIn` asks for a translation, and `seeLetterIn` says how it is going. Show the original beside it, because AI can get a person wrong.
 
 ### Memories
 

@@ -37,9 +37,8 @@ describe('version 1', () => {
 
 /** What there is only one of. Anything else in an address is more than one. */
 const ONE_OF_A_KIND = new Set(
-  `me home question answer voice child-view timeline membership copy link heard audio show city role confirmation
-   speaker-confirmation password current passkey google completion lookup acceptance refusal closure removal exit
-   ways-in preview view`.split(/\s+/),
+  `me news question answer voice timeline invitation membership copy link recording show relationship
+   speaker-confirmation password current passkey completion closure ways-in`.split(/\s+/),
 )
 const VERBS = new Set(
   `see get read list find fetch create add make new build update change set edit save delete remove destroy
@@ -83,7 +82,7 @@ describe('every request, now and later', () => {
   })
 
   it('goes well only in ways that suit what it is', () => {
-    const SUITS = { GET: [200], PUT: [200, 204], DELETE: [204], POST: [200, 201, 202, 204] }
+    const SUITS = { GET: [200], PUT: [200, 202, 204], PATCH: [200], DELETE: [204], POST: [200, 201, 202, 204] }
     const odd = all.filter(([, { method, statuses, output }]) => {
       const saysNothing = output instanceof z.ZodObject && Object.keys(output.shape).join() === 'done'
       return (
@@ -95,44 +94,39 @@ describe('every request, now and later', () => {
     expect(odd.map(([name]) => name)).toEqual([])
   })
 
-  /** Each a few at most, or a list that a family fills by hand. */
-  const NOT_IN_PAGES = [
-    'home.circles',
-    'home.news',
-    'ourWords.words',
+  /** Each belongs to the one thing that is asked for. */
+  const PARTS = [
     'seeChildStory.scenes',
-    'seeChildView.stories',
-    'seeChildren.children',
     'seeCircle.members',
     'seeLetter.deliveries',
     'seeLetter.media',
     'seeLetterDraft.doubtful',
     'seeLetterDraft.media',
-    'seeLetters.onTheWay',
     'seeMemory.circles',
     'seeMemory.things',
     'seePost.circles',
     'seePost.media',
     'seeShelf.stories',
     'seeShow.scenes',
-    'seeTales.tales',
     'seeThread.turns',
-    'seeTimeline.onTheWay',
-    'seeVoices.people',
     'seeWaysIn.passkeys',
   ]
 
-  it('gives a list that can grow in pages', () => {
+  /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
+  const SHORT = new Set(['ourWords', 'seeCircles', 'seeEnvelopes', 'seeMembers', 'seeTales', 'seeVoices'])
+
+  it('gives every list as items and what comes next, and one that can grow in pages', () => {
     const odd = all
       .filter(([, { method }]) => method === 'GET')
       .flatMap(([name, { input, output }]) => {
         const { properties = {} } = schemaOf(output, 'output') as { properties?: Record<string, Schema> }
-        const isPage = ['before', 'limit'].every((key) => key in input.shape) && 'next' in properties
+        const isPaged = SHORT.has(name) || ['before', 'limit'].every((key) => key in input.shape)
+        const isPage = isPaged && 'next' in properties
         const isList = (one: Schema) => [one, ...((one.anyOf ?? []) as Schema[])].some(({ type }) => type === 'array')
         const lists = Object.entries(properties).filter(([, one]) => isList(one))
         return lists.filter(([key]) => !(key === 'items' && isPage)).map(([key]) => `${name}.${key}`)
       })
-    expect(odd.toSorted()).toEqual(NOT_IN_PAGES)
+    expect(odd.toSorted()).toEqual(PARTS)
   })
 
   const fields = all.flatMap(([name, { input, output }]) =>

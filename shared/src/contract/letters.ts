@@ -3,7 +3,7 @@ import { endpoints } from '../endpoint'
 import { CircleId, LetterDraftId, LetterId, PersonId } from '../ids'
 import { Envelope, Letter, LetterDraft, LetterTranslation } from '../letter'
 import { Language, Timestamp } from '../models'
-import { Done, MediaIds, member, Paging, signedIn, Text } from './parts'
+import { Done, listOf, MediaIds, member, none, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ letterId: LetterId })
 
@@ -11,10 +11,10 @@ const One = z.object({ letterId: LetterId })
 const SendAs = z.union([z.literal('now'), z.literal('post'), z.object({ at: Timestamp })])
 
 export const letters = endpoints({
-  /** By post it needs to know where everyone lives, or else it says whose city is missing: `city_needed`. */
+  /** The circle is only named, because a letter belongs to whoever writes it. By post it needs to know where everyone lives, or else it says whose city is missing: `city_needed`. */
   sendLetter: {
     method: 'POST',
-    path: '/circles/:circleId/letters',
+    path: '/letters',
     summary: 'Send a letter to one person, or to everyone in a circle',
     tag: 'Letters',
     statuses: [201],
@@ -33,7 +33,7 @@ export const letters = endpoints({
       .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Letter,
   },
-  /** Sent and received, the newest first. What is still coming is only on the first page. */
+  /** Sent and received, the newest first. */
   seeLetters: {
     method: 'GET',
     path: '/letters',
@@ -42,7 +42,18 @@ export const letters = endpoints({
     statuses: [200],
     access: signedIn,
     input: Paging,
-    output: z.object({ onTheWay: z.array(Envelope), items: z.array(Letter), next: z.string().nullable() }),
+    output: listOf(Letter),
+  },
+  /** The first to land comes first. */
+  seeEnvelopes: {
+    method: 'GET',
+    path: '/envelopes',
+    summary: 'See which letters are on their way to you',
+    tag: 'Letters',
+    statuses: [200],
+    access: signedIn,
+    input: none,
+    output: listOf(Envelope),
   },
   seeLetter: {
     method: 'GET',
@@ -77,17 +88,27 @@ export const letters = endpoints({
     output: Done,
   },
   /**
-   * Asks for it, or says how it is going. Asking again never pays again. For its sender too, so they can read it while
-   * they can still take the letter back.
+   * Asking again never pays again. For its sender too, so they can read it while they can still take the letter back.
    */
   readLetterIn: {
-    method: 'POST',
-    path: '/letters/:letterId/translations',
-    summary: 'Ask for a letter in another language, or how that is going',
+    method: 'PUT',
+    path: '/letters/:letterId/translations/:language',
+    summary: 'Ask for a letter in another language',
     tag: 'Letters',
     statuses: [202, 200],
     access: member('see_letter', 'letter'),
-    input: z.object({ letterId: LetterId, language: Language }),
+    input: One.extend({ language: Language }),
+    output: LetterTranslation,
+  },
+  /** Starts nothing. There is none until somebody has asked for it. */
+  seeLetterIn: {
+    method: 'GET',
+    path: '/letters/:letterId/translations/:language',
+    summary: 'See how a letter in another language is going, and what it says',
+    tag: 'Letters',
+    statuses: [200],
+    access: member('see_letter', 'letter'),
+    input: One.extend({ language: Language }),
     output: LetterTranslation,
   },
   /** One recording, or the pictures of its pages in order. Without a language, it is the writer's own. Sends nothing. */

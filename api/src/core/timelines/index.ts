@@ -1,6 +1,6 @@
 import type { CircleId, Entry, EntryId, Input, Output, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { readEnvelopes, readLetters } from '../letters'
+import { readLetters } from '../letters'
 import { readMemories } from '../memories'
 import { readPosts } from '../posts'
 import { readEntries } from './entries'
@@ -63,10 +63,6 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
     return { items: items.flatMap(({ memory }) => memory ?? []), next: page.next }
   }
 
-  /** Told once, at the top. */
-  const comingTo = (viewer: PersonId, at: Date, before: string | undefined) =>
-    before === undefined ? readEnvelopes(db, viewer, at) : Promise.resolve([])
-
   return {
     /** One circle's. Null, here and below, when `before` isn't a place in this very timeline. */
     async ofCircle(
@@ -78,23 +74,19 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
       return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
     },
 
-    /** Everything the viewer can see, and which letters are on their way to them. */
+    /** Everything the viewer can see. */
     async own(viewer: PersonId, { order, ...paging }: Input<'seeTimeline'>): Promise<Output<'seeTimeline'> | null> {
       const asked = { viewer, circleId: null, order, show: 'everything' as const, now: now() }
       const page = await readPage(asked, paging)
-      if (!page) return null
-      const onTheWay = await comingTo(viewer, asked.now, paging.before)
-      const items = await open(page.rows, viewer, asked.now)
-      return { items, next: page.next, ...(onTheWay.length > 0 ? { onTheWay } : {}) }
+      return page && { items: await open(page.rows, viewer, asked.now), next: page.next }
     },
 
     async letters(viewer: PersonId, paging: Input<'seeLetters'>): Promise<Output<'seeLetters'> | null> {
       const asked = { viewer, circleId: null, order: 'arrived', show: 'letters', now: now() } as const
       const page = await readPage(asked, paging)
       if (!page) return null
-      const onTheWay = await comingTo(viewer, asked.now, paging.before)
       const items = await open(page.rows, viewer, asked.now)
-      return { onTheWay, items: items.flatMap(({ letter }) => letter ?? []), next: page.next }
+      return { items: items.flatMap(({ letter }) => letter ?? []), next: page.next }
     },
 
     /** Those someone made. */

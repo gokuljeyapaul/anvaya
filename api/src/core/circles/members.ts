@@ -1,4 +1,4 @@
-import type { Circle, CircleId, Input, Member, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, Member, PersonId, Role } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
@@ -8,13 +8,12 @@ import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { lockCircle, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
-import { seeCircle } from './see-circle'
+import { seeMember } from './see-circle'
 
 type Refused = 'not_found' | 'invalid_request' | 'last_core_member'
 export type Removed = 'removed' | Refused
-export type CitySet = Circle | 'not_found' | 'invalid_request'
-export type Confirmed = Circle | 'not_found' | 'invalid_request'
-export type RoleSet = Circle | Refused | 'must_join_first' | 'core_full'
+export type Related = Member | 'not_found' | 'invalid_request'
+export type MemberChanged = Member | Refused | 'must_join_first' | 'core_full'
 
 export interface MembersNeeds {
   db: DatabasePort
@@ -34,34 +33,28 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
   }
 
   return {
-    setRole(actor: PersonId, { circleId, personId, role }: Input<'setRole'>): Promise<RoleSet> {
+    /** Everything that was sent, or nothing. So whatever could refuse comes before the first change. */
+    change(actor: PersonId, { circleId, personId, ...asked }: Input<'changeMember'>): Promise<MemberChanged> {
       return db.transaction(async (tx) => {
         await lockCircle(tx, circleId)
         if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
         const member = await findMember(tx, circleId, personId)
-        if (!member) return 'invalid_request'
-        if (member.role !== role) {
-          const refused = role === 'core' ? await whyNotCore(tx, circleId, member) : await whyStay(tx, circleId, member)
-          if (refused) return refused
-          await tx.query('update circle_member set role = $3 where circle_id = $1 and person_id = $2', [
-            circleId,
-            personId,
-            role,
-          ])
-          if (role === 'member') {
-            await endInvitations(tx, circleId, personId)
-            await forgetChildrenOf(tx, personId, circleId)
-          }
-        }
-        return seeCircle(tx, actor, circleId)
+        if (!member) return 'not_found'
+        const role = asked.role === member.role ? undefined : asked.role
+        const refused = role && (await whyNotRole(tx, circleId, member, role))
+        if (refused) return refused
+        if (!(await saveWhere(tx, personId, asked))) return 'invalid_request'
+        if (role) await saveRole(tx, circleId, personId, role)
+        return (await seeMember(tx, actor, { circleId, personId })) ?? 'not_found'
       })
     },
 
     /** "Yes, that's them", or "Not them", of someone who was here before they joined. */
-    confirm(viewer: PersonId, { circleId, personId, isThem }: Input<'confirmMember'>): Promise<Confirmed> {
+    relate(viewer: PersonId, { circleId, personId, isThem }: Input<'changeRelationship'>): Promise<Related> {
       return db.transaction(async (tx) => {
         // While the circle is held it can't close, so a letter is either opened here or never delivered.
         if (!(await isStillIn(tx, viewer, [circleId]))) return 'not_found'
+        if (!(await findMember(tx, circleId, personId))) return 'not_found'
         const asked = await tx.query(
           `select 1 from circle_member member join person on person.id = member.person_id
             where member.circle_id = $1 and member.person_id = $2 and member.person_id <> $3
@@ -70,23 +63,7 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
         )
         if (asked.length === 0) return 'invalid_request'
         await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
-        return seeCircle(tx, viewer, circleId)
-      })
-    },
-
-    /** For someone who hasn't joined. Whoever has says it themselves. */
-    setCity(actor: PersonId, { circleId, personId, city, timeZone }: Input<'setMemberCity'>): Promise<CitySet> {
-      return db.transaction(async (tx) => {
-        await lockCircle(tx, circleId)
-        if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
-        const changed = await tx.query(
-          `update person set city_name = $3, city_country = $4, time_zone = $5
-            where id = $2 and login_id is null and exists (
-              select 1 from circle_member where circle_id = $1 and person_id = $2 and removed_at is null)
-           returning 1`,
-          [circleId, personId, city?.name ?? null, city?.country ?? null, timeZone],
-        )
-        return changed.length === 0 ? 'invalid_request' : seeCircle(tx, actor, circleId)
+        return (await seeMember(tx, viewer, { circleId, personId })) ?? 'not_found'
       })
     },
 
@@ -126,13 +103,40 @@ export function createMembers({ db, limits, trash, now, background }: MembersNee
     return 'removed'
   }
 
-  async function whyNotCore(tx: DatabasePort, circleId: CircleId, member: Found) {
+  async function whyNotRole(tx: DatabasePort, circleId: CircleId, member: Found, role: Role) {
+    if (role === 'member') return whyStay(tx, circleId, member)
     if (!member.joined) return 'must_join_first'
     return (await countCore(tx, circleId)) >= limits.core ? 'core_full' : null
   }
 }
 
 export type Members = ReturnType<typeof createMembers>
+
+async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId, role: Role): Promise<void> {
+  await tx.query('update circle_member set role = $3 where circle_id = $1 and person_id = $2', [
+    circleId,
+    personId,
+    role,
+  ])
+  if (role === 'core') return
+  await endInvitations(tx, circleId, personId)
+  await forgetChildrenOf(tx, personId, circleId)
+}
+
+/** For someone who hasn't joined: whoever has says it themselves, and then this is false. */
+async function saveWhere(
+  tx: DatabasePort,
+  personId: PersonId,
+  { city, timeZone }: Pick<Input<'changeMember'>, 'city' | 'timeZone'>,
+): Promise<boolean> {
+  if (city === undefined) return true
+  const changed = await tx.query(
+    `update person set city_name = $2, city_country = $3, time_zone = $4
+      where id = $1 and login_id is null returning 1`,
+    [personId, city?.name ?? null, city?.country ?? null, timeZone ?? null],
+  )
+  return changed.length > 0
+}
 
 type Found = Pick<Member, 'role' | 'joined'>
 

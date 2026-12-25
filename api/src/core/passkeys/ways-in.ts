@@ -13,10 +13,9 @@ export interface WaysInNeeds {
 }
 
 type Unproven = 'wrong_credentials' | 'too_many_tries'
-/** Someone with Google shows their email, and only to close their account. */
+/** One of the two. An email would prove nothing, because the whole family knows it. */
 interface AnyProof {
   password?: string | undefined
-  email?: string | undefined
   passkey?: UsedPasskey | undefined
 }
 interface Myself {
@@ -35,16 +34,21 @@ export function createWaysIn({ db, signIn, guessing }: WaysInNeeds, challenges: 
   }
 
   /** A wrong passkey isn't a guess: nobody can try one after another. */
-  async function prove(personId: PersonId, change: Proving, proof: AnyProof): Promise<Myself | Unproven> {
-    const { passkey, ...typed } = proof
+  async function prove(
+    personId: PersonId,
+    change: Proving,
+    { password, passkey }: AnyProof,
+  ): Promise<Myself | Unproven> {
     if (passkey) {
       const holder = await challenges.readUse(passkey, `prove/${change}/${personId}`)
       if (holder?.personId !== personId) return 'wrong_credentials'
+    } else if (password === undefined) {
+      return 'wrong_credentials'
     } else {
       const limit = change === 'leave_child_view' ? 'leavingChildView' : 'ownPassword'
       const proved = await guessing[limit](personId, async () => {
         const me = await myself(personId)
-        return me && signIn.prove(me.loginId, typed)
+        return me && signIn.prove(me.loginId, password)
       })
       if (proved === null) return 'wrong_credentials'
       if (proved === 'too_many_tries') return proved

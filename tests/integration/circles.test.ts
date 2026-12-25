@@ -18,6 +18,8 @@ import type { Someone } from '../support/circles'
 import { appaIn, APPA_LOGIN, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World, WorldOptions } from '../support/world'
+import { accepts, joins } from '../support/invitations'
+import { atHome } from '../support/home'
 
 const refusedAs = (error: string) => ({ ok: false, error })
 const HIDDEN = refusedAs('not_found')
@@ -39,7 +41,7 @@ describe('circles', () => {
 
   const relative = (name: string) => relativeIn(world, house.circle, name)
   const join = async (name: string, password = PASSWORD) =>
-    world.browser()('join', { token: await invitationFor(world, name), password })
+    joins(world.browser(), await invitationFor(world, name), { password })
   const namesNow = async () => (await membersOf(house.arjun, house.circle)).map(({ name }) => name).toSorted()
   /**
    * What people doing something at the same moment were told. The test database runs one transaction at a
@@ -91,9 +93,9 @@ describe('circles', () => {
       const meera = await relative('Meera')
       const token = await invitationFor(world, 'Diya')
 
-      expect(await diya.call('acceptInvitation', { token })).toEqual(FULL)
+      expect(await accepts(diya.call, token)).toEqual(FULL)
       must(await leaveCircle(meera.call, circle))
-      must(await diya.call('acceptInvitation', { token }))
+      must(await accepts(diya.call, token))
       expect(await namesNow()).toEqual(['Arjun', 'Diya', 'Raman'])
     })
 
@@ -104,7 +106,7 @@ describe('circles', () => {
       must(await arjun('invite', { circleId: circle.id, email: APPA_LOGIN.email, who }))
       await world.settle()
       const token = /\/join#([\w-]+)/.exec(world.email.sent.at(-1)?.text ?? '')?.[1] ?? ''
-      must(await world.browser()('join', { token, password: APPA_LOGIN.password }))
+      must(await joins(world.browser(), token, { password: APPA_LOGIN.password }))
       expect(await namesNow()).toEqual(['Arjun', 'Meera', 'Raman'])
     })
 
@@ -114,7 +116,7 @@ describe('circles', () => {
       for (const name of ['Kamala', 'Diya', 'Kavya']) must(await invite(arjun, circle, name))
       const token = await invitationFor(world, 'Kavya')
 
-      const told = await together(join('Kamala'), join('Diya'), kavya.call('acceptInvitation', { token }))
+      const told = await together(join('Kamala'), join('Diya'), accepts(kavya.call, token))
       expect(told).toEqual(['circle_full', 'circle_full', 'ok'])
       expect(await namesNow()).toHaveLength(3)
       const { rows } = await world.db.query(`select 1 from person where login_id is not null and name <> 'Kavya'`)
@@ -140,10 +142,10 @@ describe('circles', () => {
 
       expect(await setRole(meera.call, circle, meera.id, 'core')).toEqual(HIDDEN)
       expect(await setRole(arjun, circle, appaIn(circle), 'core')).toEqual(refusedAs('must_join_first'))
-      expect(await setRole(arjun, circle, stranger.id, 'core')).toEqual(refusedAs('invalid_request'))
+      expect(await setRole(arjun, circle, stranger.id, 'core')).toEqual(HIDDEN)
 
       const changed = must(await setRole(arjun, circle, meera.id, 'core'))
-      expect(changed.members.find(({ id }) => id === meera.id)?.role).toBe('core')
+      expect(changed).toMatchObject({ id: meera.id, name: 'Meera', role: 'core' })
       // Asking twice changes nothing.
       must(await setRole(arjun, circle, meera.id, 'core'))
       must(await setRole(meera.call, circle, kavya.id, 'core'))
@@ -155,7 +157,7 @@ describe('circles', () => {
       const { arjun, circle } = house
       const meera = await relative('Meera')
       must(await setRole(arjun, circle, meera.id, 'core'))
-      const me = must(await arjun('home', {})).me.id
+      const me = must(await atHome(arjun)).me.id
 
       must(await removeMember(meera.call, circle, me))
       expect(await arjun('seeCircle', { circleId: circle.id })).toEqual(HIDDEN)
@@ -191,7 +193,7 @@ describe('circles', () => {
       const { arjun, circle } = house
       const meera = await relative('Meera')
       must(await setRole(arjun, circle, meera.id, 'core'))
-      const me = must(await arjun('home', {})).me.id
+      const me = must(await atHome(arjun)).me.id
 
       expect(await together(goes(arjun, circle, me), goes(meera.call, circle, meera.id))).toEqual([
         'last_core_member',
@@ -207,7 +209,7 @@ describe('circles', () => {
     it('cannot both put the other out at the same moment', async () => {
       const { arjun, circle } = house
       const meera = await relative('Meera')
-      const me = must(await arjun('home', {})).me.id
+      const me = must(await atHome(arjun)).me.id
       for (const act of [
         (call: Someone['call'], id: typeof me) => setRole(call, circle, id, 'member'),
         (call: Someone['call'], id: typeof me) => removeMember(call, circle, id),
@@ -234,11 +236,11 @@ describe('circles', () => {
       const meera = await relative('Meera')
       must(await leaveCircle(meera.call, circle))
 
-      expect(must(await meera.call('home', {})).circles).toEqual([])
+      expect(must(await atHome(meera.call)).circles).toEqual([])
       expect(await meera.call('seeCircle', { circleId: circle.id })).toEqual(HIDDEN)
       expect(await leaveCircle(meera.call, circle)).toEqual(HIDDEN)
       expect(await namesNow()).toEqual(['Arjun', 'Raman'])
-      expect(await setRole(arjun, circle, meera.id, 'core')).toEqual(refusedAs('invalid_request'))
+      expect(await setRole(arjun, circle, meera.id, 'core')).toEqual(HIDDEN)
     })
 
     it.each(['leaves', 'is removed'])('a core member who %s can come back, as an ordinary member', async (how) => {
@@ -248,7 +250,7 @@ describe('circles', () => {
       must(how === 'leaves' ? await leaveCircle(meera.call, circle) : await removeMember(arjun, circle, meera.id))
 
       must(await invite(arjun, circle, 'Meera'))
-      must(await meera.call('acceptInvitation', { token: await invitationFor(world, 'Meera') }))
+      must(await accepts(meera.call, await invitationFor(world, 'Meera')))
       expect(await namesNow()).toEqual(['Arjun', 'Meera', 'Raman'])
       expect(await coreOf(arjun, circle)).toEqual(['Arjun'])
     })

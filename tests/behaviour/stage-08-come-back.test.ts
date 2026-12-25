@@ -5,6 +5,7 @@ import type { Asked } from '../support/people'
 import { passkeyPerson, signInWith } from '../support/passkeys'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const NEW_PASSWORD = 'lamp-by-the-river'
 
@@ -67,7 +68,7 @@ describe('8. Come back', () => {
     const token = world.signIn.resets[0]?.token ?? ''
     must(await visitor('finishPasswordReset', { token, password: NEW_PASSWORD }))
 
-    expect(await asked.arjun('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await atHome(asked.arjun)).toEqual({ ok: false, error: 'sign_in_required' })
     const oldPassword = { email: ARJUN.email, password: ARJUN.password }
     expect(await visitor('signIn', oldPassword)).toEqual({ ok: false, error: 'wrong_credentials' })
     must(await visitor('signIn', { email: ARJUN.email, password: NEW_PASSWORD }))
@@ -84,13 +85,13 @@ describe('8. Come back', () => {
 
     must(await asked.arjun('removeMember', { circleId: asked.circle.id, personId: asked.thread.tellerId }))
     expect(await appa('play', { turnId: story.id })).toEqual({ ok: false, error: 'not_found' })
-    expect(must(await appa('home', {}))).toMatchObject({ circles: [], news: [] })
+    expect(must(await atHome(appa))).toMatchObject({ circles: [], news: [] })
 
     const cookie = world.cookieOf(asked.arjun)
     must(await asked.arjun('signOut', {}))
-    expect(await asked.arjun('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+    expect(await atHome(asked.arjun)).toEqual({ ok: false, error: 'sign_in_required' })
     // Even a copy of the old cookie is dead.
-    expect((await world.send('GET', '/home', { cookie })).status).toBe(401)
+    expect((await world.send('GET', '/me', { cookie })).status).toBe(401)
   })
   it('8.6 Someone with a passkey signs in without typing anything.', async () => {
     const { phone, id } = await passkeyPerson(world, 'Kamala')

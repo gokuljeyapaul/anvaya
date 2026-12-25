@@ -9,6 +9,7 @@ import { deleteMedia, opens, seeMedia, sends, uploads } from '../support/media'
 import { arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const PROFILE = { name: 'Meera', language: 'en-IN', city: null, timeZone: null }
 const JPEG = { contentType: 'image/jpeg' }
@@ -69,7 +70,7 @@ describe('a profile picture', () => {
   it.each(['Meera leaves', 'Arjun leaves'])('is hidden at once when they no longer share a circle: %s', async (who) => {
     const pictureId = await picture()
     must(await use(pictureId))
-    const me = must(await arjun('home', {})).me.id
+    const me = must(await atHome(arjun)).me.id
     must(await seeMedia(arjun, pictureId))
 
     await world.db.query('update circle_member set removed_at = now() where circle_id = $1 and person_id = $2', [

@@ -6,6 +6,7 @@ import { must } from './people'
 import { newPhone } from './software-passkey'
 import type { CreateOptions, GetOptions, PasskeyAnswer, Phone, Trick } from './software-passkey'
 import type { World } from './world'
+import { holding } from './browser'
 
 export const WRONG = { ok: false, error: 'wrong_credentials' }
 export const UNUSABLE = { ok: false, error: 'link_unusable' }
@@ -50,9 +51,10 @@ export const startSignIn = (call: Call) => send<Asks<GetOptions>>(call, 'startPa
 export const finishSignIn = (call: Call, passkey: PasskeyAnswer) =>
   send<Person>(call, 'finishPasskeySignIn', { passkey })
 
-export const startJoin = (call: Call, token: string) => send<Asks<CreateOptions>>(call, 'startPasskeyJoin', { token })
+export const startJoin = (call: Call, token: string) =>
+  send<Asks<CreateOptions>>(holding(call, token), 'startPasskeyJoin', {})
 export const finishJoin = (call: Call, token: string, passkey: PasskeyAnswer) =>
-  send<Entered>(call, 'finishPasskeyJoin', { token, passkeyName: 'My phone', passkey })
+  send<Entered>(holding(call, token), 'finishPasskeyJoin', { passkeyName: 'My phone', passkey })
 
 export const startRecovery = (call: Call, code: string) => send<Asks<CreateOptions>>(call, 'startRecovery', { code })
 export const finishRecovery = (call: Call, code: string, passkey: PasskeyAnswer) =>

@@ -14,6 +14,8 @@ import { must } from '../support/people'
 import { inviteByName } from '../support/passkeys'
 import { temporaryFolders } from '../support/temporary'
 import { createWorld } from '../support/world'
+import { accepts } from '../support/invitations'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -41,7 +43,7 @@ describe.each([
     const appa = await joinsAsAppa(world, family)
     must(await saysIsThem(arjun, circle, appa.id, isThem))
     must(await leaveCircle(appa.call, circle))
-    must(await appa.call('acceptInvitation', { token: await invites(world, family) }))
+    must(await accepts(appa.call, await invites(world, family)))
     expect((await memberSeenBy(arjun, circle, appa.id))?.confirmed).toBe(said)
     expect((await seeLetter(appa.call, arjunsLetterId)).ok).toBe(isThem)
     expect(world.problems).toEqual([])
@@ -81,7 +83,7 @@ it('a yes from before that was noted counts as only invited for whoever invited 
   const saidBy = async (email: string) => {
     const call = world.browser()
     must(await call('signIn', { email, password: PASSWORD }))
-    const members = must(await call('home', {})).circles.flatMap((circle) => circle.members)
+    const members = must(await atHome(call)).circles.flatMap((circle) => circle.members)
     return ['Raman', 'Lakshmi'].map((name) => members.find((one) => one.name === name)?.confirmed)
   }
   expect(await saidBy('meera@example.com')).toEqual(['yes', 'no'])

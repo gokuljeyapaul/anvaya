@@ -4,13 +4,19 @@ import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../acce
 interface CallerByAccess {
   anyone: Caller
   link_holder: LinkCaller
+  invitation_holder: Caller
+  invited_member: MemberCaller
   signed_in: MemberCaller
   member: MemberCaller
   child_view: ChildCaller
 }
 
+type Who<K extends EndpointName> = Contract[K]['access']['who']
+
 export interface Context<K extends EndpointName> {
-  caller: CallerByAccess[Contract[K]['access']['who']]
+  caller: CallerByAccess[Who<K>]
+  /** The secret of the invitation they hold. Nobody has looked yet whether it is good. */
+  invitation: Who<K> extends 'invitation_holder' | 'invited_member' ? string : string | null
   sessionToken: string | null
   /** Where on the internet the request came from. Never kept or logged. */
   address: string

@@ -4,6 +4,7 @@ import { createFakePlayer } from '../support/player'
 import { appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { ourWords } from '../support/words'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 
@@ -44,7 +45,7 @@ describe('5. Listen and keep', () => {
     if (!tapped) throw new Error('There is no word to tap')
 
     const kept = must(await asked.arjun('keepWord', { turnId: story.id, word: 1 }))
-    const { words } = must(await asked.arjun('ourWords', { circleId: asked.circle.id }))
+    const { items: words } = must(await ourWords(asked.arjun, asked.circle))
 
     expect(words).toEqual([kept])
     expect(kept).toMatchObject({ turnId: story.id, text: 'பல்', meaning: 'tooth', ...times(tapped) })

@@ -7,6 +7,7 @@ import { signsInWithSupabase } from '../support/supabase'
 import type { OurSignIn } from '../support/supabase'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -28,7 +29,7 @@ describe('passkeys while Supabase looks after passwords', () => {
     our.supabase.answer = () => new Response(null, { status: 503 })
     const call = world.browser()
     must(await signInWith(call, meera.phone))
-    must(await call('home', {}))
+    must(await atHome(call))
     await addPhone(call, 'Tablet', await proofBy(meera, 'add_passkey'))
     must(await call('signOut', {}))
     expect(our.supabase.asked).toEqual([])
@@ -71,6 +72,6 @@ describe('passkeys while Supabase looks after passwords', () => {
     must(await world.browser()('requestPasswordReset', { email: MEERA.email }))
     await world.settle()
     expect(our.resets).toEqual([])
-    must(await meera.call('home', {}))
+    must(await atHome(meera.call))
   })
 })

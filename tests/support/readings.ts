@@ -11,6 +11,7 @@ import { wav } from './made/wav'
 import { arjunStartsACircle, must } from './people'
 import { createWorld } from './world'
 import type { World, WorldOptions } from './world'
+import type { List } from './home'
 
 type Home = Pick<Circle, 'id'>
 
@@ -58,9 +59,9 @@ export const lendVoice = (call: Call, mediaId: string, circles: Home[], understo
   send<{ voice: Lent }>(call, 'lendVoice', { mediaId, circleIds: circles.map(({ id }) => id), understood })
 /** Whose voice may be asked for in this circle. */
 export const seeVoices = (call: Call, { id }: Home) =>
-  send<{ people: { personId: string; name: string }[] }>(call, 'seeVoices', { circleId: id })
+  send<List<{ personId: string; name: string }>>(call, 'seeVoices', { circleId: id })
 export const seeTales = (call: Call) =>
-  send<{ tales: { id: string; languages: { language: string; title: string }[] }[] }>(call, 'seeTales', {})
+  send<List<{ id: string; languages: { language: string; title: string }[] }>>(call, 'seeTales', {})
 export const askFor = (call: Call, { id }: Home, { what = SHORT, language = 'en-IN', voiceOf = null }: AskedFor = {}) =>
   send<Reading>(call, 'askForReading', { circleId: id, what, language, voiceOf })
 export const seeReading = (call: Call, readingId: string) => send<Reading>(call, 'seeReading', { readingId })

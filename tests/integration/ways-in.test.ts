@@ -21,6 +21,7 @@ import {
 import { firstOn, newPhone } from '../support/software-passkey'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -111,7 +112,7 @@ describe('ways in', () => {
       must(await signInWith(lost, phone))
       must(await removePasskey(meera.call, passkey.id, await proofBy(meera, 'remove_passkey')))
       expect(await signInWith(world.browser(), phone)).toEqual(WRONG)
-      expect(await lost('home', {})).toEqual(SIGNED_OUT)
+      expect(await atHome(lost)).toEqual(SIGNED_OUT)
       expect(must(await waysIn(meera.call)).passkeys.map(({ name }) => name)).toEqual(["Meera's phone"])
       must(await signInWith(world.browser(), meera.phone))
     })
@@ -193,7 +194,7 @@ describe('ways in', () => {
       }
       expect(must(await waysIn(kamala.call)).hasPassword).toBe(false)
       expect(must(await world.browser()('signIn', MEERA)).id).toBe(id)
-      expect(must(await kamala.call('home', {})).me.id).toBe(kamala.id)
+      expect(must(await atHome(kamala.call)).me.id).toBe(kamala.id)
     })
 
     it('can’t use this to change a password that is there already', async () => {
@@ -202,13 +203,5 @@ describe('ways in', () => {
       expect(await addPassword(call, login, { password: PASSWORD })).toEqual({ ok: false, error: 'invalid_request' })
       must(await world.browser()('signIn', MEERA))
     })
-  })
-
-  it('someone with only Google can’t add one yet: knowing their email proves nothing', async () => {
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', { code: 'kavya@example.com', state: 'state-1' }))
-    const refused = await startPasskey(kavya, { email: 'kavya@example.com' } as unknown as { password: string })
-    expect(refused).toEqual({ ok: false, error: 'invalid_request' })
-    expect(await startPasskey(kavya, { password: 'kavya@example.com' })).toEqual(WRONG)
   })
 })

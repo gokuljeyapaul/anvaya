@@ -7,6 +7,8 @@ import { everything } from '../support/housekeeping'
 import { goingTo, has, letterWorld, seeLetter, writeTo, writeToAll } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
 import { ARJUN, ask, must } from '../support/people'
+import { accepts, joins } from '../support/invitations'
+import { atHome } from '../support/home'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -44,7 +46,7 @@ describe('saying whether that is Appa', () => {
     must(await family.arjun('invite', { circleId: family.circle.id, email, who }))
     await world.settle()
     const token = /\/join#([\w-]+)/.exec(world.email.sent.findLast(({ to }) => to === email)?.text ?? '')?.[1] ?? ''
-    must(await call('acceptInvitation', { token }))
+    must(await accepts(call, token))
   }
 
   it('is Meera’s to say, and nobody can say it for her', async () => {
@@ -63,9 +65,8 @@ describe('saying whether that is Appa', () => {
   it('is asked only about someone who was here before they joined', async () => {
     const { meera, circle, arjunId } = family
     const kavya = await relativeIn(world, circle, 'Kavya')
-    for (const id of [arjunId, kavya.id, crypto.randomUUID()]) {
-      expect(await saysIsThem(meera.call, circle, id, true)).toEqual(INVALID)
-    }
+    for (const id of [arjunId, kavya.id]) expect(await saysIsThem(meera.call, circle, id, true)).toEqual(INVALID)
+    expect(await saysIsThem(meera.call, circle, crypto.randomUUID(), true)).toEqual(HIDDEN)
     const fresh = await letterWorld()
     const other = await beforeAppaJoins(fresh)
     expect(await saysIsThem(other.meera.call, other.circle, other.appaId, true)).toEqual(INVALID)
@@ -118,7 +119,7 @@ describe('saying whether that is Appa', () => {
     await mailToPlace(fresh, other.arjun, other.circle, other.appaId)
     const token = await mailToPlace(fresh, other.meera.call, other.circle, other.appaId)
     const call = fresh.browser()
-    must(await call('join', { token, password: PASSWORD }))
+    must(await joins(call, token, { password: PASSWORD }))
     must(await seeLetter(call, other.letterId))
     expect(await seeLetter(call, other.arjunsLetterId)).toEqual(HIDDEN)
   })
@@ -132,7 +133,7 @@ describe('saying whether that is Appa', () => {
       expect(await seeLetter(appa.call, family.letterId)).toEqual(HIDDEN)
       expect(await saysIsThem(meera.call, circle, appa.id, true)).toMatchObject({ ok: false })
       expect((await has(appa.call)).letters).not.toContain(SECRETS.letter)
-      expect(must(await arjun('home', {})).circles).toHaveLength(1)
+      expect(must(await atHome(arjun)).circles).toHaveLength(1)
     })
 
     it('a letter she had opened to him stays open after she leaves, as any letter does', async () => {
@@ -146,7 +147,7 @@ describe('saying whether that is Appa', () => {
       const { circle, meera } = family
       must(await leaveCircle(appa.call, circle))
       expect(await isOpen()).toBe(false)
-      expect(await saysIsThem(meera.call, circle, appa.id, true)).toEqual(INVALID)
+      expect(await saysIsThem(meera.call, circle, appa.id, true)).toEqual(HIDDEN)
       await comesBack('appa@example.com', appa)
       expect(await isOpen()).toBe(false)
       expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({ confirmed: 'waiting' })

@@ -15,6 +15,7 @@ import type { Someone } from '../support/circles'
 import { arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { accepts, joins, seesInvitation } from '../support/invitations'
 
 const UNUSABLE = { ok: false, error: 'link_unusable' }
 
@@ -49,15 +50,15 @@ describe('an open invitation ends with the right to invite', () => {
     await lose()
 
     const diya = await newPerson(world, 'Diya')
-    expect(await world.browser()('seeInvitation', { token })).toEqual(UNUSABLE)
-    expect(await diya.call('acceptInvitation', { token })).toEqual(UNUSABLE)
-    expect(await world.browser()('join', { token, password: PASSWORD })).toEqual(UNUSABLE)
+    expect(await seesInvitation(world.browser(), token)).toEqual(UNUSABLE)
+    expect(await accepts(diya.call, token)).toEqual(UNUSABLE)
+    expect(await joins(world.browser(), token, { password: PASSWORD })).toEqual(UNUSABLE)
     expect(await names()).not.toContain('Diya')
 
     // Someone else's invitation is still good, and so is a fresh one.
-    must(await world.browser()('seeInvitation', { token: await invitationFor(world, 'Kavya') }))
+    must(await seesInvitation(world.browser(), await invitationFor(world, 'Kavya')))
     must(await invite(arjun, circle, 'Diya'))
-    must(await diya.call('acceptInvitation', { token: await invitationFor(world, 'Diya') }))
+    must(await accepts(diya.call, await invitationFor(world, 'Diya')))
     expect(await names()).toContain('Diya')
   })
 
@@ -66,20 +67,20 @@ describe('an open invitation ends with the right to invite', () => {
     const token = await invitationFor(world, 'Diya')
     must(await setRole(arjun, circle, meera.id, 'member'))
     must(await setRole(arjun, circle, meera.id, 'core'))
-    expect(await world.browser()('seeInvitation', { token })).toEqual(UNUSABLE)
+    expect(await seesInvitation(world.browser(), token)).toEqual(UNUSABLE)
   })
 
   it('but not in another circle they still run', async () => {
     const other = must(await meera.call('startCircle', { name: 'Cousins' }))
     must(await invite(meera.call, other, 'Diya'))
     must(await leaveCircle(meera.call, circle))
-    must(await world.browser()('seeInvitation', { token: await invitationFor(world, 'Diya') }))
+    must(await seesInvitation(world.browser(), await invitationFor(world, 'Diya')))
   })
 
   it('and changes nothing for someone who already accepted', async () => {
     must(await invite(meera.call, circle, 'Diya'))
     const diya = await newPerson(world, 'Diya')
-    must(await diya.call('acceptInvitation', { token: await invitationFor(world, 'Diya') }))
+    must(await accepts(diya.call, await invitationFor(world, 'Diya')))
     must(await removeMember(arjun, circle, meera.id))
     expect(await names()).toContain('Diya')
     expect(await membersOf(diya.call, circle)).not.toEqual([])

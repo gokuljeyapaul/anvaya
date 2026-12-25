@@ -70,6 +70,7 @@ const RULES: Record<Action, Rule> = {
   direct_show: mayTakePart,
   invite: isCore,
   remove_member: isCore,
+  change_member: isCore,
   set_role: isCore,
   set_member_city: isCore,
   close_circle: isCore,

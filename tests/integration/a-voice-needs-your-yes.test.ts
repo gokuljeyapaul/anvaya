@@ -8,6 +8,7 @@ import type { LetterWorld } from '../support/letters'
 import { arjunInvitesPaati, must } from '../support/people'
 import { askFor, deleteReading, hears, lends, listenTo } from '../support/readings'
 import { readingsIn, seeReading, seeVoice, seeVoices, SHORT, SQUIRREL, TALES } from '../support/readings'
+import { joins } from '../support/invitations'
 
 vi.setConfig({ testTimeout: 30_000 })
 const HIDDEN = { ok: false, error: 'not_found' }
@@ -26,8 +27,7 @@ afterEach(() => {
 })
 
 const says = async (call: Call, isThem: boolean) => must(await saysIsThem(call, family.circle, appa.id, isThem))
-const voicesFor = async (call: Call) =>
-  must(await seeVoices(call, family.circle)).people.map(({ personId }) => personId)
+const voicesFor = async (call: Call) => must(await seeVoices(call, family.circle)).items.map(({ personId }) => personId)
 
 /** Whoever took Appa's place lends "his" voice, and has the short tale read in it. */
 async function readsATale(): Promise<string> {
@@ -161,7 +161,7 @@ it('somebody new lends their voice, and everybody hears it without being asked a
   const { arjun, meera, circle } = family
   const call = world.browser()
   const token = await arjunInvitesPaati(world, { arjun, circle })
-  appa = { call, id: must(await call('join', { token, password: PASSWORD })).id }
+  appa = { call, id: must(await joins(call, token, { password: PASSWORD })).id }
   const readingId = await readsATale()
   for (const one of [arjun, meera.call]) await expectOpen(one, readingId)
 })

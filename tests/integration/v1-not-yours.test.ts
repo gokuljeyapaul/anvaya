@@ -15,9 +15,8 @@ vi.setConfig({ testTimeout: 30_000 })
 /** Enough to be asked for properly, so that only whose it is can make a difference. */
 const SAID: Record<string, object> = {
   closeCircle: { name: 'Raman family' },
-  setRole: { role: 'member' },
-  setMemberCity: { city: null },
-  confirmMember: { isThem: true },
+  changeMember: { role: 'member' },
+  changeRelationship: { isThem: true },
   invite: { who: { kind: 'new', name: 'Kamala', callName: 'Paati', language: 'ta-IN' } },
   ask: { tellerId: crypto.randomUUID(), question: { kind: 'text', text: 'What was it like?' }, withoutJoining: false },
   reply: { said: { kind: 'text', text: 'And then?' } },
@@ -25,17 +24,19 @@ const SAID: Record<string, object> = {
   directShow: { status: 'off', keepScenes: [] },
   sendLetter: { to: 'everyone', text: 'Hello', mediaIds: [], sendAs: 'now' },
   readLetterIn: { language: 'ta-IN' },
+  seeLetterIn: { language: 'ta-IN' },
+  finishMedia: { status: 'sent' },
   changeMemory: { title: 'Mine now', text: null, happened: null, things: [] },
   createChild: KAVYA,
   updateChild: { name: 'Mine', ageBand: '4-6' },
   putOnShelf: { title: 'Mine', mark: 'seen' },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
 }
-/** A stranger has no child's view. What a child's phone can't open is in child-in-v1.test.ts. */
+/** A stranger has no child's session. What a child's phone can't open is in child-in-v1.test.ts. */
 const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory']
-const guarded = Object.entries(REQUESTS).filter(
-  ([name, { asks }]) => asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name),
-)
+const isGuarded = ([name, { asks }]: [string, { asks: string }]) =>
+  name === 'sendLetter' || (asks.includes('Id') && !NOT_FOR_STRANGERS.includes(name))
+const guarded = Object.entries(REQUESTS).filter(isGuarded)
 
 it('what isn’t yours looks exactly like what isn’t there, in every byte and header', async () => {
   const world = await createWorld()
@@ -57,7 +58,8 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
   }
   const { call: stranger } = await newPerson(world, 'Somebody')
   for (const [name, { asks }] of guarded) {
-    const params = [...asks.matchAll(/:(\w+)/g)].map(([, param = '']) => param)
+    // A letter names its circle in what it says, and that is guarded all the same.
+    const params = name === 'sendLetter' ? ['circleId'] : [...asks.matchAll(/:(\w+Id)/g)].map(([, param = '']) => param)
     const askWith = (idOf: (param: string) => string | undefined) =>
       answerTo(world, stranger, name, {
         ...SAID[name],

@@ -8,6 +8,7 @@ import { appaIn, arjunStartsACircle, must } from '../support/people'
 import { realDatabase, transaction } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside, Server } from './support/servers'
+import { accepts } from '../support/invitations'
 
 const database = realDatabase()
 
@@ -58,7 +59,7 @@ describe('two people and one letter at the same moment', () => {
 
       let sent: Awaited<ReturnType<typeof writeTo>> | undefined
       const write = async () => (sent = await writeTo(arjun, circle, appa, 'The mangoes came'))
-      const join = async () => must(await meera.call('acceptInvitation', { token }))
+      const join = async () => must(await accepts(meera.call, token))
       const order = first === 'writing' ? [write, join] : [join, write]
       await inLine('select 1 from circle_member where person_id = $1 for update', appa.id, ...order)
 

@@ -5,9 +5,11 @@ import { closeAccount } from '../support/closing'
 import { aFamily, whatTheySee } from '../support/family'
 import type { Family } from '../support/family'
 import { everything } from '../support/housekeeping'
-import { seeCircleTimeline, seePost, sees, writes } from '../support/timelines'
+import { seeCircleTimeline, seePost, sees } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
+import { seesInvitation } from '../support/invitations'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const WRONG = { ok: false, error: 'wrong_credentials' }
@@ -34,7 +36,7 @@ describe('closing an account', () => {
     await world.settle()
 
     for (const call of [meera.call, elsewhere]) {
-      expect(await call('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+      expect(await atHome(call)).toEqual({ ok: false, error: 'sign_in_required' })
     }
     expect(await world.browser()('signIn', MEERA)).toEqual(WRONG)
     expect(await seePost(arjun, postId)).toEqual(HIDDEN)
@@ -47,7 +49,7 @@ describe('closing an account', () => {
 
     // The same email can start over, with nothing from before.
     const again = await newPerson(world, 'Meera')
-    expect(must(await again.call('home', {})).circles).toEqual([])
+    expect(must(await atHome(again.call)).circles).toEqual([])
     expect(await sees(again.call)).toEqual([])
   })
 
@@ -90,8 +92,8 @@ describe('closing an account', () => {
     const token = await invitationFor(world, 'Diya')
     must(await ask(arjun, { circleId: circle.id, tellerId: meera.id, question: QUESTION, withoutJoining: false }))
     must(await closeAccount(meera.call, { password: PASSWORD }))
-    expect((await world.browser()('seeInvitation', { token })).ok).toBe(false)
-    must(await arjun('home', {}))
+    expect((await seesInvitation(world.browser(), token)).ok).toBe(false)
+    must(await atHome(arjun))
     expect((await sees(arjun)).filter((what) => what === 'question')).toHaveLength(2)
   })
 
@@ -100,7 +102,7 @@ describe('closing an account', () => {
     const wrong: Parameters<typeof closeAccount>[1][] = [
       { password: 'not-her-password' },
       { password: ARJUN.password },
-      // She has a password, so knowing her email is not enough.
+      // The whole family knows her email.
       { email: MEERA.email },
       { email: ARJUN.email },
       {} as { email: string },
@@ -110,17 +112,6 @@ describe('closing an account', () => {
     expect((await closeAccount(world.browser(), { password: PASSWORD })).ok).toBe(false)
     expect(await everything(world)).toEqual(before)
     must(await world.browser()('signIn', MEERA))
-  })
-
-  it('asks someone who signs in with Google for their email instead', async () => {
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', { code: 'kavya@example.com', state: 'state-1' }))
-    await writes(kavya, 'Only mine')
-    for (const proof of [{ email: 'meera@example.com' }, { password: PASSWORD }, { password: 'kavya@example.com' }]) {
-      expect((await closeAccount(kavya, proof)).ok).toBe(false)
-    }
-    must(await closeAccount(kavya, { email: 'Kavya@Example.com' }))
-    expect(JSON.stringify(await everything(world))).not.toContain('Only mine')
   })
 
   it('waits until the last core member has handed over, and until then changes nothing at all', async () => {
@@ -160,8 +151,8 @@ describe('closing an account', () => {
       closeAccount(call, { password: PASSWORD }),
     ])
     expect(both.some(({ ok }) => ok)).toBe(true)
-    expect((await call('home', {})).ok).toBe(false)
-    must(await family.arjun('home', {}))
+    expect((await atHome(call)).ok).toBe(false)
+    must(await atHome(family.arjun))
   })
 
   it('is done at once when storage is busy, and the files follow', async () => {

@@ -7,6 +7,7 @@ import { seeMedia, sends } from './media'
 import { appaJoins, appaTellsAStory, must, storyIn } from './people'
 import { seeCircleTimeline, seeTimeline, writes } from './timelines'
 import type { World } from './world'
+import { atHome } from './home'
 
 export interface Family {
   arjun: Call
@@ -58,7 +59,7 @@ const CHANGES = new Set(['url', 'expiresAt', 'readAloudUrl', 'originalUrl', 'nex
 export async function whatTheySee(world: World, family: Family): Promise<string> {
   const seen: unknown[] = []
   for (const call of [family.arjun, family.appa, family.meera.call]) {
-    seen.push(must(await call('home', {})), must(await seeTimeline(call)))
+    seen.push(must(await atHome(call)), must(await seeTimeline(call)))
     seen.push(must(await call('seeCircle', { circleId: family.circle.id })))
     seen.push(must(await seeCircleTimeline(call, family.circle)))
     seen.push(must(await call('seeThread', { threadId: family.threadId })))

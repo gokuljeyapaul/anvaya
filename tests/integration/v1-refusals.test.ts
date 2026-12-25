@@ -12,7 +12,7 @@ const allowed = { identify: () => Promise.resolve(asArjun), can: () => Promise.r
 const all = Object.keys(REQUESTS).map((name) => ({ name, ...askedOf(name) }))
 const withIds = (path: string) => path.replaceAll(/:\w+/g, IDS.circle)
 const changes = all.filter(({ method }) => method !== 'GET')
-const withBodies = all.filter(({ method }) => method === 'POST' || method === 'PUT')
+const withBodies = all.filter(({ method }) => ['POST', 'PUT', 'PATCH'].includes(method))
 
 /** A body that notes when somebody begins to read it, and never says how long it is. */
 function slowBody(size = 10) {
@@ -145,7 +145,7 @@ describe('a body', () => {
     const { app } = testApp({ signOut: handler, markHeard: handler }, allowed)
     for (const [method, path] of [
       ['DELETE', '/sessions/current'],
-      ['PUT', `/threads/${IDS.thread}/heard`],
+      ['DELETE', `/me/news/${IDS.thread}`],
     ] as const) {
       expect((await app.request(requestWith(method, path, { origin: WEB_ORIGIN }))).status).toBe(204)
     }

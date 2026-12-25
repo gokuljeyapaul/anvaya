@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { PASSWORD, seeProfile, setRole, startAlone, updateProfile } from '../support/circles'
+import { PASSWORD, seeProfile, setRole, updateProfile } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
 import { hoursPass } from '../support/events'
 import { aFamily } from '../support/family'
@@ -10,6 +10,7 @@ import { appaIn, ARJUN, arjunStartsACircle, ask, FAMILY, must, QUESTION } from '
 import { createPost, seeCircleTimeline, seePost, sees, seeTimeline } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
+import { atHome } from '../support/home'
 
 const UNANSWERED = 'What did the kitchen smell like?'
 const MEERA = { email: 'meera@example.com', password: PASSWORD }
@@ -83,7 +84,7 @@ describe('what stays when somebody closes their account', () => {
       }
       const { members } = must(await call('seeCircle', { circleId: circle.id }))
       expect(members.map(({ id }) => id)).not.toContain(arjunId)
-      expect(JSON.stringify(must(await call('home', {})))).not.toContain('Thamarai')
+      expect(JSON.stringify(must(await atHome(call)))).not.toContain('Thamarai')
     }
     // Everyone else still has theirs.
     const others = must(await seeTimeline(appa)).items.filter(({ kind }) => kind !== 'question')
@@ -111,7 +112,7 @@ it('asks the last core member to close the circle first when the others never jo
 
   must(await closeCircle(arjun, circle, FAMILY.name))
   must(await closeAccount(arjun, { password: ARJUN.password }))
-  expect((await arjun('home', {})).ok).toBe(false)
+  expect((await atHome(arjun)).ok).toBe(false)
 })
 
 describe('while the sign-in service is down', () => {
@@ -131,7 +132,7 @@ describe('while the sign-in service is down', () => {
     must(await elsewhere('signIn', MEERA))
     must(await closeAccount(family.meera.call, { password: PASSWORD }))
     for (const call of [family.meera.call, elsewhere]) {
-      expect(await call('home', {})).toEqual({ ok: false, error: 'sign_in_required' })
+      expect(await atHome(call)).toEqual({ ok: false, error: 'sign_in_required' })
     }
     expect(await world.browser()('signIn', MEERA)).toEqual(WRONG)
     const left = await whatIsLeft(world)
@@ -145,14 +146,10 @@ describe('while the sign-in service is down', () => {
     expectNothingPrivate(shown, [family.meera.id, 'Meera'])
   })
 
-  it('Google cannot open it again either', async () => {
-    const google = { code: 'kavya@example.com', state: 'state-1' }
-    const kavya = world.browser()
-    must(await kavya('finishGoogle', google))
-    must(await startAlone(kavya, 'Only Kavya'))
-    must(await closeAccount(kavya, { email: 'kavya@example.com' }))
+  it('signing up again with the same email does not open it either', async () => {
+    must(await closeAccount(family.meera.call, { password: PASSWORD }))
     const before = (await everything(world)).person
-    expect((await world.browser()('finishGoogle', google)).ok).toBe(false)
+    expect(await world.browser()('signUp', { ...ARJUN, ...MEERA })).toEqual(WRONG)
     expect((await everything(world)).person).toEqual(before)
   })
 

@@ -16,18 +16,19 @@ describe('the contract', () => {
   })
 
   it.each(all.filter(([, e]) => e.access.who === 'member'))(
-    '%s takes the thing it protects from its path',
-    (_name, e) => {
+    '%s says which thing it protects, in its path unless that is only named',
+    (name, e) => {
       if (e.access.who !== 'member') throw new Error('filtered above')
-      expect(e.path).toContain(`:${e.access.param}`)
+      expect(Object.keys(e.input.shape)).toContain(e.access.param)
+      if (name !== 'sendLetter') expect(e.path).toContain(`:${e.access.param}`)
     },
   )
 
   it('lets only these through without an account or a link', () => {
-    const open = all.filter(([, e]) => e.access.who === 'anyone').map(([name]) => name)
+    const known = ['invited_member', 'link_holder', 'member', 'signed_in']
+    const open = all.filter(([, e]) => !known.includes(e.access.who)).map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
-      'finishGoogle',
       'finishPasskeyAccount',
       'finishPasskeyJoin',
       'finishPasskeySignIn',
@@ -38,7 +39,6 @@ describe('the contract', () => {
       'seeInvitation',
       'signIn',
       'signUp',
-      'startGoogle',
       'startPasskeyAccount',
       'startPasskeyJoin',
       'startPasskeySignIn',
@@ -59,8 +59,13 @@ describe('the contract', () => {
   it.each([
     ['seeProfile', 'GET', '/me', { who: 'signed_in' }],
     ['updateProfile', 'PUT', '/me', { who: 'signed_in' }],
-    ['setRole', 'PUT', '/circles/:circleId/members/:personId/role', { who: 'member', action: 'set_role' }],
-    ['leaveCircle', 'DELETE', '/circles/:circleId/membership', { who: 'member', action: 'see_circle' }],
+    ['seeNews', 'GET', '/me/news', { who: 'signed_in' }],
+    ['markHeard', 'DELETE', '/me/news/:threadId', { who: 'member', thing: 'thread' }],
+    ['seeCircles', 'GET', '/circles', { who: 'signed_in' }],
+    ['seeMembers', 'GET', '/circles/:circleId/members', { who: 'member', action: 'see_circle' }],
+    ['seeMember', 'GET', '/circles/:circleId/members/:personId', { who: 'member', action: 'see_circle' }],
+    ['changeMember', 'PATCH', '/circles/:circleId/members/:personId', { who: 'member', thing: 'circle' }],
+    ['leaveCircle', 'DELETE', '/circles/:circleId/members/me', { who: 'member', action: 'see_circle' }],
   ])('offers %s at %s %s', (name, method, path, access) => {
     expect(new Map(all).get(name)).toMatchObject({ method, path, access })
   })

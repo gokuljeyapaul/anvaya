@@ -3,14 +3,14 @@ import { endpoints } from '../endpoint'
 import { CircleId, MemoryId } from '../ids'
 import { Memory, Put } from '../memory'
 import { Happened, MemoryCard } from '../timeline'
-import { Done, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
+import { Done, listOf, member, MOST_CIRCLES, Paging, signedIn, Text } from './parts'
 
 const LONGEST_TITLE = 200
 const MOST_THINGS = 100
 
 const One = z.object({ memoryId: MemoryId })
 const InCircle = z.object({ memoryId: MemoryId, circleId: CircleId })
-const Page = z.object({ items: z.array(MemoryCard), next: z.string().nullable() })
+const Page = listOf(MemoryCard)
 
 const Words = z.object({
   title: z
