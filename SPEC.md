@@ -224,7 +224,7 @@ It is used only by someone who has allowed AI. The words in a message are never 
 
 - **How it works.** She presses the button and says something short. Saaras writes it down, Sarvam-105B picks one thing from the list in 18.1 and perhaps one name, and Bulbul reads out our answer. Anvaya does the rest itself, exactly as if she had tapped. We don't use Voice Agents for it: see [DECISIONS.md](docs/DECISIONS.md).
 - **What Sarvam gets** is the short thing she said, the names of people in her circles, and our own sentence to read out. Never a session, key or link of ours, and never a message, hers or anybody's.
-- **Somebody it doesn't know:** a message for a name that isn't among hers counts as a message for nobody yet, and Anvaya asks who it is for.
+- **Somebody it doesn't know:** a message or a question for a name that isn't among hers counts as one for nobody yet, and Anvaya asks who it is for.
 - **What the model may answer** is `news`, `play`, `ask`, `message`, `stop` or `unclear`, and one of the names it was given. Anything else counts as `unclear`. It never answers with an id, and never decides that something may be sent.
 - **A clear yes** is ours to recognise, not the model's. It is all she says, and one of a short list of words kept for her language, or the English "yes". "Yes, but" isn't one. It counts only for the message she was just asked about, and only once. She can also tap yes or no. After a no, that message is forgotten. After anything else, nothing is sent and she is asked again.
 - **Two people** with the same name are told apart by their circles, and she picks one. One person in two circles is still one person: the message goes through the first circle they shared.

@@ -7,12 +7,12 @@ import { keyterms } from './names'
 const WANTS = {
   news: 'They want to know whether there is anything new for them.',
   play: 'They want to hear or see something that somebody sent them.',
-  ask: 'They want to ask somebody a question about their life or their memories.',
+  ask: 'They want to ask somebody a question about their life or their memories, also when that person is not in "names".',
   message:
     'They want to send somebody a message or a letter, or tell somebody something, also when that person is not in "names".',
   stop: 'They want to end this conversation.',
   unclear:
-    'Anything else, anything you are not sure of, and anything but a message about someone who is not in "names".',
+    'Anything else, anything you are not sure of, and anything but a message or a question about someone who is not in "names".',
 }
 const NOBODY: Understood = { want: 'unclear', name: null }
 
