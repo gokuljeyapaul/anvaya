@@ -2,5 +2,5 @@
   "name": "anvaya-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
-  "vars": { "DAILY_LIMIT_INR": "75" },
+  "vars": { "DAILY_LIMIT_INR": "75", "CIRCLE_PEOPLE_MAX": "15", "CIRCLE_CORE_MAX": "5" },
 }

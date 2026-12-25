@@ -1,6 +1,6 @@
 # The API
 
-REST with JSON. `shared/src/contract.ts` is the only place a request is described. The server's routes, the web client and every check are built from it.
+REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract/`, is the only place a request is described. The server's routes, the web client and every check are built from it.
 
 ## Rules
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { APPA_LOGIN, appaJoins, appaTellsAStory, must, QUESTION, storyIn } from '../support/people'
+import { APPA_LOGIN, appaJoins, appaTellsAStory, must, QUESTION, storyIn, ask } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -24,7 +24,14 @@ describe('7. Reply, and Appa joins', () => {
     const withLink = world.browser(asked.linkUrl)
     expect(await withLink('seeQuestion', {})).toEqual({ ok: false, error: 'link_unusable' })
     expect(await withLink('seeThread', { threadId: thread.id })).toEqual({ ok: false, error: 'sign_in_required' })
-    const again = must(await arjun('ask', { circleId: thread.circleId, tellerId: thread.tellerId, question: QUESTION }))
+    const again = must(
+      await ask(arjun, {
+        circleId: thread.circleId,
+        tellerId: thread.tellerId,
+        question: QUESTION,
+        withoutJoining: true,
+      }),
+    )
     expect(again.expiresAt).toBeNull()
     expect(again.linkUrl).toBe(`https://anvaya.test/threads/${again.thread.id}`)
 

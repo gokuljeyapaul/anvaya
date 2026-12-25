@@ -62,6 +62,9 @@ Known gaps, each owned by a later pull request.
 | The sign-in cookie hasn't been tried in Safari on `localhost`                                                                                                         | Interface                                                        |
 | There is no limit yet on the size of an upload                                                                                                                        | PR 28, media                                                     |
 | Prism is less sure about real danger told lightly, where nobody was hurt. The highest of these reached 0.847, and a show needs 0.9. Arjun's preview is the safety net | The wording, with new held-back stories                          |
+| An invitation stays good after the person who sent it stops being a core member                                                                                       | PR 28                                                            |
+| The last core member can't leave, because a circle can't be closed yet                                                                                                | Before going live                                                |
+| The locks that keep circle limits were tried by hand on a real Postgres server, with changes at the same moment. No committed test does that yet                      | Real Supabase                                                    |
 
 ## How a pull request is built
 

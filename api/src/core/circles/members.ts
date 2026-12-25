@@ -1,0 +1,95 @@
+import type { Circle, CircleId, Input, Member, PersonId } from '@anvaya/shared'
+import { isStillCore } from '../../access/core-member'
+import type { DatabasePort } from '../../integrations/ports'
+import { lockCircle } from './places'
+import type { CircleLimits } from './places'
+import { seeCircle } from './see-circle'
+
+type Refused = 'not_found' | 'invalid_request' | 'last_core_member'
+export type Removed = 'removed' | Refused
+export type RoleSet = Circle | Refused | 'must_join_first' | 'core_full'
+
+/** Who runs a circle, and who goes. Every change locks the circle first. */
+export function createMembers(db: DatabasePort, limits: CircleLimits) {
+  return {
+    setRole(actor: PersonId, { circleId, personId, role }: Input<'setRole'>): Promise<RoleSet> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
+        const member = await findMember(tx, circleId, personId)
+        if (!member) return 'invalid_request'
+        if (member.role !== role) {
+          const refused = role === 'core' ? await whyNotCore(tx, circleId, member) : await whyStay(tx, circleId, member)
+          if (refused) return refused
+          await tx.query('update circle_member set role = $3 where circle_id = $1 and person_id = $2', [
+            circleId,
+            personId,
+            role,
+          ])
+        }
+        return seeCircle(tx, actor, circleId)
+      })
+    },
+
+    /** Ends their access at once. */
+    remove(actor: PersonId, { circleId, personId }: Input<'removeMember'>): Promise<Removed> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
+        return (await end(tx, circleId, personId)) ?? 'invalid_request'
+      })
+    },
+
+    leave(personId: PersonId, circleId: CircleId): Promise<Removed> {
+      return db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        return (await end(tx, circleId, personId)) ?? 'not_found'
+      })
+    },
+  }
+
+  async function whyNotCore(tx: DatabasePort, circleId: CircleId, member: Found) {
+    if (!member.joined) return 'must_join_first'
+    return (await countCore(tx, circleId)) >= limits.core ? 'core_full' : null
+  }
+}
+
+export type Members = ReturnType<typeof createMembers>
+
+type Found = Pick<Member, 'role' | 'joined'>
+
+/** Null when they aren't in the circle. */
+async function end(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<Removed | null> {
+  const member = await findMember(tx, circleId, personId)
+  if (!member) return null
+  const refused = await whyStay(tx, circleId, member)
+  if (refused) return refused
+  await tx.query('update circle_member set removed_at = now() where circle_id = $1 and person_id = $2', [
+    circleId,
+    personId,
+  ])
+  return 'removed'
+}
+
+/** A circle always keeps someone to run it. */
+async function whyStay(tx: DatabasePort, circleId: CircleId, { role }: Found) {
+  return role === 'core' && (await countCore(tx, circleId)) === 1 ? 'last_core_member' : null
+}
+
+async function countCore(tx: DatabasePort, circleId: CircleId): Promise<number> {
+  const core = await tx.query(
+    `select 1 from circle_member where circle_id = $1 and role = 'core' and removed_at is null`,
+    [circleId],
+  )
+  return core.length
+}
+
+async function findMember(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<Found | null> {
+  const [member] = await tx.query<Found>(
+    `select member.role, person.login_id is not null as joined
+       from circle_member member join person on person.id = member.person_id
+      where member.circle_id = $1 and member.person_id = $2 and member.removed_at is null`,
+    [circleId, personId],
+  )
+  return member ?? null
+}

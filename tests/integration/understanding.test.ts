@@ -10,6 +10,7 @@ import {
   must,
   QUESTION,
   storyIn,
+  ask,
 } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -155,7 +156,9 @@ describe('reading the question aloud', () => {
     world.ai.broken.add('read_aloud')
     const { arjun, circle } = await arjunStartsACircle(world)
     must(await arjun('setConsent', { kind: 'ai_processing', granted: true }))
-    const { linkUrl } = must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION }))
+    const { linkUrl } = must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true }),
+    )
     const appa = world.browser(linkUrl)
     await world.settle()
     expect(must(await appa('seeQuestion', {}))).toMatchObject({ question: QUESTION.text, readAloudUrl: null })
@@ -177,7 +180,9 @@ describe('reading the question aloud', () => {
     const { audioId, uploadUrl } = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
     world.upload(uploadUrl)
     const question = { kind: 'audio', audioId } as const
-    const { linkUrl } = must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question }))
+    const { linkUrl } = must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question, withoutJoining: true }),
+    )
     await world.settle()
 
     const seen = must(await world.browser(linkUrl)('seeQuestion', {}))

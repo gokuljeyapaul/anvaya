@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { judgePrice } from '../support/judge'
-import { appaIn, appaTellsAStory, arjunStartsACircle, must, QUESTION, storyIn } from '../support/people'
+import { appaIn, appaTellsAStory, arjunStartsACircle, must, QUESTION, storyIn, ask } from '../support/people'
 import { chatAnswer, createStandInSarvam, finishedMessage, heard, LINK, SECRETS } from '../support/sarvam'
 import type { StandInSarvam } from '../support/sarvam'
 import { createWorld } from '../support/world'
@@ -57,7 +57,9 @@ describe('a story, understood by Sarvam', () => {
   it('reads the question to Appa in his language', async () => {
     const { arjun, circle } = await arjunStartsACircle(world)
     must(await arjun('setConsent', { kind: 'ai_processing', granted: true }))
-    const { linkUrl } = must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION }))
+    const { linkUrl } = must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true }),
+    )
     await world.settle()
 
     const seen = must(await world.browser(linkUrl)('seeQuestion', {}))
