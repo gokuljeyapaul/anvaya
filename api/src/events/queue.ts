@@ -1,6 +1,6 @@
-import type { DatabasePort } from '../integrations/ports'
+import type { DatabasePort, EmailFailed } from '../integrations/ports'
 
-export type EventKind = 'media_arrived' | 'account_closed' | 'letter_landed'
+export type EventKind = 'media_arrived' | 'account_closed' | 'letter_landed' | 'invited' | 'something_left'
 
 export interface HappenedEvent {
   id: string
@@ -15,6 +15,8 @@ const MOST_ATTEMPTS = WAITS.length + 1
 /** Someone was promised that their login goes, so that is never given up on. It is tried twice a day from then on. */
 const NEVER_GIVEN_UP: EventKind[] = ['account_closed']
 const HALF_A_DAY = 12 * 60
+/** Asking costs nothing, and an email should not be much later than it has to be. */
+const UNTIL_ALLOWED = 60
 /** Longer than handling any event takes. After this, whoever took it must have been interrupted. */
 const LONGEST = `interval '15 minutes'`
 
@@ -55,8 +57,21 @@ export async function finishEvent(db: DatabasePort, { id }: HappenedEvent): Prom
 }
 
 /** True when that was the last try. The event is kept, but nobody works on it any more. */
-export async function retryEvent(db: DatabasePort, { id, kind, attempts }: HappenedEvent): Promise<boolean> {
-  const wait = WAITS[attempts - 1] ?? (NEVER_GIVEN_UP.includes(kind) ? HALF_A_DAY : undefined)
+export async function retryEvent(
+  db: DatabasePort,
+  { id, kind, attempts }: HappenedEvent,
+  next: EmailFailed['next'],
+): Promise<boolean> {
+  if (next === 'wait_for_allowance') {
+    // That was no try of its own, so it never becomes the last.
+    await db.query(
+      `update event set attempts = attempts - 1, next_try_at = now() + $2::int * interval '1 minute' where id = $1`,
+      [id, UNTIL_ALLOWED],
+    )
+    return false
+  }
+  const wait =
+    next === 'give_up' ? undefined : (WAITS[attempts - 1] ?? (NEVER_GIVEN_UP.includes(kind) ? HALF_A_DAY : undefined))
   if (wait === undefined) await db.query('update event set set_aside_at = now() where id = $1', [id])
   else {
     await db.query(`update event set next_try_at = now() + $2::int * interval '1 minute' where id = $1`, [id, wait])

@@ -1,3 +1,4 @@
+import type { TurnId } from '@anvaya/shared'
 import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
@@ -27,6 +28,7 @@ import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
+import type { EventKind } from './events'
 import { AppError } from './http/app-error'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
@@ -88,8 +90,21 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const guessing = createGuessing({ db: database, linkSecret: settings.linkSecret })
   const circles = createCircles({ ...settings, db: database, limits, now })
+  /** While nobody sends email, nothing waits for the day somebody does. */
+  const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
+    if (email !== null) await saveEvent(tx, kind, thingId)
+  }
   const messages = createMessages({ ...settings, db: database, email, signIn })
-  const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits, isClosing })
+  const invitations = createInvitations({
+    ...settings,
+    db: database,
+    signIn,
+    messages,
+    limits,
+    isClosing,
+    noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
+    wake,
+  })
   const trash = createTrash({ ...settings, db: database, files })
   const jobs = createJobs({ ...settings, db: database, files, ai, trash })
   const media = createMedia({
@@ -111,9 +126,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     media,
     messages,
     times: { kmADay: settings.letterKmADay ?? KM_A_DAY, daysMax: settings.letterDaysMax ?? DAYS_MAX },
-    noteLanded: async (tx, deliveryId) => {
-      if (email !== null) await saveEvent(tx, 'letter_landed', deliveryId)
-    },
+    noteLanded: (tx, deliveryId) => noteForEmail(tx, 'letter_landed', deliveryId),
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
     wake,
   })
@@ -124,6 +137,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       media_arrived: media.look,
       account_closed: (loginId) => identity.forgetLogin(loginId),
       letter_landed: (deliveryId) => letters.tell(deliveryId),
+      invited: (invitationId) => invitations.tell(invitationId),
+      something_left: (turnId) => messages.somethingLeft(turnId as TurnId),
     },
   })
   /** Events come first, because a job may need what they make. */
@@ -143,7 +158,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     jobs,
     media,
     wake,
-    messages,
+    noteLeft: (tx, turnId) => noteForEmail(tx, 'something_left', turnId),
     trash,
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })

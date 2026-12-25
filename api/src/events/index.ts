@@ -1,3 +1,4 @@
+import { EmailFailed } from '../integrations/ports'
 import type { DatabasePort } from '../integrations/ports'
 import { finishEvent, retryEvent, setAsideStuck, takeEvent } from './queue'
 import type { EventKind, HappenedEvent } from './queue'
@@ -19,7 +20,7 @@ export function createEvents({ db, handlers, report }: EventsNeeds): { tick: () 
       await handlers[event.kind](event.thingId)
       await finishEvent(db, event)
     } catch (error) {
-      const isLast = await retryEvent(db, event)
+      const isLast = await retryEvent(db, event, error instanceof EmailFailed ? error.next : 'retry')
       // The original error may name a file, and so its owner.
       const outcome = isLast ? 'was set aside' : 'will be tried again'
       report(new Error(`Event ${event.kind} ${outcome}: ${error instanceof Error ? error.name : 'unknown'}`))

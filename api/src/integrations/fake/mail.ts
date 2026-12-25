@@ -9,9 +9,9 @@ export function createFakeEmail(): FakeEmail {
   const fake: FakeEmail = {
     sent: [],
     broken: false,
-    send(message) {
-      if (fake.broken) return Promise.reject(new Error(`Could not reach ${message.to}`))
-      fake.sent.push(message)
+    send({ to, subject, text }) {
+      if (fake.broken) return Promise.reject(new Error(`Could not reach ${to}`))
+      fake.sent.push({ to, subject, text })
       return Promise.resolve()
     },
   }
