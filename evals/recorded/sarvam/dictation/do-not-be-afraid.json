@@ -1,0 +1,67 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/text-to-speech {\"text\":\"குட்டி கண்ணா, ம்ம், பரீட்சைக்கு நல்லா படி. பயப்படாதே. ம்ம், ஞாயிற்றுக்கிழமை அஞ்சு மணிக்கு போன் பண்றேன்.\",\"language_code\":\"ta-IN\",\"model\":\"bulbul:v4-flash\",\"speaker\":\"meenakshi_ta_narration\",\"pace\":0.9,\"output_audio_codec\":\"mp3\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_bc2b52eb-5d35-485c-bc14-2966214f6c7c",
+      "audios": [
+        "SUQz"
+      ]
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/v2/dictate/jobs [[\"file\",\"audio/webm\"],[\"language_code\",\"ta-IN\"]]",
+    "status": 202,
+    "answer": {
+      "job_id": "f1c8d458-0a42-404a-9161-e0404ed750b9",
+      "job_state": "Accepted"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/v2/dictate/jobs/f1c8d458-0a42-404a-9161-e0404ed750b9",
+    "status": 200,
+    "answer": {
+      "completed_at": "2026-12-25T06:56:31Z",
+      "created_at": "2026-12-25T06:56:31Z",
+      "error": null,
+      "expires_at": "2027-01-01T06:56:31Z",
+      "job_id": "f1c8d458-0a42-404a-9161-e0404ed750b9",
+      "job_state": "Completed",
+      "result": {
+        "corrections": [],
+        "degraded": null,
+        "language_code": "ta-IN",
+        "model": "dictate-v1-2026-11-11",
+        "sections": [
+          {
+            "corrections": [],
+            "degraded": null,
+            "end_s": 8.229,
+            "index": 0,
+            "segment_indices": [
+              0
+            ],
+            "source_end_byte": 231,
+            "source_start_byte": 0,
+            "start_s": 0,
+            "text": "குட்டி கண்ணா, பரீட்சைக்கு நல்லா படி, பயப்படாதே. ஞாயிற்றுக்கிழமை 5 மணிக்கு போன் பண்றேன்."
+          }
+        ],
+        "segments": [
+          {
+            "end_s": 8.229,
+            "index": 0,
+            "start_s": 0,
+            "transcript": "குட்டி கண்ணா, பரீட்சைக்கு நல்லா படி, பயப்படாதே. ஞாயிற்றுக்கிழமை 5 மணிக்கு போன் பண்றேன்."
+          }
+        ],
+        "text": "குட்டி கண்ணா, பரீட்சைக்கு நல்லா படி, பயப்படாதே. ஞாயிற்றுக்கிழமை 5 மணிக்கு போன் பண்றேன்.",
+        "transcript": "குட்டி கண்ணா, பரீட்சைக்கு நல்லா படி, பயப்படாதே. ஞாயிற்றுக்கிழமை 5 மணிக்கு போன் பண்றேன்.",
+        "usage": {
+          "audio_duration_s": 8.229,
+          "words": 11
+        }
+      }
+    }
+  }
+]

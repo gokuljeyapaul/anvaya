@@ -93,8 +93,11 @@ export interface DictationPort {
 export interface PagesPort {
   /** Pictures of pages, already cleaned, in the order they are read. The same pages give the same job. */
   startReading(input: { pages: ArrayBuffer[]; language: Language }): Promise<{ jobId: string }>
-  /** Gives every word of all of them, or fails. */
-  fetchReading(jobId: string): Promise<StillWorking | { status: 'done'; text: string }>
+  /**
+   * Gives every word of all of them, or fails. What the writer may have crossed out is in `doubtful`, in order, and
+   * not in the text, which can be empty when there is nothing else.
+   */
+  fetchReading(jobId: string): Promise<StillWorking | { status: 'done'; text: string; doubtful: string[] }>
 }
 
 export interface TranslationPort {
