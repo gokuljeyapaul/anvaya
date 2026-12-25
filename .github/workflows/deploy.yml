@@ -17,7 +17,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: live
+    environment: production
     # Anybody can read what this prints: never a setting, only the name of one.
     steps:
       - uses: actions/checkout@v6
@@ -51,7 +51,7 @@ jobs:
           if [ "$EMAIL" = resend ]; then needed="$needed RESEND_API_KEY EMAIL_FROM"; fi
           missing=0
           for name in $needed; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
       - run: npm ci

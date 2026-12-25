@@ -25,7 +25,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: live
+    environment: production
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,7 +54,7 @@ jobs:
           missing=0
           for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
             SUPABASE_SECRET_KEY SUPABASE_URL; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           if [ "$missing" = 1 ]; then
             echo "So nothing was looked at, and nothing was cleared."

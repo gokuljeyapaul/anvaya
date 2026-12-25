@@ -20,7 +20,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.TEASER == 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: live
+    environment: production
     # Anybody can read what this prints: never a setting, only the name of one.
     steps:
       - uses: actions/checkout@v6
@@ -37,7 +37,7 @@ jobs:
         run: |
           missing=0
           for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called live: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
       - run: npm ci

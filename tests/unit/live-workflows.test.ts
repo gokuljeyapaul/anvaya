@@ -85,10 +85,13 @@ describe.each(LIVE)('%s', (file) => {
     }
   })
 
-  it('takes its settings only from the live environment, and never puts them in a script', () => {
+  it('takes its settings only from the environment called production, and never puts them in a script', () => {
     expect(jobs).toHaveLength(1)
     const [job = {}] = jobs
-    expect(words(job.environment) || words(inside(job.environment).name)).toBe('live')
+    expect(words(job.environment) || words(inside(job.environment).name)).toBe('production')
+    // Whoever missed one is sent to the right place.
+    const scripts = stepsOf(job).map(({ run }) => words(run))
+    expect(scripts.join('\n')).toContain('Not saved in the environment called production:')
     const envs = [workflow, job, ...stepsOf(job)].flatMap(({ env }) => Object.entries(inside(env)))
     const secrets = envs.filter(([, value]) => words(value).includes('secrets.'))
     expect(secrets.length).toBeGreaterThan(0)
