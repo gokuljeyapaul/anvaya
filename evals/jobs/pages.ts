@@ -6,6 +6,7 @@ import type { Check, Job } from '../support/check'
 import { likeness, plain, says } from '../support/compare'
 import { connected } from '../support/connected'
 import { PAISE_A_PAGE } from '../support/cost'
+import { untilDone } from '../support/until-done'
 
 /** What a reader may say about something nobody can read. */
 const ADMITS_IT = /illegible|unclear|unreadable|blot|smudge/iu
@@ -25,9 +26,11 @@ export const pages: Job = {
     ],
     heldBack: page.heldBack,
     paise: PAISE_A_PAGE,
-    run: async ({ ai }) => {
+    run: async ({ ai, recording }) => {
       const picture = new Uint8Array(readFileSync(new URL(`../stories/pages/${page.id}.jpg`, import.meta.url)))
-      const { text } = await connected(ai, 'pages').read({ pages: [picture.buffer], language: page.language })
+      const port = connected(ai, 'pages')
+      const { jobId } = await port.startReading({ pages: [picture.buffer], language: page.language })
+      const { text } = await untilDone(recording, () => port.fetchReading(jobId))
       return checkPage(page, text)
     },
   })),

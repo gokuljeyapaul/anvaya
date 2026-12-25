@@ -2,7 +2,7 @@ import type { Language } from '@anvaya/shared'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { chooseAi } from '../../api/src/choose-ai'
 import { VOICES } from '../support/made/voices'
-import { aYes, inNoTime, productIn } from '../support/products'
+import { aYes, atOnce, productIn } from '../support/products'
 import { createStandInProducts, field, filesIn, wordsSent } from '../support/sarvam-products'
 
 const LINE = 'ராமர் காட்டுக்குப் போனார்.'
@@ -27,7 +27,7 @@ interface Asked {
 
 function readIn(ai: Parameters<typeof productIn>[0], asked: Asked = {}) {
   const port = productIn(ai, 'cloneVoice')
-  return inNoTime(() => port.readAloud({ sample: SAMPLE, text: LINE, language: 'ta-IN', consent: yes, ...asked }))
+  return atOnce(() => port.readAloud({ sample: SAMPLE, text: LINE, language: 'ta-IN', consent: yes, ...asked }))
 }
 
 describe("reading a story in someone's voice", () => {

@@ -14,8 +14,6 @@ export interface Sent {
   form: [name: string, value: string | File][]
   json: Record<string, unknown>
   headers: Headers
-  /** By the test's clock. */
-  at: number
   /** Whether we would stop waiting for an answer. */
   limited: boolean
 }
@@ -69,7 +67,6 @@ export function createStandInProducts(settings: Record<string, string> = {}) {
       form: body instanceof FormData ? [...body.entries()] : [],
       json: typeof body === 'string' ? (JSON.parse(body) as Record<string, unknown>) : {},
       headers: new Headers(init.headers),
-      at: Date.now(),
       limited: init.signal instanceof AbortSignal,
     }
     sent.push(one)

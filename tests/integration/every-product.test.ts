@@ -4,12 +4,14 @@ import { createFakeAi } from '../../api/src/integrations/fake'
 import type { AiPorts } from '../../api/src/integrations/ports'
 import { jpeg } from '../support/made/jpeg'
 import { VOICES } from '../support/made/voices'
-import { aYes, inNoTime, priceIn, productIn, SETTINGS, shownBy } from '../support/products'
+import { aYes, atOnce, priceIn, productIn, SETTINGS, shownBy } from '../support/products'
 import type { Product } from '../support/products'
 import { createStandInProducts, wordsSent } from '../support/sarvam-products'
 import { openProviders, refusalOf } from '../support/providers'
 import { SECRETS } from '../support/sarvam'
 
+/** The family knows how long Sarvam keeps their pages. */
+const TOLD = { AI_PAGES_KEPT_BY_SARVAM: 'accepted' }
 const LETTER = 'My dear Meera, the mangoes came.'
 const NAMES = Object.keys(SETTINGS) as Product[]
 const FIRST = { dictation: 'dictate', pages: 'parse', translation: 'translate', cloneVoice: 'clone' } as const
@@ -21,8 +23,9 @@ beforeAll(async () => {
 })
 
 const jobs: Record<Product, (ai: AiPorts) => Promise<unknown>> = {
-  dictation: (ai) => productIn(ai, 'dictation').tidy({ audio: new Blob([sound()]).stream(), language: 'en-IN' }),
-  pages: (ai) => productIn(ai, 'pages').read({ pages: [jpeg().buffer], language: 'en-IN' }),
+  dictation: (ai) =>
+    productIn(ai, 'dictation').startTidying({ audio: new Blob([sound()]).stream(), language: 'en-IN' }),
+  pages: (ai) => productIn(ai, 'pages').startReading({ pages: [jpeg().buffer], language: 'en-IN' }),
   translation: (ai) => productIn(ai, 'translation').translate({ text: LETTER, from: 'en-IN', to: 'ta-IN' }),
   cloneVoice: (ai) =>
     productIn(ai, 'cloneVoice').readAloud({ sample: sound().buffer, text: LETTER, language: 'en-IN', consent: yes }),
@@ -31,7 +34,7 @@ const sound = () => VOICES['audio/wav']?.() ?? new Uint8Array()
 
 describe.each(NAMES)('%s', (product) => {
   const setting = SETTINGS[product]
-  const run = (ai: AiPorts) => inNoTime(() => jobs[product](ai))
+  const run = (ai: AiPorts) => atOnce(() => jobs[product](ai))
   /** Sarvam's answer to the paid request quotes the letter, a name and the key. */
   const failing = async (status: number) => {
     const sarvam = createStandInProducts()
@@ -71,7 +74,15 @@ describe.each(NAMES)('%s', (product) => {
   })
 
   it.each(['rehearsal', 'ollama'])('is never pretended by %s in the live app', async (name) => {
-    const live = { APP_ENV: 'live', DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase', AI: 'sarvam', ...SECRETS }
+    const live = {
+      APP_ENV: 'live',
+      DATABASE: 'supabase',
+      FILES: 'r2',
+      SIGN_IN: 'supabase',
+      AI: 'sarvam',
+      ...SECRETS,
+      ...TOLD,
+    }
     const refusal = await refusalOf(open, { ...live, [setting]: name })
     expect(refusal).toContain(`${setting}=${name}`)
     expect(refusal).toContain('live')
@@ -132,4 +143,31 @@ describe.each(NAMES)('%s', (product) => {
       expect(wordsSent(one).split(SECRETS.SARVAM_API_KEY)).toHaveLength(2)
     }
   })
+})
+
+describe('looking for finished work', () => {
+  it('is rehearsed too, with no network', async () => {
+    const { ai, sent } = createStandInProducts({ AI: 'rehearsal' })
+    const letters = productIn(ai, 'dictation')
+    const letter = await atOnce(() => letters.fetchLetter('any-job'))
+    expect(letter).toMatchObject({ value: { status: 'done' } })
+    if (letter.value?.status !== 'done') throw new Error('No letter')
+    expect(letter.value.text).toBeTruthy()
+    expect(letter.value.seconds).toBeGreaterThan(0)
+    expect(await atOnce(() => letters.forgetLetter('any-job'))).toEqual({ value: { status: 'forgotten' } })
+    const reading = await atOnce(() => productIn(ai, 'pages').fetchReading('any-job'))
+    expect(reading).toMatchObject({ value: { status: 'done' } })
+    expect(sent).toEqual([])
+  })
+})
+
+it('sends nothing when pages are switched off, and every other job still works', async () => {
+  const { ai, sent, steps } = createStandInProducts({ AI_PAGES: 'off' })
+  const pages = productIn(ai, 'pages')
+  const off = { name: 'PagesAreOff', failure: { charged: false, next: 'give_up' } }
+  expect((await atOnce(() => jobs.pages(ai))).error).toMatchObject(off)
+  expect((await atOnce(() => pages.fetchReading('pages-1'))).error).toMatchObject(off)
+  expect(sent).toEqual([])
+  await atOnce(() => jobs.dictation(ai))
+  expect(steps()).toEqual(['dictate'])
 })

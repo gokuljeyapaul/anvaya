@@ -6,6 +6,7 @@ import { likeness, plain, says } from '../support/compare'
 import { connected } from '../support/connected'
 import { paiseToDictate, paiseToSay } from '../support/cost'
 import { onAPhone, START_OF_WEBM } from '../support/phone'
+import { untilDone } from '../support/until-done'
 
 /** Two ways to spell one word are this alike, letter for letter. */
 const SAME_WORD = 0.6
@@ -24,7 +25,10 @@ export const dictation: Job = {
       run: async ({ ai, recording }) => {
         const port = connected(ai, 'dictation')
         const sound = recording ? onAPhone((await ai.voice.readAloud({ text, language })).audio) : START_OF_WEBM
-        return checkDictated(letter, (await port.tidy({ audio: new Blob([sound]).stream(), language })).text)
+        const { jobId } = await port.startTidying({ audio: new Blob([sound]).stream(), language })
+        const written = await untilDone(recording, () => port.fetchLetter(jobId))
+        await port.forgetLetter(jobId)
+        return checkDictated(letter, written.text)
       },
     }
   }),
