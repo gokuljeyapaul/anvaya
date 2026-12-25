@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
 import { aFamily, whatTheySee } from '../support/family'
-import { countOf, daysPass, everything, KINDS, lineOf, SHOW } from '../support/housekeeping'
+import { countOf, daysPass, everything, forgetTries, KINDS, lineOf, SHOW } from '../support/housekeeping'
 import type { Kind } from '../support/housekeeping'
 import { jpeg } from '../support/made/jpeg'
 import { opens, sends, startMedia, uploads } from '../support/media'
@@ -26,6 +26,7 @@ describe('a clean-up', () => {
 
   /** Two things of each kind to clear, a day or more too old. */
   async function aMess(): Promise<void> {
+    await forgetTries(world)
     await world.db.exec(`
       insert into event (kind, thing_id, set_aside_at) select 'media_arrived', gen_random_uuid(), now() from generate_series(1, 2);
       insert into spending (day, paise) values (current_date - 1, 1), (current_date - 2, 1)`)

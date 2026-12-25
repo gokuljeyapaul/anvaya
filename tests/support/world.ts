@@ -70,6 +70,8 @@ export interface WorldOptions {
   /** What links and the counting of tries are made with. */
   linkSecret?: string
   dailyLimitPaise?: number
+  /** How many new accounts all of Anvaya can have in a day. */
+  newAccountsDailyMax?: number
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
