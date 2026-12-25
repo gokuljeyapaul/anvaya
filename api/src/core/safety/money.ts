@@ -57,11 +57,10 @@ export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
         throw error
       }
     },
-
-    async forgetOldDays(): Promise<void> {
-      await db.query(`delete from safety_spending where day < ${TODAY}`)
-    },
   }
 }
+
+/** It says who shared, so it goes as soon as the day is over. As SQL. */
+export const OLD_DAYS_GO = `delete from safety_spending where day < ${TODAY}`
 
 export type SafetyMoney = ReturnType<typeof createSafetyMoney>

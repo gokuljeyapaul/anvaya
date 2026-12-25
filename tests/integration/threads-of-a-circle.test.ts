@@ -4,7 +4,7 @@ import type { Call } from '../../web/src/api/client'
 import { leaveCircle, newPerson, relativeIn, send } from '../support/circles'
 import type { Someone } from '../support/circles'
 import type { List, Paged } from '../support/home'
-import { appaAnswers, appaJoins, arjunAsksAppa, ask, must, QUESTION, storyIn } from '../support/people'
+import { appaAnswers, appaJoins, arjunAsksAppa, ask, must, QUESTION, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -64,7 +64,7 @@ it('each circle lists its own, and nothing to somebody outside', async () => {
 })
 
 it('they come in pages, the newest first, with each once', async () => {
-  const question = { circleId: circle.id, tellerId: asked.thread.tellerId, question: QUESTION, withoutJoining: false }
+  const question = { circleId: circle.id, tellerId: appaIn(asked.circle), question: QUESTION, withoutJoining: false }
   const later = [must(await ask(asked.arjun, question)).thread.id, must(await ask(asked.arjun, question)).thread.id]
   const seen: string[] = []
   let before: string | null = null

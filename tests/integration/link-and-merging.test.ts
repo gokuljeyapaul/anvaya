@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
-import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn } from '../support/people'
+import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn, appaIn, authorOf } from '../support/people'
 import { createWorld } from '../support/world'
 import { accepts } from '../support/invitations'
 
@@ -19,7 +19,7 @@ it.each(ORDERS)(
     const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(world)
     const appa = await newPerson(world, 'Appa')
     must(await appa.call('setConsent', { kind: 'ai_processing', granted: !aiAllowed }))
-    const who = { kind: 'already_here', personId: thread.tellerId } as const
+    const who = { kind: 'already_here', personId: appaIn(circle) } as const
     must(await arjun('invite', { circleId: circle.id, email: 'appa@example.com', who }))
     await world.settle()
     const invitation = invitationToken(world)
@@ -54,7 +54,7 @@ it.each(ORDERS)(
     expect(await answer()).toMatchObject({ ok: true })
     await world.settle()
     const { turns } = must(await appa.call('seeThread', { threadId: thread.id }))
-    expect(turns.filter(({ kind }) => kind === 'story').map(({ authorId }) => authorId)).toEqual([appa.id])
+    expect(turns.filter(({ kind }) => kind === 'story').map(({ author }) => author.personId)).toEqual([appa.id])
     const { rows } = await world.db.query('select person_id, granted from consent')
     expect(rows).toEqual([{ person_id: appa.id, granted: !aiAllowed }])
     expect(world.problems).toEqual([])
@@ -65,7 +65,7 @@ it('Appa joins just before we look for his recording: it is found in his account
   const world = await createWorld()
   const asked = await arjunAsksAppa(world)
   const appa = await newPerson(world, 'Appa')
-  const who = { kind: 'already_here', personId: asked.thread.tellerId } as const
+  const who = { kind: 'already_here', personId: appaIn(asked.circle) } as const
   must(await asked.arjun('invite', { circleId: asked.circle.id, email: 'appa@example.com', who }))
   await world.settle()
   const invitation = invitationToken(world)
@@ -82,6 +82,6 @@ it('Appa joins just before we look for his recording: it is found in his account
   expect(await link('answer', { audioId, aiAllowed: true })).toMatchObject({ ok: true })
   expect(hasJoined).toBe(true)
   await world.settle()
-  expect((await storyIn(asked)).authorId).toBe(appa.id)
+  expect(authorOf(await storyIn(asked)).personId).toBe(appa.id)
   expect(world.problems).toEqual([])
 })

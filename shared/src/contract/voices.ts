@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, MediaId, PersonId, ReadingId } from '../ids'
-import { Language, Name } from '../models'
+import { Language, Named } from '../models'
 import { LentVoice, Reading, Tale, ToRead, VOICE_PROMISES } from '../voice'
 import { Done, listOf, member, MOST_CIRCLES, none, Paging, signedIn } from './parts'
 
@@ -58,7 +58,7 @@ export const voices = endpoints({
     statuses: [200],
     access: member('see_circle', 'circle'),
     input: InCircle,
-    output: listOf(z.object({ personId: PersonId, name: Name })),
+    output: listOf(Named),
   },
 
   /** What stands on our shelf. */

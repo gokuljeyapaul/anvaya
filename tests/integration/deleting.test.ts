@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { appaJoins, appaTellsAStory, must, storyIn } from '../support/people'
+import { appaJoins, appaTellsAStory, must, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -13,7 +13,7 @@ describe('deleting', () => {
     asked = await appaTellsAStory(world)
   })
 
-  const filesOfAppa = () => [...world.files.stored].filter((path) => path.startsWith(asked.thread.tellerId))
+  const filesOfAppa = () => [...world.files.stored].filter((path) => path.startsWith(appaIn(asked.circle)))
 
   it('keeps trying until the recording is really gone', async () => {
     const { id: turnId } = await storyIn(asked)
@@ -25,7 +25,7 @@ describe('deleting', () => {
     expect(await asked.arjun('play', { turnId })).toEqual({ ok: false, error: 'not_found' })
     // The report names no file.
     expect(world.problems).toHaveLength(1)
-    expect(String(world.problems[0])).not.toContain(asked.thread.tellerId)
+    expect(String(world.problems[0])).not.toContain(appaIn(asked.circle))
 
     world.files.stuck = false
     await world.tick()

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { membersOf, newPerson, relativeIn, seeProfile, updateProfile } from '../support/circles'
-import { appaJoins, appaTellsAStory, must } from '../support/people'
+import { appaJoins, appaTellsAStory, must, arjunIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -54,7 +54,7 @@ describe('a profile', () => {
 
   it('belongs to whoever is signed in, whatever else is sent', async () => {
     const meera = await newPerson(world, 'Meera')
-    must(await updateProfile(meera.call, { ...GOOD, name: 'Meera K', id: asked.thread.askedBy, joined: false }))
+    must(await updateProfile(meera.call, { ...GOOD, name: 'Meera K', id: arjunIn(asked.circle), joined: false }))
     expect(must(await seeProfile(meera.call))).toMatchObject({ id: meera.id, name: 'Meera K', joined: true })
     expect(must(await seeProfile(asked.arjun)).name).toBe('Arjun')
     expect(await seeProfile(world.browser())).toEqual({ ok: false, error: 'sign_in_required' })

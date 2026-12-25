@@ -5,6 +5,9 @@ import { closeAccount, closeCircle } from '../support/closing'
 import { hoursPass } from '../support/events'
 import { aFamily } from '../support/family'
 import type { Family } from '../support/family'
+import { createChild } from '../support/children'
+import { showsPage, startDraft } from '../support/letter-drafts'
+import { closeWithPasskey, passkeyPerson, proofBy } from '../support/passkeys'
 import { asPrinted, everything, expectNothingPrivate } from '../support/housekeeping'
 import { appaIn, ARJUN, arjunStartsACircle, ask, FAMILY, must, QUESTION } from '../support/people'
 import { createPost, seeCircleTimeline, seePost, sees, seeTimeline } from '../support/timelines'
@@ -90,6 +93,34 @@ describe('what stays when somebody closes their account', () => {
     const others = must(await seeTimeline(appa)).items.filter(({ kind }) => kind !== 'question')
     expect(others.length).toBeGreaterThan(0)
     for (const { from } of others) expect(from.name).toMatch(/\w/)
+  })
+
+  it('leaves none of what only they had, though others keep an answer to their question', async () => {
+    const { meera, circle } = family
+    const kavya = await passkeyPerson(world, 'Kavya')
+    await world.db.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`, [
+      circle.id,
+      kavya.id,
+    ])
+    const question = { circleId: circle.id, tellerId: meera.id, question: QUESTION, withoutJoining: false }
+    const { thread } = must(await ask(kavya.call, question))
+    must(await meera.call('reply', { threadId: thread.id, said: { kind: 'text', text: 'You hid the key.' } }))
+    must(await createChild(kavya.call, circle))
+    must(await kavya.call('setConsent', { kind: 'ai_processing', granted: true }))
+    must(await startDraft(kavya.call, [await showsPage(world, kavya.call)]))
+    await world.settle()
+    const hers = ['passkey', 'recovery_code', 'child', 'letter_draft', 'letter_draft_media']
+    const kept = async () => {
+      const all = await everything(world)
+      return hers.filter((table) => (all[table] ?? []).length > 0)
+    }
+    expect(await kept()).toEqual(hers)
+
+    must(await closeWithPasskey(kavya.call, (await proofBy(kavya, 'close_account')).passkey))
+    await world.settle()
+    // Her question stays with Meera's answer, so a row without a name does too.
+    must(await meera.call('seeThread', { threadId: thread.id }))
+    expect(await kept()).toEqual([])
   })
 
   it('takes a post with it, so nobody is left with one by nobody', async () => {

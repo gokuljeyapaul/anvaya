@@ -4,7 +4,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { isStillToCome } from '../posts'
 import { isTakenOut } from '../safety'
 import type { Checking } from '../safety'
-import { readMemory } from './reading'
+import { CHANGED_AT, readMemory } from './reading'
 import { filesLeftOut, filesOf, mayPut, putIn } from './things'
 import type { MediaNeeds } from './things'
 
@@ -64,22 +64,28 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
 
     /**
      * Its words and its things. A file that is left out had no other place, so it is deleted. `left_circle` while it is
-     * shared with a circle its owner is no longer in.
+     * shared with a circle its owner is no longer in, and `look_again` when it has changed since they saw it.
      */
-    async change(owner: PersonId, input: Input<'changeMemory'>): Promise<Memory | Refused | 'left_circle'> {
+    async change(
+      owner: PersonId,
+      input: Input<'changeMemory'>,
+    ): Promise<Memory | Refused | 'left_circle' | 'look_again'> {
       const { memoryId, happened, things } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const outcome = await db.transaction(async (tx) => {
         await holdEveryPlaceOf(tx, owner)
         // While it is there, so is its owner.
-        if (!(await hold(tx, memoryId))) return 'not_found'
+        const before = await hold(tx, memoryId)
+        if (!before) return 'not_found'
         if (await isLeftBehind(tx, owner, { memoryId })) return 'left_circle'
+        if (before.changedAt !== input.changedAt) return 'look_again'
         if (!(await mayPut(tx, owner, things, now()))) return 'invalid_request'
         const leftOut = await filesLeftOut(tx, media, { owner, memoryId, things })
         if (!leftOut) return 'invalid_request'
 
         await tx.query(
-          `update memory set title = $2, text = $3, happened_year = $4, happened_month = $5, happened_day = $6
+          `update memory set title = $2, text = $3, happened_year = $4, happened_month = $5, happened_day = $6,
+                  changed_at = greatest(date_trunc('milliseconds', now()), changed_at + interval '1 millisecond')
             where id = $1`,
           [memoryId, ...inColumns(input)],
         )
@@ -144,8 +150,12 @@ export async function forgetMemoriesOf(tx: DatabasePort, owner: PersonId): Promi
 }
 
 /** So it can't be changed or deleted halfway through. */
-async function hold(tx: DatabasePort, memoryId: MemoryId): Promise<boolean> {
-  return (await tx.query('select 1 from memory where id = $1 for update', [memoryId])).length > 0
+async function hold(tx: DatabasePort, memoryId: MemoryId): Promise<{ changedAt: string } | null> {
+  const [memory] = await tx.query<{ changedAt: string }>(
+    `select ${CHANGED_AT} as "changedAt" from memory where id = $1 for update`,
+    [memoryId],
+  )
+  return memory ?? null
 }
 
 async function shareWith(tx: DatabasePort, memoryId: MemoryId, circleIds: CircleId[]): Promise<void> {

@@ -52,7 +52,7 @@ describe('2. Ask a question', () => {
     expect(await appa('seeQuestion', {})).toEqual(unusable)
 
     const { circleId } = cancelled.thread
-    const again = { circleId, tellerId: cancelled.thread.tellerId, question: QUESTION }
+    const again = { circleId, tellerId: appaIn(cancelled.circle), question: QUESTION }
     const expired = world.browser(must(await ask(cancelled.arjun, { ...again, withoutJoining: true })).linkUrl)
     must(await expired('seeQuestion', {}))
     await world.db.exec(`update link set expires_at = now() - interval '1 second'`)

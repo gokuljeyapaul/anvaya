@@ -1,4 +1,5 @@
 import { contract, ERROR_STATUS, ErrorBody } from '@anvaya/shared'
+import { IDS } from '../support/api'
 import type { Endpoint } from '@anvaya/shared'
 import { describe, expect, it } from 'vitest'
 
@@ -75,7 +76,7 @@ describe('the contract', () => {
     ['changePost', 'PATCH', '/posts/:postId', { who: 'member', action: 'change_post', thing: 'post' }],
     ['letWordGo', 'DELETE', '/words/:wordId', { who: 'member' }],
     ['seeNews', 'GET', '/me/news', { who: 'signed_in' }],
-    ['markHeard', 'DELETE', '/me/news/:threadId', { who: 'member', thing: 'thread' }],
+    ['markHeard', 'PUT', '/me/news/:threadId', { who: 'member', thing: 'thread' }],
     ['seeCircles', 'GET', '/circles', { who: 'signed_in' }],
     ['seeMembers', 'GET', '/circles/:circleId/members', { who: 'member', action: 'see_circle' }],
     ['seeMember', 'GET', '/circles/:circleId/members/:personId', { who: 'member', action: 'see_circle' }],
@@ -83,6 +84,11 @@ describe('the contract', () => {
     ['leaveCircle', 'DELETE', '/circles/:circleId/members/me', { who: 'member', action: 'see_circle' }],
   ])('offers %s at %s %s', (name, method, path, access) => {
     expect(new Map(all).get(name)).toMatchObject({ method, path, access })
+  })
+
+  it('takes any word of a long story, and no number that a database can’t keep', () => {
+    const takes = (word: number) => contract.keepWord.input.safeParse({ turnId: IDS.turn, word }).success
+    expect([0, 100_000, 2 ** 31, Number.MAX_SAFE_INTEGER].map(takes)).toEqual([true, true, false, false])
   })
 
   it('says why a circle cannot change, as a conflict and not a mistake', () => {
@@ -129,6 +135,7 @@ describe('the contract', () => {
       'invite.who',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
+      'markHeard.turnId',
       'previewForChild.turnId',
       'putOnShelf.turnId',
       'removeMember.personId',

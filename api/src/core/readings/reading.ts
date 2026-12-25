@@ -2,6 +2,7 @@ import type { CircleId, Language, PersonId, Reading, ReadingId, TurnId } from '@
 import { maySeeReading } from '../../access/seeing-readings'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import { READING_PLACE, READING_STATUS } from '../../jobs'
+import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Shelf } from '../tales'
 
@@ -32,9 +33,8 @@ function findReadings(db: DatabasePort, viewer: PersonId, which: string, params:
             reading.language, ${READING_STATUS} as status, ${READING_PLACE} as path, ${AT}::text as at,
             case when reading.voice_of is null then json_build_object('kind', 'standard')
                  else json_build_object('kind', 'copied',
-                   'person', json_build_object('personId', lender.id, 'name', lender.name)) end as voice,
-            case when asker.name is not null
-                 then json_build_object('personId', asker.id, 'name', asker.name) end as "askedBy"
+                   'person', ${named('lender')}) end as voice,
+            case when asker.name is not null then ${named('asker')} end as "askedBy"
        from reading
        left join reading_job on reading_job.reading_id = reading.id
        left join person lender on lender.id = reading.voice_of

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPartPlayer } from '../../web/src/listening/play-part'
 import { createFakePlayer } from '../support/player'
-import { appaTellsAStory, cousinIn, must, storyIn } from '../support/people'
+import { appaTellsAStory, cousinIn, must, storyIn, appaIn } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { letWordGo, ourWords } from '../support/words'
@@ -50,7 +50,7 @@ describe('5. Listen and keep', () => {
     expect(words).toEqual([kept])
     expect(kept).toMatchObject({ turnId: story.id, text: 'பல்', meaning: 'tooth', ...times(tapped) })
     // The sound comes from the original recording, never from a made voice.
-    expect(must(await asked.arjun('play', { turnId: kept.turnId })).url).toContain(asked.thread.tellerId)
+    expect(must(await asked.arjun('play', { turnId: kept.turnId })).url).toContain(appaIn(asked.circle))
 
     vi.useFakeTimers()
     const player = createFakePlayer()

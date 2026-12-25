@@ -90,7 +90,9 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     can,
     now,
     cleanFiles: () => events.tick(),
-    wake,
+    wake: () => {
+      settings.background(work().then(() => trash.empty()))
+    },
     beginJobs: (tx, turnId) => jobs.begin(tx, turnId),
     noteLeft: async (tx, turnId) => {
       if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)

@@ -4,6 +4,7 @@ import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
 import type { Unchecked } from '../for-child'
+import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
@@ -24,12 +25,14 @@ export async function readThreads(
   if (from === undefined) return null
   const rows = await db.query<Unchecked<ThreadCard> & Place>(
     `with card as (
-       select thread.id, thread.circle_id as "circleId", thread.asked_by as "askedBy", thread.teller_id as "tellerId",
+       select thread.id, thread.circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
               ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
               not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place,
               (select ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} from turn
                 where turn.thread_id = thread.id and turn.kind = 'question' order by turn.created_at limit 1) as check
          from thread
+         join person asker on asker.id = thread.asked_by
+         join person teller on teller.id = thread.teller_id
         where thread.circle_id = $1 and exists (${heard('true')})
           and ($3::bigint is null or (${AT}, thread.id) < ($3::bigint, $4::uuid)))
      select *, place::text as at from card where waiting or not $5::boolean order by place desc, id desc limit $6`,
