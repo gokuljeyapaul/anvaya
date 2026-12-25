@@ -93,6 +93,9 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
+        // Enough for the look at half an hour. A test about that money sets its own.
+        safetyDailyLimitPaise: 100_000,
+        safetyPersonDailyPaise: 100_000,
         dailySharePaise: limits.dailyLimitPaise ?? 7500,
         ...limits,
         webOrigin: WEB_ORIGIN,
