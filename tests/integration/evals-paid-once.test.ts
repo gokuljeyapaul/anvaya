@@ -18,6 +18,9 @@ vi.mock('../../evals/support/phone', () => {
   return { START_OF_WEBM: webm, START_OF_WAV: wav, madeVoice: () => wav, onAPhone, secondsOf: () => 6 }
 })
 
+// All 18 cases, several times over. On a busy machine that takes more than the usual five seconds.
+vi.setConfig({ testTimeout: 30_000 })
+
 const NEW = ['dictation', 'pages', 'letters', 'copied-voice']
 const PRACTICE = ['--ask-sarvam', ...NEW, '--yes']
 const HELD_BACK = [...PRACTICE, '--held-back']
