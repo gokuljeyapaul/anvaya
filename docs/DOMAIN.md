@@ -43,10 +43,10 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Answer from a link                                                           | Link holder           | Yes             |
 | Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
 | Keep a word                                                                  | Member                | Yes             |
-| Add their own side to a story, and see them together                         | Member                | Not yet         |
-| Ask further, ask somebody else instead                                       | Asker                 | Not yet         |
-| Start a new story from one they heard                                        | Member                | Not yet         |
-| Make a side a story of its own                                               | Asker, its teller     | Not yet         |
+| Add their own side to a story, and see them together                         | Member                | Yes             |
+| Ask further, ask somebody else instead                                       | Asker                 | Yes             |
+| Start a new story from one they heard                                        | Member                | Yes             |
+| Make a side a story of its own                                               | Asker, its teller     | Yes             |
 | Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
 | Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
 | **Share**                                                                    |                       |                 |

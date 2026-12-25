@@ -97,6 +97,10 @@ async function addNext(tx: DatabasePort, turnId: TurnId, kind: TurnKind): Promis
   for (const next of stepsAfterTranscript(kind)) await addJob(tx, turnId, next)
 }
 
+/** Words that somebody added to what they asked themselves are for no single other person, so nobody has them read aloud. */
+const HAS_LISTENER = `(audio_path is not null or not exists (
+  select 1 from thread where thread.id = turn.thread_id and thread.asked_by = thread.teller_id))`
+
 const isOpen = async (tx: DatabasePort, turnId: TurnId) =>
   (await tx.query(`select 1 where ${isFine({ kind: 'turn', id: '$1' })}`, [turnId])).length > 0
 
@@ -238,7 +242,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     },
     async begin(tx, turnId) {
       const [turn] = await tx.query<{ kind: TurnKind; audioPath: string | null }>(
-        'select kind, audio_path as "audioPath" from turn where id = $1 and with_ai',
+        `select kind, audio_path as "audioPath" from turn where id = $1 and with_ai and ${HAS_LISTENER}`,
         [turnId],
       )
       if (!turn || !(await turnForAi(tx, turnId))) return
@@ -249,7 +253,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     async beginAgain(tx, author) {
       const told = await tx.query<{ id: TurnId; audioPath: string | null }>(
         `select id, audio_path as "audioPath" from turn
-          where author_id = $1 and with_ai and ${isFine({ kind: 'turn', id: 'turn.id' })} order by created_at, id`,
+          where author_id = $1 and with_ai and ${HAS_LISTENER} and ${isFine({ kind: 'turn', id: 'turn.id' })} order by created_at, id`,
         [author],
       )
       for (const { id, audioPath } of told) await addJob(tx, id, firstStepOf(audioPath))

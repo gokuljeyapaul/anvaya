@@ -27,7 +27,7 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
     homes.map(({ id }) => id),
   )
   const [home] = await tx.query<{ id: ThreadId }>('select thread_id as id from turn where id = $1', [turnId])
-  const around = home ? (await holdGathering(tx, home.id)).map(({ id }) => id) : []
+  const around = home ? await holdGathering(tx, home.id) : []
   const [turn] = await tx.query<{ path: string | null }>(
     'select audio_path as path from turn where id = $1 for update',
     [turnId],

@@ -22,6 +22,7 @@ import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
+import { createGatheringHandlers } from './gathering-handlers'
 import { createSafetyHandlers } from './safety-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
@@ -93,6 +94,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createGatheringHandlers(stories, circles),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))
@@ -201,28 +203,6 @@ export function createHandlers({
     startUpload: async (input, { caller }) => orRefused(await stories.startUpload(caller.personId, input)),
     ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     seeThreads: async (which, { caller }) => orInvalid(await stories.threadsIn(caller.personId, which)),
-    handOver: async (input, { caller, wasThere }) => {
-      const { isNew, ...asked } = orRefused(orInvalid(await stories.handOver(caller.personId, input)))
-      if (!isNew) wasThere()
-      return asked
-    },
-    seeGathering: async ({ threadId }, { caller }) => {
-      const gathering = orMissing(await stories.seeGathering(caller.personId, threadId))
-      circles.noteOpened(gathering.circleId)
-      return gathering
-    },
-    addSide: async (input, { caller, wasThere }) => {
-      const { turn, isNew } = orRefused(orInvalid(await stories.addSide(caller.personId, input)))
-      if (!isNew) wasThere()
-      return turn
-    },
-    seeSideHint: async (input, { caller }) => ({
-      soundsLikeItsOwn: await stories.sideHint(caller.personId, input),
-    }),
-    leaveGathering: async ({ threadId }, { caller }) => {
-      allow(await stories.leaveGathering(caller.personId, threadId), 'left')
-      return DONE
-    },
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
       return DONE
