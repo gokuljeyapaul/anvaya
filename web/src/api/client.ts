@@ -1,7 +1,9 @@
 import { contract, ErrorBody } from '@anvaya/shared'
-import type { Endpoint, EndpointName, ErrorCode, Output, RequestInput } from '@anvaya/shared'
+import type { Endpoint, EndpointName, ErrorCode, Output, PersonId, RequestInput } from '@anvaya/shared'
 
-export type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode | 'offline' }
+/** `people` are those whose city is needed. */
+export type Result<T> =
+  { ok: true; data: T } | { ok: false; error: ErrorCode | 'offline'; people?: PersonId[] | undefined }
 
 export interface ClientOptions {
   baseUrl: string
@@ -56,5 +58,5 @@ async function readResult(endpoint: Endpoint, response: Response): Promise<Resul
     return data.success ? { ok: true, data: data.data } : { ok: false, error: 'internal' }
   }
   const refusal = ErrorBody.safeParse(body)
-  return { ok: false, error: refusal.success ? refusal.data.error : 'internal' }
+  return refusal.success ? { ok: false, ...refusal.data } : { ok: false, error: 'internal' }
 }

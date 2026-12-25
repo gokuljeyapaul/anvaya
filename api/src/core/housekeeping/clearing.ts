@@ -169,13 +169,16 @@ async function clearQuiet({ db, closeCircle, days, batch, listing, note }: Round
   })
 }
 
-/** What was said in a circle, and what was read aloud. Pictures belong to posts, which stay with their authors. */
+/** What was said in a circle, read aloud, or sent to everyone. What is in a post stays with its author. */
 async function filesIn(db: DatabasePort, circleId: CircleId): Promise<string[]> {
   const found = await db.query<{ path: string }>(
     `with said as (select turn.id, audio_path from turn join thread on thread.id = thread_id where circle_id = $1)
      select audio_path as path from said where audio_path is not null
      union
-     select content->>'path' from derived join said on said.id = turn_id where kind = 'read_aloud'`,
+     select content->>'path' from derived join said on said.id = turn_id where kind = 'read_aloud'
+     union
+     select path from media join letter_media on media_id = media.id join letter on letter.id = letter_id
+      where circle_id = $1 and to_everyone`,
     [circleId],
   )
   return found.map(({ path }) => path)

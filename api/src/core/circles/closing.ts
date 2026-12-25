@@ -2,6 +2,7 @@ import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetConsentOf } from '../consent'
+import { forgetLettersIn, forgetLettersOf } from '../letters'
 import { forgetMediaOf } from '../media'
 import { forgetPostsOf } from '../posts'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
@@ -10,7 +11,11 @@ import type { Trash } from '../trash'
 import { forgetWordsOf } from '../words'
 import { forgetUnneeded } from './forgetting'
 
-export interface CloseNeeds extends ClosingNeeds {
+export interface CircleNeeds extends ClosingNeeds {
+  now: () => Date
+}
+
+export interface CloseNeeds extends CircleNeeds {
   db: DatabasePort
   trash: Trash
   background: (work: Promise<void>) => void
@@ -22,7 +27,7 @@ export interface CloseNeeds extends ClosingNeeds {
 
 /** Closing a circle or an account. All of it happens at once, or none of it. Files follow a moment later. */
 export function createClosing(needs: CloseNeeds) {
-  const { db, trash, background, noteClosed, wake } = needs
+  const { db, trash, now, background, noteClosed, wake } = needs
 
   return {
     async circle(
@@ -57,12 +62,12 @@ export function createClosing(needs: CloseNeeds) {
         )
         // Somebody pressed it twice.
         if (!login?.id) return 'closed'
-        const now = await circlesOf(tx, person)
-        if (now.some(({ id }) => !locked.includes(id))) throw new JoinedMeanwhile()
+        const still = await circlesOf(tx, person)
+        if (still.some(({ id }) => !locked.includes(id))) throw new JoinedMeanwhile()
 
-        await forgetThings(tx, person, email)
+        const readers = await forgetThings(tx, person, email)
         await noteClosed(tx, login.id)
-        await forgetUnneeded(tx, trash, [person, ...others])
+        await forgetUnneeded(tx, trash, [person, ...others, ...readers])
         return 'closed'
       }
       const outcome = await untilNobodyJoins(() => db.transaction(close))
@@ -72,11 +77,15 @@ export function createClosing(needs: CloseNeeds) {
     },
   }
 
-  /** Whoever answered their question keeps it, so a row without a name may have to stay behind. */
-  async function forgetThings(tx: DatabasePort, person: PersonId, email: string): Promise<void> {
+  /**
+   * Whoever answered their question or wrote to them keeps that, so a row without a name may have to stay behind.
+   * Gives back whom they wrote to.
+   */
+  async function forgetThings(tx: DatabasePort, person: PersonId, email: string): Promise<PersonId[]> {
     await forgetWordsOf(tx, person)
     await forgetConsentOf(tx, person)
     await forgetPostsOf(tx, person)
+    const readers = await forgetLettersOf(tx, trash, person, now())
     await tx.query(
       `update person set name = null, login_id = null, city_name = null, city_country = null, time_zone = null,
               picture_id = null
@@ -86,6 +95,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetMediaOf(tx, trash, person)
     await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2)', [person, email])
     await forgetMembership(tx, person)
+    return readers
   }
 }
 
@@ -111,19 +121,16 @@ export type Closing = ReturnType<typeof createClosing>
  * The circle must be locked `for update` by now. Posts stay with their authors, and only stop being shared here.
  * Members, what they call each other and invitations go with the circle itself.
  */
-export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: ClosingNeeds): Promise<void> {
+export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: CircleNeeds): Promise<void> {
   const withoutLogin = await tx.query<{ id: PersonId }>(
     `select person.id from circle_member join person on person.id = circle_member.person_id
       where circle_id = $1 and login_id is null`,
     [circleId],
   )
   await forgetStoriesIn(tx, circleId, needs)
+  const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
   await tx.query('delete from circle where id = $1', [circleId])
-  await forgetUnneeded(
-    tx,
-    needs.trash,
-    withoutLogin.map(({ id }) => id),
-  )
+  await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
 }
 
 /** Also those they have left, because their stories are still there. */

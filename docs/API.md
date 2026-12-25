@@ -26,17 +26,17 @@ REST with JSON. `shared/src/contract.ts`, with its parts in `shared/src/contract
 
 Each is agreed in detail in its own pull request.
 
-| For                | Requests                                                                                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Profile            | `GET` `PUT` `/me`                                                                                                    |
-| Circle             | `PUT /circles/:circleId/members/:personId/role`, `DELETE /circles/:circleId/membership`                              |
-| Media              | `POST /media`, `POST /media/:mediaId/finish`, `GET` `DELETE` `/media/:mediaId`                                       |
-| Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                   |
-| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                    |
-| Letters            | `POST /circles/:circleId/letters`, `GET` `DELETE` `/letters/:letterId`                                               |
-| Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId` |
-| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                     |
-| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                              |
-| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`        |
-| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                   |
-| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                            |
+| For                | Requests                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile            | `GET` `PUT` `/me`                                                                                                                                                           |
+| Circle             | `PUT /circles/:circleId/members/:personId/role`, `DELETE /circles/:circleId/membership`                                                                                     |
+| Media              | `POST /media`, `POST /media/:mediaId/finish`, `GET` `DELETE` `/media/:mediaId`                                                                                              |
+| Timelines          | `GET /timeline`, `GET /circles/:circleId/timeline`                                                                                                                          |
+| Posts              | `POST /posts`, `GET` `DELETE` `/posts/:postId`, `PUT` `DELETE` `/posts/:postId/circles/:circleId`                                                                           |
+| Letters            | `POST /circles/:circleId/letters`, `GET /letters`, `GET` `DELETE` `/letters/:letterId`, `DELETE /letters/:letterId/copy`. By post, `city_needed` says whose city is missing |
+| Memories           | `POST /memories`, `GET` `PUT` `DELETE` `/memories/:memoryId`, `PUT` `DELETE` `/memories/:memoryId/circles/:circleId`                                                        |
+| Voices             | `GET` `PUT` `DELETE` `/me/voice`                                                                                                                                            |
+| Stories read aloud | `GET /tales`, `POST /circles/:circleId/readings`, `GET` `DELETE` `/readings/:readingId`                                                                                     |
+| Children           | `POST /circles/:circleId/children`, `GET` `PUT` `DELETE` `/children/:childId`, `GET /children/:childId/shelf`                                                               |
+| Voice helper       | `POST` `DELETE` `/helper/sessions`                                                                                                                                          |
+| Closing            | `DELETE /circles/:circleId`, `DELETE /me`                                                                                                                                   |

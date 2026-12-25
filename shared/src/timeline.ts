@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CircleId, EntryId, PersonId, PostId, ThreadId, TurnId } from './ids'
-import { Media, Name, Timestamp } from './models'
+import { Letter } from './letter'
+import { Media, Name, Named, Timestamp } from './models'
 
 /** When something happened, as exactly as anyone knows: 1974, June 1974, or 2 June 1974. */
 export const Happened = z
@@ -12,8 +13,6 @@ export type Happened = z.infer<typeof Happened>
 const daysIn = (year: number, month: number) => new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate()
 
 const Author = z.object({ personId: PersonId, name: Name })
-/** Without a name when they have closed their account, and only their question is left beside someone's answer. */
-const From = Author.extend({ name: Name.nullable() })
 
 export const Post = z.object({
   id: PostId,
@@ -32,16 +31,17 @@ export type Post = z.infer<typeof Post>
 /** One thing on a timeline, as one person sees it. */
 export const Entry = z.object({
   id: EntryId,
-  kind: z.enum(['post', 'question', 'story', 'reply']),
+  kind: z.enum(['post', 'question', 'story', 'reply', 'letter']),
   /** When it reached the person looking. */
   arrivedAt: Timestamp,
   happened: Happened.nullable(),
-  from: From,
+  from: Named,
   /** Only circles the person looking is in. */
   circles: z.array(z.object({ id: CircleId, name: Name })),
   /** Shared with nobody. */
   private: z.boolean(),
   post: Post.nullable(),
+  letter: Letter.nullable(),
   turn: z.object({ threadId: ThreadId, turnId: TurnId }).nullable(),
 })
 export type Entry = z.infer<typeof Entry>

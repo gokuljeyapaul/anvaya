@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PersonId } from './ids'
 
 /** Every way a request can fail, with its HTTP status. The interface chooses the words. */
 export const ERROR_STATUS = {
@@ -14,6 +15,9 @@ export const ERROR_STATUS = {
   last_core_member: 409,
   must_join_first: 409,
   media_in_use: 409,
+  // A letter by post, when nobody said where these people live.
+  city_needed: 409,
+  letter_landed: 409,
   file_too_big: 413,
   file_type_refused: 415,
   link_unusable: 410,
@@ -25,5 +29,9 @@ export type ErrorCode = keyof typeof ERROR_STATUS
 
 const codes = Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]]
 
-export const ErrorBody = z.object({ error: z.enum(codes) })
+export const ErrorBody = z.object({
+  error: z.enum(codes),
+  /** Whose city is needed. */
+  people: z.array(PersonId).optional(),
+})
 export type ErrorBody = z.infer<typeof ErrorBody>

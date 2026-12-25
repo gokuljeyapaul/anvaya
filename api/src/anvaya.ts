@@ -2,6 +2,7 @@ import type { Hono } from 'hono'
 import { createCan } from './access/can'
 import type { Caller } from './access/can'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
+import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { PICTURE_MAX_MB, VIDEO_MAX_MB, VOICE_MAX_MB } from './media-limits'
 import {
   closeCircle,
@@ -13,6 +14,7 @@ import {
 } from './core/circles'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, Keep } from './core/housekeeping'
+import { createLetters } from './core/letters'
 import { createMedia } from './core/media'
 import { setConsent } from './core/consent'
 import { createMessages } from './core/messages'
@@ -52,10 +54,15 @@ export interface Settings {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** How far a letter by post gets in a day, and how many days it takes at most. */
+  letterKmADay?: number
+  letterDaysMax?: number
   /** For how many days things are kept, or `never` cleared. Each has a length of its own to start with. */
   keep?: Partial<Keep>
   /** Lets work go on after the answer has been sent. */
   background: (work: Promise<void>) => void
+  /** What time it is. Everything about letters asks this. */
+  now?: () => Date
 }
 
 export interface Anvaya {
@@ -70,10 +77,11 @@ export interface Anvaya {
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya({ database, signIn, files, ai, email }: Ports, settings: Settings): Anvaya {
+  const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const identity = createIdentity({ ...settings, signIn, db: database, isClosing })
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
-  const circles = createCircles({ ...settings, db: database, limits })
+  const circles = createCircles({ ...settings, db: database, limits, now })
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const invitations = createInvitations({ ...settings, db: database, signIn, messages, limits, isClosing })
   const trash = createTrash({ ...settings, db: database, files })
@@ -91,13 +99,28 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     noteArrival: (tx, mediaId) => saveEvent(tx, 'media_arrived', mediaId),
     wake,
   })
+  const letters = createLetters({
+    db: database,
+    now,
+    media,
+    messages,
+    times: { kmADay: settings.letterKmADay ?? KM_A_DAY, daysMax: settings.letterDaysMax ?? DAYS_MAX },
+    noteLanded: (tx, deliveryId) => saveEvent(tx, 'letter_landed', deliveryId),
+    forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
+    wake,
+  })
   const events = createEvents({
     ...settings,
     db: database,
-    handlers: { media_arrived: media.look, account_closed: (loginId) => identity.forgetLogin(loginId) },
+    handlers: {
+      media_arrived: media.look,
+      account_closed: (loginId) => identity.forgetLogin(loginId),
+      letter_landed: (deliveryId) => letters.tell(deliveryId),
+    },
   })
   /** Events come first, because a job may need what they make. */
   async function work(): Promise<void> {
+    await letters.noteLandings().catch(settings.report)
     await events.tick()
     await jobs.tick()
   }
@@ -121,6 +144,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     db: database,
     jobs,
     trash,
+    now,
     noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
     wake,
   })
@@ -135,7 +159,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   }
 
   const posts = createPosts({ db: database, media })
-  const timelines = createTimelines(database)
+  const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
@@ -146,6 +170,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       circles,
       closing,
       invitations,
+      letters,
       media,
       posts,
       timelines,
@@ -156,7 +181,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     }),
     {
       ...settings,
-      can: createCan(database),
+      can: createCan(database, now),
       identify,
     },
   )
@@ -172,7 +197,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     files,
     trash,
     media,
-    closeCircle: (tx, circleId) => closeCircle(tx, circleId, { jobs, trash }),
+    closeCircle: (tx, circleId) => closeCircle(tx, circleId, { jobs, trash, now }),
   })
   return {
     app,
