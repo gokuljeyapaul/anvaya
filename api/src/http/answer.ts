@@ -15,8 +15,8 @@ export function succeed(c: Context, endpoint: Endpoint, output: object, wasThere
   return c.json(output, status)
 }
 
-function statusOf({ success }: Endpoint, output: object, wasThere: boolean) {
-  const [usual, otherwise = usual] = success
+function statusOf({ statuses }: Endpoint, output: object, wasThere: boolean) {
+  const [usual, otherwise = usual] = statuses
   if (usual === 202) return BEING_MADE.includes(valueAt(output, 'status')) ? usual : otherwise
   return wasThere ? otherwise : usual
 }

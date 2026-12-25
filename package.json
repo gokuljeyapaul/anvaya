@@ -27,6 +27,7 @@
     "evals": "node evals/run.js",
     "evals:free": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-ollama",
     "evals:live": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-sarvam",
+    "openapi": "node scripts/write-openapi.js",
     "spec:status": "node scripts/spec-status.js"
   },
   "devDependencies": {

@@ -69,7 +69,7 @@ export interface Endpoint {
    * What it answers when it works. 204 is for `Done`, which then has no body. `[201, 200]` is 200 when the same was
    * there already, and `[202, 200]` is 202 for as long as it is being made.
    */
-  success: readonly [200] | readonly [201] | readonly [204] | readonly [201, 200] | readonly [202, 200]
+  statuses: readonly [200] | readonly [201] | readonly [204] | readonly [201, 200] | readonly [202, 200]
   /** Where to find what this made, and which field of the answer has its id. */
   made?: { at: string; from: string }
   access: Access
