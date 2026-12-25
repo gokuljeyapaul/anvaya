@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { anvayaSettingsIn } from '../../api/src/anvaya-settings'
 import type { Call } from '../../web/src/api/client'
 import { newPerson, send } from '../support/circles'
+import { allowsAi, talksToHelper } from '../support/helper'
 import { daysPass } from '../support/housekeeping'
 import { LINK_SECRET } from '../support/live'
 import { WEBM } from '../support/made/voices'
@@ -66,12 +67,19 @@ describe('what one person sends', () => {
       mediaDailyFilesMax: 100,
       mediaDailyMbMax: 500,
       mediaTotalMbMax: 2048,
+      mediaDailyClipsMax: 100,
     })
-    const chosen = { MEDIA_DAILY_FILES_MAX: '7', MEDIA_DAILY_MB_MAX: '8', MEDIA_TOTAL_MB_MAX: '9' }
+    const chosen = {
+      MEDIA_DAILY_FILES_MAX: '7',
+      MEDIA_DAILY_MB_MAX: '8',
+      MEDIA_TOTAL_MB_MAX: '9',
+      MEDIA_DAILY_CLIPS_MAX: '10',
+    }
     expect(anvayaSettingsIn({ ...given, ...chosen })).toMatchObject({
       mediaDailyFilesMax: 7,
       mediaDailyMbMax: 8,
       mediaTotalMbMax: 9,
+      mediaDailyClipsMax: 10,
     })
     for (const name of Object.keys(chosen)) {
       expect(() => anvayaSettingsIn({ ...given, [name]: '0' })).toThrow(name)
@@ -115,6 +123,38 @@ describe('what one person sends', () => {
       const before = await files()
       for (let i = 0; i < 5; i += 1) await picture(arjun, 0.9)
       expect(await files()).toBe(before)
+    })
+  })
+
+  describe('to the helper', () => {
+    const talks = async (times: number) => {
+      const talking = await talksToHelper(world, arjun)
+      for (let i = 0; i < times; i += 1) await talking.says('Hmm')
+    }
+
+    it('has a count of its own, so that talking leaves room for pictures', async () => {
+      await open({ mediaDailyFilesMax: 2, mediaDailyClipsMax: 3 })
+      await allowsAi(arjun)
+      await talks(3)
+      for (let i = 0; i < 2; i += 1) must(await picture(arjun))
+      expect(await picture(arjun)).toEqual(NO_MORE_TODAY)
+    })
+
+    // Or whoever tells every file to the helper could send as many as they like.
+    it('is one more file after that', async () => {
+      await open({ mediaDailyFilesMax: 2, mediaDailyClipsMax: 1 })
+      await allowsAi(arjun)
+      await talks(2)
+      must(await picture(arjun))
+      expect(await picture(arjun)).toEqual(NO_MORE_TODAY)
+    })
+
+    it('shares the MB of the day with everything else', async () => {
+      await open({ mediaDailyMbMax: 1 })
+      await allowsAi(arjun)
+      await talks(1)
+      expect(await picture(arjun, 1)).toEqual(NO_MORE_TODAY)
+      must(await picture(arjun, 0.5))
     })
   })
 

@@ -93,6 +93,8 @@ export interface WorldOptions {
   mediaVideoMaxMb?: number
   /** What one person can send in a day, and keep in all. */
   mediaDailyFilesMax?: number
+  /** What they say to the helper is counted on its own. */
+  mediaDailyClipsMax?: number
   mediaDailyMbMax?: number
   mediaTotalMbMax?: number
   /** What stands on our shelf, instead of the real tales. */
