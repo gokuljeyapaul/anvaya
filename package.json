@@ -26,7 +26,6 @@
     "spec:status": "node scripts/spec-status.js"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
