@@ -1,5 +1,5 @@
-import { mayHear } from './hearing'
-import { maySeeLetter } from './seeing-letters'
+import { isTalking, mayHear } from './hearing'
+import { maySeeLetter, waitsForItsSender } from './seeing-letters'
 import { maySeePost } from './seeing-posts'
 import type { Param, Viewer } from './viewer'
 
@@ -29,4 +29,18 @@ export function maySeeThing(viewer: Viewer, nowParam: Param): string {
     when memory_thing.turn_id is not null then ${mayHear(viewer)}
     when memory_thing.letter_id is not null then ${maySeeLetter(viewer, nowParam)}
     else true end`
+}
+
+/**
+ * Whether a thing in a memory is between this person and somebody who has yet to say "Yes, that's them", as SQL like the
+ * one above. They are never told that there is such a thing, not even after "Not them".
+ */
+export function waitsForThem(viewer: Param): string {
+  return `case
+    when memory_thing.turn_id is not null then
+      ${viewer} in (thread.asked_by, thread.teller_id) and not ${isTalking(viewer)}
+    when memory_thing.letter_id is not null then exists (
+      select 1 from letter_delivery mine
+       where mine.letter_id = letter.id and mine.person_id = ${viewer} and ${waitsForItsSender('mine')})
+    else false end`
 }
