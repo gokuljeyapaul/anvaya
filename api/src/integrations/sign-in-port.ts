@@ -45,9 +45,9 @@ export interface SignInPort {
   /** Only for wiping everything. */
   removeEveryLogin(): Promise<void>
   sendPasswordReset(email: string): Promise<void>
-  /** Also ends every other session. False when the token is no longer good. */
   /** No link for a new password that was sent before works any more. */
   endPasswordResets(loginId: string, tx?: DatabasePort): Promise<void>
+  /** Also ends every other session. False when the token is no longer good. */
   finishPasswordReset(input: { token: string; password: string }, also?: WhileChoosing): Promise<boolean>
 }
 

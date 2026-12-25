@@ -45,7 +45,12 @@ export function createSessions(db: DatabasePort) {
     },
 
     async endResets(loginId: string, tx = db) {
-      await tx.query('delete from password_reset where login_id = $1', [loginId])
+      // In the same order as below, so neither can wait for the other.
+      await tx.query(
+        `delete from password_reset where token_hash in (
+           select token_hash from password_reset where login_id = $1 order by token_hash for update)`,
+        [loginId],
+      )
     },
 
     /** Uses up every link this person has. When `work` fails, all of them still work. False for one that is no good. */
