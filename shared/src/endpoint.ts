@@ -16,6 +16,7 @@ export interface ActionsOn {
     | 'send_letter'
     | 'add_child'
     | 'ask_for_reading'
+    | 'take_out'
   thread: 'cancel_link' | 'hear' | 'reply'
   turn: 'hear' | 'confirm_speaker' | 'keep_word' | 'direct_show' | 'delete'
   word: 'let_word_go'
@@ -54,6 +55,11 @@ export type Access =
   /** A phone in a child's hand. It can call nothing else, not even what anyone can. */
   | { who: 'child_view' }
   /**
+   * Has a session of its own, in its own cookie, that opens nothing of any family. can() has never heard of them. To
+   * everybody else the address isn't there.
+   */
+  | { who: 'admin' }
+  /**
    * `param` names the thing, in the address or else in the body. When some fields have a rule of their own, can() is
    * asked that too for each one that is sent.
    */
@@ -68,6 +74,7 @@ export const API_VERSION = '/v1'
 
 /** The groups in docs/openapi.json. */
 export type Tag =
+  | 'Admins'
   | 'Accounts'
   | 'Children'
   | 'Circles'
@@ -77,6 +84,7 @@ export type Tag =
   | 'Memories'
   | 'Passkeys'
   | 'Private link'
+  | 'Safety'
   | 'Stories'
   | 'Timelines'
   | 'Voice helper'

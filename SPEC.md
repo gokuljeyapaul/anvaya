@@ -319,6 +319,82 @@ Paati has no email. She types her name, looks at her phone, and is in. The phone
 - **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
 - Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
 
+### 21. Safe to share
+
+Whatever somebody shares is looked at before anybody else sees it. Why, what it costs and what it can't do is in [docs/SAFETY.md](docs/SAFETY.md).
+
+- **21.1** All words are checked before anybody else sees them. Posts, letters, questions, replies, memories, names of people and circles, and the name in an invitation.
+- **21.2** So is every picture, voice and film.
+- **21.3** What somebody keeps for themselves is checked only when it is first shared.
+- **21.4** Until it is checked, only its author sees it, as being checked, and for everybody else it is not there.
+- **21.5** What is fine comes to the top when it can be seen, so nobody misses it. Its place is when it could first be seen. When it happened stays as its author said.
+- **21.6** When in doubt it stays closed, and its author hears why and can change it or take it back. Nobody else can tell that there is anything.
+- **21.7** The same words or file are never paid for twice, and only what is new is checked. A fingerprint made with our own secret remembers them, not the words.
+- **21.8** Somebody who writes of hurting themselves is never held, and only they are shown where to find help.
+- **21.9** Anything sexual that may involve a child is closed at once, and never deleted by anybody. Nor is it sent to any other model. Its author hears only that it is held.
+- **21.10** A voice is written down only for the check, even without a yes to AI, and the words are thrown away.
+- **21.11** What nobody can open to look at stays closed.
+- **21.12** Without money, or while the service is down, things wait and say so, and nothing goes through. There is an amount a day for everybody, and a share for each person. The AI for stories has other money.
+- **21.13** Only how it went is kept, never a word of it.
+- **21.14** Whoever was here before has to agree once, and new people hear it when they open an account.
+- **21.15** What somebody reports is hidden from them at once, until they take that back.
+- **21.16** Two people, or one with something serious, close it for everybody, and nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes.
+- **21.17** Reports are no weapon: only for what reached you, once each, and at most 10 a day.
+- **21.18** Whoever is blocked reaches nobody directly, and never finds out. Directly means a letter, a question or a reply. What they share with the circle is hidden from whoever blocked them.
+- **21.19** A core member can take a post, memory or story out of their circle, and its author keeps it.
+
+**In detail**
+
+- **Where it lives:** in the definitions of who may see a thing in `api/src/access`, so no list has to remember it. `check` on a thing is only ever sent to its author.
+- **How long sharing waits:** up to 3 seconds for the first look, so mostly nobody ever reads "being checked". After that the answer says `checking`, and the check goes on by itself.
+- **After a change:** a post, letter or memory is closed again until its new part was checked. For the name or picture of a person or a circle, others go on seeing the one before, and "?" when there was none.
+- **Sure enough:** clearly fine is a chance of at most 0.2 for everything, and at most 0.05 for anything sexual with a child. These are first guesses, to be measured with `evals/stories/safety.ts` before a family uses it.
+- **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages say so. `agreed_at` on a person keeps when.
+- **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off.
+
+### 22. Disputes, and the two admins
+
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start.
+- **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
+- **22.3** To everybody else, every address of the admins looks as if it were not there.
+- **22.4** The list says only what is needed to decide, and nothing about whose it is.
+- **22.5** No admin hears of anything else but a child case, something serious that was reported, and an order.
+- **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
+- **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
+- **22.8** What an admin lets through appears, stays through later reports, and can be closed again.
+- **22.9** Nobody decides about what they made or reported, and being in the same circle is noted.
+- **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
+- **22.11** Every look and decision is written down, quotes nothing, and nobody can change or delete it.
+- **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
+
+**In detail**
+
+- **Who:** `ADMINS` is a secret with the ids of two accounts, never a name or an email in the repository. Both can do the same.
+- **Their session** has its own cookie, `__Host-admin`. `can()` has never heard of admins, so no mistake there can open a family to one.
+- **The message** goes to the email of their account, and says only that something waits.
+- **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
+
+### 23. The second look
+
+- **23.1** Only what the first look doubts is looked at again, by dearer models.
+- **23.2** It appears only when both models say it is fine, and our own code decides that.
+- **23.3** An answer that is not exactly what was asked for never lets anything through.
+- **23.4** Orders hidden in it never change how it ends.
+- **23.5** What is reported is looked at the same way: bad stays closed, fine comes back but not to who reported it.
+- **23.6** When the second look suspects something sexual with a child, no other model sees it. It waits for an admin, like any other child case.
+
+### 24. The nightly audit
+
+- **24.1** Every night looks again at what was nearly doubted, at old rules, at people often held, and at a few by chance.
+- **24.2** It has money of its own, goes on where it stopped, and never looks at the same thing again.
+- **24.3** What it finds is closed like anything else, and its author hears it.
+- **24.4** What admins decided is kept only as numbers, for whoever chooses the thresholds.
+
+**In detail**
+
+- **Settings:** `SAFETY_AUDIT_INR` (5 a night) and `SAFETY_AUDIT_PERCENT` (1). Often held means three times in 30 days.
+- **It learns** only from numbers: for each category, how sure the first look was, and what an admin decided. No family's words or pictures train a model or go into the repository. With few disputes the numbers say little, so a person chooses the thresholds.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.

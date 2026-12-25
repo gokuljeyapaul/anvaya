@@ -1,8 +1,14 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
-import { createFakeAi, createFakeEmail, createFakeSignIn } from '../../api/src/integrations/fake'
-import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/fake'
+import {
+  createFakeAi,
+  createFakeCopies,
+  createFakeEmail,
+  createFakeSafety,
+  createFakeSignIn,
+} from '../../api/src/integrations/fake'
+import type { FakeAi, FakeCopies, FakeEmail, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
@@ -45,6 +51,14 @@ export interface World {
   judge: { says: Judgement }
   /** Hears what a test wants said to the voice helper. */
   helper: GivenHelper
+  /** Looks at what is about to be shared. Thinks everything is fine, but for planted marks. */
+  safety: FakeSafety
+  /** Smaller copies of pictures, and stills of films. */
+  copies: FakeCopies
+  /** Starts again with other settings, as a new release does. `admins` are the ids of people. */
+  change: (settings: WorldOptions & { admins?: string[] }) => void
+  /** Looks again at a few things, as every night. */
+  audit: () => Promise<Audited>
   email: FakeEmail
   files: Storage
   signIn: FakeSignIn
@@ -62,7 +76,26 @@ export interface World {
   wipe: (input: { appName: string }) => Promise<void>
 }
 
+/** What a night's audit says of itself. Only numbers. */
+export interface Audited {
+  looked: number
+  closed: number
+  paise: number
+  /** How admins decided, for choosing thresholds: the category, and how sure the first look was in tenths. */
+  decisions: { about: string; sure: number; opened: number; keptClosed: number }[]
+}
+
 export interface WorldOptions {
+  /** What looking at things may cost in a day, for everybody and for one person. Apart from `dailyLimitPaise`. */
+  safetyDailyLimitPaise?: number
+  safetyPersonDailyPaise?: number
+  /** What the nightly audit may cost, and what share of everything it looks at by chance. */
+  safetyAuditPaise?: number
+  safetyAuditPercent?: number
+  /** How long sharing waits for the first look before it answers `checking`. */
+  safetyWaitMs?: number
+  /** Which rules things are checked by. */
+  safetyVersion?: number
   /** False is HELPER=off. */
   hasHelper?: boolean
   /** A database with something in it already. Otherwise an empty one. */
@@ -118,6 +151,8 @@ export async function createWorld({
   const helper = giveHelper(ai, hasHelper)
   const email = createFakeEmail()
   const signIn = createFakeSignIn()
+  const safety = createFakeSafety()
+  const copies = createFakeCopies(files)
   const working: Promise<void>[] = []
   const settings = {
     linkSecret: LINK_SECRET,
@@ -125,6 +160,7 @@ export async function createWorld({
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
+    admins: [] as string[],
     background: (work: Promise<void>) => working.push(work),
   }
   const ports = {
@@ -140,6 +176,8 @@ export async function createWorld({
       ),
     signIn: otherSignIn ?? signIn,
     files,
+    safety,
+    copies,
     ai: outside?.ai ?? ai,
     email: otherEmail === undefined ? email : (otherEmail as unknown as EmailPort),
   }
@@ -182,6 +220,18 @@ export async function createWorld({
     ai,
     judge,
     helper,
+    safety,
+    copies,
+    change: (other) => {
+      Object.assign(settings, other)
+      world.restart()
+    },
+    audit: async () => {
+      expect(anvaya, 'audit from createAnvaya').toHaveProperty('audit')
+      const audited = await (anvaya as unknown as { audit: () => Promise<Audited> }).audit()
+      await settle()
+      return audited
+    },
     email,
     files,
     signIn,

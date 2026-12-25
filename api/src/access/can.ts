@@ -94,6 +94,7 @@ const RULES: Record<Action, Rule> = {
   ask_for_reading: isInCircle,
   see_reading: isShownReading,
   delete_reading: isInReading,
+  take_out: isCore,
 }
 
 /** The only privacy check. */

@@ -1,12 +1,14 @@
 import type { z } from 'zod'
 import { accounts } from './contract/accounts'
 import { children } from './contract/children'
+import { admin } from './contract/admin'
 import { circles } from './contract/circles'
 import { helper } from './contract/helper'
 import { letters } from './contract/letters'
 import { media } from './contract/media'
 import { memories } from './contract/memories'
 import { passkeys } from './contract/passkeys'
+import { safety } from './contract/safety'
 import { stories } from './contract/stories'
 import { timelines } from './contract/timelines'
 import { voices } from './contract/voices'
@@ -21,6 +23,8 @@ export const contract = {
   ...media,
   ...memories,
   ...passkeys,
+  ...admin,
+  ...safety,
   ...stories,
   ...timelines,
   ...voices,

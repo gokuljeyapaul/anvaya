@@ -15,7 +15,7 @@ Read this before adding a request. [API.md](API.md) says how requests behave, an
 
 A person is not one of these for good. The same member is **asker** of one thread and **teller** in another, **sender** or **reader** of a letter, **owner** of a post or memory, **guardian** of a child, and may have lent a voice. Those decide what they may do with that one thing. `can()` holds every such rule, and somebody who may not hears the same `404` as if the thing weren't there.
 
-Sarvam calling back, the nightly clean-up and whoever runs the app are not users of this API. They have no address in it.
+Sarvam calling back and the nightly work are not users of this API. They have no address in it. Whoever runs the app is one only as an admin, below `/admin`. `can()` never knows an admin, and to everybody else those addresses aren't there.
 
 ## 2. What they do
 
@@ -58,6 +58,11 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
+| **Keep safe** | | |
+| Agree that what they share is checked first | Member | Yes |
+| Report something, see their reports, take one back | Whoever received it | Yes |
+| Block somebody, stop blocking | Member | Yes |
+| Take a post, memory or story out of a circle | Core member | Yes |
 
 ## 3. The things
 
@@ -90,6 +95,13 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                                 | One guardian                          |
 | **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
 | **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
+| **Agreement**                                            | That what I share is checked first, and since when                                                                                                                                                   | A person                              |
+| **Check**                                                | How something I share is doing: checking, waiting, held, disputed. Has no address, and is part of the thing                                                                                          | Whoever shared it                     |
+| **Dispute**                                              | "Look again", which lets an admin see this one thing                                                                                                                                                 | Whoever shared it                     |
+| **Report**                                               | "This shouldn't be here." Hides it from me until I take it back                                                                                                                                      | Whoever reported it                   |
+| **Block**                                                | Somebody who can't reach me directly                                                                                                                                                                 | Whoever blocked                       |
+| **Case**                                                 | One thing that waits for an admin, without whose it is                                                                                                                                               | The admins                            |
+| **Record**                                               | What an admin did, and when. Never changed                                                                                                                                                           | Nobody                                |
 
 ## 4. How a thing gets its address
 
@@ -263,6 +275,43 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | POST   | /helper/conversations                    | Ends the one before            | `startHelper`           |
 | POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone   | `tellHelper`            |
 | DELETE | /helper/conversations/{id}               |                                | `endHelper`             |
+
+### Keeping safe
+
+In the contract, and not built yet.
+
+|        | Address                     |                                | Name             |
+| ------ | --------------------------- | ------------------------------ | ---------------- |
+| GET    | /me/agreement               |                                | `seeAgreement`   |
+| PUT    | /me/agreement               | Opening an account does it too | `agree`          |
+| POST   | /disputes                   | Says that an admin will see it | `dispute`        |
+| POST   | /reports                    |                                | `report`         |
+| GET    | /reports                    |                                | `seeReports`     |
+| DELETE | /reports/{id}               |                                | `takeBackReport` |
+| GET    | /blocks                     |                                | `seeBlocked`     |
+| PUT    | /blocks/{personId}          | They are never told            | `block`          |
+| DELETE | /blocks/{personId}          |                                | `unblock`        |
+| DELETE | /circles/{id}/posts/{id}    | Core member                    | `takeOutPost`    |
+| DELETE | /circles/{id}/memories/{id} | Core member                    | `takeOutMemory`  |
+| DELETE | /circles/{id}/turns/{id}    | Core member                    | `takeOutStory`   |
+
+### Admins
+
+In the contract, and not built yet.
+
+|        | Address                         |                                            | Name         |
+| ------ | ------------------------------- | ------------------------------------------ | ------------ |
+| POST   | /admin/sessions                 | Needs a proof. 15 minutes                  | `startAdmin` |
+| DELETE | /admin/sessions/current         |                                            | `endAdmin`   |
+| GET    | /admin/cases                    |                                            | `seeCases`   |
+| POST   | /admin/cases                    |                                            | `takeOrder`  |
+| GET    | /admin/cases/{id}               |                                            | `seeCase`    |
+| POST   | /admin/cases/{id}/looks         | Written down                               | `lookAtCase` |
+| POST   | /admin/cases/{id}/disclosures   | Child cases and orders only, with a reason | `askWhoItIs` |
+| PUT    | /admin/cases/{id}/decision      |                                            | `decideCase` |
+| PUT    | /admin/cases/{id}/closures/{of} | For now, or for good with both admins      | `shutDown`   |
+| DELETE | /admin/cases/{id}/closures/{of} |                                            | `openAgain`  |
+| GET    | /admin/records                  |                                            | `seeRecords` |
 
 ## 6. Where we don't go further, and why
 

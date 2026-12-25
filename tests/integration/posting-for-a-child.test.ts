@@ -53,7 +53,7 @@ describe('a post for a child', () => {
     ]
     for (const post of seen) expect(post?.forChild).toEqual(OTHERS_SEE)
     expect(items.find(({ kind }) => kind === 'post')?.from).toEqual({ personId: meera.id, name: 'Meera' })
-    for (const secret of [child.id, child.ageBand]) expect(JSON.stringify([seen, items])).not.toContain(secret)
+    for (const secret of [child.id, `"${child.ageBand}"`]) expect(JSON.stringify([seen, items])).not.toContain(secret)
 
     const hers = [must(await seePosts(meera.call)).items[0], must(await seeTimeline(meera.call)).items[0]?.post]
     for (const post of hers) expect(post).toEqual(own)

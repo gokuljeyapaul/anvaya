@@ -1,4 +1,4 @@
-import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
+import type { Contract, EndpointName, Input, Output, PersonId } from '@anvaya/shared'
 import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
 interface CallerByAccess {
@@ -9,6 +9,8 @@ interface CallerByAccess {
   signed_in: MemberCaller
   member: MemberCaller
   child_view: ChildCaller
+  /** Known by a session of their own. No family rule takes one. */
+  admin: { adminId: PersonId }
 }
 
 type Who<K extends EndpointName> = Contract[K]['access']['who']

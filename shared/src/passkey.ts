@@ -37,5 +37,12 @@ export const Entered = z.object({ person: Person, recoveryCode: z.string() })
 export type Entered = z.infer<typeof Entered>
 
 /** What needs a fresh proof of who somebody is. */
-export const Change = z.enum(['add_passkey', 'remove_passkey', 'add_password', 'new_recovery_code', 'close_account'])
+export const Change = z.enum([
+  'add_passkey',
+  'remove_passkey',
+  'add_password',
+  'new_recovery_code',
+  'close_account',
+  'be_admin',
+])
 export type Change = z.infer<typeof Change>
