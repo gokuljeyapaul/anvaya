@@ -38,11 +38,19 @@ export function createShare({ db, now, helperDailyMax = HELPER_DAILY_MAX }: Shar
     async open(personId: PersonId): Promise<boolean> {
       return (await count(personId, 'opened')) <= helperDailyMax
     },
-
-    async clearPast(): Promise<void> {
-      await db.query(`delete from helper_day where day < ${dayOf('$1')}`, [now().toISOString()])
-    },
   }
+}
+
+/**
+ * Conversations that are over, whether or not anybody ended them, and the counts of past days. This runs every minute,
+ * and the database allows only so many statements a day, so it is one.
+ */
+export async function clearEnded(db: DatabasePort, now: Date): Promise<void> {
+  await db.query(
+    `with over as (delete from helper_conversation where ends_at <= $1::timestamptz)
+     delete from helper_day where day < ${dayOf('$1')}`,
+    [now.toISOString()],
+  )
 }
 
 /** For an account that closes. Taking back a yes to AI doesn't start the day again. */

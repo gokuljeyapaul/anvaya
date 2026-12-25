@@ -120,11 +120,6 @@ export async function endOnPhone(db: DatabasePort, sessionToken: string): Promis
   await db.query('delete from helper_conversation where session_hash = $1', [await hashToken(sessionToken)])
 }
 
-/** Whatever is over, whether or not anybody ended it. */
-export async function clearEnded(db: DatabasePort, now: Date): Promise<void> {
-  await db.query('delete from helper_conversation where ends_at <= $1::timestamptz', [now.toISOString()])
-}
-
 /** For an account that closes, or somebody who no longer allows AI. */
 export async function forgetConversationsOf(tx: DatabasePort, personId: PersonId): Promise<void> {
   await tx.query('delete from helper_conversation where person_id = $1', [personId])

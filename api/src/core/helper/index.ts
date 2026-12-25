@@ -15,7 +15,7 @@ import type { Understood } from '../../integrations/ports'
 import { holdAiConsent } from '../consent'
 import type { MediaDoor } from '../media'
 import { clearAnswer } from './clear-yes'
-import { clearEnded, end, endOnPhone, find, moveOn, NOTHING_WANTED, open } from './conversations'
+import { end, endOnPhone, find, moveOn, NOTHING_WANTED, open } from './conversations'
 import type { Conversation, Kind, Waiting } from './conversations'
 import { newsOf } from './news'
 import type { NewsNeeds } from './news'
@@ -24,7 +24,7 @@ import { createReplies } from './replies'
 import type { RepliesNeeds } from './replies'
 import { createSending } from './sending'
 import type { SendingNeeds } from './sending'
-import { createShare } from './share'
+import { clearEnded, createShare } from './share'
 import type { ShareNeeds } from './share'
 
 export { forgetConversationsOf } from './conversations'
@@ -192,11 +192,7 @@ export function createHelper(needs: HelperNeeds) {
     },
 
     endOnPhone: (sessionToken: string) => endOnPhone(db, sessionToken),
-    /** Conversations that are over, and how much was said on days that are. */
-    async clearEnded(): Promise<void> {
-      await clearEnded(db, now())
-      await share.clearPast()
-    },
+    clearEnded: () => clearEnded(db, now()),
   }
 }
 
