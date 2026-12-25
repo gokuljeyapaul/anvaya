@@ -9,7 +9,7 @@ import type { MediaDoor } from '../media'
 
 export interface DraftNeeds {
   db: DatabasePort
-  media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'drop'>
+  media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'bytesOf' | 'drop'>
   /** Starts work without making anyone wait for it. */
   wake: () => void
 }
@@ -22,6 +22,11 @@ export interface FromDraft {
   from: LetterSource | null
   language: Language | null
 }
+
+type NoDraft = 'invalid_request' | 'ai_not_allowed' | 'file_too_big'
+
+/** All pages together. They are sent twice as big as they are, and a Worker has 128 MB for everything at once. */
+const PAGES_MAX_BYTES = 25 * 1024 * 1024
 
 /** A letter that is spoken or handwritten, before it is sent. */
 export function createDrafts({ db, media, wake }: DraftNeeds) {
@@ -36,15 +41,16 @@ export function createDrafts({ db, media, wake }: DraftNeeds) {
     start: async (
       writer: PersonId,
       { mediaIds, language }: Input<'startLetterDraft'>,
-    ): Promise<LetterDraft | 'invalid_request' | 'ai_not_allowed'> => {
+    ): Promise<LetterDraft | NoDraft> => {
       const started = await db.transaction(
-        async (tx): Promise<{ id: LetterDraftId } | 'invalid_request' | 'ai_not_allowed'> => {
+        async (tx): Promise<{ id: LetterDraftId } | NoDraft> => {
           await mustStillBeHere(tx, writer)
           const isAllowed = await holdAiConsent(tx, writer)
           if (!(await media.areFree(tx, writer, mediaIds))) return 'invalid_request'
           const source = await media.letterSourceOf(tx, mediaIds)
           if (!source) return 'invalid_request'
           if (!isAllowed) return 'ai_not_allowed'
+          if (source === 'pages' && (await media.bytesOf(tx, mediaIds)) > PAGES_MAX_BYTES) return 'file_too_big'
 
           const [made] = await tx.query<{ id: LetterDraftId }>(
             `insert into letter_draft (writer_id, source, language)

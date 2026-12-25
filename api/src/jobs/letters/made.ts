@@ -73,7 +73,11 @@ export async function askForTranslation(
 }
 
 /** Only looks. Null when nobody has asked for it, or it was forgotten since. */
-export async function translationOf(db: DatabasePort, letterId: LetterId, language: Language): Promise<Translated | null> {
+export async function translationOf(
+  db: DatabasePort,
+  letterId: LetterId,
+  language: Language,
+): Promise<Translated | null> {
   const [found] = await db.query<Translated>(
     `select ${MADE} from letter
        left join letter_job job on job.letter_id = letter.id and job.language = $2

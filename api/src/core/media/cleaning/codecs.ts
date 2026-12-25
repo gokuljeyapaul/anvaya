@@ -10,6 +10,7 @@ import { vorbisHead } from './vorbis'
 const NEEDED = new Map<string, (all: Bytes) => Bytes>([
   ['A_OPUS', opusHead],
   ['A_VORBIS', vorbisHead],
+  ['A_FLAC', flac],
   ['A_PCM/INT/LIT', none],
   ['A_PCM/FLOAT/IEEE', none],
   ['V_VP8', none],
@@ -28,6 +29,15 @@ export function neededBy(codec: string, all: Bytes): Bytes {
 
 function none(): Bytes {
   return new Uint8Array()
+}
+
+/** Only the first block, about the sound itself. Marked as the last, because the others may say anything. */
+function flac(all: Bytes): Bytes {
+  const [BEGINS, LAST, LENGTH] = [4, 0x80, 42]
+  if (all.length < LENGTH || textAt(all, 0, BEGINS) !== 'fLaC') return none()
+  const needed = all.slice(0, LENGTH)
+  needed[BEGINS] = LAST
+  return needed
 }
 
 /** A few facts of one byte each: which, how long, and what. */

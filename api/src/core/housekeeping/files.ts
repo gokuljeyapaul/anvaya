@@ -1,15 +1,17 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
 import { IS_A_PIECE, READING_PLACE, SOUND_PLACE } from '../../jobs'
+import { PAIR } from './pair'
 
 const PAGE = 1000
 
 export type Listing = ReadonlyMap<string, StoredFile>
 
+/** Every file of a family. */
 export async function listFiles(files: Pick<FilesPort, 'list'>): Promise<Listing> {
   const all = new Map<string, StoredFile>()
   const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
   for (let page = await read(); page.length > 0; page = await read(page.at(-1)?.path)) {
-    for (const file of page) all.set(file.path, file)
+    for (const file of page) if (file.path !== PAIR) all.set(file.path, file)
   }
   return all
 }
@@ -33,26 +35,10 @@ export async function unknownOf(db: DatabasePort, paths: string[]): Promise<Set<
   return new Set(unknown.map(({ path }) => path))
 }
 
-/** Fewer than this could really all be lost. */
-const A_FEW = 10
+/** More than this can't be explained by a few broken uploads. Then somebody has to look first. */
+const USUAL = { files: 20, share: 0.1 }
 
-class DatabaseKnowsNoFile extends Error {
-  override readonly name = 'DatabaseKnowsNoFile'
-}
-
-/**
- * With an empty or a wrong database beside the right storage, every file a family has would look lost. So when it knows
- * none of them at all, nothing is removed, and somebody has to look.
- */
-export async function checkTheyBelongTogether(db: DatabasePort, listing: Listing, batch: number): Promise<void> {
-  if (listing.size < A_FEW) return
-  const paths = [...listing.keys()]
-  for (let i = 0; i < paths.length; i += batch) {
-    const some = paths.slice(i, i + batch)
-    if ((await unknownOf(db, some)).size < some.length) return
-  }
-  throw new DatabaseKnowsNoFile()
-}
+export const isUsual = (lost: number, all: number) => lost <= USUAL.files && lost <= all * USUAL.share
 
 /** Every file that should be there now. Not one still on its way, or that was refused or deleted. */
 const EXPECTED = `

@@ -9,7 +9,7 @@ import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
 import { makeRoom } from './start'
 import type { NoRoom } from './start'
-import { areFree, hold, letterSourceOf } from './uses'
+import { areFree, bytesOf, hold, letterSourceOf } from './uses'
 
 export { dropMedia, dropRecording, forgetFiles, forgetMediaOf, forgetRecordings, handOverMedia } from './clearing'
 export { UNUSED, UNUSED_BUT_FOR_DRAFTS } from './uses'
@@ -90,6 +90,7 @@ export function createMedia(needs: MediaNeeds) {
     /** Until the transaction ends, nobody else can use or delete these. */
     hold,
     letterSourceOf,
+    bytesOf,
     async mayBePicture(tx: DatabasePort, owner: PersonId, mediaId: MediaId): Promise<boolean> {
       if (!(await areFree(tx, owner, [mediaId]))) return false
       return (await tx.query(`select 1 from media where id = $1 and kind = 'picture'`, [mediaId])).length > 0

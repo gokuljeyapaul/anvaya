@@ -1,42 +1,35 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AiPorts, DatabasePort } from '../../api/src/integrations/ports'
 import { createPaidAi } from '../../api/src/jobs/paid-ai'
-import { createSpending } from '../../api/src/jobs/spending'
+import type { PaidAi } from '../../api/src/jobs/paid-ai'
 import { jpeg } from '../support/made/jpeg'
 import { VOICES } from '../support/made/voices'
-import type { Products } from '../support/product-types'
 import { emptyDatabase } from '../support/products'
 import { createStandInProducts, dictated } from '../support/sarvam-products'
 
-/** What the job steps are given for letters and pages. */
-type Paid = Products['dictation'] &
-  Products['pages'] & {
-    /** Counts the seconds really used, in the transaction that keeps the letter, so they count only once. */
-    countSeconds: (tx: DatabasePort, seconds: number) => Promise<void>
-  }
-const CALLS = ['startTidying', 'fetchLetter', 'forgetLetter', 'countSeconds', 'startReading', 'fetchReading']
-
-/** Ten minutes at 50 paise, because nobody knows yet how long the letter is. */
-const SET_ASIDE = 500
+/** Half an hour at 50 paise, because nobody knows how long the letter is. */
+const SET_ASIDE = 1500
 let db: DatabasePort
 
 beforeEach(async () => {
   db = await emptyDatabase()
 })
 
-function paying(ai: AiPorts, limit = 1000): Paid {
-  const paid: unknown = createPaidAi(ai, createSpending(db, limit))
-  const found = new Map<string, unknown>(Object.entries(paid as object))
-  expect(CALLS.filter((call) => typeof found.get(call) !== 'function')).toEqual([])
-  return paid as Paid
-}
+/** What the job steps are given for letters and pages. Whose share it is taken from is tested by itself. */
+const paying = (ai: AiPorts, limit = 2000): PaidAi =>
+  createPaidAi(db, ai, { dailyLimitPaise: limit, dailySharePaise: limit })({ pays: null, allows: null })
 
 async function spent(): Promise<number> {
   const [row] = await db.query<{ paise: number }>('select coalesce(sum(paise), 0)::int as paise from spending')
   return row?.paise ?? -1
 }
-const letter = () => ({ audio: new Blob([VOICES['audio/wav']?.() ?? '']).stream(), language: 'en-IN' as const })
-const two = () => ({ pages: [jpeg().buffer, jpeg().buffer], language: 'en-IN' as const })
+const letter = (seconds: number | null = null) => ({
+  open: () => Promise.resolve(new Blob([VOICES['audio/wav']?.() ?? '']).stream()),
+  seconds,
+  language: 'en-IN' as const,
+})
+const page = () => Promise.resolve(jpeg().buffer)
+const two = () => ({ pages: [page, page], language: 'en-IN' as const })
 const lasting = (seconds: number) => {
   const answer = dictated()
   const usage = { ...answer.result.usage, audio_duration_s: seconds }
@@ -45,7 +38,7 @@ const lasting = (seconds: number) => {
 const working = () => Response.json({ job_id: 'letter-1', job_state: 'Running', error: null, result: null })
 
 describe('paying for a letter', () => {
-  it('sets ten minutes aside, and looking changes nothing however often', async () => {
+  it('sets half an hour aside, and looking changes nothing however often', async () => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('dictated', (_sent, times) => (times < 4 ? working() : lasting(8.4)))
     const paid = paying(sarvam.ai)
@@ -58,8 +51,8 @@ describe('paying for a letter', () => {
 
   it.each([
     ['a short letter', 8.4, 7],
-    ['exactly ten minutes', 600, 500],
-    ['longer than ten minutes, even past the limit', 1500, 1250],
+    ['exactly half an hour', 1800, 1500],
+    ['longer than that, even past the limit', 2700, 2250],
   ])('then counts the real seconds: %s', async (_what, long, paise) => {
     const sarvam = createStandInProducts()
     sarvam.answers.set('dictated', () => lasting(long))
@@ -67,8 +60,13 @@ describe('paying for a letter', () => {
     const { jobId } = await paid.startTidying(letter())
     const found = await paid.fetchLetter(jobId)
     if (found.status !== 'done') throw new Error('No letter')
-    await db.transaction((tx) => paid.countSeconds(tx, found.seconds))
+    await db.transaction((tx) => paid.countSeconds(tx, found.seconds, null))
     expect(await spent()).toBe(paise)
+  })
+
+  it('sets aside only what it lasts, when that is known', async () => {
+    await paying(createStandInProducts().ai).startTidying(letter(61))
+    expect(await spent()).toBe(100)
   })
 
   // Two workers may find the same letter. Only the one that keeps it counts it.
@@ -76,7 +74,7 @@ describe('paying for a letter', () => {
     const paid = paying(createStandInProducts().ai)
     await paid.startTidying(letter())
     const keeping = db.transaction(async (tx) => {
-      await paid.countSeconds(tx, 8.4)
+      await paid.countSeconds(tx, 8.4, null)
       throw new Error('Somebody else kept it')
     })
     await expect(keeping).rejects.toThrow('Somebody else kept it')
@@ -93,7 +91,7 @@ describe('paying for a letter', () => {
       await expect(paid.fetchLetter(jobId)).rejects.toMatchObject({ failure: { charged: false } })
     }
     expect(await spent()).toBe(SET_ASIDE)
-    await db.transaction((tx) => paid.countSeconds(tx, 0))
+    await db.transaction((tx) => paid.countSeconds(tx, 0, null))
     expect(await spent()).toBe(0)
   })
 

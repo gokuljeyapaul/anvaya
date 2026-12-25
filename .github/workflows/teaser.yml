@@ -40,7 +40,7 @@ jobs:
             if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # This gives it no address, so it can't take the app's.
       - name: Publish the page
         env:

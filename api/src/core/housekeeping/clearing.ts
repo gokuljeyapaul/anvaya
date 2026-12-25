@@ -1,10 +1,11 @@
 import type { CircleId, MediaId } from '@anvaya/shared'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
 import { READING_PLACE } from '../../jobs'
 import { forgetOldDrafts } from '../letters'
 import type { MediaDoor } from '../media'
+import { PlainError } from '../plain-error'
 import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD, UNUSED_UPLOAD_LATER } from './due'
-import { checkTheyBelongTogether, unknownOf } from './files'
+import { isUsual, unknownOf } from './files'
 import type { Listing } from './files'
 import type { Kind } from './kinds'
 
@@ -21,6 +22,8 @@ export interface Round extends ClearingNeeds {
   batch: number
   /** Null when storage would not say. */
   listing: Listing | null
+  /** How many lost files somebody has looked at, and is sure of. */
+  lost: number | undefined
   /** Called as soon as something is gone, or would go, so a run that breaks off still counts right. */
   note: (count: number, bytes?: number) => void
 }
@@ -35,11 +38,9 @@ interface Way {
 export const WAYS: Record<Kind, Way> = {
   unusedUploads: { show: showUploads, clear: clearUploads },
   lostFiles: {
-    show: (round) =>
-      eachLost(round, ({ bytes }) => {
-        round.note(1, bytes)
-        return Promise.resolve()
-      }),
+    async show(round) {
+      for (const { bytes } of await lostFiles(round)) round.note(1, bytes)
+    },
     clear: clearLost,
   },
   endedLinks: rows('endedLinks'),
@@ -109,34 +110,40 @@ async function clearUploads({ db, media, days, batch, listing, note }: Round): P
   })
 }
 
-type Lost = (file: { path: string; bytes: number }) => Promise<void>
-
-async function eachLost({ db, days, batch, listing }: Round, work: Lost): Promise<void> {
-  if (!listing) return
-  await checkTheyBelongTogether(db, listing, batch)
+/** All of them, before the first is removed. */
+async function lostFiles({ db, days, batch, listing }: Round): Promise<StoredFile[]> {
   const before = Date.now() - asDays(days) * 24 * 60 * 60 * 1000
-  const old = [...listing.values()].filter(({ storedAt }) => Date.parse(storedAt) < before)
+  const old = [...(listing?.values() ?? [])].filter(({ storedAt }) => Date.parse(storedAt) < before)
+  const lost: StoredFile[] = []
   for (let i = 0; i < old.length; i += batch) {
     const some = old.slice(i, i + batch)
     const unknown = await unknownOf(
       db,
       some.map(({ path }) => path),
     )
-    for (const file of some) if (unknown.has(file.path)) await work(file)
+    lost.push(...some.filter(({ path }) => unknown.has(path)))
   }
+  return lost
 }
 
 /** One that storage refuses doesn't stand in the way of the others. */
 async function clearLost(round: Round): Promise<void> {
+  const lost = await lostFiles(round)
+  const isSure = round.lost === undefined ? isUsual(lost.length, round.listing?.size ?? 0) : round.lost === lost.length
+  // A database that was put back from a backup knows none of the newest files, and they are all there is of them.
+  if (!isSure) {
+    const count = String(lost.length)
+    throw new PlainError(`Kept every lost file, because there are ${count}. If they may all go, add: --lost ${count}`)
+  }
   const failed: unknown[] = []
-  await eachLost(round, async ({ path, bytes }) => {
+  for (const { path, bytes } of lost) {
     try {
       await round.files.remove([path])
       round.note(1, bytes)
     } catch (error) {
       failed.push(error)
     }
-  })
+  }
   if (failed.length > 0) throw failed[0]
 }
 

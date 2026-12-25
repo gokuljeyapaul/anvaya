@@ -10,6 +10,9 @@ on:
         type: choice
         options: [show, clean]
         default: show
+      lost:
+        description: How many lost files may go, when a run has kept them because there are more than usual
+        type: string
 
 permissions:
   contents: read
@@ -34,11 +37,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Anybody can read what this prints: kinds, counts, sizes and times, and nothing else.
       - name: Clean up
         env:
           WHAT: ${{ inputs.what }}
+          LOST: ${{ inputs.lost }}
           DATABASE: supabase
           FILES: r2
           SIGN_IN: supabase
@@ -63,8 +67,12 @@ jobs:
             exit 1
           fi
 
-          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$WHAT" = clean ]; then
+          if [[ -n "$LOST" && ! "$LOST" =~ ^[0-9]+$ ]]; then echo "Only a number says how many may go."; exit 1; fi
+
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             npm run clean -- --confirm
+          elif [ "$WHAT" = clean ]; then
+            npm run clean -- --confirm ${LOST:+--lost "$LOST"}
           else
             npm run clean
           fi

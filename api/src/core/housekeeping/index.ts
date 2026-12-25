@@ -1,5 +1,7 @@
+import type { FilesPort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Trash } from '../trash'
+import { checkTheyBelongTogether } from './pair'
 import { WAYS } from './clearing'
 import type { ClearingNeeds } from './clearing'
 import { countMissing, listFiles } from './files'
@@ -11,10 +13,17 @@ export type { Keep, Kind, Line } from './kinds'
 export { createWipe } from './wipe'
 
 export interface HousekeepingNeeds extends ClearingNeeds {
+  files: ClearingNeeds['files'] & Pick<FilesPort, 'size' | 'read' | 'write'>
   trash: Pick<Trash, 'empty'>
   /** How long each kind of thing is kept. What is left out is kept as long as KEEP says. */
   keep?: Partial<Keep>
   report: (error: unknown) => void
+}
+
+export interface CleanUpInput {
+  confirm: boolean
+  batch?: number
+  lost?: number | undefined
 }
 
 export interface CleanUp {
@@ -34,11 +43,15 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
   const keep: Keep = { ...KEEP, ...needs.keep }
 
   /** Whatever fails, the rest still happens. The original error may name anything, so only its kind is told. */
-  async function attempt<T>(what: Kind | 'missingFiles', work: () => Promise<T>): Promise<T | null> {
+  async function attempt<T>(what: Kind | 'storage' | 'missingFiles', work: () => Promise<T>): Promise<T | null> {
     try {
       return await work()
     } catch (error) {
-      report(new PlainError(`A clean-up could not finish with ${what}: ${kindOf(error)}`))
+      report(
+        error instanceof PlainError
+          ? error
+          : new PlainError(`A clean-up could not finish with ${what}: ${kindOf(error)}`),
+      )
       return null
     }
   }
@@ -51,9 +64,17 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
   }
 
   return {
-    /** Without `confirm` it only says what would go, and changes nothing at all. */
-    async cleanUp({ confirm, batch = BATCH }: { confirm: boolean; batch?: number }): Promise<CleanUp> {
+    /**
+     * Without `confirm` it only says what would go, and changes nothing at all. When more files than usual look lost,
+     * they stay until somebody says in `lost` exactly how many may go.
+     */
+    async cleanUp({ confirm, batch = BATCH, lost }: CleanUpInput): Promise<CleanUp> {
       const lines: Line[] = KINDS.map((kind) => ({ kind, count: 0, bytes: 0 }))
+      const isRight = await attempt('storage', async () => {
+        await checkTheyBelongTogether(needs, confirm)
+        return true
+      })
+      if (!isRight) return { lines, missingFiles: 0 }
       const listing: Listing | null = await attempt('lostFiles', () => listFiles(files))
       const missing = listing && (await attempt('missingFiles', () => countMissing(db, files, listing)))
 
@@ -66,7 +87,7 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
           line.bytes += bytes
         }
         const work = WAYS[kind][confirm ? 'clear' : 'show']
-        await attempt(kind, () => work({ ...needs, days, batch, listing, note }))
+        await attempt(kind, () => work({ ...needs, days, batch, listing, lost, note }))
       }
 
       if (confirm) {

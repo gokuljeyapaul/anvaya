@@ -19,7 +19,7 @@ import {
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
 import { createHousekeeping, createWipe } from './core/housekeeping'
-import type { CleanUp, Keep } from './core/housekeeping'
+import type { CleanUp, CleanUpInput, Keep } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia } from './core/media'
 import { readConsents, setConsent } from './core/consent'
@@ -101,7 +101,7 @@ export interface Anvaya {
   /** Retries and catches up. Called every few minutes. */
   tick: () => Promise<void>
   /** Clears what is no longer needed, or only says what would go. Never part of `tick`: a nightly run calls it. */
-  cleanUp: (input: { confirm: boolean; batch?: number }) => Promise<CleanUp>
+  cleanUp: (input: CleanUpInput) => Promise<CleanUp>
   /** Removes everybody and everything. Needs the exact name of this app. */
   wipe: (input: { appName: string }) => Promise<void>
 }

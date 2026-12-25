@@ -11,9 +11,10 @@ alter table kept_word
   add column start_ms integer check (start_ms >= 0),
   add column end_ms integer check (end_ms >= start_ms);
 update kept_word set
-  text = said.word ->> 'text', start_ms = (said.word ->> 'startMs')::int, end_ms = (said.word ->> 'endMs')::int
-  from (select turn_id, content -> 'words' as words from derived where kind = 'transcript') as told,
-       lateral (select told.words -> kept_word.word as word) as said
+  text = told.words -> kept_word.word ->> 'text',
+  start_ms = (told.words -> kept_word.word ->> 'startMs')::int,
+  end_ms = (told.words -> kept_word.word ->> 'endMs')::int
+  from (select turn_id, content -> 'words' as words from derived where kind = 'transcript') as told
  where told.turn_id = kept_word.turn_id;
 update kept_word set meaning = found.meaning
   from (select turn_id, (suggested ->> 'word')::int as word, suggested ->> 'meaning' as meaning

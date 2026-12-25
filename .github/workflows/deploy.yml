@@ -54,7 +54,7 @@ jobs:
             if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
           done
           exit "$missing"
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run verify
       - name: Bring the database up to date
         env:
