@@ -1,7 +1,7 @@
 import type { Circle } from '@anvaya/shared'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createClient } from '../../web/src/api/client'
-import type { Call, ClientOptions } from '../../web/src/api/client'
+import type { Call } from '../../web/src/api/client'
 import { linkTokenIn } from '../support/browser'
 import { membersOf, newPerson, PASSWORD, send } from '../support/circles'
 import { accepts, declines, seesInvitation } from '../support/invitations'
@@ -46,7 +46,7 @@ it('travels in a header of its own, and only where an invitation is meant', asyn
       sent.push(new Request(url, init))
       return Promise.resolve(new Response(null, { status: 204 }))
     },
-  } as ClientOptions)
+  })
   for (const name of [...HOLDING, 'seeQuestion', 'seeProfile', 'startCircle'])
     await send(call, name, { name: 'Kamala' })
 
