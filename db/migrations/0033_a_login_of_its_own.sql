@@ -6,6 +6,8 @@ exception when duplicate_object or unique_violation then null;
 end $$;
 
 grant usage on schema public to anvaya_app;
+-- One that comes later needs this too.
+grant usage, select on all sequences in schema public to anvaya_app;
 
 -- Row security lets nobody in. This lets in exactly this login. A table that comes later needs the same two lines.
 do $$ declare ours text; begin
