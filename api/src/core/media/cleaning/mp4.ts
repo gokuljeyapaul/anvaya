@@ -7,8 +7,10 @@ import type { Change } from './changes'
 import { cleanIndex, cleanPiece } from './mp4-index'
 import type { CleanIndex } from './mp4-index'
 import { samplesOfPiece } from './mp4-pieces'
-import { SAMPLES_IN_A_PACKET } from './mp4-sound'
+import { MOST_STRETCHES } from './mp4-samples'
 import type { Stretch } from './mp4-samples'
+import { SAMPLES_IN_A_PACKET } from './mp4-sound'
+import type { Played } from './mp4-sound'
 import { readerOf } from './window'
 import type { Read } from './window'
 
@@ -47,12 +49,13 @@ export async function planMp4(file: Upload, kind: 'voice' | 'video'): Promise<{ 
         samplesOfPiece(bytes, piece, box.typeAt - 4, index.usualSizes),
       )
       for (const stretch of stretches) inPieces.push(stretch)
+      if (inPieces.length > MOST_STRETCHES) throw new Unclean()
     } else if (!HARMLESS.includes(box.type)) add(changes, hide(box))
   }
   const index = whole(indexes, played, pieces, kind)
   const stretches = [...index.played, ...inPieces]
   add(changes, notPlayed(stretches, played))
-  return { changes, heard: kind === 'voice' ? heardIn(stretches, index.rate) : { ms: null } }
+  return { changes, heard: kind === 'voice' ? heardIn(stretches, index.sound) : { ms: null } }
 }
 
 /** The one index of a film that has everything it needs. */
@@ -65,9 +68,10 @@ function whole(indexes: CleanIndex[], played: Box[], pieces: number, kind: 'voic
 }
 
 /** A voice has only sound, so every packet counts. */
-function heardIn(stretches: Stretch[], rate: number | null): Heard {
+function heardIn(stretches: Stretch[], sound: Played | null): Heard {
+  if (!sound || stretches.some(({ biggest }) => biggest > sound.mostBytes)) return { ms: null }
   const packets = stretches.reduce((sum, { samples }) => sum + samples, 0)
-  return { ms: rate ? (packets * SAMPLES_IN_A_PACKET * 1000) / rate : null }
+  return { ms: (packets * SAMPLES_IN_A_PACKET * 1000) / sound.rate }
 }
 
 function add(changes: Change[], more: Change[]): void {

@@ -97,7 +97,8 @@ create index on safety_look (heard_at) where heard is not null;
 -- What looking cost in a day, for everybody (nobody's id) and for each person. Apart from the money for stories.
 create table safety_spending (
   day date not null,
-  -- No reference, because a look that is still being paid for may outlive them.
+  -- No reference, because a look that is still being paid for may outlive them, and because all who answer through the
+  -- links of one person pay as somebody of their own.
   person_id uuid not null,
   paise integer not null check (paise >= 0),
   primary key (day, person_id)

@@ -14,6 +14,14 @@ export function whyNoAi(seconds: Seconds): WithoutAi | null {
   return seconds > MOST_MINUTES * 60 + 1 ? 'too_long' : null
 }
 
-/** Not corrected by the last word later, because silence costs as much as talking. */
+/** Silence costs as much as talking, so a last word that comes early changes nothing. */
 export const minutesToPay = (seconds: Seconds): number =>
   seconds === null ? MOST_MINUTES : Math.min(MOST_MINUTES, Math.max(1, Math.ceil(seconds / 60)))
+
+/**
+ * How much longer it was after all, by its last word. Somebody can still make a recording that plays for longer than we
+ * count: with several frames of AAC packed as one, or with frames that change the speed. This way it works about once
+ * for each share, and not all day.
+ */
+export const minutesNotPaid = (words: { endMs: number }[], seconds: Seconds): number =>
+  Math.max(0, Math.ceil(words.reduce((last, { endMs }) => Math.max(last, endMs), 0) / 60_000) - minutesToPay(seconds))

@@ -1,4 +1,3 @@
-import type { PersonId } from '@anvaya/shared'
 import { signedWith } from '../../access/secret-token'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
@@ -47,7 +46,7 @@ export function createLooking(needs: LookingNeeds) {
   const { prices } = safety
   const most = longestMinutes(needs, prices)
 
-  const lookAt = (payer: PersonId | null, part: Part) =>
+  const lookAt = (payer: string | null, part: Part) =>
     money.pay(payer, part.kind === 'words' ? prices.lookAtWords : prices.lookAtPicture, async () =>
       verdictOf(await safety.look(part)),
     )
@@ -61,7 +60,7 @@ export function createLooking(needs: LookingNeeds) {
   const minutesOf = ({ kind, seconds, bytes }: SharedFile) =>
     Math.min(most, Math.ceil(kind === 'video' ? bytes / FILM_BYTES_A_MINUTE : (seconds ?? 0) / 60) || 1)
 
-  async function listen(payer: PersonId | null, file: SharedFile, print: string, begun: Begun): Promise<string> {
+  async function listen(payer: string | null, file: SharedFile, print: string, begun: Begun): Promise<string> {
     const { jobId } = begun
     const paid = minutesOf(file) * prices.listenPerMinute
     const work = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id) })
@@ -78,12 +77,12 @@ export function createLooking(needs: LookingNeeds) {
     }
   }
 
-  async function hear(payer: PersonId | null, file: SharedFile, print: string, begun: Begun): Promise<Verdict> {
+  async function hear(payer: string | null, file: SharedFile, print: string, begun: Begun): Promise<Verdict> {
     const text = begun.heard ?? (await listen(payer, file, print, begun))
     return text.trim() === '' ? FINE : lookAt(payer, { kind: 'words', text })
   }
 
-  async function lookAtFile(payer: PersonId | null, file: SharedFile): Promise<Verdict> {
+  async function lookAtFile(payer: string | null, file: SharedFile): Promise<Verdict> {
     if (file.status === 'waiting') throw new NotCleanedYet()
     if (file.status === 'refused' || !canBeHeard(file)) return CANT_BE_OPENED
     const print = await printOf(file)
@@ -110,13 +109,13 @@ export function createLooking(needs: LookingNeeds) {
   /** What nobody could count is never paid for by guessing. */
   const canBeHeard = (file: SharedFile) => !isVoice(file) || (file.seconds !== null && !isTooLong(file.seconds, most))
 
-  async function lookAtWords(payer: PersonId | null, text: string): Promise<Verdict> {
+  async function lookAtWords(payer: string | null, text: string): Promise<Verdict> {
     const print = await signedWith(linkSecret, `safety/words/${text}`)
     return looks.once(print, () => lookAt(payer, { kind: 'words', text }))
   }
 
   /** With a yes to AI, a story is written down once: for this, and for all that is made of it. */
-  async function lookAtTurn(payer: PersonId | null, id: string, files: SharedFile[]): Promise<Verdict> {
+  async function lookAtTurn(payer: string | null, id: string, files: SharedFile[]): Promise<Verdict> {
     const written = files.length > 0 ? await needs.writtenDown(id) : null
     if (written?.text === null) throw new NotWrittenYet()
     if (written?.text?.trim()) return lookAtWords(payer, written.text)
@@ -125,13 +124,15 @@ export function createLooking(needs: LookingNeeds) {
 
   return {
     most,
-    at: ({ kind, id, author: payer, words, files: shared }: Thing): Promise<Verdict> =>
-      untilNotFine([
-        ...words.map((text) => () => lookAtWords(payer, text)),
+    at({ kind, id, author, payer, words, files: shared }: Thing): Promise<Verdict> {
+      const pays = payer ?? author
+      return untilNotFine([
+        ...words.map((text) => () => lookAtWords(pays, text)),
         ...(kind === 'turn'
-          ? [() => lookAtTurn(payer, id, shared)]
-          : shared.map((file) => () => lookAtFile(payer, file))),
-      ]),
+          ? [() => lookAtTurn(pays, id, shared)]
+          : shared.map((file) => () => lookAtFile(pays, file))),
+      ])
+    },
   }
 }
 
@@ -151,4 +152,5 @@ async function untilNotFine(looks: (() => Promise<Verdict>)[]): Promise<Verdict>
 const digestOf = async (content: ReadableStream | ArrayBuffer) =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', await new Response(content).arrayBuffer()))
 const hexOf = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
 export type Looking = ReturnType<typeof createLooking>

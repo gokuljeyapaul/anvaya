@@ -7,7 +7,7 @@ import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integration
 import { createLetterWork } from './letters'
 import { whyNoAi } from './length'
 import { createPaidAi, NoLongerAllowed } from './paid-ai'
-import type { PaidAi } from './paid-ai'
+import type { PaidAi, Payer } from './paid-ai'
 import { createReadingWork } from './readings'
 import type { Tales } from './readings'
 import {
@@ -98,6 +98,12 @@ async function addNext(tx: DatabasePort, turnId: TurnId, kind: TurnKind): Promis
 const isOpen = async (tx: DatabasePort, turnId: TurnId) =>
   (await tx.query(`select 1 where ${isFine({ kind: 'turn', id: '$1' })}`, [turnId])).length > 0
 
+const payerOf = ({ authorId, linkMaker }: TurnForAi): Payer => ({
+  pays: linkMaker ?? authorId,
+  byLinks: linkMaker !== null,
+  allows: authorId,
+})
+
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
 
 /** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, spending_share, served, derived, letter_job, letter_made, reading_job. */
@@ -123,7 +129,7 @@ export function createJobs(given: JobsNeeds): Jobs {
       await leaveWithoutAi(db, job, whyNot)
       return
     }
-    const itsAi = aiFor({ pays: turn.authorId, allows: turn.authorId })
+    const itsAi = aiFor(payerOf(turn))
     const outcome = await STEPS[job.kind]({ ...needs, ai: itsAi }, turn, (externalId) =>
       noteOutsideJob(db, job, externalId),
     )
@@ -131,20 +137,22 @@ export function createJobs(given: JobsNeeds): Jobs {
     else await waitForCallback(db, job, outcome.waitingFor)
   }
 
-  async function storeTranscript(job: Job, { authorId }: TurnForAi, externalId: string): Promise<void> {
-    const transcript = await aiFor({ pays: authorId, allows: authorId }).fetchTranscript(externalId)
+  async function storeTranscript(job: Job, turn: TurnForAi, externalId: string): Promise<void> {
+    const itsAi = aiFor(payerOf(turn))
+    const transcript = await itsAi.fetchTranscript(externalId)
     await db.transaction(async (tx) => {
       // First of all, as when they say no, so the two can't wait for each other.
-      const isAllowed = await holdAiConsent(tx, authorId)
+      const isAllowed = await holdAiConsent(tx, turn.authorId)
       // The turn before the job, as when a turn is deleted, so the two can't wait for each other. Nobody can let others
       // see it meanwhile, so either they begin the next steps or we do.
-      const [turn] = await tx.query<{ kind: TurnKind }>('select kind from turn where id = $1 for no key update', [
+      const [told] = await tx.query<{ kind: TurnKind }>('select kind from turn where id = $1 for no key update', [
         job.turnId,
       ])
       if (!(await finishJob(tx, job))) return
+      await itsAi.countWords(tx, transcript, turn.seconds)
       if (!isAllowed) return
       await saveResult(tx, job.turnId, 'transcript', transcript)
-      if (turn && (await isOpen(tx, job.turnId))) await addNext(tx, job.turnId, turn.kind)
+      if (told && (await isOpen(tx, job.turnId))) await addNext(tx, job.turnId, told.kind)
     })
   }
 

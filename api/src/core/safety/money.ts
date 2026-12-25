@@ -1,4 +1,3 @@
-import type { PersonId } from '@anvaya/shared'
 import { AiFailed, MOST_STILLS } from '../../integrations/ports'
 import type { DatabasePort, SafetyPrices } from '../../integrations/ports'
 
@@ -38,7 +37,7 @@ export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
     if (taken.length === 0) throw new NoMoneyForSafety()
   }
 
-  const correct = (person: PersonId | null, paise: number) =>
+  const correct = (person: string | null, paise: number) =>
     db.query(
       `update safety_spending set paise = greatest(0, paise + $2::int)
         where day = ${TODAY} and person_id = any($1::uuid[])`,
@@ -49,7 +48,7 @@ export function createSafetyMoney(db: DatabasePort, limits: SafetyLimits) {
     correct,
 
     /** Pays first, and takes it back if the call surely cost nothing. */
-    async pay<T>(person: PersonId | null, paise: number, work: () => Promise<T>): Promise<T> {
+    async pay<T>(person: string | null, paise: number, work: () => Promise<T>): Promise<T> {
       await db.transaction(async (tx) => {
         // Their share first, always, so two can't wait for each other.
         if (person !== null) await take(tx, person, paise, limits.safetyPersonDailyPaise)

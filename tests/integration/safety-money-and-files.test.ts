@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
 import { AiFailed, STILL_LISTENING } from '../../api/src/integrations/ports'
+import { tellsAStory } from '../support/children'
 import { updateProfile } from '../support/circles'
 import { daysPass } from '../support/housekeeping'
 import { wav } from '../support/made/wav'
 import { sends } from '../support/media'
-import { appaTellsAStory, must, storyIn } from '../support/people'
+import { appaTellsAStory, arjunIn, arjunStartsACircle, must, storyIn } from '../support/people'
 import { BAD, holdBack, NOT_FOUND, picturePost, report, safeFamily } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
 import { changePost, createPost, deletePost, seePost, writes } from '../support/timelines'
@@ -102,4 +103,15 @@ it('a new city that isn’t fine is read by its owner alone', async () => {
   await world.settle()
   const { members } = must(await meera.call('seeCircle', { circleId: circle.id }))
   expect(members.find(({ id }) => id === arjun.id)).toMatchObject({ name: 'Arjun', city: null })
+})
+
+it('everybody who answers through one person’s links has one part of the day together', async () => {
+  const world = await createWorld({ safetyPersonDailyPaise: 60 })
+  const family = await arjunStartsACircle(world)
+  const arjun = { call: family.arjun, id: arjunIn(family.circle) }
+  await tellsAStory(world, { arjun, circle: family.circle }, { aiAllowed: false })
+  // The same words cost nothing the second time.
+  await world.db.exec('truncate safety_look')
+  await expect(tellsAStory(world, { arjun, circle: family.circle }, { aiAllowed: false })).rejects.toThrow('no story')
+  expect(world.safety.asked.filter(({ pass }) => pass === 'listen')).toHaveLength(1)
 })

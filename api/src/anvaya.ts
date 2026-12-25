@@ -190,6 +190,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     files,
     jobs,
     media,
+    counting,
     wake,
     safety,
     trash,

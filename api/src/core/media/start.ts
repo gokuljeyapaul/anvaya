@@ -1,11 +1,11 @@
 import { MediaId } from '@anvaya/shared'
-import type { MediaKind, PersonId } from '@anvaya/shared'
+import type { MediaKind } from '@anvaya/shared'
 import type { DatabasePort, TemporaryLink } from '../../integrations/ports'
 import type { MediaNeeds } from './needs'
 import { whyNot } from './rules'
 import type { Refusal } from './rules'
 import { takeShare } from './share'
-import type { ShareIsUp } from './share'
+import type { Sender, ShareIsUp } from './share'
 
 export interface NewMedia {
   kind: MediaKind
@@ -19,12 +19,13 @@ type Needs = Pick<MediaNeeds, 'files' | 'limits' | 'now'>
 export async function makeRoom(
   tx: DatabasePort,
   { files, limits, now }: Needs,
-  owner: PersonId,
+  sender: Sender,
   { kind, contentType, bytes }: NewMedia,
 ): Promise<(TemporaryLink & { mediaId: MediaId }) | NoRoom> {
   const refusal =
-    whyNot(limits, { kind, contentType, bytes }) ?? (await takeShare(tx, limits, { owner, bytes, now: now() }))
+    whyNot(limits, { kind, contentType, bytes }) ?? (await takeShare(tx, limits, { ...sender, bytes, now: now() }))
   if (refusal) return refusal
+  const { owner } = sender
   const mediaId = MediaId.parse(crypto.randomUUID())
   const uploadPath = `${owner}/${mediaId}`
   // The clean copy is never where the phone can still send something.
