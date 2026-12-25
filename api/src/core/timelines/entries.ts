@@ -18,6 +18,9 @@ export interface EntryRow extends Omit<Entry, 'post' | 'letter' | 'memory'> {
 /** Everything, or only one kind. The `own_` ones are those the viewer made, and the `private_` ones what nobody else sees. */
 export type Shown = keyof typeof SHOWN
 
+/** Such as 1974-06-02. Null for no end. */
+export type Days = readonly [from: string | null, to: string | null]
+
 interface Wanted {
   viewer: PersonId
   /** Null for all the viewer's circles, and what they keep for themselves. */
@@ -29,7 +32,9 @@ interface Wanted {
   /** Which letters have landed by now. */
   now: Date
   /** The last entry already seen. */
-  from: Place | null
+  after: Place | null
+  /** Only these days, both included. */
+  days: Days
   count: number
 }
 
@@ -87,6 +92,18 @@ const SHOWN = {
   private_posts: `${OWN_POSTS} and not exists (select 1 from post_circle where post_id = post.id)`,
 }
 
+const AS_NUMBER = (day: string) => `to_char(${day}::date, 'YYYYMMDD')::integer`
+/** A day begins where the person looking lives. */
+const MIDNIGHT = (day: string) =>
+  `(${day})::timestamp at time zone coalesce((select time_zone from person where id = $1), 'UTC')`
+/** June 1974 is 19740600, so it comes before each of its days, and is found by any of them. */
+const IN_THESE_DAYS = `case when $3 = 'happened'
+  then ($10::date is null or first >= ${AS_NUMBER('$10')}
+        or first in (${AS_NUMBER('$10')} / 100 * 100, ${AS_NUMBER('$10')} / 10000 * 10000))
+   and ($11::date is null or first <= ${AS_NUMBER('$11')})
+  else ($10::date is null or arrived_at >= ${MIDNIGHT('$10::date')})
+   and ($11::date is null or arrived_at < ${MIDNIGHT('$11::date + 1')}) end`
+
 /** Which circles the entries on this page are shared with. */
 const SHARED = `
   select post_id as id, circle_id from post_circle where post_id in (select id from page)
@@ -95,7 +112,7 @@ const SHARED = `
 
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
-  const { viewer, circleId, childId, order, show, now, from, count } = wanted
+  const { viewer, circleId, childId, order, show, now, after, days, count } = wanted
   // Not every kind asks for the time or a child, and Postgres refuses a parameter that nothing mentions.
   return db.query<EntryRow>(
     `with clock as (select $8::timestamptz, $9::uuid),
@@ -103,7 +120,7 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
      sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
      page as (
        select * from sorted
-        where first is not null and arrived_at is not null
+        where first is not null and arrived_at is not null and ${IN_THESE_DAYS}
           and ($4::integer is null or (first, arrived_at, id) < ($4, $5::timestamptz, $6::uuid))
         order by first desc, arrived_at desc, id desc limit $7),
      shared as (${SHARED})
@@ -122,6 +139,6 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,
-    [viewer, circleId, order, ...(from ?? [null, null, null]), count, now.toISOString(), childId ?? null],
+    [viewer, circleId, order, ...(after ?? [null, null, null]), count, now.toISOString(), childId ?? null, ...days],
   )
 }

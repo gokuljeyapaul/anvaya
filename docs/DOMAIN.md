@@ -51,7 +51,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
-| See only certain days of a timeline                                          | Member                | Contract only   |
+| See only certain days of a timeline                                          | Member                | Yes             |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
 | Gather and share a memory                                                    | Owner                 | Yes             |
 | **Voices and children**                                                      |                       |                 |
