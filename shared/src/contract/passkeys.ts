@@ -159,7 +159,7 @@ export const passkeys = endpoints({
     output: Done,
   },
   /**
-   * The first one needs an email. A new one in place of the last needs none, and signs out every other phone. Only here is
+   * The first one needs an email. A new one in place of the last needs none, signs out every other phone. Only here is
    * the recovery code a proof as well, and it is used up.
    */
   addPassword: {
@@ -167,14 +167,15 @@ export const passkeys = endpoints({
     path: '/me/password',
     summary: 'Add an email and a password, or replace the password',
     tag: 'Passkeys',
-    statuses: [204],
+    statuses: [200],
     access: signedIn,
     input: z.object({
       email: Email.optional(),
       password: Password,
       proof: z.union([...Proof.options, z.strictObject({ recoveryCode: RecoveryCode })]),
     }),
-    output: Done,
+    /** A new one when there was one before, because that no longer works. Shown once. */
+    output: z.object({ recoveryCode: z.string().nullable() }),
   },
   /** Takes the place of the last one. */
   newRecoveryCode: {

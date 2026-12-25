@@ -4,7 +4,6 @@ import type { NewAccounts } from '../../access/new-accounts'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Session } from '../../identity'
 import type { Invitations } from '../circles'
-import { someoneAt } from './challenges'
 import type { Challenges } from './challenges'
 import { fingerprintOfCode, giveNewCode } from './codes'
 import { findMyself, holdMyself, savePasskey } from './keeping'
@@ -20,7 +19,6 @@ export interface AccountsNeeds {
   report: (error: unknown) => void
 }
 
-type Asked = Pick<AskedOfPhone, 'options'>
 export type EnteredWithCode = Session & { recoveryCode: string }
 type Wrong = 'wrong_credentials'
 type TooMany = 'too_many_tries'
@@ -53,9 +51,9 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
   }
 
   return {
-    async startAccount({ name }: Input<'startPasskeyAccount'>, address: string): Promise<Asked | TooMany> {
+    async startAccount({ name }: Input<'startPasskeyAccount'>, address: string): Promise<AskedOfPhone | TooMany> {
       if (!(await newAccounts.mayStart(address, 'alone'))) return 'too_many_tries'
-      return challenges.askForNew('account', someoneAt(address), { loginId: newLoginId(), name })
+      return challenges.askForNew('account', { loginId: newLoginId(), name })
     },
 
     async finishAccount(
@@ -66,18 +64,18 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       return typeof made === 'string' ? made : enterWithCode(made.loginId, made.recoveryCode)
     },
 
-    startSignIn: (address: string): Promise<Asked> => challenges.askForUse('sign_in', someoneAt(address)),
+    startSignIn: (): Promise<AskedOfPhone> => challenges.askForUse('sign_in'),
 
     async finishSignIn({ passkey }: Input<'finishPasskeySignIn'>): Promise<Session | null> {
       const holder = await challenges.readUse(passkey, 'sign_in')
       return holder && enterAs(holder.loginId, holder.changed)
     },
 
-    async startJoin(token: string, address: string): Promise<Asked | NoEntry | TooMany> {
+    async startJoin(token: string, address: string): Promise<AskedOfPhone | NoEntry | TooMany> {
       const invitation = await invitations.look(token)
       if (typeof invitation === 'string') return invitation
       if (!(await newAccounts.mayStart(address, 'invited'))) return 'too_many_tries'
-      return challenges.askForNew(`join/${token}`, someoneAt(address), { loginId: newLoginId(), name: invitation.name })
+      return challenges.askForNew(`join/${token}`, { loginId: newLoginId(), name: invitation.name })
     },
 
     async finishJoin(
@@ -99,7 +97,7 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       return typeof person === 'string' ? person : enterWithCode(made.loginId, recoveryCode)
     },
 
-    async startRecovery({ code }: Input<'startRecovery'>, address: string): Promise<Asked | Wrong | TooMany> {
+    async startRecovery({ code }: Input<'startRecovery'>, address: string): Promise<AskedOfPhone | Wrong | TooMany> {
       const hash = await fingerprintOfCode(code)
       const owner = await guessing.recovery(address, async () => {
         const [found] = await db.query<{ loginId: string; name: string }>(
@@ -111,7 +109,7 @@ export function createAccounts(needs: AccountsNeeds, challenges: Challenges) {
       })
       if (owner === null) return 'wrong_credentials'
       if (owner === 'too_many_tries') return owner
-      return challenges.askForNew(`recover/${hash}`, someoneAt(address), owner)
+      return challenges.askForNew(`recover/${hash}`, owner)
     },
 
     /** Every other phone of theirs is signed out, because one of them may be in the wrong hands. */

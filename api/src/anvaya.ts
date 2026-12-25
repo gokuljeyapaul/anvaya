@@ -140,6 +140,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     newAccounts,
     phones,
     invitations,
+    now,
     enterAs: (loginId, began) => identity.enterAs(loginId, began),
     passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })

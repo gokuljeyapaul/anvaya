@@ -78,7 +78,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 
 - What is in `options` works once, for 5 minutes, and only for the same address without `/options`.
 - A change to a way in carries `proof`: `{ password }` or `{ passkey }`. So do `POST /me/closure` and `POST /circles/:circleId/closure`. For a passkey, first `POST /me/proofs` with `{ "for": "add_passkey" }`, or `remove_passkey`, `add_password`, `new_recovery_code`, `close_account` or `close_circle`.
-- `PUT /me/password` adds the first password, and then needs an `email`, or replaces the one there is. A different email than theirs is `invalid_request`. Only here `proof` can also be `{ recoveryCode }`, which uses the code up. Replacing it signs out every other phone, as `DELETE /sessions` does by itself.
+- `PUT /me/password` adds the first password, and then needs an `email`, or replaces the one there is. A different email than theirs is `invalid_request`. Only here `proof` can also be `{ recoveryCode }`, which uses the code up. Replacing it signs out every other phone, as `DELETE /sessions` does by itself, and ends the recovery code. The answer is `{ recoveryCode }`: a new one if there was one before, or null. It is never shown again.
 - A password can have at most 72 bytes in UTF-8. A longer one is `400 password_too_long` wherever it is chosen. Where it is only typed to come in, it is simply wrong.
 - `POST /password-resets/completion` ends every session, every passkey and the recovery code.
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.

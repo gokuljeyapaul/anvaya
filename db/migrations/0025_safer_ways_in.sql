@@ -5,11 +5,10 @@ alter table person add column ways_in_changed integer not null default 0;
 -- Its owner sees when it was made, and so whether somebody else made it.
 alter table recovery_code add column made_at timestamptz not null default now();
 
--- Which connection or person a challenge was given to, and for the newer addresses also the wider network around it.
--- Made with our own secret. It keeps them from piling up, because the oldest go first.
-alter table passkey_challenge add column asked_by text, add column asked_near text;
-create index on passkey_challenge (asked_by, expires_at);
-create index on passkey_challenge (asked_near, expires_at);
+-- What a phone is asked to sign says itself what it is for and until when, signed with our own secret. So only those that
+-- were answered rightly are kept, until their end, and none is good twice.
+delete from passkey_challenge;
+alter table passkey_challenge drop column good_for, drop column login_id;
 
 -- A phone on which somebody came in with their password, so that what strangers guess doesn't stop them there. It opens
 -- nothing, and goes when their ways in change.

@@ -18,6 +18,7 @@ export interface PasskeysNeeds extends Omit<AccountsNeeds, 'signIn' | 'guessing'
   phones: PasswordsNeeds['phones']
   passkeys: PasskeyPort
   linkSecret: string
+  now: () => Date
 }
 
 /** Getting in without typing a password, and changing how one gets in. Owns: passkey, passkey_challenge, recovery_code. */

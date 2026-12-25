@@ -12,7 +12,7 @@ export function createPasskeyHandlers(
     startPasskeyAccount: async (input, { address }) => orRefused(await passkeys.startAccount(input, address)),
     finishPasskeyAccount: async (input, { address, setSession }) =>
       enterWithCode(await passkeys.finishAccount(input, address), setSession),
-    startPasskeySignIn: (_input, { address }) => passkeys.startSignIn(address),
+    startPasskeySignIn: () => passkeys.startSignIn(),
     finishPasskeySignIn: async (input, { setSession }) => enter(await passkeys.finishSignIn(input), setSession),
 
     startPasskeyJoin: async (_input, { address, invitation }) => {
@@ -48,8 +48,9 @@ export function createPasskeyHandlers(
       return DONE
     },
     addPassword: async (input, { caller, setPhone, ...here }) => {
-      setPhone(orRefused(await waysIn.setPassword(caller.personId, input, here)).phone)
-      return DONE
+      const { phone, recoveryCode } = orRefused(await waysIn.setPassword(caller.personId, input, here))
+      setPhone(phone)
+      return { recoveryCode }
     },
     newRecoveryCode: async (input, { caller, address }) =>
       orRefused(await waysIn.newRecoveryCode(caller.personId, input, address)),

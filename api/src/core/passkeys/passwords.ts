@@ -3,7 +3,7 @@ import type { Guessing } from '../../access/guessing'
 import type { KnownPhones } from '../../access/known-phones'
 import { noteChange } from '../../access/way-in-changes'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
-import { fingerprintOfCode } from './codes'
+import { fingerprintOfCode, giveNewCode } from './codes'
 import { findMyself, holdMyself } from './keeping'
 import type { Myself } from './keeping'
 import type { Prove, Unproven } from './proving'
@@ -23,13 +23,20 @@ export interface ThisPhone {
   phone: string | null
 }
 
+/** A new recovery code in place of the last. Shown once, and null when there was none. */
+interface ChosenSignedIn extends Chosen {
+  recoveryCode: string | null
+}
+interface Written {
+  email: string
+  recoveryCode: string | null
+}
+
 type Refused = 'invalid_request' | Unproven
 /** The phone is known from now on. This is what it has to keep. */
 interface Chosen {
   phone: string | null
 }
-
-const CODE = 'from recovery_code where person_id = $1 and code_hash = $2'
 
 /** Choosing a password, with a proof or with a link from an email. */
 export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds, prove: Prove) {
@@ -41,37 +48,49 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
 
   async function proveWithCode(personId: PersonId, codeHash: string): Promise<Myself | Unproven> {
     const me = await findMyself(db, 'id', personId)
-    const isRight = async () => ((await db.query(`select 1 ${CODE}`, [personId, codeHash])).length > 0 ? true : null)
+    const isRight = async () =>
+      (await db.query('select 1 from recovery_code where person_id = $1 and code_hash = $2', [personId, codeHash]))
+        .length > 0
+        ? true
+        : null
     const proved = await guessing.ownPassword(personId, isRight)
     if (proved === 'too_many_tries') return proved
     return proved && me ? me : 'wrong_credentials'
   }
 
-  /** The code is used up only if the password was really chosen, and then at the same moment. */
+  /** Whatever became of their recovery code happens only if the password was really chosen, and at the same moment. */
   function chooseAs(
     me: Myself,
     codeHash: string | null,
-    choose: (tx: DatabasePort) => Promise<string | null>,
-  ): Promise<string | null> {
+    choose: (tx: DatabasePort) => Promise<{ email: string; endsCode: boolean } | null>,
+  ): Promise<Written | null> {
     return db.transaction(async (tx) => {
       if (!(await holdMyself(tx, me))) return null
-      if (codeHash !== null && (await tx.query(`select 1 ${CODE}`, [me.id, codeHash])).length === 0) return null
-      const email = await choose(tx)
-      if (email !== null && codeHash !== null) await tx.query(`delete ${CODE}`, [me.id, codeHash])
-      return email
+      const [code] = await tx.query<{ hash: string }>(
+        'select code_hash as hash from recovery_code where person_id = $1',
+        [me.id],
+      )
+      if (codeHash !== null && code?.hash !== codeHash) return null
+      const chosen = await choose(tx)
+      if (!chosen) return null
+      const isOver = code !== undefined && (chosen.endsCode || codeHash !== null)
+      return { email: chosen.email, recoveryCode: isOver ? await giveNewCode(tx, me.id) : null }
     })
   }
 
   const addFirst = (me: Myself, codeHash: string | null, login: { email: string; password: string }, address: string) =>
     guessing.newEmail(address, () =>
-      chooseAs(me, codeHash, async (tx) => ((await signIn.addPassword(me.loginId, login, tx)) ? login.email : null)),
+      chooseAs(me, codeHash, async (tx) =>
+        (await signIn.addPassword(me.loginId, login, tx)) ? { email: login.email, endsCode: false } : null,
+      ),
     )
 
   async function replace(me: Myself, codeHash: string | null, password: string, here: ThisPhone) {
     const replaced = await chooseAs(me, codeHash, async (tx) => {
-      const theirs = await signIn.replacePassword(me.loginId, password, tx)
-      if (theirs !== null) await noteChange(tx, me.id)
-      return theirs
+      const email = await signIn.replacePassword(me.loginId, password, tx)
+      if (email === null) return null
+      await noteChange(tx, me.id)
+      return { email, endsCode: true }
     })
     if (replaced !== null) await signOutOthers(me, here)
     return replaced
@@ -84,7 +103,7 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
       personId: PersonId,
       { email, password, proof }: Input<'addPassword'>,
       here: ThisPhone,
-    ): Promise<Chosen | Refused> {
+    ): Promise<ChosenSignedIn | Refused> {
       const codeHash = 'recoveryCode' in proof ? await fingerprintOfCode(proof.recoveryCode) : null
       const me = await ('recoveryCode' in proof
         ? proveWithCode(personId, codeHash ?? '')
@@ -97,7 +116,9 @@ export function createPasswords({ db, signIn, guessing, phones }: PasswordsNeeds
           ? await addFirst(me, codeHash, { email: email ?? '', password }, here.address)
           : await replace(me, codeHash, password, here)
       if (chosen === null) return 'wrong_credentials'
-      return chosen === 'too_many_tries' ? chosen : { phone: await phones.remember(here.phone, me.id, chosen) }
+      if (chosen === 'too_many_tries') return chosen
+      const phone = await phones.remember(here.phone, me.id, chosen.email)
+      return { phone, recoveryCode: chosen.recoveryCode }
     },
 
     /**

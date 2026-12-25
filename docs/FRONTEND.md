@@ -58,13 +58,13 @@ Without an email service, `invite` gives back `linkUrl`, once. The inviter passe
 
 Before anything that can't be undone, and before a change to a way in, ask for a `proof`: `{ password }` or `{ passkey }`. `closeAccount`, `closeCircle`, `startPasskey`, `removePasskey`, `addPassword` and `newRecoveryCode` all take the same one. For a passkey, ask `startProof` first, `for` just that thing.
 
-- `addPassword` also replaces a password. Ask for an email only while `seeWaysIn` says there is no password. Every other phone is signed out: say so first.
+- `addPassword` also replaces a password. Ask for an email only while `seeWaysIn` says there is no password. Every other phone is signed out: say so first. If the answer has a `recoveryCode`, the old one no longer works: show the new one once.
 - "Sign out on my other phones" is `signOutOthers`.
 - Removing a passkey ends the recovery code. Offer a new code straight afterwards. Show `recoveryCodeMadeAt`, so that nobody else's code goes unnoticed.
 - After `finishPasswordReset` everything else is gone: passkeys, recovery code and every session. Send them to sign in, and then offer a passkey again.
 - `password_too_long`: "That password is too long. Please choose a shorter one."
 
-**Changed in `/v1` in December 2026,** before anybody used it: `closeAccount` takes `{ proof }` and no longer `password` or `passkey` side by side. `closeCircle` needs a `proof` as well as the name. `addPassword` takes no email once there is a password. `seeWaysIn` has `recoveryCodeMadeAt`. `signOutOthers` and the error `password_too_long` are new. `invite` can be `too_many_tries`. `join` answers `wrong_credentials` or `too_many_tries` exactly as `signIn` does.
+**Changed in `/v1` in December 2026,** before anybody used it: `closeAccount` takes `{ proof }` and no longer `password` or `passkey` side by side. `closeCircle` needs a `proof` as well as the name. `addPassword` takes no email once there is a password, and answers `{ recoveryCode }`. `seeWaysIn` has `recoveryCodeMadeAt`. `signOutOthers` and the error `password_too_long` are new. `invite` can be `too_many_tries`. `join` answers `wrong_credentials` or `too_many_tries` exactly as `signIn` does.
 
 ### Home
 

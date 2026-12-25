@@ -2,7 +2,6 @@ import type { Input, Output, Passkey, PersonId } from '@anvaya/shared'
 import { noteChange } from '../../access/way-in-changes'
 import type { AskedOfPhone, DatabasePort, SignInPort } from '../../integrations/ports'
 import { isoTime } from '../time'
-import { thisPerson } from './challenges'
 import type { Challenges, Proving } from './challenges'
 import { giveNewCode } from './codes'
 import { findMyself, holdMyself, savePasskey } from './keeping'
@@ -49,7 +48,7 @@ export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges
 
   return {
     startProof: ({ for: change }: Input<'startProof'>, personId: PersonId) =>
-      challenges.askForUse(`prove/${change}/${personId}`, thisPerson(personId)),
+      challenges.askForUse(`prove/${change}/${personId}`),
 
     async see(personId: PersonId): Promise<Output<'seeWaysIn'>> {
       const passkeys = await db.query<Passkey>(
@@ -70,7 +69,7 @@ export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges
       personId: PersonId,
       { proof }: Input<'startPasskey'>,
       address: string,
-    ): Promise<Pick<AskedOfPhone, 'options'> | Unproven> {
+    ): Promise<AskedOfPhone | Unproven> {
       const me = await prove(personId, 'add_passkey', proof, address)
       if (typeof me === 'string') return me
       const there = await db.query<{ id: string }>(
@@ -78,7 +77,7 @@ export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges
         [personId],
       )
       const except = there.map(({ id }) => id)
-      return challenges.askForNew(adding(me), thisPerson(personId), { ...me, except })
+      return challenges.askForNew(adding(me), { ...me, except })
     },
 
     async finishPasskey(
@@ -132,8 +131,7 @@ export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges
       })
     },
 
-    startLeavingChildView: (guardianId: PersonId) =>
-      challenges.askForUse(`prove/leave_child_view/${guardianId}`, thisPerson(guardianId)),
+    startLeavingChildView: (guardianId: PersonId) => challenges.askForUse(`prove/leave_child_view/${guardianId}`),
     proveToLeaveChildView: (guardianId: PersonId, { proof }: Input<'leaveChildView'>, address: string) =>
       isProved(guardianId, 'leave_child_view', proof, address),
 

@@ -271,17 +271,16 @@ export interface SignInPort {
   finishPasswordReset(input: { token: string; password: string }, also?: WhileChoosing): Promise<boolean>
 }
 
-/** Something a phone is asked to sign, and the part of it that only this once is right. */
+/** What a phone is asked, as browsers read it. */
 export interface AskedOfPhone {
   options: { challenge: string }
-  challenge: string
 }
 
 /** Checks what phones sign. It remembers nothing, and says null to everything that isn't right, never why. */
 export interface PasskeyPort {
   /** A phone keeps one passkey for each login on it. Those listed are on a phone of theirs already. */
-  askForNew(input: { loginId: string; name: string; except: string[] }): Promise<AskedOfPhone>
-  askForUse(): Promise<AskedOfPhone>
+  askForNew(input: { loginId: string; name: string; except: string[]; challenge: string }): Promise<AskedOfPhone>
+  askForUse(challenge: string): Promise<AskedOfPhone>
   /** What this answer says it was asked. Nothing about it is checked yet. */
   challengeOf(answer: NewPasskey | UsedPasskey): string | null
   checkNew(answer: NewPasskey, challenge: string): Promise<PublicPasskey | null>
