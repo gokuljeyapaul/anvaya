@@ -25,13 +25,14 @@ export function serverIn(settings: Record<string, string | undefined>): URL {
 
 export interface RealDatabase {
   pool: Pool
+  url: URL
   port: DatabasePort
   /** Waits until this many connections are held up by a lock. */
   heldUp: (count: number) => Promise<void>
 }
 
-/** A new database with every migration, for one test file. Dropped afterwards. */
-export function realDatabase(): () => RealDatabase {
+/** A new database for one test file, with every migration unless it should be empty. Dropped afterwards. */
+export function realDatabase({ empty = false } = {}): () => RealDatabase {
   let made: RealDatabase | undefined
   const name = `anvaya_test_${randomUUID().replaceAll('-', '')}`
 
@@ -40,7 +41,8 @@ export function realDatabase(): () => RealDatabase {
     const url = serverIn(process.env)
     url.pathname = `/${name}`
     const pool = new Pool({ connectionString: url.href, max: 20 })
-    made = { pool, port: asPort(pool), heldUp: (count) => heldUp(pool, count) }
+    made = { pool, url, port: asPort(pool), heldUp: (count) => heldUp(pool, count) }
+    if (empty) return
     const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).toSorted()
     for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))
   })
