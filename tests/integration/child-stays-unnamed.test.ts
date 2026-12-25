@@ -18,10 +18,10 @@ afterEach(() => vi.restoreAllMocks())
 
 const CHILD = { name: 'Chinnamani', ageBand: '10-12', iAmTheirGuardian: true }
 
-/** Everything that any AI is given from now on. */
-function hearsAll({ ai }: World): unknown[] {
+/** Everything that any AI is given from now on, also the one that checks what is shared. */
+function hearsAll({ ai, safety }: World): unknown[] {
   const given: unknown[] = []
-  for (const port of Object.values(ai).filter((one) => typeof one === 'object' && one !== null)) {
+  for (const port of [...Object.values(ai), safety].filter((one) => typeof one === 'object' && one !== null)) {
     for (const [name, work] of Object.entries(port as Record<string, unknown>)) {
       if (typeof work !== 'function') continue
       const listen = (...input: unknown[]) => {
