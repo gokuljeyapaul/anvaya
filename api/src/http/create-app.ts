@@ -112,9 +112,9 @@ async function checkRequest(c: HonoContext, webOrigin: string): Promise<void> {
 const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
-  checkAdmin(access)
   // Comes first, so a phone in a child's hand is refused whatever isn't made for it, also what is added later.
   checkChildView(access, caller)
+  checkAdmin(access)
   if (access.who === 'anyone' || access.who === 'child_view') return
   if (access.who === 'link_holder') {
     checkLink(caller, access.evenIfUsed)
