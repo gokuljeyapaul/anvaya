@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leaveCircle, newPerson, relativeIn, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { beforeAppaJoins, joinsAsAppa, linkToPlace, saysIsThem, SECRETS } from '../support/confirming'
+import { aFamily } from '../support/family'
+import { answerTo } from '../support/requests'
 import { accepts } from '../support/invitations'
 import { letterWorld, seeLetter } from '../support/letters'
 import type { LetterWorld } from '../support/letters'
@@ -223,7 +225,17 @@ describe('F5: a file’s owner may open it although the story it is in is closed
   })
 })
 
-describe('F6: an id in capitals is the same id for the database, and another one for the code', () => {
+describe('F6: a number that is too big for the database', () => {
+  it('is refused, and isn’t a fault of ours', async () => {
+    const { arjun, storyId } = await aFamily(world)
+    const answer = await answerTo(world, arjun, 'directShow', { turnId: storyId, status: 'off', keepScenes: [1e12] })
+    expect.soft(answer.status).toBe(400)
+    const word = await answerTo(world, arjun, 'keepWord', { turnId: storyId, word: 1e12 })
+    expect.soft(word.status).toBeLessThan(500)
+  })
+})
+
+describe('F7: an id in capitals is the same id for the database, and another one for the code', () => {
   it('nobody can say of themselves who they are, however they write it', async () => {
     const family = await beforeAppaJoins(world)
     const appa = await joinsAsAppa(world, family)
