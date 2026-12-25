@@ -62,11 +62,11 @@ Known gaps, each owned by a later pull request.
 | The website's client must ask for `/api`, and needs pages at `/reset-password` and `/sign-in/google`. Printed links already point there                               | Interface                                                        |
 | The sign-in cookie hasn't been tried in Safari on `localhost`                                                                                                         | Interface                                                        |
 | Prism is less sure about real danger told lightly, where nobody was hurt. The highest of these reached 0.847, and a show needs 0.9. Arjun's preview is the safety net | The wording, with new held-back stories                          |
-| The last core member can't leave, because a circle can't be closed yet                                                                                                | PR 30                                                            |
 | Cleaning a 50 MB video took 31 to 73 ms of computing here, and a big picture 22 to 56 ms. Cloudflare's free plan may allow only about 10 ms at a time                 | The first deployment, by measuring it there                      |
 | Hidden tags are cut from pictures, videos and M4A voices, but not from WebM, Ogg, MP3 or WAV voices, which are kept exactly as recorded                               | Before real families                                             |
 | An older-style recording doesn't say its size before it is sent, so one that is too big arrives before it is refused                                                  | Real Supabase and R2                                             |
-| Everyone who can see a post can also see when it was first written, even if it was private for months. Only its author should                                         | PR 30                                                            |
+| The guard against cleaning with the wrong database, and closing an account while its own requests are running, were tried by hand. No committed test does that yet    | Before going live                                                |
+| A download from R2 may say when a file was first uploaded                                                                                                             | PR 32                                                            |
 
 ## How a pull request is built
 
