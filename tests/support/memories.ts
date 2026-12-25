@@ -54,7 +54,8 @@ export const shareMemory = (call: Call, memoryId: string, { id }: Home) =>
 export const unshareMemory = (call: Call, memoryId: string, { id }: Home) =>
   send<object>(call, 'unshareMemory', { memoryId, circleId: id })
 /** Their own, newest first. */
-export const seeMemories = (call: Call, paging: Paging = {}) => send<MemoryPage>(call, 'seeMemories', { ...paging })
+export const seeMemories = (call: Call, which: Paging & { private?: boolean } = {}) =>
+  send<MemoryPage>(call, 'seeMemories', { ...which })
 /** Those shared with a circle, the last one shared first. */
 export const seeCircleMemories = (call: Call, { id }: Home, paging: Paging = {}) =>
   send<MemoryPage>(call, 'seeCircleMemories', { circleId: id, ...paging })
