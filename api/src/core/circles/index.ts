@@ -19,7 +19,7 @@ const TODAY = `(now() at time zone 'utc')::date`
 
 /**
  * People, circles, relationships and invitations.
- * Owns: person, circle, circle_member, relationship, call_name, invitation.
+ * Owns: person, circle, circle_member, relationship, call_name, invitation, member_confirmation.
  */
 export function createCircles({ db, limits, now, background, report }: CirclesNeeds) {
   return {
@@ -38,7 +38,7 @@ export function createCircles({ db, limits, now, background, report }: CirclesNe
             'insert into person (name, language) values ($1, $2) returning id',
             [teller.name, teller.language],
           )
-          await addMember(tx, circleId, personId)
+          await addMember(tx, { circleId, personId, invitedBy: null })
           await saveCallName(tx, { circleId, callerId: starter, personId, name: teller.callName })
         }
         return seeCircle(tx, starter, circleId)
@@ -78,7 +78,7 @@ export { closeCircle, createClosing } from './closing'
 export type { Closing } from './closing'
 export { forgetUnneeded } from './forgetting'
 export { createInvitations } from './invitations'
-export type { Invitations, Joined } from './invitations'
+export type { Invitations, Joined, JoinWith } from './invitations'
 export { createProfiles } from './profiles'
 export type { Profiles } from './profiles'
 

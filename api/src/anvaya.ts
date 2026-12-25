@@ -22,6 +22,7 @@ import { createMedia } from './core/media'
 import { setConsent } from './core/consent'
 import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
+import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
 import { createStories } from './core/stories'
 import { createTheatre } from './core/theatre'
@@ -38,6 +39,8 @@ import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
 import { createJobs, forgetTranslationsOf } from './jobs'
+import { createPasskeyCheck } from './integrations/passkeys'
+import { passkeySiteOf } from './passkey-settings'
 import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
 
 export interface Ports {
@@ -55,6 +58,9 @@ export interface Settings {
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
   linkSecret: string
   dailyLimitPaise: number
+  /** The site that passkeys belong to, and who may use them. Our own website, when nothing is said. */
+  passkeySiteId?: string
+  passkeyOrigins?: string[]
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
@@ -105,6 +111,14 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     isClosing,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     wake,
+  })
+  const passkeys = createPasskeys({
+    db: database,
+    signIn,
+    guessing,
+    invitations,
+    enterAs: (loginId) => identity.enterAs(loginId),
+    passkeys: createPasskeyCheck(passkeySiteOf(settings)),
   })
   const trash = createTrash({ ...settings, db: database, files })
   const jobs = createJobs({ ...settings, db: database, files, ai, trash })
@@ -202,6 +216,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
       letters,
       media,
       memories,
+      passkeys,
       posts,
       timelines,
       stories,

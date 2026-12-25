@@ -1,4 +1,5 @@
 import type { CircleId, Input, Language, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
+import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay } from '../../access/seeing-letters'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -39,7 +40,7 @@ interface Contents {
   language: Language | null
 }
 
-type Sent = Letter | 'not_found' | Exclude<Landings, Landing[]>
+type Sent = Letter | 'not_found' | 'said_not_them' | Exclude<Landings, Landing[]>
 
 /**
  * Letters, on their way and landed. Only `now` says what time it is here, never the database.
@@ -98,6 +99,9 @@ export function createLetters(needs: LettersNeeds) {
         await mustStillBeHere(tx, sender)
         const readers = people.filter(({ id }) => id !== sender && (to === 'everyone' || to.personId === id))
         if (readers.length === 0) return 'invalid_request'
+        if (to !== 'everyone' && (await saidNotThem(tx, { circleId, writer: sender, reader: to.personId }))) {
+          return 'said_not_them'
+        }
 
         const sentAt = now()
         const landings = landingsOf(sendAs, { sender: me, readers, sentAt, times })

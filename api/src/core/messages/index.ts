@@ -1,4 +1,5 @@
 import type { LetterId, TurnId } from '@anvaya/shared'
+import { isTalking } from '../../access/hearing'
 import type { DatabasePort, EmailPort, SignInPort } from '../../integrations/ports'
 
 export interface MessagesNeeds {
@@ -42,10 +43,13 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
       })
     },
 
+    /** Not everybody has an email. */
     async letterLanded({ deliveryId, loginId, from, letterId }: LetterMessage): Promise<void> {
-      await email?.send({
+      const to = email && (await signIn.emailOf(loginId))
+      if (!to) return
+      await email.send({
         key: `letter_landed/${deliveryId}`,
-        to: await signIn.emailOf(loginId),
+        to,
         subject: `A letter from ${from} has come`,
         text: `A letter from ${from} is waiting for you on Anvaya.\n\n${webOrigin}/letters/${letterId}`,
       })
@@ -58,10 +62,11 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
     async somethingLeft(turnId: TurnId): Promise<void> {
       if (email === null) return
       const other = await otherOf(db, turnId)
-      if (!other) return
+      const to = other && (await signIn.emailOf(other.loginId))
+      if (!to) return
       await email.send({
         key: `something_left/${turnId}`,
-        to: await signIn.emailOf(other.loginId),
+        to,
         subject: `${other.from} left you something`,
         text: `${other.from} left you something on Anvaya.\n\n${webOrigin}/threads/${other.threadId}`,
       })
@@ -77,7 +82,10 @@ interface Other {
   threadId: string
 }
 
-/** The other person in a turn's thread, and what they call its author. Someone who hasn't joined has no address. */
+/**
+ * The other person in a turn's thread, and what they call its author. Null for someone who hasn't joined, or who may not
+ * know of it yet.
+ */
 async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> {
   const [other] = await db.query<Other>(
     `select other.login_id as "loginId", coalesce(called.name, author.name) as "from", thread.id as "threadId"
@@ -90,7 +98,7 @@ async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> 
          on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
        left join call_name called on called.circle_id = thread.circle_id
         and called.caller_id = other.id and called.person_id = author.id
-      where turn.id = $1 and other.login_id is not null`,
+      where turn.id = $1 and other.login_id is not null and ${isTalking('other.id')}`,
     [turnId],
   )
   return other ?? null

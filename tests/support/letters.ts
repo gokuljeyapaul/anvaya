@@ -23,7 +23,8 @@ export interface Envelope {
 }
 export interface Delivery {
   person: Who
-  status: 'on_its_way' | 'landed' | 'not_delivered'
+  /** `waits_for_you` until its sender says who its reader is. */
+  status: 'on_its_way' | 'waits_for_you' | 'landed' | 'not_delivered'
   landsAt: string
   /** The day it is then where that person lives. */
   landsOn: string

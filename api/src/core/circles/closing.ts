@@ -3,6 +3,7 @@ import { isStillCore } from '../../access/core-member'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetConsentOf } from '../consent'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
+import { forgetPasskeysOf } from '../passkeys'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
@@ -48,8 +49,8 @@ export function createClosing(needs: CloseNeeds) {
       return outcome
     },
 
-    /** `email` is the one they sign in with. Closing it again changes nothing. */
-    async account(person: PersonId, email: string): Promise<'closed' | 'last_core_member'> {
+    /** `email` is the one they sign in with, if any. Closing it again changes nothing. */
+    async account(person: PersonId, email: string | null): Promise<'closed' | 'last_core_member'> {
       const close = async (tx: DatabasePort) => {
         const locked = await lockCirclesOf(tx, person)
         const circles = await circlesOf(tx, person)
@@ -82,7 +83,8 @@ export function createClosing(needs: CloseNeeds) {
    * Whoever answered their question or wrote to them keeps that, so a row without a name may have to stay behind.
    * Gives back whom they wrote to.
    */
-  async function forgetThings(tx: DatabasePort, person: PersonId, email: string): Promise<PersonId[]> {
+  async function forgetThings(tx: DatabasePort, person: PersonId, email: string | null): Promise<PersonId[]> {
+    await forgetPasskeysOf(tx, person)
     await forgetWordsOf(tx, person)
     await forgetConsentOf(tx, person)
     await forgetDraftsOf(tx, person)
@@ -96,7 +98,10 @@ export function createClosing(needs: CloseNeeds) {
       [person],
     )
     await forgetMediaOf(tx, trash, person)
-    await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2)', [person, email])
+    await tx.query('delete from invitation where $1 in (person_id, invited_by) or email = lower($2::text)', [
+      person,
+      email,
+    ])
     await forgetMembership(tx, person)
     return readers
   }
@@ -163,8 +168,13 @@ function circlesOf(tx: DatabasePort, person: PersonId): Promise<Mine[]> {
   )
 }
 
-/** Where a question of theirs stays, they are someone who left. */
+/**
+ * Where a question of theirs stays, they are someone who left. So does what they said about others: what they had opened
+ * stays open, and nothing else opens because they have gone.
+ */
 async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<void> {
+  await tx.query('update circle_member set invited_by = null where invited_by = $1', [person])
+  await tx.query('delete from member_confirmation where person_id = $1', [person])
   await tx.query('delete from call_name where $1 in (caller_id, person_id)', [person])
   await tx.query('delete from relationship where $1 in (person_id, relative_id)', [person])
   await tx.query(
@@ -174,7 +184,9 @@ async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<voi
     [person],
   )
   await tx.query(
-    `update circle_member set removed_at = coalesce(removed_at, now()), role = 'member' where person_id = $1`,
+    `update circle_member set removed_at = coalesce(removed_at, now()), role = 'member', was_here_before = false,
+            invited_by = null
+      where person_id = $1`,
     [person],
   )
 }

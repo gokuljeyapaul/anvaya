@@ -1,0 +1,139 @@
+import { contract } from '@anvaya/shared'
+import type { Endpoint } from '@anvaya/shared'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { newPerson, PASSWORD } from '../support/circles'
+import { sendLetter } from '../support/letters'
+import { arjunAsksAppa, arjunStartsACircle, must } from '../support/people'
+import {
+  addPhone,
+  closeWithPasskey,
+  finishRecovery,
+  finishSignIn,
+  inviteByName,
+  joinWithPasskey,
+  minutesPass,
+  passkeyPerson,
+  proofBy,
+  removePasskey,
+  signInWith,
+  startPasskey,
+  startRecovery,
+  startSignIn,
+  waysIn,
+  WRONG,
+} from '../support/passkeys'
+import { newPhone } from '../support/software-passkey'
+import { sees } from '../support/timelines'
+import { createWorld } from '../support/world'
+import type { World } from '../support/world'
+
+vi.setConfig({ testTimeout: 30_000 })
+
+describe('20. Ways in', () => {
+  let world: World
+
+  beforeEach(async () => {
+    world = await createWorld()
+  })
+  afterEach(() => {
+    expect(world.problems).toEqual([])
+  })
+
+  it('20.1 A passkey works only on our own site, and only after the phone has checked who is holding it.', async () => {
+    const { phone } = await passkeyPerson(world, 'Kamala')
+    expect(await signInWith(world.browser(), phone, { origin: 'https://evil.test' })).toEqual(WRONG)
+    expect(await signInWith(world.browser(), phone, { verified: false })).toEqual(WRONG)
+    must(await signInWith(world.browser(), phone))
+  })
+
+  it('20.2 What a phone is asked to sign works once, for 5 minutes, and only for what it was asked for.', async () => {
+    const kamala = await passkeyPerson(world, 'Kamala')
+    const answer = await kamala.phone.get(must(await startSignIn(world.browser())).options)
+    must(await finishSignIn(world.browser(), answer))
+    expect(await finishSignIn(world.browser(), answer)).toEqual(WRONG)
+
+    const late = await kamala.phone.get(must(await startSignIn(world.browser())).options)
+    await minutesPass(world, 5.1)
+    expect(await finishSignIn(world.browser(), late)).toEqual(WRONG)
+
+    const toSignIn = await kamala.phone.get(must(await startSignIn(world.browser())).options)
+    expect(await closeWithPasskey(kamala.call, toSignIn)).toEqual(WRONG)
+  })
+
+  it('20.3 Someone without an email gets a recovery code, shown once. It works once, and a new one takes its place.', async () => {
+    const { id, recoveryCode } = await passkeyPerson(world, 'Kamala')
+    const recover = async (code: string) => {
+      const { options } = must(await startRecovery(world.browser(), code))
+      return must(await finishRecovery(world.browser(), code, await newPhone().create(options)))
+    }
+    const { person, recoveryCode: next } = await recover(recoveryCode)
+    expect(person.id).toBe(id)
+    expect(await startRecovery(world.browser(), recoveryCode)).toEqual(WRONG)
+    expect((await recover(next)).person.id).toBe(id)
+  })
+
+  it('20.4 Nobody can open an account for someone else, not even a core member. Losing every way in means joining again as a new person.', async () => {
+    const { arjun, circle } = await arjunStartsACircle(world)
+    const before = must(await joinWithPasskey(world.browser(), await inviteByName(arjun, circle, 'Kamala'))).person
+    const who = { kind: 'already_here', personId: before.id } as const
+    expect((await arjun('invite', { circleId: circle.id, email: 'arjun-two@example.com', who })).ok).toBe(false)
+    // Whatever changes a way in is about whoever asks, and takes nobody else's number.
+    const changes = Object.entries<Endpoint>(contract).filter(([, { path }]) =>
+      /^\/(?:me|sessions|accounts|recoveries|password-resets)\b/.test(path),
+    )
+    expect(changes.map(([name]) => name)).toContain('finishRecovery')
+    for (const [name, { input }] of changes) expect(Object.keys(input.shape), name).not.toContain('personId')
+
+    const again = must(await joinWithPasskey(world.browser(), await inviteByName(arjun, circle, 'Kamala'))).person
+    expect(again.id).not.toBe(before.id)
+  })
+
+  it('20.5 Someone signed in can add a passkey, see theirs by name and date, and remove one, but never their last way in.', async () => {
+    const kamala = await passkeyPerson(world, 'Kamala')
+    const { passkey } = await addPhone(kamala.call, 'The big tablet', await proofBy(kamala, 'add_passkey'))
+    const { passkeys } = must(await waysIn(kamala.call))
+    expect(passkeys.map(({ name }) => name)).toEqual(["Kamala's phone", 'The big tablet'])
+    expect(passkeys.every(({ addedAt }) => !Number.isNaN(Date.parse(addedAt)))).toBe(true)
+    must(await removePasskey(kamala.call, passkey.id, await proofBy(kamala, 'remove_passkey')))
+    const last = passkeys[0]?.id ?? ''
+    expect(await removePasskey(kamala.call, last, await proofBy(kamala, 'remove_passkey'))).toEqual({
+      ok: false,
+      error: 'last_way_in',
+    })
+  })
+
+  it('20.6 Changing a way in needs a fresh proof of who they are, not only an open session.', async () => {
+    const { call } = await newPerson(world, 'Meera')
+    expect(await startPasskey(call, { password: 'somebody-found-this-phone' })).toEqual(WRONG)
+    const { phone } = await addPhone(call, 'My phone', { password: PASSWORD })
+    must(await signInWith(world.browser(), phone))
+  })
+
+  it('20.7 Nobody can find out who has an account, or whose a passkey is.', async () => {
+    const empty = must(await startSignIn(world.browser())).options
+    await passkeyPerson(world, 'Kamala')
+    const { options } = must(await startSignIn(world.browser()))
+    expect({ ...options, challenge: '' }).toEqual({ ...empty, challenge: '' })
+    const stranger = newPhone()
+    await stranger.create({
+      challenge: 'bWFkZSB1cA',
+      rp: { name: 'Anvaya' },
+      user: { id: 'bWU', name: 'Nobody', displayName: '' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    })
+    expect(await signInWith(world.browser(), stranger)).toEqual(WRONG)
+  })
+
+  it('20.8 Everything works without an email, from joining to closing the account.', async () => {
+    const { arjun, circle } = await arjunAsksAppa(world)
+    const [call, phone] = [world.browser(), newPhone()]
+    const { person } = must(await joinWithPasskey(call, await inviteByName(arjun, circle, 'Kamala'), phone))
+    must(await sendLetter(arjun, circle, { to: { personId: person.id }, text: 'The mangoes came' }))
+    await world.tick()
+    expect(await sees(call)).toContain('letter')
+    expect(world.email.sent).toEqual([])
+    must(await closeWithPasskey(call, (await proofBy({ call, phone }, 'close_account')).passkey))
+    await world.settle()
+    expect(await signInWith(world.browser(), phone)).toEqual(WRONG)
+  })
+})

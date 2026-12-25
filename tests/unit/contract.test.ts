@@ -28,13 +28,21 @@ describe('the contract', () => {
     expect(open.toSorted()).toEqual([
       'declineInvitation',
       'finishGoogle',
+      'finishPasskeyAccount',
+      'finishPasskeyJoin',
+      'finishPasskeySignIn',
       'finishPasswordReset',
+      'finishRecovery',
       'join',
       'requestPasswordReset',
       'seeInvitation',
       'signIn',
       'signUp',
       'startGoogle',
+      'startPasskeyAccount',
+      'startPasskeyJoin',
+      'startPasskeySignIn',
+      'startRecovery',
     ])
   })
 

@@ -1,6 +1,7 @@
-import type { ThreadId, PersonId } from '@anvaya/shared'
+import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { createSecretToken, hashToken } from '../../access/secret-token'
+import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
@@ -49,6 +50,42 @@ export async function openLink(db: DatabasePort, token: string): Promise<LinkCal
     [await hashToken(token)],
   )
   return link ? { kind: 'link', ...link } : null
+}
+
+/** Whoever a link's answer is from right now. */
+export async function tellerOf(db: DatabasePort, threadId: ThreadId): Promise<PersonId | null> {
+  const [thread] = await db.query<{ id: PersonId }>('select teller_id as id from thread where id = $1', [threadId])
+  return thread?.id ?? null
+}
+
+/**
+ * Whoever a link's answer is from. They may have joined since they opened it, and then everything is their account's.
+ * Until the transaction ends they can't join, so whoever is just doing that is waited for. Null when they or the thread
+ * have gone.
+ */
+export async function holdTeller(tx: DatabasePort, threadId: ThreadId, isAgain = false): Promise<Teller | null> {
+  const [thread] = await tx.query<{ circleId: CircleId; tellerId: PersonId }>(
+    'select circle_id as "circleId", teller_id as "tellerId" from thread where id = $1',
+    [threadId],
+  )
+  if (!thread) return null
+  await holdCircles(tx, [thread.circleId])
+  const place = await tx.query('select 1 from circle_member where circle_id = $1 and person_id = $2 for share', [
+    thread.circleId,
+    thread.tellerId,
+  ])
+  // While we waited, their place went to an account they had already. The thread now says which.
+  if (place.length === 0) return isAgain ? null : holdTeller(tx, threadId, true)
+  const [teller] = await tx.query<Teller>(
+    `select id, login_id is not null as "hasJoined" from person where id = $1 and name is not null for share`,
+    [thread.tellerId],
+  )
+  return teller ?? null
+}
+
+interface Teller {
+  id: PersonId
+  hasJoined: boolean
 }
 
 export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {

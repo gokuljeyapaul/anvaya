@@ -4,13 +4,13 @@ Anvaya helps a family ask for a story, hear it in the teller's own voice, unders
 
 **Track:** Call Family More, Sarvam Year-End Hackathon
 **Build window:** 12 AM IST Dec 25 to 12 AM IST Dec 30, 2026
-**Status:** stages 1 to 10 have a tested backend. Stages 11 to 19 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
+**Status:** stages 1 to 10 have a tested backend. Stages 11 to 20 are next. There are no screens yet. [BUILD_PLAN.md](docs/BUILD_PLAN.md) has the detail.
 
 People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, Paati is invited later.
 
 ## How to read this
 
-The journey has nineteen stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, and stage 19 keeps the house clean. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, and stage 20 is about getting in. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -30,7 +30,7 @@ The journey has nineteen stages. Stages 1 to 10 follow one story. Stages 11 to 1
 
 Arjun signs in, creates his family circle and adds Appa as a person.
 
-- **1.1** Arjun can start with Google, or with an email and password.
+- **1.1** Arjun can start with a passkey and only his name, with Google, or with an email and password.
 - **1.2** Appa exists in the circle before he has any login.
 
 ### 2. Ask a question
@@ -88,14 +88,38 @@ Someone who already has an account returns, usually from a link.
 - **8.3** A link opened from the wrong account shows nothing of the story.
 - **8.4** A password reset never reveals who has an account, and signs out other phones.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
+- **8.6** Someone with a passkey signs in without typing anything.
 
 ### 9. Invite more family
 
-Arjun invites Paati by email. She can join, say no, or ignore it. If she already has an account, she signs in with that email and accepts. Stories she told before then stay hers.
+Arjun invites Paati by email, or by name only. Without an email, he copies a link and passes it on himself. She can join, say no, or ignore it. She joins with a passkey, or with an email and password. If she already has an account, she signs in and accepts. Stories she told before then stay hers.
 
-- **9.1** An invitation works once, only for the invited email, for 7 days.
+- **9.1** An invitation works once, for 7 days. One sent by email works only for that email.
 - **9.2** Opening or ignoring it never adds anyone.
 - **9.3** Members of one circle can't see another circle's stories.
+- **9.4** Without an email, Arjun passes the link on himself. Whoever uses it first has joined, and nobody else can.
+- **9.5** When Appa joins, everyone in the circle sees that he did, and who invited him.
+- **9.6** What is private between him and anyone but his inviter stays closed until that person says "Yes, that's them". Then all of it opens, with its own dates.
+- **9.7** Nobody can say it for someone else. Whoever writes is told that it waits, and Appa is told nothing.
+- **9.8** After "Not them" it stays closed, and nothing private can be written to him until that person changes their mind.
+- **9.9** Nothing opens because somebody leaves, comes back or closes something.
+
+Whoever holds a link by email has shown that they can read that email. So someone whose account has no email may accept it too, but not someone whose account has a different one.
+
+**Someone who was here before they joined**
+
+Appa was in the circle before he joined. Meera may have asked him something in private, heard his answer and written to him. Arjun chose where his invitation went, so neither a copied link nor an email proves to Meera who used it. Only she can tell, by talking to him. Checks 9.5 to 9.9 are about anyone who takes a place that was already there, with a new account or one they had. Someone new joins without any of it.
+
+- **What stays closed.** Questions and answers between the two of them, and letters from one to the other, from before he joined and after. He can't open, answer or delete any of it. What the whole circle can see opens at once, and so does everything between him and Arjun.
+- **Everyone is asked, whether or not they have anything private.** Asking only those who do would tell the others something. It is one tap each: "Yes, that's them" or "Not them". Appa and Arjun tap nothing more than before.
+- **What Meera is told.** Appa is marked `waiting` for her among the members, and a letter she sent him `waits_for_you`. The screens ask her there, and where she writes to him, and suggest that she calls him first.
+- **What Appa is told.** Nothing, not even that something waits. In a small family that alone would tell whoever invited him that Meera had written. No email says so either.
+- **What he writes himself** goes to Meera at once, and he can see it. Her answer waits for her yes.
+- **Changing one's mind.** Yes and no can be said again at any time. Arjun counts as having said yes, and can say no when his link reached the wrong person.
+- **When someone goes, closed wins.** An answer counts for that account in that circle, also after either of them left and came back. Without an answer it stays closed for good if Meera leaves or closes her account. If the circle closes, a letter that still waited was never delivered, and Meera keeps hers. If Arjun closes his account, nobody is shown as the inviter, and nothing opens.
+- **Whoever has the account can close it,** and then everything Appa told goes, as for any account.
+
+There is one rule, in `api/src/access`. Everything that shows, counts, sends or changes something between two people asks it: `can()`, questions, stories and replies, playing and reading aloud, shows and kept words, news, both timelines, letters, envelopes and their pictures, and emails. Later things must ask it as well: spoken, handwritten and translated letters, memories, and the voice helper.
 
 ### 10. Delete a story
 
@@ -214,6 +238,30 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 | Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
 | Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
 
+### 20. Ways in
+
+Paati has no email. She types her name, looks at her phone, and is in. The phone keeps a passkey: a key that never leaves it, or that her own phone account copies to her other devices. Anvaya keeps only the public half, which opens nothing. Anyone who can't use a passkey uses an email and password, as before.
+
+- **20.1** A passkey works only on our own site, and only after the phone has checked who is holding it.
+- **20.2** What a phone is asked to sign works once, for 5 minutes, and only for what it was asked for.
+- **20.3** Someone without an email gets a recovery code, shown once. It works once, and a new one takes its place.
+- **20.4** Nobody can open an account for someone else, not even a core member. Losing every way in means joining again as a new person.
+- **20.5** Someone signed in can add a passkey, see theirs by name and date, and remove one, but never their last way in.
+- **20.6** Changing a way in needs a fresh proof of who they are, not only an open session.
+- **20.7** Nobody can find out who has an account, or whose a passkey is.
+- **20.8** Everything works without an email, from joining to closing the account.
+
+**In detail**
+
+- **Ways in** are a passkey, a password, and Google. A recovery code isn't one: it is for when they are all lost.
+- **A fresh proof** is the password, or a passkey asked for that one change: adding or removing a passkey, adding an email and password, a new recovery code, or closing the account. An email proves nothing, because the whole family knows it. Someone with only Google can't add a passkey yet.
+- **The recovery code** is asked for on a new phone, and puts a passkey on it. Every other phone is signed out. The old passkeys stay in the list, so their owner can remove a lost one. Someone with an email can ask for a code too.
+- **Removing a passkey** also signs out every other phone, because the lost one may still be signed in.
+- **Every refusal sounds the same**, whether the passkey is unknown, late, used before, from another site or wrongly signed. Tries at a code are counted like tries at a password.
+- **Why no help from the circle:** whoever could let Paati back in could also let themselves in, and read what others told her in private. Her old things stay as they are, and she starts again as a new person.
+- **The counter** that some passkeys keep is ignored. Those kept on several devices always say 0.
+- Passkeys belong to one site for good. `PASSKEY_SITE_ID` says which, and starts as the host in `WEB_ORIGIN`. If it changes after families have joined, every passkey stops working. `PASSKEY_ORIGINS` lists the addresses that may use them, so a phone app can be added later.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -257,7 +305,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 | Owner        | Tables                                                                                           |
 | ------------ | ------------------------------------------------------------------------------------------------ |
-| Circles      | person, circle, circle_member, relationship, call_name, invitation                               |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation          |
 | Stories      | thread, turn, link, heard                                                                        |
 | Trash        | file_to_delete                                                                                   |
 | Media        | media                                                                                            |
@@ -271,10 +319,11 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Consent      | consent                                                                                          |
 | Sessions     | session, password_reset                                                                          |
 | Guessing     | guess                                                                                            |
+| Passkeys     | passkey, passkey_challenge, recovery_code                                                        |
 | Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made |
 | Housekeeping | clean_up                                                                                         |
 
-A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. Passwords are handled by Supabase, never by Anvaya.
+A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
 ## Technology
 

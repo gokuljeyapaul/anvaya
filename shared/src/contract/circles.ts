@@ -69,6 +69,14 @@ export const circles = endpoints({
     }),
     output: Circle,
   },
+  /** "Yes, that's them", or "Not them". Everyone says it for themselves, and can say it again. */
+  confirmMember: {
+    method: 'PUT',
+    path: '/circles/:circleId/members/:personId/confirmation',
+    access: member('see_circle', 'circle'),
+    input: z.object({ circleId: CircleId, personId: PersonId, isThem: z.boolean() }),
+    output: Circle,
+  },
   leaveCircle: {
     method: 'DELETE',
     path: '/circles/:circleId/membership',
@@ -78,12 +86,13 @@ export const circles = endpoints({
   },
 
   // Invitations. Looking changes nothing: only join and decline do.
+  /** Without an email, whoever invites them passes the link on. */
   invite: {
     method: 'POST',
     path: '/circles/:circleId/invitations',
     access: member('invite', 'circle'),
-    input: z.object({ circleId: CircleId, email: Email, who: Invitee }),
-    /** The link is there only while nobody sends email, for whoever invited them to pass on. */
+    input: z.object({ circleId: CircleId, email: Email.optional(), who: Invitee }),
+    /** The link is there only when no email carries it, and never again. */
     output: Done.extend({ linkUrl: z.url().nullable() }),
   },
   seeInvitation: {
@@ -93,14 +102,15 @@ export const circles = endpoints({
     input: z.object({ token: Token }),
     output: z.object({ invitedBy: Name, circleName: Name, name: Name, expiresAt: Timestamp }),
   },
+  /** The email is theirs to say when the invitation has none, and never otherwise. */
   join: {
     method: 'POST',
     path: '/invitations/join',
     access: anyone,
-    input: z.object({ token: Token, password: Password }),
+    input: z.object({ token: Token, password: Password, email: Email.optional() }),
     output: Person,
   },
-  /** For someone who already has an account, signed in with the invited email. */
+  /** For someone who already has an account. One with another email than the invited one is refused. */
   acceptInvitation: {
     method: 'POST',
     path: '/invitations/accept',

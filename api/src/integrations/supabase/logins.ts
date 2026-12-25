@@ -21,6 +21,9 @@ export function createLogins(ask: AskSupabase) {
     /** Null when the email is taken. */
     add: async (email: string, password: string) =>
       loginIn(await ask('POST', '/admin/users', { email, password, email_confirm: true }, TAKEN)),
+    /** For someone who has a number of ours already. False when the email is taken. */
+    addTo: async (id: string, email: string, password: string) =>
+      loginIn(await ask('POST', '/admin/users', { id, email, password, email_confirm: true }, TAKEN)) !== null,
     find: async (loginId: string) => loginIn(await ask('GET', at(loginId), undefined, NOBODY)),
     /** Its list of logins can't be searched by email. This can, and we never use the link it makes. */
     findByEmail: async (email: string) =>

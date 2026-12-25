@@ -71,8 +71,13 @@ export function createMedia(needs: MediaNeeds) {
       return removed
     },
 
-    async startRecording(owner: PersonId, contentType: AudioContentType): Promise<Output<'startUpload'>> {
-      const room = await makeRoom(needs, { ownerId: owner, kind: 'voice', contentType, bytes: null })
+    /** `tx` when somebody has to make sure first that the owner is still there. */
+    async startRecording(
+      owner: PersonId,
+      contentType: AudioContentType,
+      tx: DatabasePort = db,
+    ): Promise<Output<'startUpload'>> {
+      const room = await makeRoom({ db: tx, files }, { ownerId: owner, kind: 'voice', contentType, bytes: null })
       return { audioId: AudioId.parse(room.mediaId), uploadUrl: room.url, expiresAt: room.expiresAt }
     },
     recordings: createRecordings(needs),

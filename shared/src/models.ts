@@ -85,6 +85,13 @@ export const Member = Person.extend({
   pictureId: MediaId.nullable(),
   /** What the person asking calls them, such as "Appa". */
   callName: Name.nullable(),
+  /** Whose invitation they joined with. Null for someone who hasn't, or whose inviter has closed their account. */
+  invitedBy: PersonId.nullable(),
+  /**
+   * Whether the person asking has said that this is really them. Null when there is nothing to say: only someone who was
+   * here before they joined could be somebody else.
+   */
+  confirmed: z.enum(['waiting', 'yes', 'no']).nullable(),
 })
 export type Member = z.infer<typeof Member>
 

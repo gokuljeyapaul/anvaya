@@ -1,6 +1,6 @@
 import type { Input, Language, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
-import type { DatabasePort, SignInPort } from '../integrations/ports'
+import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
 
 export interface Session {
   person: Person
@@ -24,6 +24,14 @@ const PERSON = 'id, name, language, login_id is not null as joined'
 
 /** Works out who is calling, and opens sessions. A null session means the details were not accepted. */
 export function createIdentity({ signIn, db, report, background, isClosing, sendsEmail }: IdentityNeeds) {
+  async function enter({ loginId, sessionToken }: SignedIn): Promise<Session | null> {
+    const person = await findPerson(db, loginId)
+    if (person) return { person, token: sessionToken }
+    // They have just closed their account, and the login itself is still going.
+    await signIn.endSession(sessionToken)
+    return null
+  }
+
   return {
     sendsEmail,
 
@@ -47,24 +55,15 @@ export function createIdentity({ signIn, db, report, background, isClosing, send
 
     async signIn(details: Input<'signIn'>): Promise<Session | null> {
       const login = await signIn.signIn(details)
-      if (!login) return null
-      const person = await findPerson(db, login.loginId)
-      if (person) return { person, token: login.sessionToken }
-      // They have just closed their account, and the login itself is still going.
-      await signIn.endSession(login.sessionToken)
-      return null
+      return login && enter(login)
+    },
+
+    /** For somebody who has shown who they are without us. Null when nobody uses this login any more. */
+    async enterAs(loginId: string): Promise<Session | null> {
+      return enter(await signIn.openSession(loginId))
     },
 
     me: (personId: PersonId) => readPerson(db, personId),
-
-    /** Their email, once they have shown that it is really them. Null when it isn't. */
-    async prove(personId: PersonId, proof: Input<'closeAccount'>): Promise<{ email: string } | null> {
-      const [person] = await db.query<{ loginId: string | null }>(
-        'select login_id as "loginId" from person where id = $1',
-        [personId],
-      )
-      return person?.loginId ? signIn.prove(person.loginId, proof) : null
-    },
 
     /** After an account has closed. A login that somebody uses is never taken away. */
     async forgetLogin(loginId: string): Promise<void> {

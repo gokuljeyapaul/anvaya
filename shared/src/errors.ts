@@ -16,6 +16,9 @@ export const ERROR_STATUS = {
   core_full: 409,
   last_core_member: 409,
   must_join_first: 409,
+  // Something private for someone they have said it isn't.
+  said_not_them: 409,
+  last_way_in: 409,
   media_in_use: 409,
   // A letter by post, when nobody said where these people live.
   city_needed: 409,

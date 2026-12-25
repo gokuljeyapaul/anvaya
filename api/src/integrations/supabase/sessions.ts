@@ -23,6 +23,14 @@ export function createSessions(db: DatabasePort) {
       await db.query('delete from session where token_hash = $1', [fingerprint(sessionToken)])
     },
 
+    /** Every one, or every other one. Links for a new password still work. */
+    async endThoseOf(loginId: string, but?: string) {
+      await db.query('delete from session where login_id = $1 and token_hash is distinct from $2', [
+        loginId,
+        but === undefined ? null : fingerprint(but),
+      ])
+    },
+
     endAll: (loginId: string) => db.transaction((tx) => forget(tx, loginId)),
 
     async endEverybodys() {

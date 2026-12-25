@@ -1,5 +1,5 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
-import { hasLanded, isOnItsWay } from '../../access/seeing-letters'
+import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetFiles } from '../media'
 import type { Trash } from '../trash'
@@ -18,8 +18,9 @@ export async function stopLetters(
 }
 
 /**
- * The circle must be locked `for update` by now. Letters to everyone go with it, and those on their way are stopped.
- * What has landed with one person stays with both. Gives back who had one, because nothing may need them any more.
+ * The circle must be locked `for update` by now. Letters to everyone go with it. Those on their way are stopped, and so
+ * are those that still waited for their sender: without a circle nobody could say yes any more. What has landed with one
+ * person stays with both. Gives back who had one, because nothing may need them any more.
  */
 export async function forgetLettersIn(
   tx: DatabasePort,
@@ -27,17 +28,15 @@ export async function forgetLettersIn(
   circleId: CircleId,
   now: Date,
 ): Promise<PersonId[]> {
-  const toAll = await tx.query<{ id: string }>(
-    'select id from letter where circle_id = $1 and to_everyone order by id for update',
+  const all = await tx.query<{ id: string; toEveryone: boolean }>(
+    'select id, to_everyone as "toEveryone" from letter where circle_id = $1 order by id for update',
     [circleId],
   )
-  const readers = await deleteLetters(
-    tx,
-    trash,
-    toAll.map(({ id }) => id),
-  )
+  const idsOf = (toEveryone: boolean) => all.filter((one) => one.toEveryone === toEveryone).map(({ id }) => id)
+  const readers = await deleteLetters(tx, trash, idsOf(true))
   await stop(tx, 'letter.circle_id = $2', now, [circleId])
-  return readers
+  await stopWaiting(tx, 'letter.circle_id', circleId, now)
+  return [...readers, ...(await deleteNobodys(tx, trash, idsOf(false)))]
 }
 
 /**
@@ -55,20 +54,13 @@ export async function forgetLettersOf(tx: DatabasePort, trash: Bin, person: Pers
 
   const readers = await deleteLetters(tx, trash, written)
   await stop(tx, 'letter_delivery.person_id = $2', now, [person])
+  await stopWaiting(tx, 'letter_delivery.person_id', person, now)
   await tx.query(
     `update letter_delivery set removed_at = $2
       where person_id = $1 and removed_at is null and ${hasLanded('letter_delivery', '$2')}`,
     [person, now.toISOString()],
   )
-  const unread = await tx.query<{ id: string }>(`select id from letter where id = any($1::uuid[]) and ${NOBODYS}`, [
-    received,
-  ])
-  const others = await deleteLetters(
-    tx,
-    trash,
-    unread.map(({ id }) => id),
-  )
-  return [...readers, ...others]
+  return [...readers, ...(await deleteNobodys(tx, trash, received))]
 }
 
 /** Someone who was here without a login turned out to have an account. That one may have had the same letter before. */
@@ -97,6 +89,41 @@ async function stop(tx: DatabasePort, which: string, now: Date, params: string[]
   await tx.query(
     `update letter_delivery set stopped_at = $1 where id = any($2::uuid[]) and ${isOnItsWay('letter_delivery', '$1')}`,
     [now.toISOString(), locked.map(({ id }) => id)],
+  )
+}
+
+/**
+ * What still waits for its sender will never be opened, whether or not a worker has seen it land. Its reader can't have
+ * read it, unless the sender changed their mind. Then what they had removed stays removed.
+ */
+async function stopWaiting(
+  tx: DatabasePort,
+  column: 'letter.circle_id' | 'letter_delivery.person_id',
+  id: string,
+  now: Date,
+): Promise<void> {
+  const waiting = await tx.query<{ id: string }>(
+    `select letter_delivery.id from letter_delivery join letter on letter.id = letter_id
+      where ${column} = $1 and stopped_at is null and letter_delivery.removed_at is null
+        and ${waitsForItsSender('letter_delivery')}
+      order by letter_delivery.id for update of letter_delivery`,
+    [id],
+  )
+  await tx.query('update letter_delivery set stopped_at = $1, told_at = null where id = any($2::uuid[])', [
+    now.toISOString(),
+    waiting.map((one) => one.id),
+  ])
+}
+
+/** Of these, those that nobody has or will get. Gives back whom they were for. */
+async function deleteNobodys(tx: DatabasePort, trash: Bin, letterIds: string[]): Promise<PersonId[]> {
+  const nobodys = await tx.query<{ id: string }>(`select id from letter where id = any($1::uuid[]) and ${NOBODYS}`, [
+    letterIds,
+  ])
+  return deleteLetters(
+    tx,
+    trash,
+    nobodys.map(({ id }) => id),
   )
 }
 
