@@ -21,8 +21,6 @@ import type { Seconds } from './length'
 import { createSpending } from './spending'
 import type { DailyLimits, Spending } from './spending'
 
-const MINUTE_MS = 60_000
-
 /** They have said no since this work began. Nothing went wrong, and there is nothing left to do. */
 export class NoLongerAllowed extends Error {}
 
@@ -37,11 +35,6 @@ export interface PaidAi extends StoryPort {
   startTranscription: (input: Sound & Omit<Parameters<SpeechPort['startTranscription']>[0], 'audio'>) => Started
   /** Free: the transcription itself was paid for. */
   fetchTranscript: SpeechPort['fetchTranscript']
-  /**
-   * Counts the minutes really used when nobody knew them before, in the transaction that keeps the transcript, so they
-   * count only once.
-   */
-  countMinutes: (tx: DatabasePort, transcript: Transcript, seconds: Seconds) => Promise<void>
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
@@ -107,11 +100,6 @@ function paidAi(ai: AiPorts, spending: Spending, mayStill: () => Promise<boolean
       )
     },
     fetchTranscript: async (jobId) => Transcript.parse(await speech.fetchTranscript(jobId)),
-    async countMinutes(tx, { words }, seconds) {
-      if (seconds !== null) return
-      const minutes = Math.ceil((words.at(-1)?.endMs ?? 0) / MINUTE_MS)
-      await spending.correct((minutes - minutesToPay(seconds)) * prices.transcribePerMinute, tx)
-    },
     translate: (input) => pay(input.lines.length * prices.translatePerLine, () => story.translate(input)),
     transliterate: (input) =>
       pay(forText(input.text, prices.transliteratePerThousandCharacters), () => spelling.transliterate(input)),

@@ -131,7 +131,7 @@ async function clearLost(round: Round): Promise<void> {
   const lost = await lostFiles(round)
   const isSure = round.lost === undefined ? isUsual(lost.length, round.listing?.size ?? 0) : round.lost === lost.length
   // A database that was put back from a backup knows none of the newest files, and they are all there is of them.
-  if (!isSure) {
+  if (lost.length > 0 && !isSure) {
     const count = String(lost.length)
     throw new PlainError(`Kept every lost file, because there are ${count}. If they may all go, add: --lost ${count}`)
   }

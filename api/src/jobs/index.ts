@@ -106,9 +106,8 @@ export function createJobs(given: JobsNeeds): Jobs {
     else await waitForCallback(db, job, outcome.waitingFor)
   }
 
-  async function storeTranscript(job: Job, { authorId, seconds }: TurnForAi, externalId: string): Promise<void> {
-    const itsAi = aiFor({ pays: authorId, allows: authorId })
-    const transcript = await itsAi.fetchTranscript(externalId)
+  async function storeTranscript(job: Job, { authorId }: TurnForAi, externalId: string): Promise<void> {
+    const transcript = await aiFor({ pays: authorId, allows: authorId }).fetchTranscript(externalId)
     await db.transaction(async (tx) => {
       // First of all, as when they say no, so the two can't wait for each other.
       const isAllowed = await holdAiConsent(tx, authorId)
@@ -118,7 +117,6 @@ export function createJobs(given: JobsNeeds): Jobs {
         [job.turnId],
       )
       if (!(await finishJob(tx, job))) return
-      await itsAi.countMinutes(tx, transcript, seconds)
       if (!isAllowed) return
       await saveResult(tx, job.turnId, 'transcript', transcript)
       for (const kind of turn ? stepsAfterTranscript(turn.kind) : []) await addJob(tx, job.turnId, kind)
