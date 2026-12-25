@@ -8,6 +8,11 @@ export const ERROR_STATUS = {
   wrong_origin: 403,
   // not_found is also used when something exists but isn't yours, so its existence stays private.
   not_found: 404,
+  // The circle has to change first, then the same request can work.
+  circle_full: 409,
+  core_full: 409,
+  last_core_member: 409,
+  must_join_first: 409,
   link_unusable: 410,
   internal: 500,
   not_ready: 501,

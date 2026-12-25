@@ -4,6 +4,7 @@ export type Action =
   | 'see_circle'
   | 'invite'
   | 'remove_member'
+  | 'set_role'
   | 'ask'
   | 'cancel_link'
   | 'hear'

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appaIn, ARJUN, arjunAsksAppa, arjunStartsACircle, must, QUESTION } from '../support/people'
+import { appaIn, ARJUN, arjunAsksAppa, arjunStartsACircle, must, QUESTION, ask } from '../support/people'
 import { linkTokenIn } from '../support/browser'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -22,7 +22,9 @@ describe('asking', () => {
     world.upload(uploadUrl)
 
     const question = { kind: 'audio', audioId } as const
-    const asked = must(await arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question }))
+    const asked = must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question, withoutJoining: true }),
+    )
     const seen = must(await world.browser(asked.linkUrl)('seeQuestion', {}))
 
     expect(asked.thread.turns).toEqual([expect.objectContaining({ kind: 'question', hasAudio: true, text: null })])
@@ -32,18 +34,23 @@ describe('asking', () => {
 
   it("refuses a recording that never arrived, and someone else's recording", async () => {
     const { arjun, circle } = await arjunStartsACircle(world)
-    const ask = (audioId: string) =>
-      arjun('ask', { circleId: circle.id, tellerId: appaIn(circle), question: { kind: 'audio', audioId } })
+    const askWith = (audioId: string) =>
+      ask(arjun, {
+        circleId: circle.id,
+        tellerId: appaIn(circle),
+        question: { kind: 'audio', audioId },
+        withoutJoining: true,
+      })
     const refused = { ok: false, error: 'invalid_request' }
 
     const missing = must(await arjun('startUpload', { contentType: 'audio/mp4' }))
-    expect(await ask(missing.audioId)).toEqual(refused)
+    expect(await askWith(missing.audioId)).toEqual(refused)
 
     const stranger = world.browser()
     must(await stranger('signUp', { ...ARJUN, email: 'stranger@example.com' }))
     const theirs = must(await stranger('startUpload', { contentType: 'audio/mp4' }))
     world.upload(theirs.uploadUrl)
-    expect(await ask(theirs.audioId)).toEqual(refused)
+    expect(await askWith(theirs.audioId)).toEqual(refused)
   })
 
   it('makes a link that lasts 7 days and stores only its hash', async () => {
@@ -88,11 +95,15 @@ describe('asking', () => {
     const stranger = world.browser()
     const { id: strangerId } = must(await stranger('signUp', { ...ARJUN, email: 'stranger@example.com' }))
 
-    expect(await stranger('ask', { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION })).toEqual({
+    expect(
+      await ask(stranger, { circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true }),
+    ).toEqual({
       ok: false,
       error: 'not_found',
     })
-    expect(await arjun('ask', { circleId: circle.id, tellerId: strangerId, question: QUESTION })).toEqual({
+    expect(
+      await ask(arjun, { circleId: circle.id, tellerId: strangerId, question: QUESTION, withoutJoining: true }),
+    ).toEqual({
       ok: false,
       error: 'invalid_request',
     })

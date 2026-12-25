@@ -48,6 +48,20 @@ describe('the contract', () => {
     expect(evenIfUsed.map(([name]) => name)).toEqual(['answer'])
   })
 
+  it.each([
+    ['seeProfile', 'GET', '/me', { who: 'signed_in' }],
+    ['updateProfile', 'PUT', '/me', { who: 'signed_in' }],
+    ['setRole', 'PUT', '/circles/:circleId/members/:personId/role', { who: 'member', action: 'set_role' }],
+    ['leaveCircle', 'DELETE', '/circles/:circleId/membership', { who: 'member', action: 'see_circle' }],
+  ])('offers %s at %s %s', (name, method, path, access) => {
+    expect(new Map(all).get(name)).toMatchObject({ method, path, access })
+  })
+
+  it('says why a circle cannot change, as a conflict and not a mistake', () => {
+    const conflict = { circle_full: 409, core_full: 409, last_core_member: 409, must_join_first: 409 }
+    expect(ERROR_STATUS).toMatchObject(conflict)
+  })
+
   it('has a readable body for every error', () => {
     for (const error of Object.keys(ERROR_STATUS)) expect(ErrorBody.safeParse({ error }).success).toBe(true)
   })

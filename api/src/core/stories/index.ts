@@ -1,5 +1,6 @@
 import type { Input, Language, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
+import { isStillCore } from '../../access/core-member'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
@@ -53,12 +54,19 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
     openLink: (token: string) => openLink(db, token),
     cancelLink: (threadId: ThreadId) => cancelLinks(db, threadId),
 
-    /** Null when the teller isn't someone else in this circle, or the recording never arrived. */
-    async ask(asker: PersonId, { circleId, tellerId, question }: Input<'ask'>): Promise<Output<'ask'> | null> {
+    /**
+     * Null when the teller isn't someone else in this circle, or the recording never arrived.
+     * `not_found` when someone who isn't a core member chose to let it be answered without joining.
+     */
+    async ask(
+      asker: PersonId,
+      { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
+    ): Promise<Output<'ask'> | 'not_found' | null> {
       const said = await readSaid(asker, question)
       if (!said) return null
 
       const asked = await db.transaction(async (tx) => {
+        if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
         const [thread] = await tx.query<{ id: ThreadId }>(
           `insert into thread (circle_id, asked_by, teller_id)
            select circle_id, $2, person_id from circle_member
@@ -68,12 +76,13 @@ export function createStories({ db, files, webOrigin, jobs, messages, trash, bac
         )
         if (!thread) return null
         await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
-        const link = (await mayUseLink(tx, tellerId))
-          ? await createLink(tx, webOrigin, thread.id, tellerId)
-          : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
+        const link =
+          withoutJoining && (await mayUseLink(tx, tellerId))
+            ? await createLink(tx, webOrigin, thread.id, tellerId)
+            : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
         return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
       })
-      if (asked) after(asked.thread.id, asker)
+      if (asked && asked !== 'not_found') after(asked.thread.id, asker)
       return asked
     },
 

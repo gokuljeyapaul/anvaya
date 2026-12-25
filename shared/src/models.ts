@@ -40,8 +40,40 @@ export type AudioContentType = z.infer<typeof AudioContentType>
 export const Person = z.object({ id: PersonId, name: Name, language: Language, joined: z.boolean() })
 export type Person = z.infer<typeof Person>
 
+/** As its owner typed it. The country is two letters, such as DE. */
+export const City = z.object({
+  name: Name,
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/),
+})
+export type City = z.infer<typeof City>
+
+/** A place, such as Europe/Berlin. A number like +01:00 would be an hour wrong for half the year. */
+export const TimeZone = z.string().refine((zone) => /^[a-z]/i.test(zone) && isKnownTimeZone(zone))
+
+function isKnownTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Only its owner sees all of it. */
+export const Profile = Person.extend({ city: City.nullable(), timeZone: TimeZone.nullable() })
+export type Profile = z.infer<typeof Profile>
+
+/** A core member runs the circle: they invite, remove and choose other core members. */
+export const Role = z.enum(['core', 'member'])
+export type Role = z.infer<typeof Role>
+
 export const Member = Person.extend({
-  role: z.enum(['organiser', 'member']),
+  role: Role,
+  city: City.nullable(),
   /** What the person asking calls them, such as "Appa". */
   callName: Name.nullable(),
 })

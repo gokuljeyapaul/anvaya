@@ -14,6 +14,10 @@ EMAIL=rehearsal
 PORT=8787
 WEB_ORIGIN=http://localhost:5173
 
+# How many people a circle holds, and how many of them can be core members.
+CIRCLE_PEOPLE_MAX=15
+CIRCLE_CORE_MAX=5
+
 # Who does the AI work: rehearsal (made-up answers, free), sarvam or ollama (story only, never for real families).
 # AI_SPEECH, AI_VOICE, AI_SPELLING, AI_STORY and AI_JUDGE each override AI for one job.
 AI=rehearsal

@@ -12,6 +12,7 @@ import {
   must,
   QUESTION,
   storyIn,
+  ask,
 } from '../support/people'
 import type { Asked } from '../support/people'
 import { createWorld } from '../support/world'
@@ -34,7 +35,9 @@ describe('replying and joining', () => {
   it('stops an older unused link once he has told his first story', async () => {
     const fresh = await createWorld()
     const { arjun, circle, thread, linkUrl } = await arjunAsksAppa(fresh)
-    const second = must(await arjun('ask', { circleId: circle.id, tellerId: thread.tellerId, question: QUESTION }))
+    const second = must(
+      await ask(arjun, { circleId: circle.id, tellerId: thread.tellerId, question: QUESTION, withoutJoining: true }),
+    )
     must(await fresh.browser(second.linkUrl)('seeQuestion', {}))
 
     await appaAnswers(fresh, linkUrl)
@@ -101,7 +104,7 @@ describe('replying and joining', () => {
     expect(JSON.stringify((await world.db.query('select * from invitation')).rows)).not.toContain(good)
   })
 
-  it('invites only someone in the circle who has no login, and only from its organiser', async () => {
+  it('invites only someone in the circle who has no login, and only from a core member', async () => {
     const { arjun, circle, thread } = asked
     const invite = (call: Asked['arjun'], personId: string) =>
       call('invite', { circleId: circle.id, email: 'x@example.com', who: { kind: 'already_here', personId } })
@@ -160,13 +163,13 @@ describe('coming back', () => {
     expect(await cousin('markHeard', { threadId: asked.thread.id })).toEqual(HIDDEN)
   })
 
-  it('lets only the organiser remove someone, and never themselves', async () => {
+  it('lets only a core member remove someone, and never the last of them', async () => {
     const { arjun, circle, thread } = asked
     const cousin = await cousinIn(world, circle)
     const remove = (call: Asked['arjun'], personId: string) => call('removeMember', { circleId: circle.id, personId })
 
     expect(await remove(cousin, thread.tellerId)).toEqual(HIDDEN)
-    expect(await remove(arjun, thread.askedBy)).toEqual(INVALID)
+    expect(await remove(arjun, thread.askedBy)).toEqual({ ok: false, error: 'last_core_member' })
     expect(await remove(arjun, crypto.randomUUID())).toEqual(INVALID)
   })
 
