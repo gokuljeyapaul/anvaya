@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, MemoryId } from '../ids'
 import { Memory, Put } from '../memory'
-import { canBeKept } from '../models'
+import { canBeKept, Timestamp } from '../models'
 import { Happened, MemoryCard } from '../timeline'
 import { Done, listOf, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
@@ -55,7 +55,10 @@ export const memories = endpoints({
     input: One,
     output: Memory,
   },
-  /** Everything at once: what is left out here is taken out of the memory. A file that is left out is deleted. */
+  /**
+   * Everything at once: what is left out here is taken out of the memory. A file that is left out is deleted. So
+   * `changedAt` says which one they saw, and it is `look_again` when that isn't the last any more.
+   */
   changeMemory: {
     method: 'PUT',
     path: '/memories/:memoryId',
@@ -63,7 +66,7 @@ export const memories = endpoints({
     tag: 'Memories',
     statuses: [200],
     access: member('change_memory', 'memory'),
-    input: Words.extend({ memoryId: MemoryId }),
+    input: Words.extend({ memoryId: MemoryId, changedAt: Timestamp }),
     output: Memory,
   },
   deleteMemory: {

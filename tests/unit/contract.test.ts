@@ -134,6 +134,7 @@ describe('the contract', () => {
       'invite.who',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
+      'markHeard.turnId',
       'previewForChild.turnId',
       'putOnShelf.turnId',
       'removeMember.personId',

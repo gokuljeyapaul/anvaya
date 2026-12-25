@@ -6009,13 +6009,17 @@
                     "items": {
                       "$ref": "#/components/schemas/Put"
                     }
+                  },
+                  "changedAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": [
                   "title",
                   "text",
                   "happened",
-                  "things"
+                  "things",
+                  "changedAt"
                 ]
               }
             }
@@ -12546,6 +12550,16 @@
           },
           "someForOthers": {
             "type": "boolean"
+          },
+          "changedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12557,7 +12571,8 @@
           "circles",
           "createdAt",
           "things",
-          "someForOthers"
+          "someForOthers",
+          "changedAt"
         ]
       },
       "MemoryCard": {

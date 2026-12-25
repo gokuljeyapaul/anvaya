@@ -112,7 +112,7 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 ### Memories
 
-`createMemory` gathers posts, stories, letters and files under one title. It starts private, and `shareMemory` shows it to a circle. Everyone sees only what they could open anyway. When `someForOthers` is true, say that there is more they can't see, and not what.
+`createMemory` gathers posts, stories, letters and files under one title. It starts private, and `shareMemory` shows it to a circle. Everyone sees only what they could open anyway. When `someForOthers` is true, say that there is more they can't see, and not what. `changeMemory` needs the `changedAt` they were shown. For `look_again`, it was changed on another phone meanwhile: show it as it is now, and never send the old list again by itself.
 
 ### A story in someone's voice
 
