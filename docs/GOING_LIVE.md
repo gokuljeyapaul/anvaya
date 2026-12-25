@@ -6,6 +6,29 @@ How to put Anvaya on the internet for the first time. You need a browser and a p
 
 There is no website to look at yet, only the part behind it. At the end, one address answers `{"ok":true}`.
 
+Only want a page there for now, that says what is coming? See [Only the teaser](#only-the-teaser).
+
+## Only the teaser
+
+One page, `teaser/index.html`, at the address where Anvaya will be. It needs GitHub and Cloudflare, and nothing else in this guide. The nightly clean-up stays quiet, because it does nothing until its own keys are saved.
+
+1. Do step 1 below: the environment `live`.
+2. In step 3, do **The address** and **The account's number**, and make the token **For deployments**, with all four permissions. Later the app uses the same one. Now two secrets are saved: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+3. In the repository, open **Settings**, then **Secrets and variables**, then **Actions**, then the tab **Variables**. Choose **New repository variable**. Name `TEASER`, value `on`. It must be a variable of the repository, not of the environment `live`.
+4. Open **Actions**, then **Teaser**, then **Run workflow**, on `main`. When it has a green tick, open `https://anvaya.dabll.ing`.
+
+From now on the page is published again whenever it changes on `main`. To stop that, set `TEASER` to `off`. The page that is there stays.
+
+| It says                                   | Do this                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Nothing, and the run was skipped          | `TEASER` isn't exactly `on`, or it was saved in the environment and not in the repository         |
+| Not saved in the environment called live  | Save the one it names                                                                             |
+| Cloudflare didn't say who has the address | Check the account's number, and the permissions of the token                                      |
+| Cloudflare refused the address            | Remove the DNS record called `anvaya`, and check that the domain is **Active**. Then run it again |
+| Anvaya itself is at the address now       | All is well. Set `TEASER` to `off`                                                                |
+
+**When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
+
 ## Before you begin
 
 You need an account at each of these:
@@ -55,7 +78,7 @@ Under **SSL Configuration**, also switch on **Enforce SSL on incoming connection
 Anvaya will live at `https://anvaya.dabll.ing`.
 
 1. `dabll.ing` must be listed under **Domains** in your Cloudflare account, and be **Active**. If it isn't there, add it, and follow what Cloudflare says about changing its nameservers.
-2. Under its **DNS** records, make sure there is **no** record called `anvaya`. The deployment makes it.
+2. Under its **DNS** records, make sure there is **no** record called `anvaya`. The deployment makes it. If the teaser is there already, its record is fine: leave it.
 3. `dabll.ing/anvaya` leads to the same place only if `dabll.ing` itself has a DNS record with the orange cloud (**Proxied**). If it has none, that short address won't work, but everything else will.
 
 ### The account's number
@@ -178,11 +201,11 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 | `SUPABASE_SECRET_KEY`    | Deploy, Clean up         | 2         |
 | `DATABASE_URL`           | Set up, Deploy, Clean up | 2         |
 | `DATABASE_CA`            | Set up, Deploy, Clean up | 2         |
-| `CLOUDFLARE_ACCOUNT_ID`  | Set up, Deploy           | 3         |
+| `CLOUDFLARE_ACCOUNT_ID`  | Set up, Deploy, Teaser   | 3         |
 | `R2_ACCESS_KEY_ID`       | Deploy, Clean up         | 3         |
 | `R2_SECRET_ACCESS_KEY`   | Deploy, Clean up         | 3         |
 | `R2_ENDPOINT`            | Deploy, Clean up         | 3         |
-| `CLOUDFLARE_API_TOKEN`   | Deploy                   | 3         |
+| `CLOUDFLARE_API_TOKEN`   | Deploy, Teaser           | 3         |
 | `CLOUDFLARE_SETUP_TOKEN` | Set up. Then delete it   | 3         |
 | `SARVAM_API_KEY`         | Deploy                   | 4         |
 | `LINK_SECRET`            | Deploy                   | 4         |
@@ -192,6 +215,8 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 
 **Environment variable:** `EMAIL`. Left out, there is no email. `resend` turns it on.
 
+**Repository variable:** `TEASER`. Left out, the teaser isn't published. `on` turns it on.
+
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
 
 ## When something changes later
@@ -200,7 +225,7 @@ Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no sec
 - **A new certificate from Supabase:** the same, with `DATABASE_CA`.
 - **Any other key:** save it, then run **Deploy**.
 - **Before the first real person makes a passkey:** be sure of the address. Passkeys belong to `anvaya.dabll.ing`, and every one of them stops working if it changes. A password still works.
-- **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**.
+- **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**. While there is only the teaser, run **Teaser** instead, and remove the old address from the Worker `anvaya-teaser` at Cloudflare, under **Domains**.
 
 ## What isn't proven
 
@@ -212,6 +237,11 @@ No real account existed while this was built. The first run is the first real te
 - Whether asking again for a certificate that is already enabled is allowed. Set up does that to see how far it is.
 - Whether Cloudflare can reach Supabase's direct address, which has only the newer kind of internet address (IPv6). If it can't, Set up tries the pooler, but only for the errors we expect.
 - Whether the certificate from Supabase vouches for both addresses, and whether the file holds only one certificate, as Cloudflare demands.
+
+**The teaser**
+
+- Whether Cloudflare refuses to give an address that another Worker has, when it is told not to take it. We always look first, so this matters only if the teaser gets the address for the first time in the same seconds as **Deploy** does.
+- Whether **Deploy** gets the address from the teaser. Wrangler, the program that deploys, does ask for that, and we saw it do so against a stand-in. For a few minutes some people may still see the teaser.
 
 **Deploying**
 
