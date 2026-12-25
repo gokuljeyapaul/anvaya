@@ -27,7 +27,7 @@ export const stepsOf = (job: Settings) => listIn(job.steps).map(inside)
 
 /** How GitHub was asked to run it. */
 export interface Asked {
-  event: 'schedule' | 'workflow_dispatch'
+  event: 'schedule' | 'workflow_dispatch' | 'push'
   inputs?: Record<string, string>
   ref?: string
   /** What the secret with this name holds. Empty when nobody has saved it. */

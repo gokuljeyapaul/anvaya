@@ -44,6 +44,9 @@ globalThis.fetch = async (input, { method = 'GET', headers, body } = {}) => {
 }
 
 function answer(state, method, path, sent) {
+  if (path === '/workers/domains' && method === 'GET') return [200, state.addresses]
+  const [, service] = /^\/workers\/scripts\/([^/]+)\/domains\/records$/.exec(path) ?? []
+  if (service !== undefined && method === 'PUT') return giveAddress(state, service, sent)
   const [, area, id, more] =
     /^\/(mtls_certificates|hyperdrive\/mtls\/bind|hyperdrive\/configs|r2\/buckets)\/?([^/]*)\/?(.*)$/.exec(path) ?? []
   if (area === 'mtls_certificates') return certificates(state, method, sent)
@@ -51,6 +54,18 @@ function answer(state, method, path, sent) {
   if (area === 'hyperdrive/configs') return hyperdrives(state, method, id, sent)
   if (area === 'r2/buckets') return bucket(state, `${method} ${more}`, id, sent)
   return [404, 7003]
+}
+
+/** As wrangler asks for it. It takes an address from another Worker, or from a DNS record, only when told to. */
+function giveAddress(state, service, { origins, override_existing_origin, override_existing_dns_record }) {
+  for (const { hostname } of origins) {
+    if (state.takenMeanwhile) state.addresses.push({ hostname, service: state.takenMeanwhile })
+    const isTaken = state.addresses.some((one) => one.hostname === hostname && one.service !== service)
+    if (isTaken && !override_existing_origin) return [409, 100116]
+    if (state.dnsRecords.includes(hostname) && !override_existing_dns_record) return [409, 100117]
+    state.addresses = [...state.addresses.filter((one) => one.hostname !== hostname), { hostname, service }]
+  }
+  return [200, state.addresses]
 }
 
 function certificates(state, method, sent) {
