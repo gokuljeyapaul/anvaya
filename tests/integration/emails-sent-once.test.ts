@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Circle } from '@anvaya/shared'
 import type { Call } from '../../web/src/api/client'
@@ -105,7 +106,13 @@ describe('an email', () => {
     // With another secret the link comes out differently. So it isn't the one that was kept, and nothing is sent.
     expect(resend.asked).toHaveLength(1)
     const token = tokenIn(resend.asked[0]?.mail.text)
-    for (const { id } of rows) expect(token).not.toContain(id)
+    for (const { id } of rows) {
+      expect(token).not.toContain(id)
+      // Nor is it only a fingerprint of the id, which anybody could make.
+      for (const text of [id, `invitation/${id}`, `invited/${id}`]) {
+        expect(token).not.toBe(createHash('sha256').update(text).digest('hex'))
+      }
+    }
   })
 
   it('to an address that can’t be is tried once, and the report names nobody', async () => {
