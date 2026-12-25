@@ -12,20 +12,20 @@ Only want a page there for now, that says what is coming? See [Only the teaser](
 
 One page, `teaser/index.html`, at the address where Anvaya will be. It needs GitHub and Cloudflare, and nothing else in this guide. The nightly clean-up stays quiet, because it does nothing until its own keys are saved.
 
-1. Do step 1 below: the environment `live`.
+1. Do step 1 below: the environment `production`.
 2. In step 3, do **The address** and **The account's number**, and make the token **For deployments**, with all four permissions. Later the app uses the same one. Now two secrets are saved: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
-3. In the repository, open **Settings**, then **Secrets and variables**, then **Actions**, then the tab **Variables**. Choose **New repository variable**. Name `TEASER`, value `on`. It must be a variable of the repository, not of the environment `live`.
+3. In the repository, open **Settings**, then **Secrets and variables**, then **Actions**, then the tab **Variables**. Choose **New repository variable**. Name `TEASER`, value `on`. It must be a variable of the repository, not of the environment `production`.
 4. Open **Actions**, then **Teaser**, then **Run workflow**, on `main`. When it has a green tick, open `https://anvaya.dabll.ing`.
 
 From now on the page is published again whenever it changes on `main`. To stop that, set `TEASER` to `off`. The page that is there stays.
 
-| It says                                   | Do this                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Nothing, and the run was skipped          | `TEASER` isn't exactly `on`, or it was saved in the environment and not in the repository         |
-| Not saved in the environment called live  | Save the one it names                                                                             |
-| Cloudflare didn't say who has the address | Check the account's number, and the permissions of the token                                      |
-| Cloudflare refused the address            | Remove the DNS record called `anvaya`, and check that the domain is **Active**. Then run it again |
-| Anvaya itself is at the address now       | All is well. Set `TEASER` to `off`                                                                |
+| It says                                        | Do this                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Nothing, and the run was skipped               | `TEASER` isn't exactly `on`, or it was saved in the environment and not in the repository         |
+| Not saved in the environment called production | Save the one it names                                                                             |
+| Cloudflare didn't say who has the address      | Check the account's number, and the permissions of the token                                      |
+| Cloudflare refused the address                 | Remove the DNS record called `anvaya`, and check that the domain is **Active**. Then run it again |
+| Anvaya itself is at the address now            | All is well. Set `TEASER` to `off`                                                                |
 
 **When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
 
@@ -48,8 +48,8 @@ The keys you collect open everything. Keep them in your password manager. Never 
 ## 1. Make a safe place for the keys, on GitHub
 
 1. Open the repository, then **Settings**, then **Environments**, then **New environment**.
-2. Call it exactly `live`.
-3. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule: `main`.
+2. Call it exactly `production`. The workflows look for that name.
+3. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule, the branch `main`, so nothing else may use it.
 
 From here on, "save it as `NAME`" means: open that environment, choose **Add environment secret**, type the name exactly as written, paste the value, and save. GitHub never shows a value again, but you can always replace it.
 
@@ -144,7 +144,7 @@ Without email, Anvaya still works: whoever invites somebody gets a link to pass 
 1. At Resend, add a domain of yours to send from. Resend shows a few DNS records: add them at Cloudflare, and wait until Resend says **Verified**.
 2. Make an API key that may only send. Save it as `RESEND_API_KEY`.
 3. Save who the emails come from as `EMAIL_FROM`, like `Anvaya <hello@your-domain>`. Use the domain you added.
-4. In the environment `live`, choose **Add environment variable**, not a secret. Name `EMAIL`, value `resend`.
+4. In the environment `production`, choose **Add environment variable**, not a secret. Name `EMAIL`, value `resend`.
 
 ## 6. Set up
 
@@ -169,7 +169,7 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 
 | It says                                            | Do this                                                                                                                                            |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Not saved in the environment called live           | Save the one it names                                                                                                                              |
+| Not saved in the environment called production     | Save the one it names                                                                                                                              |
 | Cloudflare didn't show something                   | Check the account's number, and the three permissions of the token for setting up                                                                  |
 | Hyperdrive may use the certificate: not yet        | Wait a quarter of an hour                                                                                                                          |
 | The password in DATABASE_URL isn't right           | Put it in again. If it has signs in it, make a new one with only letters and digits, in Supabase's **Database** settings. Save `DATABASE_URL` anew |
@@ -195,7 +195,7 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 
 ## Every name in one place
 
-**Environment secrets**, in the environment `live`:
+**Environment secrets**, in the environment `production`:
 
 | Name                     | Needed by                | From step |
 | ------------------------ | ------------------------ | --------- |
