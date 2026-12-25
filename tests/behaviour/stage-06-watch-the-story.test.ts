@@ -17,8 +17,9 @@ describe('6. Watch the story', () => {
     asked = await appaTellsAStory(world)
   })
 
-  const showFor = async (scenes: unknown[], judged: { kind: string; mood: string } = TOOTH_SHOW) => {
-    world.ai.direction = { ...judged, scenes }
+  const showFor = async (scenes: unknown[], judged = { kind: 'memory', mood: 'gentle' }) => {
+    world.judge.says = judged
+    world.ai.direction = { ...TOOTH_SHOW, scenes }
     await world.settle()
     const { id: turnId } = await storyIn(asked)
     return must(await asked.arjun('seeShow', { turnId }))
