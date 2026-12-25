@@ -1,9 +1,11 @@
 import { request } from 'node:http'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { appaIn, arjunStartsACircle, must, ask } from '../support/people'
 import { listen, madeUpRecording, put, startsLocally, watchTerminal } from '../support/local'
 import type { Local } from '../support/local'
+
+const SLOW = 30_000
 
 const start = startsLocally()
 
@@ -86,6 +88,11 @@ function sendRaw(base: string, path: string, method: string): Promise<{ status: 
 }
 
 describe('links to files on the build machine', () => {
+  // Not left to the first test, which would need longer than the rest.
+  beforeAll(async () => {
+    await house()
+  }, SLOW)
+
   afterEach(() => vi.useRealTimers())
 
   it('carry a recording there and back, whole', async () => {

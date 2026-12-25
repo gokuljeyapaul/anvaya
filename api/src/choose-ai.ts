@@ -1,9 +1,9 @@
+import { aiChoice } from './choices'
+import type { AiName, AiSetting, Settings } from './choices'
 import { createFakeAi } from './integrations/fake'
 import { createOllamaStory, ollamaPrices } from './integrations/ollama'
 import type { AiPorts } from './integrations/ports'
 import { createSarvam, sarvamPrices } from './integrations/sarvam'
-
-export type AiSettings = Record<string, string | undefined>
 
 type Provider = Partial<AiPorts>
 
@@ -13,8 +13,6 @@ interface Chosen<Job extends keyof AiPorts> {
 }
 
 const PROVIDERS = {
-  /** Made-up answers. No network and no cost. */
-  rehearsal: () => createFakeAi(),
   sarvam: (settings, send) => ({
     ...createSarvam({
       apiKey: needed(settings, 'SARVAM_API_KEY'),
@@ -32,21 +30,20 @@ const PROVIDERS = {
     }),
     prices: { ...sarvamPrices, ...ollamaPrices },
   }),
-} satisfies Record<string, (settings: AiSettings, send: typeof fetch) => Provider>
+} satisfies Partial<Record<AiName, (settings: Settings, send: typeof fetch) => Provider>>
 
 /**
  * Which provider does which job. Changing one is a setting, never a code change.
  * `AI` chooses for every job. `AI_SPEECH`, `AI_VOICE`, `AI_SPELLING` and `AI_STORY` each override it.
+ * `rehearsal` makes up its answers, with no network and no cost.
  */
-export function chooseAi(settings: AiSettings, send: typeof fetch = fetch): AiPorts {
+export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehearsal: AiPorts = createFakeAi()): AiPorts {
   const providers = new Map<string, Provider>()
 
-  function choose<Job extends 'speech' | 'voice' | 'spelling' | 'story'>(job: Job, setting: string): Chosen<Job> {
-    const from = settings[setting] ? setting : 'AI'
-    const chosen = settings[from] ?? ''
-    const name = chosen === '' ? 'rehearsal' : chosen
-    if (!isProvider(name)) throw new Error(`${from}=${name} is not a provider. Choose rehearsal, sarvam or ollama.`)
-    const provider: Provider = providers.get(name) ?? PROVIDERS[name](settings, send)
+  function choose<Job extends 'speech' | 'voice' | 'spelling' | 'story'>(job: Job, setting: AiSetting): Chosen<Job> {
+    const name = aiChoice(settings, setting)
+    const provider: Provider =
+      name === 'rehearsal' ? rehearsal : (providers.get(name) ?? PROVIDERS[name](settings, send))
     providers.set(name, provider)
     const { prices } = provider
     const port: AiPorts[Job] | undefined = provider[job]
@@ -73,9 +70,7 @@ export function chooseAi(settings: AiSettings, send: typeof fetch = fetch): AiPo
   }
 }
 
-const isProvider = (name: string): name is keyof typeof PROVIDERS => Object.hasOwn(PROVIDERS, name)
-
-function needed(settings: AiSettings, name: string): string {
+function needed(settings: Settings, name: string): string {
   const value = settings[name]
   if (!value) throw new Error(`Missing setting: ${name}`)
   return value

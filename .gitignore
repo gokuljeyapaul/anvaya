@@ -2,6 +2,9 @@ node_modules/
 dist/
 .wrangler/
 
+# Made-up families, kept by npm run dev:api
+.data/
+
 # Keys never go in the repository
 .env*
 .dev.vars*
