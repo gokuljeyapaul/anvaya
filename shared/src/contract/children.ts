@@ -18,6 +18,9 @@ export const children = endpoints({
   seeChildren: {
     method: 'GET',
     path: '/me/children',
+    summary: 'See the children you look after',
+    tag: 'Children',
+    statuses: [200],
     access: signedIn,
     input: none,
     output: z.object({ children: z.array(Child) }),
@@ -25,6 +28,9 @@ export const children = endpoints({
   createChild: {
     method: 'POST',
     path: '/circles/:circleId/children',
+    summary: 'Make a profile for your own child',
+    tag: 'Children',
+    statuses: [201],
     access: member('add_child', 'circle'),
     input: About.extend({ circleId: CircleId, iAmTheirGuardian: z.literal(true) }),
     output: Child,
@@ -32,17 +38,32 @@ export const children = endpoints({
   updateChild: {
     method: 'PUT',
     path: '/children/:childId',
+    summary: "Change a child's nickname or age group",
+    tag: 'Children',
+    statuses: [200],
     access: lookAfter,
     input: OneChild.extend(About.shape),
     output: Child,
   },
   /** Everything kept for them goes too. */
-  removeChild: { method: 'DELETE', path: '/children/:childId', access: lookAfter, input: OneChild, output: Done },
+  removeChild: {
+    method: 'DELETE',
+    path: '/children/:childId',
+    summary: "Remove a child's profile, and everything kept for them",
+    tag: 'Children',
+    statuses: [204],
+    access: lookAfter,
+    input: OneChild,
+    output: Done,
+  },
 
   /** Exactly what the child will get. */
   previewForChild: {
     method: 'GET',
     path: '/children/:childId/preview',
+    summary: 'See a story exactly as the child will get it',
+    tag: 'Children',
+    statuses: [200],
     access: lookAfter,
     input: Titled,
     /** The mark says what was seen, and only it puts the story on the shelf. */
@@ -51,6 +72,9 @@ export const children = endpoints({
   seeShelf: {
     method: 'GET',
     path: '/children/:childId/shelf',
+    summary: 'See the stories you chose for a child',
+    tag: 'Children',
+    statuses: [200],
     access: lookAfter,
     input: OneChild,
     output: z.object({ stories: z.array(OnShelf) }),
@@ -58,6 +82,9 @@ export const children = endpoints({
   putOnShelf: {
     method: 'PUT',
     path: '/children/:childId/shelf/:turnId',
+    summary: "Put a story you have just seen on a child's shelf",
+    tag: 'Children',
+    statuses: [204],
     access: lookAfter,
     input: Titled.extend({ mark: z.string().min(1).max(200) }),
     output: Done,
@@ -65,6 +92,9 @@ export const children = endpoints({
   takeOffShelf: {
     method: 'DELETE',
     path: '/children/:childId/shelf/:turnId',
+    summary: "Take a story off a child's shelf",
+    tag: 'Children',
+    statuses: [204],
     access: lookAfter,
     input: OneStory,
     output: Done,
@@ -74,6 +104,9 @@ export const children = endpoints({
   openChildView: {
     method: 'POST',
     path: '/children/:childId/view',
+    summary: 'Hand this phone to a child, who can then do nothing else with it',
+    tag: 'Children',
+    statuses: [204],
     access: lookAfter,
     input: OneChild,
     output: Done,
@@ -81,6 +114,9 @@ export const children = endpoints({
   seeChildView: {
     method: 'GET',
     path: '/child-view',
+    summary: "See the child's shelf, on the phone in their hand",
+    tag: 'Children',
+    statuses: [200],
     access: childView,
     input: none,
     output: z.object({ name: Name, stories: z.array(ChildStoryCard) }),
@@ -88,11 +124,32 @@ export const children = endpoints({
   seeChildStory: {
     method: 'GET',
     path: '/child-view/stories/:turnId',
+    summary: "Get one story from the child's shelf, with its puppet show",
+    tag: 'Children',
+    statuses: [200],
     access: childView,
     input: z.object({ turnId: TurnId }),
     output: ChildStory,
   },
   /** For an adult who leaves with a passkey. */
-  startLeavingChildView: { method: 'POST', path: '/child-view/proof', access: childView, input: none, output: Asked },
-  leaveChildView: { method: 'DELETE', path: '/child-view', access: childView, input: Proven, output: Done },
+  startLeavingChildView: {
+    method: 'POST',
+    path: '/child-view/proof',
+    summary: "Get what a phone signs to leave the child's view",
+    tag: 'Children',
+    statuses: [200],
+    access: childView,
+    input: none,
+    output: Asked,
+  },
+  leaveChildView: {
+    method: 'DELETE',
+    path: '/child-view',
+    summary: "Leave the child's view with the adult's password or passkey",
+    tag: 'Children',
+    statuses: [204],
+    access: childView,
+    input: Proven,
+    output: Done,
+  },
 })

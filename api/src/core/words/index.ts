@@ -13,18 +13,22 @@ interface KeptRow {
 export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'>) {
   return {
     /** Null when that word was never said. Keeping it twice is the same as once. */
-    async keep(keeper: PersonId, { turnId, word }: Input<'keepWord'>): Promise<KeptWord | null> {
+    async keep(
+      keeper: PersonId,
+      { turnId, word }: Input<'keepWord'>,
+    ): Promise<{ word: KeptWord; isNew: boolean } | null> {
       const understanding = await jobs.understandingOf(db, turnId)
       if (!understanding?.transcript?.words[word]) return null
-      await db.query(
-        'insert into kept_word (turn_id, word, kept_by) values ($1, $2, $3) on conflict (turn_id, word) do nothing',
+      const added = await db.query(
+        'insert into kept_word (turn_id, word, kept_by) values ($1, $2, $3) on conflict (turn_id, word) do nothing returning 1',
         [turnId, word, keeper],
       )
       const [row] = await db.query<KeptRow>(
         'select id, turn_id as "turnId", word from kept_word where turn_id = $1 and word = $2',
         [turnId, word],
       )
-      return row ? describe(row, understanding) : null
+      const kept = row ? describe(row, understanding) : null
+      return kept && { word: kept, isNew: added.length > 0 }
     },
 
     /** The circle's words, oldest first, from stories this person may hear. */

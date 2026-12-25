@@ -11,7 +11,7 @@ export interface ShelfNeeds {
   linkSecret: string
 }
 
-type NoSound = 'not_ready' | 'not_found'
+type NoSound = 'still_working' | 'not_found'
 type NotGood = 'not_found' | 'not_for_children'
 type Titled = Pick<Input<'previewForChild'>, 'childId' | 'turnId' | 'title'>
 interface Kept {
@@ -31,7 +31,7 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
   ): Promise<ChildStory | NoSound> {
     const sound = await stories.play(turnId)
     if (!sound) return 'not_found'
-    return sound === 'not_ready' ? sound : { turnId, title, from, scenes, ...sound }
+    return sound === 'still_working' ? sound : { turnId, title, from, scenes, ...sound }
   }
 
   /** Null for one that has changed since their adult saw it, or that a child may no longer hear. */

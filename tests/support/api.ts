@@ -13,6 +13,8 @@ export const IDS = {
   turn: id(5) as TurnId,
 }
 
+/** What every address of the contract begins with. */
+export const V1 = '/v1'
 export const WEB_ORIGIN = 'https://anvaya.test'
 export const asArjun: MemberCaller = { kind: 'member', personId: IDS.arjun }
 export const asAppaWithLink: LinkCaller = {
@@ -34,7 +36,7 @@ export function testApp(handlers: Handlers = {}, services: Partial<Services> = {
     ...services,
   })
   const send = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
-    app.request(path, {
+    app.request(V1 + path, {
       method,
       headers: {
         origin: WEB_ORIGIN,

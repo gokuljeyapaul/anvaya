@@ -158,10 +158,10 @@ export function createStories(needs: StoriesNeeds) {
     async reply(
       author: PersonId,
       { threadId, said }: Input<'reply'>,
-    ): Promise<Turn | Refusal | 'said_not_them' | null> {
+    ): Promise<{ turn: Turn; isNew: boolean } | Refusal | 'said_not_them' | null> {
       const content = await readSaid(author, said)
       if (!content || typeof content === 'string') return content
-      const turn = await db.transaction(async (tx) => {
+      const replied = await db.transaction(async (tx) => {
         const [thread] = await tx.query<{ kind: 'story' | 'reply'; circleId: CircleId; reader: PersonId }>(
           `select circle_id as "circleId", case when asked_by = $2 then teller_id else asked_by end as reader, case when teller_id = $2 and not exists (
                     select 1 from turn where turn.thread_id = thread.id and turn.kind = 'story')
@@ -171,15 +171,17 @@ export function createStories(needs: StoriesNeeds) {
         )
         if (!thread) return null
         if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
-        const id = (await mayUse(tx, content))
+        const isNew = await mayUse(tx, content)
+        const id = isNew
           ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
           : await sentBefore(tx, { threadId, authorId: author, ...content })
         if (!id) return null
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
-        return turns.find((added) => added.id === id) ?? null
+        const turn = turns.find((added) => added.id === id)
+        return turn ? { turn, isNew } : null
       })
-      if (turn && typeof turn !== 'string') wake()
-      return turn
+      if (replied && typeof replied !== 'string') wake()
+      return replied
     },
 
     async deleteTurn(turnId: TurnId): Promise<void> {
@@ -187,14 +189,14 @@ export function createStories(needs: StoriesNeeds) {
       background(trash.empty())
     },
 
-    /** Null when the turn was only written, never spoken. `not_ready` for the moment it takes to clean it. */
-    async play(turnId: TurnId): Promise<Output<'play'> | 'not_ready' | null> {
+    /** Null when the turn was only written, never spoken. `still_working` for the moment it takes to clean it. */
+    async play(turnId: TurnId): Promise<Output<'play'> | 'still_working' | null> {
       const [turn] = await db.query<{ path: string | null; isReady: boolean }>(
         `select turn.audio_path as path, ${IS_READY} as "isReady" from turn where turn.id = $1`,
         [turnId],
       )
       if (!turn?.path) return null
-      return turn.isReady ? files.playLink(turn.path) : 'not_ready'
+      return turn.isReady ? files.playLink(turn.path) : 'still_working'
     },
 
     async seeQuestion({ threadId }: LinkCaller): Promise<Output<'seeQuestion'>> {

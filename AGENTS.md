@@ -15,7 +15,7 @@ The backend and the screens are built at the same time, by different people and 
 
 - `tests/` belongs to whoever is changing what the test checks. SPEC.md and `docs/` are shared: change only the lines your work makes untrue.
 - Before starting, fetch `main` and look at the open pull requests and issues.
-- The contract may gain things at any time. Taking something away, or changing what it means, is agreed with the other side first.
+- The contract may gain things at any time. Taking something away, or changing what it means, is agreed with the other side first. [docs/API.md](docs/API.md#the-version) says what counts as that.
 
 ## Before you push
 
@@ -45,7 +45,7 @@ Never weaken a rule or a test to get a change through. If a rule is wrong, chang
 
 ## Rules reviewers check
 
-- **Start from the contract.** A new request begins in `shared/src/contract.ts`. The router and web client follow from it.
+- **Start from the contract.** A new request begins in `shared/src/contract.ts`. The router, the web client and `docs/openapi.json` follow from it. Run `npm run openapi` afterwards, and commit what it writes.
 - **One privacy decision.** Who may do what is decided only in `api/src/access/can.ts`. A handler never makes its own exception.
 - **One meaning of "may hear".** Every query that lists turns, or anything made from them, uses `mayHear` from `api/src/access/hearing.ts`.
 - **Refuse with `AppError`.** Anything else is reported and shown as `internal`.

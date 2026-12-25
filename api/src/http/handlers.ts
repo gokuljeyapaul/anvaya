@@ -245,7 +245,11 @@ export function createHandlers({
       await stories.markHeard(caller.personId, threadId)
       return DONE
     },
-    reply: async (input, { caller }) => orRefused(orInvalid(await stories.reply(caller.personId, input))),
+    reply: async (input, { caller, wasThere }) => {
+      const { turn, isNew } = orRefused(orInvalid(await stories.reply(caller.personId, input)))
+      if (!isNew) wasThere()
+      return turn
+    },
     deleteTurn: async ({ turnId }) => {
       await stories.deleteTurn(turnId)
       return DONE
@@ -258,7 +262,11 @@ export function createHandlers({
 
     confirmSpeaker: async ({ turnId }, { caller }) => orInvalid(await stories.confirmSpeaker(caller.personId, turnId)),
 
-    keepWord: async (input, { caller }) => orInvalid(await words.keep(caller.personId, input)),
+    keepWord: async (input, { caller, wasThere }) => {
+      const { word, isNew } = orInvalid(await words.keep(caller.personId, input))
+      if (!isNew) wasThere()
+      return word
+    },
     ourWords: ({ circleId }, { caller }) => words.ours(caller.personId, circleId),
 
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),

@@ -16,6 +16,8 @@ export interface Context<K extends EndpointName> {
   address: string
   /** Pass null to sign out. */
   setSession: (token: string | null) => void
+  /** Says that nothing new was made, because the same was there already. */
+  wasThere: () => void
 }
 
 export type Handlers = {

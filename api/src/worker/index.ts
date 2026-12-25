@@ -1,3 +1,4 @@
+import { errorBody, ERROR_CONTENT_TYPE } from '@anvaya/shared'
 import { careful, howLongToKeep, policyIn } from './headers'
 import { report } from './log'
 import { withAnvaya } from './run'
@@ -26,7 +27,7 @@ export async function answer(request: Request, env: Env, run: Run): Promise<Resp
     return careful(page, { ...policy, 'cache-control': howLongToKeep(url.pathname, page) })
   } catch (error) {
     report(error)
-    return careful(Response.json({ error: 'internal' }, { status: 500 }), { 'cache-control': 'no-store' })
+    return careful(notRight(), { 'cache-control': 'no-store' })
   }
 }
 
@@ -37,6 +38,11 @@ export async function catchUp(env: Env, run: Run): Promise<void> {
   } catch (error) {
     report(error)
   }
+}
+
+function notRight(): Response {
+  const body = errorBody('internal')
+  return Response.json(body, { status: body.status, headers: { 'content-type': ERROR_CONTENT_TYPE } })
 }
 
 const isUnder = (place: string, path: string) => path === place || path.startsWith(`${place}/`)

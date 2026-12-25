@@ -44,11 +44,41 @@ export type Access =
   | { who: 'child_view' }
   | { who: 'member'; action: Action; thing: ThingKind; param: string }
 
+/** Every address of the contract is below this. In `v1` we only add. */
+export const API_VERSION = '/v1'
+
+/** The groups in docs/openapi.json. */
+export type Tag =
+  | 'Accounts'
+  | 'Children'
+  | 'Circles'
+  | 'Invitations'
+  | 'Letters'
+  | 'Media'
+  | 'Memories'
+  | 'Passkeys'
+  | 'Private link'
+  | 'Stories'
+  | 'Timelines'
+  | 'Voices'
+  | 'Words and shows'
+
 export interface Endpoint {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  /** Without the version. */
   path: string
+  /** What it is for, in one line. */
+  summary: string
+  tag: Tag
+  /**
+   * What it answers when it works. 204 is for `Done`, which then has no body. `[201, 200]` is 200 when the same was
+   * there already, and `[202, 200]` is 202 for as long as it is being made.
+   */
+  statuses: readonly [200] | readonly [201] | readonly [204] | readonly [201, 200] | readonly [202, 200]
+  /** Where to find what this made, and which field of the answer has its id. */
+  made?: { at: string; from: string }
   access: Access
-  /** Path parameters together with the JSON body, or with what follows "?" for a GET. */
+  /** Path parameters, together with the JSON body of a POST or PUT, or with what follows "?" for a GET. */
   input: z.ZodObject
   output: z.ZodType
 }

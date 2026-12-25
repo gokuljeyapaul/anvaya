@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createClient } from '../../web/src/api/client'
 import { asArjun, IDS, testApp, WEB_ORIGIN } from '../support/api'
+import { problem } from '../support/problems'
 
 /** The real client talking to the real router, with no network between them. */
 function connect(...args: Parameters<typeof testApp>) {
@@ -47,15 +48,15 @@ describe('web client', () => {
     const spy: typeof fetch = (url, init) => {
       const request = new Request(url, init)
       seen.push([new URL(request.url).pathname, request.headers.get('x-anvaya-link')])
-      return Promise.resolve(Response.json({ error: 'not_ready' }, { status: 501 }))
+      return Promise.resolve(Response.json(problem(501, 'not_ready'), { status: 501 }))
     }
     const call = createClient({ baseUrl: 'https://api.anvaya.test', linkToken: 'link-token', fetch: spy })
     await call('seeQuestion', {})
     await call('home', {})
 
     expect(seen).toEqual([
-      ['/answer', 'link-token'],
-      ['/home', null],
+      ['/v1/question', 'link-token'],
+      ['/v1/home', null],
     ])
   })
 

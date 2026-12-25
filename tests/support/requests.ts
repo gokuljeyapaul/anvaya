@@ -1,0 +1,147 @@
+import type { Call } from '../../web/src/api/client'
+import type { World } from './world'
+
+/** `later` is when it isn't made yet, or when it was there already. `at` is the request that shows what is new. */
+interface Asked {
+  asks: string
+  gives: number
+  later?: number
+  at?: string
+}
+const is = (asks: string, gives: number, more: Omit<Asked, 'asks' | 'gives'> = {}): Asked => ({ asks, gives, ...more })
+
+/** Every request of version 1, by name. A new one belongs here before it is built. */
+export const REQUESTS: Record<string, Asked> = {
+  signUp: is('POST /accounts', 201),
+  startPasskeyAccount: is('POST /accounts/passkey/options', 200),
+  finishPasskeyAccount: is('POST /accounts/passkey', 201),
+  signIn: is('POST /sessions', 200),
+  signOut: is('DELETE /sessions/current', 204),
+  startPasskeySignIn: is('POST /sessions/passkey/options', 200),
+  finishPasskeySignIn: is('POST /sessions/passkey', 200),
+  startGoogle: is('POST /sessions/google/options', 200),
+  finishGoogle: is('POST /sessions/google', 200),
+  startRecovery: is('POST /recoveries/options', 200),
+  finishRecovery: is('POST /recoveries', 200),
+  requestPasswordReset: is('POST /password-resets', 204),
+  finishPasswordReset: is('POST /password-resets/completion', 204),
+
+  seeProfile: is('GET /me', 200),
+  updateProfile: is('PUT /me', 200),
+  closeAccount: is('POST /me/closure', 204),
+  setConsent: is('PUT /me/consents/:kind', 204),
+  seeTimeline: is('GET /me/timeline', 200),
+  startProof: is('POST /me/proofs', 200),
+  seeWaysIn: is('GET /me/ways-in', 200),
+  startPasskey: is('POST /me/passkeys/options', 200),
+  finishPasskey: is('POST /me/passkeys', 201),
+  removePasskey: is('POST /me/passkeys/:passkeyId/removal', 204),
+  addPassword: is('PUT /me/password', 204),
+  newRecoveryCode: is('POST /me/recovery-codes', 201),
+  seeVoice: is('GET /me/voice', 200),
+  lendVoice: is('PUT /me/voice', 200),
+  takeVoiceBack: is('DELETE /me/voice', 204),
+
+  home: is('GET /home', 200),
+  startCircle: is('POST /circles', 201, { at: 'seeCircle' }),
+  seeCircle: is('GET /circles/:circleId', 200),
+  closeCircle: is('POST /circles/:circleId/closure', 204),
+  leaveCircle: is('DELETE /circles/:circleId/membership', 204),
+  removeMember: is('DELETE /circles/:circleId/members/:personId', 204),
+  setRole: is('PUT /circles/:circleId/members/:personId/role', 200),
+  setMemberCity: is('PUT /circles/:circleId/members/:personId/city', 200),
+  confirmMember: is('PUT /circles/:circleId/members/:personId/confirmation', 200),
+  invite: is('POST /circles/:circleId/invitations', 201),
+  seeInvitation: is('POST /invitations/lookup', 200),
+  join: is('POST /invitations/accounts', 201),
+  startPasskeyJoin: is('POST /invitations/accounts/passkey/options', 200),
+  finishPasskeyJoin: is('POST /invitations/accounts/passkey', 201),
+  acceptInvitation: is('POST /invitations/acceptance', 204),
+  declineInvitation: is('POST /invitations/refusal', 204),
+
+  startUpload: is('POST /uploads', 201),
+  ask: is('POST /circles/:circleId/threads', 201, { at: 'seeThread' }),
+  cancelLink: is('DELETE /threads/:threadId/link', 204),
+  seeQuestion: is('GET /question', 200),
+  startAnswerUpload: is('POST /question/uploads', 201),
+  answer: is('POST /question/answer', 204),
+  seeThread: is('GET /threads/:threadId', 200),
+  markHeard: is('PUT /threads/:threadId/heard', 204),
+  reply: is('POST /threads/:threadId/turns', 201, { later: 200 }),
+  play: is('GET /turns/:turnId/audio', 200),
+  confirmSpeaker: is('PUT /turns/:turnId/speaker-confirmation', 200),
+  deleteTurn: is('DELETE /turns/:turnId', 204),
+  keepWord: is('POST /turns/:turnId/words', 201, { later: 200 }),
+  ourWords: is('GET /circles/:circleId/words', 200),
+  seeShow: is('GET /turns/:turnId/show', 200),
+  directShow: is('PUT /turns/:turnId/show', 200),
+
+  startMedia: is('POST /media', 201, { at: 'seeMedia' }),
+  finishMedia: is('POST /media/:mediaId/completion', 200),
+  seeMedia: is('GET /media/:mediaId', 200),
+  deleteMedia: is('DELETE /media/:mediaId', 204),
+
+  createPost: is('POST /posts', 201, { at: 'seePost' }),
+  seePost: is('GET /posts/:postId', 200),
+  deletePost: is('DELETE /posts/:postId', 204),
+  sharePost: is('PUT /posts/:postId/circles/:circleId', 204),
+  unsharePost: is('DELETE /posts/:postId/circles/:circleId', 204),
+  seeCircleTimeline: is('GET /circles/:circleId/timeline', 200),
+
+  sendLetter: is('POST /circles/:circleId/letters', 201, { at: 'seeLetter' }),
+  seeLetters: is('GET /letters', 200),
+  seeLetter: is('GET /letters/:letterId', 200),
+  takeBackLetter: is('DELETE /letters/:letterId', 204),
+  removeLetter: is('DELETE /letters/:letterId/copy', 204),
+  readLetterIn: is('POST /letters/:letterId/translations', 200, { later: 202 }),
+  startLetterDraft: is('POST /letter-drafts', 200, { later: 202, at: 'seeLetterDraft' }),
+  seeLetterDraft: is('GET /letter-drafts/:draftId', 200),
+
+  createMemory: is('POST /memories', 201, { at: 'seeMemory' }),
+  seeMemories: is('GET /memories', 200),
+  seeMemory: is('GET /memories/:memoryId', 200),
+  changeMemory: is('PUT /memories/:memoryId', 200),
+  deleteMemory: is('DELETE /memories/:memoryId', 204),
+  shareMemory: is('PUT /memories/:memoryId/circles/:circleId', 204),
+  unshareMemory: is('DELETE /memories/:memoryId/circles/:circleId', 204),
+  seeCircleMemories: is('GET /circles/:circleId/memories', 200),
+
+  seeVoices: is('GET /circles/:circleId/voices', 200),
+  seeTales: is('GET /tales', 200),
+  askForReading: is('POST /circles/:circleId/readings', 200, { later: 202, at: 'seeReading' }),
+  seeReadings: is('GET /circles/:circleId/readings', 200),
+  seeReading: is('GET /readings/:readingId', 200),
+  deleteReading: is('DELETE /readings/:readingId', 204),
+}
+
+/** Every way each one can go well, as numbers in order. */
+export const statusesOf = ({ gives, later }: Asked): number[] =>
+  (later === undefined ? [gives] : [gives, later]).toSorted((a, b) => a - b)
+
+export const askedOf = (name: string): { method: string; path: string } => {
+  const [method = '', path = ''] = REQUESTS[name]?.asks.split(' ') ?? []
+  return { method, path }
+}
+
+type Asker = Pick<World, 'send' | 'cookieOf'>
+
+/** What the server itself says to somebody, before the web client reads it. */
+export function answerTo(world: Asker, call: Call, name: string, input: object = {}): Promise<Response> {
+  const { method, path } = askedOf(name)
+  const rest = new Map(Object.entries(input))
+  const address = path.replaceAll(/:(\w+)/g, (_match, param: string) => {
+    const value = String(rest.get(param))
+    rest.delete(param)
+    return value
+  })
+  const cookie = world.cookieOf(call)
+  if (method === 'GET' || method === 'DELETE') return world.send(method, address, { cookie })
+  const headers = { cookie, 'content-type': 'application/json' }
+  return world.send(method, address, headers, JSON.stringify(Object.fromEntries(rest)))
+}
+
+/** All of an answer that somebody could compare. */
+export async function everythingIn(answer: Response): Promise<unknown> {
+  const headers = Object.fromEntries([...answer.headers].filter(([name]) => name !== 'date'))
+  return { status: answer.status, headers, body: await answer.text() }
+}

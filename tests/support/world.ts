@@ -6,7 +6,7 @@ import type { FakeAi, FakeEmail, FakeSignIn } from '../../api/src/integrations/f
 import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
-import { WEB_ORIGIN } from './api'
+import { V1, WEB_ORIGIN } from './api'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LINK_SECRET } from './live'
@@ -189,7 +189,7 @@ export async function createWorld({
       await settle()
     },
     send: async (method, path, headers, body = '') =>
-      anvaya.app.request(path, {
+      anvaya.app.request(V1 + path, {
         method,
         headers: { origin: WEB_ORIGIN, ...headers },
         ...(body === '' ? {} : { body }),
