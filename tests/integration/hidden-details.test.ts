@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { newPerson } from '../support/circles'
-import { join, number, same } from '../support/made/bytes'
+import { join, number, readText, same } from '../support/made/bytes'
 import type { Bytes } from '../support/made/bytes'
-import { hiddenIn, readExif } from '../support/made/hidden'
+import { exif, HIDDEN, hiddenIn, readExif } from '../support/made/hidden'
+import { icc, readIcc } from '../support/made/icc'
 import { jpeg, readJpeg } from '../support/made/jpeg'
 import { FILMED, mp4, readMp4 } from '../support/made/mp4'
 import type { FilmOptions } from '../support/made/mp4'
@@ -53,6 +54,8 @@ describe('hidden details', () => {
 
         expect(same(after.pixels, before.pixels)).toBe(true)
         expect(after.colours).toEqual(before.colours)
+        // It looks the same, and no longer says whose screen it was made for.
+        expect(readIcc(after.profile ?? new Uint8Array())).toEqual({ colours: readIcc(icc()).colours, telling: [] })
         expect(after.rest).toBe(0)
         expect(after.words).toEqual([])
         expect(after.exif && readExif(after.exif)).toEqual({ orientation: 6, others: 0 })
@@ -104,6 +107,36 @@ describe('hidden details', () => {
     expect(opened ? hiddenIn(opened.bytes) : []).toEqual([])
     expect(must(await seeMedia(arjun, mediaId)).status).not.toBe('waiting')
     expect([...world.files.stored]).toHaveLength(opened ? 1 : 0)
+  })
+
+  const riff = (type: string, ...data: (Uint8Array | string | number[])[]) => {
+    const content = join(...data)
+    return join(type, number(content.length, 4, true), content, new Uint8Array(content.length % 2))
+  }
+  it('are cut out of every frame of a moving picture, and the frames stay', async () => {
+    const still = riff('VP8 ', [0x50, 0, 0, 0x9d, 0x01, 0x2a, 8, 0, 8, 0, 1, 2, 3, 4])
+    const about = join(new Uint8Array(6), number(7, 3, true), number(7, 3, true), new Uint8Array(4))
+    const frame = riff('ANMF', about, still, riff('EXIF', exif(1)), riff('note', HIDDEN.place))
+    const size = [number(7, 3, true), number(7, 3, true)]
+    const chunks = join(riff('VP8X', [2, 0, 0, 0], ...size), riff('ANIM', new Uint8Array(6)), frame, frame)
+    const file = join('RIFF', number(chunks.length + 4, 4, true), 'WEBP', chunks)
+    const after = readText(await cleaned(file, { contentType: 'image/webp' }))
+    expect(after.split(readText(join(about, still)))).toHaveLength(3)
+  })
+
+  it.each(['first', 'last'] as const)('are cut out of a film where no track leads to them, index %s', async (index) => {
+    const nowhere = join(number(8 + HIDDEN.place.length, 4), 'mdat', HIDDEN.place)
+    const film = readMp4(await cleaned(join(mp4({ index }), nowhere), VIDEO))
+    expect(film.frames).toEqual(FILMED)
+  })
+
+  it('are not kept in a colour profile that nobody can read', async () => {
+    const nonsense = join('ICC_PROFILE\0', [1, 1], HIDDEN.author)
+    const part = join([0xff, 0xe2], number(nonsense.length + 2, 2), nonsense)
+    const file = join(jpeg().slice(0, 2), part, jpeg().slice(2))
+    const mediaId = await sends(world, arjun, file, { contentType: 'image/jpeg' })
+    const opened = await opens(world, arjun, mediaId)
+    expect(opened ? hiddenIn(opened.bytes) : []).toEqual([])
   })
 
   const endsEarly = (file: Bytes, bytes: number) => file.slice(0, file.length - bytes)
