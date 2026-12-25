@@ -134,7 +134,7 @@ export async function createWorld({
     beforeQuery: () => undefined,
     changed,
     restart: () => {
-      anvaya = createAnvaya(ports, settings) as Housekeeper
+      anvaya = createAnvaya(ports, settings)
     },
     problems,
     browser,
