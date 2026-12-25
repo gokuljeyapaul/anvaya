@@ -12,6 +12,7 @@ import {
   disputedPost,
   DOUBTFUL,
   heldPost,
+  holdBack,
   lookAt,
   NOT_FOUND,
   onlyCase,
@@ -130,6 +131,86 @@ it('what an admin closed stays closed when its author goes back to it', async ()
     must(await changePost(arjun.call, id, { text }))
     await world.settle()
   }
+  expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+})
+
+it('one report about a child waits for an admin, and nothing its author does ends that', async () => {
+  const { world, arjun, meera } = family
+  const { call } = await admin(world)
+  const id = await writes(arjun.call, 'Look at this', [family.circle])
+  must(await report(meera.call, postOf(id), 'child_sexual'))
+  const { id: caseId } = await onlyCase(call)
+  const looksHeld = async () => {
+    await world.settle()
+    expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
+    expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+  }
+  await looksHeld()
+  must(await changePost(arjun.call, id, { text: 'Only the sea' }))
+  await looksHeld()
+  // Asking twice while it waits uses up only one of their two.
+  for (const { call: theirs } of [arjun, arjun]) must(await dispute(theirs, postOf(id)))
+  must(await changePost(arjun.call, id, { text: 'Only the sky' }))
+  await looksHeld()
+  must(await decide(call, caseId, 'closed'))
+  must(await changePost(arjun.call, id, { text: 'Only the moon' }))
+  await looksHeld()
+  must(await dispute(arjun.call, postOf(id)))
+  expect((await onlyCase(call)).id).toBe(caseId)
+
+  // What they said meanwhile is looked at before anybody sees it.
+  const release = holdBack(family)
+  must(await decide(call, caseId, 'open'))
+  expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+  release()
+  await world.tick()
+  await world.settle()
+  expect(must(await seesIn(arjun.call, family.circle).then((data) => ({ ok: true as const, data })))).toContain(
+    'Only the moon',
+  )
+})
+
+it('what an admin let through stays, also when somebody then says that it is about a child', async () => {
+  const { world, arjun, meera } = family
+  const { call } = await admin(world)
+  const id = await disputedPost(family)
+  must(await decide(call, (await onlyCase(call)).id, 'open'))
+  must(await report(meera.call, postOf(id), 'child_sexual'))
+  await world.settle()
+  expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
+  expect(must(await seeCases(call)).items).toEqual([])
+})
+
+it('something about a child that was deleted before anybody had looked still becomes a case', async () => {
+  const { world, arjun } = family
+  const { call } = await admin(world)
+  const release = holdBack(family)
+  const { postId } = await picturePost(family, CHILD)
+  must(await deletePost(arjun.call, postId))
+  release()
+  await world.tick()
+  await world.settle()
+  const { id, why } = await onlyCase(call)
+  expect(why).toBe('child')
+  const seen = must(await send<{ files: object[] }>(call, 'lookAtCase', { caseId: id, mayShowAChild: true }))
+  expect(seen.files).toHaveLength(1)
+  expect(must(await askWho(call, id, 'police_report')).people).toMatchObject([{ name: 'Arjun' }])
+})
+
+it('taking a report back opens nothing that an admin closed', async () => {
+  const { world, arjun, meera } = family
+  const { call } = await admin(world)
+  const id = await writes(arjun.call, 'By order', [family.circle])
+  must(await report(meera.call, postOf(id), 'violence'))
+  must(await takeOrder(call, postOf(id)))
+  const [mine] = must(await seeReports(meera.call)).items
+  const release = holdBack(family)
+  must(await changePost(arjun.call, id, { text: 'Other words' }))
+  must(await changePost(arjun.call, id, { text: 'By order' }))
+  must(await takeBackReport(meera.call, mine?.id ?? ''))
+  expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+  release()
+  await world.settle()
   expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
 })
 

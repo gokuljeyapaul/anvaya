@@ -26,16 +26,26 @@ export interface SharedFile {
   contentType: string
   status: 'waiting' | 'ready' | 'refused'
   bytes: number
+  /** How long a recording lasts, if anybody could count that. */
+  seconds: number | null
+  /** Where the phone put it. */
+  uploadPath: string | null
 }
 
 const FILE = `json_build_object('id', media.id, 'path', media.path, 'kind', media.kind,
-  'contentType', media.content_type, 'status', media.status, 'bytes', coalesce(media.bytes, 0)::float8)`
+  'contentType', media.content_type, 'status', media.status, 'bytes', coalesce(media.bytes, 0)::float8,
+  'seconds', media.seconds, 'uploadPath', media.upload_path)`
 const filesIn = (table: string, which: string) =>
   `(select json_agg(${FILE} order by place) from ${table} join media on media.id = ${table}.media_id where ${which})`
+const pictureIn = (id: string) => `(select json_agg(${FILE}) from media where media.id = ${id})`
 const NICKNAME = (table: string) => `(select name from child where child.id = ${table}.child_id)`
 
-/** Everything that others would see of each kind, as SQL. */
-const LOOKED_AT: Record<CheckedKind, { author: string; words: string; files: string; isShared?: string }> = {
+interface Parts {
+  words: string
+  files: string
+}
+/** Everything that others would see of each kind, as SQL. `shown` is what they see until then. */
+const LOOKED_AT: Record<CheckedKind, Parts & { author: string; isShared?: string; shown?: Parts }> = {
   post: {
     author: 'post.author_id',
     words: `post.text, ${NICKNAME('post')}`,
@@ -63,26 +73,33 @@ const LOOKED_AT: Record<CheckedKind, { author: string; words: string; files: str
     files: `(select json_agg(coalesce(
         (select ${FILE} from media where media.path = said.path),
         json_build_object('id', null, 'path', said.path, 'kind', 'voice', 'contentType', 'audio/webm',
-                          'status', 'ready', 'bytes', 0)))
+                          'status', 'ready', 'bytes', 0, 'seconds', null, 'uploadPath', null)))
        from (select turn.audio_path as path) said where said.path is not null)`,
   },
   person: {
     author: 'null::uuid',
-    words: 'coalesce(person.wanted_name, person.name)',
-    files: `(select json_agg(${FILE}) from media where media.id = coalesce(person.wanted_picture_id, person.picture_id))`,
+    words: `coalesce(person.wanted_name, person.name), coalesce(person.wanted_city->>'name', person.city_name)`,
+    files: pictureIn('coalesce(person.wanted_picture_id, person.picture_id)'),
+    shown: { words: 'person.name, person.city_name', files: pictureIn('person.picture_id') },
   },
-  circle: { author: 'null::uuid', words: 'coalesce(circle.wanted_name, circle.name)', files: 'null::json' },
+  circle: {
+    author: 'null::uuid',
+    words: 'coalesce(circle.wanted_name, circle.name)',
+    files: 'null::json',
+    shown: { words: 'circle.name', files: 'null::json' },
+  },
   invitation: {
     author: 'invitation.invited_by',
-    words: `coalesce((select coalesce(person.wanted_name, person.name) from person where person.id = invitation.person_id),
-      invitation.name), invitation.call_name`,
+    words: `coalesce((select person.name from person where person.id = invitation.person_id), invitation.name),
+      invitation.call_name`,
     files: 'null::json',
   },
 }
 
 /** Null when it has gone. */
-export async function readThing(db: DatabasePort, { kind, id }: Which): Promise<Thing | null> {
-  const { author, words, files, isShared = 'true' } = LOOKED_AT[kind]
+export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
+  const { author, isShared = 'true', shown, ...newest } = LOOKED_AT[kind]
+  const { words, files } = (as && shown) ?? newest
   const [thing] = await db.query<Omit<Thing, keyof Which>>(
     `select ${author} as author, to_json(array_remove(array[${words}], null)) as words,
             coalesce(${files}, '[]') as files, ${isShared} as "isShared"

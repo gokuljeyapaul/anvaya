@@ -103,7 +103,7 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens**, in the form for opening an account, when joining, and on the page for answering from a private link, above the button for recording:
 
-> Before your family sees or hears anything you share, an AI checks it for harmful things. A recording is written down only for this check, and the words are thrown away. This happens even if you say no to AI for everything else.
+> Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.
 
 - Whoever opens an account agrees by doing so. For somebody from before, sharing answers `check_needed` and nothing is saved. Show the same words, call `agree`, and send it again. `seeAgreement` says since when.
 - Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
@@ -111,9 +111,12 @@ Everything that others may see is looked at first, by an AI, also without a yes 
   - `waiting`: "We can't check it right now. It appears as soon as we could."
   - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Offer to change it or take it back.
 - **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
+- `too_long_to_share` is for a recording or film of more than 9 minutes. Nothing was saved. Show how long somebody has been recording, and warn at 8 minutes. The same is true of an answer from a private link.
+- A story with a yes to AI is written down before it is checked, so it is `checking` for a minute.
+- A new city shows to others once it was checked, like a name. A letter by post counts with it at once.
 - A person or a circle may be called "?" until a first name was checked.
-- `report` hides something at once. `seeReports` and `takeBackReport` bring it back. `too_many_tries` is after 10 in a day.
-- `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see what they share there." Sending to somebody you blocked is `you_blocked_them`.
+- `report` hides something at once. `seeReports` and `takeBackReport` bring it back, but nothing that anybody reported as `child_sexual`: say before that only an admin can open it again. `too_many_tries` is after 10 in a day.
+- `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see their picture or what they share there." Sending to somebody you blocked is `you_blocked_them`.
 - A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
 
 ### Pictures, videos and voices

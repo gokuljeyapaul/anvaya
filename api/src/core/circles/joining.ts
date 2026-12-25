@@ -27,6 +27,8 @@ export async function giveLogin(tx: DatabasePort, { circleId, personId, invitedB
     [personId, loginId],
   )
   if (!person) throw new Error('A place was taken twice')
+  // From now on it is their own name, whoever gave it to them.
+  await tx.query('update safety_check set author_id = person_id where person_id = $1', [personId])
   return person
 }
 

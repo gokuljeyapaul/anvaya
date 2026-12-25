@@ -14,6 +14,7 @@ import {
   NOT_FOUND,
   onlyCase,
   openAgain,
+  picturePost,
   postOf,
   report,
   safeFamily,
@@ -35,7 +36,7 @@ afterEach(() => {
 })
 
 it('22.9 nobody decides about what they made or reported, and being in the same circle is noted', async () => {
-  const { world, arjun, meera, circle } = family
+  const { world, arjun, meera } = family
   world.change({ admins: [arjun.id, meera.id] })
   for (const { call } of [arjun, meera]) must(await startAdmin(call))
   await disputedPost(family)
@@ -48,8 +49,8 @@ it('22.9 nobody decides about what they made or reported, and being in the same 
   const { items } = must(await seeRecords(arjun.call))
   expect(items[0]).toMatchObject({ did: 'let_through', by: meera.id, inTheirCircle: true })
 
-  const id = await writes(family.appa.call, 'From Appa [[judge:hold]]', [circle])
-  must(await report(meera.call, postOf(id), 'intimate'))
+  const { postId } = await picturePost(family, 'the sea')
+  must(await report(meera.call, postOf(postId), 'intimate'))
   await world.settle()
   const reported = (await casesOf(meera.call)).find(({ why }) => why === 'reported')
   expect(reported).toMatchObject({ mayDecide: false })

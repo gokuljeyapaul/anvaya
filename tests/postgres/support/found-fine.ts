@@ -8,7 +8,7 @@ export async function allFoundFine(pool: Pool): Promise<void> {
     ['memory', 'owner_id'],
   ] as const) {
     await pool.query(
-      `insert into safety_check (${table}_id, author_id, content, status) select id, ${author}, '', 'fine' from ${table}
+      `insert into safety_check (${table}_id, author_id, content, status, opened_at) select id, ${author}, '', 'fine', now() from ${table}
         on conflict do nothing`,
     )
   }

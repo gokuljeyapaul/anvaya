@@ -2,6 +2,7 @@ import type { PersonId, Scene, Transcript, TurnId, Understanding } from '@anvaya
 import type { Trash } from '../core/trash'
 import type { DatabasePort, Judgement } from '../integrations/ports'
 import { WITHOUT_AI } from './length'
+import { textOf } from './lines'
 import type { JobStatus } from './queue'
 import { canBeAShow } from './scenes'
 
@@ -100,6 +101,22 @@ export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise
     })),
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
+}
+
+/**
+ * Null when nobody writes it down, or when that waits for money or didn't work at once, because a story shouldn't be
+ * closed for so long. `text` is null while it is coming.
+ */
+export async function writtenDown(db: DatabasePort, turnId: TurnId): Promise<{ text: string | null } | null> {
+  const { transcript } = await readResults(db, turnId)
+  if (transcript) return { text: textOf(transcript.words) }
+  const coming = await db.query(
+    `select 1 from job where turn_id = $1 and kind = 'transcribe'
+        and (status = 'waiting' and attempts = 0 or status = 'running' and attempts <= 1
+             or status in ('waiting', 'running') and external_id is not null)`,
+    [turnId],
+  )
+  return coming.length > 0 ? { text: null } : null
 }
 
 /** Null unless it was judged fit for a show, which is also what a child may hear. */

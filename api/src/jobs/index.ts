@@ -1,4 +1,5 @@
 import type { PersonId, Scene, TurnId, Understanding } from '@anvaya/shared'
+import { isFine } from '../access/safe'
 import { holdAiConsent } from '../core/consent'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
@@ -24,12 +25,20 @@ import {
   waitForMoney,
 } from './queue'
 import type { Job } from './queue'
-import { gentleJudgementOf, readResults, saveResult, scenesFor, soundsOf, understandingOf } from './results'
+import {
+  gentleJudgementOf,
+  readResults,
+  saveResult,
+  scenesFor,
+  soundsOf,
+  understandingOf,
+  writtenDown,
+} from './results'
 import type { ReadAloud } from './results'
 import { DailyLimitReached } from './spending'
 import type { DailyLimits } from './spending'
 import { firstStepOf, STEPS, stepsAfterTranscript, turnForAi } from './steps'
-import type { TurnForAi } from './steps'
+import type { TurnForAi, TurnKind } from './steps'
 
 export { forgetMadeOf } from './results'
 export { NoLongerAllowed } from './paid-ai'
@@ -47,12 +56,20 @@ export interface JobsNeeds extends DailyLimits {
   tales: Tales
   report: (error: unknown) => void
   background: (work: Promise<void>) => void
+  /** It was written down, or that didn't work, and the look at it waited for that. */
+  noteTried: (turnId: TurnId) => void
 }
 
 export type HelperAi = NonNullable<PaidAi['helper']> & Pick<PaidAi, 'readAloud'>
 
 export interface Jobs {
-  /** Queues the AI steps for a new turn, if its author allows AI. Part of the caller's transaction. */
+  /** Has a new turn written down, if its author allows AI. The look at it reads that too, so nothing else is made yet. */
+  writeDown: (tx: DatabasePort, turnId: TurnId) => Promise<void>
+  /** What was written down of it. Null when nobody does that now, and `text` is null while it is still coming. */
+  writtenDown: (turnId: TurnId) => Promise<{ text: string | null } | null>
+  /** Nobody may see it, so nothing is kept of it. */
+  forgetWritten: (tx: DatabasePort, turnId: TurnId) => Promise<void>
+  /** Queues the other AI steps once others may see a turn. The turn must be held. */
   begin: (tx: DatabasePort, turnId: TurnId) => Promise<void>
   /** What AI made of their stories went with their no. This asks for it again, but only of what they told with a yes. */
   beginAgain: (tx: DatabasePort, author: PersonId) => Promise<void>
@@ -73,6 +90,13 @@ export interface Jobs {
   /** For somebody talking to the voice helper, who can't wait for a job. Every call pays first. Null when there is none. */
   helperFor: ((person: PersonId) => HelperAi) | null
 }
+
+async function addNext(tx: DatabasePort, turnId: TurnId, kind: TurnKind): Promise<void> {
+  for (const next of stepsAfterTranscript(kind)) await addJob(tx, turnId, next)
+}
+
+const isOpen = async (tx: DatabasePort, turnId: TurnId) =>
+  (await tx.query(`select 1 where ${isFine({ kind: 'turn', id: '$1' })}`, [turnId])).length > 0
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
 
@@ -112,15 +136,15 @@ export function createJobs(given: JobsNeeds): Jobs {
     await db.transaction(async (tx) => {
       // First of all, as when they say no, so the two can't wait for each other.
       const isAllowed = await holdAiConsent(tx, authorId)
-      // The turn before the job, as when a turn is deleted, so the two can't wait for each other.
-      const [turn] = await tx.query<{ kind: 'question' | 'story' | 'reply' }>(
-        'select kind from turn where id = $1 for key share',
-        [job.turnId],
-      )
+      // The turn before the job, as when a turn is deleted, so the two can't wait for each other. Nobody can let others
+      // see it meanwhile, so either they begin the next steps or we do.
+      const [turn] = await tx.query<{ kind: TurnKind }>('select kind from turn where id = $1 for no key update', [
+        job.turnId,
+      ])
       if (!(await finishJob(tx, job))) return
       if (!isAllowed) return
       await saveResult(tx, job.turnId, 'transcript', transcript)
-      for (const kind of turn ? stepsAfterTranscript(turn.kind) : []) await addJob(tx, job.turnId, kind)
+      if (turn && (await isOpen(tx, job.turnId))) await addNext(tx, job.turnId, turn.kind)
     })
   }
 
@@ -139,6 +163,8 @@ export function createJobs(given: JobsNeeds): Jobs {
       // The original error may quote the story, so only its kind is reported.
       report(new Error(`AI step ${job.kind} failed: ${error instanceof Error ? error.name : 'unknown'}`))
       await AFTER_FAILURE[error instanceof AiFailed ? error.failure.next : 'retry'](db, job)
+    } finally {
+      if (job.kind === 'transcribe') given.noteTried(job.turnId)
     }
   }
 
@@ -178,15 +204,32 @@ export function createJobs(given: JobsNeeds): Jobs {
   }
 
   return {
-    async begin(tx, turnId) {
+    async writeDown(tx, turnId) {
       const turn = await turnForAi(tx, turnId)
       if (!turn) return
+      // A yes that comes later doesn't count for this.
       await tx.query('update turn set with_ai = true where id = $1', [turnId])
-      await addJob(tx, turnId, firstStepOf(turn.audioPath))
+      if (turn.audioPath !== null) await addJob(tx, turnId, 'transcribe')
+    },
+    writtenDown: (turnId) => writtenDown(db, turnId),
+    async forgetWritten(tx, turnId) {
+      await dropJobs(tx, turnId)
+      await tx.query('delete from derived where turn_id = $1', [turnId])
+    },
+    async begin(tx, turnId) {
+      const [turn] = await tx.query<{ kind: TurnKind; audioPath: string | null }>(
+        'select kind, audio_path as "audioPath" from turn where id = $1 and with_ai',
+        [turnId],
+      )
+      if (!turn || !(await turnForAi(tx, turnId))) return
+      const { transcript } = await readResults(tx, turnId)
+      if (transcript) await addNext(tx, turnId, turn.kind)
+      else await addJob(tx, turnId, firstStepOf(turn.audioPath))
     },
     async beginAgain(tx, author) {
       const told = await tx.query<{ id: TurnId; audioPath: string | null }>(
-        `select id, audio_path as "audioPath" from turn where author_id = $1 and with_ai order by created_at, id`,
+        `select id, audio_path as "audioPath" from turn
+          where author_id = $1 and with_ai and ${isFine({ kind: 'turn', id: 'turn.id' })} order by created_at, id`,
         [author],
       )
       for (const { id, audioPath } of told) await addJob(tx, id, firstStepOf(audioPath))

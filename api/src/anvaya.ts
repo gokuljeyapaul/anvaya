@@ -70,8 +70,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   }
   const messages = createMessages({ ...settings, db: database, email, signIn })
   const can = createCan(database, now)
-  const noteWaiting = (tx: DatabasePort, caseId: string) => noteForEmail(tx, 'case_waits', caseId)
-  const tellAdmins = createTellAdmins(noteWaiting)
+  const tellAdmins = createTellAdmins((tx, caseId) => noteForEmail(tx, 'case_waits', caseId))
   const safety = createSafety({
     ...withSafetyLimits(settings),
     ...forSafety,
@@ -86,6 +85,8 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       settings.background(work().then(() => trash.empty()))
     },
     beginJobs: (tx, turnId) => jobs.begin(tx, turnId),
+    writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
+    forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
     noteLeft: async (tx, turnId) => {
       if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
     },
@@ -95,13 +96,11 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
   const admins = createAdmins({
     ...settings,
     db: database,
-    admins: settings.admins ?? [],
     files,
     signIn,
     messages,
     counting,
     tellAdmins,
-    noteWaiting,
     open: safety.open,
     wake,
   })
@@ -143,6 +142,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
     ai,
     trash,
     tales: shelf,
+    noteTried: (turnId) => void safety.lookAgain({ kind: 'turn', id: turnId }),
   })
   const media = createMedia({
     ...settings,

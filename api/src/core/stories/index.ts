@@ -57,6 +57,7 @@ export function createStories(needs: StoriesNeeds) {
       [threadId, authorId, kind, recording?.path ?? null, text],
     )
     if (!turn) throw new Error('An insert returned no id')
+    await jobs.writeDown(tx, turn.id)
     await safety.mark(tx, { kind: 'turn', id: turn.id })
     return turn.id
   }
@@ -93,7 +94,7 @@ export function createStories(needs: StoriesNeeds) {
     return turn?.id ?? null
   }
 
-  /** What follows from it needs more than a look, so there is still work to do. */
+  /** There is more to do than the look. */
   const looked = (...turns: Pick<Turn, 'id'>[]) =>
     safety.settled(...turns.map(({ id }) => ({ kind: 'turn', id }) as const)).then(wake)
 
@@ -105,8 +106,7 @@ export function createStories(needs: StoriesNeeds) {
 
     /**
      * Null when the teller isn't someone else in this circle, or the recording never arrived or is used already.
-     * `not_found` when they were just taken out, or aren't a core member and chose to let it be answered without joining. `said_not_them`,
-     * here and for a reply, when the asker has said that this isn't really the teller.
+     * `not_found` when they were just taken out, or let it be answered without joining and aren't a core member.
      */
     async ask(
       asker: PersonId,

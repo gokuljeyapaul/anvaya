@@ -14,7 +14,8 @@ export { createTellAdmins } from './opening'
 export type { TellAdmins } from './opening'
 
 export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
-  admins: readonly string[]
+  /** Without any, everything else works. */
+  admins?: readonly string[]
   signIn: Pick<SignInPort, 'emailOf'>
   messages: Pick<Messages, 'caseWaits'>
   counting: Pick<Counting, 'within'>
@@ -27,8 +28,9 @@ const MESSAGES_A_DAY = 5
  * The two who run Anvaya, and what waits for them. `can()` has never heard of them: they see one thing at a time, and
  * nothing around it. Owns: admin_case, admin_closure, admin_session, admin_record.
  */
-export function createAdmins(needs: AdminsNeeds) {
-  const { db, admins, messages, counting } = needs
+export function createAdmins({ admins = [], ...others }: AdminsNeeds) {
+  const needs = { ...others, admins }
+  const { db, messages, counting } = needs
   return {
     sessions: createSessions(needs),
     reading: createReading(needs),

@@ -42,7 +42,7 @@ async function handOverCity(tx: DatabasePort, before: PersonId, now: PersonId): 
   await tx.query(
     `update person set city_name = said.city_name, city_country = said.city_country,
             time_zone = coalesce(person.time_zone, said.time_zone)
-       from person said where said.id = $1 and person.id = $2 and person.city_name is null`,
+       from person said where said.id = $1 and person.id = $2 and person.city_name is null and person.wanted_city is null`,
     [before, now],
   )
 }

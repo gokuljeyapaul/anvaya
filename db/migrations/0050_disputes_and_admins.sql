@@ -74,7 +74,7 @@ create trigger admin_record_stays before update or delete on admin_record
 
 alter table safety_check drop constraint safety_check_status_check;
 alter table safety_check add constraint safety_check_status_check
-  check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'disputed', 'fine'));
+  check (status in ('checking', 'waiting', 'unsure', 'held', 'reported', 'for_admin', 'disputed', 'fine'));
 alter table event drop constraint event_kind_check;
 alter table event add constraint event_kind_check
   check (kind in ('media_arrived', 'account_closed', 'letter_landed', 'invited', 'something_left', 'case_waits'));

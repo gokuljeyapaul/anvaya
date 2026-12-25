@@ -1,4 +1,5 @@
 import { mayHear } from './hearing'
+import { maySeePictureOf } from './safe'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMemory } from './seeing-memories'
 import { maySeePost } from './seeing-posts'
@@ -27,6 +28,7 @@ export function maySeeMedia(viewer: Param, nowParam: Param): string {
       select 1 from person owner
         join circle_member theirs on theirs.person_id = owner.id and theirs.removed_at is null
         join circle_member mine on mine.circle_id = theirs.circle_id and mine.removed_at is null
-       where owner.picture_id = media.id and mine.person_id = ${viewer})
+       where owner.picture_id = media.id and mine.person_id = ${viewer}
+         and ${maySeePictureOf('owner.id', viewer)})
   ))`
 }

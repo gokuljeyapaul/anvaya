@@ -3,7 +3,8 @@ import { signedWith } from '../../access/secret-token'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
 import { createLooks } from './looks'
-import { createSafetyMoney } from './money'
+import type { Begun } from './looks'
+import { createSafetyMoney, isTooLong, longestMinutes } from './money'
 import type { SafetyLimits } from './money'
 import { CANT_BE_OPENED, verdictOf } from './rules'
 import type { Verdict } from './rules'
@@ -15,6 +16,16 @@ export interface LookingNeeds extends SafetyLimits {
   safety: SafetyPort
   copies: CopiesPort
   linkSecret: string
+  /**
+   * What AI writes down of a turn anyway, because its author said yes to that. `text` is null while it is still coming.
+   * Null when nobody writes it down, so that we have to listen ourselves.
+   */
+  writtenDown: (turnId: string) => Promise<{ text: string | null } | null>
+}
+
+/** Somebody else is just writing down what is said. */
+export class NotWrittenYet extends Error {
+  override readonly name = 'NotWrittenYet'
 }
 
 /** We are still making the copy that others may see. */
@@ -22,11 +33,11 @@ export class NotCleanedYet extends Error {
   override readonly name = 'NotCleanedYet'
 }
 
-const FINE: Verdict = { verdict: 'fine', about: null, help: false, sure: 0 }
+const FINE: Verdict = { verdict: 'fine', about: null, help: false, sure: 0, intimate: 0 }
 /** A bigger file is known by its place, because reading all of it would take a Worker's whole memory. */
 const READ_UP_TO_BYTES = 12_000_000
-/** Set aside before the length is known. It is corrected as soon as it is. */
-const BYTES_A_MINUTE = { voice: 240_000, video: 4_000_000 }
+/** Nobody counts how long a film lasts before we have heard it. So this is set aside, and corrected then. */
+const FILM_BYTES_A_MINUTE = 8_000_000
 
 /** Looks at each part of a thing, and pays for each only once. Stops at the first that isn't fine. */
 export function createLooking(needs: LookingNeeds) {
@@ -34,6 +45,7 @@ export function createLooking(needs: LookingNeeds) {
   const looks = createLooks(db)
   const money = createSafetyMoney(db, needs)
   const { prices } = safety
+  const most = longestMinutes(needs, prices)
 
   const lookAt = (payer: PersonId | null, part: Part) =>
     money.pay(payer, part.kind === 'words' ? prices.lookAtWords : prices.lookAtPicture, async () =>
@@ -45,59 +57,98 @@ export function createLooking(needs: LookingNeeds) {
     return signedWith(linkSecret, `safety/${kind}/${what}`)
   }
 
-  async function hear(payer: PersonId | null, file: SharedFile, print: string, jobId: string | null): Promise<Verdict> {
-    const minutes = Math.ceil(file.bytes / BYTES_A_MINUTE[file.kind === 'video' ? 'video' : 'voice']) || 1
-    const listen = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id) })
-    const paid = minutes * prices.listenPerMinute
+  /** What we counted ourselves is what a voice costs, whatever the service says. */
+  const minutesOf = ({ kind, seconds, bytes }: SharedFile) =>
+    Math.min(most, Math.ceil(kind === 'video' ? bytes / FILM_BYTES_A_MINUTE : (seconds ?? 0) / 60) || 1)
+
+  async function listen(payer: PersonId | null, file: SharedFile, print: string, begun: Begun): Promise<string> {
+    const { jobId } = begun
+    const paid = minutesOf(file) * prices.listenPerMinute
+    const work = () => safety.listen(file, { jobId, started: (id) => looks.noteListening(print, id) })
     try {
-      const { text, seconds } = await (jobId === null ? money.pay(payer, paid, listen) : listen())
+      const { text, seconds } = await (jobId === null ? money.pay(payer, paid, work) : work())
+      await looks.noteHeard(print, text)
+      const isNew = jobId === null || begun.wasPaidToday
       const cost = Math.ceil((seconds * prices.listenPerMinute) / 60)
-      await money.correct(payer, cost - paid)
-      return text.trim() === '' ? FINE : await lookAt(payer, { kind: 'words', text })
+      if (file.kind === 'video' && isNew) await money.correct(payer, cost - paid)
+      return text
     } catch (error) {
       if (!(error instanceof AiFailed && error.name === STILL_LISTENING)) await looks.noteListening(print, null)
       throw error
     }
   }
 
+  async function hear(payer: PersonId | null, file: SharedFile, print: string, begun: Begun): Promise<Verdict> {
+    const text = begun.heard ?? (await listen(payer, file, print, begun))
+    return text.trim() === '' ? FINE : lookAt(payer, { kind: 'words', text })
+  }
+
   async function lookAtFile(payer: PersonId | null, file: SharedFile): Promise<Verdict> {
     if (file.status === 'waiting') throw new NotCleanedYet()
-    if (file.status === 'refused') return CANT_BE_OPENED
+    if (file.status === 'refused' || !canBeHeard(file)) return CANT_BE_OPENED
     const print = await printOf(file)
     const seePicture = (picture: TemporaryPicture | null) =>
       picture ? lookAt(payer, { kind: 'picture', picture }) : Promise.resolve(CANT_BE_OPENED)
-    return looks.once(print, async (jobId) => {
-      if (file.kind === 'voice' || file.kind === 'voice_sample') return hear(payer, file, print, jobId)
+    return looks.once(print, async (begun) => {
+      if (isVoice(file)) return hear(payer, file, print, begun)
       if (file.kind !== 'video') return seePicture(await copies.smaller(file.path))
-      const stills = jobId === null ? await copies.stills(file.path) : []
-      if (!stills || (jobId === null && stills.length === 0)) return CANT_BE_OPENED
-      const seen = await untilNotFine(stills.map((still) => () => seePicture(still)))
-      return seen.verdict === 'fine' ? hear(payer, file, print, jobId) : seen
+      // Its pictures come first, so whoever goes on with the sound has found those fine.
+      if (begun.jobId !== null || begun.heard !== null) return hear(payer, file, print, begun)
+      const stills = await copies.stills(file.path, most * 60)
+      if (!stills || stills.length === 0) return CANT_BE_OPENED
+      // Each by itself, so that none is paid again when the money ends before the sound.
+      return untilNotFine([
+        ...stills.map((still) => async () => {
+          const ofStill = await signedWith(linkSecret, `safety/still/${hexOf(await digestOf(still.bytes))}`)
+          return looks.once(ofStill, () => seePicture(still))
+        }),
+        () => hear(payer, file, print, begun),
+      ])
     })
   }
 
+  /** What nobody could count is never paid for by guessing. */
+  const canBeHeard = (file: SharedFile) => !isVoice(file) || (file.seconds !== null && !isTooLong(file.seconds, most))
+
+  async function lookAtWords(payer: PersonId | null, text: string): Promise<Verdict> {
+    const print = await signedWith(linkSecret, `safety/words/${text}`)
+    return looks.once(print, () => lookAt(payer, { kind: 'words', text }))
+  }
+
+  /** With a yes to AI, a story is written down once: for this, and for all that is made of it. */
+  async function lookAtTurn(payer: PersonId | null, id: string, files: SharedFile[]): Promise<Verdict> {
+    const written = files.length > 0 ? await needs.writtenDown(id) : null
+    if (written?.text === null) throw new NotWrittenYet()
+    if (written?.text?.trim()) return lookAtWords(payer, written.text)
+    return untilNotFine(files.map((file) => () => lookAtFile(payer, file)))
+  }
+
   return {
-    at: ({ author: payer, words, files: shared }: Thing): Promise<Verdict> =>
+    most,
+    at: ({ kind, id, author: payer, words, files: shared }: Thing): Promise<Verdict> =>
       untilNotFine([
-        ...words.map((text) => async () => {
-          const print = await signedWith(linkSecret, `safety/words/${text}`)
-          return looks.once(print, () => lookAt(payer, { kind: 'words', text }))
-        }),
-        ...shared.map((file) => () => lookAtFile(payer, file)),
+        ...words.map((text) => () => lookAtWords(payer, text)),
+        ...(kind === 'turn'
+          ? [() => lookAtTurn(payer, id, shared)]
+          : shared.map((file) => () => lookAtFile(payer, file))),
       ]),
   }
 }
 
+const isVoice = ({ kind }: SharedFile) => kind === 'voice' || kind === 'voice_sample'
+
 async function untilNotFine(looks: (() => Promise<Verdict>)[]): Promise<Verdict> {
-  let help = false
+  let [help, intimate] = [false, 0]
   for (const look of looks) {
     const seen = await look()
     help ||= seen.help
-    if (seen.verdict !== 'fine') return { ...seen, help }
+    intimate = Math.max(intimate, seen.intimate)
+    if (seen.verdict !== 'fine') return { ...seen, help, intimate }
   }
-  return { ...FINE, help }
+  return { ...FINE, help, intimate }
 }
 
-const digestOf = async (content: ReadableStream) =>
+const digestOf = async (content: ReadableStream | ArrayBuffer) =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', await new Response(content).arrayBuffer()))
 const hexOf = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+export type Looking = ReturnType<typeof createLooking>

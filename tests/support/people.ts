@@ -51,11 +51,12 @@ export async function arjunAsksAppa(world: Pick<World, 'browser'>): Promise<Aske
 }
 
 /** Appa records and sends, the way the answering page does. */
-export async function appaAnswers(world: World, linkUrl: string, aiAllowed = false): Promise<string> {
+export async function appaAnswers(world: World, linkUrl: string, aiAllowed = false, isFine = true): Promise<string> {
   const appa = world.browser(linkUrl)
   const { audioId, uploadUrl } = must(await appa('startAnswerUpload', WEBM))
   world.upload(uploadUrl)
   must(await appa('answer', { audioId, aiAllowed }))
+  if (aiAllowed && isFine) await foundFineAlready(world)
   return audioId
 }
 
@@ -72,10 +73,20 @@ export function arjunIn(circle: Circle): PersonId {
   return arjun.id
 }
 
-/** Appa's story, told with his permission to use AI. Nothing has been understood yet. */
-export async function appaTellsAStory(world: World): Promise<Asked> {
+/**
+ * With a yes to AI, others can't hear a story before it is written down and looked at. A test that isn't about this goes
+ * on at once, with all of the AI's work still to come.
+ */
+const foundFineAlready = ({ db }: World) =>
+  db.query(
+    `update safety_check set status = 'fine', pending = null, opened_at = now()
+      where status = 'checking' and exists (select 1 from job where turn_id = safety_check.turn_id)`,
+  )
+
+/** Appa's story, told with his permission to use AI. Nothing has been understood yet. `isFine` is false to see how it is looked at. */
+export async function appaTellsAStory(world: World, isFine = true): Promise<Asked> {
   const asked = await arjunAsksAppa(world)
-  await appaAnswers(world, asked.linkUrl, true)
+  await appaAnswers(world, asked.linkUrl, true, isFine)
   return asked
 }
 

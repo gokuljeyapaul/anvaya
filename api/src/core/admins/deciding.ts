@@ -11,8 +11,6 @@ export interface DecidingNeeds {
   db: DatabasePort
   linkSecret: string
   tellAdmins: TellAdmins
-  /** As part of the caller's transaction. */
-  noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>
   open: Opening
   /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
   wake: () => void
@@ -20,8 +18,11 @@ export interface DecidingNeeds {
 
 const MOST_DISPUTES = 2
 
+/** What waits only for an admin has a status of its own, and its author gets it out of that by nothing they do. */
+const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
+
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, linkSecret, tellAdmins, noteWaiting, open, wake }: DecidingNeeds) {
+export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: DecidingNeeds) {
   /** False when it says something else by now. */
   async function apply(tx: DatabasePort, { what, content }: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const [check] = await tx.query<{ id: string; status: string }>(
@@ -38,8 +39,9 @@ export function createDeciding({ db, linkSecret, tellAdmins, noteWaiting, open, 
     // Its author may have said more while it was closed, and nobody has looked at that.
     const now = await contentOf(linkSecret, thing)
     await tx.query(
-      'update safety_check set status = $2, content = $3, attempts = 0, next_try_at = now() where id = $1',
-      [check.id, now === content ? 'fine' : 'checking', now],
+      `update safety_check set status = $2, content = $3, pending = $4::jsonb, attempts = 0, began_at = now(),
+              next_try_at = now() where id = $1`,
+      now === content ? [check.id, 'fine', now, null] : [check.id, 'checking', now, JSON.stringify(thing)],
     )
     if (now === content) await open(tx, what, check.id)
     return true
@@ -69,12 +71,11 @@ export function createDeciding({ db, linkSecret, tellAdmins, noteWaiting, open, 
         .transaction(async (tx) => {
           const checked = await holdCheck(tx, linkSecret, what)
           if (!checked) return 'not_found'
-          const { thing, check } = checked
-          const { content, authorId: author } = check
-          const id = await tellAdmins(tx, { ...thing, author, content, about: null }, 'order')
+          const { thing, content } = checked
+          const id = await tellAdmins(tx, { ...thing, content, about: null }, 'order')
           const held = await holdCase(tx, admin, id)
           if (typeof held === 'string') throw new NotTheirs()
-          await close(tx, what, check)
+          await close(tx, what, checked)
           await tx.query(`update admin_case set decision = 'closed' where id = $1`, [id])
           await writeDown(tx, admin, 'took_order', held)
           return { id }
@@ -105,13 +106,14 @@ export function createDeciding({ db, linkSecret, tellAdmins, noteWaiting, open, 
           'select decision, disputes from admin_case where id = $1 for update',
           [caseId],
         )
-        if (!before || before.disputes >= MOST_DISPUTES) return 'disputed'
+        const alreadyWaits = before?.decision === 'waiting' && before.disputes > 0
+        if (!before || alreadyWaits || before.disputes >= MOST_DISPUTES) return 'disputed'
         await tx.query(
           `update admin_case set disputes = disputes + 1, decision = 'waiting', opened_at = now() where id = $1`,
           [caseId],
         )
-        await tx.query(`update safety_check set status = 'disputed' where id = $1`, [check.id])
-        if (before.decision !== 'waiting') await noteWaiting(tx, caseId)
+        await tx.query(`update safety_check set status = ${DISPUTED} where id = $1`, [check.id])
+        if (before.decision !== 'waiting') await tellAdmins.again(tx, caseId)
         return 'disputed'
       })
       wake()
@@ -134,7 +136,8 @@ class NotTheirs extends Error {
 
 async function close(tx: DatabasePort, what: Which, { id, status }: { id: string; status: string }): Promise<void> {
   await tx.query(
-    `update safety_check set closed_since = case when status = 'fine' then now() else closed_since end, status = 'held'
+    `update safety_check set closed_since = case when status = 'fine' then now() else closed_since end, pending = null,
+            status = case when status = 'for_admin' then status else 'held' end
       where id = $1`,
     [id],
   )

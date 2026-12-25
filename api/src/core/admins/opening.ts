@@ -12,7 +12,11 @@ export interface ForAdmins extends Which {
   files: Pick<SharedFile, 'path' | 'kind'>[]
 }
 export type Why = AdminCase['why']
-export type TellAdmins = (tx: DatabasePort, thing: ForAdmins, why: Why) => Promise<string>
+export interface TellAdmins {
+  (tx: DatabasePort, thing: ForAdmins, why: Why): Promise<string>
+  /** A case that was decided waits once more. */
+  again: (tx: DatabasePort, caseId: string) => Promise<void>
+}
 
 /** Where something is shared, as SQL. Expects its id as $2. */
 const CIRCLES: Record<CheckedKind, string> = {
@@ -31,7 +35,7 @@ const OUTLIVES = `('order', 'child')`
 
 /** One case for each thing and what it said, however many reasons there are. The thing and its check must be held. */
 export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>): TellAdmins {
-  return async (tx, { kind, id, author, content, about, words, files }, why) => {
+  const tell = async (tx: DatabasePort, { kind, id, author, content, about, words, files }: ForAdmins, why: Why) => {
     const [kept] = why === 'child' ? await findChildCase(tx, id, words, files) : []
     const [opened] = await tx.query<{ id: string; isNew: boolean }>(
       `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds)
@@ -52,6 +56,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
     if (opened.isNew && why !== 'order') await noteWaiting(tx, opened.id)
     return opened.id
   }
+  return Object.assign(tell, { again: noteWaiting })
 }
 
 const findChildCase = (tx: DatabasePort, id: string, words: string[], files: { path: string }[]) =>

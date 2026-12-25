@@ -40,7 +40,7 @@ it('nobody is emailed or shown an invitation with a name that is held', async ()
 
 it('a reply is not there for the other one until it is checked, nor in their news', async () => {
   const world = await createWorld()
-  const asked = await appaTellsAStory(world)
+  const asked = await appaTellsAStory(world, false)
   await world.settle()
   must(await asked.arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
   const appa = await appaJoins(world, asked)
@@ -58,7 +58,7 @@ it('a story told by voice is held like anything else, and nothing is made of it'
   world.safety.hears = `I will find you ${BAD}`
   // Whoever said yes to AI is written down only once, and the check reads that.
   world.ai.transcript = { ...TOOTH_STORY, words: [{ text: `Threat${BAD}`, startMs: 0, endMs: 500 }] }
-  const asked = await appaTellsAStory(world)
+  const asked = await appaTellsAStory(world, false)
   await world.settle()
   await expect(storyIn(asked)).rejects.toThrow('no story')
   expect(world.ai.calls.filter((one) => one !== 'transcribe')).toEqual([])
@@ -66,7 +66,7 @@ it('a story told by voice is held like anything else, and nothing is made of it'
 
 it('a core member takes a story out of the circle, and the one who asked and the one who told keep it', async () => {
   const world = await createWorld()
-  const asked = await appaTellsAStory(world)
+  const asked = await appaTellsAStory(world, false)
   await world.settle()
   const { id: turnId } = await storyIn(asked)
   must(await asked.arjun('confirmSpeaker', { turnId }))
