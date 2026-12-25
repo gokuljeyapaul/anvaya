@@ -25,6 +25,14 @@ export const ERROR_STATUS = {
   media_in_use: 409,
   // A letter by post, when nobody said where these people live.
   city_needed: 409,
+  // They haven't agreed yet that what they share is checked first. Nothing was shared.
+  check_needed: 409,
+  // They blocked this person themselves, so nothing can go to them directly.
+  you_blocked_them: 409,
+  // An admin can't decide about what they made or reported themselves.
+  not_yours_to_decide: 409,
+  // A core member took it out of this circle.
+  taken_out: 409,
   letter_landed: 409,
   // Not a story told by voice, by someone the family has recognised, and judged gentle.
   not_for_children: 409,

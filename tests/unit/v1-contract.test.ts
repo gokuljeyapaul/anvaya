@@ -38,7 +38,8 @@ describe('version 1', () => {
 /** What there is only one of. Anything else in an address is more than one. */
 const ONE_OF_A_KIND = new Set(
   `me news question answer voice timeline invitation membership copy link recording show relationship
-   speaker-confirmation password current passkey completion closure ways-in helper`.split(/\s+/),
+   speaker-confirmation password current passkey completion closure ways-in helper
+   agreement admin decision`.split(/\s+/),
 )
 const VERBS = new Set(
   `see get read list find fetch create add make new build update change set edit save delete remove destroy
@@ -96,6 +97,8 @@ describe('every request, now and later', () => {
 
   /** Each belongs to the one thing that is asked for. */
   const PARTS = [
+    'seeCase.closures',
+    'seeCase.reasons',
     'seeChildStory.scenes',
     'seeCircle.members',
     'seeLetter.deliveries',
@@ -114,6 +117,7 @@ describe('every request, now and later', () => {
   /** Each has a few at most, or is filled by hand. What isn't given still has to be said by `next`. */
   const SHORT = new Set([
     'ourWords',
+    'seeBlocked',
     'seeChildStories',
     'seeChildren',
     'seeCircles',

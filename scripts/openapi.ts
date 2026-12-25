@@ -14,6 +14,7 @@ import { schemasOf } from './openapi-schemas'
 import type { Json } from './openapi-schemas'
 
 const SESSION = 'session'
+const ADMIN_SESSION = 'adminSession'
 const PRIVATE_LINK = 'privateLink'
 const INVITATION = 'invitation'
 const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
@@ -24,6 +25,7 @@ const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
   invited_member: [{ [SESSION]: [], [INVITATION]: [] }],
   signed_in: [{ [SESSION]: [] }],
   child_view: [{ [SESSION]: [] }],
+  admin: [{ [ADMIN_SESSION]: [] }],
   member: [{ [SESSION]: [] }],
 }
 
@@ -69,6 +71,12 @@ export function openApi(): Json {
       schemas,
       responses: refusals(),
       securitySchemes: {
+        [ADMIN_SESSION]: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: '__Host-admin',
+          description: 'Given to an admin after a fresh proof, for 15 minutes.',
+        },
         [SESSION]: {
           type: 'apiKey',
           in: 'cookie',

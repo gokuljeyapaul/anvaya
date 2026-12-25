@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { LetterDraftId, LetterId } from './ids'
 import { Language, Media, Named, Timestamp } from './models'
+import { Check } from './safety'
 
 const Day = z.iso.date()
 
@@ -39,6 +40,7 @@ export const Letter = z.object({
   sentAt: Timestamp,
   /** Null for everyone but its sender. */
   deliveries: z.array(Delivery).nullable(),
+  check: Check.optional(),
 })
 export type Letter = z.infer<typeof Letter>
 

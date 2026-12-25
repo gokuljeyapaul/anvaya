@@ -4,59 +4,67 @@ Read this before adding a request. [API.md](API.md) says how requests behave, an
 
 ## 1. Who
 
-| Who                   | How we know them                                      | What they can reach                                                   |
-| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| **Visitor**           | Not at all                                            | Opening an account, signing in, coming back with a code               |
-| **Link holder**       | A private link to one question. Appa, before he joins | That question, and one answer                                         |
-| **Invitation holder** | An invitation's link                                  | Who invites them and to where, joining, saying no                     |
-| **Member**            | A session, and a place in the circle                  | What the circle shares, and what is between them and one other person |
-| **Core member**       | The same, with the role                               | Also the circle itself, its people and invitations                    |
-| **Child**             | A phone that an adult handed over                     | The shelf that adult filled, and nothing else                         |
+| Who                   | How we know them                                                                     | What they can reach                                                   |
+| --------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| **Visitor**           | Not at all                                                                           | Opening an account, signing in, coming back with a code               |
+| **Link holder**       | A private link to one question. Appa, before he joins                                | That question, and one answer                                         |
+| **Invitation holder** | An invitation's link                                                                 | Who invites them and to where, joining, saying no                     |
+| **Member**            | A session, and a place in the circle                                                 | What the circle shares, and what is between them and one other person |
+| **Core member**       | The same, with the role                                                              | Also the circle itself, its people and invitations                    |
+| **Child**             | A phone that an adult handed over                                                    | The shelf that adult filled, and nothing else                         |
+| **Admin**             | One of two accounts that a secret names, with a fresh proof and a session of its own | One case at a time. No circle, no timeline, no names                  |
 
 A person is not one of these for good. The same member is **asker** of one thread and **teller** in another, **sender** or **reader** of a letter, **owner** of a post or memory, **guardian** of a child, and may have lent a voice. Those decide what they may do with that one thing. `can()` holds every such rule, and somebody who may not hears the same `404` as if the thing weren't there.
 
-Sarvam calling back, the nightly clean-up and whoever runs the app are not users of this API. They have no address in it.
+Sarvam calling back and the nightly work are not users of this API. They have no address in it. Whoever runs the app is one only as an admin, below `/admin`. `can()` never knows an admin, and to everybody else those addresses aren't there.
 
 ## 2. What they do
 
-|                                                                              | Who                   | Can they today? |
-| ---------------------------------------------------------------------------- | --------------------- | --------------- |
-| **Get in**                                                                   |                       |                 |
-| Open an account, sign in, sign out, come back                                | Visitor               | Yes             |
-| See and change ways in                                                       | Member                | Yes             |
-| Change their profile                                                         | Member                | Yes             |
-| Say yes or no to AI                                                          | Member                | Yes             |
-| See what they said yes to, and since when: AI, and a lent voice              | Member                | Yes             |
-| Close their account                                                          | Member                | Yes             |
-| **Circle**                                                                   |                       |                 |
-| Start one, see theirs, leave                                                 | Member                | Yes             |
-| Rename one                                                                   | Core member           | Yes             |
-| Invite, remove, choose core members, close it                                | Core member           | Yes             |
-| See who is invited, and take an invitation back                              | Core member           | Yes             |
-| Say where somebody lives who hasn't joined                                   | Core member           | Yes             |
-| Correct the name or language of somebody who hasn't joined                   | Core member           | Yes             |
-| Say "Yes, that's them"                                                       | Member                | Yes             |
-| Change what they call somebody, such as "Appa"                               | Member                | Yes             |
-| **Ask and tell**                                                             |                       |                 |
-| Ask, cancel the link                                                         | Asker                 | Yes             |
-| See the questions of a circle, and which still wait                          | Member                | Yes             |
-| Answer from a link                                                           | Link holder           | Yes             |
-| Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
-| Keep a word                                                                  | Member                | Yes             |
-| Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
-| Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
-| **Share**                                                                    |                       |                 |
-| Write a post, share it, delete it                                            | Owner                 | Yes             |
-| Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
-| See only the posts and memories they have kept private                       | Owner                 | Yes             |
-| Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
-| Gather and share a memory                                                    | Owner                 | Yes             |
-| **Voices and children**                                                      |                       |                 |
-| Lend a voice, take it back, have something read                              | Member                | Yes             |
-| Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
-| See and hear the shelf                                                       | Child                 | Yes             |
-| Know what is new                                                             | Member                | Yes             |
-| Talk with the voice helper                                                   | Member                | Yes             |
+|                                                                                        | Who                   | Can they today? |
+| -------------------------------------------------------------------------------------- | --------------------- | --------------- |
+| **Get in**                                                                             |                       |                 |
+| Open an account, sign in, sign out, come back                                          | Visitor               | Yes             |
+| See and change ways in                                                                 | Member                | Yes             |
+| Change their profile                                                                   | Member                | Yes             |
+| Say yes or no to AI                                                                    | Member                | Yes             |
+| See what they said yes to, and since when: AI, and a lent voice                        | Member                | Yes             |
+| Close their account                                                                    | Member                | Yes             |
+| **Circle**                                                                             |                       |                 |
+| Start one, see theirs, leave                                                           | Member                | Yes             |
+| Rename one                                                                             | Core member           | Yes             |
+| Invite, remove, choose core members, close it                                          | Core member           | Yes             |
+| See who is invited, and take an invitation back                                        | Core member           | Yes             |
+| Say where somebody lives who hasn't joined                                             | Core member           | Yes             |
+| Correct the name or language of somebody who hasn't joined                             | Core member           | Yes             |
+| Say "Yes, that's them"                                                                 | Member                | Yes             |
+| Change what they call somebody, such as "Appa"                                         | Member                | Yes             |
+| **Ask and tell**                                                                       |                       |                 |
+| Ask, cancel the link                                                                   | Asker                 | Yes             |
+| See the questions of a circle, and which still wait                                    | Member                | Yes             |
+| Answer from a link                                                                     | Link holder           | Yes             |
+| Hear, reply, confirm who spoke, delete their own                                       | Asker, teller         | Yes             |
+| Keep a word                                                                            | Member                | Yes             |
+| Let a kept word go. It stays while anybody else keeps it                               | Whoever kept it       | Yes             |
+| Watch a show, choose its scenes, turn it off                                           | Member, asker, teller | Yes             |
+| **Share**                                                                              |                       |                 |
+| Write a post, share it, delete it                                                      | Owner                 | Yes             |
+| Correct a post. Others see that it changed, never when                                 | Owner                 | Yes             |
+| See only the posts and memories they have kept private                                 | Owner                 | Yes             |
+| Send a letter now, later or by post, take it back, read it in their language           | Sender, reader        | Yes             |
+| Gather and share a memory                                                              | Owner                 | Yes             |
+| **Voices and children**                                                                |                       |                 |
+| Lend a voice, take it back, have something read                                        | Member                | Yes             |
+| Make a child's profile, fill the shelf, hand over the phone                            | Guardian              | Yes             |
+| See and hear the shelf                                                                 | Child                 | Yes             |
+| Know what is new                                                                       | Member                | Yes             |
+| Talk with the voice helper                                                             | Member                | Yes             |
+| **Keep safe**                                                                          |                       |                 |
+| Agree that what they share is checked first                                            | Member                | Not yet         |
+| Dispute what is held                                                                   | Whoever shared it     | Not yet         |
+| Report something, see their reports, take one back                                     | Whoever received it   | Not yet         |
+| Block somebody, stop blocking                                                          | Member                | Not yet         |
+| Take a post, memory or story out of a circle                                           | Core member           | Not yet         |
+| See what waits, look at one thing, decide, take an order, close an account or a circle | Admin                 | Not yet         |
 
 ## 3. The things
 
@@ -89,6 +97,13 @@ Sarvam calling back, the nightly clean-up and whoever runs the app are not users
 | **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                                 | One guardian                          |
 | **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
 | **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
+| **Agreement**                                            | That what I share is checked first, and since when                                                                                                                                                   | A person                              |
+| **Check**                                                | How something I share is doing: checking, waiting, held, disputed. Has no address, and is part of the thing                                                                                          | Whoever shared it                     |
+| **Dispute**                                              | "Look again", which lets an admin see this one thing                                                                                                                                                 | Whoever shared it                     |
+| **Report**                                               | "This shouldn't be here." Hides it from me until I take it back                                                                                                                                      | Whoever reported it                   |
+| **Block**                                                | Somebody who can't reach me directly                                                                                                                                                                 | Whoever blocked                       |
+| **Case**                                                 | One thing that waits for an admin, without whose it is                                                                                                                                               | The admins                            |
+| **Record**                                               | What an admin did, and when. Never changed                                                                                                                                                           | Nobody                                |
 
 ## 4. How a thing gets its address
 
@@ -261,6 +276,43 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | POST   | /helper/conversations                    | Ends the one before          | `startHelper`           |
 | POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone | `tellHelper`            |
 | DELETE | /helper/conversations/{id}               |                              | `endHelper`             |
+
+### Keeping safe
+
+In the contract, and not built yet.
+
+|        | Address                     |                                | Name             |
+| ------ | --------------------------- | ------------------------------ | ---------------- |
+| GET    | /me/agreement               |                                | `seeAgreement`   |
+| PUT    | /me/agreement               | Opening an account does it too | `agree`          |
+| POST   | /disputes                   | Says that an admin will see it | `dispute`        |
+| POST   | /reports                    |                                | `report`         |
+| GET    | /reports                    |                                | `seeReports`     |
+| DELETE | /reports/{id}               |                                | `takeBackReport` |
+| GET    | /blocks                     |                                | `seeBlocked`     |
+| PUT    | /blocks/{personId}          | They are never told            | `block`          |
+| DELETE | /blocks/{personId}          |                                | `unblock`        |
+| DELETE | /circles/{id}/posts/{id}    | Core member                    | `takeOutPost`    |
+| DELETE | /circles/{id}/memories/{id} | Core member                    | `takeOutMemory`  |
+| DELETE | /circles/{id}/turns/{id}    | Core member                    | `takeOutStory`   |
+
+### Admins
+
+In the contract, and not built yet.
+
+|        | Address                         |                                            | Name         |
+| ------ | ------------------------------- | ------------------------------------------ | ------------ |
+| POST   | /admin/sessions                 | Needs a proof. 15 minutes                  | `startAdmin` |
+| DELETE | /admin/sessions/current         |                                            | `endAdmin`   |
+| GET    | /admin/cases                    |                                            | `seeCases`   |
+| POST   | /admin/cases                    |                                            | `takeOrder`  |
+| GET    | /admin/cases/{id}               |                                            | `seeCase`    |
+| POST   | /admin/cases/{id}/looks         | Written down                               | `lookAtCase` |
+| POST   | /admin/cases/{id}/disclosures   | Child cases and orders only, with a reason | `askWhoItIs` |
+| PUT    | /admin/cases/{id}/decision      |                                            | `decideCase` |
+| PUT    | /admin/cases/{id}/closures/{of} | For now, or for good with both admins      | `shutDown`   |
+| DELETE | /admin/cases/{id}/closures/{of} |                                            | `openAgain`  |
+| GET    | /admin/records                  |                                            | `seeRecords` |
 
 ## 6. Where we don't go further, and why
 

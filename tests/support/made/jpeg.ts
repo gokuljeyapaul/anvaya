@@ -12,8 +12,11 @@ const [SCAN, END, EXIF, COMMENT] = [0xda, 0xd9, 0xe1, 0xfe]
 const PIXELS = [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56, 0xff, 0x00, 0x78]
 const COLOURS = ['Adobe', 'ICC_PROFILE\0']
 
-/** A picture straight from a phone. It arrives in two passes, with a comment in between. */
-export function jpeg({ orientation = 6, littleEndian = false } = {}): Bytes {
+/**
+ * A picture straight from a phone. It arrives in two passes, with a comment in between. `seen` is a mark among its
+ * pixels, for whoever pretends to look at it.
+ */
+export function jpeg({ orientation = 6, littleEndian = false, seen = '' } = {}): Bytes {
   return join(
     [0xff, 0xd8],
     part(0xe0, 'JFIF\0', [1, 1, 0, 0, 1, 0, 1, 0, 0]),
@@ -30,6 +33,7 @@ export function jpeg({ orientation = 6, littleEndian = false } = {}): Bytes {
     part(0xc4, [0, 1, ...Array<number>(15).fill(0), 0]),
     part(SCAN, [1, 1, 0, 0, 0, 0]),
     PIXELS,
+    seen,
     part(COMMENT, HIDDEN.comment),
     part(SCAN, [1, 1, 0, 1, 63, 0]),
     PIXELS.toReversed().filter((byte) => byte !== 0xff && byte !== 0xd0),

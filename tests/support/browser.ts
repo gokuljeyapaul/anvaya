@@ -17,21 +17,26 @@ export function openBrowser({
   origin?: string
   linkUrl?: string | undefined
 }): { call: Call; cookie: () => string } {
-  let cookie = ''
+  const cookies = new Map<string, string>()
+  const cookie = () => [...cookies.values()].join('; ')
   const withCookies: typeof fetch = async (url, init) => {
     const request = new Request(url, init)
     request.headers.set('origin', origin)
-    if (cookie) request.headers.set('cookie', cookie)
+    if (cookies.size > 0) request.headers.set('cookie', cookie())
     const response = await send(request)
-    const set = response.headers.get('set-cookie')
-    if (set !== null) cookie = set.includes('Max-Age=0') ? '' : (set.split(';')[0] ?? '')
+    for (const set of response.headers.getSetCookie()) {
+      const [pair = ''] = set.split(';')
+      const [name = ''] = pair.split('=')
+      if (set.includes('Max-Age=0')) cookies.delete(name)
+      else cookies.set(name, pair)
+    }
     return response
   }
   const linkToken = linkUrl === undefined ? '' : linkTokenIn(linkUrl)
   const options = { baseUrl, linkToken, fetch: withCookies }
   const call = createClient(options)
   holders.set(call, (invitationToken) => createClient({ ...options, invitationToken }))
-  return { call, cookie: () => cookie }
+  return { call, cookie }
 }
 
 export function holding(call: Call, invitationToken: string): Call {

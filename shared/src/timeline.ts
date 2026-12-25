@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CircleId, EntryId, MemoryId, PersonId, PostId, ThreadId, TurnId } from './ids'
 import { Letter } from './letter'
 import { Media, Name, Named, Timestamp } from './models'
+import { Check } from './safety'
 
 /** When something happened, as exactly as anyone knows: 1974, June 1974, or 2 June 1974. */
 export const Happened = z
@@ -27,6 +28,7 @@ export const Post = z.object({
   circles: z.array(CircleId).nullable(),
   /** Null for everyone but its author: something old may have been shared only now. */
   createdAt: Timestamp.nullable(),
+  check: Check.optional(),
 })
 export type Post = z.infer<typeof Post>
 
@@ -41,6 +43,7 @@ export const MemoryCard = z.object({
   circles: z.array(CircleId).nullable(),
   /** Null for everyone but its owner. */
   createdAt: Timestamp.nullable(),
+  check: Check.optional(),
 })
 export type MemoryCard = z.infer<typeof MemoryCard>
 

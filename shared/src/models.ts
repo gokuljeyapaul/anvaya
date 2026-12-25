@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { Check } from './safety'
 import { Scene, Transcript } from './story'
 
 export const Language = z.enum([
@@ -72,6 +73,8 @@ export const Profile = Person.extend({
   city: City.nullable(),
   timeZone: TimeZone.nullable(),
   pictureId: MediaId.nullable(),
+  /** Of their name and picture. Others go on seeing the ones from before. */
+  check: Check.optional(),
 })
 export type Profile = z.infer<typeof Profile>
 
@@ -116,7 +119,13 @@ export const Consent = z.object({
 })
 export type Consent = z.infer<typeof Consent>
 
-export const Circle = z.object({ id: CircleId, name: Name, members: z.array(Member) })
+export const Circle = z.object({
+  id: CircleId,
+  name: Name,
+  members: z.array(Member),
+  /** Of its name, for whoever chose it. Others go on seeing the one from before. */
+  check: Check.optional(),
+})
 export type Circle = z.infer<typeof Circle>
 
 /** A page is a photo of something handwritten. A voice sample is recorded only to be copied. */
@@ -153,6 +162,7 @@ export const Turn = z.object({
   speakerConfirmed: z.boolean(),
   understanding: Understanding.nullable(),
   createdAt: Timestamp,
+  check: Check.optional(),
 })
 export type Turn = z.infer<typeof Turn>
 
@@ -176,6 +186,8 @@ export const ThreadCard = z.object({
   question: z.string().nullable(),
   /** No story yet, as far as the person looking may know. */
   waiting: z.boolean(),
+  /** Of its question, for whoever asked it. */
+  check: Check.optional(),
 })
 export type ThreadCard = z.infer<typeof ThreadCard>
 
