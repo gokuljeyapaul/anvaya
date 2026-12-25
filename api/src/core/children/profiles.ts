@@ -10,14 +10,16 @@ const MOST = 12
 
 /** A nickname and an age group, which only their own adult ever sees. */
 export function createChildProfiles(db: DatabasePort) {
+  async function one(childId: ChildId): Promise<Child | null> {
+    const [child] = await db.query<Child>(`select ${CHILD} from child where id = $1`, [childId])
+    return child ?? null
+  }
+
   return {
     of: (guardianId: PersonId) =>
       db.query<Child>(`select ${CHILD} from child where guardian_id = $1 order by created_at, id`, [guardianId]),
 
-    async one(childId: ChildId): Promise<Child | null> {
-      const [child] = await db.query<Child>(`select ${CHILD} from child where id = $1`, [childId])
-      return child ?? null
-    },
+    one,
 
     /** Not found when they have just stopped being a core member. */
     create(
@@ -45,8 +47,15 @@ export function createChildProfiles(db: DatabasePort) {
       return child ?? null
     },
 
+    /** What was posted or sent for them stays the adult's own. */
     async remove(childId: ChildId): Promise<void> {
-      await db.query('delete from child where id = $1', [childId])
+      const child = await one(childId)
+      if (!child) return
+      await db.transaction(async (tx) => {
+        // First, because a circle that closes takes its letters before the child, and this takes the child first.
+        await holdCircles(tx, [child.circleId])
+        await tx.query('delete from child where id = $1', [childId])
+      })
     },
   }
 }
