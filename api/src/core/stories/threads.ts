@@ -41,7 +41,7 @@ export function confirmSpeaker(
   describe: Describe,
 ): Promise<Turn | 'not_found' | null> {
   return db.transaction(async (tx) => {
-    if (!(await stillMay(tx, listener, 'confirm_speaker', turnId))) return 'not_found'
+    if (!(await stillMay(tx, listener, 'confirm_speaker', { kind: 'turn', id: turnId }))) return 'not_found'
     const [story] = await tx.query<{ threadId: ThreadId }>(
       `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
               speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
