@@ -29,7 +29,7 @@ export function renewLogin({ host, port, database, user, password: ownersPasswor
     // What it says could name the database.
     stdio: ['pipe', 'ignore', 'ignore'],
     env: {
-      PATH: process.env.PATH ?? '',
+      ...process.env,
       PGHOST: host,
       PGPORT: String(port),
       PGDATABASE: database,

@@ -4,7 +4,6 @@ import type { Call } from '../../web/src/api/client'
 import { appaIn, arjunStartsACircle, must, ask } from '../support/people'
 import { listen, madeUpRecording, put, startsLocally, watchTerminal } from '../support/local'
 import type { Local } from '../support/local'
-import { WEBM } from '../support/made/voices'
 
 const SLOW = 30_000
 
@@ -40,17 +39,19 @@ async function open(): Promise<House> {
     linkTo: async (audioId) => {
       const { thread } = must(await askAloud(audioId)) as { thread: { id: string } }
       const [question] = must(await arjun('seeThread', { threadId: thread.id })).turns
-      return must(await arjun('play', { turnId: question?.id ?? '' }))
+      // It is cleaned first.
+      return vi.waitFor(async () => must(await arjun('play', { turnId: question?.id ?? '' })), { timeout: 5000 })
     },
   }
 }
 
-const newUpload = async ({ arjun }: House) => must(await arjun('startUpload', WEBM))
+const newUpload = async ({ arjun }: House, bytes = 2000) =>
+  must(await arjun('startUpload', { contentType: 'audio/webm', bytes }))
 
 /** A recording that has arrived, with the link that brought it and the link that plays it. */
 async function kept(recording = madeUpRecording(2000)) {
   const all = await house()
-  const upload = await newUpload(all)
+  const upload = await newUpload(all, recording.length)
   expect((await put(upload.uploadUrl, recording)).ok).toBe(true)
   return { ...all, upload, play: await all.linkTo(upload.audioId), recording }
 }
@@ -192,8 +193,8 @@ describe('links to files on the build machine', () => {
   it('keep the first recording whole when several arrive at the same moment', async () => {
     const all = await house()
     for (let times = 0; times < 10; times += 1) {
-      const { audioId, uploadUrl } = await newUpload(all)
-      const sent = Array.from({ length: 8 }, (_, i) => madeUpRecording(200 + i))
+      const { audioId, uploadUrl } = await newUpload(all, 200)
+      const sent = Array.from({ length: 8 }, (_, i) => madeUpRecording(200).with(-1, i))
       const answers = await Promise.all(sent.map((recording) => put(uploadUrl, recording)))
       const kept = sent.filter((_recording, i) => answers[i]?.ok)
       expect(kept).toHaveLength(1)
