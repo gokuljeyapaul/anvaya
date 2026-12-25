@@ -7,6 +7,7 @@ import { createMemory, put, putsIn, seeMemory } from '../support/memories'
 import { appaIn, appaTellsAStory, ask, must, QUESTION, storyIn } from '../support/people'
 import { BAD, block, found, NOT_FOUND, postOf, report, safeFamily, takeBackReport } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
+import { recordsFor } from '../support/sounds'
 import { seePost, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 
@@ -150,4 +151,15 @@ it('a story that others closed answers like one that is gone, whatever its asker
     expect.soft(await arjun.call('seeShow', { turnId }), which).toEqual(NOT_FOUND)
     expect.soft(await arjun.call('keepWord', { turnId, word: 0 }), which).toEqual(NOT_FOUND)
   }
+})
+
+it('a phone that sends a story again while it is held still gets that story back', async () => {
+  const { world, arjun, meera } = family
+  const threadId = await asks(arjun, meera, 'What did you see?')
+  world.safety.hears = `This ${BAD}`
+  const audioId = await recordsFor(world, meera.call, { minutes: 0.1 })
+  const said = { kind: 'audio', audioId } as const
+  const first = must(await meera.call('reply', { threadId, said }))
+  await world.settle()
+  expect(must(await meera.call('reply', { threadId, said })).id).toBe(first.id)
 })
