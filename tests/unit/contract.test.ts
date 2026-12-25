@@ -63,7 +63,7 @@ describe('the contract', () => {
     ['seeProfile', 'GET', '/me', { who: 'signed_in' }],
     ['updateProfile', 'PUT', '/me', { who: 'signed_in' }],
     ['seeConsents', 'GET', '/me/consents', { who: 'signed_in' }],
-    ['renameCircle', 'PATCH', '/circles/:circleId', { who: 'member', thing: 'circle' }],
+    ['changeCircle', 'PATCH', '/circles/:circleId', { who: 'member', thing: 'circle' }],
     ['seeInvitations', 'GET', '/circles/:circleId/invitations', { who: 'member', thing: 'circle' }],
     [
       'takeBackInvitation',
@@ -107,7 +107,7 @@ describe('the contract', () => {
    * new one is added here by hand, together with a test that somebody else's is refused.
    */
   it('names whatever the router leaves for a handler to check', () => {
-    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn']
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'tag']
     const left = all.flatMap(([name, { access, input }]) =>
       Object.keys(input.shape)
         .filter((key) => /Ids?$/.test(key) || names.includes(key))
@@ -115,11 +115,15 @@ describe('the contract', () => {
         .map((key) => `${name}.${key}`),
     )
     expect(left.toSorted()).toEqual([
+      'allowChild.circleId',
       'answer.audioId',
       'ask.question',
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
+      'askParent.personId',
+      'becomeParent.childId',
+      'becomeParent.circleIds',
       'block.personId',
       'changeMember.personId',
       'changeMemory.things',
@@ -133,6 +137,7 @@ describe('the contract', () => {
       'createPost.mediaIds',
       'endHelper.conversationId',
       'invite.who',
+      'keepChildOut.circleId',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
       'markHeard.turnId',
@@ -150,15 +155,19 @@ describe('the contract', () => {
       'sendLetter.forChildId',
       'sendLetter.mediaIds',
       'sendLetter.to',
+      'setMyTag.tag',
       'shareMemory.circleId',
       'sharePost.circleId',
       'startLetterDraft.mediaIds',
+      'stepBack.childId',
+      'takeBackAsking.personId',
       'takeBackInvitation.invitationId',
       'takeBackReport.reportId',
       'takeOffShelf.turnId',
       'takeOutMemory.memoryId',
       'takeOutPost.postId',
       'takeOutStory.turnId',
+      'takeOutTag.personId',
       'tellHelper.conversationId',
       'tellHelper.turn',
       'unblock.personId',

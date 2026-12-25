@@ -1,7 +1,7 @@
 import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Result } from '../../web/src/api/client'
-import { createChild, NOT_FOUND, removeChild } from '../support/children'
+import { createChild, letsIn, NOT_FOUND, removeChild } from '../support/children'
 import { newPerson, PASSWORD, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
@@ -34,6 +34,7 @@ beforeEach(async () => {
   const add = `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`
   for (const { id } of [family, cousins]) await database().pool.query(add, [id, arjun.id])
   childId = must(await createChild(meera.call, family)).id
+  await letsIn(meera.call, childId, cousins)
   postId = await writes(meera.call, 'Rain', [cousins])
 })
 /** Two that wait for each other are ended by Postgres, and that is reported here. */

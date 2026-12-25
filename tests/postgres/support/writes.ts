@@ -154,7 +154,7 @@ export const CORE_WRITES = {
     sendLetter(ravi.call, circle, { to: { personId: meera.id }, text: 'Hello', forChildId: childId }),
   changeMember: ({ ravi, circle, appaId }) =>
     send(ravi.call, 'changeMember', { circleId: circle.id, personId: appaId, name: 'Raman Iyer' }),
-  renameCircle: ({ ravi, circle }) => send(ravi.call, 'renameCircle', { circleId: circle.id, name: 'Iyer family' }),
+  changeCircle: ({ ravi, circle }) => send(ravi.call, 'changeCircle', { circleId: circle.id, name: 'Iyer family' }),
   answerByLink: async ({ linkUrl }, { browser, files }) => {
     const holder = browser(linkUrl)
     const started = await holder('startAnswerUpload', WEBM)

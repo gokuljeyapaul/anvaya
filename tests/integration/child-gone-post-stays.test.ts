@@ -1,6 +1,6 @@
 import type { Circle } from '@anvaya/shared'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createChild, KAVYA, removeChild, withAChild } from '../support/children'
+import { createChild, letsIn, KAVYA, removeChild, withAChild } from '../support/children'
 import type { Household } from '../support/children'
 import { leaveCircle, PASSWORD, relativeIn, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
@@ -31,6 +31,7 @@ beforeEach(async () => {
   const { meera, circle, child } = family
   cousins = must(await startAlone(meera.call, 'Cousins'))
   kavya = await relativeIn(world, cousins, 'Kavya')
+  await letsIn(meera.call, child.id, cousins)
   recording = await sends(world, meera.call, wav(5), { kind: 'voice', contentType: 'audio/wav' })
   const post = { text: 'She sang', mediaIds: [recording], circleIds: [circle.id, cousins.id], forChildId: child.id }
   postId = must(await createPost(meera.call, post)).id

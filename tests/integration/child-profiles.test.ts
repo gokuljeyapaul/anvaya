@@ -123,11 +123,11 @@ describe('a child is not somebody in the circle', () => {
     expect(world.email.sent.map(({ to }) => to)).not.toContain('kid@example.com')
   })
 
-  it('has nowhere to keep more than a nickname, an age group and whose they are', async () => {
+  it('has nowhere to keep more than a nickname, an age group and where the profile was made', async () => {
     const { rows } = await world.db.query<{ name: string }>(
       `select column_name as name from information_schema.columns where table_name = 'child' order by 1`,
     )
-    expect(rows.map(({ name }) => name)).toEqual(['age_band', 'circle_id', 'created_at', 'guardian_id', 'id', 'name'])
+    expect(rows.map(({ name }) => name)).toEqual(['age_band', 'circle_id', 'created_at', 'id', 'name'])
   })
 
   it('has no voice to copy: nobody can agree for them, whatever is written to the database', async () => {

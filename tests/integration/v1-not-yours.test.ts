@@ -17,7 +17,7 @@ vi.setConfig({ testTimeout: 30_000 })
 /** Enough to be asked for properly, so that only whose it is can make a difference. */
 const SAID: Record<string, object> = {
   closeCircle: { name: 'Raman family', proof: { password: PASSWORD } },
-  renameCircle: { name: 'Mine now' },
+  changeCircle: { name: 'Mine now' },
   changePost: { text: 'Mine now' },
   changeMember: { role: 'member' },
   changeRelationship: { isThem: true },
@@ -35,6 +35,7 @@ const SAID: Record<string, object> = {
   changeMemory: { title: 'Mine now', text: null, happened: null, things: [], changedAt: '2026-12-30T09:00:00.000Z' },
   sharePost: { mark: 'made-up' },
   shareMemory: { mark: 'made-up' },
+  setMyTag: { tag: { words: 'Me' } },
   createChild: KAVYA,
   updateChild: { name: 'Mine', ageBand: '4-6' },
   putOnShelf: { title: 'Mine', mark: 'seen' },
@@ -48,8 +49,11 @@ const IN_BODY: Record<string, string[]> = {
   openChildView: ['childId'],
   previewForChild: ['childId', 'turnId'],
 }
-/** A stranger's phone isn't a child's. What a child's phone can't open is in child-in-v1.test.ts. */
-const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory']
+/**
+ * A stranger's phone isn't a child's. What a child's phone can't open is in child-in-v1.test.ts. And whoever is asked to
+ * be a parent isn't one yet, so that is refused by its handler: see 30.9 and who-am-i-here-attacked.test.ts.
+ */
+const NOT_FOR_STRANGERS = ['removePasskey', 'seeChildStory', 'becomeParent', 'stepBack']
 /** Blocking and reports have checks of their own: 21.17 and 21.18. */
 const SAFETY = /\/(blocks|reports)\b/
 const isGuarded = ([name, { asks }]: [string, { asks: string }]) =>

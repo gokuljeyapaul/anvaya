@@ -1,6 +1,6 @@
 import type { Circle } from '@anvaya/shared'
 import { expect, it } from 'vitest'
-import { createChild } from '../support/children'
+import { createChild, letsIn } from '../support/children'
 import { leaveCircle, newPerson, relativeIn, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { casesIn, findsAll, posts } from '../support/journey'
@@ -62,6 +62,7 @@ it('13.10 Whatever is posted, for oneself or for a child, is found by exactly th
     'somebody signed out': { who: { call: world.browser(), id: meera.id }, isIn: [] },
   }
   const { id: childId } = must(await createChild(meera.call, family))
+  await letsIn(meera.call, childId, cousins)
   let child: string | null = 'Kuttima'
   await allowAi(meera.call)
   const everPosted: Posted[] = []

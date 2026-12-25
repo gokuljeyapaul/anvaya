@@ -5,7 +5,7 @@ import { AppError } from '../../api/src/http/app-error'
 import { asAppaWithLink, asArjun, IDS, testApp, V1 } from '../support/api'
 import { expectProblem } from '../support/problems'
 
-const circle: Circle = { id: IDS.circle, name: 'Raman family', members: [] }
+const circle: Circle = { id: IDS.circle, name: 'Raman family', members: [], withoutChildren: false }
 const arjun = { identify: () => Promise.resolve(asArjun) }
 const allowed = { ...arjun, can: () => Promise.resolve(true) }
 const path = `/circles/${IDS.circle}`

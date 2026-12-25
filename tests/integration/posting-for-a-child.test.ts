@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createChild, NOT_FOUND, openView, removeChild, updateChild, VIEW_OPEN, withAChild } from '../support/children'
+import {
+  createChild,
+  letsIn,
+  NOT_FOUND,
+  openView,
+  removeChild,
+  updateChild,
+  VIEW_OPEN,
+  withAChild,
+} from '../support/children'
 import type { Household } from '../support/children'
 import { newPerson, relativeIn, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
@@ -62,10 +71,11 @@ describe('a post for a child', () => {
     for (const post of hers) expect(post).toEqual(own)
   })
 
-  it('goes to any circle its adult is in, now or later, and nobody else hears of the child', async () => {
+  it('goes to any circle where its adult allows the child, and nobody else hears of the child', async () => {
     const { arjun, meera, circle } = family
     const cousins = must(await startAlone(meera.call, 'Cousins'))
     const kavya = await relativeIn(world, cousins, 'Kavya')
+    await letsIn(meera.call, family.child.id, cousins)
     const postId = await writes(meera.call, 'A drawing for both', [cousins], mine)
     expect(await forWhom(kavya.call, postId)).toEqual(OTHERS_SEE)
     expect(await seePost(arjun.call, postId)).toEqual(NOT_FOUND)
