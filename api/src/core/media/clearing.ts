@@ -2,7 +2,7 @@ import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Trash } from '../trash'
 import type { MediaNeeds } from './needs'
-import { DAY_IS_OVER, forgetShareOf, handOverShare } from './share'
+import { forgetShareOf, handOverShare } from './share'
 import { mustStay, UNUSED } from './uses'
 
 type Bin = Pick<Trash, 'add'>
@@ -124,12 +124,10 @@ const MOST_AT_ONCE = 100
  * Part of the regular catch-up. A phone can send a file again while its link lasts, even after the first was cleaned or
  * deleted. What is kept for some days is cleared by housekeeping instead.
  */
-export function createClearing({ db, trash, now }: Pick<MediaNeeds, 'db' | 'trash' | 'now'>) {
+export function createClearing({ db, trash }: Pick<MediaNeeds, 'db' | 'trash'>) {
   return async (): Promise<void> => {
     const over = await db.query<{ id: string }>(
-      `with past as (delete from upload_day where ${DAY_IS_OVER})
-       select id from media where ${UPLOAD_IS_OVER} order by created_at limit ${String(MOST_AT_ONCE)}`,
-      [now().toISOString()],
+      `select id from media where ${UPLOAD_IS_OVER} order by created_at limit ${String(MOST_AT_ONCE)}`,
     )
     for (const { id } of over) await db.transaction((tx) => clearLateUpload(tx, id))
   }

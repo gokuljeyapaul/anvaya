@@ -11,9 +11,8 @@ interface Sending {
   now: Date
 }
 
-const dayOf = (time: string) => `(${time}::timestamptz at time zone 'Asia/Kolkata')::date`
 /** A new day begins at midnight in India. */
-export const DAY_IS_OVER = `day < ${dayOf('$1')}`
+const dayOf = (time: string) => `(${time}::timestamptz at time zone 'Asia/Kolkata')::date`
 
 /**
  * Each person's own part of the storage. What they only started to send counts too, and for the day also what they
@@ -27,7 +26,8 @@ export async function takeShare(
   await mustStillBeHere(tx, owner)
   // Changes nothing yet. Until the transaction ends it holds on to their day, so two files never both get the last place.
   const [today] = await tx.query<{ files: number; bytes: number }>(
-    `insert into upload_day (person_id, day) values ($1, ${dayOf('$2')})
+    `with past as (delete from upload_day where person_id = $1 and day < ${dayOf('$2')})
+     insert into upload_day (person_id, day) values ($1, ${dayOf('$2')})
      on conflict (person_id, day) do update set files = upload_day.files
      returning files, bytes::float8 as bytes`,
     [owner, now.toISOString()],

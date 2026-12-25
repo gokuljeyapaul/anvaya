@@ -48,8 +48,9 @@ async function connect(/** @type {string | undefined} */ id, /** @type {Origin[]
 }
 
 /** The app's password has changed by now, and Cloudflare may still have the old one. */
-const stopHalfway = (/** @type {string} */ why) =>
-  stop(`${why}\nRun this again soon: until it works, Anvaya can't reach its database.`)
+function stopHalfway(/** @type {string} */ why) {
+  return stop(`${why}\nRun this again soon: until it works, Anvaya can't reach its database.`)
+}
 
 async function readBack(/** @type {Origin} */ { host, port, database, user }) {
   const [saved, ...others] = (await ourHyperdrives()) ?? []
