@@ -70,8 +70,6 @@ export function createHandlers({
     signUp: async (input, { setSession }) => enter(await identity.signUp(input), setSession),
     signIn: async (input, { address, setSession }) =>
       enter(await guessing.signIn(input.email, address, () => identity.signIn(input)), setSession),
-    startGoogle: () => identity.startGoogle(),
-    finishGoogle: async (input, { setSession }) => enter(await identity.finishGoogle(input), setSession),
 
     signOut: async (_input, { sessionToken, setSession }) => {
       await identity.signOut(sessionToken)

@@ -6,7 +6,6 @@ Update this in the pull request that changes it. **Works** means built, tested a
 | ------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------- |
 | **Getting in**                                   |                   |                                                                                                           |
 | A passkey, or an email and password              | Works             |                                                                                                           |
-| Google                                           | Not connected     | The code is there. Google itself isn't set up                                                             |
 | A recovery code, for someone without an email    | Works             | Shown once                                                                                                |
 | Resetting a forgotten password                   | Works             | Needs an email service                                                                                    |
 | Adding and removing passkeys, adding a password  | Works             |                                                                                                           |

@@ -1,4 +1,3 @@
-import { NotReady } from '../ports'
 import type { DatabasePort, SignInPort } from '../ports'
 import { createLogins } from './logins'
 import { createService } from './service'
@@ -15,7 +14,6 @@ export interface SupabaseSignInNeeds extends SupabaseNeeds {
 export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: SupabaseSignInNeeds): SignInPort {
   const logins = createLogins(createService(supabase))
   const sessions = createSessions(db)
-  const notReady = () => Promise.reject(new NotReady())
 
   return {
     async signUp({ email, password }) {
@@ -38,13 +36,12 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
     openSession: (loginId) => sessions.open(loginId),
     endSessions: (loginId, but) => sessions.endThoseOf(loginId, but),
     emailOf: async (loginId) => (await logins.find(loginId))?.email ?? null,
-    // It knows nobody else.
+    // We never make a login there without one.
     hasPassword: async (loginId) => (await logins.find(loginId)) !== null,
     addPassword: (loginId, { email, password }) => logins.addTo(loginId, email, password),
-    async prove(loginId, { password }) {
+    async prove(loginId, password) {
       const login = await logins.find(loginId)
-      // Everybody here has a password, so knowing their email is never enough.
-      if (!login || password === undefined) return null
+      if (!login) return null
       const proven = await logins.check(login.email, password)
       return proven?.id === loginId ? { email: login.email } : null
     },
@@ -57,8 +54,6 @@ export function createSupabaseSignIn({ db, webOrigin, sendReset, ...supabase }: 
       await sessions.endEverybodys()
       await logins.removeAll()
     },
-    startGoogle: notReady,
-    finishGoogle: notReady,
     async sendPasswordReset(email) {
       const login = await logins.findByEmail(email)
       if (!login) return

@@ -6,7 +6,7 @@ import { hashPassword, passwordMatches } from './secrets'
 const TABLES = [
   'create schema if not exists rehearsal',
   `create table if not exists rehearsal.login (
-     id uuid primary key default gen_random_uuid(), email text not null unique, password_hash text)`,
+     id uuid primary key default gen_random_uuid(), email text not null unique, password_hash text not null)`,
   `create table if not exists rehearsal.session (
      token_hash text primary key, login_id uuid not null)`,
   // Someone with only a passkey has no login here, only sessions.
@@ -15,7 +15,6 @@ const TABLES = [
      token_hash text primary key, login_id uuid not null references rehearsal.login,
      expires_at timestamptz not null default now() + interval '1 hour')`,
 ]
-const GOOGLE_STATE = 'rehearsal'
 
 export interface RehearsalSignInNeeds {
   db: DatabasePort
@@ -37,30 +36,25 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
   }
 
   async function find(email: string) {
-    const [login] = await db.query<{ id: string; passwordHash: string | null }>(
+    const [login] = await db.query<{ id: string; passwordHash: string }>(
       'select id, password_hash as "passwordHash" from rehearsal.login where email = $1',
       [email],
     )
     return login ?? null
   }
 
-  async function add(email: string, passwordHash: string | null) {
-    const [login] = await db.query<{ id: string }>(
-      `insert into rehearsal.login (email, password_hash) values ($1, $2)
-       on conflict (email) do nothing returning id`,
-      [email, passwordHash],
-    )
-    return login ?? null
-  }
-
   return {
     async signUp({ email, password }) {
-      const login = await add(email, await hashPassword(password))
-      return login && open(login.id)
+      const [login] = await db.query<{ id: string }>(
+        `insert into rehearsal.login (email, password_hash) values ($1, $2)
+         on conflict (email) do nothing returning id`,
+        [email, await hashPassword(password)],
+      )
+      return login ? open(login.id) : null
     },
     async signIn({ email, password }) {
       const login = await find(email)
-      return login?.passwordHash && (await passwordMatches(password, login.passwordHash)) ? open(login.id) : null
+      return login && (await passwordMatches(password, login.passwordHash)) ? open(login.id) : null
     },
     async loginFor(sessionToken) {
       const [session] = await db.query<{ loginId: string }>(
@@ -84,9 +78,7 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       return login?.email ?? null
     },
     async hasPassword(loginId) {
-      const rows = await db.query('select 1 from rehearsal.login where id = $1 and password_hash is not null', [
-        loginId,
-      ])
+      const rows = await db.query('select 1 from rehearsal.login where id = $1', [loginId])
       return rows.length > 0
     },
     async addPassword(loginId, { email, password }) {
@@ -97,18 +89,12 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       )
       return added.length > 0
     },
-    async prove(loginId, { password, email }) {
-      const [login] = await db.query<{ email: string; passwordHash: string | null }>(
+    async prove(loginId, password) {
+      const [login] = await db.query<{ email: string; passwordHash: string }>(
         'select email, password_hash as "passwordHash" from rehearsal.login where id = $1',
         [loginId],
       )
-      if (!login) return null
-      const { passwordHash } = login
-      const isRight =
-        passwordHash === null
-          ? email === login.email
-          : password !== undefined && (await passwordMatches(password, passwordHash))
-      return isRight ? { email: login.email } : null
+      return login && (await passwordMatches(password, login.passwordHash)) ? { email: login.email } : null
     },
     removeLogin: (loginId) =>
       db.transaction(async (tx) => {
@@ -118,15 +104,6 @@ export async function createRehearsalSignIn({ db, webOrigin, sendReset }: Rehear
       }),
     async removeEveryLogin() {
       await db.query('truncate rehearsal.session, rehearsal.reset, rehearsal.login')
-    },
-    /** Comes straight back to the website, as if someone had just chosen their Google account. */
-    startGoogle: () =>
-      Promise.resolve({ url: `${webOrigin}/sign-in/google?code=google%40example.com&state=${GOOGLE_STATE}` }),
-    /** The code is the email, so whoever is trying it out can choose who signs in. */
-    async finishGoogle({ code: email, state }) {
-      if (state !== GOOGLE_STATE) return null
-      const login = (await add(email, null)) ?? (await find(email))
-      return login && { ...(await open(login.id)), name: 'Arjun' }
     },
     async sendPasswordReset(email) {
       const login = await find(email)

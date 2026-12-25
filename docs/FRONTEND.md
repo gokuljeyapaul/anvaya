@@ -45,7 +45,6 @@ Changing one of these breaks links that people hold. Whatever follows `#` is a s
 | `/threads/:threadId`    | A question with its story and replies    | Yes                        |
 | `/letters/:letterId`    | A letter                                 | Yes                        |
 | `/reset-password#token` | Choosing a new password                  | No                         |
-| `/sign-in/google`       | Coming back from Google                  | No                         |
 
 ## The journeys
 
@@ -53,7 +52,7 @@ Changing one of these breaks links that people hold. Whatever follows `#` is a s
 
 `startPasskeyAccount` and `finishPasskeyAccount` need only a name. `signUp` takes an email and password. `seeInvitation` first shows who invites them, then `join` or `startPasskeyJoin`, and `acceptInvitation` for someone with an account. [API.md](API.md#passkeys) explains passkeys. Offer the passkey first, and the password for those who can't use one. Show a recovery code once, and ask them to write it down.
 
-Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button. Google works in the code, but isn't connected yet.
+Without an email service, `invite` gives back `linkUrl`, once. The inviter passes it on, so show it with a share button.
 
 ### Appa answers
 
