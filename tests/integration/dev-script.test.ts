@@ -32,6 +32,9 @@ it('npm run dev:api keeps everything in a folder, even when it crashes', async (
   const running = { browser: browsersFor(() => url, WEB_ORIGIN) }
   const asked = await arjunAsksAppa(running)
   await appaSends(running, asked.linkUrl, recording)
+  // A recording is cleaned first. One that is interrupted there is begun again only after some minutes.
+  const { id: turnId } = await storyIn(asked)
+  await vi.waitFor(async () => must(await asked.arjun('play', { turnId })), { timeout: 20_000, interval: 100 })
   await script.crash()
   expect(existsSync(DATA_FOLDER)).toBe(true)
 
@@ -40,8 +43,6 @@ it('npm run dev:api keeps everything in a folder, even when it crashes', async (
   const next = await start({ DATA_FOLDER })
   const arjun = next.browser()
   must(await arjun('signIn', ARJUN))
-  const { id: turnId } = await storyIn({ ...asked, arjun })
-  // It may have crashed before the recording was cleaned. Then the next one does it.
-  const { url: playing } = await vi.waitFor(async () => must(await arjun('play', { turnId })), { timeout: 20_000 })
+  const { url: playing } = must(await arjun('play', { turnId }))
   expect(Buffer.from((await listen(playing)).bytes).equals(recording)).toBe(true)
 }, 60_000)
