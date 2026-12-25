@@ -15,6 +15,7 @@ import {
   postOf,
   report,
   safeFamily,
+  seeCases,
   twoAdmins,
 } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
@@ -87,6 +88,25 @@ it('what an admin let through stays when somebody says that it is about a child,
   expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
   must(await decide(second.call, caseId, 'closed'))
   expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
+})
+
+it('a picture that was reported so can be shared again once an admin has let it through', async () => {
+  const { world, arjun, meera } = family
+  const { call } = await admin(world)
+  const { postId } = await picturePost(family, 'Mangoes')
+  await world.settle()
+  must(await report(meera.call, postOf(postId), 'child_sexual'))
+  await world.settle()
+  const looksOf = async (id: string) => must(await seePost(arjun.call, id))
+  const { postId: other } = await picturePost(family, 'Mangoes')
+  await world.settle()
+  expect(await looksOf(other)).toMatchObject({ check: { status: 'held' } })
+
+  for (const { id } of must(await seeCases(call)).items) must(await decide(call, id, 'open'))
+  await world.settle()
+  const { postId: later } = await picturePost(family, 'Mangoes')
+  await world.settle()
+  for (const id of [postId, other, later]) expect(await looksOf(id)).not.toHaveProperty('check')
 })
 
 it('changed since an admin let it through, it closes at once when it is reported as being about a child', async () => {

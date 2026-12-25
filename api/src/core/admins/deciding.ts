@@ -2,7 +2,7 @@ import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
-import type { Opening, Which } from '../safety'
+import type { Checking, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
 import type { TellAdmins } from './opening'
@@ -12,7 +12,8 @@ export interface DecidingNeeds {
   db: DatabasePort
   linkSecret: string
   tellAdmins: TellAdmins
-  open: Opening
+  /** `openEverywhere` because the same files may be shared elsewhere too, where people's word had closed them. */
+  safety: Pick<Checking, 'open' | 'openEverywhere'>
   /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
   wake: () => void
 }
@@ -23,7 +24,7 @@ const MOST_DISPUTES = 2
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: DecidingNeeds) {
+export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
   /** False when it says something else by now. */
   async function apply(tx: DatabasePort, { what, content, why }: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const [check] = await tx.query<{ id: string; status: string }>(
@@ -46,8 +47,14 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
         where id = $1`,
       now === content ? [check.id, 'fine', now, null] : [check.id, 'checking', now, JSON.stringify(thing)],
     )
-    if (now === content) await open(tx, what, check.id)
+    if (now === content) await safety.open(tx, what, check.id)
     return true
+  }
+
+  async function openCopies(caseId: string): Promise<void> {
+    const [what] = await db.query<Which>('select kind, thing_id as id from admin_case where id = $1', [caseId])
+    const thing = what && (await readThing(db, what))
+    if (thing) safety.openEverywhere(thing.files)
   }
 
   return {
@@ -67,7 +74,9 @@ export function createDeciding({ db, linkSecret, tellAdmins, open, wake }: Decid
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
-      if (decided === 'decided') wake()
+      if (decided !== 'decided') return decided
+      if (decision === 'open') await openCopies(caseId)
+      wake()
       return decided
     },
 

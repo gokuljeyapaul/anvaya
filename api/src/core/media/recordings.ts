@@ -41,6 +41,15 @@ export function createRecordings({ db, files, trash, limits, background, noteArr
   }
 
   return {
+    /** For one that came before anybody counted. Null when nobody can. */
+    async countSeconds({ path, contentType }: { path: string; contentType: string }): Promise<number | null> {
+      const file = await openUpload(files, path)
+      const heard = file && (await hearAll(contentType, file))
+      const seconds = heard && typeof heard !== 'string' ? heard.seconds : null
+      if (seconds !== null) await db.query('update media set seconds = $2 where path = $1', [path, seconds])
+      return seconds
+    },
+
     /** Null when it never arrived. Only looks at the owner's own, so nobody can use another's. */
     async check(owner: PersonId, audioId: AudioId): Promise<Recording | Refusal | null> {
       const [row] = await db.query<Row>(

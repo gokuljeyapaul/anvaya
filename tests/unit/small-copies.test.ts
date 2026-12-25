@@ -18,7 +18,7 @@ function filmOf(seconds: number) {
           const at = Number.parseInt(time, 10)
           asked.push(at)
           return {
-            response: () => Promise.resolve(at < seconds ? new Response('still') : new Response(null, { status: 500 })),
+            response: () => Promise.resolve(at < seconds ? new Response('still') : new Response(null, { status: 400 })),
           }
         },
       }),

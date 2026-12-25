@@ -88,6 +88,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     beginJobs: (tx, turnId) => jobs.begin(tx, turnId),
     writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
     forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
+    countSeconds: (voice) => media.recordings.countSeconds(voice),
     noteLeft: async (tx, turnId) => {
       if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
     },
@@ -103,7 +104,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     messages,
     counting,
     tellAdmins,
-    open: safety.open,
+    safety,
     wake,
   })
   const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
