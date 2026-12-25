@@ -51,23 +51,13 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
       })
     },
 
-    /** Tells the other person in a thread that something is waiting. Someone who hasn't joined has no address. */
+    /** Whether anybody can be told about it. */
+    hasSomebodyToTell: async (tx: DatabasePort, turnId: TurnId) => (await otherOf(tx, turnId)) !== null,
+
+    /** Tells the other person in a thread that something is waiting. */
     async somethingLeft(turnId: TurnId): Promise<void> {
       if (email === null) return
-      const [other] = await db.query<{ loginId: string; from: string; threadId: string }>(
-        `select other.login_id as "loginId", coalesce(called.name, author.name) as "from", thread.id as "threadId"
-           from turn
-           join thread on thread.id = turn.thread_id
-           join person author on author.id = turn.author_id
-           join person other
-             on other.id = case when thread.asked_by = author.id then thread.teller_id else thread.asked_by end
-           join circle_member member
-             on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
-           left join call_name called on called.circle_id = thread.circle_id
-            and called.caller_id = other.id and called.person_id = author.id
-          where turn.id = $1 and other.login_id is not null`,
-        [turnId],
-      )
+      const other = await otherOf(db, turnId)
       if (!other) return
       await email.send({
         key: `something_left/${turnId}`,
@@ -80,3 +70,28 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
 }
 
 export type Messages = ReturnType<typeof createMessages>
+
+interface Other {
+  loginId: string
+  from: string
+  threadId: string
+}
+
+/** The other person in a turn's thread, and what they call its author. Someone who hasn't joined has no address. */
+async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> {
+  const [other] = await db.query<Other>(
+    `select other.login_id as "loginId", coalesce(called.name, author.name) as "from", thread.id as "threadId"
+       from turn
+       join thread on thread.id = turn.thread_id
+       join person author on author.id = turn.author_id
+       join person other
+         on other.id = case when thread.asked_by = author.id then thread.teller_id else thread.asked_by end
+       join circle_member member
+         on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
+       left join call_name called on called.circle_id = thread.circle_id
+        and called.caller_id = other.id and called.person_id = author.id
+      where turn.id = $1 and other.login_id is not null`,
+    [turnId],
+  )
+  return other ?? null
+}

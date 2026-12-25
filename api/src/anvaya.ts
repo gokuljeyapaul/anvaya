@@ -158,7 +158,9 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     jobs,
     media,
     wake,
-    noteLeft: (tx, turnId) => noteForEmail(tx, 'something_left', turnId),
+    noteLeft: async (tx, turnId) => {
+      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
+    },
     trash,
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })
