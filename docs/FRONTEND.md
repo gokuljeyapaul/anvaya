@@ -93,7 +93,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 ### Looking after a circle
 
-For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
+For core members: `changeCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
 
 `seeConsents` has what somebody said yes to, for their settings, and `setConsent` changes the one about AI. Before a no, say what it does: "What AI wrote down, translated and made of your stories will be deleted. Your recordings stay, and so do words somebody kept." After a yes it is made again, which can take a while.
 
@@ -183,12 +183,23 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 - `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
 - For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
 
+### Who am I here
+
+- Right after somebody has joined, ask `seeMyTag`. With a suggestion, show "Arjun says you are Meera's grandfather. Is that right?", and send it back with `setMyTag` for a yes. They can say something else, or nothing.
+- Everybody in the circle sees `tag` on a member. It has `words`, or `of` and `what`, which each screen says in its own language: "Meera's dad", "மீராவின் அப்பா". Without `of`, only "grandfather". Never show it in another circle, and never guess one.
+- `callName` is what I call somebody and only I see it. Where there is one, show it first, and the tag below.
+- Before a parent names their child in a tag, say that everybody in this circle will read the nickname.
+
 ### Children
 
-A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else ever sees the profile. They see the nickname only on what the adult posts or sends for the child.
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else but a second parent ever sees the profile. Others see the nickname where the child is allowed, and on what a parent posts or sends for the child.
 
 - `seeChildren` lists the children they look after, and `seeChild` is one of them.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
+- A child is in no circle at first. `seeChildCircles` says where they are allowed and whose yes is missing, and `allowChild` is this parent's own yes. Say first that everybody there will see the nickname and who the parents are. `keepChildOut` takes everything made for the child away from that circle at once, and a new yes brings nothing back, so say that too. Never write that the other parent said no: we only know that a yes is missing.
+- For `child_not_allowed_here`, offer `allowChild`. For `circle_without_children`, say that this circle has no children in it.
+- `askParent` asks somebody to look after the child too. They find it with `seeParentRequests`. Show the child's nickname, who asks, and each circle with a switch that is off. `becomeParent` sends those they switched on. `stepBack` is the no, and also how a parent stops. For `last_parent`, offer `removeChild`, and for `not_only_parent` offer `stepBack`.
+- `seeCircleChildren` shows the children of a circle, "with Meera". They aren't in the list of members.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
 - `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
@@ -228,7 +239,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `seeThread`, `seeThreads`, and `thread` from `ask`                                                                                  | `askedBy` is an id                                                   | `askedBy` is `{ personId, name }`                                                                                                                     |
 | The same three                                                                                                                      | `tellerId`                                                           | `teller`, as `{ personId, name }`                                                                                                                     |
 | A turn: `reply`, `confirmSpeaker`, and `turns` in a thread                                                                          | `authorId`                                                           | `author`, as `{ personId, name }`                                                                                                                     |
-| A member: `seeCircle`, `seeCircles`, `seeMembers`, `seeMember`, `startCircle`, `renameCircle`, `changeMember`, `changeRelationship` | `invitedBy` is an id or null                                         | `invitedBy` is `{ personId, name }` or null. Null as well once whoever invited them has left                                                          |
+| A member: `seeCircle`, `seeCircles`, `seeMembers`, `seeMember`, `startCircle`, `changeCircle`, `changeMember`, `changeRelationship` | `invitedBy` is an id or null                                         | `invitedBy` is `{ personId, name }` or null. Null as well once whoever invited them has left                                                          |
 | `author` of a post, `owner` of a memory, `askedBy` and `voice.person` of a reading, `invitedBy` in `seeInvitations`, `seeVoices`    | `name` is always text                                                | The type now says that `name` can be null, as everywhere else                                                                                         |
 | **In the listener's language**                                                                                                      |                                                                      |                                                                                                                                                       |
 | A turn: `ask`, `reply`, `confirmSpeaker`, and `turns` in a thread. Also a question in `seeThreads`                                  |                                                                      | New: `readAloud`, as `{ text, url, expiresAt }` or null. Only for whoever it was said to                                                              |
