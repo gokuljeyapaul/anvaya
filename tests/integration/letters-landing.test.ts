@@ -70,6 +70,30 @@ describe('landing', () => {
     }
   })
 
+  it('tells everybody whose letter came, however many came at once', async () => {
+    const { arjun, meera, circle } = family
+    await world.db.query(
+      `with sent as (insert into letter (from_id, circle_id, to_everyone, text, sent_at)
+                     select $1, $2, false, 'One of many', $4 from generate_series(1, 230) returning id)
+       insert into letter_delivery (letter_id, person_id, lands_at, lands_on) select id, $3, $4, $4 from sent`,
+      [arjun.id, circle.id, meera.id, world.clock.now().toISOString()],
+    )
+    await world.tickAlone()
+    expect((await world.db.query('select 1 from letter_delivery where told_at is null')).rows).toEqual([])
+  })
+
+  it('stays with its reader, who was told of it, also on a server whose clock is behind', async () => {
+    const { arjun, meera, circle } = family
+    const { id } = must(await writeTo(arjun.call, circle, meera, TEXT, tomorrow()))
+    const before = world.clock.now().toISOString()
+    world.clock.pass({ days: 1 })
+    await world.tick()
+    world.clock.set(before)
+    expect(await has(meera.call)).toEqual({ letters: [TEXT], coming: 0 })
+    expect(await goingTo(arjun.call, id)).toEqual({ Meera: 'landed' })
+    expect(await takeBack(arjun.call, id)).toEqual({ ok: false, error: 'letter_landed' })
+  })
+
   it('sends the email later when it could not be sent, once', async () => {
     const { arjun, meera, circle } = family
     must(await writeTo(arjun.call, circle, meera, TEXT, tomorrow()))
