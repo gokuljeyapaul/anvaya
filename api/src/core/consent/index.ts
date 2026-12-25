@@ -1,17 +1,33 @@
 import type { Input, PersonId } from '@anvaya/shared'
 import type { DatabasePort, VoiceConsent } from '../../integrations/ports'
 
-/** What each person agreed to. The latest answer is the one that counts. Owns: consent. */
+type ForgetTranslations = (tx: DatabasePort, personId: PersonId) => Promise<void>
+
+/**
+ * What each person agreed to. The latest answer is the one that counts. Part of a transaction, because a no to AI also
+ * forgets what it made of their letters for others. Owns: consent.
+ */
 export async function setConsent(
-  db: DatabasePort,
+  tx: DatabasePort,
   personId: PersonId,
   { kind, granted }: Input<'setConsent'>,
+  forgetTranslationsOf: ForgetTranslations,
 ): Promise<void> {
-  await db.query(
+  await tx.query(
     `insert into consent (person_id, kind, granted) values ($1, $2, $3)
      on conflict (person_id, kind) do update set granted = excluded.granted, changed_at = now()`,
     [personId, kind, granted],
   )
+  if (kind === 'ai_processing' && !granted) await forgetTranslationsOf(tx, personId)
+}
+
+/** Whether they allow AI. Until the transaction ends, they can't change their mind. */
+export async function holdAiConsent(tx: DatabasePort, personId: PersonId): Promise<boolean> {
+  const yes = await tx.query(
+    `select 1 from consent where person_id = $1 and kind = 'ai_processing' and granted for share`,
+    [personId],
+  )
+  return yes.length > 0
 }
 
 /** Every proof ever made, so a copy or a look-alike can be told from a real one. Forgotten with the proof itself. */

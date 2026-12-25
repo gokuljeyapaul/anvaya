@@ -7,6 +7,8 @@ export const ERROR_STATUS = {
   sign_in_required: 401,
   wrong_credentials: 401,
   wrong_origin: 403,
+  // Whoever wrote or said it has not allowed AI.
+  ai_not_allowed: 403,
   // not_found is also used when something exists but isn't yours, so its existence stays private.
   not_found: 404,
   // The circle has to change first, then the same request can work.

@@ -1,19 +1,34 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { leaveCircle } from '../support/circles'
-import { goingTo, has, letterWorld, seeLetter, seeLetters, takeBack, twoWriters, writeTo } from '../support/letters'
-import type { LetterWorld, Writers } from '../support/letters'
+import {
+  allowAi,
+  catchUp,
+  draftWorld,
+  readLetterIn,
+  seeDraft,
+  showsPage,
+  speaks,
+  SPOKEN,
+  startDraft,
+  times,
+  WRITTEN,
+} from '../support/letter-drafts'
+import type { DraftWorld } from '../support/letter-drafts'
+import { goingTo, has, seeLetter, seeLetters, sendLetter, takeBack, twoWriters, writeTo } from '../support/letters'
+import type { Writers } from '../support/letters'
+import { opens } from '../support/media'
 import { must } from '../support/people'
 
 const TEXT = 'The mangoes came, and I thought of you.'
 
 describe('14. Messages and letters', () => {
-  let world: LetterWorld
+  let world: DraftWorld
   let family: Writers
   let id: string
 
   /** Noon in Chennai, where Arjun is. Meera is in Singapore. */
   beforeEach(async () => {
-    world = await letterWorld('2027-01-10T06:30:00.000Z')
+    world = await draftWorld({}, '2027-01-10T06:30:00.000Z')
     family = await twoWriters(world)
   })
   const arjunPosts = async () => {
@@ -63,13 +78,44 @@ describe('14. Messages and letters', () => {
     expect(await goingTo(family.arjun.call, id)).toEqual({ Meera: 'not_delivered' })
   })
 
-  it.todo(
-    "14.6 Someone who can't or won't type can speak a letter. It is written neatly, and they see or hear it before it goes. Their recording can go with it.",
-  )
-  it.todo(
-    '14.7 A handwritten page or recipe card can be read and typed out. The picture always stays beside it, because the reading may be wrong.',
-  )
-  it.todo(
-    "14.8 A letter can be read in the reader's own language, with the original one tap away. A family's private letter is translated only if its writer has allowed AI.",
-  )
+  it("14.6 Someone who can't or won't type can speak a letter. It is written neatly, and they see or hear it before it goes. Their recording can go with it.", async () => {
+    const { arjun, meera, circle } = family
+    await allowAi(arjun.call)
+    const recording = await speaks(world, arjun.call)
+    const { id: draftId } = must(await startDraft(arjun.call, [recording]))
+    await catchUp(world)
+    const { text, media } = must(await seeDraft(arjun.call, draftId))
+    expect(text).toBe(SPOKEN)
+    expect(await opens(world, arjun.call, media[0]?.id ?? '')).not.toBeNull()
+    expect(await has(meera.call)).toEqual({ letters: [], coming: 0 })
+    const letter = { to: { personId: meera.id }, text, mediaIds: [recording], draftId }
+    ;({ id } = must(await sendLetter(arjun.call, circle, letter)))
+    expect(must(await seeLetter(meera.call, id))).toMatchObject({ text: SPOKEN, media: [{ id: recording }] })
+  })
+
+  it('14.7 A handwritten page or recipe card can be read and typed out. The picture always stays beside it, because the reading may be wrong.', async () => {
+    const { arjun, meera, circle } = family
+    await allowAi(arjun.call)
+    const page = await showsPage(world, arjun.call)
+    const { id: draftId } = must(await startDraft(arjun.call, [page]))
+    await catchUp(world)
+    const { text } = must(await seeDraft(arjun.call, draftId))
+    expect(text).toBe(WRITTEN)
+    // The app leaves the picture out here, and it goes all the same.
+    ;({ id } = must(await sendLetter(arjun.call, circle, { to: { personId: meera.id }, text, draftId })))
+    const seen = must(await seeLetter(meera.call, id))
+    expect(seen).toMatchObject({ text: WRITTEN, textFrom: 'pages', media: [{ id: page }] })
+  })
+
+  it("14.8 A letter can be read in the reader's own language, with the original one tap away. A family's private letter is translated only if its writer has allowed AI.", async () => {
+    const { arjun, meera, circle } = family
+    ;({ id } = must(await writeTo(arjun.call, circle, meera, TEXT)))
+    expect(await readLetterIn(meera.call, id, 'ta-IN')).toEqual({ ok: false, error: 'ai_not_allowed' })
+    expect(times(world.helpers, 'translate_letter')).toBe(0)
+    await allowAi(arjun.call)
+    must(await readLetterIn(meera.call, id, 'ta-IN'))
+    await catchUp(world)
+    expect(must(await readLetterIn(meera.call, id, 'ta-IN'))).toMatchObject({ text: `[ta-IN] ${TEXT}` })
+    expect(must(await seeLetter(meera.call, id)).text).toBe(TEXT)
+  })
 })

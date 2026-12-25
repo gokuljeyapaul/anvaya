@@ -1,5 +1,6 @@
 import type { DatabasePort } from '../../integrations/ports'
-import { UNUSED } from '../media'
+import { oldDraft } from '../letters'
+import { UNUSED, UNUSED_BUT_FOR_DRAFTS } from '../media'
 import type { Kind } from './kinds'
 
 /** Longer than anybody will wait, and no more than Postgres can count back. */
@@ -10,6 +11,12 @@ const olderThan = (since: string) => `${since} < now() - $1::int * interval '1 d
 
 /** Never finished, refused, or never put to use. */
 export const UNUSED_UPLOAD = `deleted_at is null and ${olderThan('created_at')} and ${UNUSED}`
+
+/** The same, once the drafts that are as old have gone. */
+export const UNUSED_UPLOAD_LATER = `deleted_at is null and ${olderThan('created_at')} and ${UNUSED_BUT_FOR_DRAFTS}
+  and not exists (
+    select 1 from letter_draft_media join letter_draft on letter_draft.id = draft_id
+     where media_id = media.id and not ${oldDraft('$1')})`
 
 /** Days, not moments, because opening a circle is noted once a day. It always gets its last day in full. */
 export const QUIET = `opened_on < (now() at time zone 'utc')::date - $1::int`
@@ -32,6 +39,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
   finishedWork: [{ table: 'job', key: 'id', since: `case when status = 'done' then finished_at end` }],
   failedWork: [
     { table: 'job', key: 'id', since: `case when status = 'failed' then finished_at end` },
+    { table: 'letter_job', key: 'id', since: `case when status = 'failed' then finished_at end` },
     { table: 'event', key: 'id', since: 'set_aside_at' },
   ],
   records: [

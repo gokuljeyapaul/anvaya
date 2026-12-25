@@ -2,6 +2,7 @@ import type { Scene, TurnId, Understanding } from '@anvaya/shared'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
 import type { AiPorts, DatabasePort, FilesPort } from '../integrations/ports'
+import { createLetterWork } from './letters'
 import { createPaidAi } from './paid-ai'
 import {
   addJob,
@@ -22,6 +23,8 @@ import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
 
+export { beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
+export type { LetterSource } from './letters'
 export { SOUND_PLACE } from './steps'
 
 export interface JobsNeeds {
@@ -53,9 +56,10 @@ export interface Jobs {
 
 const AFTER_FAILURE = { retry: retryJob, give_up: giveUpJob, wait_for_credits: waitForMoney }
 
-/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived. */
+/** Runs the AI steps, retries them and respects the daily limit. Owns: job, spending, derived, letter_job, letter_made. */
 export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, background }: JobsNeeds): Jobs {
   const needs = { db, files, trash, ai: createPaidAi(ai, createSpending(db, dailyLimitPaise)) }
+  const workOnLetters = createLetterWork({ ...needs, report })
 
   async function run(job: Job): Promise<void> {
     const turn = await turnForAi(db, job.turnId)
@@ -107,7 +111,9 @@ export function createJobs({ db, files, ai, trash, dailyLimitPaise, report, back
 
   const tick = async (): Promise<void> => {
     try {
-      await workThrough(await startRound(db))
+      const round = await startRound(db)
+      await workThrough(round)
+      await workOnLetters(round)
     } catch (error) {
       report(error)
     }

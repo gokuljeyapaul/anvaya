@@ -37,7 +37,7 @@ import { createHandlers } from './http/handlers'
 import type { Modules } from './http/handlers'
 import { linkTokenFrom, sessionTokenFrom } from './http/session'
 import { createIdentity } from './identity'
-import { createJobs } from './jobs'
+import { createJobs, forgetTranslationsOf } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import type { AiPorts, DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
@@ -201,7 +201,8 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
-  const consent: Modules['consent'] = (personId, choice) => setConsent(database, personId, choice)
+  const consent: Modules['consent'] = (personId, choice) =>
+    database.transaction((tx) => setConsent(tx, personId, choice, forgetTranslationsOf))
   const app = createApp(
     createHandlers({
       identity,

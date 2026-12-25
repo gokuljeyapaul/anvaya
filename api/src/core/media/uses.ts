@@ -6,10 +6,13 @@ const IN_A_PROFILE = 'exists (select 1 from person where person.picture_id = med
 const IN_A_TURN = 'exists (select 1 from turn where turn.audio_path = media.path)'
 const IN_A_POST = 'exists (select 1 from post_media where post_media.media_id = media.id)'
 const IN_A_LETTER = 'exists (select 1 from letter_media where letter_media.media_id = media.id)'
+const IN_A_DRAFT = 'exists (select 1 from letter_draft_media where letter_draft_media.media_id = media.id)'
 
-export const UNUSED = `not ${IN_A_PROFILE} and not ${IN_A_TURN} and not ${IN_A_POST} and not ${IN_A_LETTER}`
+/** Whatever becomes of the draft it may be in. */
+export const UNUSED_BUT_FOR_DRAFTS = `not ${IN_A_PROFILE} and not ${IN_A_TURN} and not ${IN_A_POST} and not ${IN_A_LETTER}`
+export const UNUSED = `${UNUSED_BUT_FOR_DRAFTS} and not ${IN_A_DRAFT}`
 /** A profile can do without its picture. A story, a post or a letter can't lose a part of itself. */
-const MUST_STAY = `(${IN_A_TURN} or ${IN_A_POST} or ${IN_A_LETTER})`
+const MUST_STAY = `(${IN_A_TURN} or ${IN_A_POST} or ${IN_A_LETTER} or ${IN_A_DRAFT})`
 
 /**
  * Whether these can be put to use: their own, ready, and not in use anywhere. Until the transaction ends, nobody
@@ -23,6 +26,13 @@ export async function areFree(tx: DatabasePort, owner: PersonId, mediaIds: Media
     [mediaIds, owner],
   )
   return free.length === mediaIds.length
+}
+
+/** One recording, or only pages. Null for anything else. */
+export async function letterSourceOf(tx: DatabasePort, mediaIds: MediaId[]): Promise<'speech' | 'pages' | null> {
+  const kinds = await tx.query<{ kind: string }>('select kind from media where id = any($1::uuid[])', [mediaIds])
+  if (kinds.every(({ kind }) => kind === 'page')) return 'pages'
+  return kinds.length === 1 && kinds[0]?.kind === 'voice' ? 'speech' : null
 }
 
 export async function mustStay(tx: DatabasePort, mediaId: string): Promise<boolean> {
