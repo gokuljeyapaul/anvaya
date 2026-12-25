@@ -90,6 +90,22 @@ What follows `#` in a private link or an invitation is its secret. It is sent as
 
 An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 
+A core member sees who is still invited with `GET /circles/:circleId/invitations`, which never shows a link or a secret. `email` is there only for whoever sent that invitation. After `DELETE /circles/:circleId/invitations/:invitationId` the link is `link_unusable`, and an email that hasn't gone yet never goes.
+
+## Changing some of a thing
+
+`PATCH` takes only what should change, and at least one field. What is left out stays as it was, and null takes something away. If one field is refused, nothing changes.
+
+- `PATCH /circles/:circleId/members/:personId` takes `role`. For somebody who hasn't joined, it also takes `name`, `language`, `city` and `timeZone`, and for anybody else those are `invalid_request`. A new `city` without its `timeZone` clears the old time zone, and a `timeZone` can't come alone.
+- `PATCH /circles/:circleId/members/:personId/relationship` takes `isThem`, `callName`, or both. Only the person who sent it ever sees either.
+- `PATCH /posts/:postId` takes `text` and `happened`. Afterwards the post is `changed` for everybody who sees it. Nobody is told when, and it keeps its place on every timeline.
+
+## Lists that can be narrowed
+
+`GET /posts` and `GET /memories` have one's own. With `?private=true` they have only what is shared with nobody. `GET /circles/:circleId/threads?waiting=true` has only the questions without a story, as far as the person asking may know. A question is listed for somebody only once they may hear something in it.
+
+A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
+
 ## Answering from a link, then joining
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
