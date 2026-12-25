@@ -3,7 +3,7 @@ import { TOOTH_SHOW } from '../../api/src/integrations/fake'
 import { approves, createChild, handedOver, KAVYA, leaveView, previewFor, removeChild } from '../support/children'
 import { seeChildren, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
 import { openView, tellsAStory } from '../support/children'
-import { membersOf, PASSWORD, relativeIn } from '../support/circles'
+import { membersOf, PASSWORD, relativeIn, send } from '../support/circles'
 import { everything } from '../support/housekeeping'
 import { must } from '../support/people'
 import { createWorld } from '../support/world'
@@ -45,7 +45,7 @@ describe('17. Children', () => {
     const { phone, child } = await handedOver(world)
     expect(await phone('startUpload', { contentType: 'audio/webm' })).toEqual(VIEW_OPEN)
     expect(await phone('startMedia', { kind: 'voice', contentType: 'audio/wav', bytes: 1000 })).toEqual(VIEW_OPEN)
-    expect(await phone('setConsent', { kind: 'voice_cloning', granted: true })).toEqual(VIEW_OPEN)
+    expect(await send(phone, 'setConsent', { kind: 'voice_cloning', granted: true })).toEqual(VIEW_OPEN)
     const { rows } = await world.db.query('select 1 from person where id = $1', [child.id])
     expect(rows).toEqual([])
   })
