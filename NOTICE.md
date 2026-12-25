@@ -22,3 +22,7 @@ The lettering in the pictures is drawn from [Anton](https://fonts.google.com/spe
 ## Code from others
 
 The packages Anvaya uses keep their own licences. They're listed in `package-lock.json`.
+
+## Other people's data
+
+Where cities are comes from [GeoNames](https://www.geonames.org/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We changed it. [How, and from which files](api/src/core/cities/README.md).

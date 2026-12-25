@@ -3,6 +3,7 @@ import { whenStatus } from '../http-failed'
 import { AiFailed } from '../ports'
 import type { PagesPort } from '../ports'
 import type { CallSarvam } from './client'
+import { withoutCrossedOut } from './crossed-out'
 import { wordsInTable } from './table'
 
 const JOBS = '/doc-ai/v1/job'
@@ -64,7 +65,7 @@ export function createPages(call: CallSarvam): PagesPort {
       const results = await call(`${job}/results`)
         .catch(whenStatus(404, unknownJob))
         .catch(whenStatus(409, () => NOT_READY))
-      return results === NOT_READY ? { status: 'working' } : { status: 'done', text: wordsIn(results) }
+      return results === NOT_READY ? { status: 'working' } : { status: 'done', ...wordsIn(results) }
     },
   }
 }
@@ -103,7 +104,7 @@ function endedAs(status: string): Error {
   return new AiFailed('ReadingFailed', { charged: true, next: 'give_up' })
 }
 
-function wordsIn(results: unknown): string {
+function wordsIn(results: unknown): { text: string; doubtful: string[] } {
   const { documents, usage } = (results ?? {}) as Results
   const read = inOrder(listIn(documents), numberOf)
   // Without the names we gave them, nobody knows which page comes first.
@@ -112,9 +113,16 @@ function wordsIn(results: unknown): string {
   if (typeof count !== 'number') throw new UnusableAnswer()
   if (read.reduce((sum, { pages }) => sum + (pages?.length ?? 0), 0) !== count) throw notAllRead()
 
-  const text = read.map(textOf).join('\n\n').trim()
-  if (text === '') throw new AiFailed('NothingWritten', { charged: true, next: 'give_up' })
-  return text
+  // Each page by itself, so a bracket never finds its other half on the next one.
+  const cleaned = read.map((page) => withoutCrossedOut(textOf(page)))
+  const text = cleaned
+    .map((page) => page.text)
+    .filter(Boolean)
+    .join('\n\n')
+    .trim()
+  const doubtful = cleaned.flatMap((page) => page.doubtful)
+  if (text === '' && doubtful.length === 0) throw new AiFailed('NothingWritten', { charged: true, next: 'give_up' })
+  return { text, doubtful }
 }
 
 const numberOf = ({ filename = '' }: Document) => Number(/^page-(\d+)\./u.exec(filename)?.[1])

@@ -156,7 +156,7 @@ describe('looking for finished work', () => {
     expect(letter.value.seconds).toBeGreaterThan(0)
     expect(await atOnce(() => letters.forgetLetter('any-job'))).toEqual({ value: { status: 'forgotten' } })
     const reading = await atOnce(() => productIn(ai, 'pages').fetchReading('any-job'))
-    expect(reading).toMatchObject({ value: { status: 'done' } })
+    expect(reading).toMatchObject({ value: { status: 'done', doubtful: [] } })
     expect(sent).toEqual([])
   })
 })

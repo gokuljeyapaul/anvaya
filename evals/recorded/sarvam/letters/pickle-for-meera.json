@@ -1,0 +1,11 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/translate {\"input\":\"அன்புள்ள மீரா கண்ணா, மூன்று பாட்டில் ஊறுகாய் அனுப்பியிருக்கிறேன். முருகன் மாமா 15ஆம் தேதி கொண்டு வருவார். நேரத்துக்குச் சாப்பிடு. உன் அன்புப் பாட்டி.\",\"source_language_code\":\"ta-IN\",\"target_language_code\":\"en-IN\",\"model\":\"sarvam-translate:v1\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_ac8ce2ee-7521-4f2b-9e67-b88626d54b46",
+      "translated_text": "Dear Meera Kanna, I have sent three bottles of pickle. Murugan Mama will bring it on the 15th. Eat on time. Your loving Grandmother.",
+      "source_language_code": "ta-IN"
+    }
+  }
+]

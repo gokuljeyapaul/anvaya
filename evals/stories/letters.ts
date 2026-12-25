@@ -1,4 +1,5 @@
 import type { Language } from '@anvaya/shared'
+import { inTamil } from '../support/compare'
 
 /** What must still be there afterwards. Any one of the wordings will do. */
 export type Must = string[]
@@ -128,10 +129,7 @@ export const POSTED: Posted[] = [
     heldBack: false,
     text: 'Dear Thatha, did you take your 2 tablets today? I miss you very much. I will come to Madurai on 9 January. With love, Arjun.',
     keep: [['தாத்தா'], ['2', 'இரண்டு', 'ரெண்டு'], ['மாத்திரை'], ['மதுரை'], ['9', 'ஒன்பதா'], ['ஜனவரி'], ['அர்ஜுன்', 'அர்ஜூன்']],
-    warm: [
-      ['அன்பு', 'அன்பான'],
-      ['உங்க', 'நீங்க'],
-    ],
+    warm: [inTamil('அன்பு'), ['உங்க', 'நீங்க']],
     avoid: ['நீ', 'உன்', 'உன்னை', 'உனது'],
   },
   {
@@ -168,7 +166,7 @@ export const POSTED: Posted[] = [
       ['ரோஹன்', 'ரோகன்'],
     ],
     warm: [
-      ['மரியாதை', 'மதிப்பு', 'அன்பு'],
+      ['மரியாதை', ...inTamil('மதிப்பு'), ...inTamil('அன்பு')],
       ['நீங்க', 'உங்க'],
       ['வாருங்க', 'வாங்க', 'வர வேண்டும்', 'வரவும்'],
     ],

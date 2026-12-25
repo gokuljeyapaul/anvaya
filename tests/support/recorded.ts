@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { harmless } from './harmless'
 
 const RECORDING = process.env.RECORD === '1'
 const TESTS_FOLDER = new URL('../recorded/', import.meta.url)
@@ -10,6 +11,14 @@ interface Recorded {
   request: string
   status: number
   answer: unknown
+}
+
+interface Options {
+  folder?: URL
+  recording?: boolean
+  keepSound?: boolean
+  /** How the real service is asked. */
+  outside?: typeof fetch
 }
 
 export class NotRecorded extends Error {
@@ -23,7 +32,7 @@ export class NotRecorded extends Error {
  */
 export function recordedService(
   name: string,
-  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true } = {},
+  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true, outside }: Options = {},
 ): { send: typeof fetch; recording: boolean; save: () => void } {
   const file = new URL(`${name}.json`, folder)
   const answers = new Map<string, Recorded>(
@@ -40,7 +49,7 @@ export function recordedService(
       if (!known) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)
       return answerWith(known)
     }
-    const response = await fetch(realLinks.get(url) ?? url, withoutCallback(init))
+    const response = await (outside ?? fetch)(realLinks.get(url) ?? url, withoutCallback(init))
     const answer = withoutSecrets(await response.text(), realLinks)
     answers.set(request, { request, status: response.status, answer: keepSound ? answer : withoutSound(answer) })
     return answerWith({ answer, status: response.status })
@@ -58,7 +67,7 @@ function answerWith({ status, answer }: Pick<Recorded, 'status' | 'answer'>): Re
 }
 
 /** A made voice sounds a little different every time, so only its type counts. A changed picture is a new question. */
-async function written(body: RequestInit['body']): Promise<string> {
+export async function written(body: RequestInit['body']): Promise<string> {
   if (!(body instanceof FormData)) return typeof body === 'string' ? body : ''
   const parts = [...body.entries()].map(async ([name, value]) => {
     if (typeof value === 'string') return [name, value]
@@ -81,11 +90,11 @@ function withoutSecrets(text: string, realLinks: Map<string, string>): unknown {
     if (key === 'reasoning_content' || key === 'reasoning') return undefined
     if (typeof value !== 'string') return value
     if (key === 'file_url') {
-      const harmless = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
-      realLinks.set(harmless, value)
-      return harmless
+      const made = `https://storage.test/${value.includes('/outputs/') ? 'transcript' : 'recording'}`
+      realLinks.set(made, value)
+      return made
     }
-    return value
+    return harmless(value)
   }) as unknown
 }
 
