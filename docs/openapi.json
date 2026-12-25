@@ -3997,6 +3997,559 @@
         }
       }
     },
+    "/v1/threads/{threadId}/gathering": {
+      "get": {
+        "operationId": "seeGathering",
+        "summary": "See a question with its story, and what others added to it",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gathering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "leaveGathering",
+        "summary": "Make a side a story of its own",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/threads/{threadId}/sides": {
+      "post": {
+        "operationId": "addSide",
+        "summary": "Add your own side to a story, spoken or written",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "said": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "text"
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "text"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "audio"
+                          },
+                          "audioId": {
+                            "$ref": "#/components/schemas/AudioId"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "audioId"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "said"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turn"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turn"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/threads/{threadId}/sides/hint": {
+      "post": {
+        "operationId": "seeSideHint",
+        "summary": "Ask whether some words sound like a story of their own",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "soundsLikeItsOwn": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "soundsLikeItsOwn"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/threads/{threadId}/handover": {
+      "post": {
+        "operationId": "handOver",
+        "summary": "Ask somebody else the same question instead",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tellerId": {
+                    "$ref": "#/components/schemas/PersonId"
+                  },
+                  "withoutJoining": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tellerId",
+                  "withoutJoining"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "$ref": "#/components/schemas/Thread"
+                    },
+                    "linkUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Timestamp"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "$ref": "#/components/schemas/Thread"
+                    },
+                    "linkUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Timestamp"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v1/helper": {
       "get": {
         "operationId": "seeHelper",
@@ -9006,6 +9559,12 @@
                   },
                   "withoutJoining": {
                     "type": "boolean"
+                  },
+                  "gatheringId": {
+                    "$ref": "#/components/schemas/GatheringId"
+                  },
+                  "startedFrom": {
+                    "$ref": "#/components/schemas/ThreadId"
                   }
                 },
                 "required": [
@@ -12797,6 +13356,9 @@
                 "type": "null"
               }
             ]
+          },
+          "gathering": {
+            "$ref": "#/components/schemas/GatheringCard"
           }
         },
         "required": [
@@ -12860,6 +13422,138 @@
         "required": [
           "name"
         ]
+      },
+      "Gathering": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/GatheringId"
+          },
+          "circleId": {
+            "$ref": "#/components/schemas/CircleId"
+          },
+          "threads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Thread"
+            }
+          },
+          "waitingFor": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingFor"
+            }
+          },
+          "startedFrom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ledTo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThreadCard"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "circleId",
+          "threads",
+          "waitingFor",
+          "startedFrom",
+          "ledTo"
+        ]
+      },
+      "GatheringCard": {
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "$ref": "#/components/schemas/CircleId"
+          },
+          "askedBy": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "teller": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "askedAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "question": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "gatheringId": {
+            "$ref": "#/components/schemas/GatheringId"
+          },
+          "waitingFor": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingFor"
+            }
+          },
+          "sides": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "latest": {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "$ref": "#/components/schemas/ThreadId"
+              },
+              "turnId": {
+                "$ref": "#/components/schemas/TurnId"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "question",
+                  "story",
+                  "reply"
+                ]
+              },
+              "from": {
+                "$ref": "#/components/schemas/Named"
+              }
+            },
+            "required": [
+              "threadId",
+              "turnId",
+              "kind",
+              "from"
+            ]
+          }
+        },
+        "required": [
+          "circleId",
+          "askedBy",
+          "teller",
+          "askedAt",
+          "question",
+          "waiting",
+          "gatheringId",
+          "waitingFor",
+          "sides",
+          "latest"
+        ]
+      },
+      "GatheringId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
       "Happened": {
         "type": "object",
@@ -13817,6 +14511,9 @@
           "threadId": {
             "$ref": "#/components/schemas/ThreadId"
           },
+          "sideOf": {
+            "$ref": "#/components/schemas/ThreadId"
+          },
           "turnId": {
             "$ref": "#/components/schemas/TurnId"
           },
@@ -14743,6 +15440,9 @@
           "teller": {
             "$ref": "#/components/schemas/Named"
           },
+          "sideOf": {
+            "$ref": "#/components/schemas/ThreadId"
+          },
           "turns": {
             "type": "array",
             "items": {
@@ -15105,6 +15805,21 @@
           "response"
         ]
       },
+      "WaitingFor": {
+        "type": "object",
+        "properties": {
+          "threadId": {
+            "$ref": "#/components/schemas/ThreadId"
+          },
+          "teller": {
+            "$ref": "#/components/schemas/Named"
+          }
+        },
+        "required": [
+          "threadId",
+          "teller"
+        ]
+      },
       "Word": {
         "type": "object",
         "properties": {
@@ -15340,6 +16055,9 @@
                     "look_again",
                     "way_in_needed",
                     "children_full",
+                    "no_story_yet",
+                    "sides_full",
+                    "not_waiting",
                     "still_working"
                   ]
                 },

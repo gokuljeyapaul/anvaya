@@ -115,8 +115,11 @@ describe('the contract', () => {
         .map((key) => `${name}.${key}`),
     )
     expect(left.toSorted()).toEqual([
+      'addSide.said',
       'answer.audioId',
+      'ask.gatheringId',
       'ask.question',
+      'ask.startedFrom',
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
@@ -132,6 +135,7 @@ describe('the contract', () => {
       'createPost.forChildId',
       'createPost.mediaIds',
       'endHelper.conversationId',
+      'handOver.tellerId',
       'invite.who',
       'lendVoice.circleIds',
       'lendVoice.mediaId',

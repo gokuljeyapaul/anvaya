@@ -108,7 +108,7 @@ describe('every endpoint', () => {
       ),
     )
     const expected = Object.entries(REQUESTS).flatMap(([name, { gives, later, at }]) =>
-      at === undefined ? [] : [`${name} ${String(later ?? gives)}`],
+      at === undefined ? [] : [`${name} ${String(Math.max(gives, later ?? 0))}`],
     )
     expect(places.toSorted()).toEqual(expected.toSorted())
   })

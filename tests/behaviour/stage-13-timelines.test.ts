@@ -110,23 +110,24 @@ describe('13. Timelines', () => {
     expect(await seePost(meera.call, postId)).toEqual(HIDDEN)
   })
 
-  it("13.6 Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.", async () => {
+  it("13.6 Questions, stories and replies follow the rules they already have, and stand on a timeline together as one entry (26.8). A timeline never shows one to someone who couldn't open it before.", async () => {
     const asked = must(
       await ask(arjun, { circleId: family.id, tellerId: appaIn(family), question: QUESTION, withoutJoining: true }),
     )
     await appaAnswers(world, asked.linkUrl)
     const threadId = asked.thread.id
     must(await arjun('reply', { threadId, said: { kind: 'text', text: 'I remember!' } }))
-    expect(await sees(arjun)).toEqual(['reply', 'story', 'question'])
+    expect(await sees(arjun)).toEqual(['question'])
+    expect(must(await seeTimeline(arjun)).items[0]?.gathering?.latest).toMatchObject({ kind: 'reply' })
     expect(await sees(meera.call)).toEqual([])
     expect(await seesIn(meera.call, family)).toEqual([])
 
     const story = await storyIn({ ...asked, arjun, circle: family })
     must(await arjun('confirmSpeaker', { turnId: story.id }))
     const { items } = must(await seeTimeline(meera.call))
-    expect(items.map(({ kind }) => kind).toSorted()).toEqual(['question', 'story'])
+    expect(items.map(({ kind }) => kind)).toEqual(['question'])
     const heard = must(await meera.call('seeThread', { threadId })).turns.map(({ id }) => id)
-    expect(items.map(({ turn }) => turn?.turnId).toSorted()).toEqual(heard.toSorted())
+    expect([items[0]?.turn?.turnId, items[0]?.gathering?.latest.turnId]).toEqual(heard)
     expect(await sees((await newPerson(world, 'Suresh')).call)).toEqual([])
   })
   it('13.7 Whoever wrote a post can correct its words and when it happened, and others see that it was changed.', async () => {
