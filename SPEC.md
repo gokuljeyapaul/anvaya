@@ -90,8 +90,8 @@ Someone who already has an account returns, usually from a link.
 - **8.4** A password reset never reveals who has an account, and signs out other phones.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 - **8.6** Someone with a passkey signs in without typing anything.
-- **8.7** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.
-- **8.8** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.
+- **8.9** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.
+- **8.10** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.
 
 ### 9. Invite more family
 

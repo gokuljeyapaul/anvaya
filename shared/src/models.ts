@@ -209,6 +209,7 @@ export const NewsItem = z.object({
   turnId: TurnId,
   /** Null when they have closed their account. */
   from: Name.nullable(),
-  createdAt: Timestamp,
+  /** When it reached the person looking, as on their timeline. */
+  arrivedAt: Timestamp,
 })
 export type NewsItem = z.infer<typeof NewsItem>

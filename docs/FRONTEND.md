@@ -58,7 +58,7 @@ Without an email service, `invite` gives back `linkUrl`, once. The inviter passe
 
 ### Home
 
-No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, and `markHeard` takes a thread out of it. `seeEnvelopes` has the letters on their way.
+No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, the last to reach them first. `markHeard` takes the `turnId` of the last turn the screen showed them, so a reply that comes while they listen is still new. `seeEnvelopes` has the letters on their way.
 
 ### Appa answers
 

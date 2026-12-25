@@ -106,7 +106,7 @@ describe('8. Come back', () => {
     expect(await openPage(newBrowser, '/')).toMatchObject({ show: 'home' })
   })
 
-  it('8.7 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.', async () => {
+  it('8.9 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.', async () => {
     const { arjun, circle, thread } = asked
     const { id: turnId } = await storyIn(asked)
     const meera = await relativeIn(world, circle, 'Meera')
@@ -127,7 +127,7 @@ describe('8. Come back', () => {
     ])
   })
 
-  it('8.8 Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.', async () => {
+  it('8.10 Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.', async () => {
     const { arjun, thread } = asked
     const heard = await storyIn(asked)
     const appa = await appaJoins(world, asked)

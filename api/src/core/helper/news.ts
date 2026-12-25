@@ -15,7 +15,7 @@ export async function newsOf({ stories, letters, now }: NewsNeeds, personId: Per
   const since = new Date(now().getTime() - LETTERS_FOR_MS)
   const [turns, landed] = await Promise.all([turnsFor(stories, personId), letters.landedFor(personId, since)])
   const items: { at: number; item: HelperItem }[] = [
-    ...turns.map(({ kind, turnId: id, from, createdAt }) => ({ at: Date.parse(createdAt), item: { kind, id, from } })),
+    ...turns.map(({ kind, turnId: id, from, arrivedAt }) => ({ at: Date.parse(arrivedAt), item: { kind, id, from } })),
     ...landed.map(({ id, from, landedAt }) => ({
       at: Date.parse(landedAt),
       item: { kind: 'letter' as const, id, from },

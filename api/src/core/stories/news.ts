@@ -1,14 +1,14 @@
-import type { Input, NewsItem, Output, PersonId, ThreadId } from '@anvaya/shared'
-import { mayHear } from '../../access/hearing'
+import type { Input, NewsItem, Output, PersonId } from '@anvaya/shared'
+import { heardSince, mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 
-const AT = microseconds('turn.created_at')
+const AT = microseconds('arrived_at')
 
-/** What others have said that this person may hear and hasn't yet, newest first. Null when `before` is no place in it. */
+/** What others have said that this person may hear and hasn't yet, by when it reached them, the last first. Null when `before` is no place in it. */
 export async function newsFor(
   db: DatabasePort,
   viewer: PersonId,
@@ -19,15 +19,16 @@ export async function newsFor(
   const rows = await db.query<NewsItem & Place>(
     `select turn.kind, circle.id as "circleId", circle.name as "circleName", thread.id as "threadId",
             turn.id as "turnId", coalesce(called.name, author.name) as "from",
-            ${isoTime('turn.created_at')} as "createdAt", turn.id, ${AT}::text as at
+            ${isoTime('arrived_at')} as "arrivedAt", turn.id, ${AT}::text as at
        from turn
        join thread on thread.id = turn.thread_id
        join circle on circle.id = thread.circle_id
+       cross join lateral (select ${heardSince('$1')} as arrived_at) reached
        join person author on author.id = turn.author_id
        left join call_name called
          on called.circle_id = circle.id and called.caller_id = $1 and called.person_id = author.id
        left join heard on heard.thread_id = thread.id and heard.person_id = $1
-      where turn.author_id <> $1 and (heard.heard_at is null or turn.created_at > heard.heard_at)
+      where turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at)
         and ${mayHear('$1')} and ($2::bigint is null or (${AT}, turn.id) < ($2::bigint, $3::uuid))
       order by ${AT} desc, turn.id desc limit $4`,
     [viewer, from?.at ?? null, from?.id ?? null, limit + 1],
@@ -36,15 +37,25 @@ export async function newsFor(
   return { items: shown, next }
 }
 
-/** False when they may no longer hear it. */
-export function markHeard(db: DatabasePort, listener: PersonId, threadId: ThreadId): Promise<boolean> {
+/**
+ * They have heard this thread up to this turn. Whatever reached them later stays new, and nothing they heard before is
+ * new again. Null when the turn isn't one they may hear in it.
+ */
+export function markHeard(
+  db: DatabasePort,
+  listener: PersonId,
+  { threadId, turnId }: Input<'markHeard'>,
+): Promise<'heard' | 'not_found' | null> {
   return db.transaction(async (tx) => {
-    if (!(await stillMay(tx, listener, 'hear', { kind: 'thread', id: threadId }))) return false
-    await tx.query(
-      `insert into heard (thread_id, person_id) values ($1, $2)
-       on conflict (thread_id, person_id) do update set heard_at = now()`,
-      [threadId, listener],
+    if (!(await stillMay(tx, listener, 'hear', { kind: 'thread', id: threadId }))) return 'not_found'
+    const marked = await tx.query(
+      `insert into heard (person_id, thread_id, heard_at)
+       select $1, thread.id, ${heardSince('$1')} from turn join thread on thread.id = turn.thread_id
+        where thread.id = $2 and turn.id = $3 and ${mayHear('$1')}
+       on conflict (thread_id, person_id) do update set heard_at = greatest(heard.heard_at, excluded.heard_at)
+       returning 1`,
+      [listener, threadId, turnId],
     )
-    return true
+    return marked.length > 0 ? 'heard' : null
   })
 }

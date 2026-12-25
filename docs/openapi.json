@@ -8731,9 +8731,9 @@
       }
     },
     "/v1/me/news/{threadId}": {
-      "delete": {
+      "put": {
         "operationId": "markHeard",
-        "summary": "Say that you have heard what is new in a thread",
+        "summary": "Say how far you have heard a thread",
         "tags": [
           "Stories"
         ],
@@ -8752,6 +8752,24 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turnId": {
+                    "$ref": "#/components/schemas/TurnId"
+                  }
+                },
+                "required": [
+                  "turnId"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Done. There is nothing more to say."
@@ -12724,7 +12742,7 @@
               }
             ]
           },
-          "createdAt": {
+          "arrivedAt": {
             "$ref": "#/components/schemas/Timestamp"
           }
         },
@@ -12735,7 +12753,7 @@
           "threadId",
           "turnId",
           "from",
-          "createdAt"
+          "arrivedAt"
         ]
       },
       "OnShelf": {
