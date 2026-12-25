@@ -30,7 +30,7 @@ import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
 import { createReadings, forgetWhatAiMadeOf } from './core/readings'
-import { createStories } from './core/stories'
+import { createStories, type LinksMax } from './core/stories'
 import { createShelf } from './core/tales'
 import type { TaleOnShelf } from './core/tales'
 import { createTheatre } from './core/theatre'
@@ -61,7 +61,7 @@ export interface Ports {
   email: EmailPort | null
 }
 
-export interface Settings extends NewAccountsMax, MediaSettings {
+export interface Settings extends NewAccountsMax, MediaSettings, LinksMax {
   webOrigin: string
   report: (error: unknown) => void
   /** What links and the counting of guesses are made with: 32 random bytes or more, in base64. */
@@ -200,6 +200,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     files,
     jobs,
     media,
+    counting,
     wake,
     noteLeft: async (tx, turnId) => {
       if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)

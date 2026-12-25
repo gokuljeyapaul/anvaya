@@ -3,10 +3,15 @@ import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { MB } from './rules'
 import type { MediaLimits } from './rules'
+import { UNUSED } from './uses'
 
 export type ShareIsUp = 'too_many_files' | 'storage_full'
-interface Sending {
+/** Whose file it will be. Without an account, it counts for whoever made the private link they came by. */
+export interface Sender {
   owner: PersonId
+  linkMaker?: PersonId
+}
+interface Sending extends Sender {
   bytes: number
   now: Date
 }
@@ -15,61 +20,74 @@ interface Sending {
 const dayOf = (time: string) => `(${time}::timestamptz at time zone 'Asia/Kolkata')::date`
 
 /**
- * Each person's own part of the storage. What they only started to send counts too, and for the day also what they
- * deleted since. Owns: upload_day.
+ * Each person's own part of the storage. All who answer through the private links of one person have one together. What
+ * they only started to send counts too, and for the day also what they deleted since. Owns: upload_day.
  */
-export async function takeShare(
+export async function takeShare(tx: DatabasePort, limits: MediaLimits, sending: Sending): Promise<ShareIsUp | null> {
+  const { owner, linkMaker, bytes, now } = sending
+  await mustStillBeHere(tx, owner)
+  const isUp = await whatIsUp(tx, limits, sending)
+  if (isUp && !(linkMaker && (await stillOwesAnAnswer(tx, owner)))) return isUp
+  await tx.query(
+    `update upload_day set files = files + 1, bytes = bytes + $4
+      where person_id = $1 and by_links = $2 and day = ${dayOf('$3')}`,
+    [linkMaker ?? owner, linkMaker !== undefined, now.toISOString(), bytes],
+  )
+  return null
+}
+
+/** Changes nothing yet. Until the transaction ends it holds on to their day, so two files never both get the last place. */
+async function whatIsUp(
   tx: DatabasePort,
   { dailyFiles, dailyMb, totalMb }: MediaLimits,
-  { owner, bytes, now }: Sending,
+  { owner, linkMaker, bytes, now }: Sending,
 ): Promise<ShareIsUp | null> {
-  await mustStillBeHere(tx, owner)
-  // Changes nothing yet. Until the transaction ends it holds on to their day, so two files never both get the last place.
+  const whose = linkMaker ?? owner
   const [today] = await tx.query<{ files: number; bytes: number }>(
-    `with past as (delete from upload_day where person_id = $1 and day < ${dayOf('$2')})
-     insert into upload_day (person_id, day) values ($1, ${dayOf('$2')})
-     on conflict (person_id, day) do update set files = upload_day.files
+    `with past as (delete from upload_day where person_id = $1 and day < ${dayOf('$3')})
+     insert into upload_day (person_id, by_links, day) values ($1, $2, ${dayOf('$3')})
+     on conflict (person_id, day, by_links) do update set files = upload_day.files
      returning files, bytes::float8 as bytes`,
-    [owner, now.toISOString()],
+    [whose, linkMaker !== undefined, now.toISOString()],
   )
   const [all] = await tx.query<{ bytes: number }>(
     `select coalesce(sum(bytes), 0)::float8 as bytes from media
-      where owner_id = $1 and deleted_at is null and status <> 'refused'`,
-    [owner],
+      where ${linkMaker ? OF_THEIR_LINKS : 'owner_id = $1'} and deleted_at is null and status <> 'refused'`,
+    [whose],
   )
   if (!today || !all) throw new Error('A count returned nothing')
   if (today.files >= dailyFiles || today.bytes + bytes > dailyMb * MB) return 'too_many_files'
-  if (all.bytes + bytes > totalMb * MB) return 'storage_full'
-  await tx.query(
-    `update upload_day set files = files + 1, bytes = bytes + $3 where person_id = $1 and day = ${dayOf('$2')}`,
-    [owner, now.toISOString(), bytes],
+  return all.bytes + bytes > totalMb * MB ? 'storage_full' : null
+}
+
+const OF_THEIR_LINKS = `owner_id in (
+  select teller.id from thread join person teller on teller.id = thread.teller_id
+   where thread.asked_by = $1 and teller.login_id is null)`
+
+/** Whatever others have sent, there is room for one recording for each open link, or somebody's story would be lost. */
+async function stillOwesAnAnswer(tx: DatabasePort, teller: PersonId): Promise<boolean> {
+  const more = await tx.query(
+    `select 1 where
+       (select count(*) from link
+         where person_id = $1 and used_at is null and cancelled_at is null and expires_at > now())
+       > (select count(*) from media
+           where owner_id = $1 and deleted_at is null and status <> 'refused' and ${UNUSED})`,
+    [teller],
   )
-  return null
+  return more.length > 0
 }
 
 /** It was told to the helper, so it takes no place among their files of today. */
 export async function countAsClip(
   tx: DatabasePort,
   { dailyClips }: MediaLimits,
-  { owner, now }: Omit<Sending, 'bytes'>,
+  { owner, now }: Pick<Sending, 'owner' | 'now'>,
 ): Promise<void> {
   await tx.query(
     `update upload_day set files = files - 1, clips = clips + 1
-      where person_id = $1 and day = ${dayOf('$2')} and files > 0 and clips < $3`,
+      where person_id = $1 and day = ${dayOf('$2')} and not by_links and files > 0 and clips < $3`,
     [owner, now.toISOString(), dailyClips],
   )
-}
-
-/** Someone who was here without a login turned out to have an account. What they sent today still counts. */
-export async function handOverShare(tx: DatabasePort, from: PersonId, to: PersonId): Promise<void> {
-  await tx.query(
-    `insert into upload_day (person_id, day, files, clips, bytes)
-     select $2, day, files, clips, bytes from upload_day where person_id = $1
-     on conflict (person_id, day) do update
-       set files = upload_day.files + excluded.files, clips = upload_day.clips + excluded.clips, bytes = upload_day.bytes + excluded.bytes`,
-    [from, to],
-  )
-  await forgetShareOf(tx, from)
 }
 
 /** For whoever sends nothing any more. */

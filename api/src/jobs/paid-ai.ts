@@ -16,10 +16,10 @@ import type {
   TranslationPort,
   VoicePort,
 } from '../integrations/ports'
-import { minutesToPay } from './length'
+import { minutesNotPaid, minutesToPay } from './length'
 import type { Seconds } from './length'
 import { createSpending } from './spending'
-import type { DailyLimits, Spending } from './spending'
+import type { DailyLimits, Share, Spending } from './spending'
 
 /** They have said no since this work began. Nothing went wrong, and there is nothing left to do. */
 export class NoLongerAllowed extends Error {}
@@ -35,6 +35,8 @@ export interface PaidAi extends StoryPort {
   startTranscription: (input: Sound & Omit<Parameters<SpeechPort['startTranscription']>[0], 'audio'>) => Started
   /** Free: the transcription itself was paid for. */
   fetchTranscript: SpeechPort['fetchTranscript']
+  /** Pays for what was heard after the time we counted, in the transaction that keeps it. */
+  countWords: (tx: DatabasePort, transcript: Transcript, seconds: Seconds) => Promise<void>
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
@@ -53,9 +55,7 @@ export interface PaidAi extends StoryPort {
   helper: HelperPort | null
 }
 
-export interface Payer {
-  /** Whose share of the day it is taken from. */
-  pays: PersonId | null
+export interface Payer extends Share {
   /** Whose words they are, and so who must have allowed AI. Null when they are nobody's, like a tale. */
   allows: PersonId | null
 }
@@ -63,9 +63,9 @@ export type AiFor = (payer: Payer) => PaidAi
 
 /** The only AI the job steps are given. Every call asks for the yes and pays first, so no step can forget either. */
 export function createPaidAi(db: DatabasePort, ai: AiPorts, limits: DailyLimits): AiFor {
-  return ({ pays, allows }) => {
+  return ({ allows, ...share }) => {
     const mayStill = async () => allows === null || (await holdAiConsent(db, allows))
-    return paidAi(ai, createSpending(db, limits, pays), mayStill)
+    return paidAi(ai, createSpending(db, limits, share), mayStill)
   }
 }
 
@@ -100,6 +100,10 @@ function paidAi(ai: AiPorts, spending: Spending, mayStill: () => Promise<boolean
       )
     },
     fetchTranscript: async (jobId) => Transcript.parse(await speech.fetchTranscript(jobId)),
+    async countWords(tx, { words }, seconds) {
+      const minutes = minutesNotPaid(words, seconds)
+      if (minutes > 0) await spending.correct(minutes * prices.transcribePerMinute, tx)
+    },
     translate: (input) => pay(input.lines.length * prices.translatePerLine, () => story.translate(input)),
     transliterate: (input) =>
       pay(forText(input.text, prices.transliteratePerThousandCharacters), () => spelling.transliterate(input)),

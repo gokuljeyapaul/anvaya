@@ -231,11 +231,12 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
 
-Three of those hold down what the AI costs:
+Four of those hold down what the AI costs:
 
 - `DAILY_LIMIT_INR` is what everybody together may spend on it in a day, in rupees.
 - `DAILY_SHARE_INR` is how much of that one person's things may cost in a day. With 20 of 75, four people can use up a day, so raise both before a demo.
 - `HELPER_DAILY_MAX` is how many things one person can say to the voice helper in a day. `HELPER` set to `off` takes the helper away.
+- `LINKS_DAILY_MAX` is how many private links one person can make in a day. All who answer through them have one share together, beside that person's own.
 
 `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
 

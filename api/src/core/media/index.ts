@@ -6,6 +6,7 @@ import type { Removed } from './clearing'
 import { createClips } from './clips'
 import { createLook } from './look'
 import { forgetPastDays } from './share'
+import type { Sender } from './share'
 import type { MediaNeeds } from './needs'
 import { createRecordings } from './recordings'
 import { makeRoom } from './start'
@@ -35,7 +36,7 @@ export function createMedia(needs: MediaNeeds) {
   const recordings = createRecordings(needs)
   return {
     async start(owner: PersonId, promised: Input<'startMedia'>): Promise<Output<'startMedia'> | NoRoom> {
-      const room = await db.transaction((tx) => makeRoom(tx, needs, owner, promised))
+      const room = await db.transaction((tx) => makeRoom(tx, needs, { owner }, promised))
       if (typeof room === 'string') return room
       const { url, ...rest } = room
       return { uploadUrl: url, ...rest }
@@ -76,10 +77,10 @@ export function createMedia(needs: MediaNeeds) {
     /** Part of a transaction, so whoever asks can make sure first that the owner is still there. */
     async startRecording(
       tx: DatabasePort,
-      owner: PersonId,
+      sender: Sender,
       promised: Input<'startUpload'>,
     ): Promise<Output<'startUpload'> | NoRoom> {
-      const room = await makeRoom(tx, needs, owner, { kind: 'voice', ...promised })
+      const room = await makeRoom(tx, needs, sender, { kind: 'voice', ...promised })
       if (typeof room === 'string') return room
       return { audioId: AudioId.parse(room.mediaId), uploadUrl: room.url, expiresAt: room.expiresAt }
     },

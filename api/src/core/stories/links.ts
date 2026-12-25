@@ -1,5 +1,6 @@
 import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
+import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
@@ -11,6 +12,26 @@ export interface LinkNeeds {
   webOrigin: string
   linkSecret: string
 }
+
+/** For one person in a day. Each link has room for a recording of its own, whatever others have sent. */
+export const LINKS_DAILY_MAX = 10
+
+export interface LinksMax {
+  /** How many private links one person can make in a day. */
+  linksDailyMax?: number
+}
+export interface LinkCounting extends LinksMax {
+  counting: Pick<Counting, 'within'>
+}
+
+/** Only a question that really got a private link is counted. */
+export const createLinkCount =
+  ({ counting, linksDailyMax: most = LINKS_DAILY_MAX }: LinkCounting) =>
+  <T>(maker: PersonId, ask: () => Promise<T>): Promise<T | 'too_many_tries'> =>
+    counting.within([{ kind: 'private_link', of: maker, most }], ask, hasPrivateLink)
+
+const hasPrivateLink = (asked: unknown) =>
+  typeof asked === 'object' && asked !== null && 'expiresAt' in asked && asked.expiresAt !== null
 
 export async function createLink(
   db: DatabasePort,
@@ -86,15 +107,16 @@ export async function holdTeller(tx: DatabasePort, threadId: ThreadId, isAgain =
   // While we waited, their place went to an account they had already. The thread now says which.
   if (place.length === 0) return isAgain ? null : holdTeller(tx, threadId, true)
   const isLinkGood = await isStillCore(tx, thread.askedBy, thread.circleId)
-  const [teller] = await tx.query<Omit<Teller, 'isLinkGood'>>(
+  const [teller] = await tx.query<Pick<Teller, 'id' | 'hasJoined'>>(
     `select id, login_id is not null as "hasJoined" from person where id = $1 and name is not null for share`,
     [thread.tellerId],
   )
-  return teller ? { ...teller, isLinkGood } : null
+  return teller ? { ...teller, isLinkGood, askedBy: thread.askedBy } : null
 }
 
 interface Teller {
   id: PersonId
+  askedBy: PersonId
   hasJoined: boolean
   /** Whoever asked still runs the circle, so nothing new is refused because of them. */
   isLinkGood: boolean
