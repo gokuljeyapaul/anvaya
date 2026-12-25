@@ -31,6 +31,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 - A new account, joining and recovering answer `{ person, recoveryCode }`. The code is never shown again.
 - Every refused passkey or code is `wrong_credentials`, and never says why. Removing the last way in is `last_way_in`.
 - `POST /circles/:circleId/invitations` without an `email` answers with `linkUrl`, once.
+- When someone who was here already joins, each member says whether it is them: `PUT /circles/:circleId/members/:personId/confirmation` with `{ "isThem": true }`. It answers with the circle, where every member has `invitedBy` and `confirmed`: `waiting`, `yes`, `no`, or null when there is nothing to say. After a no, anything private to them is `said_not_them`.
 - A phone app sends our own address as `Origin`, and its signing name goes in `PASSKEY_ORIGINS`.
 
 ## What stages 11 to 20 add
@@ -40,7 +41,7 @@ Each is agreed in detail in its own pull request.
 | For                | Requests                                                                                                                                                               |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Profile            | `GET` `PUT` `/me`                                                                                                                                                      |
-| Circle             | `PUT /circles/:circleId/members/:personId/role`, `DELETE /circles/:circleId/membership`                                                                                |
+| Circle             | `PUT /circles/:circleId/members/:personId/role`, `PUT /circles/:circleId/members/:personId/confirmation`, `DELETE /circles/:circleId/membership`                       |
 | Passkeys           | `POST /accounts/passkey`, `POST /sessions/passkey`, `POST /invitations/join/passkey`, each followed by the same address with `/finish`                                 |
 | Recovery           | `POST /recoveries`, `POST /recoveries/finish`                                                                                                                          |
 | Ways in            | `GET /me/ways-in`, `POST /me/proofs`, `POST /me/passkeys`, `POST /me/passkeys/finish`, `DELETE /me/passkeys/:passkeyId`, `PUT /me/password`, `POST /me/recovery-codes` |

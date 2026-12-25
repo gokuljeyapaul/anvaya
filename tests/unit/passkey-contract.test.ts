@@ -52,15 +52,14 @@ describe('the contract for passkeys', () => {
     for (const wrong of [{}, { for: 'anything' }, { for: 'sign_in' }]) expect(accepts('startProof', wrong)).toBe(false)
   })
 
-  it('invites somebody new without an email, but nobody who is here already', () => {
+  it('invites somebody without an email, whether they are new or here already', () => {
     const circleId = crypto.randomUUID()
     const newcomer = { kind: 'new', name: 'Kamala', callName: 'Paati', language: 'ta-IN' }
     const here = { kind: 'already_here', personId: crypto.randomUUID() }
     expect(accepts('invite', { circleId, who: newcomer })).toBe(true)
     expect(accepts('invite', { circleId, who: newcomer, email: 'paati@example.com' })).toBe(true)
     expect(accepts('invite', { circleId, who: here, email: 'appa@example.com' })).toBe(true)
-    // Whoever holds this link would become them, and read what others told them. See SPEC.md, still to decide.
-    expect(accepts('invite', { circleId, who: here })).toBe(false)
+    expect(accepts('invite', { circleId, who: here })).toBe(true)
   })
 
   it('says that a last way in can’t be removed as a conflict, and not a mistake', () => {

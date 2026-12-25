@@ -98,8 +98,28 @@ Arjun invites Paati by email, or by name only. Without an email, he copies a lin
 - **9.2** Opening or ignoring it never adds anyone.
 - **9.3** Members of one circle can't see another circle's stories.
 - **9.4** Without an email, Arjun passes the link on himself. Whoever uses it first has joined, and nobody else can.
+- **9.5** When Appa joins, everyone in the circle sees that he did, and who invited him.
+- **9.6** What is private between him and anyone but his inviter stays closed until that person says "Yes, that's them". Then all of it opens, with its own dates.
+- **9.7** Nobody can say it for someone else. Whoever writes is told that it waits, and Appa is told nothing.
+- **9.8** After "Not them" it stays closed, and nothing private can be written to him until that person changes their mind.
+- **9.9** Nothing opens because somebody leaves, comes back or closes something.
 
 Whoever holds a link by email has shown that they can read that email. So someone whose account has no email may accept it too, but not someone whose account has a different one.
+
+**Someone who was here before they joined**
+
+Appa was in the circle before he joined. Meera may have asked him something in private, heard his answer and written to him. Arjun chose where his invitation went, so neither a copied link nor an email proves to Meera who used it. Only she can tell, by talking to him. Checks 9.5 to 9.9 are about anyone who takes a place that was already there, with a new account or one they had. Someone new joins without any of it.
+
+- **What stays closed.** Questions and answers between the two of them, and letters from one to the other, from before he joined and after. He can't open, answer or delete any of it. What the whole circle can see opens at once, and so does everything between him and Arjun.
+- **Everyone is asked, whether or not they have anything private.** Asking only those who do would tell the others something. It is one tap each: "Yes, that's them" or "Not them". Appa and Arjun tap nothing more than before.
+- **What Meera is told.** Appa is marked `waiting` for her among the members, and a letter she sent him `waits_for_you`. The screens ask her there, and where she writes to him, and suggest that she calls him first.
+- **What Appa is told.** Nothing, not even that something waits. In a small family that alone would tell whoever invited him that Meera had written. No email says so either.
+- **What he writes himself** goes to Meera at once, and he can see it. Her answer waits for her yes.
+- **Changing one's mind.** Yes and no can be said again at any time. Arjun counts as having said yes, and can say no when his link reached the wrong person.
+- **When someone goes, closed wins.** An answer counts for that account in that circle, also after either of them left and came back. Without an answer it stays closed for good if Meera leaves or closes her account. If the circle closes, a letter that still waited was never delivered, and Meera keeps hers. If Arjun closes his account, nobody is shown as the inviter, and nothing opens.
+- **Whoever has the account can close it,** and then everything Appa told goes, as for any account.
+
+There is one rule, in `api/src/access`. Everything that shows, counts, sends or changes something between two people asks it: `can()`, questions, stories and replies, playing and reading aloud, shows and kept words, news, both timelines, letters, envelopes and their pictures, and emails. Later things must ask it as well: spoken, handwritten and translated letters, memories, and the voice helper.
 
 ### 10. Delete a story
 
@@ -283,23 +303,23 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner        | Tables                                                                  |
-| ------------ | ----------------------------------------------------------------------- |
-| Circles      | person, circle, circle_member, relationship, call_name, invitation      |
-| Stories      | thread, turn, link, heard                                               |
-| Trash        | file_to_delete                                                          |
-| Media        | media                                                                   |
-| Events       | event                                                                   |
-| Posts        | post, post_circle, post_media                                           |
-| Letters      | letter, letter_delivery, letter_media                                   |
-| Timelines    | timeline_key                                                            |
-| Theatre      | show_choice                                                             |
-| Words        | kept_word                                                               |
-| Consent      | consent                                                                 |
-| Sessions     | session, password_reset                                                 |
-| Passkeys     | passkey, passkey_challenge, recovery_code                               |
-| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions) |
-| Housekeeping | clean_up                                                                |
+| Owner        | Tables                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation |
+| Stories      | thread, turn, link, heard                                                               |
+| Trash        | file_to_delete                                                                          |
+| Media        | media                                                                                   |
+| Events       | event                                                                                   |
+| Posts        | post, post_circle, post_media                                                           |
+| Letters      | letter, letter_delivery, letter_media                                                   |
+| Timelines    | timeline_key                                                                            |
+| Theatre      | show_choice                                                                             |
+| Words        | kept_word                                                                               |
+| Consent      | consent                                                                                 |
+| Sessions     | session, password_reset                                                                 |
+| Passkeys     | passkey, passkey_challenge, recovery_code                                               |
+| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions)                 |
+| Housekeeping | clean_up                                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
@@ -380,7 +400,6 @@ WhatsApp integration, phone apps, AI-generated images or video, live call record
 
 ## Still to decide or test
 
-- **How Appa joins without an email.** He is in the circle already, and others may have asked or written to him in private. Whoever holds his link becomes him and can read all of it, and a copied link is held by the core member first. So for now a copied link is only for someone new, and Appa needs an email. While the live app sends no email (`EMAIL=off`), the link to him goes to the core member as well, so this must be settled before real families.
 - Which visual theme to use. Inland letter is recommended.
 - How long Appa's question link lasts. 7 days is proposed, the same as invitations.
 - Whether the hackathon allows work begun before Dec 25.

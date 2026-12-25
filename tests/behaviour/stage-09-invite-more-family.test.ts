@@ -2,6 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appaTellsAStory, arjunInvitesPaati, ARJUN, FAMILY, must, PAATI, PAATI_LOGIN, storyIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { inviteByName, joinWithPasskey } from '../support/passkeys'
+import { leaveCircle, relativeIn } from '../support/circles'
+import { closeCircle } from '../support/closing'
+import {
+  allThatIsShownTo,
+  beforeAppaJoins,
+  joinsAsAppa,
+  memberSeenBy,
+  saysIsThem,
+  SECRETS,
+} from '../support/confirming'
+import type { Before, Joined } from '../support/confirming'
+import { goingTo, letterWorld, seeLetter, writeTo } from '../support/letters'
+import type { LetterWorld } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -92,5 +105,71 @@ describe('9. Invite more family', () => {
     const members = await membersNow()
     expect(await joinWithPasskey(world.browser(), token)).toEqual(UNUSABLE)
     expect(await membersNow()).toEqual(members)
+  })
+})
+
+describe('9. Invite more family: someone who was here before they joined', () => {
+  let world: LetterWorld
+  let family: Before
+  let appa: Joined
+
+  beforeEach(async () => {
+    world = await letterWorld()
+    family = await beforeAppaJoins(world)
+    appa = await joinsAsAppa(world, family)
+  })
+  afterEach(() => {
+    expect(world.problems).toEqual([])
+  })
+
+  it('9.5 When Appa joins, everyone in the circle sees that he did, and who invited him.', async () => {
+    const kavya = await relativeIn(world, family.circle, 'Kavya')
+    for (const call of [family.arjun, family.meera.call, kavya.call]) {
+      const seen = await memberSeenBy(call, family.circle, appa.id)
+      expect(seen).toMatchObject({ joined: true, invitedBy: family.arjunId })
+    }
+  })
+
+  it('9.6 What is private between him and anyone but his inviter stays closed until that person says "Yes, that\'s them". Then all of it opens, with its own dates.', async () => {
+    const { meera, circle, threadId, letterId, arjunsLetterId } = family
+    must(await seeLetter(appa.call, arjunsLetterId))
+    expect(await appa.call('seeThread', { threadId })).toEqual(HIDDEN)
+    expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
+
+    const { sentAt } = must(await seeLetter(meera.call, letterId))
+    world.clock.pass({ days: 5 })
+    must(await saysIsThem(meera.call, circle, appa.id, true))
+    must(await appa.call('seeThread', { threadId }))
+    expect(must(await seeLetter(appa.call, letterId)).sentAt).toBe(sentAt)
+  })
+
+  it('9.7 Nobody can say it for someone else. Whoever writes is told that it waits, and Appa is told nothing.', async () => {
+    const { arjun, meera, circle, letterId } = family
+    must(await saysIsThem(arjun, circle, appa.id, true))
+    expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
+    expect(await memberSeenBy(meera.call, circle, appa.id)).toMatchObject({ confirmed: 'waiting' })
+    const shown = await allThatIsShownTo(appa.call, circle)
+    const later = must(await writeTo(meera.call, circle, appa, SECRETS.later))
+    expect(await goingTo(meera.call, later.id)).toEqual({ Raman: 'waits_for_you' })
+    expect(await allThatIsShownTo(appa.call, circle)).toBe(shown)
+  })
+
+  it('9.8 After "Not them" it stays closed, and nothing private can be written to him until that person changes their mind.', async () => {
+    const { meera, circle, letterId } = family
+    must(await saysIsThem(meera.call, circle, appa.id, false))
+    expect(await writeTo(meera.call, circle, appa, SECRETS.later)).toEqual({ ok: false, error: 'said_not_them' })
+    expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
+    must(await saysIsThem(meera.call, circle, appa.id, true))
+    must(await writeTo(meera.call, circle, appa, SECRETS.later))
+    must(await seeLetter(appa.call, letterId))
+  })
+
+  it('9.9 Nothing opens because somebody leaves, comes back or closes something.', async () => {
+    const { arjun, meera, circle, letterId } = family
+    must(await leaveCircle(arjun, circle))
+    expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
+    must(await closeCircle(meera.call, circle, circle.name))
+    expect(await seeLetter(appa.call, letterId)).toEqual(HIDDEN)
+    expect(await goingTo(meera.call, letterId)).toEqual({ Raman: 'not_delivered' })
   })
 })
