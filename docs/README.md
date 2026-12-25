@@ -8,6 +8,7 @@ Every coding agent can start from [AGENTS.md](../AGENTS.md). Most read it by the
 | What Anvaya does, and every promise it keeps | [SPEC.md](../SPEC.md)                                                        |
 | What works today, and what doesn't           | [FEATURES.md](FEATURES.md)                                                   |
 | How to build a screen                        | [FRONTEND.md](FRONTEND.md)                                                   |
+| Who does what, with which things, and where  | [DOMAIN.md](DOMAIN.md)                                                       |
 | How the API behaves                          | [API.md](API.md)                                                             |
 | Every request, for Swagger and other tools   | [openapi.json](openapi.json), made from the contract                         |
 | How the parts fit together                   | [ARCHITECTURE.md](ARCHITECTURE.md)                                           |

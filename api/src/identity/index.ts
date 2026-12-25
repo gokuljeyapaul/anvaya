@@ -1,4 +1,4 @@
-import type { Input, Language, Person, PersonId } from '@anvaya/shared'
+import type { Input, Language, Person } from '@anvaya/shared'
 import type { Caller } from '../access/can'
 import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
 
@@ -58,8 +58,6 @@ export function createIdentity({ signIn, db, report, background, sendsEmail }: I
       return enter(await signIn.openSession(loginId))
     },
 
-    me: (personId: PersonId) => readPerson(db, personId),
-
     /** After an account has closed. A login that somebody uses is never taken away. */
     async forgetLogin(loginId: string): Promise<void> {
       if (!(await findPerson(db, loginId))) await signIn.removeLogin(loginId)
@@ -88,12 +86,6 @@ export type Identity = ReturnType<typeof createIdentity>
 async function findPerson(db: DatabasePort, loginId: string): Promise<Person | null> {
   const [person] = await db.query<Person>(`select ${PERSON} from person where login_id = $1`, [loginId])
   return person ?? null
-}
-
-async function readPerson(db: DatabasePort, personId: PersonId): Promise<Person> {
-  const [person] = await db.query<Person>(`select ${PERSON} from person where id = $1`, [personId])
-  if (!person) throw new Error('A signed-in person disappeared')
-  return person
 }
 
 async function addPerson(db: DatabasePort, loginId: string, name: string, language: Language): Promise<Person> {

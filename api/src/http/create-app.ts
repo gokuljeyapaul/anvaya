@@ -1,5 +1,5 @@
 import { API_VERSION, contract } from '@anvaya/shared'
-import type { Endpoint, EndpointName } from '@anvaya/shared'
+import type { Access, Endpoint, EndpointName } from '@anvaya/shared'
 import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -8,7 +8,7 @@ import type { Caller } from '../access/can'
 import { addressOf } from '../access/network'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
-import { SESSION_COOKIE, sessionTokenFrom } from './session'
+import { invitationTokenFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Context, Handlers, Services } from './types'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
@@ -17,7 +17,7 @@ const MAX_BODY_BYTES = 64 * 1024
 /** A handler with its exact types set aside. The contract's schemas check the values instead. */
 type AnyHandler = (
   input: unknown,
-  context: Omit<Context<EndpointName>, 'caller'> & { caller: Caller },
+  context: Omit<Context<EndpointName>, 'caller' | 'invitation'> & { caller: Caller; invitation: string | null },
 ) => Promise<unknown>
 
 /** Builds every route from the contract, so no route can skip the origin, privacy or shape checks. */
@@ -50,6 +50,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       let isThere = false
       const output = await handler(input, {
         caller,
+        invitation: invitationTokenFrom(c.req.raw),
         sessionToken: sessionTokenFrom(c.req.raw),
         address: addressOf(c.req.raw),
         setSession: (token) => {
@@ -92,7 +93,7 @@ async function checkRequest(c: HonoContext, webOrigin: string): Promise<void> {
   }
 }
 
-const hasBody = (method: string) => method === 'POST' || method === 'PUT'
+const hasBody = (method: string) => ['POST', 'PUT', 'PATCH'].includes(method)
 
 async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller, services: Services): Promise<void> {
   if (access.who === 'anyone') return
@@ -100,11 +101,30 @@ async function checkAccess(c: HonoContext, { access }: Endpoint, caller: Caller,
     checkLink(caller, access.evenIfUsed ?? false)
     return
   }
+  if (access.who === 'invitation_holder' || access.who === 'invited_member') {
+    if (invitationTokenFrom(c.req.raw) === null) throw new AppError('sign_in_required')
+  }
+  if (access.who === 'invitation_holder') return
   if (caller.kind !== 'member') throw new AppError('sign_in_required')
-  if (access.who === 'signed_in') return
+  if (access.who === 'member') await checkRules(c, access, caller, services)
+}
 
-  const thing = { kind: access.thing, id: c.req.param(access.param) ?? '' }
-  if (!(await services.can(caller, access.action, thing))) throw new AppError('not_found')
+async function checkRules(
+  c: HonoContext,
+  { action, thing: kind, param, fields = {} }: Extract<Access, { who: 'member' }>,
+  caller: Caller,
+  { can }: Services,
+): Promise<void> {
+  const inAddress = c.req.param(param)
+  // Read only when it decides something, so that whoever may not hears that before anything about what they sent.
+  const sent = inAddress === undefined || Object.keys(fields).length > 0 ? await readJsonObject(c) : {}
+  const id = inAddress ?? (sent as Record<string, unknown>)[param]
+  if (typeof id !== 'string') throw new AppError('invalid_request')
+
+  const others = Object.entries(fields).flatMap(([field, rule]) => (field in sent ? [rule] : []))
+  for (const rule of new Set([action, ...others])) {
+    if (!(await can(caller, rule, { kind, id }))) throw new AppError('not_found')
+  }
 }
 
 function checkLink(caller: Caller, evenIfUsed: boolean): void {

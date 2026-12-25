@@ -4,6 +4,9 @@ import { AppError } from './app-error'
 
 export const DONE = { done: true } as const
 
+/** A list that comes all at once. */
+export const whole = <T>(items: T[]) => ({ items, next: null })
+
 /** Null from a module means the request asked for something that can't be. */
 export function orInvalid<T>(result: T | null): T {
   if (result === null) throw new AppError('invalid_request')

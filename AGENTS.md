@@ -45,7 +45,7 @@ Never weaken a rule or a test to get a change through. If a rule is wrong, chang
 
 ## Rules reviewers check
 
-- **Start from the contract.** A new request begins in `shared/src/contract.ts`. The router, the web client and `docs/openapi.json` follow from it. Run `npm run openapi` afterwards, and commit what it writes.
+- **Start from the contract.** [docs/DOMAIN.md](docs/DOMAIN.md) comes first: who, what they do, and with which thing. Then a new request begins in `shared/src/contract.ts`. The router, the web client and `docs/openapi.json` follow from it. Run `npm run openapi` afterwards, and commit what it writes.
 - **One privacy decision.** Who may do what is decided only in `api/src/access/can.ts`. A handler never makes its own exception.
 - **One meaning of "may hear".** Every query that lists turns, or anything made from them, uses `mayHear` from `api/src/access/hearing.ts`.
 - **Refuse with `AppError`.** Anything else is reported and shown as `internal`.

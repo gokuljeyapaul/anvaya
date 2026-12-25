@@ -25,7 +25,7 @@ import type { ReadAloud } from './results'
 import { createSpending, DailyLimitReached } from './spending'
 import { STEPS, stepsAfterTranscript, turnForAi } from './steps'
 
-export { beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
+export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
 export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
 export { SOUND_PLACE } from './steps'
