@@ -39,8 +39,7 @@ Arjun records or types a question. It is translated and read aloud in Appa's lan
 
 - **2.1** Appa's private link opens only this question.
 - **2.2** A cancelled or expired link can't be used to record.
-
-Someone who has joined gets the question in their own language too, in words and read aloud, when they open it signed in.
+- **2.3** Someone with an account sees and hears what was said to them in their own language too, and nobody else can tell.
 
 **Who gets what in which language, today:** a question, a story or a reply is put into the language of the one person it was said to. A letter can be read in any reader's language, when they ask for it (14.8). Everybody else in the circle gets a story as it was told, and as it was translated for whoever asked. Posts and memories stay as they were written.
 
