@@ -8,6 +8,7 @@ import { giveJudge } from '../../support/judge'
 import { LINK_SECRET } from '../../support/live'
 import { createStorage } from '../../support/storage'
 import type { Storage } from '../../support/storage'
+import type { WorldOptions } from '../../support/world'
 import type { RealDatabase } from './database'
 
 export interface Server {
@@ -16,13 +17,15 @@ export interface Server {
   settle: () => Promise<void>
 }
 
+type Limits = Pick<WorldOptions, 'dailyLimitPaise' | 'circlePeopleMax' | 'circleCoreMax' | 'tales'>
+
 export interface Outside {
   ai: FakeAi
   email: FakeEmail
   files: Storage
   problems: unknown[]
   /** One more copy of the backend. They share everything outside it, as copies of a Worker do. */
-  startServer: (settings?: { dailyLimitPaise?: number; circlePeopleMax?: number; circleCoreMax?: number }) => Server
+  startServer: (settings?: Limits) => Server
 }
 
 export function createOutside({ port }: Pick<RealDatabase, 'port'>): Outside {

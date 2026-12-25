@@ -77,6 +77,8 @@ export interface WorldOptions {
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
   mediaVideoMaxMb?: number
+  /** What stands on our shelf, instead of the real tales. */
+  tales?: { id: string; texts: Partial<Record<string, { title: string; text: string }>> }[]
   /** How long things are kept, in days. */
   keep?: Partial<Keep>
   /** Real adapters with a stand-in network, instead of the rehearsal. */
