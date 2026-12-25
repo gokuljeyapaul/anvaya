@@ -39,6 +39,6 @@ export async function welcome(
   personId: PersonId,
 ): Promise<void> {
   await addMember(tx, { circleId, personId, invitedBy })
-  await tx.query('update invitation set person_id = coalesce(person_id, $2) where id = $1', [id, personId])
+  await tx.query('update invitation set person_id = $2 where id = $1 and person_id is null', [id, personId])
   if (callName !== null) await saveCallName(tx, { circleId, callerId: invitedBy, personId, name: callName })
 }

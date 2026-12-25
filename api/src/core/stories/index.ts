@@ -10,7 +10,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
-import { cancelLinks, createLink, mayUseLink, openLink, useLink } from './links'
+import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, useLink } from './links'
 import { markHeard, newsFor } from './news'
 import { readThread } from './threads'
 
@@ -193,18 +193,20 @@ export function createStories(needs: StoriesNeeds) {
       if (typeof recording === 'string') return recording
 
       const answered = await db.transaction(async (tx) => {
+        const teller = await holdTeller(tx, threadId)
         // The thread comes before what is in it, as when a circle closes, so the two can't wait for each other.
         const open = await tx.query('select 1 from thread where id = $1 for key share', [threadId])
-        if (open.length === 0) return 'link_used'
+        if (!teller || open.length === 0) return 'link_used'
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
-          await setConsent(tx, personId, { kind: 'ai_processing', granted: aiAllowed })
-          await addTurn(tx, { threadId, authorId: personId, kind: 'story', recording, text: null })
+          // Since they have joined, only they decide, and no longer a link that somebody else may hold.
+          if (!teller.hasJoined) await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed })
+          await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'
         }
         const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
           threadId,
-          personId,
+          teller.id,
           recording.path,
         ])
         return same.length > 0 ? 'saved' : 'recording_missing'
