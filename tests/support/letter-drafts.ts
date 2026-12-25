@@ -124,7 +124,7 @@ export function createHelpers(): Helpers {
     fetchReading: later((jobId) => {
       note('look_pages')
       found(jobId, 'pages', 'ReadingUnknown')
-      return helpers.working ? { status: 'working' } : { status: 'done', text: WRITTEN }
+      return helpers.working ? { status: 'working' } : { status: 'done', text: WRITTEN, doubtful: [] }
     }),
   }
   const translation: Products['translation'] = {
