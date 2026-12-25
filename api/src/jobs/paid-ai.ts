@@ -1,6 +1,14 @@
 import { Transcript } from '@anvaya/shared'
 import { AiFailed } from '../integrations/ports'
-import type { AiPorts, DatabasePort, SpeechPort, SpellingPort, StoryPort, VoicePort } from '../integrations/ports'
+import type {
+  AiPorts,
+  DatabasePort,
+  JudgePort,
+  SpeechPort,
+  SpellingPort,
+  StoryPort,
+  VoicePort,
+} from '../integrations/ports'
 import type { Spending } from './spending'
 
 /** The length isn't known until a recording has been transcribed, so this much is set aside first. */
@@ -15,10 +23,11 @@ export interface PaidAi extends StoryPort {
   countMinutes: (tx: DatabasePort, transcript: Transcript) => Promise<void>
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
+  judge: JudgePort['story']
 }
 
 /** The only AI the job steps are given. Every call pays first, so no step can forget the daily limit. */
-export function createPaidAi({ speech, voice, spelling, story, prices }: AiPorts, spending: Spending): PaidAi {
+export function createPaidAi({ speech, voice, spelling, story, judge, prices }: AiPorts, spending: Spending): PaidAi {
   /** Sets the money aside, and gives it back if the call surely cost nothing. */
   async function pay<T>(paise: number, work: () => Promise<T>, wasFree = surelyFree): Promise<T> {
     await spending.reserve(paise)
@@ -54,6 +63,7 @@ export function createPaidAi({ speech, voice, spelling, story, prices }: AiPorts
       pay(forText(input.text, prices.transliteratePerThousandCharacters), () => spelling.transliterate(input)),
     readAloud: (input) => pay(forText(input.text, prices.readAloudPerThousandCharacters), () => voice.readAloud(input)),
     suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
+    judge: (transcript) => pay(prices.judgeStory, () => judge.story(transcript)),
     direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
   }
 }

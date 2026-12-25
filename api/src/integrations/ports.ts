@@ -55,8 +55,13 @@ export interface StoryPort {
 
 /** Decides what kind of story it is, and whether it is gentle enough for a show. */
 export interface JudgePort {
-  /** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. */
-  story(transcript: Transcript): Promise<{ kind: string; mood: string }>
+  story(transcript: Transcript): Promise<Judgement>
+}
+
+/** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. */
+export interface Judgement {
+  kind: string
+  mood: string
 }
 
 /** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. A model may still say anything else. */

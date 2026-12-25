@@ -1,5 +1,5 @@
 import { UnusableAnswer } from '../chat'
-import type { JudgePort } from '../ports'
+import type { Judgement, JudgePort } from '../ports'
 import type { CallSarvam } from './client'
 
 /** How likely a kind, or "gentle", must be before we believe it. Used only after the answer, so never sent. */
@@ -45,7 +45,7 @@ export function createJudge(call: CallSarvam): JudgePort {
 }
 
 /** Any doubt about the answer itself makes it unusable, so it can never pass for gentle. */
-export function judgementIn(response: unknown, sure = SURE): { kind: string; mood: string } {
+export function judgementIn(response: unknown, sure = SURE): Judgement {
   const { answers } = (response ?? {}) as { answers?: { kind?: unknown; mood?: unknown } | null }
   const likely = chancesIn(answers?.kind, KINDS)
   const { gentle, sad, unsure } = chancesIn(answers?.mood, MOODS).chances

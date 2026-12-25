@@ -1,5 +1,6 @@
 import type { Transcript } from '@anvaya/shared'
 import { HttpFailed } from '../http-failed'
+import { jsonFrom } from '../json-from'
 import { AiFailed } from '../ports'
 import type { SpeechPort } from '../ports'
 import { LONGEST_WAIT_MS } from './client'
@@ -74,7 +75,7 @@ export function createSpeech(call: CallSarvam, { send, ...callback }: SarvamNeed
       const links = (await call(`${JOBS}/download-files`, { job_id: jobId, files })) as Links
       const downloaded = await send(linkIn(links.download_urls), { signal: AbortSignal.timeout(LONGEST_WAIT_MS) })
       if (!downloaded.ok) throw new HttpFailed('SarvamStorage', downloaded.status)
-      const { language_code: language, words = [] } = (await downloaded.json()) as Output
+      const { language_code: language, words = [] } = (await jsonFrom(downloaded)) as Output
       if (words.length === 0) throw new AiFailed('NothingHeard', { charged: true, next: 'give_up' })
       return {
         language,
