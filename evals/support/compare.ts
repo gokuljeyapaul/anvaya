@@ -15,6 +15,15 @@ export function says(text: string, wordings: readonly string[]): boolean {
   return wordings.some((wording) => words.includes(` ${plain(wording)}`))
 }
 
+/**
+ * A Tamil noun that ends in a short "u", and how it stands in "worthy of" and "full of". The "u" goes there, so
+ * the noun itself no longer matches. Only these endings: one letter less would let மதிப்பெண், an exam mark, pass.
+ */
+export function inTamil(noun: string): string[] {
+  const stem = noun.replace(/ு$/u, '')
+  return [noun, ...['ிற்கு', 'ான', 'ார்ந்த'].map((ending) => stem + ending)]
+}
+
 /** 1 when everything matches, 0 when nothing does. Counts what was missed, added or changed. */
 export function likeness(expected: readonly string[], actual: readonly string[]): number {
   return Math.max(0, 1 - changes(expected, actual) / expected.length)
