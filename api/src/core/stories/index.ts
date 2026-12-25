@@ -24,6 +24,7 @@ import { forgetWhatAiMadeOf } from '../readings'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
+import { createDescribing } from './describing'
 import { cancelLinks, createLink, holdTeller, mayUseLink, openLink, tellerOf, useLink } from './links'
 import type { LinkNeeds } from './links'
 import { readThreads } from './listing'
@@ -49,6 +50,7 @@ export function createStories(needs: StoriesNeeds) {
   const { db, files, webOrigin, jobs, media, wake, noteLeft, trash, forgetUnneeded, background } = needs
   const playUrl = async (path: string | null) => (path === null ? null : (await files.playLink(path)).url)
   const { recordings } = media
+  const { describe, readAloudOf } = createDescribing(needs)
 
   async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
@@ -128,18 +130,17 @@ export function createStories(needs: StoriesNeeds) {
           withoutJoining && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
             : { linkUrl: `${webOrigin}/threads/${thread.id}`, expiresAt: null }
-        return { thread: await readThread(tx, asker, thread.id, jobs.understandingOf), ...link }
+        return { thread: await readThread(tx, asker, thread.id, describe), ...link }
       })
       if (asked && typeof asked !== 'string') wake()
       return asked
     },
 
-    seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> =>
-      readThread(db, viewer, threadId, jobs.understandingOf),
+    seeThread: (viewer: PersonId, threadId: ThreadId): Promise<Thread> => readThread(db, viewer, threadId, describe),
 
-    confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, jobs.understandingOf),
+    confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
-    threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which),
+    threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),
 
@@ -169,7 +170,7 @@ export function createStories(needs: StoriesNeeds) {
           ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
           : await sentBefore(tx, { threadId, authorId: author, ...content })
         if (!id) return null
-        const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
+        const { turns } = await readThread(tx, author, threadId, describe)
         const turn = turns.find((added) => added.id === id)
         return turn ? { turn, isNew } : null
       })
@@ -208,12 +209,12 @@ export function createStories(needs: StoriesNeeds) {
       )
       if (!question) throw new Error('A link has no question')
       const { audioPath, turnId, ...rest } = question
-      const readAloud = await jobs.readAloudOf(db, turnId)
+      const made = await readAloudOf(db, turnId)
       return {
         ...rest,
         threadId,
-        question: readAloud?.text ?? rest.question,
-        readAloudUrl: await playUrl(readAloud?.path ?? null),
+        question: made?.text ?? rest.question,
+        readAloudUrl: made?.url ?? null,
         originalUrl: await playUrl(audioPath),
       }
     },

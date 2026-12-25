@@ -54,7 +54,7 @@ export interface Jobs {
   tick: () => Promise<void>
   /** The speech service says a transcript is ready. Unknown and repeated messages do nothing. */
   transcriptReady: (externalId: string) => void
-  understandingOf: (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
+  understandingOf: (db: DatabasePort, turnId: TurnId, withReadAloud?: boolean) => Promise<Understanding | null>
   /** Null while the theatre is still to come. Empty when there is no show to offer. */
   scenesFor: (db: DatabasePort, turnId: TurnId) => Promise<Scene[] | null>
   /** Null unless it was judged fit for a show, which is also what a child may hear. */

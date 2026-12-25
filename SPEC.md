@@ -40,6 +40,10 @@ Arjun records or types a question. It is translated and read aloud in Appa's lan
 - **2.1** Appa's private link opens only this question.
 - **2.2** A cancelled or expired link can't be used to record.
 
+Someone who has joined gets the question in their own language too, in words and read aloud, when they open it signed in.
+
+**Who gets what in which language, today:** a question, a story or a reply is put into the language of the one person it was said to. A letter can be read in any reader's language, when they ask for it (14.8). Everybody else in the circle gets a story as it was told, and as it was translated for whoever asked. Posts and memories stay as they were written.
+
 ### 3. Appa answers
 
 Appa opens the link, hears the question and talks. Every instruction is also spoken. Before sending, he says whether Anvaya may write his story down and translate it. If he says no, Arjun still gets the recording.
@@ -75,7 +79,7 @@ A gentle story can be watched as a shadow-puppet show, in the spirit of tholu bo
 
 ### 7. Reply, and Appa joins
 
-Arjun replies, then invites Appa by email. Appa joins with a password to hear the reply. After his first story, or once he has joined, no private link works for him any more. Replies stay between the two of them.
+Arjun replies, then invites Appa by email. Appa joins with a password to hear the reply. After his first story, or once he has joined, no private link works for him any more: he can still be asked, but needs an account to hear the question and answer. Replies stay between the two of them.
 
 - **7.1** Hearing replies and answering again always need a sign-in.
 - **7.2** The story Appa told before joining is still his afterwards.

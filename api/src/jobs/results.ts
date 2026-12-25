@@ -57,29 +57,43 @@ export async function soundsOf(db: DatabasePort, turnIds: TurnId[]): Promise<str
   return rows.map(({ path }) => path)
 }
 
-/** Null when nothing was asked of AI, which is what happens without permission. */
-export async function understandingOf(db: DatabasePort, turnId: TurnId): Promise<Understanding | null> {
+/**
+ * Null when nothing was asked of AI, which is what happens without permission. `withReadAloud` is false for somebody who
+ * may not know that there is such a thing, or how it is going.
+ */
+export async function understandingOf(
+  db: DatabasePort,
+  turnId: TurnId,
+  withReadAloud = true,
+): Promise<Understanding | null> {
   // The theatre is an extra: if it fails, the story is still understood.
-  const jobs = await db.query<{ status: JobStatus }>(`select status from job where turn_id = $1 and kind <> 'direct'`, [
-    turnId,
-  ])
-  const results = await readResults(db, turnId)
+  const jobs = await db.query<{ status: JobStatus }>(
+    `select status from job where turn_id = $1 and kind <> 'direct' and ($2 or kind <> 'read_aloud')`,
+    [turnId, withReadAloud],
+  )
+  const made = await readResults(db, turnId)
+  const results = withReadAloud ? made : withoutReadAloud(made)
   if (jobs.length === 0 && Object.keys(results).length === 0) return null
 
   const { transcript, translation, suggestions } = results
   return {
-    status: overall(new Set(jobs.map((job) => job.status)), results),
+    status: overall(new Set(jobs.map((job) => job.status)), withReadAloud ? isComplete(results) : Boolean(transcript)),
     transcript: transcript ?? null,
     translation: translation ?? [],
-    // Until a word is spelled, it is shown in its own letters.
-    wordsWorthKeeping: (suggestions?.wordsWorthKeeping ?? []).map(({ word, meaning, spelling }) => ({
-      word,
-      meaning,
-      spelling: spelling ?? transcript?.words[word]?.text ?? '',
-    })),
+    wordsWorthKeeping: spelled(results),
     nextQuestion: suggestions?.nextQuestion ?? null,
   }
 }
+
+const withoutReadAloud = ({ read_aloud: _hidden, ...others }: Partial<Results>): Partial<Results> => others
+
+/** Until a word is spelled, it is shown in its own letters. */
+const spelled = ({ transcript, suggestions }: Partial<Results>): Understanding['wordsWorthKeeping'] =>
+  (suggestions?.wordsWorthKeeping ?? []).map(({ word, meaning, spelling }) => ({
+    word,
+    meaning,
+    spelling: spelling ?? transcript?.words[word]?.text ?? '',
+  }))
 
 /** Null unless it was judged fit for a show, which is also what a child may hear. */
 export async function gentleJudgementOf(db: DatabasePort, turnId: TurnId): Promise<Judgement | null> {
@@ -99,11 +113,11 @@ export async function scenesFor(db: DatabasePort, turnId: TurnId): Promise<Scene
   return last && last.status !== 'failed' && last.status !== 'done' ? null : []
 }
 
-function overall(statuses: ReadonlySet<JobStatus>, results: Partial<Results>): Understanding['status'] {
+function overall(statuses: ReadonlySet<JobStatus>, isDone: boolean): Understanding['status'] {
   if (statuses.has('failed')) return 'failed'
   if (statuses.has('daily_limit')) return 'daily_limit'
   if (statuses.has('waiting') || statuses.has('running')) return 'waiting'
-  return isComplete(results) ? 'ready' : 'failed'
+  return isDone ? 'ready' : 'failed'
 }
 
 /** Finished jobs are cleared after a while, so what they made has to say it. A question is only read aloud. */

@@ -1,11 +1,10 @@
-import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
+import type { PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import { named } from '../named'
 import { isoTime } from '../time'
-
-export type Describe = (db: DatabasePort, turnId: TurnId) => Promise<Understanding | null>
+import type { Describe } from './describing'
 
 /** A thread as one person may hear it. Turns they may not hear are left out. */
 export async function readThread(
@@ -22,7 +21,7 @@ export async function readThread(
   )
   if (!thread) throw new Error('A thread disappeared while being read')
 
-  const rows = await db.query<Omit<Turn, 'understanding'>>(
+  const rows = await db.query<Omit<Turn, 'understanding' | 'readAloud'>>(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
             ${isoTime('turn.created_at')} as "createdAt"
@@ -32,7 +31,11 @@ export async function readThread(
     [threadId, viewer],
   )
   const turns: Turn[] = []
-  for (const row of rows) turns.push({ ...row, understanding: await describe(db, row.id) })
+  const isTalking = [thread.askedBy.personId, thread.teller.personId].includes(viewer)
+  for (const row of rows) {
+    const isForThem = isTalking && row.author.personId !== viewer
+    turns.push({ ...row, ...(await describe(db, row, isForThem)) })
+  }
   return { ...thread, turns }
 }
 
