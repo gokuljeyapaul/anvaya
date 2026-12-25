@@ -174,6 +174,7 @@ export function answerTo(world: Asker, call: Call, name: string, input: object =
 
 /** All of an answer that somebody could compare. */
 export async function everythingIn(answer: Response): Promise<unknown> {
-  const headers = Object.fromEntries([...answer.headers].filter(([name]) => name !== 'date'))
+  // As a list, because an object keeps only one of two cookies.
+  const headers = [...answer.headers].filter(([name]) => name !== 'date')
   return { status: answer.status, headers, body: await answer.text() }
 }
