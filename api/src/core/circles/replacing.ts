@@ -1,12 +1,19 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { handOverConsent } from '../consent'
+import { handOverConsent, holdAiConsent } from '../consent'
 import { handOverLetters } from '../letters'
 import { handOverMedia } from '../media'
+import { forgetWhatAiMadeOf } from '../readings'
 import { handOverStories } from '../stories'
+import type { Trash } from '../trash'
 
 /** Someone who was here without a login turns out to have an account. Everything becomes that account's. */
-export async function replace(tx: DatabasePort, circleId: CircleId, before: PersonId, now: PersonId): Promise<void> {
+export async function replace(
+  tx: DatabasePort,
+  trash: Pick<Trash, 'add'>,
+  circleId: CircleId,
+  { before, now }: { before: PersonId; now: PersonId },
+): Promise<void> {
   // Whoever is just writing to them is waited for, and nobody else begins.
   await tx.query('select 1 from circle_member where person_id = $1 for update', [before])
   await handOverStories(tx, before, now)
@@ -22,6 +29,8 @@ export async function replace(tx: DatabasePort, circleId: CircleId, before: Pers
   await handOverCity(tx, before, now)
   await tx.query('update invitation set person_id = $2 where person_id = $1', [before, now])
   await tx.query('delete from person where id = $1', [before])
+  // The account's own no counts for these stories too. Last, so that whoever was just asking for a reading is waited for.
+  if (!(await holdAiConsent(tx, now))) await forgetWhatAiMadeOf(tx, trash, now)
 }
 
 /** What others said about where they live counts only while they have said nothing themselves. */

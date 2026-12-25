@@ -59,9 +59,11 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
       const good = await read(input.childId, input.turnId)
       if (typeof good === 'string') return good
       if (mark !== (await markOf(input, good))) return 'look_again'
+      // It holds the story before the child, as when a circle closes, so the two can't wait for each other.
       const put = await db.query(
-        `insert into child_shelf (child_id, turn_id, title, seen)
-         select child.id, turn.id, $3, $4 from child, turn where child.id = $1 and turn.id = $2 for key share
+        `with told as (select id from turn where id = $2 for key share),
+              theirs as (select child.id, told.id as turn_id from told join child on child.id = $1 for key share of child)
+         insert into child_shelf (child_id, turn_id, title, seen) select id, turn_id, $3, $4 from theirs
          on conflict (child_id, turn_id) do update set title = excluded.title, seen = excluded.seen
          returning 1`,
         [input.childId, input.turnId, input.title, good.seen],

@@ -52,11 +52,14 @@ export function createChildView({ db, waysIn, openOnes }: ViewNeeds) {
       const { passkeys, hasPassword } = await waysIn.see(guardianId)
       if (!hasPassword && passkeys.length === 0) return 'way_in_needed'
       const sessionHash = await hashToken(sessionToken)
+      // It holds the adult before the child, as when an account closes, so the two can't wait for each other.
       const opened = await db.query(
-        `insert into child_view (session_hash, guardian_id, child_id)
-         select $1, guardian_id, id from child where id = $2 for key share
+        `with adult as (select id from person where id = $3 for key share),
+              theirs as (select child.id, guardian_id from adult join child on child.guardian_id = adult.id
+                          where child.id = $2 for key share of child)
+         insert into child_view (session_hash, guardian_id, child_id) select $1, guardian_id, id from theirs
          on conflict (session_hash) do nothing returning 1`,
-        [sessionHash, childId],
+        [sessionHash, childId, guardianId],
       )
       if (opened.length > 0) return 'opened'
       const taken = await whoTook(sessionHash)

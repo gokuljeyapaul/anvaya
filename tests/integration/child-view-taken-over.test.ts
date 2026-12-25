@@ -151,3 +151,14 @@ it('pressing the button for the child’s view twice opens it', async () => {
   expect(both.some(({ ok }) => ok)).toBe(true)
   must(await seeView(phone))
 })
+
+it('a Google page that was waiting when the view opened comes back to a child’s phone', async () => {
+  must(await phone('startGoogle', {}))
+  await handsOver()
+  const cookie = world.cookieOf(phone)
+  const asked = vi.spyOn(world.signIn, 'finishGoogle')
+  expect(await phone('finishGoogle', { code: 'meera@example.com', state: 'state-1' })).toEqual(VIEW_OPEN)
+  expect(asked).not.toHaveBeenCalled()
+  expect(world.cookieOf(phone)).toBe(cookie)
+  must(await seeView(phone))
+})

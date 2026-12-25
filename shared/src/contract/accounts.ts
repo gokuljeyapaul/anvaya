@@ -75,12 +75,12 @@ export const accounts = endpoints({
     output: Done,
   },
 
-  // Consent
+  // Consent. Lending a voice needs more than this: see `lendVoice`.
   setConsent: {
     method: 'PUT',
     path: '/consents/:kind',
     access: signedIn,
-    input: z.object({ kind: z.enum(['ai_processing', 'voice_cloning']), granted: z.boolean() }),
+    input: z.object({ kind: z.enum(['ai_processing']), granted: z.boolean() }),
     output: Done,
   },
 })

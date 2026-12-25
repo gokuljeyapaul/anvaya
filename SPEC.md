@@ -184,6 +184,8 @@ A memory gathers pictures, videos, stories and letters under a title. People cho
 
 Any adult member can lend their voice, so a story such as the Ramayana can be read in it.
 
+Our shelf holds tales told in our own words. A story that somebody told in a circle is free words too: anyone can type one, and whoever holds a private link can answer. So a copied voice never reads one, with a single exception: its owner's own story, when they ask for it themselves while signed in. Anyone who may hear a story can have it read in the standard voice.
+
 - **16.1** A voice is used only after that person has recorded a short sample for this purpose and said yes. A story, letter or post is never used as a sample.
 - **16.2** Without a yes, the story is read in a standard voice.
 - **16.3** It is always labelled as made by AI, and names whose voice it is.
@@ -321,26 +323,28 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 ## Data
 
-| Owner        | Tables                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation          |
-| Stories      | thread, turn, link, heard                                                                        |
-| Trash        | file_to_delete                                                                                   |
-| Media        | media                                                                                            |
-| Events       | event                                                                                            |
-| Posts        | post, post_circle, post_media                                                                    |
-| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                          |
-| Memories     | memory, memory_circle, memory_thing                                                              |
-| Timelines    | timeline_key                                                                                     |
-| Theatre      | show_choice                                                                                      |
-| Words        | kept_word                                                                                        |
-| Consent      | consent                                                                                          |
-| Sessions     | session, password_reset                                                                          |
-| Guessing     | guess                                                                                            |
-| Passkeys     | passkey, passkey_challenge, recovery_code                                                        |
-| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made |
-| Children     | child, child_shelf, child_view                                                                   |
-| Housekeeping | clean_up                                                                                         |
+| Owner        | Tables                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| Circles      | person, circle, circle_member, relationship, call_name, invitation, member_confirmation                       |
+| Stories      | thread, turn, link, heard                                                                                     |
+| Trash        | file_to_delete                                                                                                |
+| Media        | media                                                                                                         |
+| Events       | event                                                                                                         |
+| Posts        | post, post_circle, post_media                                                                                 |
+| Letters      | letter, letter_delivery, letter_media, letter_draft, letter_draft_media                                       |
+| Memories     | memory, memory_circle, memory_thing                                                                           |
+| Voices       | voice, voice_circle                                                                                           |
+| Readings     | reading                                                                                                       |
+| Timelines    | timeline_key                                                                                                  |
+| Theatre      | show_choice                                                                                                   |
+| Words        | kept_word                                                                                                     |
+| Consent      | consent                                                                                                       |
+| Sessions     | session, password_reset                                                                                       |
+| Guessing     | guess                                                                                                         |
+| Passkeys     | passkey, passkey_challenge, recovery_code                                                                     |
+| Jobs         | job, spending, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
+| Children     | child, child_shelf, child_view                                                                                |
+| Housekeeping | clean_up                                                                                                      |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as hashes. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 
@@ -426,6 +430,6 @@ WhatsApp integration, phone apps, AI-generated images or video, live call record
 - Whether the hackathon allows work begun before Dec 25.
 - How accurate word timings are for older speakers. Test on a real recording first.
 - How well Sarvam copies an older person's voice from 15 seconds. It is in beta.
-- Which short tellings of the Ramayana go on the shelf. They must be our own words, checked by a family.
+- The tales on the shelf, in English and Hindi, must be checked by a family before real families hear them. More languages too.
 - Whether a 5-minute recording streams within Cloudflare's free limits.
 - Tamil wording needs a check by a fluent speaker.

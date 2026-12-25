@@ -100,7 +100,14 @@ export const circles = endpoints({
     path: '/invitations/see',
     access: anyone,
     input: z.object({ token: Token }),
-    output: z.object({ invitedBy: Name, circleName: Name, name: Name, expiresAt: Timestamp }),
+    output: z.object({
+      invitedBy: Name,
+      circleName: Name,
+      name: Name,
+      expiresAt: Timestamp,
+      /** Whether joining with a password asks for an email. Never says which one an invitation was sent to. */
+      needsEmail: z.boolean(),
+    }),
   },
   /** The email is theirs to say when the invitation has none, and never otherwise. */
   join: {

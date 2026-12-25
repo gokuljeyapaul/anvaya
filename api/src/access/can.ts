@@ -1,10 +1,22 @@
-import { ChildId, CircleId, LetterDraftId, LetterId, MediaId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
+import {
+  ChildId,
+  CircleId,
+  LetterDraftId,
+  LetterId,
+  MediaId,
+  MemoryId,
+  PostId,
+  ReadingId,
+  ThreadId,
+  TurnId,
+} from '@anvaya/shared'
 import type { Action, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isTalking, isTheirOwn, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMemory } from './seeing-memories'
 import { maySeePost } from './seeing-posts'
+import { maySeeReading } from './seeing-readings'
 
 export interface MemberCaller {
   kind: 'member'
@@ -74,6 +86,9 @@ const RULES: Record<Action, Rule> = {
   change_memory: isKeeper,
   add_child: isCore,
   look_after: isGuardian,
+  ask_for_reading: isInCircle,
+  see_reading: isShownReading,
+  delete_reading: isInReading,
 }
 
 /** The only privacy check. */
@@ -250,4 +265,23 @@ async function isKeeper({ db }: Asked, personId: PersonId, memoryId: string): Pr
 async function isGuardian({ db }: Asked, personId: PersonId, childId: string): Promise<boolean> {
   if (!ChildId.safeParse(childId).success) return false
   return (await db.query('select 1 from child where id = $1 and guardian_id = $2', [childId, personId])).length > 0
+}
+
+async function isShownReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {
+  if (!ReadingId.safeParse(readingId).success) return false
+  const rows = await db.query(`select 1 from reading where reading.id = $1 and ${maySeeReading('$2')}`, [
+    readingId,
+    personId,
+  ])
+  return rows.length > 0
+}
+
+/** Whoever asked for it, or whose voice it is in. */
+async function isInReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {
+  if (!ReadingId.safeParse(readingId).success) return false
+  const rows = await db.query(
+    `select 1 from reading where reading.id = $1 and $2 in (asked_by, voice_of) and ${maySeeReading('$2')}`,
+    [readingId, personId],
+  )
+  return rows.length > 0
 }

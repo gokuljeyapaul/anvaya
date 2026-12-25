@@ -11,6 +11,7 @@ export const PostId = z.uuid().brand<'PostId'>()
 export const LetterId = z.uuid().brand<'LetterId'>()
 export const LetterDraftId = z.uuid().brand<'LetterDraftId'>()
 export const MemoryId = z.uuid().brand<'MemoryId'>()
+export const ReadingId = z.uuid().brand<'ReadingId'>()
 /** A post's, a letter's, a memory's or a turn's. */
 export const EntryId = z.uuid().brand<'EntryId'>()
 export const PasskeyId = z.uuid().brand<'PasskeyId'>()
@@ -27,6 +28,7 @@ export type PostId = z.infer<typeof PostId>
 export type LetterId = z.infer<typeof LetterId>
 export type LetterDraftId = z.infer<typeof LetterDraftId>
 export type MemoryId = z.infer<typeof MemoryId>
+export type ReadingId = z.infer<typeof ReadingId>
 export type EntryId = z.infer<typeof EntryId>
 export type PasskeyId = z.infer<typeof PasskeyId>
 export type ChildId = z.infer<typeof ChildId>

@@ -22,6 +22,7 @@ describe('2. Ask a question', () => {
     must(await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question: other, withoutJoining: true }))
 
     expect(must(await world.browser(linkUrl)('seeQuestion', {}))).toEqual({
+      threadId: thread.id,
       askedBy: 'Arjun',
       tellerName: 'Appa',
       language: 'ta-IN',

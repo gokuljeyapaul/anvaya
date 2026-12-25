@@ -8,6 +8,7 @@ import { memories } from './contract/memories'
 import { passkeys } from './contract/passkeys'
 import { stories } from './contract/stories'
 import { timelines } from './contract/timelines'
+import { voices } from './contract/voices'
 
 /** Every request the interface can make. The backend and the web client are both built from this. */
 export const contract = {
@@ -20,6 +21,7 @@ export const contract = {
   ...passkeys,
   ...stories,
   ...timelines,
+  ...voices,
 }
 
 export type Contract = typeof contract

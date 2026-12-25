@@ -1,10 +1,12 @@
-import type { CircleId, Input, Language, Output, Person, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, Output, Person, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { hashToken, signedWith } from '../../access/secret-token'
 import type { DatabasePort, SignedIn, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
-import { isoTime } from '../time'
+import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
+import { findOpen, OPEN, openWhere } from './open-invitations'
+import type { Invitation } from './open-invitations'
 import { hasRoom, lockCircle, takePlace } from './places'
 import type { CircleLimits } from './places'
 import { replace } from './replacing'
@@ -20,6 +22,8 @@ export interface InvitationsNeeds {
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   limits: CircleLimits
+  trash: Trash
+  background: (work: Promise<void>) => void
   /** Whether the account behind a login has closed, and the login itself is still to go. */
   isClosing: (loginId: string) => Promise<boolean>
 }
@@ -38,26 +42,10 @@ interface LoginToJoinWith extends SignedIn {
   isNew: boolean
 }
 
-export interface Invitation {
-  id: string
-  circleId: CircleId
-  circleName: string
-  invitedBy: PersonId
-  inviterName: string
-  /** Null when the link is passed on by hand. */
-  email: string | null
-  /** Someone already in the circle without a login. Null for someone new. */
-  personId: PersonId | null
-  name: string
-  callName: string | null
-  language: Language
-  expiresAt: string
-}
-
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
 export function createInvitations(needs: InvitationsNeeds) {
-  const { db, signIn, messages, webOrigin, linkSecret, limits, isClosing, noteInvited, wake } = needs
+  const { db, signIn, messages, webOrigin, linkSecret, limits, isClosing, noteInvited, wake, trash, background } = needs
 
   /** Made anew each time from our secret, so an email that is tried again has the same link, which is never stored. */
   const tokenOf = (invitationId: string) => signedWith(linkSecret, `invitation/${invitationId}`)
@@ -187,7 +175,7 @@ export function createInvitations(needs: InvitationsNeeds) {
     /** Only looks. Null when it is no longer good. */
     async see({ token }: Input<'seeInvitation'>): Promise<Output<'seeInvitation'> | null> {
       const invitation = await findOpen(db, await hashToken(token))
-      return invitation && { ...invitation, invitedBy: invitation.inviterName }
+      return invitation && { ...invitation, invitedBy: invitation.inviterName, needsEmail: invitation.email === null }
     },
 
     async decline({ token }: Input<'declineInvitation'>): Promise<boolean> {
@@ -221,7 +209,7 @@ export function createInvitations(needs: InvitationsNeeds) {
       const invitation = await findOpen(db, hash)
       if (!invitation || !(await mayBeFor(personId, invitation.email))) return 'link_unusable'
 
-      return db.transaction(async (tx) => {
+      const accepted = await db.transaction(async (tx) => {
         await lockCircle(tx, invitation.circleId)
         const already = await tx.query(
           'select 1 from circle_member where circle_id = $1 and person_id = $2 and removed_at is null',
@@ -233,9 +221,11 @@ export function createInvitations(needs: InvitationsNeeds) {
         await welcome(tx, mine, personId)
         if (mine.personId === null) return 'accepted'
         await takePlace(tx, { ...mine, personId })
-        await replace(tx, mine.circleId, mine.personId, personId)
+        await replace(tx, trash, mine.circleId, { before: mine.personId, now: personId })
         return 'accepted'
       })
+      background(trash.empty())
+      return accepted
     },
   }
 
@@ -261,29 +251,6 @@ interface Invited {
 }
 type Refused = 'not_found' | 'invalid_request' | 'circle_full'
 export type Invitations = ReturnType<typeof createInvitations>
-
-const openWhere = (which: string) => `
-  select invitation.id, invitation.circle_id as "circleId", circle.name as "circleName",
-         invitation.invited_by as "invitedBy", inviter.name as "inviterName", invitation.email,
-         invitation.person_id as "personId", coalesce(person.name, invitation.name) as name,
-         invitation.call_name as "callName", coalesce(person.language, invitation.language) as language,
-         ${isoTime('invitation.expires_at')} as "expiresAt"
-    from invitation
-    join circle on circle.id = invitation.circle_id
-    join person inviter on inviter.id = invitation.invited_by
-    left join person on person.id = invitation.person_id
-   where ${which} and invitation.expires_at > now()
-     and invitation.joined_at is null and invitation.declined_at is null
-     and (invitation.person_id is null or (person.login_id is null and exists (
-           select 1 from circle_member member
-            where member.circle_id = circle.id and member.person_id = person.id and member.removed_at is null)))`
-
-const OPEN = openWhere('invitation.token_hash = $1')
-
-async function findOpen(db: DatabasePort, hash: string): Promise<Invitation | null> {
-  const [invitation] = await db.query<Invitation>(OPEN, [hash])
-  return invitation ?? null
-}
 
 async function isWaitingToJoin(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {
   const rows = await tx.query(

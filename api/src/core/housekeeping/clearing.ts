@@ -1,5 +1,6 @@
 import type { CircleId, MediaId } from '@anvaya/shared'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import { READING_PLACE } from '../../jobs'
 import { forgetOldDrafts } from '../letters'
 import type { MediaDoor } from '../media'
 import { asDays, countRows, deleteRows, QUIET, rowsOf, UNUSED_UPLOAD, UNUSED_UPLOAD_LATER } from './due'
@@ -179,6 +180,8 @@ async function filesIn(db: DatabasePort, circleId: CircleId): Promise<string[]> 
      select audio_path as path from said where audio_path is not null
      union
      select content->>'path' from derived join said on said.id = turn_id where kind = 'read_aloud'
+     union
+     select ${READING_PLACE} from reading where circle_id = $1 and made_at is not null
      union
      select path from media join letter_media on media_id = media.id join letter on letter.id = letter_id
       where circle_id = $1 and to_everyone`,

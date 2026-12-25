@@ -4,6 +4,8 @@ import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
 import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
+import type { Trash } from '../trash'
+import { endVoiceIn } from '../voices'
 import { lockCircle, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
 import { seeCircle } from './see-circle'
@@ -14,8 +16,23 @@ export type CitySet = Circle | 'not_found' | 'invalid_request'
 export type Confirmed = Circle | 'not_found' | 'invalid_request'
 export type RoleSet = Circle | Refused | 'must_join_first' | 'core_full'
 
+export interface MembersNeeds {
+  db: DatabasePort
+  limits: CircleLimits
+  trash: Trash
+  now: () => Date
+  background: (work: Promise<void>) => void
+}
+
 /** Who runs a circle, who somebody is, and who goes. Every change locks the circle first. */
-export function createMembers(db: DatabasePort, limits: CircleLimits, now: () => Date) {
+export function createMembers({ db, limits, trash, now, background }: MembersNeeds) {
+  /** Their voice goes with them, so files may have to go too. */
+  async function andTheirFiles(change: Promise<Removed>): Promise<Removed> {
+    const removed = await change
+    background(trash.empty())
+    return removed
+  }
+
   return {
     setRole(actor: PersonId, { circleId, personId, role }: Input<'setRole'>): Promise<RoleSet> {
       return db.transaction(async (tx) => {
@@ -75,19 +92,38 @@ export function createMembers(db: DatabasePort, limits: CircleLimits, now: () =>
 
     /** Ends their access at once. */
     remove(actor: PersonId, { circleId, personId }: Input<'removeMember'>): Promise<Removed> {
-      return db.transaction(async (tx) => {
+      const change = db.transaction<Removed>(async (tx) => {
         await lockCircle(tx, circleId)
         if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
-        return (await end(tx, circleId, personId, now())) ?? 'invalid_request'
+        return (await end(tx, circleId, personId)) ?? 'invalid_request'
       })
+      return andTheirFiles(change)
     },
 
     leave(personId: PersonId, circleId: CircleId): Promise<Removed> {
-      return db.transaction(async (tx) => {
+      const change = db.transaction<Removed>(async (tx) => {
         await lockCircle(tx, circleId)
-        return (await end(tx, circleId, personId, now())) ?? 'not_found'
+        return (await end(tx, circleId, personId)) ?? 'not_found'
       })
+      return andTheirFiles(change)
     },
+  }
+
+  /** Null when they aren't in the circle. */
+  async function end(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<Removed | null> {
+    const member = await findMember(tx, circleId, personId)
+    if (!member) return null
+    const refused = await whyStay(tx, circleId, member)
+    if (refused) return refused
+    await tx.query('update circle_member set removed_at = now() where circle_id = $1 and person_id = $2', [
+      circleId,
+      personId,
+    ])
+    await endInvitations(tx, circleId, personId)
+    await forgetChildrenOf(tx, personId, circleId)
+    await stopLetters(tx, { circleId, personId, now: now() })
+    await endVoiceIn(tx, trash, personId, circleId)
+    return 'removed'
   }
 
   async function whyNotCore(tx: DatabasePort, circleId: CircleId, member: Found) {
@@ -99,22 +135,6 @@ export function createMembers(db: DatabasePort, limits: CircleLimits, now: () =>
 export type Members = ReturnType<typeof createMembers>
 
 type Found = Pick<Member, 'role' | 'joined'>
-
-/** Null when they aren't in the circle. */
-async function end(tx: DatabasePort, circleId: CircleId, personId: PersonId, now: Date): Promise<Removed | null> {
-  const member = await findMember(tx, circleId, personId)
-  if (!member) return null
-  const refused = await whyStay(tx, circleId, member)
-  if (refused) return refused
-  await tx.query('update circle_member set removed_at = now() where circle_id = $1 and person_id = $2', [
-    circleId,
-    personId,
-  ])
-  await endInvitations(tx, circleId, personId)
-  await forgetChildrenOf(tx, personId, circleId)
-  await stopLetters(tx, { circleId, personId, now })
-  return 'removed'
-}
 
 /** For good: getting the right to invite back doesn't open them again. */
 async function endInvitations(tx: DatabasePort, circleId: CircleId, invitedBy: PersonId): Promise<void> {

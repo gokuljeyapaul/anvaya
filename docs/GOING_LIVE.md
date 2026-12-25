@@ -199,6 +199,7 @@ Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no sec
 - **A new database password:** save `DATABASE_URL` anew. Then make a new token for setting up, run **Set up**, and delete the token. Until then, Anvaya can't reach its database.
 - **A new certificate from Supabase:** the same, with `DATABASE_CA`.
 - **Any other key:** save it, then run **Deploy**.
+- **Before the first real person makes a passkey:** be sure of the address. Passkeys belong to `anvaya.dabll.ing`, and every one of them stops working if it changes. A password still works.
 - **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**.
 
 ## What isn't proven

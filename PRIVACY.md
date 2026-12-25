@@ -16,21 +16,24 @@
 
 - Names, email addresses, and who is in which family circle.
 - Recordings and written questions, and what is made from them, such as captions.
+- Posts, letters and memories, with the pictures, videos and recordings in them, and who may see each.
 - For a child: a nickname, an age group, and the stories their adult chose. All of it is deleted at once when the adult removes the profile, leaves the circle, stops running it, or closes their account, or when the circle closes.
 - One sign-in cookie. There are no advertising or tracking cookies.
+- For passkeys, only the public half. The other half, and your fingerprint or face, never reach us.
+- What you say when someone joins: "Yes, that's them", or "Not them". They are not told what you said.
 
 To stop people guessing passwords and links, we count attempts under a scrambled form of the email or internet address, and clear those counts.
 
-Private links and invitations expire. We store only a scrambled form of them, never the links themselves.
+Private links, invitations and recovery codes are stored only in a scrambled form, never as they are. Links and invitations expire.
 
 ## Who else will handle it
 
-| Service                                                 | What for                                                                                |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. |
-| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                            |
-| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                            |
-| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                |
+| Service                                                 | What for                                                                                                                                                                                     |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sarvam AI](https://www.sarvam.ai/privacy-policy)       | Writing stories down, translating, and reading aloud. Stories go there only with a yes. So do handwritten pages, spoken letters, and letters to be translated: only with their writer's yes. |
+| [Cloudflare](https://www.cloudflare.com/privacypolicy/) | Running the app, and keeping recordings, pictures and videos                                                                                                                                 |
+| [Supabase](https://supabase.com/privacy)                | Signing in, and the database                                                                                                                                                                 |
+| [Resend](https://resend.com/legal/privacy-policy)       | Sending emails, only if we turn email on                                                                                                                                                     |
 
 All of them are built in. None holds anybody's data yet.
 

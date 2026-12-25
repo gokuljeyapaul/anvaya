@@ -16,10 +16,10 @@ import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { forgetTranslationsOf } from '../../jobs'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
 import type { MediaDoor, Recording, Refusal } from '../media'
+import { forgetWhatAiMadeOf } from '../readings'
 import type { Trash } from '../trash'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
@@ -78,6 +78,18 @@ export function createStories(needs: StoriesNeeds) {
   /** One recording belongs to one turn. */
   const mayUse = async (tx: DatabasePort, { recording }: Said) =>
     recording === null || (await recordings.use(tx, recording))
+
+  /** The turn here that this recording already is, if they answered with it. */
+  async function sentBefore(
+    tx: DatabasePort,
+    { threadId, authorId, recording }: Pick<NewTurn, 'threadId' | 'authorId' | 'recording'>,
+  ): Promise<TurnId | null> {
+    const [turn] = await tx.query<{ id: TurnId }>(
+      `select id from turn where thread_id = $1 and author_id = $2 and audio_path = $3 and kind <> 'question'`,
+      [threadId, authorId, recording?.path ?? null],
+    )
+    return turn?.id ?? null
+  }
 
   return {
     startUpload: (owner: PersonId, contentType: AudioContentType) => media.startRecording(owner, contentType),
@@ -139,7 +151,10 @@ export function createStories(needs: StoriesNeeds) {
     newsFor: (viewer: PersonId) => newsFor(db, viewer),
     markHeard: (listener: PersonId, threadId: ThreadId) => markHeard(db, listener, threadId),
 
-    /** The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask. */
+    /**
+     * The teller's first turn in a thread is their story, and everything after it is a reply. Null as for ask, but the
+     * same recording sent here again gives the same turn, so a phone that lost the first reply can be sure.
+     */
     async reply(
       author: PersonId,
       { threadId, said }: Input<'reply'>,
@@ -156,8 +171,10 @@ export function createStories(needs: StoriesNeeds) {
         )
         if (!thread) return null
         if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
-        if (!(await mayUse(tx, content))) return null
-        const id = await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
+        const id = (await mayUse(tx, content))
+          ? await addTurn(tx, { threadId, authorId: author, kind: thread.kind, ...content })
+          : await sentBefore(tx, { threadId, authorId: author, ...content })
+        if (!id) return null
         const { turns } = await readThread(tx, author, threadId, jobs.understandingOf)
         return turns.find((added) => added.id === id) ?? null
       })
@@ -199,6 +216,7 @@ export function createStories(needs: StoriesNeeds) {
       const readAloud = await jobs.readAloudOf(db, turnId)
       return {
         ...rest,
+        threadId,
         question: readAloud?.text ?? rest.question,
         readAloudUrl: await playUrl(readAloud?.path ?? null),
         originalUrl: await playUrl(audioPath),
@@ -227,17 +245,16 @@ export function createStories(needs: StoriesNeeds) {
         if (await recordings.use(tx, recording)) {
           if (!(await useLink(tx, linkId))) return 'link_used'
           // Since they have joined, only they decide, and no longer a link that somebody else may hold.
-          if (!teller.hasJoined)
-            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, forgetTranslationsOf)
+          if (!teller.hasJoined) {
+            await setConsent(tx, teller.id, { kind: 'ai_processing', granted: aiAllowed }, () =>
+              forgetWhatAiMadeOf(tx, trash, teller.id),
+            )
+          }
           await addTurn(tx, { threadId, authorId: teller.id, kind: 'story', recording, text: null })
           return 'saved'
         }
-        const same = await tx.query('select 1 from turn where thread_id = $1 and author_id = $2 and audio_path = $3', [
-          threadId,
-          teller.id,
-          recording.path,
-        ])
-        return same.length > 0 ? 'saved' : 'recording_missing'
+        const same = await sentBefore(tx, { threadId, authorId: teller.id, recording })
+        return same ? 'saved' : 'recording_missing'
       })
       if (answered === 'saved') wake()
       return answered
