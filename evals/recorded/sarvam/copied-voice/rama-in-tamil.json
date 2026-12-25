@@ -1,0 +1,173 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/voices/clone [[\"ref_audio\",\"audio/wav\"],[\"text\",\"ராமர் காட்டுக்குப் போனார். சீதையும் லட்சுமணனும் கூடப் போனார்கள்.\"],[\"language_code\",\"ta-IN\"],[\"output_audio_codec\",\"mp3\"]]",
+    "status": 200,
+    "answer": {
+      "audio_b64": "SUQz",
+      "audio": "SUQz",
+      "request_id": "20261225_2a606a2d-a935-40ea-9ed3-38dc2d7639bc",
+      "audio_duration": 4.191201814058957
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1 {\"job_parameters\":{\"model\":\"saaras:v4\",\"mode\":\"transcribe\",\"language_code\":\"ta-IN\",\"timestamp_granularity\":\"word\",\"keyterms\":[\"Arjun\",\"Appa\",\"Paati\"]},\"callback\":{\"url\":\"https://api.anvaya.test/callbacks/speech\",\"auth_token\":\"never-used\"}}",
+    "status": 202,
+    "answer": {
+      "job_id": "20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1",
+      "storage_container_type": "AWS",
+      "job_parameters": {
+        "language_code": "ta-IN",
+        "model": "saaras:v4",
+        "mode": "transcribe",
+        "keyterms": [
+          "Arjun",
+          "Appa",
+          "Paati"
+        ],
+        "language_hints": null,
+        "with_timestamps": false,
+        "timestamp_granularity": "word",
+        "with_diarization": false,
+        "num_speakers": null,
+        "input_audio_codec": null
+      },
+      "job_state": "Accepted"
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/upload-files {\"job_id\":\"20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1\",\"files\":[\"recording\"]}",
+    "status": 200,
+    "answer": {
+      "job_id": "20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1",
+      "job_state": "Accepted",
+      "upload_urls": {
+        "recording": {
+          "file_url": "https://storage.test/recording",
+          "file_metadata": null
+        }
+      },
+      "storage_container_type": "AWS"
+    }
+  },
+  {
+    "request": "PUT https://storage.test/recording",
+    "status": 200,
+    "answer": null
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1/start {}",
+    "status": 200,
+    "answer": {
+      "job_state": "Pending",
+      "created_at": "2026-12-25T06:45:08.236389+00:00",
+      "updated_at": "2026-12-25T06:45:11.433897+00:00",
+      "job_id": "20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1",
+      "total_files": 1,
+      "successful_files_count": 0,
+      "failed_files_count": 0,
+      "storage_container_type": "AWS",
+      "error_message": "",
+      "job_details": []
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/speech-to-text/job/v1/20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1/status",
+    "status": 200,
+    "answer": {
+      "job_state": "Completed",
+      "created_at": "2026-12-25T06:45:08.236389+00:00",
+      "updated_at": "2026-12-25T06:45:13.536857+00:00",
+      "job_id": "20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1",
+      "total_files": 1,
+      "successful_files_count": 1,
+      "failed_files_count": 0,
+      "storage_container_type": "AWS",
+      "error_message": "",
+      "job_details": [
+        {
+          "inputs": [
+            {
+              "file_name": "recording",
+              "file_id": "0"
+            }
+          ],
+          "outputs": [
+            {
+              "file_name": "0.json",
+              "file_id": "0.json"
+            }
+          ],
+          "state": "Success",
+          "error_message": "",
+          "exception_name": null
+        }
+      ]
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/speech-to-text/job/v1/download-files {\"job_id\":\"20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1\",\"files\":[\"0.json\"]}",
+    "status": 200,
+    "answer": {
+      "job_id": "20261225_fac0bc69-7a2a-4106-8472-d6eef84f66f1",
+      "job_state": "Completed",
+      "download_urls": {
+        "0.json": {
+          "file_url": "https://storage.test/transcript",
+          "file_metadata": null
+        }
+      },
+      "storage_container_type": "AWS"
+    }
+  },
+  {
+    "request": "GET https://storage.test/transcript",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_8da83d59-e445-40b5-808d-3e92ba27883f",
+      "transcript": "ராமர் காட்டுக்குப் போனார். சீதையும் லட்சுமணனும் கூடப் போனார்கள்.",
+      "timestamps": null,
+      "words": [
+        {
+          "text": "ராமர்",
+          "start": 0.094,
+          "end": 0.516
+        },
+        {
+          "text": "காட்டுக்குப்",
+          "start": 0.526,
+          "end": 0.977
+        },
+        {
+          "text": "போனார்.",
+          "start": 1.01,
+          "end": 1.502
+        },
+        {
+          "text": "சீதையும்",
+          "start": 1.662,
+          "end": 2.428
+        },
+        {
+          "text": "லட்சுமணனும்",
+          "start": 2.457,
+          "end": 3.25
+        },
+        {
+          "text": "கூடப்",
+          "start": 3.25,
+          "end": 3.561
+        },
+        {
+          "text": "போனார்கள்.",
+          "start": 3.58,
+          "end": 4.213
+        }
+      ],
+      "diarized_transcript": null,
+      "language_code": "ta-IN",
+      "language_probability": null,
+      "audio_hash": "removed",
+      "audio_mime": "audio/wav"
+    }
+  }
+]

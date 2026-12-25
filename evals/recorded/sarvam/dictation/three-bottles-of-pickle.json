@@ -1,0 +1,67 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/text-to-speech {\"text\":\"அன்புள்ள மீரா, ம்ம், மாங்காய் ஊறுகாய் போட்டாச்சு. ம்ம், மூணு பாட்டில் அனுப்பறேன். பதினஞ்சாம் தேதி முருகன் கொண்டு வருவான்.\",\"language_code\":\"ta-IN\",\"model\":\"bulbul:v4-flash\",\"speaker\":\"meenakshi_ta_narration\",\"pace\":0.9,\"output_audio_codec\":\"mp3\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_17ea1792-89d2-43b5-a2b5-946b2038d58e",
+      "audios": [
+        "SUQz"
+      ]
+    }
+  },
+  {
+    "request": "POST https://api.sarvam.ai/v2/dictate/jobs [[\"file\",\"audio/webm\"],[\"language_code\",\"ta-IN\"]]",
+    "status": 202,
+    "answer": {
+      "job_id": "95a8d60b-bf33-417d-8881-fd4fc64ac368",
+      "job_state": "Accepted"
+    }
+  },
+  {
+    "request": "GET https://api.sarvam.ai/v2/dictate/jobs/95a8d60b-bf33-417d-8881-fd4fc64ac368",
+    "status": 200,
+    "answer": {
+      "completed_at": "2026-12-25T06:44:45Z",
+      "created_at": "2026-12-25T06:44:45Z",
+      "error": null,
+      "expires_at": "2027-01-01T06:44:45Z",
+      "job_id": "95a8d60b-bf33-417d-8881-fd4fc64ac368",
+      "job_state": "Completed",
+      "result": {
+        "corrections": [],
+        "degraded": null,
+        "language_code": "ta-IN",
+        "model": "dictate-v1-2026-11-11",
+        "sections": [
+          {
+            "corrections": [],
+            "degraded": null,
+            "end_s": 8.934,
+            "index": 0,
+            "segment_indices": [
+              0
+            ],
+            "source_end_byte": 268,
+            "source_start_byte": 0,
+            "start_s": 0,
+            "text": "அன்புள்ள மீரா, மாங்காய் ஊறுகாய் போட்டாச்சு. 3 பாட்டில் அனுப்புறேன். 15ஆம் தேதி முருகன் கொண்டு வருவான்."
+          }
+        ],
+        "segments": [
+          {
+            "end_s": 8.934,
+            "index": 0,
+            "start_s": 0,
+            "transcript": "அன்புள்ள மீரா, மாங்காய் ஊறுகாய் போட்டாச்சு. 3 பாட்டில் அனுப்புறேன். 15ஆம் தேதி முருகன் கொண்டு வருவான்."
+          }
+        ],
+        "text": "அன்புள்ள மீரா, மாங்காய் ஊறுகாய் போட்டாச்சு. 3 பாட்டில் அனுப்புறேன். 15ஆம் தேதி முருகன் கொண்டு வருவான்.",
+        "transcript": "அன்புள்ள மீரா, மாங்காய் ஊறுகாய் போட்டாச்சு. 3 பாட்டில் அனுப்புறேன். 15ஆம் தேதி முருகன் கொண்டு வருவான்.",
+        "usage": {
+          "audio_duration_s": 8.934,
+          "words": 13
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "request": "POST https://api.sarvam.ai/translate {\"input\":\"Dear Thatha, did you take your 2 tablets today? I miss you very much. I will come to Madurai on 9 January. With love, Arjun.\",\"source_language_code\":\"en-IN\",\"target_language_code\":\"ta-IN\",\"model\":\"sarvam-translate:v1\"}",
+    "status": 200,
+    "answer": {
+      "request_id": "20261225_d160f9ca-9c2a-443a-84d8-5af3783f907b",
+      "translated_text": "அன்புள்ள தாத்தா, இன்று மாத்திரை 2 எடுத்துக்கொண்டீர்களா? உங்களை நான் மிகவும் மிஸ் செய்கிறேன். ஜனவரி 9-ம் தேதி மதுரைக்கு வருகிறேன். அன்புடனும், அர்ஜுன்.",
+      "source_language_code": "en-IN"
+    }
+  }
+]

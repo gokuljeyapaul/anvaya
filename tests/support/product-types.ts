@@ -23,7 +23,8 @@ export interface Products {
   pages: {
     /** The same pages give the same job, so asking again never pays twice. */
     startReading: (input: { pages: ArrayBuffer[]; language: Language }) => Promise<{ jobId: string }>
-    fetchReading: (jobId: string) => Promise<StillWorking | { status: 'done'; text: string }>
+    /** What the writer may have crossed out is in `doubtful`, in order, and not in the text. */
+    fetchReading: (jobId: string) => Promise<StillWorking | { status: 'done'; text: string; doubtful: string[] }>
   }
   /** For letters. Stories stay with the reader that knows the whole story. */
   translation: { translate: (input: { text: string; from: Language; to: Language }) => Promise<string> }
