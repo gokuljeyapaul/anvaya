@@ -15,7 +15,8 @@ beforeEach(async () => {
   await database().pool.query('truncate person, circle cascade')
   outside = createOutside(database())
 })
-afterEach(() => {
+afterEach(async () => {
+  await outside.settle()
   expect(outside.problems).toEqual([])
 })
 

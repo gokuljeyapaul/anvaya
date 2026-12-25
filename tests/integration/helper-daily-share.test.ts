@@ -133,7 +133,7 @@ describe('when it is used up', () => {
 
   it('every other AI job still works for her', async () => {
     await isToldKindly(await usesItUp())
-    const taleId = must(await seeTales(family.paati.call)).tales[0]?.id
+    const taleId = must(await seeTales(family.paati.call)).items[0]?.id
     const { id } = must(await askFor(family.paati.call, family.circle, { what: { kind: 'tale', taleId } }))
     await world.settle()
     expect(must(await seeReading(family.paati.call, id)).status).toBe('ready')
@@ -153,7 +153,8 @@ describe('the others in the family', () => {
     await world.settle()
     const { call } = family.arjun
     const seen = async () => [
-      must(await call('home', {})),
+      must(await call('seeCircles', {})),
+      must(await call('seeNews', {})),
       must(await call('seeCircle', { circleId: family.circle.id })),
       await has(call),
       world.email.sent.length,

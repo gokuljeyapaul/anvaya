@@ -42,7 +42,7 @@ describe('18. The voice helper', () => {
     expect(await lettersOf('arjun')).toBe(1)
     world.helper.answers = () => ({ want: 'remove', name: 'Arjun' })
     expect(await talking.says('Remove Arjun')).toMatchObject({ wants: 'words', pending: null })
-    expect(must(await family.arjun.call('home', {})).circles).toHaveLength(1)
+    expect(must(await family.arjun.call('seeCircles', {})).items).toHaveLength(1)
   })
 
   it('18.2 It can never do or see more than the person it is helping. Its conversation belongs to that person on that one phone, and ends after 10 minutes.', async () => {
@@ -121,6 +121,6 @@ describe('18. The voice helper', () => {
     must(await talking.tell({ kind: 'tap', pendingId: waitingIn(ready), yes: true }))
     expect(await lettersOf('arjun')).toBe(1)
     expect(must(await seeHelper(family.paati.call)).isThere).toBe(true)
-    must(await family.paati.call('home', {}))
+    must(await family.paati.call('seeNews', {}))
   })
 })

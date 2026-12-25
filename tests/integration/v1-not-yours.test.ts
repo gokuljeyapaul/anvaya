@@ -7,6 +7,7 @@ import { allowAi, showsPage, startDraft } from '../support/letter-drafts'
 import { writeToAll } from '../support/letters'
 import { createMemory } from '../support/memories'
 import { must } from '../support/people'
+import { startHelper } from '../support/helper'
 import { askFor } from '../support/readings'
 import { answerTo, everythingIn, REQUESTS } from '../support/requests'
 import { createWorld } from '../support/world'
@@ -34,6 +35,7 @@ const SAID: Record<string, object> = {
   createChild: KAVYA,
   updateChild: { name: 'Mine', ageBand: '4-6' },
   putOnShelf: { title: 'Mine', mark: 'seen' },
+  tellHelper: { turn: { kind: 'tap', pendingId: crypto.randomUUID(), yes: true } },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
 }
 /** These name what they are about in the body, and that is guarded all the same. */
@@ -69,6 +71,7 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
     memoryId: must(await createMemory(arjun, memory)).id,
     readingId: must(await askFor(arjun, circle, { what: { kind: 'story', turnId: storyId }, language: 'ta-IN' })).id,
     childId: must(await createChild(arjun, circle)).id,
+    conversationId: must(await startHelper(arjun)).conversationId,
     draftId: must(await startDraft(arjun, [await showsPage(world, arjun)])).id,
   }
   const { call: stranger } = await newPerson(world, 'Somebody')
