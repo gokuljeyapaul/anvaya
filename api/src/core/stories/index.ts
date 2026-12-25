@@ -189,14 +189,14 @@ export function createStories(needs: StoriesNeeds) {
       background(trash.empty())
     },
 
-    /** Null when the turn was only written, never spoken. `not_ready` for the moment it takes to clean it. */
-    async play(turnId: TurnId): Promise<Output<'play'> | 'not_ready' | null> {
+    /** Null when the turn was only written, never spoken. `still_working` for the moment it takes to clean it. */
+    async play(turnId: TurnId): Promise<Output<'play'> | 'still_working' | null> {
       const [turn] = await db.query<{ path: string | null; isReady: boolean }>(
         `select turn.audio_path as path, ${IS_READY} as "isReady" from turn where turn.id = $1`,
         [turnId],
       )
       if (!turn?.path) return null
-      return turn.isReady ? files.playLink(turn.path) : 'not_ready'
+      return turn.isReady ? files.playLink(turn.path) : 'still_working'
     },
 
     async seeQuestion({ threadId }: LinkCaller): Promise<Output<'seeQuestion'>> {

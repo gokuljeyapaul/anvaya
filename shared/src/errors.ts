@@ -24,6 +24,8 @@ export const ERROR_STATUS = {
   // A letter by post, when nobody said where these people live.
   city_needed: 409,
   letter_landed: 409,
+  // A recording that is still being cleaned. Asking again in a moment works.
+  still_working: 409,
   // The family's own file.
   file_too_big: 413,
   // The request itself.
@@ -34,6 +36,7 @@ export const ERROR_STATUS = {
   link_unusable: 410,
   too_many_tries: 429,
   internal: 500,
+  // Not set up here, or not built yet. Asking again won't help.
   not_ready: 501,
 } as const
 

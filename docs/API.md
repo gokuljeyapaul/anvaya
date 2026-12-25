@@ -23,13 +23,13 @@ Everything else needs a `v2` beside it, because a phone app that somebody instal
 ## Rules
 
 1. **Addresses are things, not actions.** `POST /circles/:circleId/letters`, not `/sendLetter`. They are in lower case, with hyphens. What needs more than `GET`, `PUT` and `DELETE` is a thing of its own, such as a `completion` or a `closure`.
-2. **`GET` changes nothing. `PUT` and `DELETE` can be repeated safely.** Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
+2. **`GET` changes nothing that anybody asked to change. `PUT` and `DELETE` can be repeated safely.** Opening a circle or a thread does note that it was opened. Repeating `PUT /me/password` changes nothing more, but needs a new proof, because each proof works once. Neither `GET` nor `DELETE` has a body. That is why closing an account, which needs a proof, is `POST /me/closure`.
 3. **Every endpoint says who may call it.** `can()` runs before its code does.
 4. **"Not yours" and "doesn't exist" look the same:** `404 not_found`.
 5. **Errors are codes**, such as `circle_full`. The interface chooses the words. [More](#when-it-doesnt-work).
 6. **Files never pass through the API.** It gives a short-lived address, and the phone sends the file straight to private storage.
 7. **Slow work never holds up an answer.** The thing is saved and returned at once with a `status`, such as `waiting` or `ready`. The screen asks again.
-8. **Lists come in pages:** `?before=<cursor>&limit=20` gives `{ items, next }`. `next` is null at the end. A list that stays short, such as the members of a circle, comes whole. So do a circle's kept words, for now.
+8. **Lists come in pages:** `?before=<cursor>&limit=20` gives `{ items, next }`. `next` is null at the end. A list with a small limit, such as the members of a circle, comes whole. So do three that can grow, in `v1`: the kept words of a circle (`ourWords`), the turns of a thread (`seeThread`) and the news on the first page (`home`). Paging can be added to them later, for whoever asks for it, without breaking anybody.
 9. **Times are UTC, in ISO 8601.** A person's time zone is used only for showing a time or choosing one.
 10. **What is sent is JSON**, with `Content-Type: application/json`, and at most 64 KB. Anything but a `GET` needs our own address as `Origin`.
 
@@ -52,7 +52,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 The checks run in this order, and the first that fails is the answer:
 

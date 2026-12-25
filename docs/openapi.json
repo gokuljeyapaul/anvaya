@@ -10488,7 +10488,8 @@
                     "last_way_in",
                     "media_in_use",
                     "city_needed",
-                    "letter_landed"
+                    "letter_landed",
+                    "still_working"
                   ]
                 },
                 "people": {
