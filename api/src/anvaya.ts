@@ -190,6 +190,7 @@ export function createAnvaya({ database, signIn, files, ai, email }: Ports, sett
     }),
     {
       ...settings,
+      checkDatabase: () => database.query('select 1'),
       can: createCan(database, now),
       identify,
     },

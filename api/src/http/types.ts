@@ -25,6 +25,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Fails when the database can't be reached. */
+  checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */
   report: (error: unknown) => void
 }

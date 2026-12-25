@@ -25,6 +25,9 @@ export function createSupabaseDatabase({ url, certificate }: SupabaseDatabaseNee
   return overNetwork(url, { ssl, keepAlive: true })
 }
 
+/** Hyperdrive is inside Cloudflare, so there is nothing to encrypt. It checks who the real server is, and we can't. */
+export const createHyperdriveDatabase = (url: string): OpenDatabase => overNetwork(url, {})
+
 /**
  * Nothing here may outlive a transaction: a pooler hands the connection to somebody else after each. So no statement
  * gets a name, and nothing is set.

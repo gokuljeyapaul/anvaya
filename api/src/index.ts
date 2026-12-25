@@ -1,14 +1,9 @@
-import { createApp } from './http/create-app'
+import { answer, catchUp } from './worker'
+import type { Env } from './worker/settings'
+import type { Run } from './worker/run'
 
-/** Closed to everyone until the real database and sign-in are connected. */
-export default createApp(
-  {},
-  {
-    webOrigin: 'http://localhost:5173',
-    identify: () => Promise.resolve({ kind: 'stranger' }),
-    can: () => Promise.resolve(false),
-    report: () => {
-      // Error reporting arrives with the first deployment.
-    },
-  },
-)
+/** What Cloudflare runs. */
+export default {
+  fetch: answer,
+  scheduled: (_event: unknown, env: Env, run: Run) => catchUp(env, run),
+}

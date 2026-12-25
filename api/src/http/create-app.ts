@@ -32,7 +32,10 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   })
   app.notFound((c) => refuse(c, 'not_found'))
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'invalid_request') }))
-  app.get('/health', (c) => c.json({ ok: true }))
+  app.get('/health', async (c) => {
+    await services.checkDatabase?.()
+    return c.json({ ok: true })
+  })
 
   for (const name of Object.keys(contract) as EndpointName[]) {
     const endpoint: Endpoint = contract[name]

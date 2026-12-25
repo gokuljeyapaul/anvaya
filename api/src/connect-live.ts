@@ -2,7 +2,7 @@ import { needed, neededAddress, settingOr } from './choices'
 import type { Settings } from './choices'
 import type { DatabasePort, FilesPort, SignInPort } from './integrations/ports'
 import { createR2Files } from './integrations/r2'
-import { createSupabaseDatabase, createSupabaseSignIn } from './integrations/supabase'
+import { createHyperdriveDatabase, createSupabaseDatabase, createSupabaseSignIn } from './integrations/supabase'
 import type { OpenDatabase } from './integrations/supabase'
 
 /** The real services. Every setting is checked here, before anything is asked of anybody. */
@@ -13,6 +13,13 @@ export function connectDatabase(settings: Settings): OpenDatabase {
     url: neededAddress(settings, 'DATABASE_URL', 'postgresql'),
     certificate: settingOr(settings, 'DATABASE_CA', ''),
   })
+}
+
+/** From a Worker, whose binding holds the address. There is never another way in. */
+export function connectHyperdrive(binding: unknown): OpenDatabase {
+  const { connectionString } = (binding ?? {}) as { connectionString?: unknown }
+  const HYPERDRIVE = typeof connectionString === 'string' ? connectionString : ''
+  return createHyperdriveDatabase(neededAddress({ HYPERDRIVE }, 'HYPERDRIVE', 'postgresql'))
 }
 
 export function connectFiles(settings: Settings, send: typeof fetch): FilesPort {
