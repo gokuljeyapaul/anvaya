@@ -212,6 +212,7 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `post.when-now`, `post.when-slow`, `post.when-day`, `post.day`        | When, and the field for the day                                                                |
 | `post.happened`, `post.year`                                          | Optional. Opening the date when it happened, and its year                                      |
 | `post.send`, `post.agree`                                             | Sharing it, and agreeing to the check first                                                    |
+| `post.my-city`                                                        | Only when their own city is missing: to saying where they live, without losing what they wrote |
 | `post.done`                                                           | Each thing that was made, afterwards. A tap opens it                                           |
 | `thing.change`, `thing.new-words`, `thing.save`                       | Changing a post: the button, the field, and keeping it                                         |
 | `thing.circle`                                                        | Each circle, for sharing it there or taking it back                                            |
