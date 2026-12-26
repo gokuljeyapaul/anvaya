@@ -26,27 +26,44 @@ const repository = 'nishthara/anvaya'
 
 describe('what the pull request is told', () => {
   it('has the branch, what works and what doesn’t', () => {
-    const text = commentFor({ repository, best: { state, tried }, commit: 'b'.repeat(40), last: state })
-    expect(text).toContain('https://github.com/nishthara/anvaya/tree/integrated/70')
+    const text = commentFor({
+      repository,
+      best: { state, tried },
+      pushed: { commit: 'b'.repeat(40), branch: 'integrated/70-2' },
+      last: state,
+    })
+    expect(text).toContain('https://github.com/nishthara/anvaya/tree/integrated/70-2')
     expect(text).toMatch(/Asking.*works/)
     expect(text).toMatch(/Listening.*listen\.play/)
     expect(text).toContain('some-model')
+    const missing = { ...tried, flows: [{ name: 'Listening', ok: false }] }
+    const some = { best: { state, tried: missing }, pushed: null, last: state }
+    expect(commentFor({ repository, ...some })).toMatch(/Listening.*was not played/)
   })
 
   it('has nothing in it that a model or a design could use', () => {
     const evil = '@nishthara <img src=x> [here](https://example.com) `code`\n# Big\n![x](//example.com/x) &lt;'
     const flows = [{ name: evil, ok: false, stopped: evil }]
     const best = { state: { ...state, needs: [evil] }, tried: { ...tried, flows, problems: [evil] } }
-    const text = commentFor({ repository, best, commit: 'b'.repeat(40), last: best.state })
+    const text = commentFor({
+      repository,
+      best,
+      pushed: { commit: 'b'.repeat(40), branch: 'integrated/70-2' },
+      last: best.state,
+    })
     expect(text).not.toMatch(/@nishthara|<img|\]\(https:\/\/example|\n# Big|&lt;/)
     expect(text.length).toBeLessThan(60_000)
   })
 
   it('says plainly that nothing came of it', () => {
     const nothing = { ...state, changes: {}, usable: false, problems: ['No line'] }
-    const text = commentFor({ repository, best: null, commit: null, last: nothing })
+    const text = commentFor({ repository, best: null, pushed: null, last: nothing })
     expect(text).not.toContain('/tree/')
     expect(text).toContain('No line')
+    const why = 'All branches hold work of somebody.'
+    const kept = commentFor({ repository, best: { state, tried }, pushed: null, last: state, why })
+    expect(kept).toContain(why)
+    expect(kept).not.toMatch(/No model could connect|\/tree\//)
   })
 
   it('offers the round that played the most, and the later one when they are the same', () => {

@@ -2,11 +2,11 @@
 
 After [`integrate-it`](INTEGRATE_IT.md) has filmed a pull request, `integrate-with-ai.yml` lets a model on Ollama's cloud connect its screens to the backend. It also shows whether our documents are clear enough for somebody who has nothing else.
 
-1. GitHub is asked again whether the author, whoever put the label on and whoever started it are all owners. The pull request has to change exactly one design.
+1. GitHub is asked again whether the author, whoever put the label on, whoever pushed the commit and whoever started it, or started it again, are all owners. The pull request has to be a draft for `main` that was filmed, and to change exactly one design.
 2. The model gets the screens, [web/AGENTS.md](../web/AGENTS.md), [FRONTEND.md](FRONTEND.md), `web/src/flows`, and the parts of the contract that are used. It answers with files, and has no tools.
 3. Our code checks the answer. Only code in the design's own folder may change, and no step name or class may go.
 4. The result is played and checked for types and lint. What went wrong goes back to the model, for at most 3 rounds.
-5. The best round becomes one commit in the branch `integrated/<number>`, on top of the designer's, with a comment that links to it. Nothing is merged, and the designer's branch stays as it is.
+5. The best round becomes one commit in the branch `integrated/<number>`, on top of the designer's, with a comment that links to it. Nothing is merged, and the designer's branch stays as it is. If somebody has worked in that branch, or opened a pull request from it, it is left alone and the new work goes to `integrated/<number>-2`, up to `-9`. If the pull request was closed, lost its label or got a newer commit meanwhile, nothing is written.
 
 **What the backend part gets is advice only.** When the pull request also changes `api/`, `db/` or `shared/`, the model compares that once with our rules as they are on `main`. The comment has at most 5 remarks, each with a file, a line that was changed, a rule that is really written down, and why. It approves, blocks and changes nothing, and a person still has to read the code.
 
@@ -18,14 +18,16 @@ After [`integrate-it`](INTEGRATE_IT.md) has filmed a pull request, `integrate-wi
 4. Under "Environment secrets" add `OLLAMA_API_KEY`.
 5. In Actions, start "Check the Ollama key" on `main`.
 
-Without the key nothing is asked, and the film still comes. For a pull request that was filmed by hand, start "integrate-with-ai" by hand too, on `main`. To ask again about the same commit, delete the branch `integrated/<number>`.
+Without the key nothing is asked, and the film still comes. For a pull request that was filmed by hand, start "integrate-with-ai" by hand too, on `main`. To ask again about the same commit, delete the branch that has its result.
 
 ## What keeps it safe
 
 - The jobs with the key run only the scripts of `main`. The jobs that run the pull request's code, or the model's, have no secret and may write nothing.
+- Each job with the key asks first, in a step without the key, whether everybody and everything is still as in step 1. So does the one that writes. Starting a single job again goes no other way. A run from before yesterday can't go on: start a new one.
+- No job can keep a cache, because the deploy with the live keys would read it.
 - What is written in a design or in code is given to the model as data. If it obeys anyway, the rules above still hold.
 - The list of forbidden words in `rules.js` catches accidents. It is no wall: the separate jobs are, and the owners who read the result.
-- Every limit is in `scripts/integrate/ai/settings.js`: 5 calls in a run and one more for remarks, and 4 runs in a day. The plan is shared, and there is no paid model behind it.
+- Every limit is in `scripts/integrate/ai/settings.js`: 5 calls in a run and one more for remarks, and 12 jobs in a day that ask a model, remarks and tries included, which makes 24 calls at most. GitHub's own list of runs is counted. Jobs that ask wait for one another, up to 100 of them. The plan is shared, and there is no paid model behind it.
 
 ## How the model was chosen
 

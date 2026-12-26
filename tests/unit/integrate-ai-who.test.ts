@@ -6,17 +6,19 @@ const SHA = 'a'.repeat(40)
 const labeled = (login: string, name = settings.label) => ({ event: 'labeled', label: { name }, actor: { login } })
 const good = {
   repository: 'nishthara/anvaya',
-  run: { sha: SHA, actor: 'nishthara', triggeredBy: 'nishthara' },
+  run: { sha: SHA, people: ['nishthara', 'nishthara'] as (string | undefined)[], isFilmed: true, isFresh: true },
   pull: {
     number: 70,
     state: 'open',
+    draft: true,
+    base: { ref: 'main' },
     head: { sha: SHA, repo: { full_name: 'nishthara/anvaya' } },
     user: { login: 'designer' },
     labels: [{ name: settings.label }],
   },
   events: [labeled('nishthara')],
-  askedToday: 0,
-  doneFor: null as string | null,
+  turnsToday: 0,
+  doneIn: null as string | null,
 }
 type Asked = typeof good
 const MAY = new Map([
@@ -48,13 +50,18 @@ describe('who may have a pull request integrated', () => {
     ['an owner put on only another label', (a) => (a.events = [labeled('nishthara', 'bug')]), /owner/],
     ['nobody knows who put it on', (a) => (a.events = []), /owner/],
     ['a stranger wrote it', (a) => (a.pull.user.login = 'stranger'), /owner/],
-    ['a helper pushed to it', (a) => (a.run.actor = 'helper'), /owner/],
-    ['a helper ran it again', (a) => (a.run.triggeredBy = 'helper'), /owner/],
+    ['a helper pushed to it', (a) => (a.run.people[0] = 'helper'), /owner/],
+    ['a helper ran it again', (a) => a.run.people.push('helper'), /owner/],
+    ['nobody knows who pushed', (a) => a.run.people.push(undefined), /owner/],
+    ['it is no draft', (a) => (a.pull.draft = false), /draft/],
+    ['it is meant for another branch', (a) => (a.pull.base.ref = 'other'), /another branch/],
+    ['it was not filmed', (a) => (a.run.isFilmed = false), /filmed/],
+    ['the run is old', (a) => (a.run.isFresh = false), /another day/],
     ['somebody is called constructor', (a) => (a.pull.user.login = 'constructor'), /owner/],
     ['it has a newer commit', (a) => (a.pull.head.sha = 'b'.repeat(40)), /newer/],
     ['the commit is no commit', (a) => (a.run.sha = a.pull.head.sha = '--upload-pack=x'), /commit/],
-    ['this commit was integrated already', (a) => (a.doneFor = SHA), /already/],
-    ['there were enough today', (a) => (a.askedToday = settings.runsInADay), /today/],
+    ['this commit was integrated already', (a) => (a.doneIn = 'integrated/70-2'), /integrated\/70-2/],
+    ['there were enough today', (a) => (a.turnsToday = settings.turnsInADay), /today/],
   ])('not when %s', async (_name, change, reason) => {
     expect(await why(change)).toMatch(reason)
   })

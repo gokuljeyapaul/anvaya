@@ -5,6 +5,9 @@ name: Integrate with a model
 #
 # GitHub starts this from our main branch, whatever a pull request changes here. The jobs "ask" and "remark" have the key and
 # run nothing of a pull request. The jobs called "play" and "check" run it and have no key.
+#
+# Each job with the key asks once more who may, in a step that has no key, because somebody may start only that job again.
+# These jobs wait for one another, as the plan at Ollama is shared. A run that asks nothing takes no place in that queue.
 on:
   workflow_run:
     workflows: [integrate-it]
@@ -19,10 +22,8 @@ on:
 
 permissions: {}
 
-concurrency:
-  # One at a time, because the plan at Ollama is shared.
-  group: integrate-with-ai
-  cancel-in-progress: false
+# Code of a pull request runs in some of these jobs, and the deploy with the live keys would read a cache of main.
+cache-mode: none
 
 jobs:
   may:
@@ -64,9 +65,16 @@ jobs:
     if: needs.may.outputs.go == 'yes' && needs.may.outputs.backend == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: ask-a-model
+      queue: max
+      cancel-in-progress: false
     environment: staging
     permissions:
+      actions: read
       contents: read
+      issues: read
+      pull-requests: read
     outputs:
       remarks: ${{ steps.read.outputs.remarks }}
     steps:
@@ -75,7 +83,15 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/integrate
-      - id: read
+      - id: still
+        run: node scripts/integrate/ai/still.js
+        env:
+          NUMBER: ${{ needs.may.outputs.number }}
+          HEAD: ${{ needs.may.outputs.head }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Ask a model
+        id: read
+        if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/remark.js
         env:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
@@ -95,9 +111,16 @@ jobs:
     if: needs.may.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: ask-a-model
+      queue: max
+      cancel-in-progress: false
     environment: staging
     permissions:
+      actions: read
       contents: read
+      issues: read
+      pull-requests: read
     outputs:
       asked: ${{ steps.ask.outputs.asked }}
       usable: ${{ steps.ask.outputs.usable }}
@@ -107,7 +130,15 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/integrate
-      - id: ask
+      - id: still
+        run: node scripts/integrate/ai/still.js
+        env:
+          NUMBER: ${{ needs.may.outputs.number }}
+          HEAD: ${{ needs.may.outputs.head }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Ask a model
+        id: ask
+        if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
@@ -173,6 +204,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
         working-directory: pull
       - run: node ours/scripts/integrate/ai/check.js
@@ -192,9 +224,16 @@ jobs:
     if: ${{ !cancelled() && needs.ask-1.outputs.asked == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: ask-a-model
+      queue: max
+      cancel-in-progress: false
     environment: staging
     permissions:
+      actions: read
       contents: read
+      issues: read
+      pull-requests: read
     outputs:
       asked: ${{ steps.ask.outputs.asked }}
       usable: ${{ steps.ask.outputs.usable }}
@@ -204,22 +243,32 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/integrate
+      - id: still
+        run: node scripts/integrate/ai/still.js
+        env:
+          NUMBER: ${{ needs.may.outputs.number }}
+          HEAD: ${{ needs.may.outputs.head }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.still.outputs.go == 'yes'
         with:
           name: asked-1
           path: ${{ runner.temp }}/work/asked-1
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.still.outputs.go == 'yes'
         continue-on-error: true
         with:
           name: checked-1
           path: ${{ runner.temp }}/work/checked-1
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: needs.play-1.result == 'success'
+        if: steps.still.outputs.go == 'yes' && needs.play-1.result == 'success'
         continue-on-error: true
         with:
           name: film
           path: ${{ runner.temp }}/work/film
-      - id: ask
+      - name: Ask a model
+        id: ask
+        if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
@@ -286,6 +335,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
         working-directory: pull
       - run: node ours/scripts/integrate/ai/check.js
@@ -305,9 +355,16 @@ jobs:
     if: ${{ !cancelled() && needs.ask-2.outputs.asked == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: ask-a-model
+      queue: max
+      cancel-in-progress: false
     environment: staging
     permissions:
+      actions: read
       contents: read
+      issues: read
+      pull-requests: read
     outputs:
       asked: ${{ steps.ask.outputs.asked }}
       usable: ${{ steps.ask.outputs.usable }}
@@ -317,22 +374,32 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/integrate
+      - id: still
+        run: node scripts/integrate/ai/still.js
+        env:
+          NUMBER: ${{ needs.may.outputs.number }}
+          HEAD: ${{ needs.may.outputs.head }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.still.outputs.go == 'yes'
         with:
           name: asked-2
           path: ${{ runner.temp }}/work/asked-2
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.still.outputs.go == 'yes'
         continue-on-error: true
         with:
           name: checked-2
           path: ${{ runner.temp }}/work/checked-2
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: needs.play-2.result == 'success'
+        if: steps.still.outputs.go == 'yes' && needs.play-2.result == 'success'
         continue-on-error: true
         with:
           name: film
           path: ${{ runner.temp }}/work/film
-      - id: ask
+      - name: Ask a model
+        id: ask
+        if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
@@ -399,6 +466,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
         working-directory: pull
       - run: node ours/scripts/integrate/ai/check.js
@@ -419,7 +487,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
+      actions: read
       contents: write
+      issues: read
       pull-requests: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0

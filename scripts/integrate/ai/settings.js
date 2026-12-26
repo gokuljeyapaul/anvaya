@@ -10,7 +10,8 @@ export const settings = {
   rounds: 3,
   /** Both models together, over all rounds. */
   callsInARun: 5,
-  runsInADay: 4,
+  /** How many jobs may ask a model in a day, over all pull requests, remarks and tries included. Each asks twice at most. */
+  turnsInADay: 12,
   /** What a model may write in one call, its thinking included. */
   answerTokens: 64_000,
   /** With more, a model wrote everything twice while thinking, and had no room left for its answer. */

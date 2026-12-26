@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { STEP } from '../../scripts/integrate/ai/turns'
 import { settings } from '../../scripts/integrate/ai/settings'
 import { applies, inside, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
 import type { Asked, Settings } from '../support/workflow'
@@ -53,10 +54,46 @@ describe('the workflow that asks a model', () => {
       expect(job.environment, name).toBe(hasKey ? 'staging' : undefined)
       expect(JSON.stringify(job).includes('secrets.'), name).toBe(hasKey)
       if (!hasKey) continue
-      expect(job.permissions).toEqual({ contents: 'read' })
-      expect(scripts(job).trim()).toBe(`node scripts/integrate/ai/${name === 'remark' ? 'remark' : 'ask'}.js`)
+      expect(Object.values(inside(job.permissions)).every((right) => right === 'read')).toBe(true)
+      const script = name === 'remark' ? 'remark' : 'ask'
+      expect(scripts(job).split('\n').filter(Boolean)).toEqual([
+        'node scripts/integrate/ai/still.js',
+        `node scripts/integrate/ai/${script}.js`,
+      ])
       // Main's own files, and nothing of the pull request on the disk.
       expect(checkedOut(job)).toEqual([MAIN])
+    }
+  })
+
+  it('asks once more in each job with the key, in a step without it, and does nothing else without a yes', () => {
+    for (const [name, job] of [...having('ask-'), ...having('remark')]) {
+      const [checkout, still = {}, ...others] = stepsOf(job)
+      expect(words(checkout?.uses)).toMatch(/^actions\/checkout@/)
+      expect(still.id, name).toBe('still')
+      expect(inside(still.env)).toEqual({
+        NUMBER: '${{ needs.may.outputs.number }}',
+        HEAD: '${{ needs.may.outputs.head }}',
+        GITHUB_TOKEN: '${{ github.token }}',
+      })
+      // What it is called is how the turns of a day are counted.
+      const asking = others.filter((step) => JSON.stringify(step).includes('secrets.'))
+      expect(asking.map((step) => step.name)).toEqual([STEP])
+      expect(JSON.stringify(asking)).not.toMatch(/GITHUB_TOKEN|github\.token/)
+      for (const step of others) {
+        const isKeeping = words(step.uses).startsWith('actions/upload-artifact@')
+        const needs = isKeeping ? /^steps\.(?:ask|read)\.outputs\./ : /^steps\.still\.outputs\.go == 'yes'/
+        expect(words(step.if), name).toMatch(needs)
+      }
+    }
+  })
+
+  it('keeps no cache, because the deploy with the live keys would read one of main', () => {
+    expect(workflow['cache-mode']).toBe('none')
+    for (const [name, job] of jobs) {
+      expect(job['cache-mode'], name).toBeUndefined()
+      for (const { uses, with: how } of stepsOf(job)) {
+        if (words(uses).includes('setup-node')) expect(inside(how)['package-manager-cache']).toBe('false')
+      }
     }
   })
 
@@ -74,7 +111,7 @@ describe('the workflow that asks a model', () => {
   it('asks who may, and publishes, with nothing but the scripts of main', () => {
     const rights = {
       may: { actions: 'read', contents: 'read', issues: 'read', 'pull-requests': 'read' },
-      publish: { contents: 'write', 'pull-requests': 'write' },
+      publish: { actions: 'read', contents: 'write', issues: 'read', 'pull-requests': 'write' },
     }
     for (const [name, permissions] of Object.entries(rights)) {
       const job = inside(inside(workflow.jobs)[name])
@@ -92,6 +129,16 @@ describe('the workflow that asks a model', () => {
       expect(Number(words(job['timeout-minutes'])), name).toBeLessThanOrEqual(20)
     }
     expect(text).not.toMatch(/head_branch|head_commit|\.title|\.body|\.login/)
-    expect(inside(workflow.concurrency)).toEqual({ group: 'integrate-with-ai', 'cancel-in-progress': 'false' })
+  })
+
+  it('lets those with the key wait for one another, and nobody else take or lose a place', () => {
+    // On the whole workflow, every push to any pull request would take a place, and throw out who waits.
+    expect(workflow.concurrency).toBeUndefined()
+    for (const [name, job] of jobs) {
+      const hasKey = name.startsWith('ask-') || name === 'remark'
+      const queue = { group: 'ask-a-model', queue: 'max', 'cancel-in-progress': 'false' }
+      expect(job.concurrency, name).toEqual(hasKey ? queue : undefined)
+      if (hasKey) expect(words(job.if)).toMatch(/== 'yes'/)
+    }
   })
 })

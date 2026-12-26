@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import process from 'node:process'
 
 const MB_64 = 64 * 1024 * 1024
-const US = { NAME: 'Anvaya integration', EMAIL: 'integration@anvaya.invalid' }
+/** Who writes our commits. Nobody else has this address, so whatever has another is somebody's own work. */
+export const US = { NAME: 'Anvaya integration', EMAIL: 'integration@anvaya.invalid' }
 
 /**
  * A pull request as Git keeps it. Nothing of it is ever put on the disk or run, so a link in it leads nowhere.
@@ -49,15 +50,20 @@ export function openRepository(folder) {
     patch: (from, to, folders = []) =>
       git(['diff', '--no-ext-diff', '--no-textconv', '--full-index', '--binary', from, to, '--', ...folders]),
 
-    /** The token is in nobody's list of programs, and is not kept. @type {(sha: string, branch: string, token: string) => void} */
-    push(sha, branch, token) {
+    /**
+     * Only when the branch still ends in `was`, or isn't there when that is empty. So nobody's work is ever taken away.
+     * The token is in nobody's list of programs, and is not kept.
+     * @type {(sha: string, branch: { name: string, was: string }, token: string) => void}
+     */
+    push(sha, { name, was }, token) {
       const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
       const env = {
         GIT_CONFIG_COUNT: '1',
         GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader',
         GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
       }
-      git(['push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`], { env })
+      const ref = `refs/heads/${name}`
+      git(['push', '--quiet', `--force-with-lease=${ref}:${was}`, 'origin', `${sha}:${ref}`], { env })
     },
 
     /** @type {(sha: string, folders: string[]) => { path: string, isFile: boolean, bytes: number }[]} */

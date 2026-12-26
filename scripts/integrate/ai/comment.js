@@ -1,4 +1,5 @@
 import { plain } from '../untrusted.js'
+import { count } from './left.js'
 
 /** How we find our own comment again. */
 export const MARKER = '<!-- integrate-it-ai -->'
@@ -24,25 +25,25 @@ export function bestRound(rounds) {
 }
 
 /**
+ * @typedef {{ commit: string, branch: string }} Pushed
  * What a model, a design or a program said goes through `plain`, so nobody is called and nothing opens.
  * @typedef {{ remarks: import('./remarks.js').Remark[] | null, isWhole: boolean }} Backend
- * @param {{ repository: string, commit: string | null, best: Round | null, last: State | null, backend?: Backend | null }} all
- *   `commit` is what was pushed
+ * @param {{ repository: string, pushed: Pushed | null, best: Round | null, last: State | null, backend?: Backend | null, why?: string }} all
+ *   `why` says, in our own words, why a round that gave something isn't in a branch
  */
-export function commentFor({ repository, commit, best, last, backend = null }) {
-  const design = last ? aboutDesign({ repository, commit, best, last }) : []
+export function commentFor({ repository, pushed, best, last, backend = null, why = '' }) {
+  const design = last ? aboutDesign({ repository, pushed, best, last, why }) : []
   const parts = [MARKER, ...design, ...(backend ? aboutBackend(backend) : [])]
   return parts.join('\n\n').slice(0, MOST_LETTERS) + '\n'
 }
 
-/** @param {{ repository: string, commit: string | null, best: Round | null, last: State }} all */
-function aboutDesign({ repository, commit, best, last }) {
-  const branch = `integrated/${String(last.number)}`
+/** @param {{ repository: string, pushed: Pushed | null, best: Round | null, last: State, why: string }} all */
+function aboutDesign({ repository, pushed, best, last, why }) {
   const address = `https://github.com/${repository}`
   const from = last.sha.slice(0, 7)
-  const what = commit
-    ? `A model connected the screens at ${from} to the backend. Its work is in [\`${branch}\`](${address}/tree/${branch}): see [what it changed](${address}/commit/${commit}). Nothing was merged, and this pull request is as it was. The owners decide.`
-    : `No model could connect the screens at ${from}. This pull request is as it was.`
+  const what = pushed
+    ? `A model connected the screens at ${from} to the backend. Its work is in [\`${pushed.branch}\`](${address}/tree/${pushed.branch}): see [what it changed](${address}/commit/${pushed.commit}). Nothing was merged, and this pull request is as it was. The owners decide.`
+    : `${why || `No model could connect the screens at ${from}.`} This pull request is as it was.`
   const problems = best ? (best.tried?.problems ?? []) : last.problems
   return [
     '## integrate-it: connected by a model',
@@ -82,7 +83,9 @@ function played(tried) {
   if (!tried) return ['It was never played, so nobody knows whether it works.']
   if (tried.flows.length === 0) return ['It was not played, because the types or the rules for code are not right yet.']
   const lines = tried.flows.map(({ name, ok, stopped }) =>
-    ok ? `- ${plain(name)}: works` : `- ${plain(name)}: stops at ${plain(stopped ?? 'the start')}`,
+    ok
+      ? `- ${plain(name)}: works`
+      : `- ${plain(name)}: ${stopped === undefined ? 'was not played' : `stops at ${plain(stopped)}`}`,
   )
   return [`### What works\n\n${lines.join('\n')}`]
 }
@@ -99,8 +102,8 @@ function listed(title, all) {
 function asked(calls) {
   if (calls.length === 0) return 'No model was asked.'
   const lines = calls.map(
-    ({ round, model, result, tokensIn = 0, tokensOut = 0, seconds = 0 }) =>
-      `| ${String(round)} | ${plain(model)} | ${plain(result)} | ${String(tokensIn)} | ${String(tokensOut)} | ${String(seconds)} s |`,
+    ({ round, model, result, tokensIn, tokensOut, seconds }) =>
+      `| ${String(count(round))} | ${plain(model)} | ${plain(result)} | ${String(count(tokensIn))} | ${String(count(tokensOut))} | ${String(count(seconds))} s |`,
   )
   const table = [
     '| Round | Model | Answer | Tokens read | Tokens written | Time |',

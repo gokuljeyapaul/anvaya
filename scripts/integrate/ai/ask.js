@@ -22,6 +22,7 @@ async function ask() {
   const design = findDesign(repository, together, setting('DESIGN'))
   const tried = last?.usable ? triedIn(last, design.files, setting('PLAYED')) : null
   if (tried?.ok) return 'Everything works, so there is nothing more to ask.'
+  if (tried?.problems.length === 0) return 'What is missing is nothing that a model could mend.'
   const before = last ? [...last.before, ...(tried ? [{ state: { ...last, before: undefined }, tried }] : [])] : []
   const state = { ...(last ?? newState(Number(setting('NUMBER')), setting('HEAD'))), before }
   const reading = findReading(repository, together, design.files)
@@ -35,11 +36,12 @@ async function ask() {
     writeFileSync(join(folder, 'changes.patch'), repository.patch(together, made))
   }
   say({ asked: 'yes', usable: next.usable ? 'yes' : 'no' })
-  const calls = next.calls.filter((one) => one.round === round)
-  const cost = calls.map(
-    ({ model, result, tokensIn, tokensOut, seconds }) =>
-      `${model}: ${result}, ${String(tokensIn)} tokens read, ${String(tokensOut)} written, ${String(seconds)} s`,
-  )
+  const cost = next.calls
+    .slice(state.calls.length)
+    .map(
+      ({ model, result, tokensIn, tokensOut, seconds }) =>
+        `${model}: ${result}, ${String(tokensIn)} tokens read, ${String(tokensOut)} written, ${String(seconds)} s`,
+    )
   return `Round ${String(round)}. ${cost.join('. ')}`
 }
 
