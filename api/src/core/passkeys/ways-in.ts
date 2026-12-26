@@ -138,5 +138,7 @@ export function createWaysIn({ db, signIn }: WaysInNeeds, challenges: Challenges
     /** Before an account or a circle is closed for good. */
     proveToClose: (personId: PersonId, what: 'close_account' | 'close_circle', proof: AnyProof, address: string) =>
       isProved(personId, what, proof, address),
+    proveToBeAdmin: (personId: PersonId, proof: AnyProof, address: string) =>
+      isProved(personId, 'be_admin', proof, address),
   }
 }

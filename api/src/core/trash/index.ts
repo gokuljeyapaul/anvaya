@@ -17,8 +17,11 @@ interface Listed {
 }
 
 export interface Trash {
-  /** Part of the caller's transaction, so a file is never forgotten once its turn is gone. */
-  add: (tx: DatabasePort, paths: readonly string[]) => Promise<void>
+  /**
+   * Part of the caller's transaction, so a file is never forgotten once its turn is gone. `notBefore` is for how long it
+   * stays, as Postgres writes that.
+   */
+  add: (tx: DatabasePort, paths: readonly string[], notBefore?: string) => Promise<void>
   /** Removes every listed file. What storage refuses stays listed for next time. Never throws. */
   empty: () => Promise<void>
 }
@@ -26,13 +29,13 @@ export interface Trash {
 /** Files waiting to be deleted. Owns: file_to_delete. */
 export function createTrash({ db, files, report }: TrashNeeds): Trash {
   return {
-    async add(tx, paths) {
+    async add(tx, paths, notBefore = '0') {
       for (const path of paths) {
         // Listing it again makes it new. A file written while the old one was being removed would otherwise stay.
         await tx.query(
-          `insert into file_to_delete (path, created_at) select $1, clock_timestamp() where not ${isKeptForThePolice('$1')}
+          `insert into file_to_delete (path, created_at) select $1, clock_timestamp() + $2::interval where not ${isKeptForThePolice('$1')}
            on conflict (path) do update set created_at = excluded.created_at`,
-          [path],
+          [path, notBefore],
         )
       }
     },
@@ -40,7 +43,8 @@ export function createTrash({ db, files, report }: TrashNeeds): Trash {
       const failed: unknown[] = []
       const listed = await db
         .query<Listed>(
-          `select path, created_at::text as "listedAt" from file_to_delete where not ${waitsForALook('path')}
+          `select path, created_at::text as "listedAt" from file_to_delete
+            where created_at <= clock_timestamp() and not ${waitsForALook('path')}
             order by file_to_delete.created_at, path`,
         )
         .catch((error: unknown) => {

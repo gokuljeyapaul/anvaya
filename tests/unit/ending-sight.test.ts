@@ -30,6 +30,8 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/memories/things.ts': 'Only used by change, and a memory stays in sight whatever is in it.',
   'api/src/core/readings/index.ts': 'A reading is new.',
   'api/src/core/safety/closed-files.ts': 'It notes what was said. What holds the file follows in everywhere.',
+  'api/src/core/safety/due.ts': 'It notes when somebody looks next.',
+  'api/src/core/safety/held.ts': 'What was here before checks gets one, as fine as it was. It notes who reported.',
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
   'api/src/core/safety/looking.ts': 'It notes a fingerprint. What holds the file follows in everywhere.',
   'api/src/core/safety/new-person.ts': 'An account is new.',
