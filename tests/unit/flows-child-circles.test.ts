@@ -7,6 +7,8 @@ const list = (...items: unknown[]) => yes({ items, next: null })
 const done = yes({ done: true })
 const MEERA = { personId: 'meera', name: 'Meera' }
 const ARJUN = { personId: 'arjun', name: 'Arjun' }
+/** As Meera calls him. */
+const KANNA = { ...ARJUN, name: 'Kanna' }
 const member = (id: string, more = {}) => ({ id, name: id, callName: null, joined: true, role: 'member', ...more })
 const circle = (id: string, members: object[], withoutChildren = false) => ({
   ...{ id, name: `The ${id}`, withoutChildren, members },
@@ -62,11 +64,11 @@ describe('where a child is allowed', () => {
       data: {
         places: [
           { circleId: 'family', is: 'allowed', waitsFor: [], amIn: true },
-          { circleId: 'cousins', is: 'waits_for_other', waitsFor: [ARJUN], amIn: true },
+          { circleId: 'cousins', is: 'waits_for_other', waitsFor: [KANNA], amIn: true },
           { circleId: 'chess', name: 'The chess', is: 'waits_for_me', waitsFor: [], amIn: false },
           { circleId: 'office', is: 'without_children' },
         ],
-        other: { ...ARJUN, hasAgreed: true },
+        other: { ...KANNA, hasAgreed: true },
       },
     })
   })
@@ -116,7 +118,7 @@ describe('the other parent', () => {
       seeParents: list({ ...MEERA, hasAgreed: true }, { ...ARJUN, hasAgreed: false }),
       takeBackAsking: done,
     })
-    expect(flow.now()).toMatchObject({ data: { other: { ...ARJUN, hasAgreed: false }, mayAsk: [] } })
+    expect(flow.now()).toMatchObject({ data: { other: { ...KANNA, hasAgreed: false }, mayAsk: [] } })
     await flow.takeBackAsking()
     expect(asked).toContainEqual({ name: 'takeBackAsking', input: { childId: 'k', personId: 'arjun' } })
   })
