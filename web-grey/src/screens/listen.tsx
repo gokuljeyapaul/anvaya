@@ -2,6 +2,7 @@ import type { ThreadId, Turn } from '@anvaya/shared'
 import { lineAt, nameIn, useListen } from '../../../web/src/flows'
 import type { ListenState, Words } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { CheckNote } from '../parts/check-note'
 import { Face } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
 import { PlayButton, SoundTrouble } from '../parts/sound'
@@ -25,18 +26,31 @@ export function ListenScreen({ threadId }: { threadId: ThreadId }) {
       {state.show === 'story' ? (
         <TheStory state={state} flow={flow} teller={to} />
       ) : (
-        <div className="card outlined">
-          <h2>{en.listen.noStory(to)}</h2>
-          <p className="soft">{en.listen.noStoryText}</p>
-        </div>
+        <NoStoryYet isMine={thread.teller.personId === me} name={to} threadId={threadId} />
       )}
     </Page>
   )
 }
 
+function NoStoryYet({ isMine, name, threadId }: { isMine: boolean; name: string; threadId: ThreadId }) {
+  return (
+    <>
+      <div className="card outlined">
+        <h2>{isMine ? en.tell.yourTurn : en.listen.noStory(name)}</h2>
+        <p className="soft">{isMine ? en.tell.yourTurnText : en.listen.noStoryText}</p>
+      </div>
+      {isMine && (
+        <Link to={`/threads/${threadId}/tell`} className="big" data-step="listen.tell">
+          {en.tell.open}
+        </Link>
+      )}
+    </>
+  )
+}
+
 function TheQuestion({ state: { question, sound }, flow }: { state: Seen; flow: Flow }) {
   if (!question) return null
-  const { id, hasAudio, text, readAloud } = question
+  const { id, hasAudio, text, readAloud, forChild } = question
   return (
     <div className="card">
       <div className="row">
@@ -51,6 +65,7 @@ function TheQuestion({ state: { question, sound }, flow }: { state: Seen; flow: 
         )}
         <p className={`grow ${(text ?? readAloud) ? 'quote' : ''}`}>{text ?? readAloud?.text ?? en.listen.spoken}</p>
       </div>
+      {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
       <SoundTrouble sound={sound} what={id} />
     </div>
   )
@@ -64,7 +79,7 @@ function TheStory({ state, flow, teller }: { state: Story; flow: Flow; teller: s
   return (
     <>
       <section className="card">
-        <div className="row">
+        <div className="row teller">
           <Face name={teller} />
           <span className="grow">
             <b>{teller}</b>
@@ -85,8 +100,7 @@ function TheStory({ state, flow, teller }: { state: Story; flow: Flow; teller: s
         <SoundTrouble sound={sound} what={story.id} />
         {story.text === null ? <Captions words={words} atMs={atMs} /> : <p className="quote">{story.text}</p>}
       </section>
-      {state.mayConfirm && <Confirm state={state} flow={flow} teller={teller} />}
-      {story.speakerConfirmed && <p className="small soft">{en.listen.confirm.done}</p>}
+      <WhoHearsIt state={state} flow={flow} teller={teller} />
       {replies.length > 0 && (
         <section className="col">
           <h2>{en.listen.replies}</h2>
@@ -135,6 +149,17 @@ function Captions({ words, atMs }: { words: Words; atMs: number | null }) {
       </ol>
       <p className="small soft">{words.lines.length === 0 ? en.listen.noWords : en.listen.byAi}</p>
     </div>
+  )
+}
+
+function WhoHearsIt({ state, flow, teller }: { state: Story; flow: Flow; teller: string }) {
+  const { story, mayConfirm } = state
+  return (
+    <>
+      {story.check && <CheckNote check={story.check} words={en.tell.check} />}
+      {mayConfirm && <Confirm state={state} flow={flow} teller={teller} />}
+      {story.speakerConfirmed && !story.check && <p className="small soft">{en.listen.confirm.done}</p>}
+    </>
   )
 }
 

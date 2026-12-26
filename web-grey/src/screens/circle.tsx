@@ -9,6 +9,8 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const [state, flow] = useCircle(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, circle, questions } = state.data
+  // Only for comfort. The backend decides who may.
+  const mayInvite = circle.members.some(({ id, role }) => id === me.id && role === 'core')
   return (
     <Page title={circle.name} back="/" bar>
       <section className="col">
@@ -25,6 +27,11 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
         {circle.members.length > 1 && (
           <Link to={`/ask?circle=${circleId}`} className="big">
             {en.circle.ask}
+          </Link>
+        )}
+        {mayInvite && (
+          <Link to={`/circles/${circleId}/invite`} className="big quiet" data-step="invite.open">
+            {en.invite.open}
           </Link>
         )}
       </section>
@@ -48,7 +55,11 @@ function Question({ question, circle: { members }, me }: { question: ThreadCard;
   const to = nameIn(members, question.teller) ?? en.somebody
   return (
     <Link to={`/threads/${question.id}`} className="card">
-      <span className="small soft">{en.circle.asks(from, to)}</span>
+      <span className="small soft">
+        {en.circle.asks(from, to)}
+        {question.forChild && ` · ${en.forChild(question.forChild.name)}`}
+      </span>
+      {question.title && <b>{question.title}</b>}
       <span className="quote">{question.readAloud?.text ?? question.question ?? en.circle.spoken}</span>
       <span className="small soft">{question.waiting ? en.circle.waiting(to) : en.circle.answered}</span>
     </Link>

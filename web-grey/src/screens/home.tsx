@@ -4,6 +4,7 @@ import type { Home } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { Face, initialOf } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
+import { StartCircle } from '../parts/start-circle'
 import { inOrder, onRing, placeOn } from '../ring'
 import { Link } from '../router'
 
@@ -11,12 +12,14 @@ export function HomeScreen() {
   const [state, flow] = useHome()
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, circles, news } = state.data
-  const answer = news.find(({ kind }) => kind === 'story')
-  const others = news.filter((one) => one !== answer)
+  const first = news.find(({ kind }) => kind === 'story') ?? news.find(({ kind }) => kind === 'question')
+  const others = news.filter((one) => one !== first)
 
   return (
     <Page title={en.home.hello(me.name)} bar>
-      {answer ? <NewAnswer news={answer} /> : <NothingNew canAsk={circles.length > 0} />}
+      {circles.length === 0 && <StartCircle done={() => void flow.open()} />}
+      {first && <First news={first} />}
+      {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
       {others.length > 0 && (
         <section className="col">
@@ -24,7 +27,7 @@ export function HomeScreen() {
           <ul className="col">
             {others.map((one) => (
               <li key={one.turnId}>
-                <Link to={`/threads/${one.threadId}`} className="card">
+                <Link to={addressOf(one)} className="card" data-step={STEPS[one.kind]}>
                   <span className="row">
                     <Face name={one.from.name ?? '?'} size="small-face" />
                     <b className="grow">{en.home.news[one.kind](one.from.name ?? en.somebody)}</b>
@@ -40,18 +43,38 @@ export function HomeScreen() {
   )
 }
 
-function NewAnswer({ news }: { news: NewsItem }) {
+const STEPS = { story: 'home.new-answer', question: 'home.new-question', reply: undefined }
+
+/** A question is answered where it is heard. Whoever wasn't asked just sees it there. */
+const addressOf = ({ kind, threadId }: NewsItem) => `/threads/${threadId}${kind === 'question' ? '/tell' : ''}`
+
+function First({ news }: { news: NewsItem }) {
+  const name = news.from.name ?? en.somebody
+  const isQuestion = news.kind === 'question'
   return (
-    <Link to={`/threads/${news.threadId}`} className="card strong" data-step="home.new-answer">
-      <span className="small">{news.circleName}</span>
-      <h2>{en.home.answered(news.from.name ?? en.somebody)}</h2>
-      <span>{en.home.listen}</span>
+    <Link to={addressOf(news)} className="card strong" data-step={STEPS[news.kind]}>
+      <span className="small">
+        {news.circleName}
+        {news.forChild && ` · ${en.forChild(news.forChild.name)}`}
+      </span>
+      <h2>{isQuestion ? en.home.news.question(name) : en.home.answered(name)}</h2>
+      <span>{isQuestion ? en.home.hearQuestion : en.home.listen}</span>
     </Link>
   )
 }
 
-function NothingNew({ canAsk }: { canAsk: boolean }) {
-  if (!canAsk) return <p className="soft">{en.home.noCircles}</p>
+function NothingNew({ circles }: { circles: Circle[] }) {
+  const [alone] = circles.every(({ members }) => members.length === 1) ? circles : []
+  if (alone) {
+    return (
+      <div className="card">
+        <p>{en.start.onlyYou(alone.name)}</p>
+        <Link to={`/circles/${alone.id}/invite`} className="big" data-step="invite.open">
+          {en.invite.open}
+        </Link>
+      </div>
+    )
+  }
   return (
     <div>
       <p>{en.home.nothingNew}</p>
@@ -72,7 +95,13 @@ function Ring({ me, circles, news }: Home) {
         <span className="name">{en.home.you}</span>
       </span>
       {shown.map((circle, n) => (
-        <Link key={circle.id} to={`/circles/${circle.id}`} className="planet" style={placeOn(n, total)}>
+        <Link
+          key={circle.id}
+          to={`/circles/${circle.id}`}
+          className="planet"
+          style={placeOn(n, total)}
+          data-step="circle.open"
+        >
           <Ball circle={circle} me={me.id} hasNews={news.some(({ circleId }) => circleId === circle.id)} />
           <span className="name">{circle.name}</span>
         </Link>

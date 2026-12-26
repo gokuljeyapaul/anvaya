@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSignIn } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { Field } from './fields'
 
 export function SignInForm({ done }: { done: () => void }) {
   const [state, flow] = useSignIn()
@@ -13,7 +14,7 @@ export function SignInForm({ done }: { done: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isIn])
   if (state.show === 'signed_in') return null
-  const { sending, trouble } = state
+  const { sending, trouble, canPasskey } = state
 
   return (
     <form
@@ -23,38 +24,41 @@ export function SignInForm({ done }: { done: () => void }) {
         void flow.signIn(email, password)
       }}
     >
-      <label className="col tight">
-        <span className="small soft">{en.signIn.email}</span>
-        <input
-          className="field"
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={({ target }) => {
-            setEmail(target.value)
-          }}
-          data-step="sign-in.email"
-        />
-      </label>
-      <label className="col tight">
-        <span className="small soft">{en.signIn.password}</span>
-        <input
-          className="field"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={({ target }) => {
-            setPassword(target.value)
-          }}
-          data-step="sign-in.password"
-        />
-      </label>
+      <Field
+        label={en.signIn.email}
+        type="email"
+        autoComplete="username"
+        required
+        value={email}
+        change={setEmail}
+        step="sign-in.email"
+      />
+      <Field
+        label={en.signIn.password}
+        type="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        change={setPassword}
+        step="sign-in.password"
+      />
       <p role="alert">{trouble && en.signIn.trouble[trouble]}</p>
-      <button className="big end" type="submit" disabled={sending} data-step="sign-in.go">
-        {sending ? en.signIn.going : en.signIn.go}
-      </button>
+      <div className="col end">
+        <button className="big" type="submit" disabled={sending} data-step="sign-in.go">
+          {sending ? en.signIn.going : en.signIn.go}
+        </button>
+        {canPasskey && (
+          <button
+            type="button"
+            className="big quiet"
+            disabled={sending}
+            onClick={() => void flow.withPasskey()}
+            data-step="sign-in.with-passkey"
+          >
+            {en.signIn.passkey}
+          </button>
+        )}
+      </div>
     </form>
   )
 }

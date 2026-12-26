@@ -1,15 +1,19 @@
 import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from '../../../web/src/flows'
+import { begin } from './begin'
 
 const TRY_AGAIN = 'Try again'
 const FAILED = "That didn't work. Please try again in a moment."
 
 /** Every visible word of the grey design. Plain words, and never an error code. */
 export const en = {
+  ...begin,
   back: 'Back',
   loading: 'One moment…',
   tryAgain: TRY_AGAIN,
   stop: 'Stop',
   somebody: 'Somebody',
+  /** Beside whoever asked, and never in their place. */
+  forChild: (name: string) => `for ${name}`,
   bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
 
   trouble: {
@@ -36,7 +40,10 @@ export const en = {
     password: 'Password',
     go: 'Sign in',
     going: 'Signing in…',
+    passkey: 'Sign in with a passkey',
+    newHere: 'New here?',
     trouble: {
+      no_passkey: 'No passkey of yours was found on this phone. Please use your password.',
       wrong: "That email and password don't go together. Please check both.",
       too_many_tries: 'Too many wrong tries today. Please come back tomorrow.',
       offline: 'No connection. Please try again.',
@@ -48,15 +55,16 @@ export const en = {
     hello: (name: string) => `Hello, ${name}`,
     answered: (name: string) => `${name} has answered`,
     listen: 'Listen now',
+    hearQuestion: 'Hear it',
     nothingNew: 'Nothing new right now.',
     askIdea: 'Is there something you always wanted to ask?',
     you: 'You',
     all: (count: number) => `All ${String(count)}`,
     hasNews: 'something new',
-    noCircles: "You aren't in a circle yet. Somebody in your family can invite you.",
+    noCircles: "You aren't in a circle yet.",
     alsoNew: 'Also new',
     news: {
-      question: (name: string) => `${name} asks you something`,
+      question: (name: string) => `${name} has a question`,
       story: (name: string) => `${name} has told a story`,
       reply: (name: string) => `${name} has replied`,
     },
@@ -177,6 +185,9 @@ export const en = {
     onlySpoken: 'Press to hear the question again.',
     playing: 'This is the question.',
     idle: 'Now press and talk',
+    /** Decided by the owner on 26 December 2026, for whoever has no account. Others read `ask.checkFirst`. */
+    checkFirst:
+      'Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.',
     ai: 'May Anvaya write this down and translate it?',
     aiNote: 'It is done by AI. If you say no, your family still hears you.',
     yes: 'Yes',
@@ -211,7 +222,7 @@ export const en = {
     hearQuestion: 'Hear the question',
     noStory: (name: string) => `${name} hasn't answered yet`,
     noStoryText: 'It shows here by itself as soon as there is a story.',
-    story: 'The story, in their own voice',
+    story: 'In their own voice',
     play: (name: string) => `Listen to ${name}`,
     confirm: {
       title: (name: string) => `Is this really ${name}?`,

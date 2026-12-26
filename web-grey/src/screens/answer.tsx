@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAnswer, useSecret } from '../../../web/src/flows'
 import type { AnswerState } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { MayAi } from '../parts/may-ai'
 import { NotNow, Page } from '../parts/page'
 import { isOn, PlayButton, SoundTrouble } from '../parts/sound'
 import { Talk } from '../parts/talk'
@@ -61,14 +62,13 @@ function Hello({ state: { question, sound }, open }: { state: Telling; open: () 
     </>
   )
   return (
-    <Page title={`${name} ${rest}`} heading={heading} className="for-elders middle">
-      <div className="col middle" style={{ margin: 'auto' }}>
-        <PlayButton round sound={sound} what="question" label={label} play={open} stop={open} step="answer.open" />
-        <b>{label}</b>
-        <p className="soft" data-needs-backend={en.answer.needsVoice}>
-          {isSilent ? en.answer.seeHint : en.answer.openHint}
-        </p>
-      </div>
+    <Page title={`${name} ${rest}`} heading={heading} className="for-elders middle hello">
+      <PlayButton round sound={sound} what="question" label={label} play={open} stop={open} step="answer.open" />
+      <p data-needs-backend={en.answer.needsVoice}>{isSilent ? en.answer.seeHint : en.answer.openHint}</p>
+      {/* Here, because it has to be said before he can record, and the next page is hard enough. */}
+      <p className="small soft end" data-step="answer.what-is-checked">
+        {en.answer.checkFirst}
+      </p>
     </Page>
   )
 }
@@ -83,7 +83,6 @@ function Tell({ state, flow }: { state: Telling; flow: Flow }) {
   return (
     <Page title={en.answer.asks(question.askedBy)} className="for-elders">
       <TheQuestion state={state} flow={flow} />
-      {recorder.is !== 'recorded' && <p className="small">{en.ask.checkFirst}</p>}
       <Talk {...state} part="answer" idle={en.answer.idle} flow={talking} />
       {recorder.is === 'recorded' && (
         <>
@@ -106,7 +105,7 @@ function Tell({ state, flow }: { state: Telling; flow: Flow }) {
 }
 
 function TheQuestion({ state: { question, sound }, flow }: { state: Telling; flow: Flow }) {
-  const { originalUrl, readAloudUrl, language, question: words } = question
+  const { originalUrl, readAloudUrl, language, question: words, forChild } = question
   const isOnlyByAi = !originalUrl && readAloudUrl !== null
   const what = isOnlyByAi ? 'read_aloud' : 'question'
   // A recording that is still being cleaned has no address yet, but it will.
@@ -125,6 +124,7 @@ function TheQuestion({ state: { question, sound }, flow }: { state: Telling; flo
         )}
         <Words words={words} language={language} isPlaying={isOn(sound, what)} />
       </div>
+      {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
       {readAloudUrl && <p className="small soft">{en.answer.byAi}</p>}
       {originalUrl && readAloudUrl && (
         <button className="plain" onClick={() => void flow.playReadAloud()}>
@@ -142,30 +142,6 @@ function Words({ words, language, isPlaying }: { words: string | null; language:
     <p className="grow quote" lang={language}>
       {words}
     </p>
-  )
-}
-
-function MayAi({ allowed, choose }: { allowed: boolean | null; choose: (allowed: boolean) => void }) {
-  return (
-    <div role="group" aria-labelledby="may-ai" className="card">
-      <b id="may-ai">{en.answer.ai}</b>
-      <p className="small">{en.answer.aiNote}</p>
-      <div className="yes-or-no">
-        {[true, false].map((answer) => (
-          <button
-            key={String(answer)}
-            aria-pressed={allowed === answer}
-            className="chip"
-            onClick={() => {
-              choose(answer)
-            }}
-            data-step={answer ? 'answer.ai-yes' : 'answer.ai-no'}
-          >
-            {answer ? en.answer.yes : en.answer.no}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }
 

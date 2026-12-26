@@ -24,7 +24,7 @@ interface TalkProps {
 export function Talk({ recorder, sound, secondsAllowed, part, idle = en.recording.idle, flow }: TalkProps) {
   const looks = lookOf(recorder, isOn(sound, 'mine'), flow)
   return (
-    <div className="col middle">
+    <div className={`col middle ${recorder.is === 'recorded' ? '' : 'in-sight'}`}>
       <button
         className={`round ${recorder.is === 'recording' ? 'listening' : ''}`}
         aria-label={looks.label}

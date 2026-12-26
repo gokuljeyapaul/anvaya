@@ -76,6 +76,10 @@ export function NotNow({ show, again }: { show: 'loading' | PageTrouble; again: 
       <Page title={en.signIn.title}>
         <p className="soft">{en.signIn.text}</p>
         <SignInForm done={again} />
+        <p className="small soft middle">{en.signIn.newHere}</p>
+        <Link to="/sign-up" className="plain" data-step="sign-up.open">
+          {en.signUp.open}
+        </Link>
       </Page>
     )
   }

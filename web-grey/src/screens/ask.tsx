@@ -1,8 +1,12 @@
+import type { CircleId } from '@anvaya/shared'
 import { useState } from 'react'
 import { isReady, useAsk } from '../../../web/src/flows'
 import type { AskState } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { languageFor } from '../languages'
+import { Choice } from '../parts/fields'
 import { Icon } from '../parts/icons'
+import { NewcomerForm } from '../parts/newcomer'
 import { NotNow, Page } from '../parts/page'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
@@ -30,11 +34,63 @@ export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useA
 }
 
 function Question({ state, flow }: { state: Asking; flow: Flow }) {
+  // With nobody there yet, somebody new is all there is to choose.
+  const [isAdding, setIsAdding] = useState(state.people.length === 0)
+  if (isAdding) {
+    const close = () => {
+      setIsAdding(false)
+    }
+    return <Add state={state} flow={flow} close={close} />
+  }
+  const add = () => {
+    setIsAdding(true)
+  }
+  return <Ask state={state} flow={flow} add={add} />
+}
+
+function Add({ state: { addTo, adding, people }, flow, close }: { state: Asking; flow: Flow; close: () => void }) {
+  const [circleId, setCircleId] = useState<CircleId | undefined>(addTo[0]?.circleId)
+  if (circleId === undefined) return null
+  return (
+    <Page title={en.add.title} {...(people.length === 0 && { back: '/' })}>
+      <p className="soft">{en.add.text}</p>
+      <NewcomerForm
+        language={languageFor(navigator.languages)}
+        trouble={adding.is === 'refused' ? adding.trouble : null}
+        sending={adding.is === 'sending'}
+        words={en.add}
+        steps={{ name: 'ask.add-name', go: 'ask.add-go' }}
+        send={(who) =>
+          void flow.add(circleId, who).then(() => {
+            const now = flow.now()
+            if (now.show === 'question' && now.adding.is === 'no') close()
+          })
+        }
+      >
+        {addTo.length > 1 && (
+          <Choice
+            label={en.newcomer.circle}
+            value={circleId}
+            options={addTo.map(({ circleId: value, circleName: name }) => ({ value, name }))}
+            change={setCircleId}
+          />
+        )}
+      </NewcomerForm>
+      {people.length > 0 && (
+        <button className="plain" onClick={close}>
+          {en.add.cancel}
+        </button>
+      )}
+    </Page>
+  )
+}
+
+function Ask({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
   const [isWriting, setIsWriting] = useState(state.words !== '')
   const { who, trouble, sending, recorder } = state
   return (
     <Page title={en.ask.title} back="/">
-      <Who state={state} flow={flow} />
+      <Who state={state} flow={flow} add={add} />
       <div role="group" aria-label={en.ask.how} className="ways">
         <button
           aria-pressed={!isWriting}
@@ -77,7 +133,8 @@ function Question({ state, flow }: { state: Asking; flow: Flow }) {
 /** More than these push the big button off the screen. So once one is chosen, the others make room. */
 const FEW = 4
 
-function Who({ state: { people, who }, flow }: { state: Asking; flow: Flow }) {
+function Who({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+  const { people, who, addTo } = state
   const isShort = who !== null && people.length > FEW
   const areInOneCircle = new Set(people.map(({ circleId }) => circleId)).size === 1
   return (
@@ -106,6 +163,11 @@ function Who({ state: { people, who }, flow }: { state: Asking; flow: Flow }) {
             }}
           >
             {en.ask.somebodyElse}
+          </button>
+        )}
+        {!isShort && addTo.length > 0 && (
+          <button className="chip quiet" onClick={add} data-step="ask.add">
+            + {en.add.open}
           </button>
         )}
       </div>

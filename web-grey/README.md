@@ -12,4 +12,4 @@ npm run dev -w web-grey    # another: http://localhost:5173
 - `src/copy/en.ts` has every visible word.
 - `data-step` and `data-needs-backend` are explained in [docs/FRONTEND.md](../docs/FRONTEND.md#the-steps).
 
-`npm run test:browser` plays it in two real browsers, as Arjun and as Appa. `DESIGN=web` plays the other design.
+`npm run test:browser` plays it in two real browsers: Arjun asks and Appa answers, a family begins, and Appa holds a small phone with large letters. `DESIGN=web` plays the other design, and `PHOTOS=folder` keeps a picture of each step.

@@ -11,12 +11,20 @@ export interface Person {
   open: (url: string) => Promise<void>
   /** Waits until it can be seen. */
   sees: (step: string) => Promise<void>
+  /** For what is optional in some designs. */
+  seesOneOf: (...steps: string[]) => Promise<void>
   isThere: (step: string) => Promise<boolean>
   taps: (step: string) => Promise<void>
   types: (step: string, text: string) => Promise<void>
   /** What a field holds, a link leads to, or else what it says. */
   reads: (step: string) => Promise<string>
   photo: (file: string) => Promise<void>
+  /** Another phone. */
+  holds: (width: number, height: number) => Promise<void>
+  /** In the page that is open. 16 is what a phone comes with. */
+  needsLetters: (pixels: number) => Promise<void>
+  /** How much of it there is to see before anybody scrolls. */
+  hasInSight: (step: string) => Promise<'all' | 'some' | 'nothing'>
 }
 
 /** The first one that can be seen, scrolled to the middle. Null while there is none, or something lies on top of it. */
@@ -30,6 +38,12 @@ const FIND = `(step) => {
   const above = document.elementFromPoint(x, y)
   return above && (element.contains(above) || above.contains(element)) ? { x, y } : null
 }`
+const IN_SIGHT = `(step) => {
+  window.scrollTo(0, 0)
+  const { top, bottom } = document.querySelector('[data-step="' + step + '"]').getBoundingClientRect()
+  if (top >= 0 && bottom <= window.innerHeight) return 'all'
+  return bottom <= 0 || top >= window.innerHeight ? 'nothing' : 'some'
+}`
 const READ = `(step) => {
   const named = document.querySelector('[data-step="' + step + '"]')
   const element = named.querySelector('input, textarea, a[href]') ?? named
@@ -37,14 +51,21 @@ const READ = `(step) => {
 }`
 
 export async function holdsPhone(tab: Tab): Promise<Person> {
-  await tab.ask('Emulation.setDeviceMetricsOverride', { ...PHONE, deviceScaleFactor: 2, mobile: true })
+  const holds = async (width: number, height: number) => {
+    await tab.ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true })
+  }
+  await holds(PHONE.width, PHONE.height)
   const on = (code: string, step: string) => tab.run(`(${code})(${JSON.stringify(step)})`)
   const find = async (step: string) => (await on(FIND, step)) as { x: number; y: number } | null
-  const waitFor = (step: string) =>
+  const waitFor = (...steps: string[]) =>
     vi.waitFor(
       async () => {
-        const place = await find(step)
-        if (!place) throw new Error(`Nothing to see for "${step}" at ${String(await tab.run('location.pathname'))}`)
+        let place = null
+        for (const step of steps) place ??= await find(step)
+        if (!place)
+          throw new Error(
+            `Nothing to see for "${steps.join('" or "')}" at ${String(await tab.run('location.pathname'))}`,
+          )
         return place
       },
       { timeout: PATIENCE_MS, interval: 100 },
@@ -63,6 +84,9 @@ export async function holdsPhone(tab: Tab): Promise<Person> {
     async sees(step) {
       await waitFor(step)
     },
+    async seesOneOf(...steps) {
+      await waitFor(...steps)
+    },
     isThere: async (step) => (await find(step)) !== null,
     taps,
     async types(step, text) {
@@ -73,6 +97,11 @@ export async function holdsPhone(tab: Tab): Promise<Person> {
       await waitFor(step)
       return String(await on(READ, step))
     },
+    holds,
+    async needsLetters(pixels) {
+      await tab.run(`document.documentElement.style.fontSize = '${String(pixels)}px'`)
+    },
+    hasInSight: async (step) => (await on(IN_SIGHT, step)) as 'all' | 'some' | 'nothing',
     async photo(file) {
       const { data } = await tab.ask('Page.captureScreenshot', { format: 'png' })
       await writeFile(file, Buffer.from(String(data), 'base64'))
