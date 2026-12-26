@@ -1,6 +1,7 @@
 import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } from '@anvaya/shared'
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
+import { startAnew } from '../../access/sight'
 import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
 import { decidedByAdmin } from '../../access/decided'
@@ -11,10 +12,11 @@ import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
 import { createClosedFiles } from './closed-files'
 import { isName, reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
-import { holdCheck } from './held'
+import { holdCheck, rememberWhoReported } from './held'
 import type { Held } from './held'
 import { closeName } from './opening'
 import type { Opening } from './opening'
+import { watched } from './watched'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -29,6 +31,7 @@ export interface ReportsNeeds {
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
   settleEverywhere: () => void
+  now: () => Date
 }
 
 const DAILY_MAX = 10
@@ -42,7 +45,7 @@ const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
 export function createReports(needs: ReportsNeeds) {
-  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, settleEverywhere } = needs
+  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, settleEverywhere, now } = needs
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -164,17 +167,27 @@ export function createReports(needs: ReportsNeeds) {
     db.transaction(async (tx) => {
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
-      await tx.query(
-        `insert into report (check_id, by_id, category, content, paths, reported_at) values ($1, $2, $3, $4, $5, clock_timestamp())
+      return watched(tx, what, now(), () => write(tx, by, { held, category }))
+    })
+
+  async function write(
+    tx: DatabasePort,
+    by: PersonId,
+    { held, category }: { held: Held; category: SafetyCategory },
+  ): Promise<Closed> {
+    await tx.query(
+      `insert into report (check_id, by_id, category, content, paths, reported_at) values ($1, $2, $3, $4, $5, clock_timestamp())
          on conflict (check_id, by_id) do update
            set category = case when ${rankOf('excluded')} > ${rankOf('report')} then excluded.category else report.category end,
                content = excluded.content, paths = excluded.paths, reported_at = excluded.reported_at, answered = false
            where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
-        [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
-      )
-      await rememberWhoReported(tx, held, by)
-      return closeIfEnough(tx, by, held, category)
-    })
+      [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
+    )
+    await rememberWhoReported(tx, held, by)
+    // A picture is on too much to list, and a title isn't a thing of its own.
+    if (isName(held.thing) && held.thing.kind !== 'circle') await startAnew(tx, [by])
+    return closeIfEnough(tx, by, held, category)
+  }
 
   return {
     /**
@@ -222,31 +235,26 @@ export function createReports(needs: ReportsNeeds) {
         )
         const held = report && (await holdCheck(tx, linkSecret, report))
         if (!held) return null
-        const [gone] = await tx.query<{ content: string }>('delete from report where id = $1 returning content', [
-          reportId,
-        ])
-        if (!gone) return null
-        // Others could see what was reported, so a second look at it needn't be waited for.
-        const isSecondLook = ['checking', 'waiting'].includes(held.status) && gone.content === held.content
-        if (held.status !== 'reported' && !isSecondLook) return { again: null }
-        return { again: (await openAgain(tx, report, held)) ? report : null }
+        return watched(tx, report, now(), () => undo(tx, reportId, report, held))
       })
       if (taken?.again) void look(taken.again)
       return taken !== null
     },
   }
-}
 
-/** Also in what outlives the thing itself, and also once they take it back: they never decide about it. */
-async function rememberWhoReported(tx: DatabasePort, { id, thing }: Held, by: PersonId): Promise<void> {
-  await tx.query(
-    'update safety_check set reporters = array_append(reporters, $2) where id = $1 and not $2 = any(reporters)',
-    [id, by],
-  )
-  await tx.query(
-    'update admin_case set reported_by = array_append(reported_by, $2) where thing_id = $1 and not $2 = any(reported_by)',
-    [thing.id, by],
-  )
+  async function undo(
+    tx: DatabasePort,
+    reportId: string,
+    report: SafetyThing,
+    held: Held,
+  ): Promise<{ again: SafetyThing | null } | null> {
+    const [gone] = await tx.query<{ content: string }>('delete from report where id = $1 returning content', [reportId])
+    if (!gone) return null
+    // Others could see what was reported, so a second look at it needn't be waited for.
+    const isSecondLook = ['checking', 'waiting'].includes(held.status) && gone.content === held.content
+    if (held.status !== 'reported' && !isSecondLook) return { again: null }
+    return { again: (await openAgain(tx, report, held)) ? report : null }
+  }
 }
 
 /** As SQL. */

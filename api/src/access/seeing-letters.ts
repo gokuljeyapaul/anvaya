@@ -1,25 +1,31 @@
 import { isOpenBetween } from './knowing'
 import { isSafeFor, wasOpened } from './safe'
+import type { Clock } from './seeing-posts'
 import type { Param, Viewer } from './viewer'
+
+/** One for a child waits before its reader learns of it, as SQL over the id of a letter. Only the database's clock says when. */
+const hasOpened = (id: string, by: Clock = 'now()') =>
+  `exists (select 1 from letter opened where opened.id = ${id} and opened.opens_at <= ${by})`
 
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
- * when a worker has already told its reader does it count as landed on a server whose clock is behind. It never lands
- * before it was looked at. Whether it may still be read, after somebody reported it, is another question.
+ * when a worker has already told its reader does it count as landed on a server whose clock is behind, or for a change
+ * that began before that and had to wait. It never lands before it was looked at, or while it waits. Whether it may still be read, after somebody reported it, is another question.
  */
-export function hasLanded(delivery: string, nowParam: Param): string {
-  return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` })}
-    and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
+export function hasLanded(delivery: string, nowParam: Param, by?: Clock): string {
+  return `(${delivery}.stopped_at is null and (${delivery}.told_at is not null
+    or (${delivery}.lands_at <= ${nowParam}::timestamptz and ${hasOpened(`${delivery}.letter_id`, by)}
+        and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` }, by)})))`
 }
 
 /** Its reader may not know of it yet: see `isComing`. */
-export function isOnItsWay(delivery: string, nowParam: Param): string {
-  return `(${delivery}.stopped_at is null and not ${hasLanded(delivery, nowParam)})`
+export function isOnItsWay(delivery: string, nowParam: Param, by?: Clock): string {
+  return `(${delivery}.stopped_at is null and not ${hasLanded(delivery, nowParam, by)})`
 }
 
 /** Whether its reader may know that something is on its way to them, as SQL over `letter` and a delivery of it. */
-export function isComing(delivery: string, viewer: Viewer, nowParam: Param): string {
-  return `(${isOnItsWay(delivery, nowParam)} and not ${waitsForItsSender(delivery)}
+export function isComing(delivery: string, viewer: Viewer, nowParam: Param, by?: Clock): string {
+  return `(${isOnItsWay(delivery, nowParam, by)} and not ${waitsForItsSender(delivery)} and ${hasOpened('letter.id', by)}
     and ${isSafeFor({ kind: 'letter', id: 'letter.id', author: 'letter.from_id' }, viewer)})`
 }
 
@@ -38,12 +44,12 @@ export function waitsForItsSender(delivery: string, letter = 'letter'): string {
  * own copy.
  * A letter to everyone belongs to the circle, so its readers see it while they are in there.
  */
-export function maySeeLetter(viewer: Viewer, nowParam: Param): string {
+export function maySeeLetter(viewer: Viewer, nowParam: Param, by?: Clock): string {
   return `(letter.id in (
     select own.id from letter own where own.from_id = ${viewer} and own.removed_at is null
     union all
     select mine.letter_id from letter_delivery mine join letter theirs on theirs.id = mine.letter_id
-     where mine.person_id = ${viewer} and mine.removed_at is null and ${hasLanded('mine', nowParam)}
+     where mine.person_id = ${viewer} and mine.removed_at is null and ${hasLanded('mine', nowParam, by)}
        and not ${waitsForItsSender('mine', 'theirs')}
        and (not theirs.to_everyone or exists (
          select 1 from circle_member viewer

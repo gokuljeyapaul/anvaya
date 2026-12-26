@@ -1,6 +1,6 @@
 import type { CircleId, MediaId } from '@anvaya/shared'
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
-import { READING_PLACE } from '../../jobs'
+import { READING_PLACE } from '../../access/seeing-readings'
 import { forgetOldDrafts } from '../letters'
 import type { MediaDoor } from '../media'
 import { PlainError } from '../plain-error'

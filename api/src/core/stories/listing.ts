@@ -11,6 +11,7 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import type { ReadAloudOf } from './describing'
+import { opensAt } from './threads'
 
 const AT = microseconds('thread.created_at')
 
@@ -39,6 +40,7 @@ const cardOf = <One extends Row>({ title, ...row }: One) => ({
 const CARD = `thread.id, thread.circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
   ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
   (${heard(`turn.kind = 'question'`, forChild('turn', '$1'))} limit 1) as "forChild",
+  (${heard(`turn.kind = 'question'`, opensAt('$1'))} limit 1) as "opensAt",
   ${titleFor('$1')} as title, ${isWaiting} as waiting,
   (select ${checkFor({ kind: 'turn', id: 'turn.id' }, '$1')} from turn
     where turn.thread_id = thread.id and turn.kind = 'question' order by turn.created_at limit 1) as check`
@@ -69,7 +71,7 @@ export async function readThreads(
   for (const { questionId, ...row } of shown) {
     const card = cardOf(row)
     const isForThem = questionId !== null && card.teller.personId === viewer
-    const readAloud = isForThem ? await readAloudOf(db, questionId) : null
+    const readAloud = isForThem ? await readAloudOf(db, questionId, viewer) : null
     items.push({ ...card, readAloud })
   }
   return { items, next }

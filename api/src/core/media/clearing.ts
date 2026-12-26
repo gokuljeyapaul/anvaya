@@ -1,4 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
+import { peopleAround, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Trash } from '../trash'
 import type { MediaNeeds } from './needs'
@@ -26,7 +27,22 @@ export async function dropMedia(tx: DatabasePort, trash: Bin, mediaId: string): 
 export async function removeMedia(tx: DatabasePort, trash: Bin, mediaId: string): Promise<Removed> {
   await holdProfile(tx, mediaId)
   if (await mustStay(tx, mediaId)) return 'media_in_use'
+  await startAnew(tx, await whoHas(tx, mediaId))
   return (await dropMedia(tx, trash, mediaId)) ? 'removed' : 'not_found'
+}
+
+/** Whoever sees it as somebody's picture, or in a memory that stays when it goes. */
+async function whoHas(tx: DatabasePort, mediaId: string): Promise<PersonId[]> {
+  const owners = await tx.query<{ id: string }>('select id from person where picture_id = $1', [mediaId])
+  const memories = await tx.query<{ id: string }>('select memory_id as id from memory_thing where media_id = $1', [
+    mediaId,
+  ])
+  const around = await Promise.all(owners.map(({ id }) => peopleAround(tx, id)))
+  const see = await peopleWhoSee(
+    tx,
+    memories.map(({ id }) => ({ kind: 'memory', id })),
+  )
+  return [...around.flat(), ...see]
 }
 export type Removed = 'removed' | 'media_in_use' | 'not_found'
 

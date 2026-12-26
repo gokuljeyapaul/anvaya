@@ -18,19 +18,19 @@ import {
   createProfiles,
   forgetUnneeded,
 } from './core/circles'
-import { createHelper, forgetConversationsOf } from './core/helper'
+import { createHelper } from './core/helper'
 import { createHome } from './core/home'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
-import { readConsents, setConsent } from './core/consent'
 import { createMemories } from './core/memories'
 import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
-import { createReadings, forgetWhatAiMadeOf } from './core/readings'
+import { createReadings } from './core/readings'
 import { createSafety } from './core/safety'
 import { createStories } from './core/stories'
+import { createSharing, createWaiting } from './core/sharing'
 import { createShelf } from './core/tales'
 import { createTheatre } from './core/theatre'
 import { createTimelines } from './core/timelines'
@@ -39,11 +39,11 @@ import { createVoices } from './core/voices'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
 import type { EventKind } from './events'
+import { createConsent } from './consent'
 import { createAdminDoor } from './http/admin-door'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
-import type { Modules } from './http/handlers'
 import { createIdentify } from './http/identify'
 import { createTakeOver } from './http/take-over'
 import { createIdentity } from './identity'
@@ -51,14 +51,20 @@ import { createJobs, DAILY_SHARE_PAISE } from './jobs'
 import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import { withSafetyLimits } from './safety-settings'
+import { SHARE_WAIT_MINUTES } from './share-wait'
+import { watching } from './watching'
 import type { DatabasePort } from './integrations/ports'
 export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
-export function createAnvaya({ database, files, ai, email, ...others }: Ports, settings: Settings): Anvaya {
-  const { signIn: kept, ...forSafety } = others
-  const signIn = endingAdminsToo(database, kept)
+export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
+  const { ports, playLink, changes, everyMinute } = watching(outside, { ...settings, now })
+  const { database, signIn: kept, files, ai, email, ...forSafety } = ports
+  const signIn = endingAdminsToo(database, kept)
+  const common = { ...settings, db: database }
+  const forWaiting = { shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
+  const waiting = createWaiting(forWaiting)
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const limits = circleLimits(settings)
   const trash = createTrash({ ...settings, db: database, files })
@@ -71,6 +77,9 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     if (email !== null) await saveEvent(tx, kind, thingId)
   }
   const messages = createMessages({ ...settings, db: database, email, signIn })
+  const noteLeft = async (tx: DatabasePort, turnId: TurnId) => {
+    if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
+  }
   const can = createCan(database, now)
   const tellAdmins = createTellAdmins((tx, caseId) => noteForEmail(tx, 'case_waits', caseId))
   const safety = createSafety({
@@ -90,15 +99,13 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
     forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
     countSeconds: (voice) => media.recordings.countSeconds(voice),
-    noteLeft: async (tx, turnId) => {
-      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
-    },
+    noteLeft,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     dropMedia: (tx, mediaId) => dropMedia(tx, trash, mediaId),
   })
   const admins = createAdmins({
-    ...settings,
-    db: database,
+    ...common,
+    ...forWaiting,
     files,
     trash,
     signIn,
@@ -111,8 +118,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
   const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
   const circles = createCircles({ ...settings, db: database, limits, trash, now, safety })
   const invitations = createInvitations({
-    ...settings,
-    db: database,
+    ...common,
     signIn,
     messages,
     limits,
@@ -125,8 +131,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     wake,
   })
   const passkeys = createPasskeys({
-    ...settings,
-    db: database,
+    ...common,
     signIn,
     guessing,
     newAccounts,
@@ -149,9 +154,9 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     noteTried: (turnId) => void safety.lookAgain({ kind: 'turn', id: turnId }),
   })
   const media = createMedia({
-    ...settings,
-    db: database,
+    ...common,
     files,
+    playLink,
     trash,
     now,
     limits: mediaLimits(settings),
@@ -159,8 +164,8 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     wake,
   })
   const letters = createLetters({
+    ...forWaiting,
     db: database,
-    now,
     media,
     messages,
     safety,
@@ -170,8 +175,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     wake,
   })
   const events = createEvents({
-    ...settings,
-    db: database,
+    ...common,
     handlers: {
       media_arrived: media.look,
       account_closed: (loginId) => identity.forgetLogin(loginId),
@@ -182,9 +186,11 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     },
   })
   /** What was just let through may be a letter to tell somebody about, or a story to work on. Events come before jobs, because a job may need what they make. */
-  async function work(): Promise<void> {
+  async function work(hasToTell = () => Promise.resolve(true)): Promise<void> {
     await safety.tick()
-    await letters.noteLandings().catch(settings.report)
+    if (await hasToTell()) {
+      for (const tell of [letters.noteLandings, stories.noteOpenings]) await tell().catch(settings.report)
+    }
     await events.tick()
     await jobs.tick()
   }
@@ -194,8 +200,10 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
   const profiles = createProfiles(database, media, safety)
   const stories = createStories({
     ...settings,
+    ...forWaiting,
+    noteLeft,
     db: database,
-    files,
+    playLink,
     jobs,
     media,
     counting,
@@ -205,39 +213,29 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })
   const closing = createClosing({
-    ...settings,
-    db: database,
+    ...common,
     jobs,
     trash,
     now,
     noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
     wake,
   })
-  const posts = createPosts({ db: database, media, safety, contentsOf: letters.contentsOf })
-  const memories = createMemories({ db: database, media, now, safety })
+  const posts = createPosts({ db: database, media, safety, waiting, contentsOf: letters.contentsOf })
+  const memories = createMemories({ db: database, media, now, safety, waiting })
+  const sharing = createSharing({ ...settings, ...forWaiting, db: database, safety })
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const children = createChildren({
-    ...settings,
-    db: database,
+    ...common,
+    now,
     jobs,
     theatre,
     stories,
     waysIn: passkeys.waysIn,
   })
   const voices = createVoices({ ...settings, db: database, media, trash })
-  const readings = createReadings({ ...settings, db: database, files, shelf, trash, wake })
-  const consent: Modules['consent'] = {
-    see: (personId) => readConsents(database, personId),
-    choose: async (personId, choice) => {
-      await database.transaction((tx) => {
-        const forget = () => forgetConversationsOf(tx, personId).then(() => forgetWhatAiMadeOf(tx, trash, personId))
-        return setConsent(tx, personId, choice, { forget, makeAgain: () => jobs.beginAgain(tx, personId) })
-      })
-      settings.background(trash.empty())
-      wake()
-    },
-  }
+  const readings = createReadings({ ...settings, db: database, playLink, shelf, trash, wake })
+  const consent = createConsent({ ...settings, db: database, jobs, trash, wake })
   const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
@@ -245,6 +243,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
       identity,
       children,
       profiles,
+      changes,
       circles,
       closing,
       guessing,
@@ -261,6 +260,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
       timelines: createTimelines(database, now),
       readings,
       safety,
+      sharing,
       stories,
       words,
       theatre,
@@ -278,14 +278,13 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
   )
   addCallbacks(app, ai.speech, jobs)
   const tick = async () => {
-    await work()
+    await work(everyMinute)
     await media.clearLateUploads().catch(settings.report)
     await helper.clearEnded().catch(settings.report)
     await trash.empty()
   }
   const housekeeping = createHousekeeping({
-    ...settings,
-    db: database,
+    ...common,
     files,
     trash,
     media,

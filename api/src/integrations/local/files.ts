@@ -45,6 +45,11 @@ export function createLocalFiles(shelf: Shelf): LocalFiles {
     async writeStream({ path, content, contentType, bytes }) {
       await shelf.keep({ path: safe(path), contentType, content: content.pipeThrough(wholeOnly(bytes)) }, true)
     },
+    async copy(from, to) {
+      const kept = await shelf.find(safe(from))
+      if (!kept) throw new Error('There is no such file')
+      await shelf.keep({ path: safe(to), contentType: kept.contentType, content: kept.read(0, kept.size) }, true)
+    },
     async remove(paths) {
       for (const path of paths) await shelf.remove(safe(path))
     },

@@ -1,9 +1,10 @@
-import type { Turn, TurnId } from '@anvaya/shared'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { PersonId, Turn, TurnId } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
+import type { PlayLink } from '../links'
 
 export interface DescribingNeeds {
-  files: Pick<FilesPort, 'playLink'>
+  playLink: PlayLink
   jobs: Pick<Jobs, 'readAloudOf' | 'understandingOf'>
 }
 
@@ -11,23 +12,27 @@ export interface DescribingNeeds {
 export type Describe = (
   db: DatabasePort,
   turn: Pick<Turn, 'id' | 'kind' | 'text'>,
-  isForThem: boolean,
+  viewer: { id: PersonId; isForThem: boolean },
 ) => Promise<Pick<Turn, 'understanding' | 'readAloud'>>
 
-export type ReadAloudOf = (db: DatabasePort, turnId: TurnId) => Promise<Turn['readAloud']>
+export type ReadAloudOf = (db: DatabasePort, turnId: TurnId, viewer: PersonId) => Promise<Turn['readAloud']>
 
-export function createDescribing({ files, jobs }: DescribingNeeds): { describe: Describe; readAloudOf: ReadAloudOf } {
-  const readAloudOf: ReadAloudOf = async (db, turnId) => {
+export function createDescribing({ playLink, jobs }: DescribingNeeds): {
+  describe: Describe
+  readAloudOf: ReadAloudOf
+} {
+  const readAloudOf: ReadAloudOf = async (db, turnId, viewer) => {
     const made = await jobs.readAloudOf(db, turnId)
-    return made && { text: made.text, ...(await files.playLink(made.path)) }
+    const link = made && (await playLink(db, viewer, made.path, { kind: 'turn', id: turnId }))
+    return link && { text: made.text, ...link }
   }
   return {
     readAloudOf,
-    async describe(db, { id, kind, text }, isForThem) {
+    async describe(db, { id, kind, text }, { id: viewer, isForThem }) {
       const isReadAloud = kind === 'question' || text !== null
       return {
         understanding: await jobs.understandingOf(db, id, isForThem || !isReadAloud),
-        readAloud: isForThem && isReadAloud ? await readAloudOf(db, id) : null,
+        readAloud: isForThem && isReadAloud ? await readAloudOf(db, id, viewer) : null,
       }
     },
   }

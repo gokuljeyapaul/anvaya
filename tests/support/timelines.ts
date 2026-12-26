@@ -33,6 +33,8 @@ export interface Post {
   forChild?: ForChild
   /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
   textFrom?: 'speech' | 'pages'
+  /** For its author only, while others can't see it yet. */
+  waits?: { circleId: string; opensAt: string }[]
 }
 export interface Entry {
   id: string
@@ -74,8 +76,23 @@ export const seePosts = (call: Call, which: Paging & { private?: boolean } = {})
 export const seeChildPosts = (call: Call, childId: string, paging: Paging = {}) =>
   send<{ items: Post[]; next: string | null }>(call, 'seeChildPosts', { childId, ...paging })
 export const deletePost = (call: Call, postId: string) => send<object>(call, 'deletePost', { postId })
-export const sharePost = (call: Call, postId: string, { id }: Home) =>
-  send<object>(call, 'sharePost', { postId, circleId: id })
+export interface Sharing {
+  people: { personId: string; name: string | null }[]
+  hasChild: boolean
+  isShared: boolean
+  opensAt: string | null
+  mark: string
+}
+export const seePostSharing = (call: Call, postId: string, { id }: Home) =>
+  send<Sharing>(call, 'seePostSharing', { postId, circleId: id })
+/** Looks first at who will see it, as every screen does. */
+export async function sharePost(call: Call, postId: string, circle: Home) {
+  return sharePostWith(call, postId, circle, markIn(await seePostSharing(call, postId, circle)))
+}
+export const sharePostWith = (call: Call, postId: string, { id }: Home, mark: string) =>
+  send<object>(call, 'sharePost', { postId, circleId: id, mark })
+/** Somebody who is shown nothing makes something up. */
+export const markIn = (seen: Result<Sharing>) => (seen.ok ? seen.data.mark : 'made-up')
 export const unsharePost = (call: Call, postId: string, { id }: Home) =>
   send<object>(call, 'unsharePost', { postId, circleId: id })
 export const seeTimeline = (call: Call, paging: Paging = {}) => send<Page>(call, 'seeTimeline', { ...paging })

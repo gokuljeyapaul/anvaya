@@ -3,6 +3,7 @@ import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 import { isTheirs } from './case'
 import { createClosures } from './closures'
+import type { ClosuresNeeds } from './closures'
 import { createDeciding } from './deciding'
 import type { DecidingNeeds } from './deciding'
 import { createReading } from './reading'
@@ -14,7 +15,7 @@ export { createTellAdmins } from './opening'
 export type { TellAdmins } from './opening'
 export { endingAdminsToo } from './ending'
 
-export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
+export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds, Pick<ClosuresNeeds, 'shareWaitMinutes'> {
   /** Without any, everything else works. */
   admins?: readonly string[]
   signIn: Pick<SignInPort, 'emailOf'>

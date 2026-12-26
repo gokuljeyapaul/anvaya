@@ -40,12 +40,12 @@ import type { DailyLimits } from './spending'
 import { firstStepOf, STEPS, stepsAfterTranscript, turnForAi } from './steps'
 import type { TurnForAi, TurnKind } from './steps'
 
-export { forgetMadeOf } from './results'
+export { forgetMadeOf, soundsOf } from './results'
 export { NoLongerAllowed } from './paid-ai'
 export { DAILY_SHARE_PAISE, DailyLimitReached, forgetSpendingOf } from './spending'
 export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
-export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
+export { beginReading, filesOfReadings, IS_A_PIECE, READING_STATUS, wordsOfStory } from './readings'
 export { IS_A_NEW_SOUND } from './steps'
 
 export interface JobsNeeds extends DailyLimits {

@@ -87,6 +87,16 @@ export async function openUpload(files: FilesPort, path: string): Promise<Upload
   return size === null ? null : { size, read: (from, to) => files.read(path, { from, to }) }
 }
 
+/** Reads what `openUpload` found. Null when it went meanwhile, which is the same as if it had never been there. */
+export async function unlessGone<T>(files: FilesPort, path: string, reading: Promise<T>): Promise<T | null> {
+  try {
+    return await reading
+  } catch (error) {
+    if ((await files.size(path)) === null) return null
+    throw error
+  }
+}
+
 /** Storage may wrap an error from the stream in one of its own, so the stream itself remembers why it stopped. */
 async function orRefused(cleaning: Promise<Cleaned>): Promise<{ result: Cleaned | null; wasRefused: () => boolean }> {
   let refused = false

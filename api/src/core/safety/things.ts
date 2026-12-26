@@ -1,4 +1,5 @@
 import type { MediaKind, PersonId } from '@anvaya/shared'
+import { wasOpened } from '../../access/safe'
 import type { CheckedKind } from '../../access/safe'
 import { signedWith } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
@@ -215,4 +216,4 @@ export const circlesOf = ({ kind }: Pick<Which, 'kind'>, id = '$1') => CIRCLES[k
 
 /** Others have it already, so a shorter limit comes too late for it. */
 export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
+  (await tx.query(`select 1 where ${wasOpened({ kind, id: '$1' })}`, [id])).length > 0

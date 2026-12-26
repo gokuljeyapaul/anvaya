@@ -3,8 +3,11 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import type { MediaDoor, Recording, Refusal } from '../media'
 import type { Checking } from '../safety'
+import { AFTER_THE_WAIT } from '../sharing'
 
 export interface TurnsNeeds {
+  /** Before a question for a child is there. */
+  shareWaitMinutes: number
   jobs: Pick<Jobs, 'writeDown'>
   media: Pick<MediaDoor, 'recordings'>
   /** Starts work on what has just been saved. Nobody waits for it. */
@@ -32,15 +35,16 @@ interface NewTurn extends Said {
 }
 
 /** How something said comes into a thread, whoever says it. */
-export function createTurns({ jobs, media: { recordings }, wake, safety }: TurnsNeeds) {
+export function createTurns({ jobs, media: { recordings }, wake, safety, shareWaitMinutes }: TurnsNeeds) {
   async function addTurn(
     tx: DatabasePort,
     { threadId, authorId, kind, recording, text, childId, isConfirmed = false }: NewTurn,
   ): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
-      `insert into turn (thread_id, author_id, kind, audio_path, text, child_id, speaker_confirmed_by, speaker_confirmed_at)
-       select $1, $2::uuid, $3, $4, $5, $6, case when $7 then $2::uuid end, case when $7 then now() end returning id`,
-      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null, isConfirmed],
+      `insert into turn (thread_id, author_id, kind, audio_path, text, child_id, speaker_confirmed_by, speaker_confirmed_at, opens_at)
+       select $1, $2::uuid, $3, $4, $5, $6::uuid, case when $7 then $2::uuid end, case when $7 then now() end,
+              case when $6::uuid is not null and $8::int > 0 then ${AFTER_THE_WAIT('$8')} end returning id`,
+      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null, isConfirmed, shareWaitMinutes],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.writeDown(tx, turn.id)
