@@ -41,5 +41,6 @@ it('every file is in exactly one part, and the longest are not together', async 
   const count = listIn(inside(inside(inside(inside(jobs).postgres).strategy).matrix).shard).length
   const parts = partsOf(names, count)
   expect(parts.flat().toSorted()).toEqual(names.toSorted())
-  for (const part of parts) expect(part.filter((name) => LONG_ONES.includes(name)).length).toBeLessThanOrEqual(1)
+  const longest = LONG_ONES.slice(0, count)
+  for (const part of parts) expect(part.filter((name) => longest.includes(name))).toHaveLength(1)
 })
