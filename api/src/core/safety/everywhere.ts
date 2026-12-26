@@ -39,7 +39,12 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     const known = await closed.find(print)
     if (known?.isSaidByTwo) await closed.setSuspected(print, 'closed')
     if (known?.isClosed) return 'closed'
-    const seen = known?.isSuspected ? await looking.strictly(print, becauseOf) : null
+    return known?.isSuspected ? lookStrictly(print, becauseOf) : 'open'
+  }
+
+  async function lookStrictly(print: string, becauseOf: string) {
+    const seen = await looking.strictly(print, becauseOf)
+    // Nobody shares it now. Whoever does later waits for that look.
     if (seen === null) return 'open'
     await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
     if (seen === 'fine') return 'open'
