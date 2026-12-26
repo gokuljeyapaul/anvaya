@@ -17,6 +17,7 @@ import { createPlayer } from './player'
 import type { PlayerState, Sound } from './player'
 import { createRecorder } from './recorder'
 import type { Listen, RecorderState } from './recorder'
+import { newSendId } from './sharing'
 import { together } from './together'
 import { createUploads } from './upload'
 import type { Used } from './upload'
@@ -93,6 +94,7 @@ const LOOK_AGAIN_MS = 3000
 export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): AskFlow {
   const state = hold<AskState>({ show: 'loading' })
   const uploads = createUploads(call, put)
+  const sendId = newSendId()
   const player = createPlayer(sound)
   let secondsAllowed = 0
   const recorder = createRecorder(() => secondsAllowed, listen)
@@ -161,7 +163,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
   async function ask({ recorder: heard, words }: Asking, who: Askable): Promise<void> {
     const { circleId, personId: tellerId, byLink } = who
     const send = (question: RequestInput<'ask'>['question']) =>
-      call('ask', { circleId, tellerId, question, withoutJoining: byLink, ...belongsTo(start) })
+      call('ask', { circleId, tellerId, question, withoutJoining: byLink, sendId, ...belongsTo(start) })
     const asked: Used<Output<'ask'>> =
       heard.is === 'recorded'
         ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))

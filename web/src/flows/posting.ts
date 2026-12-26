@@ -13,7 +13,7 @@ import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
 import type { Listen } from './recorder'
-import { createSharing, isBeingChecked, morningOf } from './sharing'
+import { createSharing, isBeingChecked, morningOf, newSendId } from './sharing'
 import type { Shared, When, Written } from './sharing'
 import { together } from './together'
 
@@ -61,6 +61,8 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
   let mayUseAi = false
   let wanted: Readable = 'voice'
   let gone: Shared[] = []
+  /** The same until something went, so what did arrive without an answer never goes twice. */
+  let sendId = newSendId()
   let timer: ReturnType<typeof setTimeout> | undefined
   let watching: (() => void)[] = []
 
@@ -172,9 +174,11 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     const sent = await filesUp.send(filesOf(now, draft?.from === 'pages'), into)
     if (!sent.ok) return sent
     const { words, happened } = now
-    const shared = await go({ text: words.trim() || null, mediaIds: sent.data, happened, draftId: draft?.id ?? null })
+    const written = { text: words.trim() || null, mediaIds: sent.data, happened, draftId: draft?.id ?? null }
+    const shared = await go({ ...written, sendId })
     if (!shared.ok) return shared
     gone = [...gone, shared.data]
+    sendId = newSendId()
     return null
   }
 

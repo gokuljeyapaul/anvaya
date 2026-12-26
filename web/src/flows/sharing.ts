@@ -1,4 +1,15 @@
-import type { Check, CircleId, Happened, Letter, LetterDraftId, LetterId, MediaId, Post, PostId } from '@anvaya/shared'
+import type {
+  Check,
+  CircleId,
+  Happened,
+  Letter,
+  LetterDraftId,
+  LetterId,
+  MediaId,
+  Post,
+  PostId,
+  SendId,
+} from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 
 /** Now is a post. On a day, or by slow post, it is a letter to everybody in the circle. */
@@ -9,6 +20,8 @@ export interface Written {
   mediaIds: MediaId[]
   happened: Happened | null
   draftId: LetterDraftId | null
+  /** The same whenever this one thing is sent again. */
+  sendId: SendId
 }
 
 /** Something that was shared, and how it is getting on. */
@@ -27,8 +40,9 @@ const SOONEST_MS = 60_000
 
 /** In the morning of that day on this phone. Null for a day that is over, or more than a year away. */
 export function morningOf(day: string): string | null {
-  const wait = new Date(`${day}T09:00`).getTime() - Date.now()
-  return wait > SOONEST_MS && wait < YEAR_MS ? new Date(Date.now() + wait).toISOString() : null
+  const morning = new Date(`${day}T09:00`)
+  const wait = morning.getTime() - Date.now()
+  return wait > SOONEST_MS && wait < YEAR_MS ? morning.toISOString() : null
 }
 
 const ofPost = ({ id, check }: Post, circleIds: CircleId[]): Shared => ({
@@ -54,8 +68,8 @@ export function createSharing(call: Call) {
       return made(posted, (post) => ofPost(post, circleIds))
     },
     async letter(written: Written, circleId: CircleId, sendAs: 'post' | { at: string }): Promise<Result<Shared>> {
-      const { text, mediaIds, draftId } = written
-      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, ...(draftId && { draftId }) } as const
+      const { text, mediaIds, draftId, sendId } = written
+      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, sendId, ...(draftId && { draftId }) } as const
       return made(await call('sendLetter', letter), (sent) => ofLetter(sent, [circleId]))
     },
     /** An older post in one more circle, or in one less. */
@@ -71,6 +85,8 @@ export function createSharing(call: Call) {
     },
   }
 }
+
+export const newSendId = () => crypto.randomUUID() as SendId
 
 export const isBeingChecked = ({ check }: Pick<Shared, 'check'>): boolean =>
   check?.status === 'checking' || check?.status === 'waiting'

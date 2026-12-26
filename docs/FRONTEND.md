@@ -339,6 +339,8 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
 - Make a new one for the next thing.
 
+`usePosting` and `useAsk` do this by themselves. They keep nothing over a reload, neither the words nor the `sendId`. At the trouble `already_sent`, say the sentence above and lead to the circle.
+
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
