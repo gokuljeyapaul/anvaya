@@ -1,4 +1,4 @@
-import { written } from '../../tests/support/recorded'
+import { PLAYED_BACK, written } from '../../tests/support/recorded'
 import { fingerprint, jobIdOf, keep, notebook } from './asked'
 import type { Asked, AskedFile } from './asked'
 import type { Purse } from './purse'
@@ -182,9 +182,11 @@ function responseOf({ status, content, isReadable }: Answer): Response {
 
 function playBack(step: Step, asked: Asked | undefined): Response {
   // Nothing we read is in it, and we may never have heard back.
-  if (step === 'hear') return Response.json({})
-  if (!asked) throw new Lost(`What Sarvam said to "${step}" is gone`)
-  return responseOf({ status: asked.status ?? 200, content: asked.answer, isReadable: true })
+  if (step !== 'hear' && !asked) throw new Lost(`What Sarvam said to "${step}" is gone`)
+  const { status, answer } = step === 'hear' || !asked ? { status: null, answer: {} } : asked
+  const response = responseOf({ status: status ?? 200, content: answer, isReadable: true })
+  response.headers.set(PLAYED_BACK, 'yes')
+  return response
 }
 
 /** Every link gets a made-up name that the recorder knows. The rest of an answer is cleaned when it is kept. */

@@ -78,6 +78,15 @@ Known gaps, each owned by a later pull request.
 | Set up changes the password of `anvaya_app` before Cloudflare has it. If Cloudflare then refuses, the app can't reach its database until Set up works. Two logins in turn would solve it                                                                                            | Before real families                                                                                                           |
 | Nothing in PR 33 has met the real Supabase, R2, Hyperdrive or Cloudflare. [GOING_LIVE.md](GOING_LIVE.md) lists what may go wrong                                                                                                                                                    | The first deployment                                                                                                           |
 
+## Later: a golden set for the evals
+
+The owner put this off on 25 December 2026. The design, so that it isn't lost:
+
+- **One format for every case,** checked when it is read: id, version, job, group, language, how hard, where it comes from, practice or held back, what goes in, what must be in the answer, and what must not. The cases we have are read through it, so their recordings stay good.
+- **Golden means that a fluent person said yes** to the case as it is now. Changing it takes that away until somebody looks again. Only their role is noted, never a name. The report counts how many are golden.
+- **Cases to write first:** the other Indian languages, two languages mixed in one sentence, how elders talk, uncles and aunts on both sides, "not", numbers and dates, orders hidden in a story, very short stories and rambling ones.
+- **A sheet for people:** `npm run evals:sheet` writes one page that works on a phone without a network. It shows what the judges disagree about and what nobody has checked, one at a time, with yes, no, not sure and a note. It gives back a file that the evals read to settle those.
+
 ## How a pull request is built
 
 1. **Red.** Commit failing tests that describe the behaviour. They must fail on an assertion, not on a missing import.

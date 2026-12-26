@@ -20,7 +20,7 @@ const TABLES = [
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key'],
   ...['change', 'file_link'],
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
-  ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'report', 'block', 'taken_out'],
+  ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'closed_file', 'report', 'block', 'taken_out'],
 ]
 
 export interface WipeNeeds {

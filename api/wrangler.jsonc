@@ -59,6 +59,9 @@
     // Before others see what was private, or is for a child.
     "SHARE_WAIT_MINUTES": "10",
     "ASK_AGAIN_SECONDS": "5",
+    // How long a post, letter, question or reply may be, and a story told as an answer.
+    "MESSAGE_MOST_SECONDS": "60",
+    "STORY_MOST_SECONDS": "300",
     "DAILY_SHARE_INR": "20",
     "HELPER_DAILY_MAX": "40",
     "LINKS_DAILY_MAX": "10",

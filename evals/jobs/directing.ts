@@ -21,6 +21,7 @@ export const directing: Job = {
   by: ['sarvam', 'ollama'],
   cases: shown.map((story) => ({
     id: story.id,
+    language: story.language,
     rows: ['directing'],
     paise: paiseToThink(TOKENS),
     run: async ({ ai }) => {
