@@ -219,20 +219,19 @@ it('starting afresh is agreed to by a person between looking and emptying', asyn
 })
 
 it('no job that gets keys reads a cache, because any other run on main could have put something into it', async () => {
-  const seen: string[] = []
-  for (const file of await workflowNames()) {
-    for (const job of jobsOf(await readWorkflow(file)).filter((one) => environmentOf(one) || knowsSecrets(one))) {
-      seen.push(file)
-      for (const { uses, with: how } of stepsOf(job)) {
-        const [action = ''] = words(uses).split('@')
-        // Others may keep something without being told, so a new one is looked at first.
-        expect(['', 'actions/checkout', 'actions/setup-node'], `${file}: is there a cache in it?`).toContain(action)
-        if (action !== 'actions/setup-node') continue
-        expect(inside(how).cache, file).toBeUndefined()
-        // Left to itself, it may decide to keep one.
-        expect(inside(how)['package-manager-cache'], file).toBe('false')
-      }
-    }
+  const files = await workflowNames()
+  const all = await Promise.all(
+    files.map(async (file) => jobsOf(await readWorkflow(file)).map((job) => ({ file, job }))),
+  )
+  const withKeys = all.flat().filter(({ job }) => environmentOf(job) || knowsSecrets(job))
+  expect(withKeys.map(({ file }) => file)).toEqual(expect.arrayContaining([...LIVE, ...TESTING]))
+  for (const { file, uses, how } of withKeys.flatMap(({ file, job }) =>
+    stepsOf(job).map((step) => ({ file, uses: words(step.uses).split('@')[0], how: inside(step.with) })),
+  )) {
+    // Others may keep something without being told, so a new one is looked at first.
+    expect(['', 'actions/checkout', 'actions/setup-node'], `${file}: is there a cache in it?`).toContain(uses)
+    // Left to itself, it may decide to keep one.
+    if (uses === 'actions/setup-node') expect(how, file).toMatchObject({ 'package-manager-cache': 'false' })
+    expect(how.cache, file).toBeUndefined()
   }
-  expect(seen).toEqual(expect.arrayContaining([...LIVE, ...TESTING]))
 })
