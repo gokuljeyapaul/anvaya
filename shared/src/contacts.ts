@@ -4,9 +4,9 @@ import data from './contacts.json'
 const Line = z.strictObject({
   /** As people read them, the best one first. `callAddress` makes a link of one, and `digitByDigit` is for screen readers. */
   phones: z.array(z.string().regex(/^\+?\d+(-\d+)*$/)).min(1),
-  source: z.url(),
-  /** The day somebody last looked whether it is still right. */
-  checked: z.iso.date(),
+  sources: z.array(z.url()).min(1),
+  /** The day a person last opened the sources and found it right. Null until somebody has. */
+  checked: z.iso.date().nullable(),
 })
 
 const Helpline = Line.extend({
