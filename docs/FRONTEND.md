@@ -73,6 +73,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `ask.send`                                         | Sending it                                                                                              |
 | `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
 | `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
+| `answer.what-is-checked`                           | The words about the check, in sight before he can record                                                |
 | `answer.question`                                  | The question, seen while it plays                                                                       |
 | `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                           |
 | `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before      |
@@ -180,9 +181,15 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 ### What is shared is checked first
 
-Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens**, in the form for opening an account, when joining, and on the page for answering from a private link, above the button for recording:
+Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens.** In the form for opening an account, and when joining:
 
 > Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.
+
+Whoever answers from a private link reads less. The owner decided these words on 26 December 2026:
+
+> Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.
+
+They have to be in sight before he can record. The question and the big button come first, and stay in sight without scrolling on a small phone with large letters. So the words may be on the page before.
 
 - Whoever opens an account agrees by doing so. For somebody from before, sharing answers `check_needed` and nothing is saved. Show the same words, call `agree`, and send it again. `seeAgreement` says since when.
 - Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
