@@ -29,13 +29,27 @@ const [hyperdrive, ...others] = (await ourHyperdrives()) ?? []
 if (hyperdrive === undefined || others.length > 0)
   stop('There must be one Hyperdrive called anvaya. Run "Set up" first.')
 
+/**
+ * Always there, because a secret that is left out stays at Cloudflare as it was. `none` is nobody. The app reads it in the
+ * same way, in api/src/admins.ts.
+ */
+function admins() {
+  const saved = (process.env.ADMINS ?? '').trim()
+  if (saved === '' || saved === 'none') return 'none'
+  const ids = saved.split(',').map((id) => id.trim().toLowerCase())
+  const isId = (id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)
+  if (ids.every(isId) && ids.length <= 2 && new Set(ids).size === ids.length) return ids.join(',')
+  process.stderr.write('ADMINS is badly written, so nobody is an admin. It has to be the ids of one or two accounts.\n')
+  return 'none'
+}
+
 if (config.vars.FRONT_PAGE === 'teaser') putTheTeaserInFront()
 writeFileSync(
   settingsFile,
   JSON.stringify({
     ...config,
     hyperdrive: [{ binding: 'HYPERDRIVE', id: hyperdrive.id }],
-    secrets: { required: names },
+    secrets: { required: [...names, 'ADMINS'] },
     // Which release and which deployment this is, for /api/health. Anybody may know it: both are public.
     vars: {
       ...{ ...config.vars, EMAIL, ...(VERSION && { VERSION }) },
@@ -43,7 +57,10 @@ writeFileSync(
     },
   }),
 )
-const secrets = Object.fromEntries(names.map((name) => [name, process.env[name]]))
+const secrets = {
+  ...Object.fromEntries(names.map((name) => [name, process.env[name]])),
+  ADMINS: admins(),
+}
 writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 })
 
 /** From its one place, with the rules for the browser that it has there. They are for that page only. */

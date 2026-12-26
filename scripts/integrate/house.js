@@ -3,9 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import process from 'node:process'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { runnerImport } from 'vite'
 import { ARJUN, CIRCLE } from './made-up.js'
+import { eventually } from './eventually.js'
+import { familyOf } from './family.js'
+import { visitorOf } from './visitor.js'
 
 export const PROJECT = join(import.meta.dirname, '../..')
 const STARTS_WITHIN_MS = 60_000
@@ -18,12 +20,13 @@ const SAID_MAX = 20_000
  *
  * @param {string} origin where the pages are
  * @param {string} voice a WAV file
+ * @param {string} [project] whose backend
  */
-export async function openHouse(origin, voice) {
+export async function openHouse(origin, voice, project = PROJECT) {
   const port = await freePort()
   const { PATH = '', HOME = '' } = process.env
   const backend = spawn(process.execPath, ['api/run-local.js'], {
-    cwd: PROJECT,
+    cwd: project,
     env: { PATH, HOME, PORT: String(port), WEB_ORIGIN: origin, DATABASE: 'memory', FILES: 'memory', AI: 'rehearsal' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -43,7 +46,7 @@ export async function openHouse(origin, voice) {
       if (backend.exitCode !== null) throw new Error('It ended')
       return (await fetch(`${url}/health`)).ok
     })
-    const family = await moveIn(url, origin, await readFile(voice))
+    const family = await moveIn({ url, origin, project }, await readFile(voice))
     return { port, close, said: () => said, ...family }
   } catch (error) {
     await close()
@@ -51,32 +54,17 @@ export async function openHouse(origin, voice) {
   }
 }
 
-/** @param {string} url @param {string} origin @param {Uint8Array<ArrayBuffer>} sound */
-async function moveIn(url, origin, sound) {
-  /** What the browser would keep, and we have to give back. */
-  let cookies = ''
-  /** @param {string} method @param {string} path @param {object} [body] @param {string} [link] */
-  async function does(method, path, body, link) {
-    const answer = await fetch(`${url}/v1${path}`, {
-      method,
-      headers: {
-        origin,
-        cookie: link ? '' : cookies,
-        ...(body && { 'content-type': 'application/json' }),
-        ...(link && { [linkHeader]: link }),
-      },
-      ...(body && { body: JSON.stringify(body) }),
-    })
-    const set = answer.headers.getSetCookie().map((one) => one.split(';')[0])
-    if (set.length > 0) cookies = set.join('; ')
-    if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`)
-    return answer.status === 204 ? null : answer.json()
-  }
-  const { module: shared } = await runnerImport(join(PROJECT, 'shared/src/index.ts'), {
+/** @param {{ url: string, origin: string, project: string }} where @param {Uint8Array<ArrayBuffer>} sound */
+async function moveIn({ url, origin, project }, sound) {
+  const { module: shared } = await runnerImport(join(project, 'shared/src/index.ts'), {
     configFile: false,
     logLevel: 'error',
   })
-  const linkHeader = shared.LINK_HEADER
+  const { LINK_HEADER: linkHeader, contract } = shared
+  const visitor = (/** @type {string} */ invitation = '') =>
+    visitorOf({ url, origin, contract, headers: invitation && { [shared.INVITATION_HEADER]: invitation } })
+  const arjun = visitor()
+  const { does } = arjun
 
   await does('POST', '/accounts', ARJUN)
   await does('PUT', '/me/consents/ai_processing', { granted: true })
@@ -86,18 +74,16 @@ async function moveIn(url, origin, sound) {
   /** @param {string} path @param {string} [link] */
   async function records(path, link) {
     const about = { contentType: 'audio/wav', bytes: sound.length }
-    const { audioId, uploadUrl } = await does('POST', path, about, link)
+    const { audioId, uploadUrl } = await does('POST', path, about, link && { [linkHeader]: link })
     const headers = { 'content-type': about.contentType, 'if-none-match': '*' }
     const sent = await fetch(uploadUrl, { method: 'PUT', headers, body: sound })
     if (!sent.ok) throw new Error(`A recording was refused with ${sent.status}`)
     return audioId
   }
-  return {
+  const home = {
     helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
-    /** Arjun's, so that a phone of his can be signed in already. */
-    session: () => cookies.split('; ').map((one) => /** @type {[string, string]} */ (one.split(/=(.*)/s).slice(0, 2))),
     /** Asks Appa aloud, and gives back the private link. */
     async asked() {
       const question = { kind: 'audio', audioId: await records('/recordings') }
@@ -108,12 +94,20 @@ async function moveIn(url, origin, sound) {
     /** Appa answers from his link, and the story is there once it was looked at. @param {string} linkUrl */
     async answered(linkUrl) {
       const secret = new URL(linkUrl).hash.slice(1)
-      const audioId = await records('/question/recordings', secret)
-      await does('PUT', '/question/answer', { audioId, aiAllowed: true }, secret)
+      let audioId = ''
+      // His link only opens once the question has been looked at.
+      await eventually(PATIENCE_MS, async () => {
+        audioId = await records('/question/recordings', secret)
+        return true
+      })
+      await does('PUT', '/question/answer', { audioId, aiAllowed: true }, { [linkHeader]: secret })
       await eventually(PATIENCE_MS, this.hasNews)
     },
     hasNews: async () => (await does('GET', '/me/news')).items.length > 0,
   }
+  const tells = async () => home.answered(await home.asked())
+  /** With the others, for the stories that need them. */
+  return { ...home, ...familyOf({ arjun, circle, appaId: appa.id, visitor, tells }) }
 }
 
 /**
@@ -142,19 +136,6 @@ export function knownIn({ API_VERSION, contract }) {
     const asked = method === 'HEAD' ? 'GET' : method
     return shapes.some((one) => one.method === asked && one.shape.test(address))
   }
-}
-
-/** @param {number} within @param {() => Promise<boolean>} isSo */
-export async function eventually(within, isSo) {
-  let why = 'It took too long'
-  for (const end = Date.now() + within; Date.now() < end; await sleep(200)) {
-    try {
-      if (await isSo()) return
-    } catch (error) {
-      why = /** @type {Error} */ (error).message
-    }
-  }
-  throw new Error(why)
 }
 
 /** @returns {Promise<number>} */

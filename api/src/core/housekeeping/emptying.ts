@@ -1,6 +1,6 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
-import { everyFile } from './files'
+import { everyFile, listFiles } from './files'
 import { FAMILIES, notFor, purposeOf } from './purpose'
 import { refuseWhileBusy } from './turns'
 
@@ -77,7 +77,8 @@ export async function refuseUnlessTesting(db: DatabasePort, run: string): Promis
 export async function keptForThePolice({ db, files }: Pick<EmptyingNeeds, 'db' | 'files'>) {
   const [cases = { count: 0 }] = await db.query<{ count: number }>('select count(*)::int as count from child_case')
   if (cases.count === 0) return { cases: 0, files: 0 }
-  const all = await everyFile(files)
+  // One that has moved is still called by its first path.
+  const [lying, called] = [await everyFile(files), await listFiles(db, files)]
   const kept = await db.query<{ path: string }>('select distinct unnest(paths) as path from child_case')
-  return { cases: cases.count, files: kept.filter(({ path }) => all.has(path)).length }
+  return { cases: cases.count, files: kept.filter(({ path }) => lying.has(path) || called.has(path)).length }
 }

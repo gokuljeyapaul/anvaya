@@ -1,16 +1,17 @@
 import type { Circle } from '@anvaya/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { IDS, testApp, asAppaWithLink, asArjun, V1 } from '../support/api'
+import { asAnAdmin, IDS, testApp, asAppaWithLink, asArjun, V1 } from '../support/api'
 import { newPerson, PASSWORD } from '../support/circles'
 import { allowAi, catchUp, draftWorld, showsPage } from '../support/letter-drafts'
 import { appaTellsAStory, arjunAsksAppa, must, QUESTION } from '../support/people'
 import { readingWorld, SHORT } from '../support/readings'
-import { answerTo, askedOf, REQUESTS } from '../support/requests'
+import { answerTo, askedOf, isForAdmins, REQUESTS } from '../support/requests'
 import { twoWriters } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome } from '../support/home'
+import { markIn, seePostSharing } from '../support/timelines'
 import { WEBM } from '../support/made/voices'
 
 /** A promise that somebody else keeps. */
@@ -111,10 +112,11 @@ it('PUT can be said twice, with the same outcome', async () => {
   const { arjun, circle, thread } = await appaTellsAStory(world)
   const { turns } = must(await arjun('seeThread', { threadId: thread.id }))
   const { id: postId } = must(await arjun('createPost', { text: 'Hi', mediaIds: [], happened: null, circleIds: [] }))
+  const mark = markIn(await seePostSharing(arjun, postId, circle))
   for (const [status, name, input] of [
     [200, 'confirmSpeaker', { turnId: turns.find(({ kind }) => kind === 'story')?.id }],
     [204, 'setConsent', { kind: 'ai_processing', granted: true }],
-    [204, 'sharePost', { postId, circleId: circle.id }],
+    [204, 'sharePost', { postId, circleId: circle.id, mark }],
   ] as const) {
     const first = await expects(status, answerTo(world, arjun, name, input))
     const again = await expects(status, answerTo(world, arjun, name, input))
@@ -222,8 +224,9 @@ describe('done, with nothing to say', () => {
     const handler = () => Promise.resolve({ done: true as const })
     const who = path.startsWith('/question') ? asAppaWithLink : asArjun
     const services = { identify: () => Promise.resolve(who), can: () => Promise.resolve(true) }
-    const { send, reported } = testApp({ [name]: handler }, services)
-    const response = await expects(204, send(method, path.replaceAll(/:\w+/g, IDS.circle)))
+    const { send, reported } = testApp({ [name]: handler }, isForAdmins(name) ? asAnAdmin() : services)
+    const address = path.replace(':of', 'circle').replaceAll(/:\w+/g, IDS.circle)
+    const response = await expects(204, send(method, address))
     expect(await response.text()).toBe('')
     expect(response.headers.has('content-type')).toBe(false)
     expect(reported).toEqual([])

@@ -26,7 +26,7 @@ export interface Server {
   settle: () => Promise<void>
 }
 
-type Limits = Pick<
+type Limits = { admins?: string[] } & Pick<
   WorldOptions,
   | 'dailySharePaise'
   | 'mediaDailyFilesMax'
@@ -38,6 +38,7 @@ type Limits = Pick<
   | 'circlesPerPersonMax'
   | 'tales'
   | 'safetyWaitMs'
+  | 'shareWaitMinutes'
   | 'safetyDailyLimitPaise'
   | 'safetyPersonDailyPaise'
 >
@@ -98,6 +99,10 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
+        shareWaitMinutes: 0,
+        // Enough for the look at half an hour. A test about that money sets its own.
+        safetyDailyLimitPaise: 100_000,
+        safetyPersonDailyPaise: 100_000,
         dailySharePaise: limits.dailyLimitPaise ?? 7500,
         messageMostSeconds: 3600,
         storyMostSeconds: 3600,

@@ -1,4 +1,4 @@
-import { isTalking, mayHear } from './hearing'
+import { isTalking, isWaiting, mayHear } from './hearing'
 import { isOpenBetween } from './knowing'
 import type { Viewer } from './viewer'
 
@@ -14,7 +14,7 @@ const hasAWayIn = (thread: string) => `exists (
 
 /**
  * Whether whoever was asked can still answer, as SQL over a thread under this name. `isSent` is enough before somebody
- * else is asked: then a question that is still being checked counts. Whether they blocked whoever asked is left out on
+ * else is asked: then a question that is still being checked counts, and one for a child that still waits. Whether they blocked whoever asked is left out on
  * purpose. If the question waited for somebody else because of it, that would tell.
  */
 const reaches = (thread: string, isSent = false) => `(
@@ -23,7 +23,7 @@ const reaches = (thread: string, isSent = false) => `(
   and ${isOpenBetween({ circle: `${thread}.circle_id`, viewer: `${thread}.teller_id`, other: `${thread}.asked_by` })}
   and exists (select 1 from turn question join safety_check looked on looked.turn_id = question.id
                where question.thread_id = ${thread}.id and question.kind = 'question'
-                 and looked.status in ('fine'${isSent ? `, 'checking', 'waiting', 'too_long'` : ''}))
+                 and ${isSent ? `looked.status in ('fine', 'checking', 'waiting', 'too_long')` : `looked.status = 'fine' and not ${isWaiting('question')}`})
   and ${hasAWayIn(thread)})`
 
 /** Whether they told it already, as far as this viewer may know. */

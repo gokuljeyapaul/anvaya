@@ -1,7 +1,9 @@
-import type { CircleId, Input, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, LetterId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { forgetSentOnce } from '../../access/sent-once'
+import { forgetScreensOf, peopleIn, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
-import { forgetEveryChildOf } from '../children'
+import { forgetChildrenIn, forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
@@ -10,6 +12,7 @@ import { forgetSpendingOf } from '../../jobs'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
+import { forgetWaitingIn } from '../sharing'
 import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
@@ -62,7 +65,9 @@ export function createClosing(needs: CloseNeeds) {
         const locked = await lockCirclesOf(tx, person)
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
+        if (await runsAShutOne(tx, person)) return 'last_core_member'
 
+        await startAnew(tx, await whoKnows(tx, person, locked))
         // First, as when they take it back themselves, so the two can't wait for each other.
         await endVoice(tx, trash, person)
         for (const { id, hasOthers } of circles) if (!hasOthers) await closeCircle(tx, id, needs)
@@ -96,6 +101,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetSpendingOf(tx, person)
+    await forgetSentOnce(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)
@@ -116,6 +122,7 @@ export function createClosing(needs: CloseNeeds) {
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
     await forgetMembership(tx, person)
+    await forgetScreensOf(tx, person)
     return readers
   }
 }
@@ -148,11 +155,24 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
       where circle_id = $1 and login_id is null`,
     [circleId],
   )
+  await startAnew(tx, await peopleIn(tx, [circleId]))
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
+  await forgetChildrenIn(tx, circleId)
+  await forgetWaitingIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
+}
+
+/** Everybody who may have something of theirs: whoever is in a circle where they were, and whoever got a letter. */
+async function whoKnows(tx: DatabasePort, person: PersonId, circleIds: CircleId[]): Promise<PersonId[]> {
+  const letters = await tx.query<{ id: LetterId }>('select id from letter where from_id = $1', [person])
+  const readers = await peopleWhoSee(
+    tx,
+    letters.map(({ id }) => ({ kind: 'letter', id })),
+  )
+  return [...(await peopleIn(tx, circleIds)), ...readers]
 }
 
 /** Also those they have left, because their stories are still there. */
@@ -180,6 +200,20 @@ function circlesOf(tx: DatabasePort, person: PersonId): Promise<Mine[]> {
        from circle_member mine where person_id = $1 and removed_at is null order by circle_id`,
     [person],
   )
+}
+
+/** One that an admin closed for now, where others would have nobody to run it once it opens again. */
+async function runsAShutOne(tx: DatabasePort, person: PersonId): Promise<boolean> {
+  const another = `select 1 from circle_member other
+    where other.circle_id = circle.id and other.person_id <> mine.person_id and other.removed_at = circle.shut_at`
+  const found = await tx.query(
+    `select 1 from circle_member mine join circle on circle.id = mine.circle_id and mine.removed_at = circle.shut_at
+      where mine.person_id = $1 and mine.role = 'core' and exists (${another}) and not exists (${another} and other.role = 'core')
+        and not exists (select 1 from admin_closure join admin_case on admin_case.id = case_id
+                         where of = 'circle' and state = 'for_good' and circle.id = any(circle_ids)) limit 1`,
+    [person],
+  )
+  return found.length > 0
 }
 
 /**

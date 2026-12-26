@@ -7,11 +7,11 @@ import type { ChildStoriesNeeds } from './stories'
 import { createChildView } from './view'
 import type { ViewNeeds } from './view'
 
-export { forgetChildrenOf, forgetEveryChildOf } from './forgetting'
+export { forgetChildrenIn, forgetChildrenOf, forgetEveryChildOf } from './forgetting'
 
 export type ChildrenNeeds = ChildStoriesNeeds &
-  Pick<ShelfNeeds, 'stories' | 'linkSecret'> &
-  Pick<ViewNeeds, 'waysIn'> & { db: DatabasePort }
+  Pick<ShelfNeeds, 'jobs' | 'stories' | 'linkSecret'> &
+  Pick<ViewNeeds, 'waysIn'> & { db: DatabasePort; now: () => Date }
 
 /** What an adult keeps for their own child, and what the child gets. Owns: child, child_shelf, child_view. */
 export function createChildren(needs: ChildrenNeeds) {

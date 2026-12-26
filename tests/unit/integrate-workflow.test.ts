@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { BEGINS_WITHIN_MS, BOTH_TAKES_MS, ENDS_AFTER_MS } from '../../scripts/integrate/film.js'
 import { inside, listIn, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
 import type { Settings } from '../support/workflow'
 
@@ -77,7 +78,7 @@ describe('integrate-it', () => {
     expect(asks({ action: 'closed' })).toBe(false)
     expect(asks({ byHand: 'refs/heads/main' })).toBe(true)
     expect(asks({ byHand: 'refs/heads/another' })).toBe(false)
-    for (const name of ['draft', 'film', 'keep', 'tell']) {
+    for (const name of ['draft', 'split', 'film', 'keep', 'tell']) {
       expect(listIn(job(name).needs), name).toContain('may')
       const needs = (may: string) => ({
         needs: {
@@ -119,12 +120,15 @@ describe('integrate-it', () => {
     expect(job('draft').permissions).toEqual({ contents: 'write', 'pull-requests': 'write' })
     expect(job('film').permissions).toEqual({ contents: 'read' })
     expect(job('keep').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
-    expect(job('tell').permissions).toEqual({ contents: 'read', issues: 'write', 'pull-requests': 'write' })
+    // The backend's part goes into a branch of its own, and only the job that never has the code may write one.
+    expect(job('split').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
+    const tells = { checks: 'read', contents: 'read', issues: 'write', 'pull-requests': 'write' }
+    expect(job('tell').permissions).toEqual(tells)
     expect(job('clear').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
   })
 
   it('lets no job with rights see the code of the pull request, or install anything', () => {
-    for (const name of ['may', 'draft', 'keep', 'tell', 'clear']) {
+    for (const name of ['may', 'draft', 'split', 'keep', 'tell', 'clear']) {
       const steps = stepsOf(job(name))
       const [checkout = {}] = steps
       expect(words(checkout.uses), name).toContain('actions/checkout@')
@@ -164,10 +168,18 @@ describe('integrate-it', () => {
     expect(groupOf({ action: 'ready_for_review' })).not.toBe(film)
   })
 
-  it('is over after 15 minutes', () => {
+  it('is over in time, and before GitHub ends it', () => {
     const minutes = (one: Settings) => Number(words(one['timeout-minutes']))
-    const all = [...['may', 'draft', 'keep', 'tell'].map((name) => minutes(job(name))), minutes(play())]
-    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(15)
+    const all = ['may', 'draft', 'keep', 'tell'].map((name) => minutes(job(name)))
+    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(6)
+    // The player ends by itself long before. Were it to hang, only its step ends, and what it made is still kept.
+    const film = stepsOf(play()).find(({ run }) => words(run).includes('film.js')) ?? {}
+    expect(minutes(play())).toBe(18)
+    const [longest] = [BEGINS_WITHIN_MS + BOTH_TAKES_MS + ENDS_AFTER_MS].map((ms) => ms / 60_000)
+    expect(minutes(film)).toBeGreaterThanOrEqual((longest ?? 0) + 4)
+    expect(minutes(film)).toBeLessThanOrEqual(15)
+    // Beside the film.
+    expect(minutes(job('split'))).toBeLessThanOrEqual(2)
     expect(minutes(job('clear'))).toBeLessThanOrEqual(5)
   })
 })
@@ -209,7 +221,13 @@ describe('the player', () => {
     })
     // So the backend is always the newest, whichever branch the pull request is meant for.
     const together = steps.find(({ run }) => words(run).includes('git merge'))
-    expect(inside(together?.env)).toEqual({ COMMIT: '${{ inputs.commit }}' })
+    // What main was before is kept, to play with its backend too. A model's changes are only about screens.
+    expect(inside(together?.env)).toEqual({
+      COMMIT: '${{ inputs.commit }}',
+      EXACTLY: '${{ inputs.exactly }}',
+      PATCH: '${{ inputs.patch }}',
+    })
+    expect(words(together?.run)).toMatch(/AGAINST=\$\(git rev-parse HEAD\)[^]*git merge/)
     for (const { env, run } of steps) {
       expect(JSON.stringify(inside(env))).not.toMatch(/token/i)
       if (words(run).includes('npm')) expect(words(run)).toBe('npm ci --ignore-scripts')

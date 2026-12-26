@@ -1,6 +1,6 @@
 # integrate-it: see a design run on the real backend
 
-For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film.
+For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film, or fifteen when the design has every story.
 
 **Nothing happens within a minute?** Then the branch is older than this job, or it has conflicts with the branch it is meant for, and GitHub starts nothing by itself. Push once, or start `integrate-it` by hand: Actions, `integrate-it`, "Run workflow" on `main`, with the number of the pull request.
 
@@ -11,17 +11,22 @@ For owners, meaning whoever has `admin` on this repository. Put the label `integ
 
 **Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show whom to call, to be read and tapped: the numbers `helpFor` puts first at once, and the others and the link for abroad after one tap on `help.more` at most. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
 
+**Four more stories** are filmed after these, if a design has them: a memory that is nearly shared, a voice that is lent, a question with two answers, and a story for Kuttima. The steps are in [FRONTEND.md](FRONTEND.md#four-more-stories). A design without them, or with only a part, isn't worse for it: one line says "Not there yet", and nothing of them is in the film. When time is short, they are left out first.
+
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
+
+## Screens and backend together
+
+A pull request that also changes `api/`, `db/` or `shared/` is played twice more, quickly and without a film: with the backend of `main`, and with its own. Only what it changes itself counts, not what an old branch lacks. The comment says whether the screens need the change, work without it or are broken by it. The film shows them with `main` when they work there. Otherwise its title says that the change isn't approved yet. The backend part goes into the branch `backend-of/<number>`, on top of `main`, for a pull request of its own that you open. Each push puts what is new on top, never by force, and not when somebody has worked there. GitHub starts no checks for what a workflow writes, so for `verify` push once there, after which the branch is yours, or close and open its pull request. The comment has a link to it and to `verify`, names what is plain to see, such as a migration's number that is taken, and lists workflows, scripts, packages, evals, how the backend goes live and orders for coding models to look at yourself. The branch goes when the pull request is closed, unless somebody has worked there or it has a pull request of its own that is open.
 
 ## What becomes an issue
 
-Only what is proven: a request that fails with 5xx, one that the backend doesn't know, or something marked `data-needs-backend="what the screen needs"`. Each gap has one issue with the label `needs-backend`, and there are at most 5 new ones for each run, and 10 a day. Close one, and it stays closed. A step that isn't built yet is only a line in the comment, and so is a design without step names.
+Only what is proven, and with two backends only what neither can do: a request that fails with 5xx, one that the backend doesn't know, or something marked `data-needs-backend="what the screen needs"`. Each gap has one issue with the label `needs-backend`, and there are at most 5 new ones for each run, and 10 a day. Close one, and it stays closed. A step that isn't built yet is only a line in the comment, and so is a design without step names.
 
 ## What the film shows, and what it doesn't
 
 - The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film shows its translations as a real one would write them. The voice is a made one.
-- It has no sound. The numbered subtitles are also a file, for a voice later.
-- It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
+- It has no sound. The numbered subtitles are also a file, for a voice later. It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
 - It never stops a merge: `verify` doesn't know about it.
 
 ## Where things are kept

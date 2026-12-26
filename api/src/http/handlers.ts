@@ -2,6 +2,9 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
+import type { SentOnce } from '../access/sent-once'
+import type { ChangesDoor } from '../core/changes'
+import type { Admins } from '../core/admins'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -13,6 +16,7 @@ import type { Passkeys } from '../core/passkeys'
 import type { Posts } from '../core/posts'
 import type { Readings } from '../core/readings'
 import type { Safety } from '../core/safety'
+import type { SharingDoor } from '../core/sharing'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
@@ -20,17 +24,22 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createAdminHandlers } from './admin-handlers'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
 import { createGatheringHandlers } from './gathering-handlers'
+import { createSendingHandlers } from './sending-handlers'
 import { createSafetyHandlers } from './safety-handlers'
+import { createSharingHandlers } from './sharing-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  changes: ChangesDoor
+  admins: Admins
   children: Children
   circles: Circles
   closing: Closing
@@ -50,6 +59,8 @@ export interface Modules {
   timelines: Timelines
   readings: Readings
   safety: Safety
+  sentOnce: SentOnce
+  sharing: SharingDoor
   stories: Stories
   words: Words
   theatre: Theatre
@@ -62,6 +73,8 @@ export interface Modules {
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  changes,
+  admins,
   children,
   circles,
   closing,
@@ -81,6 +94,8 @@ export function createHandlers({
   timelines,
   readings,
   safety,
+  sentOnce,
+  sharing,
   stories,
   words,
   theatre,
@@ -97,7 +112,10 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createSharingHandlers({ sharing, changes }),
+    ...createAdminHandlers(admins, passkeys.waysIn),
     ...createGatheringHandlers(stories, circles),
+    ...createSendingHandlers({ circles, letters, memories, posts, sentOnce, stories }),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))
@@ -128,17 +146,13 @@ export function createHandlers({
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
+      if (admins.sessions.isNamed(personId)) throw new AppError('still_an_admin')
       allow(await closing.account(personId), 'closed')
       setSession(null)
       return DONE
     },
     updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
-    sendLetter: async (input, { caller }) => {
-      const sent = await letters.send(caller.personId, input)
-      if (typeof sent === 'object' && 'cityNeeded' in sent) throw new AppError('city_needed', sent.cityNeeded)
-      return orRefused(sent)
-    },
     seeLetters: async (paging, { caller }) => orInvalid(await timelines.letters(caller.personId, paging)),
     seeEnvelopes: async (_input, { caller }) => whole(await letters.onTheWay(caller.personId)),
     seeLetter: async ({ letterId }, { caller }) => orMissing(await letters.see(caller.personId, letterId)),
@@ -155,7 +169,6 @@ export function createHandlers({
     startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
     seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
 
-    createMemory: async (input, { caller }) => orRefused(await memories.create(caller.personId, input)),
     seeMemories: async (paging, { caller }) => orInvalid(await timelines.ownMemories(caller.personId, paging)),
     seeCircleMemories: async (input, { caller }) => orInvalid(await timelines.memoriesOfCircle(caller.personId, input)),
     seeMemory: async ({ memoryId }, { caller }) => orMissing(await memories.see(caller.personId, memoryId)),
@@ -164,37 +177,20 @@ export function createHandlers({
       if (!(await memories.remove(memoryId))) throw new AppError('not_found')
       return DONE
     },
-    shareMemory: async (input, { caller }) => {
-      allow(await memories.share(caller.personId, input), 'shared')
-      return DONE
-    },
-    unshareMemory: async (input) => {
-      await memories.unshare(input)
-      return DONE
-    },
 
     startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),
-    seeMedia: ({ mediaId }) => media.see(mediaId),
+    seeMedia: ({ mediaId }, { caller }) => media.see(caller.personId, mediaId),
     deleteMedia: async ({ mediaId }) => {
       allow(await media.remove(mediaId), 'removed')
       return DONE
     },
 
-    createPost: async (input, { caller }) => orRefused(await posts.create(caller.personId, input)),
     seePosts: async (which, { caller }) => orInvalid(await timelines.ownPosts(caller.personId, which)),
     changePost: async (input, { caller }) => orRefused(await posts.change(caller.personId, input)),
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
     deletePost: async ({ postId }) => {
       if (!(await posts.remove(postId))) throw new AppError('not_found')
-      return DONE
-    },
-    sharePost: async (input, { caller }) => {
-      allow(await posts.share(caller.personId, input), 'shared')
-      return DONE
-    },
-    unsharePost: async (input) => {
-      await posts.unshare(input)
       return DONE
     },
     seeTimeline: async (paging, { caller }) => orInvalid(await timelines.own(caller.personId, paging)),
@@ -204,14 +200,17 @@ export function createHandlers({
     },
 
     startUpload: async (input, { caller }) => orRefused(await stories.startUpload(caller.personId, input)),
-    ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     seeThreads: async (which, { caller }) => orInvalid(await stories.threadsIn(caller.personId, which)),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)
       return DONE
     },
 
-    seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
+    seeQuestion: async (_input, { caller }) => {
+      const question = await stories.seeQuestion(caller)
+      if (!question) throw new AppError('link_unusable')
+      return question
+    },
     startAnswerUpload: async (input, { caller }) => {
       const upload = await stories.startAnswerUpload(caller, input)
       if (!upload) throw new AppError('link_unusable')
@@ -241,11 +240,11 @@ export function createHandlers({
       return turn
     },
     deleteTurn: async ({ turnId }) => {
-      await stories.deleteTurn(turnId)
+      allow(await stories.deleteTurn(turnId), 'deleted')
       return DONE
     },
-    play: async ({ turnId }) => {
-      const link = await stories.play(turnId)
+    play: async ({ turnId }, { caller }) => {
+      const link = await stories.play(caller.personId, turnId)
       if (!link) throw new AppError('not_found')
       return orRefused(link)
     },

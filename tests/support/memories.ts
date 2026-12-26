@@ -3,7 +3,8 @@ import type { Call } from '../../web/src/api/client'
 import { send } from './circles'
 import type { Letter } from './letters'
 import type { Media } from './media'
-import type { Entry, Happened, Page, Paging, Post } from './timelines'
+import { markIn } from './timelines'
+import type { Entry, Happened, Page, Paging, Post, Sharing } from './timelines'
 
 /** Something to put in a memory. `media` is the owner's own file, which then belongs to the memory. */
 export interface Put {
@@ -27,6 +28,7 @@ export interface MemoryCard {
   /** Null for everyone but its owner, like `createdAt`. */
   circles: string[] | null
   createdAt: string | null
+  waits?: { circleId: string; opensAt: string }[]
 }
 export interface Memory extends MemoryCard {
   /** Only what the person looking could open by itself, or what the owner put straight into it. */
@@ -55,8 +57,14 @@ export async function changeMemory(call: Call, memoryId: string, memory: object)
 }
 export const seeMemory = (call: Call, memoryId: string) => send<Memory>(call, 'seeMemory', { memoryId })
 export const deleteMemory = (call: Call, memoryId: string) => send<object>(call, 'deleteMemory', { memoryId })
-export const shareMemory = (call: Call, memoryId: string, { id }: Home) =>
-  send<object>(call, 'shareMemory', { memoryId, circleId: id })
+export const seeMemorySharing = (call: Call, memoryId: string, { id }: Home) =>
+  send<Sharing>(call, 'seeMemorySharing', { memoryId, circleId: id })
+/** Looks first at who will see it, as every screen does. */
+export async function shareMemory(call: Call, memoryId: string, circle: Home) {
+  return shareMemoryWith(call, memoryId, circle, markIn(await seeMemorySharing(call, memoryId, circle)))
+}
+export const shareMemoryWith = (call: Call, memoryId: string, { id }: Home, mark: string) =>
+  send<object>(call, 'shareMemory', { memoryId, circleId: id, mark })
 export const unshareMemory = (call: Call, memoryId: string, { id }: Home) =>
   send<object>(call, 'unshareMemory', { memoryId, circleId: id })
 /** Their own, newest first. */

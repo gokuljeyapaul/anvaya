@@ -27,7 +27,6 @@ export function createCircleHandlers(
       allow(await home.pin(caller.personId, circleIds), 'pinned')
       return DONE
     },
-    startCircle: async (input, { caller }) => orRefused(await circles.start(caller.personId, input)),
     seeCircle: ({ circleId }, { caller }) => {
       circles.noteOpened(circleId)
       return circles.see(caller.personId, circleId)

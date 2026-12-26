@@ -1,4 +1,5 @@
 import { NEW_ACCOUNTS_DAILY_MAX, NEW_ACCOUNTS_NETWORK_MAX } from './access/new-accounts'
+import { adminsIn } from './admins'
 import { settingOr, webOriginIn, wholeNumber } from './choices'
 import type { Settings } from './choices'
 import { circleLimitsIn } from './circle-limits'
@@ -11,6 +12,7 @@ import { linkSecretIn } from './link-secret'
 import { mediaLimitsIn } from './media-limits'
 import { safetyLimitsIn } from './safety-settings'
 import { passkeySettingsIn } from './passkey-settings'
+import { shareWaitIn } from './share-wait'
 
 /** Everything about Anvaya itself that is a setting. A wrong one throws, so nothing starts with it. */
 export function anvayaSettingsIn(settings: Settings) {
@@ -20,8 +22,10 @@ export function anvayaSettingsIn(settings: Settings) {
     ...safetyLimitsIn(settings),
     ...letterTimesIn(settings),
     ...passkeySettingsIn(settings),
+    ...shareWaitIn(settings),
     newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),
     newAccountsNetworkMax: wholeNumber(settings, 'NEW_ACCOUNTS_NETWORK_MAX', NEW_ACCOUNTS_NETWORK_MAX, 1),
+    admins: adminsIn(settings),
     ...(settings.VERSION && { version: settings.VERSION }),
     ...(settings.DEPLOYMENT && { deployment: settings.DEPLOYMENT }),
     keep: keepIn(settings),

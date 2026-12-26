@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
+import { releaseOf } from '../support/releases-on-github'
 import { releasesHere, SLOW } from '../support/releasing'
 import type { Asked, Went } from '../support/workflow'
 
@@ -114,6 +115,25 @@ describe('Release, when it runs', () => {
       const { ran, changes, summary } = await release({}, { ...LAST(), tags: { 'v0.1.0': commits().wall } })
       expect([ran.begin?.code, changes]).toEqual([1, []])
       expect(summary).toContain('v0.1.0')
+    },
+    SLOW,
+  )
+
+  it(
+    'finds its way again, as the guide says, when the live release has lost its file',
+    async () => {
+      const [last, health] = [LAST(), { ok: true, version: 'v0.2.0' }]
+      const live = releaseOf('v0.2.0', commits().merged, { assets: [] })
+      const tags = { ...last.tags, 'v0.2.0': commits().merged }
+      const stopped = await release({}, { releases: [live, ...last.releases], tags, health })
+      expect([stopped.ran.begin?.code, stopped.changes]).toEqual([1, []])
+      // Somebody deletes the release, and leaves its tag.
+      const { isRed, changes } = await release(
+        { inputs: { version: 'v0.3.0' } },
+        { releases: last.releases, tags, health },
+      )
+      expect(isRed).toBe(false)
+      expect(changes[2]?.sent).toMatchObject({ version: 'v0.3.0', last: 'v0.1.0' })
     },
     SLOW,
   )

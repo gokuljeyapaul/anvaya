@@ -46,7 +46,7 @@ So every app, whoever writes it, follows two rules from its first day:
 
 | Status | When                                                                                                                                                    |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `200`  | Here it is. Also for a `PUT` that makes something, and for a story or a word that was sent or kept before                                               |
+| `200`  | Here it is. Also for a `PUT` that makes something, and for anything that was [sent](#sending-again-when-no-answer-came) or kept before                  |
 | `201`  | Something new was made. When it has an address of its own, `Location` has it                                                                            |
 | `202`  | It is being made: a letter draft, a translation or a reading. Ask again with `GET` while its `status` is `waiting`. With `daily_limit`, ask another day |
 | `204`  | Done, with no body. The web client gives screens `{ done: true }`                                                                                       |
@@ -61,7 +61,7 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `too_many_circles` means that this person is already in as many circles as one can be, so they have to leave one before they start or join another. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `too_many_circles` means that this person is already in as many circles as one can be, so they have to leave one before they start or join another. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `already_sent` means that something else was sent under the same [`sendId`](#sending-again-when-no-answer-came). `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `still_an_admin` means that the settings of Anvaya still name this account, so it has to be taken out of there before it can close. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
 Around a question there are three more. `no_story_yet` means that the circle can't hear a story there so far, so there is nothing to add a side to. `sides_full` means that this person has added 5 sides to one gathering, and deleting one makes room. `not_waiting` means that a question can't be handed over, because its story was told or somebody else, who can still answer, was asked instead.
 
@@ -124,6 +124,18 @@ An invitation that was used, replaced or never existed is `link_unusable`. `POST
 
 A core member sees who is still invited with `GET /circles/:circleId/invitations`, which never shows a link or a secret. `email` is there only for whoever sent that invitation. After `DELETE /circles/:circleId/invitations/:invitationId` the link is `link_unusable`, and an email that hasn't gone yet never goes.
 
+## Sending again when no answer came
+
+A phone can lose the answer although everything was saved. So `POST /posts`, `/letters`, `/memories`, `/circles` and `/circles/:circleId/threads` take a `sendId`: a UUID that the phone makes up once for each thing somebody sends. It may be left out, and then sending twice makes two, as before.
+
+- **The same `sendId` with the same content gives back the first one,** with `200` instead of `201`. Nothing is made, counted, paid for or told to anybody again, and it doesn't matter that its files or its draft are used by now. It comes back as it is today: one for a child that still waits opens when it would have, one that was unshared stays unshared, and a private link that was cancelled stays dead. A question has the same `linkUrl` and `expiresAt` as the first time.
+- **`404 not_found`** when the first one was deleted or taken back since, or its circle can't be opened any more. It is never made again.
+- **`409 already_sent`** when the same `sendId` comes with other content, or for another kind of thing. Nothing is made or changed. Also for the same content after `LINK_SECRET` was changed, because the fingerprint uses it.
+- What was refused isn't remembered, so it can be corrected and sent again with the same `sendId`. Two tries at the same moment for the last private link of the day are one question, but one of them can answer `too_many_tries`. Sent again, it gives back the question.
+- Each person has their own. We keep the `sendId`, the id of what was made, and a fingerprint made with our own secret, but nothing of the content. That goes after 30 days (`KEEP_ENDED_LINKS`), and with the account. After that, the same `sendId` would make a new thing.
+
+`reply` and `addSide` need none for a recording: the same `audioId` gives the same turn.
+
 ## Changing some of a thing
 
 `PATCH` takes only what should change, and at least one field. What is left out stays as it was, and null takes something away. If one field is refused, nothing changes.
@@ -148,7 +160,7 @@ On a timeline a gathering is one entry, with the same `id` wherever it stands. `
 
 ## Answering from a link, then joining
 
-A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works.
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works. While a question that was open is looked at again, because the asker changed what they call the teller, the link answers `409 still_working`. The page keeps what was recorded and sends it a moment later.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 
@@ -175,7 +187,7 @@ A private link is only for somebody's first story. When they are asked again, `l
 `POST /recordings`, `POST /question/recordings` and `POST /media` each take `contentType` and `bytes`, and answer with an address to `PUT` the file to within an hour.
 
 - Send exactly as many bytes as you said, or the storage refuses them.
-- The address to play or see a file works for 10 minutes. Ask again for each play, and never keep it.
+- The address to play or see a file works for 5 minutes, and ends before that when somebody who has it may no longer open the file. Ask again for each play, and once more when it stops loading. Never keep it.
 - What comes back isn't the same file: hidden details are taken out, and the sound or picture stays as it was.
 
 ## What AI makes of a story
@@ -264,4 +276,4 @@ An adult can post, or send a letter, for a child whose profile they keep: `POST 
 - `POST /child-sessions/current/closure` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-sessions/current/closure/options`.
 - If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
 - Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
-- `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.
+- `scenes` holds only an approved puppet show, and is empty without one. `startMs` in each says when its first word is said in the recording, and is left out where that isn't known. Nothing else is told about the words' times. This is an alpha feature, and a screen has to say so.

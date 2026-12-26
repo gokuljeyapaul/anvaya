@@ -1,24 +1,41 @@
-import type { Circle, CircleId, Letter, LetterId, Member, Memory, MemoryId } from '@anvaya/shared'
-import type { Post, PostId, Profile, RequestInput } from '@anvaya/shared'
+import type { Circle, CircleId, Letter, LetterId, Member, Memory } from '@anvaya/shared'
+import type { Post, Profile, RequestInput, Sharing } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import { createPage } from './page'
 import type { PageState, Refused } from './page'
 import { createSharing } from './sharing'
+import type { Showable } from './sharing'
 import { together } from './together'
 import { createTranslation } from './translation'
 import type { TranslationState } from './translation'
+import { stoppedAs } from './waiting'
+import type { Stopped } from './waiting'
 
 /** What has a page of its own. A question or story has `useListen`. */
-export type Which = { kind: 'post'; id: PostId } | { kind: 'letter'; id: LetterId } | { kind: 'memory'; id: MemoryId }
+export type Which = Showable | { kind: 'letter'; id: LetterId }
 export type Thing =
   { kind: 'post'; post: Post } | { kind: 'letter'; letter: Letter } | { kind: 'memory'; memory: Memory }
 
 /** Nothing changed then. `landed`: a letter can't be taken back any more. `left_circle`: take it out of the circles they left. */
 export type ChangeTrouble =
-  'offline' | 'signed_out' | 'landed' | 'left_circle' | 'taken_out' | 'check_needed' | 'too_long' | 'failed'
-export type Doing = { is: 'nothing' | 'working' | 'taken_away' } | { is: 'refused'; why: ChangeTrouble }
+  | 'offline'
+  | 'signed_out'
+  | 'landed'
+  | 'left_circle'
+  | 'taken_out'
+  | 'check_needed'
+  | 'too_long'
+  | 'look_again'
+  | 'failed'
+export type Doing =
+  | { is: 'nothing' | 'working' }
+  | { is: 'refused'; why: ChangeTrouble }
+  /** All of it, by `takeAway`. */
+  | { is: 'taken_away'; how: Stopped }
+  /** Out of this one circle, by `share` with null. */
+  | { is: 'stopped'; circleId: CircleId; how: Stopped }
 
 export interface ThingPage {
   me: Profile
@@ -38,8 +55,13 @@ export interface ThingFlow extends Flow<PageState<ThingPage>> {
   change: (what: Omit<RequestInput<'changePost'>, 'postId'>) => Promise<boolean>
   /** Deletes their post, takes back a letter that hasn't landed, or removes their own copy of one that has. */
   takeAway: () => Promise<void>
-  /** Their own post, in one more circle or in one less. */
-  share: (circleId: CircleId, shared: boolean) => Promise<void>
+  /** Who would see their own post or memory in one more circle, and when. Show it, and only then ask for their yes. */
+  lookAtSharing: (circleId: CircleId) => Promise<Sharing | null>
+  /**
+   * Their own post or memory, in one more circle with the `mark` of what they said yes to, or in one less with null. After
+   * `look_again` show them anew who would see it.
+   */
+  share: (circleId: CircleId, mark: string | null) => Promise<void>
   /** Asks AI for the letter in the reader's own language. */
   translate: () => Promise<void>
 }
@@ -52,6 +74,7 @@ const TROUBLE: Partial<Record<Refused, ChangeTrouble>> = {
   taken_out: 'taken_out',
   check_needed: 'check_needed',
   too_long_to_share: 'too_long',
+  look_again: 'look_again',
 }
 
 const made = <T>(result: Result<T>, make: (data: T) => Thing): Result<Thing> =>
@@ -72,6 +95,16 @@ async function load(call: Call, which: Which): Promise<Result<Thing>> {
 export const canTakeBack = ({ deliveries }: Pick<Letter, 'deliveries'>): boolean =>
   deliveries?.every(({ status }) => status === 'on_its_way' || status === 'waits_for_you') ?? false
 
+const nothing = (): Doing => ({ is: 'nothing' })
+
+/** When it opens in that circle, or null when it is open there. */
+function waitIn(state: PageState<{ thing: Thing }>, circleId: CircleId): string | null {
+  if (state.show !== 'ready' || state.data.thing.kind === 'letter') return null
+  const { thing } = state.data
+  const { waits = [] } = thing.kind === 'post' ? thing.post : thing.memory
+  return waits.find((wait) => wait.circleId === circleId)?.opensAt ?? null
+}
+
 export function createThing(call: Call, which: Which, everyMs?: number): ThingFlow {
   let isOpen = false
   const doing = hold<Doing>({ is: 'nothing' })
@@ -91,13 +124,14 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
   }
   const state = madeOf([page, doing, translation], now)
 
-  async function does(what: () => Promise<Result<unknown>>, after: Doing['is'] & ('nothing' | 'taken_away')) {
+  async function does(what: () => Promise<Result<unknown>>, after: () => Doing) {
     if (doing.now().is === 'working') return false
     doing.set({ is: 'working' })
     const done = await what()
-    // It has to be the new one that they see next.
-    if (done.ok && after === 'nothing' && isOpen) await page.open()
-    doing.set(done.ok ? { is: after } : { is: 'refused', why: TROUBLE[done.error] ?? 'failed' })
+    const next: Doing = done.ok ? after() : { is: 'refused', why: TROUBLE[done.error] ?? 'failed' }
+    // It has to be the new one that they see next. At `not_found` it may be gone, and then the page says so.
+    if (isOpen && next.is !== 'taken_away' && (done.ok || done.error === 'not_found')) await page.open()
+    doing.set(next)
     return done.ok
   }
 
@@ -123,20 +157,34 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
     },
     async change(what) {
       if (which.kind !== 'post') return false
-      return does(() => call('changePost', { postId: which.id, ...what }), 'nothing')
+      return does(() => call('changePost', { postId: which.id, ...what }), nothing)
     },
     async takeAway() {
       const seen = page.now()
       if (seen.show !== 'ready' || doing.now().is === 'working') return
       const going = removal(seen.data.thing)
       if (!going) return
+      const { thing } = seen.data
+      const opensAt = thing.kind === 'letter' ? thing.letter.opensAt : null
       // Looking again would say that it is not found.
       page.close()
-      const isGone = await does(() => going, 'taken_away')
+      const isGone = await does(
+        () => going,
+        () => ({ is: 'taken_away', how: stoppedAs(opensAt) }),
+      )
       if (!isGone && isOpen) await page.open()
     },
-    async share(circleId, shared) {
-      if (which.kind === 'post') await does(() => sharing.show(which.id, circleId, shared), 'nothing')
+    async lookAtSharing(circleId) {
+      if (which.kind === 'letter') return null
+      const seen = await sharing.look(which, circleId)
+      if (!seen.ok) doing.set({ is: 'refused', why: TROUBLE[seen.error] ?? 'failed' })
+      return seen.ok ? seen.data : null
+    },
+    async share(circleId, mark) {
+      if (which.kind === 'letter') return
+      const opensAt = waitIn(page.now(), circleId)
+      const show = () => sharing.show(which, circleId, mark)
+      await does(show, mark === null ? () => ({ is: 'stopped', circleId, how: stoppedAs(opensAt) }) : nothing)
     },
     async translate() {
       const seen = page.now()

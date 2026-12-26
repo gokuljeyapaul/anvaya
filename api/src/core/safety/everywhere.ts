@@ -1,14 +1,19 @@
+import type { PersonId } from '@anvaya/shared'
+import { ONLY_IF_OPENED } from '../../access/opened'
+import { isClosedFile } from '../../access/safe'
+import { startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClosedFiles } from './closed-files'
 import type { Due } from './closed-files'
 import type { Looking } from './looking'
 import { contentOf, holdThing, readThing, whatHolds } from './things'
-import type { SharedFile, Which } from './things'
+import type { Which } from './things'
+import { readersOf, watched } from './watched'
 
 const OPEN = ['fine', 'reported']
 
 /** Closes a file wherever it is, whoever shared it, and undoes that. */
-export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret: string) {
+export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret: string, now: () => Date) {
   const closed = createClosedFiles(db)
 
   /** Closes it until it was looked at again, unless it is as it should be. Held first: it may just be shared somewhere else. */
@@ -19,12 +24,27 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
       if (!thing) return
       const paths = thing.files.map(({ path }) => path)
       const opens = isOpen && !(await createClosedFiles(tx).isReportedHere(paths, thing))
-      await tx.query(
-        `update safety_check set status = 'checking', about = null, content = $2, pending = $3::jsonb, attempts = 0,
+      const content = await contentOf(linkSecret, thing)
+      await watched(tx, which, now(), () =>
+        tx.query(
+          `update safety_check set status = 'checking', about = null, opened_at = ${ONLY_IF_OPENED}, content = $2, pending = $3::jsonb, attempts = 0,
                 began_at = now(), next_try_at = now(), closed_since = case when status = 'fine' then now() else closed_since end
           where ${which.kind}_id = $1 and status = any($4) and coalesce(about, 'child_sexual') = 'child_sexual'`,
-        [which.id, await contentOf(linkSecret, thing), JSON.stringify(thing), opens ? ['held', 'unsure'] : OPEN],
+          [which.id, content, JSON.stringify(thing), opens ? ['held', 'unsure', 'disputed'] : OPEN],
+        ),
       )
+    })
+  }
+
+  /** A picture of somebody closes by itself, without a check of its own, so nothing else would tell their screens. */
+  async function takeFacesOff(print: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      const faces = await tx.query<{ id: PersonId }>(
+        `select person.id from person join media on media.id = person.picture_id where media.print = $1 and ${isClosedFile}
+          order by person.id`,
+        [print],
+      )
+      for (const { id } of faces) await startAnew(tx, await readersOf(tx, { kind: 'person', id }))
     })
   }
 
@@ -60,20 +80,22 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     const answer = await askAbout(print, due.becauseOf)
     // Nobody is looked at again for a picture of theirs: that is closed by itself.
     for (const which of await whatHolds(db, print)) await follow(which, answer === 'open')
+    await takeFacesOff(print)
     return areAllFound && answer !== 'no answer'
   }
 
-  const say = async (files: SharedFile[], note: (path: string) => Promise<void>) => {
-    for (const { path } of files) await note(path)
-  }
+  const decide =
+    (state: 'closed' | 'fine') =>
+    async (paths: string[], becauseOf: string, about: 'child_sexual' | null, tx = db): Promise<void> => {
+      // Everybody else changes them in this order too, so nobody waits for each other.
+      for (const path of paths.toSorted()) await createClosedFiles(tx).decide(path, becauseOf, state, about)
+    }
 
   return {
     /** An admin closes them for good. Without `about` for an order, which isn't about a child. */
-    close: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (path) => closed.decide(path, becauseOf, 'closed', about)),
+    close: decide('closed'),
     /** An admin takes back what was said because of this thing, and only that. */
-    open: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (path) => closed.decide(path, becauseOf, 'fine', about)),
+    open: decide('fine'),
     /** All that has to open or close because of that. */
     async settle(): Promise<void> {
       for (let due = await closed.takeDue(); due; due = await closed.takeDue()) {

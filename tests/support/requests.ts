@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -33,6 +34,7 @@ export const REQUESTS: Record<string, Asked> = {
   seeConsents: is('GET /me/consents', 200),
   setConsent: is('PUT /me/consents/:kind', 204),
   seeTimeline: is('GET /me/timeline', 200),
+  seeChanges: is('GET /me/changes', 200),
   startProof: is('POST /me/proofs', 200),
   seeWaysIn: is('GET /me/ways-in', 200),
   startPasskey: is('POST /me/passkeys/options', 200),
@@ -46,7 +48,7 @@ export const REQUESTS: Record<string, Asked> = {
 
   seeCircles: is('GET /circles', 200),
   pinCircles: is('PUT /me/pinned-circles', 204),
-  startCircle: is('POST /circles', 201, { at: 'seeCircle' }),
+  startCircle: is('POST /circles', 201, { later: 200, at: 'seeCircle' }),
   seeCircle: is('GET /circles/:circleId', 200),
   renameCircle: is('PATCH /circles/:circleId', 200),
   closeCircle: is('POST /circles/:circleId/closure', 204),
@@ -68,7 +70,7 @@ export const REQUESTS: Record<string, Asked> = {
   declineInvitation: is('DELETE /invitation', 204),
 
   startUpload: is('POST /recordings', 201),
-  ask: is('POST /circles/:circleId/threads', 201, { at: 'seeThread' }),
+  ask: is('POST /circles/:circleId/threads', 201, { later: 200, at: 'seeThread' }),
   seeThreads: is('GET /circles/:circleId/threads', 200),
   cancelLink: is('DELETE /threads/:threadId/link', 204),
   seeQuestion: is('GET /question', 200),
@@ -97,16 +99,17 @@ export const REQUESTS: Record<string, Asked> = {
   seeMedia: is('GET /media/:mediaId', 200),
   deleteMedia: is('DELETE /media/:mediaId', 204),
 
-  createPost: is('POST /posts', 201, { at: 'seePost' }),
+  createPost: is('POST /posts', 201, { later: 200, at: 'seePost' }),
   seePosts: is('GET /posts', 200),
   seePost: is('GET /posts/:postId', 200),
   changePost: is('PATCH /posts/:postId', 200),
   deletePost: is('DELETE /posts/:postId', 204),
+  seePostSharing: is('GET /posts/:postId/circles/:circleId', 200),
   sharePost: is('PUT /posts/:postId/circles/:circleId', 204),
   unsharePost: is('DELETE /posts/:postId/circles/:circleId', 204),
   seeCircleTimeline: is('GET /circles/:circleId/timeline', 200),
 
-  sendLetter: is('POST /letters', 201, { at: 'seeLetter' }),
+  sendLetter: is('POST /letters', 201, { later: 200, at: 'seeLetter' }),
   seeLetters: is('GET /letters', 200),
   seeLetter: is('GET /letters/:letterId', 200),
   takeBackLetter: is('DELETE /letters/:letterId', 204),
@@ -117,11 +120,12 @@ export const REQUESTS: Record<string, Asked> = {
   startLetterDraft: is('POST /letter-drafts', 200, { later: 202, at: 'seeLetterDraft' }),
   seeLetterDraft: is('GET /letter-drafts/:draftId', 200),
 
-  createMemory: is('POST /memories', 201, { at: 'seeMemory' }),
+  createMemory: is('POST /memories', 201, { later: 200, at: 'seeMemory' }),
   seeMemories: is('GET /memories', 200),
   seeMemory: is('GET /memories/:memoryId', 200),
   changeMemory: is('PUT /memories/:memoryId', 200),
   deleteMemory: is('DELETE /memories/:memoryId', 204),
+  seeMemorySharing: is('GET /memories/:memoryId/circles/:circleId', 200),
   shareMemory: is('PUT /memories/:memoryId/circles/:circleId', 204),
   unshareMemory: is('DELETE /memories/:memoryId/circles/:circleId', 204),
   seeCircleMemories: is('GET /circles/:circleId/memories', 200),
@@ -146,6 +150,7 @@ export const REQUESTS: Record<string, Asked> = {
 
   seeAgreement: is('GET /me/agreement', 200),
   agree: is('PUT /me/agreement', 204),
+  dispute: is('POST /disputes', 204),
   report: is('POST /reports', 201),
   seeReports: is('GET /reports', 200),
   takeBackReport: is('DELETE /reports/:reportId', 204),
@@ -155,6 +160,18 @@ export const REQUESTS: Record<string, Asked> = {
   takeOutPost: is('DELETE /circles/:circleId/posts/:postId', 204),
   takeOutMemory: is('DELETE /circles/:circleId/memories/:memoryId', 204),
   takeOutStory: is('DELETE /circles/:circleId/turns/:turnId', 204),
+
+  startAdmin: is('POST /admin/sessions', 204),
+  endAdmin: is('DELETE /admin/sessions/current', 204),
+  seeCases: is('GET /admin/cases', 200),
+  seeCase: is('GET /admin/cases/:caseId', 200),
+  lookAtCase: is('POST /admin/cases/:caseId/looks', 200),
+  askWhoItIs: is('POST /admin/cases/:caseId/disclosures', 200),
+  decideCase: is('PUT /admin/cases/:caseId/decision', 204),
+  shutDown: is('PUT /admin/cases/:caseId/closures/:of', 204),
+  openAgain: is('DELETE /admin/cases/:caseId/closures/:of', 204),
+  takeOrder: is('POST /admin/cases', 201, { at: 'seeCase' }),
+  seeRecords: is('GET /admin/records', 200),
 
   seeHelper: is('GET /helper', 200),
   startHelper: is('POST /helper/conversations', 201),
@@ -176,6 +193,9 @@ export const askedOf = (name: string): { method: string; path: string } => {
   const [method = '', path = ''] = REQUESTS[name]?.asks.split(' ') ?? []
   return { method, path }
 }
+
+/** Where the two admins go. For everybody else these are no addresses at all. */
+export const isForAdmins = (name: string): boolean => askedOf(name).path.startsWith('/admin/')
 
 type Asker = Pick<World, 'send' | 'cookieOf'>
 
@@ -199,4 +219,14 @@ export async function everythingIn(answer: Response): Promise<unknown> {
   // As a list, because an object keeps only one of two cookies.
   const headers = [...answer.headers].filter(([name]) => name !== 'date')
   return { status: answer.status, headers, body: await answer.text() }
+}
+
+/** That somebody hears of the admins' addresses exactly what they hear of an address that isn't there. */
+export async function expectNowhere(world: Asker, call: Call, name: string, input: object = {}): Promise<void> {
+  const { method } = askedOf(name)
+  const headers = { cookie: world.cookieOf(call), 'content-type': 'application/json' }
+  const nowhere = await world.send(method, '/nowhere', headers, method === 'GET' ? undefined : '{}')
+  expect(nowhere.status).toBe(404)
+  const heard = await everythingIn(await answerTo(world, call, name, input))
+  expect(heard, name).toEqual(await everythingIn(nowhere))
 }

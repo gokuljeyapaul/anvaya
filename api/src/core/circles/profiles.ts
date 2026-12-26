@@ -1,6 +1,7 @@
 import type { City, Input, MediaId, PersonId, Profile } from '@anvaya/shared'
 import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import { checkFor, OWN_CITY } from '../../access/safe'
+import { peopleAround, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
 import type { Unchecked } from '../for-child'
@@ -46,6 +47,7 @@ export function createProfiles(
           [personId, isNamed, name, language, timeZone, isPictured, pictureId],
         )
         await wantCity(tx, personId, city)
+        await takeOffScreens(tx, personId, before, { pictureId, city })
         for (const id of over) if (id !== null) await media.drop(tx, id)
         const isChanged = isNamed || pictureId !== old || !isSame(before.city, city)
         if (isChanged) await safety.mark(tx, { kind: 'person', id: personId }, personId)
@@ -60,6 +62,17 @@ export function createProfiles(
 }
 
 export type Profiles = ReturnType<typeof createProfiles>
+
+/** What replaces another is only shown once it was looked at. What is taken away goes now. */
+async function takeOffScreens(
+  tx: DatabasePort,
+  person: PersonId,
+  { shown, city }: Shown,
+  wanted: Pick<Input<'updateProfile'>, 'pictureId' | 'city'>,
+) {
+  const isLess = (wanted.pictureId === null && shown !== null) || (wanted.city === null && city !== null)
+  if (isLess) await startAnew(tx, await peopleAround(tx, person))
+}
 
 function changesIn({ name, shown, wanted }: Shown, newName: string, picture: MediaId | null) {
   const old = wanted ?? shown

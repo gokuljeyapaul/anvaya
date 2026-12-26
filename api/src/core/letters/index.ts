@@ -3,12 +3,15 @@ import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
 import { hasBlocked, OWN_CITY } from '../../access/safe'
 import { holdOwnChild } from '../../access/own-child'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
+import { whileWatched } from '../../access/sight'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor } from '../media'
 import type { Checking } from '../safety'
 import { createDrafts, orUnusable } from './drafts'
-import { createLanding } from './landing'
+import { createLanding, waitForAChild } from './landing'
 import type { LandingNeeds } from './landing'
 import { NOBODYS } from './leaving'
 import { landedFor, readEnvelopes, readLetters } from './reading'
@@ -19,6 +22,7 @@ import type { Correspondent, Landing, Landings, LetterTimes } from './when'
 export { forgetDraftsOf, forgetOldDrafts, oldDraft, orUnusable } from './drafts'
 export type { Contents } from './drafts'
 export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters } from './leaving'
+export { A_LETTER_HAS_LANDED } from './landing'
 export { readLetters } from './reading'
 export type { LandedLetter } from './reading'
 export type { LetterTimes } from './when'
@@ -26,6 +30,8 @@ export type { LetterTimes } from './when'
 export interface LettersNeeds extends LandingNeeds {
   media: Pick<MediaDoor, 'areFree' | 'letterSourceOf' | 'bytesOf' | 'drop' | 'emptyTrash'>
   times: LetterTimes
+  /** How long one for a child waits before its reader hears of it. */
+  shareWaitMinutes: number
   safety: Pick<Checking, 'mark' | 'settled'>
   /** Of these people, removes whoever nothing needs any more. */
   forgetUnneeded: (tx: DatabasePort, personIds: PersonId[]) => Promise<void>
@@ -36,7 +42,8 @@ export interface LettersNeeds extends LandingNeeds {
 type Sent = Letter | 'not_found' | 'said_not_them' | 'you_blocked_them' | Exclude<Landings, Landing[]>
 
 /**
- * Letters, on their way and landed. Only `now` says what time it is here, never the database.
+ * Letters, on their way and landed. Only `now` says what time it is here, never the database, but for one
+ * for a child: how long that waits before anybody hears of it is up to the database's clock.
  * Owns: letter, letter_delivery, letter_media, letter_draft, letter_draft_media.
  */
 export function createLetters(needs: LettersNeeds) {
@@ -63,7 +70,9 @@ export function createLetters(needs: LettersNeeds) {
       'select person_id as id from letter_delivery where letter_id = $1',
       [letterId],
     )
-    await tx.query('delete from letter where id = $1', [letterId])
+    await whileWatched(tx, [{ kind: 'letter', id: letterId, now: now() }], () =>
+      tx.query('delete from letter where id = $1', [letterId]),
+    )
     for (const { id } of files) await media.drop(tx, id)
     await forgetUnneeded(
       tx,
@@ -73,7 +82,7 @@ export function createLetters(needs: LettersNeeds) {
 
   return {
     /** Nothing is saved unless all of it can be sent as asked. */
-    async send(sender: PersonId, input: Input<'sendLetter'>): Promise<Sent> {
+    async send(sender: PersonId, input: Input<'sendLetter'>, sending?: Sending): Promise<Sent> {
       const { circleId, to, sendAs, forChildId } = input
       const send = async (tx: DatabasePort): Promise<Sent> => {
         if (!(await holdOwnChild(tx, sender, { forChildId, circleIds: [circleId] }))) return 'not_found'
@@ -107,13 +116,14 @@ export function createLetters(needs: LettersNeeds) {
         )
         if (!letter) throw new Error('An insert returned no id')
         await address(tx, letter.id, landings)
+        await waitForAChild(tx, letter.id, needs.shareWaitMinutes)
         await enclose(tx, letter.id, contents.mediaIds)
         await safety.mark(tx, { kind: 'letter', id: letter.id })
         const saved = await see(sender, letter.id, tx)
         if (!saved) throw new Error('A letter disappeared while being sent')
         return saved
       }
-      const sent = await db.transaction(send).catch(orUnusable)
+      const sent = await db.transaction(onceOnly(sending, send)).catch(orUnusable)
       if (input.draftId !== undefined) media.emptyTrash()
       if (typeof sent === 'string' || !('id' in sent)) return sent
       await safety.settled({ kind: 'letter', id: sent.id })
@@ -149,9 +159,12 @@ export function createLetters(needs: LettersNeeds) {
         const [table, whose] = isSender
           ? ['letter', 'id = $1 and from_id']
           : ['letter_delivery', 'letter_id = $1 and person_id']
-        const removed = await tx.query(
-          `update ${table} set removed_at = $3 where ${whose} = $2 and removed_at is null returning 1`,
-          [letterId, person, now().toISOString()],
+        const removed = await whileWatched(tx, [{ kind: 'letter', id: letterId, now: now() }], () =>
+          tx.query(`update ${table} set removed_at = $3 where ${whose} = $2 and removed_at is null returning 1`, [
+            letterId,
+            person,
+            now().toISOString(),
+          ]),
         )
         // Pressed twice.
         if (removed.length === 0) return 'not_found'

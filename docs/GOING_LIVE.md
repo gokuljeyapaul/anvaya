@@ -202,6 +202,8 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
+3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works. Every release sets `ADMINS` at Cloudflare to what is saved on GitHub, and to the word `none` when it isn't saved there. That means that there are no admins. So does anything badly written, and then the release says so in its log, without the value. So to stop being one, take the id away on GitHub and run **Deploy** again. Only then can that account be closed.
+
 **Deploy** has let a made-up family try it. To do that again, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
 
 Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
@@ -327,6 +329,7 @@ To have another person agree each time, make an environment called `start-fresh`
 | `SARVAM_API_KEY`         | Deploy                   | 4         |
 | `LINK_SECRET`            | Deploy                   | 4         |
 | `SARVAM_CALLBACK_TOKEN`  | Deploy                   | 4         |
+| `ADMINS`                 | Deploy, once you know it | 8         |
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 
@@ -348,6 +351,9 @@ Some of those hold down what the AI costs:
 - `SAFETY_DAILY_LIMIT_INR` is what looking at everything that is shared may cost in a day, and `SAFETY_PERSON_DAILY_INR` one person's part of that. It is apart from the first. One person's part also says how long a recording or film can be at most, whatever the next two settings allow: 9 minutes with ₹5, and half an hour with ₹16. When it is used up, new things wait until the next day, and only their author sees them. There is no way to switch the look off, so without `SARVAM_API_KEY` nothing can be shared, and **Deploy** stops and says so.
 - `MESSAGE_MOST_SECONDS` (60) is how long a recording or film in a post, a letter, a question or a reply can be, and `STORY_MOST_SECONDS` (300) a story told as an answer. They are short at first, to be raised slowly. The screens ask for them, so nothing else has to change. A longer message is refused before it is saved, and a longer story is kept closed, and opens within a day after you raise its number. For more than 9 minutes, raise `SAFETY_PERSON_DAILY_INR` as well. AI never works on more than half an hour (1800).
 - `LINKS_DAILY_MAX` is how many private links one person can make in a day. All who answer through them have one share together, beside that person's own.
+- `ASK_AGAIN_SECONDS` is how long an open screen waits before it asks what has changed. A higher number saves requests and database queries, and what was taken back stays on screens for longer.
+
+`SHARE_WAIT_MINUTES` is how long something private, or for a child, waits before others see it. It can't be less than 1.
 
 `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
 
@@ -393,7 +399,7 @@ No real account existed while this was built. The first run is the first real te
 **Running, on Cloudflare's free plan**
 
 - **Computing time.** The free plan allows 10 ms for each request and each minute's look. Here, cleaning a big picture took 22 to 56 ms and a 50 MB video 31 to 73 ms. So pictures and videos may well need the paid plan. What one quiet minute takes there hasn't been measured.
-- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 10 of them, so 14,400 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
+- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 13 of them, so 18,720 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
 
 **Testing against the real services**
 

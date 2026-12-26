@@ -32,6 +32,10 @@ R2_BUCKET=
 # This makes one: openssl rand -base64 32
 LINK_SECRET=
 
+# The ids of the one or two accounts that decide about what is held, with a comma between them. Left out, nobody does.
+# Whoever is signed in sees their own at GET /v1/me.
+ADMINS=
+
 # The website, which the API expects changes to come from. The website looks for the API at port 8787.
 PORT=8787
 WEB_ORIGIN=http://localhost:5173
@@ -67,10 +71,15 @@ MEDIA_TOTAL_MB_MAX=2048
 LETTER_KM_A_DAY=1500
 LETTER_DAYS_MAX=10
 
+# For how many minutes something waits before others see it, when it was private or is for a child. 1 or more.
+SHARE_WAIT_MINUTES=10
+# How often an open screen asks what has changed. 1 or more.
+ASK_AGAIN_SECONDS=5
+
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1
 KEEP_LOST_FILES=1
-# Links and invitations, after they end.
+# Links and invitations, after they end. Also which things a phone has sent, so that none is made twice.
 KEEP_ENDED_LINKS=30
 # Events and AI jobs: once done, and when they failed.
 KEEP_FINISHED_WORK=7

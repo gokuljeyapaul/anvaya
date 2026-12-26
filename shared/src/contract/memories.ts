@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, MemoryId } from '../ids'
+import { CircleId, MemoryId, SendId } from '../ids'
 import { Memory, Put } from '../memory'
 import { Timestamp, Title } from '../models'
-import { Happened, MemoryCard } from '../timeline'
-import { Done, listOf, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
+import { Happened, MemoryCard, Sharing } from '../timeline'
+import { Done, listOf, Mark, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const MOST_THINGS = 100
 
@@ -27,10 +27,14 @@ export const memories = endpoints({
     path: '/memories',
     summary: 'Gather things under a title',
     tag: 'Memories',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/memories/:memoryId', from: 'id' },
     access: signedIn,
-    input: Words.extend({ circleIds: z.array(CircleId).max(MOST_CIRCLES) }),
+    input: Words.extend({
+      circleIds: z.array(CircleId).max(MOST_CIRCLES),
+      /** The same thing sent again under the same id gives back the first, with 200. */
+      sendId: SendId.optional(),
+    }),
     output: Memory,
   },
   /** Their own, the last one made first. */
@@ -78,6 +82,18 @@ export const memories = endpoints({
     input: One,
     output: Done,
   },
+  /** Before it is shared with a circle, and after. Asking shares nothing. */
+  seeMemorySharing: {
+    method: 'GET',
+    path: '/memories/:memoryId/circles/:circleId',
+    summary: 'See who in a circle a memory would reach, and when',
+    tag: 'Memories',
+    statuses: [200],
+    access: member('change_memory', 'memory'),
+    input: InCircle,
+    output: Sharing,
+  },
+  /** Like `sharePost`. It is for a child when something in it is. */
   shareMemory: {
     method: 'PUT',
     path: '/memories/:memoryId/circles/:circleId',
@@ -85,7 +101,7 @@ export const memories = endpoints({
     tag: 'Memories',
     statuses: [204],
     access: member('change_memory', 'memory'),
-    input: InCircle,
+    input: InCircle.extend({ mark: Mark }),
     output: Done,
   },
   unshareMemory: {

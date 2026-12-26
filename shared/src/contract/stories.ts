@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { AudioId, ChildId, CircleId, GatheringId, PersonId, ThreadId, TurnId, WordId } from '../ids'
+import { AudioId, ChildId, CircleId, GatheringId, PersonId, SendId, ThreadId, TurnId, WordId } from '../ids'
 import {
   AudioContentType,
   canBeKept,
@@ -53,7 +53,7 @@ export const stories = endpoints({
     path: '/circles/:circleId/threads',
     summary: 'Ask somebody in a circle a question',
     tag: 'Stories',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/threads/:threadId', from: 'thread.id' },
     access: member('ask', 'circle'),
     input: z
@@ -68,6 +68,8 @@ export const stories = endpoints({
         gatheringId: GatheringId.optional(),
         /** The thread that made them ask. The new one remembers it, and is a gathering of its own. */
         startedFrom: ThreadId.optional(),
+        /** The same thing sent again under the same id gives back the first, with 200. */
+        sendId: SendId.optional(),
       })
       .refine(({ gatheringId, startedFrom }) => gatheringId === undefined || startedFrom === undefined),
     output: AskedThread,
@@ -213,10 +215,11 @@ export const stories = endpoints({
     input: z.object({ threadId: ThreadId, said: Said }),
     output: Turn,
   },
+  /** What they told, or a question of theirs that nobody else can see yet. */
   deleteTurn: {
     method: 'DELETE',
     path: '/turns/:turnId',
-    summary: 'Delete something you told',
+    summary: 'Delete something you told, or stop a question that still waits',
     tag: 'Stories',
     statuses: [204],
     access: member('delete', 'turn'),

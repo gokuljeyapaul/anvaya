@@ -93,6 +93,7 @@ export function createIdentity({ signIn, db, report, background, sendsEmail, saf
 export type Identity = ReturnType<typeof createIdentity>
 
 /**
+ * An account that an admin has closed is nobody's.
  * Every request starts with this, so it is one query, and whoever has no child's view open pays nothing for it. Once a
  * child's profile has gone, the phone in their hand is signed out. It never falls back to the adult.
  */
@@ -100,7 +101,7 @@ async function readCaller(db: DatabasePort, loginId: string, sessionToken: strin
   const found = await db.query<{ personId: PersonId; inView: string | null; childId: ChildId | null }>(
     `select person.id as "personId", child_view.session_hash as "inView", child_view.child_id as "childId"
        from person left join child_view on child_view.guardian_id = person.id
-      where person.login_id = $1`,
+      where person.login_id = $1 and person.shut_at is null`,
     [loginId],
   )
   const [{ personId, inView } = {}] = found
@@ -116,7 +117,7 @@ async function readCaller(db: DatabasePort, loginId: string, sessionToken: strin
 
 async function findPerson(db: DatabasePort, loginId: string): Promise<{ person: Person; changed: number } | null> {
   const [found] = await db.query<Person & { changed: number }>(
-    `select ${PERSON}, ways_in_changed as changed from person where login_id = $1`,
+    `select ${PERSON}, ways_in_changed as changed from person where login_id = $1 and shut_at is null`,
     [loginId],
   )
   if (!found) return null

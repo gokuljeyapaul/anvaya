@@ -1,10 +1,12 @@
 import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { PlayLink } from '../links'
 import type { Trash } from '../trash'
 import type { MediaLimits } from './rules'
 
 export interface MediaNeeds {
   db: DatabasePort
   files: FilesPort
+  playLink: PlayLink
   trash: Trash
   limits: MediaLimits
   now: () => Date

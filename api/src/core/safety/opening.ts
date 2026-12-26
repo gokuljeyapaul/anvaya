@@ -1,7 +1,10 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
+import { noteWhenItOpens } from '../../access/opened'
 import { OWN_CITY } from '../../access/safe'
+import { startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from './things'
+import { readersOf } from './watched'
 
 export interface OpeningNeeds {
   now: () => Date
@@ -19,10 +22,11 @@ export interface OpeningNeeds {
 export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia }: OpeningNeeds) {
   const arrives = (since: string) => `${since} >= (select closed_since from safety_check where id = $2)`
   const inCircles = (table: string) => async (tx: DatabasePort, id: string, checkId: string) => {
-    await tx.query(`update ${table}_circle set shared_at = now() where ${table}_id = $1 and ${arrives('shared_at')}`, [
-      id,
-      checkId,
-    ])
+    // What waits goes on waiting. The check and the wait end in any order, and neither opens anything for the other.
+    await tx.query(
+      `update ${table}_circle set shared_at = greatest(shared_at, now()) where ${table}_id = $1 and ${arrives('shared_at')}`,
+      [id, checkId],
+    )
   }
   const open: Record<Which['kind'], (tx: DatabasePort, id: string, checkId: string) => Promise<void>> = {
     post: inCircles('post'),
@@ -34,13 +38,14 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         `update letter_delivery set lands_at = $2::timestamptz, lands_on = greatest(lands_on,
                 ($2::timestamptz at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
           where letter_id = $1 and told_at is null and lands_at < $2::timestamptz
-            and exists (select 1 from safety_check where id = $3 and opened_at = now())`,
+            and exists (select 1 from safety_check where id = $3 and opened_at >= now())`,
         [id, now().toISOString(), checkId],
       )
     },
     async turn(tx, id, checkId) {
       const arrived = await tx.query<{ id: TurnId }>(
-        `update turn set created_at = now() where id = $1 and ${arrives('created_at')} returning id`,
+        // What waits goes on waiting. When that is over already, whoever was asked hears of it now.
+        `update turn set created_at = now(), opens_at = case when opens_at > now() then opens_at end where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
       // A side too, or its place would tell how long it was held.
@@ -67,9 +72,11 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         [id],
       )
       if (replaced?.picture) await dropMedia(tx, replaced.picture)
+      await tellNew(tx, await readersOf(tx, { kind: 'person', id }))
     },
     async circle(tx, id) {
       await tx.query('update circle set name = coalesce(wanted_name, name), wanted_name = null where id = $1', [id])
+      await tellNew(tx, await readersOf(tx, { kind: 'circle', id }))
     },
     async thread(tx, id, checkId) {
       await tx.query(
@@ -78,6 +85,7 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
           where id = $1 and wanted_title is not null`,
         [id, checkId],
       )
+      await tellNew(tx, await readersOf(tx, { kind: 'thread', id }))
     },
     async invitation(tx, id, checkId) {
       const arrived = await tx.query(
@@ -88,13 +96,18 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
     },
   }
   /** After the change to its check, in the same transaction. */
-  return (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => open[kind](tx, id, checkId)
+  return async (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => {
+    await noteWhenItOpens(tx, { kind, id })
+    await open[kind](tx, id, checkId)
+  }
 }
 
 export type Opening = ReturnType<typeof createOpening>
 
 /** Others read a name, a city and a picture where they stand, so closing them takes all of it away from there. */
 export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+  if (kind !== 'circle' && kind !== 'person' && kind !== 'thread') return
+  await startAnew(tx, await readersOf(tx, { kind, id }))
   if (kind === 'circle') {
     await tx.query(`update circle set wanted_name = coalesce(wanted_name, name), name = '?' where id = $1`, [id])
   }
