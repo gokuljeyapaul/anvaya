@@ -1,5 +1,5 @@
 import type { Circle, NewsItem } from '@anvaya/shared'
-import { nameIn, useHome, useLettersOut } from '../../../web/src/flows'
+import { nameIn, useHome } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
@@ -29,7 +29,7 @@ export function HomeScreen() {
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
       <Envelopes envelopes={state.data.envelopes} circles={circles} />
-      {circles.length > 0 && <ToLetters />}
+      {state.data.sentOnTheWay > 0 && <ToLetters />}
       {others.length > 0 && (
         <section className="col">
           <h2>{copy.home.alsoNew}</h2>
@@ -71,8 +71,6 @@ function OpenedAgain({ at }: { at: string | undefined }) {
 /** Only while there is one, or it would lead to an empty page. */
 function ToLetters() {
   const copy = useWords()
-  const [state] = useLettersOut()
-  if (state.show !== 'ready' || state.data.letters.length === 0) return null
   return (
     <Link to="/letters" className="plain" data-step="letters.open">
       {copy.letters.open}

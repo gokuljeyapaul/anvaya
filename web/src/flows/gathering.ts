@@ -29,7 +29,7 @@ export interface Part {
   mayTell: boolean
   /** Only whoever asked can say "Yes, that's them". Before it nobody else hears the story. */
   mayConfirm: boolean
-  /** Whoever asked can ask somebody else instead, unless the question itself is kept back: `useAsk({ insteadOf: thread.id })`. */
+  /** Whoever asked can ask somebody else instead, but not while the question is checked or closed: `useAsk({ insteadOf: thread.id })`. */
   mayHandOver: boolean
   /** A side can become a story of its own, for whoever told it and whoever asked. */
   mayLeave: boolean
@@ -98,7 +98,7 @@ function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
       replies: turns.filter(({ kind }) => kind === 'reply'),
       words: story ? wordsOf(story) : { is: 'not_allowed' },
       ...rightsIn(thread, story, isWaiting, { me, began }),
-      // Nothing can be said there before it has opened. One that is kept back would be kept back from anybody else too.
+      // Nothing can be said there before it has opened. One that is closed would be closed to anybody else too.
       ...((turns.some(({ opensAt }) => opensAt !== undefined) || (question && !isOpen(question))) && {
         mayHandOver: false,
       }),
