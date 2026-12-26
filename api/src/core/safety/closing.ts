@@ -3,7 +3,7 @@ import { NOT_INTIMATE_UP_TO } from './rules'
 import type { Thing, Which } from './things'
 
 /** One false report would otherwise take somebody's name away in all their circles. */
-export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle'
+export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle' || kind === 'thread'
 
 /**
  * What was said of it as it is now. What is about a picture stays true for as long as that is in it, whatever the words

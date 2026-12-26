@@ -98,6 +98,13 @@ const LOOKED_AT: Record<
     files: 'null::json',
     shown: { words: 'circle.name', files: 'null::json' },
   },
+  thread: {
+    author: 'case when thread.wanted_title is null then thread.titled_by end',
+    words: 'coalesce(thread.wanted_title, thread.title)',
+    files: 'null::json',
+    isShared: 'coalesce(thread.wanted_title, thread.title) is not null',
+    shown: { words: 'thread.title', files: 'null::json' },
+  },
   invitation: {
     author: 'invitation.invited_by',
     words: `coalesce((select person.name from person where person.id = invitation.person_id), invitation.name),
@@ -178,6 +185,7 @@ const CIRCLES: Record<CheckedKind, (id: string) => string> = {
   turn: (id) => `select circle_id from thread where id = (select thread_id from turn where id = ${id})`,
   person: (id) => `select circle_id from circle_member where person_id = ${id} and removed_at is null`,
   circle: (id) => `select id from circle where id = ${id}`,
+  thread: (id) => `select circle_id from thread where id = ${id}`,
   invitation: (id) => `select circle_id from invitation where id = ${id}`,
 }
 /** Where it is shared, as SQL. */

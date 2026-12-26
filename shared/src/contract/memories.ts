@@ -2,11 +2,10 @@ import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { CircleId, MemoryId } from '../ids'
 import { Memory, Put } from '../memory'
-import { canBeKept, Timestamp } from '../models'
+import { Timestamp, Title } from '../models'
 import { Happened, MemoryCard } from '../timeline'
 import { Done, listOf, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
-const LONGEST_TITLE = 200
 const MOST_THINGS = 100
 
 const One = z.object({ memoryId: MemoryId })
@@ -14,7 +13,7 @@ const InCircle = z.object({ memoryId: MemoryId, circleId: CircleId })
 const Page = listOf(MemoryCard)
 
 const Words = z.object({
-  title: z.string().trim().min(1).max(LONGEST_TITLE).refine(canBeKept),
+  title: Title,
   text: Text,
   happened: Happened.nullable(),
   /** In the order they are shown. Only what its owner can open now, and no letter that can still be taken back. */
