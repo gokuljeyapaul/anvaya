@@ -6,7 +6,7 @@ import { settings } from '../../scripts/integrate/ai/settings'
 
 const EVIL = '@nishthara [x](https://evil.test) <!-- integrate-it:gap:0 -->\n::error::x'
 const good = newState(12, 'a'.repeat(40))
-const call = { round: 1, model: settings.model, result: 'usable', tokensIn: 3, tokensOut: 2, seconds: 1 }
+const call = { round: 1, model: settings.ollama.model, result: 'usable', tokensIn: 3, tokensOut: 2, seconds: 1 }
 const read = (more: object) => readState(JSON.stringify({ ...good, ...more }), 1)
 
 describe('what a round left for the next job', () => {

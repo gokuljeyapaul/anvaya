@@ -63,7 +63,9 @@ describe('the workflow that asks a model', () => {
   })
 
   it('keeps the key where nothing of the pull request runs', () => {
-    expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds + 1).fill('secrets.OLLAMA_API_KEY'))
+    // Two keys for two places that have models, side by side, and never the one that the app itself uses.
+    const keys = ['secrets.TOKEN_FACTORY_KEY', 'secrets.OLLAMA_API_KEY']
+    expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds + 1).fill(keys).flat())
     expect(text).not.toContain('inherit')
     for (const [name, job] of jobs) {
       const hasKey = name.startsWith('ask-') || name === 'remark'
@@ -95,6 +97,9 @@ describe('the workflow that asks a model', () => {
       const asking = others.filter((step) => JSON.stringify(step).includes('secrets.'))
       expect(asking.map((step) => step.name)).toEqual([STEP])
       expect(JSON.stringify(asking)).not.toMatch(/GITHUB_TOKEN|github\.token/)
+      // What was paid comes from GitHub in this same job, and from no job that ran a pull request.
+      expect(asking.map((step) => inside(step.env).SPENT)).toEqual(['${{ steps.still.outputs.spent }}'])
+      expect(inside(job.permissions).checks, name).toBe('read')
       for (const step of others) {
         const isKeeping = words(step.uses).startsWith('actions/upload-artifact@')
         const needs = isKeeping ? /^steps\.(?:ask|read)\.outputs\./ : /^steps\.still\.outputs\.go == 'yes'/
@@ -127,7 +132,7 @@ describe('the workflow that asks a model', () => {
   it('asks who may, and publishes, with nothing but the scripts of main', () => {
     const rights = {
       may: { actions: 'read', contents: 'read', issues: 'read', 'pull-requests': 'read' },
-      publish: { actions: 'read', contents: 'write', issues: 'read', 'pull-requests': 'write' },
+      publish: { actions: 'read', checks: 'read', contents: 'write', issues: 'read', 'pull-requests': 'write' },
     }
     for (const [name, permissions] of Object.entries(rights)) {
       const job = inside(inside(workflow.jobs)[name])
