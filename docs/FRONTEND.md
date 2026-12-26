@@ -262,15 +262,16 @@ They have to be in sight before he can record. The question and the big button c
 
 ### Where to find help
 
-The owner decided on 26 December 2026 which numbers to show. They are in one place, `HELPLINES` in `@anvaya/shared`. **Never write a number into a design.**
+The owner decided the numbers and the words on 26 December 2026. The numbers are data, in `shared/src/contacts.json`. **Never write a number, a contact address or a link to a helpline into a design:** a test looks for them. [INTERNATIONAL.md](INTERNATIONAL.md) says how to add a country.
 
-- `helplinesFor(forChild)` gives them in the order to show: Tele-MANAS, then the emergency number. Childline comes first when it is about something of a child's (`forChild`), or in a child's profile, and is left out otherwise.
-- Show every number of each, also `orPhone`. A tap calls it: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
-- Never guess where somebody is. Beneath the numbers, which are for India, comes "Not in India?" with a link to `HELP_ABROAD`. Open it with `rel="noreferrer"`.
+- `helplinesFor(HOME_COUNTRY, forChild)` gives them in the order to show: Tele-MANAS, then the emergency number. Childline comes first when it is about something of a child's (`forChild`), or in a child's profile, and is left out otherwise.
+- Each has an `id`, a `name` and its `phones`. Show all of them. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
+- `name` is null for the emergency number, because that is another word in each language. What each one is for is in your copy file too, under its `id`.
+- Never guess where somebody is. Beneath the numbers comes "Not in India?" with a link to `CONTACTS.helplineDirectory`. Open it with `rel="noreferrer"`. For a country that has none, only that link is shown.
 - They come with the app, so they are there without a connection. Send nothing and count nothing about who saw or tapped them.
 - No diagnosis, no alarm, no red. Nothing has to be tapped away before they can go on.
 
-These words are a proposal, for the owner to confirm:
+These are the words, also in `web/src/copy/en.ts`. Another language shows them in English until a fluent reader has checked its own, and never a machine's:
 
 > If something is hard right now, you don't have to be alone with it. Here is somebody who listens.
 >

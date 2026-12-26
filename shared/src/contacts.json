@@ -1,0 +1,36 @@
+{
+  "helplineDirectory": "https://findahelpline.com",
+  "abuse": null,
+  "privacy": null,
+  "countries": {
+    "IN": {
+      "emergency": {
+        "phones": ["112"],
+        "source": "https://www.ncw.gov.in/other-useful-helplines/",
+        "checked": "2026-12-26"
+      },
+      "helplines": [
+        {
+          "id": "tele_manas",
+          "name": "Tele-MANAS",
+          "phones": ["14416", "1800-891-4416"],
+          "for": "anyone",
+          "free": true,
+          "hours": "always",
+          "source": "https://pib.gov.in/PressReleasePage.aspx?PRID=2199421",
+          "checked": "2026-12-26"
+        },
+        {
+          "id": "childline",
+          "name": "Childline",
+          "phones": ["1098"],
+          "for": "children",
+          "free": true,
+          "hours": "always",
+          "source": "https://www.ncw.gov.in/other-useful-helplines/",
+          "checked": "2026-12-26"
+        }
+      ]
+    }
+  }
+}
