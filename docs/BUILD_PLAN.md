@@ -85,6 +85,7 @@ Known gaps, each owned by a later pull request.
 | Nothing in PR 33 has met the real Supabase, R2, Hyperdrive or Cloudflare. [GOING_LIVE.md](GOING_LIVE.md) lists what may go wrong                                                                                                                                                    | The first deployment                                                                                                           |
 | `seeLetters` can't give only what is on its way, so the screen for those reads through all of somebody's letters                                                                                                                                                                    |
 | When slow post needs the city of somebody who hasn't joined, no screen lets a core member say it, although `changeMember` can                                                                                                                                                       |
+| When a question for a child opens while it waits for a parent's yes, nobody is told of it, and once the yes is there the email about it may never be sent. Whoever was asked still finds the question in the app                                                                    |                                                                                                                                |
 
 ## Later: a golden set for the evals
 

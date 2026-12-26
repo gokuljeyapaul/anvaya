@@ -1,4 +1,5 @@
 import type { DatabasePort } from '../integrations/ports'
+import { isNameKind } from './names'
 
 /** As SQL over `admin_case`: somebody or a look says that it is about a child, and no admin has answered yet. */
 export const isOpenChildCase = (row = 'admin_case') =>
@@ -17,7 +18,7 @@ export const isOvertaken = `(${isOpenChildCase()} and exists (
  */
 export async function closedForAdmins(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
   const [waits] = await tx.query<{ status: 'held' | 'for_admin' }>(
-    `select case when is_ordered or not (said_child = '{}' or kind in ('person', 'circle', 'thread')) then 'for_admin' else 'held' end as status
+    `select case when is_ordered or not (said_child = '{}' or ${isNameKind('kind')}) then 'for_admin' else 'held' end as status
        from admin_case where thing_id = $1 and (is_ordered or ${isOpenChildCase()}) order by status limit 1`,
     [thingId],
   )
