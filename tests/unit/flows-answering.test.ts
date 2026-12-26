@@ -51,6 +51,20 @@ describe('answering', () => {
     expect(flow.now()).toMatchObject({ show })
   })
 
+  it('promises no sound for a typed question that nobody reads aloud, and plays it once somebody does', async () => {
+    const typed = { ...question, readAloudUrl: null, originalUrl: null }
+    const { backend, open } = phoneOf({ ...all, seeQuestion: yes(typed) })
+    const flow = open()
+    await flow.open()
+    await flow.playQuestion()
+    expect(flow.now().sound).toEqual({ is: 'quiet' })
+    backend.answers.seeQuestion = yes({ ...typed, readAloudUrl: 'https://files.test/read' })
+    void flow.playQuestion()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(flow.now().sound).toMatchObject({ is: 'playing', what: 'read_aloud' })
+    flow.close()
+  })
+
   it('sends nothing before he has said yes or no to AI', async () => {
     const { backend, open } = phoneOf(all)
     const flow = open()

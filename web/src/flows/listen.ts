@@ -1,4 +1,4 @@
-import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
+import type { Member, PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { captionsOf } from './captions'
 import type { Caption } from './captions'
@@ -17,7 +17,10 @@ export type Words =
   | { is: Exclude<Understanding['status'], 'ready'> | 'not_allowed' }
 
 interface Seen {
+  me: PersonId
   thread: Thread
+  /** For `nameIn`. Empty when they couldn't be asked for. */
+  members: Member[]
   question: Turn | null
   /** `what` is the id of a turn. */
   sound: PlayerState
@@ -64,7 +67,7 @@ export function createListen({
 }): ListenFlow {
   const state = hold<ListenState>({ show: 'loading' })
   const player = createPlayer(sound)
-  let me: PersonId | null = null
+  let members: Member[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopWatching: (() => void) | null = null
   let latest = 0
@@ -81,8 +84,12 @@ export function createListen({
     const seen = await together(call('seeProfile', {}), call('seeThread', { threadId }))
     if (mine !== latest) return
     if (seen.ok) {
-      me = seen.data[0].id
-      show(seen.data[1])
+      const [me, thread] = seen.data
+      // Nothing waits for names: without them, everybody has their own.
+      const circle = await call('seeCircle', { circleId: thread.circleId })
+      if (mine !== latest) return
+      if (circle.ok) ({ members } = circle.data)
+      show(me.id, thread)
     } else refused(troubleWith(seen.error), isShowing)
     const wait = waitFor(state.now())
     if (wait !== null) timer = setTimeout(() => void open(), wait)
@@ -93,10 +100,10 @@ export function createListen({
     if (!isShowing || trouble === 'signed_out' || trouble === 'not_found') state.set({ show: trouble })
   }
 
-  function show(thread: Thread): void {
+  function show(me: PersonId, thread: Thread): void {
     const question = thread.turns.find(({ kind }) => kind === 'question') ?? null
     const story = thread.turns.find(({ kind }) => kind === 'story')
-    const seen = { thread, question, sound: player.now() }
+    const seen = { me, members, thread, question, sound: player.now() }
     if (!story) {
       state.set({ ...seen, show: 'no_story_yet' })
       return
@@ -140,7 +147,7 @@ export function createListen({
       const now = state.now()
       if (now.show !== 'story') return
       state.set({
-        ...{ ...now, confirming: false, mayConfirm: !confirmed.ok },
+        ...{ ...now, confirming: false, mayConfirm: !confirmed.ok, story: confirmed.ok ? confirmed.data : now.story },
         trouble: confirmed.ok ? null : troubleWith(confirmed.error),
       })
     },

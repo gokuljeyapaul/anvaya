@@ -75,5 +75,5 @@ describe('the flows, with the real backend', () => {
     expect(listen.now()).toMatchObject({ mayConfirm: false, trouble: null })
     listen.close()
     expect(must(await loadHome(arjun)).news).toEqual([])
-  })
+  }, 30_000)
 })

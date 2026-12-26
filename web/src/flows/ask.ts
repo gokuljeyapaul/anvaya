@@ -104,6 +104,9 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     if (before.show === 'sent') state.set({ ...before, ...more })
   }
 
+  /** React opens twice while building. The second answer would undo what they chose after the first. */
+  let loading: Promise<void> | null = null
+
   async function open(): Promise<void> {
     if (watching.length === 0) {
       watching = [
@@ -117,7 +120,9 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     }
     const before = state.now()
     if (before.show === 'sent') lookAgain(before.threadId, before.check)
-    if (before.show !== 'question' && before.show !== 'sent') await load()
+    if (before.show !== 'question' && before.show !== 'sent') {
+      await (loading ??= load().finally(() => (loading = null)))
+    }
   }
 
   async function load(): Promise<void> {

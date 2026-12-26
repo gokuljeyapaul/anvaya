@@ -1,5 +1,5 @@
 import type { Output } from '@anvaya/shared'
-import type { Call } from '../api/client'
+import type { Call, Result } from '../api/client'
 import type { Recording } from '../recording/microphone'
 import { createOutbox } from '../recording/outbox'
 import type { DraftStore, PutFile } from '../recording/outbox'
@@ -27,7 +27,9 @@ interface Always {
 
 export type AnswerState = Always &
   (
-    | { show: 'loading' | 'offline' | 'failed' }
+    | { show: 'loading' }
+    | { show: 'offline' }
+    | { show: 'failed' }
     /** Answered already, older than a week, or taken back. Also when the address had no secret in it. */
     | { show: 'link_unusable' }
     | {
@@ -49,7 +51,7 @@ export type AnswerState = Always &
 export interface AnswerFlow extends Flow<AnswerState> {
   open: () => Promise<void>
   close: () => void
-  /** The original voice of whoever asked. Or the reading by AI, when it was typed. */
+  /** The original voice of whoever asked. Or the reading by AI, when it was typed. Nothing when there is neither. */
   playQuestion: () => Promise<void>
   /** Made by AI: say so. */
   playReadAloud: () => Promise<void>
@@ -175,14 +177,21 @@ export function createAnswer({ call, secret, drafts, put, listen, sound }: Answe
     state.set({ ...always(), show: delivery === 'refused' ? 'refused' : 'sent' })
   }
 
-  async function addressOf(which: 'originalUrl' | 'readAloudUrl'): Promise<Address> {
-    const { question } = state.now()
-    let url = question?.[which] ?? null
-    if (Date.now() - askedAt > ASK_AGAIN_AFTER_MS || !url) {
-      const seen = await call('seeQuestion', {})
-      if (!seen.ok) return { why: whyNoSound(seen.error) }
+  /** Its addresses last for minutes, and the reading by AI may have come meanwhile. */
+  async function lookAgain(): Promise<Result<Question>> {
+    const seen = await call('seeQuestion', {})
+    if (seen.ok) {
       askedAt = Date.now()
       change({ question: seen.data })
+    }
+    return seen
+  }
+
+  async function addressOf(which: 'originalUrl' | 'readAloudUrl'): Promise<Address> {
+    let url = state.now().question?.[which] ?? null
+    if (Date.now() - askedAt > ASK_AGAIN_AFTER_MS || !url) {
+      const seen = await lookAgain()
+      if (!seen.ok) return { why: whyNoSound(seen.error) }
       url = seen.data[which]
     }
     return url ? { url } : { why: 'still_working' }
@@ -204,9 +213,11 @@ export function createAnswer({ call, secret, drafts, put, listen, sound }: Answe
     },
     async playQuestion() {
       const { question } = state.now()
-      if (question?.originalUrl || !question?.readAloudUrl) {
-        await player.play('question', () => addressOf('originalUrl'))
-      } else await playReadAloud()
+      const isSilent = question?.question != null && !question.originalUrl && !question.readAloudUrl
+      if (isSilent) await lookAgain()
+      const now = state.now().question
+      if (now?.readAloudUrl && !now.originalUrl) await playReadAloud()
+      else if (!isSilent) await player.play('question', () => addressOf('originalUrl'))
     },
     playReadAloud,
     async playMine() {

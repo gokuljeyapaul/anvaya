@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { captionsOf, lineAt } from '../../web/src/flows/captions'
+import { nameIn } from '../../web/src/flows/home'
 import { createListen } from '../../web/src/flows/listen'
 import { fakeSound, no, scripted, yes } from '../support/flows'
 
@@ -46,6 +47,20 @@ describe('listening', () => {
       flow: createListen({ call: backend.call, threadId: 'thread' as never, sound: () => sound }),
     }
   }
+
+  it('knows what they call everybody, and still plays without it', async () => {
+    const appa = { id: 'raman', name: 'Raman', callName: 'Appa' }
+    const seeCircle = yes({ id: 'circle', members: [appa] })
+    const { flow } = listenTo({ seeThread: threadOf(question, story(null)), seeCircle })
+    await flow.open()
+    expect(flow.now()).toMatchObject({ show: 'story', me: 'arjun', members: [appa] })
+    const raman = { personId: 'raman', name: 'Raman' } as never
+    expect([nameIn([appa] as never, raman), nameIn([], raman)]).toEqual(['Appa', 'Raman'])
+
+    const without = listenTo({ seeThread: threadOf(question, story(null)) })
+    await without.flow.open()
+    expect(without.flow.now()).toMatchObject({ show: 'story', members: [] })
+  })
 
   it('waits for a story, and shows it when it comes', async () => {
     const { flow, backend } = listenTo({ seeThread: threadOf(question) })
@@ -105,7 +120,7 @@ describe('listening', () => {
     expect(flow.now()).toMatchObject({ mayConfirm: true, trouble: 'offline' })
     backend.answers.confirmSpeaker = yes(story(null))
     await flow.confirm()
-    expect(flow.now()).toMatchObject({ mayConfirm: false, trouble: null })
+    expect(flow.now()).toMatchObject({ mayConfirm: false, trouble: null, story: { speakerConfirmed: true } })
 
     const cousin = listenTo({ seeThread: threadOf(question, unsure), seeProfile: yes({ ...ARJUN, id: 'meera' }) })
     await cousin.flow.open()

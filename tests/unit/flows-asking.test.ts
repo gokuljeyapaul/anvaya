@@ -47,6 +47,16 @@ describe('asking', () => {
     expect(ask.now()).toMatchObject({ people: [{ personId: 'raman', name: 'Appa', circleName: 'Raman family' }] })
   })
 
+  it('loads once when React opens it twice, so nothing they chose is lost', async () => {
+    const backend = scripted(people)
+    const ask = createAsk({ call: backend.call, put: sent, listen: fakeMicrophone().listen, sound: fakeSound })
+    const first = ask.open()
+    ask.close()
+    await Promise.all([first, ask.open()])
+    expect(backend.times('seeCircles')).toBe(1)
+    expect(ask.now()).toMatchObject({ show: 'question' })
+  })
+
   it('says so when there is nobody to ask yet', async () => {
     const { call } = scripted({ ...people, seeCircles: yes({ items: [], next: null }) })
     const ask = createAsk({ call, put: sent, listen: fakeMicrophone().listen, sound: fakeSound })

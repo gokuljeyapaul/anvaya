@@ -76,6 +76,24 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once           |
 | `listen.ask-next`                                  | Asking the same person something more                                                              |
 
+The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. Its hooks aren't built yet, but its names are fixed, so nobody has to invent others. An optional one may be missing.
+
+| Step                                                                   | On what                                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `sign-in.with-password`, `sign-up.with-password`, `join.with-password` | Optional. Choosing the password, where a passkey is offered first              |
+| `sign-up.open`                                                         | Optional. What opens the form for a new account, on `/`                        |
+| `sign-up.name`, `sign-up.email`, `sign-up.password`                    | The fields                                                                     |
+| `sign-up.go`                                                           | The button. Afterwards `/` shows home                                          |
+| `circle.name`, `circle.start`                                          | The field and the button, on a home without a circle                           |
+| `circle.open`                                                          | Optional. What opens the circle's page, when inviting is there and not on home |
+| `invite.open`                                                          | Optional. What opens inviting                                                  |
+| `invite.name`, `invite.go`                                             | The field and the button. No email is given, so a link comes back              |
+| `invite.link`                                                          | The address to pass on, as for `ask.link`                                      |
+| `join.email`                                                           | Optional. Only when the invitation needs one                                   |
+| `join.password`, `join.go`                                             | The field and the button. Afterwards `home.ask` is there for whoever joined    |
+
+The name of a field may be on the field itself, or on what is around it.
+
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
 
 ## Addresses the backend already links to

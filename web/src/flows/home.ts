@@ -1,4 +1,4 @@
-import type { Circle, CircleId, NewsItem, Profile, ThreadCard } from '@anvaya/shared'
+import type { Circle, CircleId, Member, Named, NewsItem, Profile, ThreadCard } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { together } from './together'
 
@@ -28,4 +28,9 @@ export async function loadCircle(call: Call, circleId: CircleId): Promise<Result
   if (!all.ok) return all
   const [me, circle, questions] = all.data
   return { ok: true, data: { me, circle, questions: questions.items } }
+}
+
+/** What the person looking calls somebody, such as "Appa", or else their own name. Null once they closed their account. */
+export function nameIn(members: Pick<Member, 'id' | 'callName'>[], { personId, name }: Named): string | null {
+  return members.find(({ id }) => id === personId)?.callName ?? name
 }
