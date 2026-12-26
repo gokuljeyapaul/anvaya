@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -51,10 +51,17 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 For a circle's page:
 
-- `useCircle` gives `timeline`, the last to arrive first. A conversation is one card, where something was last said in it, with its question in `talk`. Show nothing for an `entry.kind` you don't know: gatherings will come as one more kind. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` is only for conversations. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
-- `useListen` says by itself what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
+- `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
+- `isNew` is only for gatherings. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
+
+For a question that gathers the family:
+
+- `parts` has each question or story, with `mayConfirm`, `mayHandOver` and `mayLeave` for what the person looking may do. A part without a `question` is a side, or a story whose question they may not hear.
+- Put `waitsForMe` above everything else. It leads to telling, `useTell(waitsForMe.threadId)`.
+- "Add your side", while `mayAddSide`, is `useSide(threadId)`, with the thread of the story it is added to. `send()` may come back with `soundsLikeItsOwn`: then offer `sendHere()` and `sendAsItsOwn()` as equals. `isReadyToAdd(state)` is for the button.
+- The rest is `useAsk`, always with the `circleId`: `gatheringId` for one more question while `mayAskFurther`, `startedFrom` for a new story, and `insteadOf` for asking somebody else. With `instead` in its state there is nothing to say, only whom to choose.
 
 For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
 
@@ -144,6 +151,25 @@ The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:po
 | `thing.words`  | The words of a post or letter, on its own page. Left out when there are none |
 | `thing.play`   | Playing a voice in it, on each                                               |
 | `thing.file`   | A picture or film in it that can be seen, on each                            |
+
+A question that gathers the family, at `/threads/:threadId`, for each of its threads. The `listen.*` steps are on it too, `listen.play` first on the story itself, and `listen.ask-next` is asking one more thing, or a new story for whoever didn't ask:
+
+| Step                                                       | On what                                                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `gathering.waits`                                          | "Paati is waiting for you", above everything else. `listen.tell` is in it    |
+| `gathering.waiting-for`                                    | Whom whoever asked waits for, on each                                        |
+| `gathering.somebody-else`                                  | Asking somebody else the same, beside it. Then come `ask.who` and `ask.send` |
+| `gathering.add-side`                                       | "Add your side"                                                              |
+| `side.words`, `side.record`, `side.stop`, `side.play-back` | As for asking                                                                |
+| `side.write`                                               | Optional. Going from saying it to writing it                                 |
+| `side.ai-yes`, `side.ai-no`                                | Only for a recording, and only when they weren't asked before                |
+| `side.send`                                                | Adding it                                                                    |
+| `side.here`, `side.its-own`                                | After the hint: both ways, as equals                                         |
+| `side.done`                                                | Seen once it has arrived                                                     |
+| `gathering.side`                                           | Each side                                                                    |
+| `gathering.leave`                                          | Making a side a story of its own                                             |
+| `gathering.new-story`                                      | "Start a new story"                                                          |
+| `gathering.link`                                           | What it started from, and what it led to, on each                            |
 
 Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
 
@@ -278,6 +304,14 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - `renameThread` gives a conversation a title, or takes it away with `null`. Only the two who talk get a `changedAt` in `seeThread`: send it just as it was given, and for `look_again` load the conversation once more. A new title may have a `check` for whoever gave it, and the others read the one before until then.
 - `ask` takes `forChildId` as well. Say before that whoever hears the question will see the nickname, and show `forChild` as on a post.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
+
+#### A question gathers the family
+
+- **One card** for each question, from an entry's `gathering`: the question, who told it, how many `sides`, and `latest` for "Paati added her side". Use the entry's `id` as its key, because the card moves up when something new arrives. Tapping it opens `seeGathering`.
+- **"Meera is waiting for you"** when `waitingFor` has the person looking, with `askedBy` of that thread. Show it on the card and above everything inside, however much others have added. For whoever asked it says "Waiting for Appa", with "Ask somebody else" beside it: `handOver`.
+- **"Add your side"** under a story: `addSide`, by voice or in writing. The whole circle hears it, so say so, and keep it apart from replying, which stays between two. Hide it before the circle can hear a story. Before a written one goes, `seeSideHint` can say that it sounds like a story of its own. Then offer both, and never stand in the way. Without a hint, just send it.
+- **"Start a new story"**: `ask` with `startedFrom`. Show "Started from …" and what it led to only when `startedFrom` and `ledTo` have something. `leaveGathering` makes a side a story of its own, for whoever told it or asked.
+- **"Ask one more thing"**, for whoever asked: `ask` with `gatheringId`. Each question waits by itself.
 
 ### Looking after a circle
 
@@ -458,6 +492,11 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | Choosing a name, for anybody or a circle                                                                                            | Any text                                                             | No web address and no new line: `invalid_request`                                                                                                     |
 | `invite`                                                                                                                            |                                                                      | Can be `too_many_tries`, after 30 in a day                                                                                                            |
 | `join`                                                                                                                              |                                                                      | Can be `wrong_credentials` or `too_many_tries`, exactly as `signIn`                                                                                   |
+| **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
+| `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
+| `seeThread`, `seeNews`                                                                                                              |                                                                      | New, and left out unless it is a side: `sideOf`                                                                                                       |
+| `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
+| `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |

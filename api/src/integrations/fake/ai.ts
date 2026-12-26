@@ -85,6 +85,7 @@ export function createFakeAi(): FakeAi {
       readAloudPerThousandCharacters: 200,
       readStory: 100,
       judgeStory: 2,
+      judgeSide: 2,
       dictatePerMinute: 50,
       readPage: 50,
       translatePerThousandCharacters: 200,
@@ -129,6 +130,7 @@ export function createFakeAi(): FakeAi {
     },
     judge: {
       story: () => answer('judge', { kind: fake.direction.kind, mood: fake.direction.mood }),
+      side: () => answer('judge_side', false),
     },
     dictation: {
       startTidying: () => answer('dictate', { jobId: crypto.randomUUID() }),

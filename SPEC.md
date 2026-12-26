@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, and stage 20 is about getting in. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, and stage 26 gathers the family around a question. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -197,7 +197,7 @@ Everything that happens is an entry on a timeline. Each circle has one, and each
 - **13.3** Something private is seen by nobody else until its owner shares it, and it can be shared with one circle and not another.
 - **13.4** Entries come in a steady order, a page at a time, with none missed or repeated when new ones arrive.
 - **13.5** Someone removed from a circle loses its entries at once, everywhere.
-- **13.6** Questions, stories and replies follow the rules they already have. A timeline never shows one to someone who couldn't open it before.
+- **13.6** Questions, stories and replies follow the rules they already have, and stand on a timeline together as one entry (26.8). A timeline never shows one to someone who couldn't open it before.
 - **13.7** Whoever wrote a post can correct its words and when it happened, and others see that it was changed. They are never told when, and it keeps its place.
 - **13.8** Somebody can list only what they have kept private.
 - **13.9** A post can start as something spoken or handwritten, by the same rules as a letter (14.6 and 14.7).
@@ -400,6 +400,35 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **Sure enough:** clearly fine is a chance of at most 0.2 for everything, and at most 0.05 for anything sexual with a child. These are first guesses, to be measured with `evals/stories/safety.ts` before a family uses it.
 - **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words for each. Whoever answers from a private link reads shorter ones, decided by the owner on 26 December 2026: "Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away." `agreed_at` on a person keeps when, for everybody with an account.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off. With ₹5 a day, the longest recording or film that can be shared has 9 minutes. ₹16 allow half an hour. Before that come `MESSAGE_MOST_SECONDS` (60) for a post, a letter, a question or a reply, and `STORY_MOST_SECONDS` (300) for a story told as an answer. A longer message is refused before it is saved, and a longer story is kept, closed.
+
+### 26. A question gathers the family
+
+Diya's father asks Appa how the two met. Appa tells, Paati has a funny side to it, and an uncle talks about his car. Everything stays with the question, and nobody loses sight of who still waits for an answer.
+
+- **26.1** Whoever can hear a story can add their own side to it, spoken or written, and the circle hears it once it is found fine.
+- **26.2** What the one who asked and the one who told say to each other stays between them, whoever adds a side.
+- **26.3** A question waits for whoever was asked until they answer it, whatever others add.
+- **26.4** Whoever asked can ask further in the same gathering, the same person or another, and each question waits by itself.
+- **26.5** If somebody can’t answer, whoever asked can ask somebody else instead. The first isn’t waited for any more, and may still tell.
+- **26.6** A new story can start from another, and each shows the other only to whoever may hear it.
+- **26.7** A side can become a story of its own. The recording and who may hear it stay as they are.
+- **26.8** A question with everything that belongs to it is one entry on a timeline, and comes up when somebody can hear something new in it.
+- **26.9** Pages miss and repeat nothing while entries come up.
+- **26.10** Whoever deletes their story deletes only that. The question and the sides stay.
+- **26.11** Before a written side goes, its writer can hear that it sounds like a story of its own. Only with a yes to AI, and it decides nothing.
+- **26.12** One person adds at most 5 sides to a gathering, and nobody is asked there more than 5 times a day.
+
+**In detail**
+
+- **A side** is a thread of its own, with its own teller. So a side can be heard, answered between two, kept words from, put on a shelf, reported and deleted like any story. Everybody who can hear a story there, also whoever asked or told it, can add one. Until the circle can hear a story, there is nothing to add to.
+- **A gathering** is all threads of one question: the question with its story, the sides, further questions, and the question as it was put to somebody else. Its id belongs to none of them, so whoever may hear only one side never learns that there is more.
+- **Asked instead:** the same words and the same voice, in a new thread. What was said to the first person stays with them. When the one asked instead can't answer any more, because they left or were taken out, closed their account, declined, or the question can't reach them, the first is waited for again, and somebody else can be asked. While the new question is still being checked, the first is waited for until the second can see it. Only the two and whoever asked notice any of it. That the second blocked whoever asked changes nothing, or it would tell. That one of their stories is held is never told.
+- **Whoever asked for a child** is the one who asked, so all of this is theirs to do. A child does none of it.
+- **Whoever opens a private link** without an account finds only their question. They see no side, and can't add one.
+- **On a timeline** an entry stands where the newest thing in it that this reader may hear arrived, and that is also its day when a timeline is narrowed to some days. A side arrives when it opens, not when it was told. A reply moves it only for the two it is between. Pages go by the order at the moment the first page was read. An entry that came up meanwhile keeps its old place there, and has its new one when the timeline is opened again. In the order of when things happened a question has no date, so it isn't there.
+- **Made a story of its own:** whoever asked, or whoever told that side, can do it. What was added to that side goes along. It is told to nobody as new, and each of the two gatherings links to the other.
+- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. Closing an account takes only what that person told.
+- **The hint** gets the question, the story and the new words, each only with the yes to AI of whoever said it, given before they said it. It comes out of the writer's own share of the money. Without a yes, money or an answer there is simply no hint. Neither the words nor the hint is kept.
 
 ## Stage 6 in detail: the shadow theatre
 

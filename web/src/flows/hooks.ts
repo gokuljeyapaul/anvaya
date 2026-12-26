@@ -9,6 +9,7 @@ import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
 import { createCircle } from './circle'
 import { createFile } from './file'
+import { createGathering } from './gathering'
 import type { Flow } from './held'
 import { loadHome } from './home'
 import { createInvite } from './invite'
@@ -19,6 +20,7 @@ import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
+import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
 import { createSounds } from './sounds'
@@ -70,6 +72,10 @@ export const useSounds = () => useFlow(() => createSounds(call, phone.sound))
 export const useAsk = (start?: AskNeeds['start']) =>
   useFlow(() => createAsk({ call, ...phone, ...(start && { start }) }))
 export const useListen = (threadId: ThreadId) => useFlow(() => createListen({ call, threadId, sound: phone.sound }))
+/** Any thread of a gathering. */
+export const useGathering = (threadId: ThreadId) =>
+  useFlow(() => createGathering({ call, threadId, sound: phone.sound }))
+export const useSide = (threadId: ThreadId) => useFlow(() => createSide({ call, threadId, ...phone }))
 export const useTell = (threadId: ThreadId) =>
   useFlow(() => createTell({ call, threadId, drafts: createPhoneDrafts(), ...phone }))
 
