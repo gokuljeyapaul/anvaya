@@ -23,10 +23,10 @@ async function itemsOf(/** @type {string} */ design) {
   return { ...compare, items: compare.itemsOf(en, about, language) }
 }
 
-async function free(/** @type {string} */ model, /** @type {'none' | undefined} */ effort) {
+async function free(/** @type {string} */ model) {
   if (process.env.CI) throw new Error('Only a person runs this.')
   const { createOllamaAppWords } = await read('api/src/integrations/ollama/index.ts')
-  return createOllamaAppWords({ apiKey: process.env.OLLAMA_API_KEY ?? '', model, effort, send: globalThis.fetch })
+  return createOllamaAppWords({ apiKey: process.env.OLLAMA_API_KEY ?? '', model, send: globalThis.fetch })
 }
 
 const TASKS = {
@@ -54,7 +54,7 @@ const TASKS = {
   },
 
   async exam([model]) {
-    const ai = await free(model, 'none')
+    const ai = await free(model)
     // Right and wrong ones mixed: first the right one, then the wrong one, and the other way round.
     const all = exam.flatMap((one, at) => {
       const two = [

@@ -15,6 +15,8 @@ export interface Doubted {
 export interface Notes {
   /** By their place in the copy. A person should read these first. */
   doubts: Record<string, Doubted>
+  /** What one AI changed because another one doubted it. It says yes easily, so these come next. */
+  changed: Record<string, { to: string | Forms; was: string | Forms | null; why: string[] }>
   /** What Sarvam has read as it is now, so that it isn't paid for again. */
   vetted: Record<string, Pick<Translated, 'en' | 'to'>>
 }
@@ -23,18 +25,19 @@ const pathOf = (folder: string, language: string) => join(folder, 'reading', `${
 
 export function readNotes(folder: string, language: string): Notes {
   const path = pathOf(folder, language)
-  if (!existsSync(path)) return { doubts: {}, vetted: {} }
+  if (!existsSync(path)) return { doubts: {}, changed: {}, vetted: {} }
   return JSON.parse(readFileSync(path, 'utf8')) as Notes
 }
 
 /** Only what is still about a sentence as it is. */
-export function saveNotes(folder: string, { language, byAi }: LanguageFile, { doubts, vetted }: Notes): void {
+export function saveNotes(folder: string, { language, byAi }: LanguageFile, { doubts, changed, vetted }: Notes): void {
   const isStill = (path: string, to: Translated['to']) => {
     const now = byAi.sentences[path]?.to
     return now !== undefined && now !== null && to !== null && isSame(now, to)
   }
   const still = {
     doubts: Object.fromEntries(Object.entries(doubts).filter(([path, { to }]) => isStill(path, to))),
+    changed: Object.fromEntries(Object.entries(changed).filter(([path, { to }]) => isStill(path, to))),
     vetted: Object.fromEntries(Object.entries(vetted).filter(([path, { to }]) => isStill(path, to))),
   }
   mkdirSync(join(folder, 'reading'), { recursive: true })
@@ -54,8 +57,10 @@ export const SARVAM = 'Sarvam'
 const shown = (text: string | Forms) => (typeof text === 'string' ? text : Object.values(text).join(' / '))
 
 /** For whoever ran it: what a person should read first. */
-export function sayDoubts(say: (line: string) => void, doubts: Notes['doubts']): void {
+export function sayDoubts(say: (line: string) => void, { doubts, changed }: Notes): void {
   const all = Object.entries(doubts)
+  const more = Object.keys(changed).length
+  if (more > 0) say(`${String(more)} were changed after a doubt. They are under "changed", with why.`)
   if (all.length === 0) return
   say(`${String(all.length)} are in doubt. Have a person read these first:`)
   for (const [path, one] of all)
