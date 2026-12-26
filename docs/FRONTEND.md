@@ -36,9 +36,9 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 ## Flows: the work behind a screen
 
-`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening and a circle's page except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
+`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -55,6 +55,23 @@ For a circle's page:
 - `isNew` is only for conversations. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
 - `useListen` says by itself what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
+
+For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
+
+- One screen can have it all: words, a recording, up to nine pictures or films with `add(files, 'picture')`, and paper with `add(files, 'page')`. They go together. Show what is in it, also what isn't on the part they look at. `FILE_TYPES` is for `accept`.
+- `when` is `now`, a `day`, or `slow_post`. Now makes one post for all `chosen` circles. The other two make a letter for each circle, which its people see as an envelope until it lands. `happened` counts only for a post.
+- `read('voice')` and `read('page')` have AI write down the recording or type out the paper, only when they ask. At `may_we`, ask for their yes and call `allowAi()`. The words come into `words`: ask them to check, show what is `doubtful`, and keep the paper beside it.
+- `isReadyToPost(state)` is for the button. Every trouble leaves everything as it was. At `check_needed`, say what is checked and call `agree()`. At `city_needed`, name those in `cityNeeded`. Those in `sentTo` have their letter already, and `send()` goes on with the others.
+- At `shared`, look at each `check`, first at its `help`. While it is `checking`, `waiting`, `held` or `too_long`, nobody else sees the thing, so don't say that it is shared.
+- What goes to a circle goes through `web/src/flows/sharing.ts` and nowhere else.
+
+What became of it is `useThing`:
+
+- `change`, `share(circleId, shared)`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, false)` for each circle in it that isn't in `circles` any more.
+- `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
+- `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
+
+`useHome` also has `envelopes`: letters on their way to them, with who each is from and the day.
 
 For the way in:
 
@@ -127,6 +144,29 @@ The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:po
 | `thing.words`  | The words of a post or letter, on its own page. Left out when there are none |
 | `thing.play`   | Playing a voice in it, on each                                               |
 | `thing.file`   | A picture or film in it that can be seen, on each                            |
+
+Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
+
+| Step                                                                  | On what                                                                                        |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `post.open`                                                           | "Share something", on the page of a circle                                                     |
+| `post.way-say`, `post.way-write`, `post.way-picture`, `post.way-page` | The ways. Optional when all of them are in sight                                               |
+| `post.record`, `post.stop`, `post.play-back`                          | As for asking                                                                                  |
+| `post.words`                                                          | The field                                                                                      |
+| `post.choose-picture`, `post.choose-page`                             | The fields for files, which may be out of sight. The first one takes films too                 |
+| `post.file`                                                           | Each file that was chosen                                                                      |
+| `post.read`, `post.allow-ai`                                          | Having AI write it down or type it out, and saying yes to AI                                   |
+| `post.circle`                                                         | Each circle, when there are several                                                            |
+| `post.when-now`, `post.when-slow`, `post.when-day`, `post.day`        | When, and the field for the day                                                                |
+| `post.happened`, `post.year`                                          | Optional. Opening the date when it happened, and its year                                      |
+| `post.send`, `post.agree`                                             | Sharing it, and agreeing to the check first                                                    |
+| `post.done`                                                           | Each thing that was made, afterwards. A tap opens it                                           |
+| `thing.change`, `thing.new-words`, `thing.save`                       | Changing a post: the button, the field, and keeping it                                         |
+| `thing.circle`                                                        | Each circle, for sharing it there or taking it back                                            |
+| `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
+| `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
+| `thing.translate`                                                     | Having a letter translated                                                                     |
+| `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
 The name of a field may be on the field itself, or on what is around it.
 
