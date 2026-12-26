@@ -27,9 +27,10 @@ const OUTLIVES = `('order', 'child')`
 
 /** One case for each thing and what it said, however many reasons there are. The thing and its check must be held. */
 export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>): TellAdmins {
+  // Not the time its transaction began: a no may have been given while it waited for the thing.
   const again = async (tx: DatabasePort, caseId: string) => {
     await tx.query(
-      `update admin_case set decision = 'waiting', version = version + 1, opened_at = now() where id = $1`,
+      `update admin_case set decision = 'waiting', version = version + 1, opened_at = clock_timestamp() where id = $1`,
       [caseId],
     )
     await noteWaiting(tx, caseId)

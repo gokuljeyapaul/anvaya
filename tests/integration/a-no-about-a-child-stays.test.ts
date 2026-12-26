@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { jpeg } from '../support/made/jpeg'
+import { sends } from '../support/media'
 import { must } from '../support/people'
 import {
   casesOf,
@@ -12,6 +14,7 @@ import {
   postOf,
   report,
   safeFamily,
+  seeCase,
   shutDown,
   startAdmin,
   takeBackReport,
@@ -52,6 +55,11 @@ const caseOf = async (id: string, why: string) => {
   )
   if (!rows[0]) throw new Error(`No case: ${why}`)
   return rows[0].id
+}
+const decides = async (caseId: string, says: 'open' | 'closed') => {
+  must(await seeCase(admin.call, caseId))
+  must(await decide(admin.call, caseId, says))
+  await settles()
 }
 const tries = async (id: string, why: string, says: 'open' | 'closed') =>
   decide(admin.call, await caseOf(id, why), says)
@@ -149,4 +157,32 @@ it('its author can still ask once more, and a yes to that opens it', async () =>
   expect(await casesOf(admin.call)).toMatchObject([{ why: 'child', decision: 'waiting' }])
   await answers(id, 'child', 'open')
   expect(await isOpen(id)).toBe(true)
+})
+
+it('a yes said once more to an older case answers nothing that was asked since', async () => {
+  const id = await writes(family.arjun.call, `One ${CHILD}`, [family.circle])
+  await settles()
+  const older = await answers(id, 'child', 'open')
+  await changes(id, `Two ${CHILD}`)
+  await decides(older, 'open')
+  expect(await casesOf(admin.call)).toMatchObject([{ why: 'child', decision: 'waiting' }])
+  await changes(id, 'Three')
+  expect(await isOpen(id)).toBe(false)
+})
+
+it('a picture stays closed while one of two noes about it stands, wherever it is', async () => {
+  const { world, arjun, circle } = family
+  const sent = () => sends(world, arjun.call, jpeg({ seen: 'a well' }), { contentType: 'image/jpeg' })
+  const id = await writes(arjun.call, `One ${CHILD}`, [circle], { mediaIds: [await sent()] })
+  await settles()
+  const first = await answers(id, 'child', 'open')
+  await changes(id, `Two ${CHILD}`)
+  const second = await answers(id, 'child', 'closed')
+  await decides(first, 'closed')
+  const copy = await writes(arjun.call, 'Rain', [circle], { mediaIds: [await sent()] })
+  await settles()
+  await decides(second, 'open')
+  expect(await isOpen(copy)).toBe(false)
+  await decides(first, 'open')
+  expect([await isOpen(copy), await isOpen(id)]).toEqual([true, true])
 })

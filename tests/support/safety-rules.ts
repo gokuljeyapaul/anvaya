@@ -36,8 +36,11 @@ export class Rules {
   private readonly saidChild = new Set<string>()
   /** Somebody said that it is about a child, so no look comes to anything until an admin says that it isn't. */
   private isForAdmins = false
-  /** An admin's last answer about a child was no. Only a yes to that takes it back. */
-  private wasNo = false
+  /** What an admin said no to about a child, and when. */
+  private readonly noes = new Map<Text, number>()
+  /** When each child case was asked about. */
+  private readonly asked = new Map<Text, number>()
+  private clock = 0
   /** An admin said no to a child case that it was in, so it is closed wherever it is. */
   private isPictureClosed = false
   /** What its author disputed while something else kept it closed too. */
@@ -70,7 +73,7 @@ export class Rules {
   /** Why nobody else may see it. */
   mustStayClosed(): string | null {
     if (this.children.size > 0) return 'an admin has to answer whether it is about a child'
-    if (this.isForAdmins || this.wasNo) return 'an admin agreed that it is about a child'
+    if (this.isForAdmins || this.noes.size > 0) return 'an admin agreed that it is about a child'
     if (this.isPictureClosed) return 'an admin closed its picture'
     const decided = this.decided.get(this.now)
     if (decided) return decided === 'closed' ? 'an admin closed it' : null
@@ -105,11 +108,17 @@ export class Rules {
     this.saidChild.add(key)
   }
   private waits(): void {
-    this.children.delete(this.now)
-    this.children.add(this.now)
+    this.asks(this.now)
     this.childCases.add(this.now)
     this.decided.delete(this.now)
   }
+  private asks(about: Text): void {
+    if ([...this.children].at(-1) === about) return
+    this.children.delete(about)
+    this.children.add(about)
+    this.asked.set(about, (this.clock += 1))
+  }
+  private readonly askedAt = (text: Text) => this.asked.get(text) ?? 0
   says(text: Text): void {
     this.now = text
     this.isLookedAt()
@@ -118,28 +127,31 @@ export class Rules {
     if (this.isForAdmins) return
     this.looked = this.now
     if (this.now === 'suspected' && !this.decided.has(this.now)) this.waits()
-    // That look opens nothing, and it is the last one.
-    this.isForAdmins = this.wasNo
   }
   disputes(): void {
     this.isWaitedFor = this.looked
     if (!this.disputed.has(this.looked)) this.disputed.set(this.looked, this.isOfTheLook() ? 'look' : 'reports')
     // Then it waits for an admin once more.
-    if (this.childCases.has(this.looked) && this.decided.get(this.looked) !== 'open') this.children.add(this.looked)
+    if (this.childCases.has(this.looked) && this.decided.get(this.looked) !== 'open') this.asks(this.looked)
   }
   private readonly isOfTheLook = () => this.looked === 'doubted'
   admin(says: 'open' | 'closed', about: Text): void {
-    const older = this.children.has(about) ? [...this.children].filter((text) => text !== about) : []
+    const isOfAChild = this.childCases.has(about)
+    const older = [...this.children].filter((text) => isOfAChild && this.askedAt(text) < this.askedAt(about))
     for (const text of older) this.decided.set(text, 'closed')
-    this.children.clear()
+    for (const text of [about, ...older]) this.children.delete(text)
     if (this.isWaitedFor === about) this.isWaitedFor = null
     this.decided.set(about, says)
-    if (this.childCases.has(about)) {
-      this.isPictureClosed = this.hasPicture && says === 'closed'
-      this.wasNo = says === 'closed'
-    }
+    if (isOfAChild) this.isAnsweredOfAChild(says, about)
     if (says === 'closed') this.saysNo(about)
     else this.saysYes([about, ...older])
+  }
+  /** A yes ends that no, and each that was given before this was asked about. */
+  private isAnsweredOfAChild(says: 'open' | 'closed', about: Text): void {
+    if (says === 'closed') this.noes.set(about, (this.clock += 1))
+    else for (const [text, at] of this.noes) if (text === about || at < this.askedAt(about)) this.noes.delete(text)
+    this.isPictureClosed = this.hasPicture && this.noes.size > 0
+    this.isForAdmins = this.noes.size > 0
   }
   private saysNo(about: Text): void {
     for (const said of this.said.values()) if (said.text === about) said.isAnswered = false
@@ -151,7 +163,7 @@ export class Rules {
       if (!said.isAnswered && isOfThePicture && !to.includes(said.text)) said.isPerhaps = true
       said.isAnswered ||= to.includes(said.text) || isOfThePicture
     }
-    this.isForAdmins = this.wasNo
+    this.isForAdmins &&= this.noes.size > 0
     this.isLookedAt()
   }
 }
