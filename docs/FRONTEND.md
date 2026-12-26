@@ -52,7 +52,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 For a circle's page:
 
 - `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` is only for gatherings. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves. Never show or hint to anybody that it was seen.
 - `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
