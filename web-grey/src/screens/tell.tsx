@@ -9,7 +9,7 @@ import { SignInForm } from '../parts/sign-in-form'
 import { PlayButton, SoundTrouble } from '../parts/sound'
 import { Talk } from '../parts/talk'
 import { Link } from '../router'
-import { ListenScreen } from './listen'
+import { GatheringScreen } from './gathering'
 
 type Flow = ReturnType<typeof useTell>[1]
 type Telling = Extract<TellState, { show: 'question' }>
@@ -22,7 +22,7 @@ export function TellScreen({ threadId }: { threadId: ThreadId }) {
   const [state, flow] = useTell(threadId)
   if (state.show === 'question') return <Tell state={state} flow={flow} />
   if (state.show === 'sent') return <Thanks state={state} />
-  if (state.show === 'nothing_to_tell') return <ListenScreen threadId={threadId} />
+  if (state.show === 'nothing_to_tell') return <GatheringScreen threadId={threadId} />
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
 

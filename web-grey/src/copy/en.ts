@@ -1,6 +1,7 @@
 import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from '../../../web/src/flows'
 import { begin } from './begin'
 import { circle } from './circle'
+import { gathering } from './gathering'
 import { help } from './help'
 import { post } from './post'
 
@@ -11,6 +12,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 export const en = {
   ...begin,
   ...circle,
+  ...gathering,
   ...post,
   help,
   back: 'Back',
@@ -135,6 +137,8 @@ export const en = {
       too_long: 'That is too long to send. Please record a shorter one.',
       said_not_them: "You said that this isn't them, so you can't send them anything private.",
       you_blocked_them: 'You have blocked them, so you can’t send them anything.',
+      not_waiting: 'There is a story now, or somebody else was asked instead already.',
+      asked_enough: 'That is all that can be asked about this today. You can ask more tomorrow.',
       not_found: "They aren't in this circle any more, or you can't ask them here.",
       failed: `${FAILED} Your question is still here.`,
     } satisfies Record<AskTrouble, string>,
@@ -220,8 +224,6 @@ export const en = {
     asks: (from: string | null, to: string) => `${from ?? 'You'} asked ${to}`,
     spoken: 'A spoken question',
     hearQuestion: 'Hear the question',
-    noStory: (name: string) => `${name} hasn't answered yet`,
-    noStoryText: 'It shows here by itself as soon as there is a story.',
     story: 'In their own voice',
     play: (name: string) => `Listen to ${name}`,
     confirm: {
@@ -243,7 +245,6 @@ export const en = {
     noWords: 'No words were heard in it.',
     next: 'You could ask next',
     nextByAi: 'An idea from AI',
-    askNext: 'Ask something more',
     replies: 'Replies',
     reply: (name: string) => `Listen to the reply from ${name}`,
   },

@@ -6,11 +6,12 @@ import { useAddress } from './router'
 import { AnswerScreen } from './screens/answer'
 import { AskScreen } from './screens/ask'
 import { CircleScreen } from './screens/circle'
+import { GatheringScreen } from './screens/gathering'
 import { CirclesScreen, HomeScreen } from './screens/home'
 import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
-import { ListenScreen } from './screens/listen'
 import { PostScreen } from './screens/post'
+import { SideScreen } from './screens/side'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
 import { ThingScreen } from './screens/thing'
@@ -25,7 +26,10 @@ export function App() {
   if (pathname === '/sign-up') return <SignUpScreen />
   if (pathname === '/ask') {
     const given = (name: string) => searchParams.get(name) ?? undefined
-    const start = { personId: given('person'), circleId: given('circle'), words: given('words') }
+    const start = {
+      ...{ personId: given('person'), circleId: given('circle'), words: given('words') },
+      ...{ gatheringId: given('gathering'), startedFrom: given('startedFrom'), insteadOf: given('insteadOf') },
+    }
     return <AskScreen key={address} start={start} />
   }
   if (pathname === '/post') return <PostScreen key={address} circleId={searchParams.get('circle') ?? undefined} />
@@ -41,7 +45,7 @@ function OneOf({ pathname }: { pathname: string }) {
   }
   const threadId = ThreadId.safeParse(id)
   if (place === 'threads' && threadId.success) {
-    const Screen = then === 'tell' ? TellScreen : ListenScreen
+    const Screen = then === 'tell' ? TellScreen : then === 'side' ? SideScreen : GatheringScreen
     return <Screen key={id} threadId={threadId.data} />
   }
   const which = thingAt(place, id)

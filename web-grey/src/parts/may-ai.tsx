@@ -1,7 +1,13 @@
 import { en } from '../copy/en'
 
+interface MayAiProps {
+  allowed: boolean | null
+  choose: (allowed: boolean) => void
+  part?: 'answer' | 'side'
+}
+
 /** Neither is chosen for them. */
-export function MayAi({ allowed, choose }: { allowed: boolean | null; choose: (allowed: boolean) => void }) {
+export function MayAi({ allowed, choose, part = 'answer' }: MayAiProps) {
   return (
     <div role="group" aria-labelledby="may-ai" className="card">
       <b id="may-ai">{en.answer.ai}</b>
@@ -15,7 +21,7 @@ export function MayAi({ allowed, choose }: { allowed: boolean | null; choose: (a
             onClick={() => {
               choose(answer)
             }}
-            data-step={answer ? 'answer.ai-yes' : 'answer.ai-no'}
+            data-step={`${part}.${answer ? 'ai-yes' : 'ai-no'}`}
           >
             {answer ? en.answer.yes : en.answer.no}
           </button>

@@ -85,9 +85,25 @@ function Add({ state: { addTo, adding, people }, flow, close }: { state: Asking;
   )
 }
 
-function Ask({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+function Ask(props: { state: Asking; flow: Flow; add: () => void }) {
+  return props.state.instead ? <AskInstead {...props} /> : <AskAnew {...props} />
+}
+
+/** The same question for somebody else, so there is only whom to choose. */
+function AskInstead({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+  const { instead } = state
+  return (
+    <Page title={en.instead.title} back="/">
+      <p className="card quote">{instead?.text ?? en.listen.spoken}</p>
+      <p className="soft">{en.instead.text}</p>
+      <Who state={state} flow={flow} add={add} />
+      <Send state={state} flow={flow} />
+    </Page>
+  )
+}
+
+function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
   const [isWriting, setIsWriting] = useState(state.words !== '')
-  const { who, trouble, sending, recorder } = state
   return (
     <Page title={en.ask.title} back="/">
       <Who state={state} flow={flow} add={add} />
@@ -114,20 +130,27 @@ function Ask({ state, flow, add }: { state: Asking; flow: Flow; add: () => void 
         </button>
       </div>
       {isWriting ? <Write state={state} flow={flow} /> : <Talk {...state} part="ask" flow={flow} />}
-      <div className="col end">
-        <Trouble trouble={trouble} flow={flow} />
-        {trouble !== 'check_needed' && (
-          <button
-            className="big"
-            disabled={sending || recorder.is === 'recording' || !isReady(state)}
-            onClick={() => void flow.send()}
-            data-step="ask.send"
-          >
-            {sending ? en.ask.sending : en.ask.send(who?.name ?? null)}
-          </button>
-        )}
-      </div>
+      <Send state={state} flow={flow} />
     </Page>
+  )
+}
+
+function Send({ state, flow }: { state: Asking; flow: Flow }) {
+  const { who, trouble, sending, recorder } = state
+  return (
+    <div className="col end">
+      <Trouble trouble={trouble} flow={flow} />
+      {trouble !== 'check_needed' && (
+        <button
+          className="big"
+          disabled={sending || recorder.is === 'recording' || !isReady(state)}
+          onClick={() => void flow.send()}
+          data-step="ask.send"
+        >
+          {sending ? en.ask.sending : en.ask.send(who?.name ?? null)}
+        </button>
+      )}
+    </div>
   )
 }
 

@@ -32,7 +32,7 @@ export function HomeScreen() {
                 <Link to={addressOf(one)} className="card" data-step={STEPS[one.kind]}>
                   <span className="row">
                     <Face name={one.from.name ?? '?'} size="small-face" />
-                    <b className="grow">{en.home.news[one.kind](one.from.name ?? en.somebody)}</b>
+                    <b className="grow">{newsOf(one)}</b>
                   </span>
                   <span className="small soft">{one.circleName}</span>
                 </Link>
@@ -69,6 +69,9 @@ function Envelopes({ envelopes, circles }: Pick<Home, 'envelopes' | 'circles'>) 
 
 const STEPS = { story: 'home.new-answer', question: 'home.new-question', reply: undefined }
 
+const newsOf = ({ kind, sideOf, from }: NewsItem) =>
+  (sideOf ? en.gathering.side : en.home.news[kind])(from.name ?? en.somebody)
+
 /** A question is answered where it is heard. Whoever wasn't asked just sees it there. */
 const addressOf = ({ kind, threadId }: NewsItem) => `/threads/${threadId}${kind === 'question' ? '/tell' : ''}`
 
@@ -81,7 +84,7 @@ function First({ news }: { news: NewsItem }) {
         {news.circleName}
         {news.forChild && ` · ${en.forChild(news.forChild.name)}`}
       </span>
-      <h2>{isQuestion ? en.home.news.question(name) : en.home.answered(name)}</h2>
+      <h2>{news.kind === 'story' && !news.sideOf ? en.home.answered(name) : newsOf(news)}</h2>
       <span>{isQuestion ? en.home.hearQuestion : en.home.listen}</span>
     </Link>
   )
