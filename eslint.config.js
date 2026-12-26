@@ -15,6 +15,7 @@ export default defineConfig(
         process: 'readonly',
         URL: 'readonly',
         fetch: 'readonly',
+        Headers: 'readonly',
         AbortSignal: 'readonly',
         setTimeout: 'readonly',
       },
