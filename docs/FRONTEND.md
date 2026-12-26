@@ -94,6 +94,9 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `listen.words`                                     | The captions, or why there are none                                                                     |
 | `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once                |
 | `check.help`                                       | Where to find help, wherever a `check` with `help: true` is shown, also when its status is `fine`       |
+| `help.call`                                        | Each button in that card that calls, at once in sight                                                   |
+| `help.more`                                        | What opens the rest of that card                                                                        |
+| `help.need`                                        | "Need help?", which is always there and opens every number                                              |
 | `listen.ask-next`                                  | Asking the same person something more                                                                   |
 
 The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. An optional one may be missing.
@@ -281,16 +284,29 @@ They have to be in sight before he can record. The question and the big button c
 
 The owner decided the numbers and the words on 26 December 2026. The numbers are data, in `shared/src/contacts.json`. **Never write a number, a contact address or a link to a helpline into a design:** a test looks for them. [INTERNATIONAL.md](INTERNATIONAL.md) says how to add a country.
 
-- `helplinesFor(HOME_COUNTRY, forChild)` gives them in the order to show: Tele-MANAS, then the emergency number. Childline comes first when it is about something of a child's (`forChild`), or in a child's profile, and is left out otherwise.
-- Each has an `id`, a `name` and its `phones`. Show all of them. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
+It is shown in two places:
+
+1. **A small card, `check.help`,** wherever `check.help` is true. `helpFor(HOME_COUNTRY, forChild)` says what goes where.
+   - Always in sight: the first sentence, and beneath it in one row the two buttons that call, from `first`. They are Tele-MANAS and the emergency number, or Childline and the emergency number for something of a child's (`forChild`) and in a child's profile. Each is a `help.call`.
+   - Then the line "More ways to get help", `help.more`. It is closed at first and opens the rest: `more`, with what each is for, and "Not in India?". Take `<details>`, or a `<button>` with `aria-expanded`, so that it works with a keyboard and a screen reader. A line in `more` without `phones` has its number in sight already.
+   - Closed, it takes at most about a quarter of a phone of 360 by 640. With large letters the two buttons may stand beneath each other.
+2. **A quiet line, `help.need`,** "Need help?", always there for everybody, in the profile, the menu or at the end of a page, also for whoever is signed out. It opens the same with every number, from `everyHelpline(HOME_COUNTRY)`. Nothing sets it off.
+
+For both:
+
+- Each line has an `id`, a `name` and its `phones`. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
 - `name` is null for the emergency number, because that is another word in each language. What each one is for is in your copy file too, under its `id`.
 - Never guess where somebody is. Beneath the numbers comes "Not in India?" with a link to `CONTACTS.helplineDirectory`. Open it with `rel="noreferrer"`. For a country that has none, only that link is shown.
-- They come with the app, so they are there without a connection. Send nothing and count nothing about who saw or tapped them.
+- They come with the app, so they are there without a connection. Send nothing and count nothing about who saw, opened or tapped them. So open them in place and not at an address of their own, because a page that is loaded again asks our server for its address.
 - No diagnosis, no alarm, no red. Nothing has to be tapped away before they can go on.
 
 These are the words, also in `web/src/copy/en.ts`. Another language shows them in English until a fluent reader has checked its own, and never a machine's:
 
-> If something is hard right now, you don't have to be alone with it. Here is somebody who listens.
+> If something is hard right now, you don't have to be alone with it.
+>
+> _More ways to get help_
+>
+> Here is somebody who listens.
 >
 > **Tele-MANAS:** Free, day and night. You can talk about anything that weighs on you.
 > **Emergency:** When somebody is in danger now.

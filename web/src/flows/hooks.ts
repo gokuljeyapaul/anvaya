@@ -18,6 +18,7 @@ import { createPage } from './page'
 import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
+import { createPosting } from './posting'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
 import { createSounds } from './sounds'
@@ -60,6 +61,8 @@ export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ ca
 export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
+export const usePosting = (start?: { circleId?: string | undefined }) =>
+  useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
 /** A picture or a film. Give what shows it a `key` with its id. */
 export const useFile = (mediaId: MediaId) => useFlow(() => createFile(call, mediaId))
 /** One for each page, so that only one voice plays at a time. */
