@@ -40,6 +40,7 @@ it('plays every flow with the real backend, and finds only what the backend real
     flows.map(({ id, stoppedAt }) => [id, stoppedAt]),
     errors,
   ).toEqual(FLOWS.map(({ id }) => [id, null]))
+  expect(flows[0]).toMatchObject({ id: 'help', help: 'lines' })
   expect(gaps).toMatchObject([
     { kind: 'unknown', method: 'GET', route: '/v1/moods/today' },
     { kind: 'marked', words: 'How many stories wait to be told' },
@@ -65,7 +66,7 @@ it('keeps its ring around what it means, also when the page moves', async () => 
 }, 30_000)
 
 it('begins at 1 with the first thing that is there, and leaves out how the page came', async () => {
-  const [, ask] = FLOWS
+  const ask = FLOWS.find(({ id }) => id === 'ask')
   if (!ask) throw new Error('No flows')
   const takes: Take[] = []
   const tools = { browser, voice, work: await newFolder(), note: () => Promise.resolve(), pace: 0, waits: 8000 }
@@ -91,7 +92,7 @@ it('stops at the step that has to be there, not at one before it that may be mis
 }, 60_000)
 
 it('stops at a step that isn’t there, and still plays the other flows', async () => {
-  const [, ask, answer] = FLOWS
+  const [ask, answer] = ['ask', 'answer'].map((id) => FLOWS.find((one) => one.id === id))
   if (!ask || !answer) throw new Error('No flows')
   const missing = { name: 'ask.with-a-picture', does: 'tap' as const, says: 'He adds a picture' }
   const { flows, gaps } = await plays([

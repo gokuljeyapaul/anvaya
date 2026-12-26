@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { HARD_DAY } from '../../scripts/integrate/made-up.js'
 import { openSite } from '../../scripts/integrate/site.js'
 import { temporaryFolders } from '../support/temporary'
 
@@ -15,7 +16,17 @@ const SAID = {
   question: '[ta-IN] உன் பல் காணாமல் போச்சு. பாட்டி சிரிச்சா.',
 }
 let site: Awaited<ReturnType<typeof openSite>>
-const backend = createServer(({ url }, response) => {
+const backend = createServer((request, response) => {
+  const { url } = request
+  if (url === '/v1/heard') {
+    let body = ''
+    request.on('data', (some) => (body += String(some)))
+    request.on('end', () => {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ got: body, length: Number(request.headers['content-length']) }))
+    })
+    return
+  }
   if (url === '/v1/said') response.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify(SAID))
   else response.writeHead(200, { 'content-type': 'audio/wav' }).end(JSON.stringify(SAID))
 })
@@ -46,6 +57,23 @@ it('passes on what the backend says, and tells what was asked', async () => {
     text: 'Your tooth went missing.',
     question: 'நான் சின்ன வயசுல என்ன குறும்பு பண்ணினேன்?',
   })
+})
+
+it('plants the mark that the rehearsal looks for, and nobody sees it', async () => {
+  const send = async (text: string) => {
+    const headers = { 'content-type': 'application/json' }
+    const answer = await fetch(`${site.origin}/api/v1/heard`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ text }),
+    })
+    return (await answer.json()) as { got: string; length: number }
+  }
+  const { got, length } = await send(HARD_DAY)
+  expect(JSON.parse(got)).toEqual({ text: HARD_DAY })
+  // The backend got more than what is shown.
+  expect(length).toBeGreaterThan(got.length)
+  expect(await send('Good morning')).toEqual({ got: '{"text":"Good morning"}', length: 23 })
 })
 
 it('never touches a file', async () => {

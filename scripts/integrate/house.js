@@ -93,6 +93,7 @@ async function moveIn(url, origin, sound) {
     return audioId
   }
   return {
+    helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
     /** Arjun's, so that a phone of his can be signed in already. */
@@ -113,6 +114,21 @@ async function moveIn(url, origin, sound) {
     },
     hasNews: async () => (await does('GET', '/me/news')).items.length > 0,
   }
+}
+
+/**
+ * What Arjun has to be shown when he isn't well: `first` at once, and `all` after one tap at most. They are every number
+ * for a grown-up, and where to look abroad. None when the contract is from before there were any.
+ *
+ * @typedef {{ first: string[], all: string[] }} Helplines
+ * @param {any} shared
+ * @returns {Helplines}
+ */
+export function helplinesIn({ helplinesFor, helpFor, HOME_COUNTRY, CONTACTS }) {
+  if (!HOME_COUNTRY) return { first: [], all: [] }
+  const phonesOf = (/** @type {{ phones: string[] }[]} */ lines) => lines.flatMap(({ phones }) => phones)
+  const all = [...phonesOf(helplinesFor(HOME_COUNTRY, false)), new URL(CONTACTS.helplineDirectory).host]
+  return { first: helpFor ? phonesOf(helpFor(HOME_COUNTRY, false).first) : all, all }
 }
 
 /** @param {any} shared @returns {(method: string, path: string) => boolean} */
