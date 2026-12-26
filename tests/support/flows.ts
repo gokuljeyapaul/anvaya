@@ -1,5 +1,6 @@
 import type { EndpointName, RequestInput } from '@anvaya/shared'
 import type { Call, Result } from '../../web/src/api/client'
+import type { Passkeys } from '../../web/src/flows/passkeys'
 import type { Sound } from '../../web/src/flows/player'
 import type { Recording } from '../../web/src/recording/microphone'
 
@@ -20,6 +21,14 @@ export const yes = (data: unknown) => ({ ok: true, data })
 export const no = (error: string) => ({ ok: false, error })
 
 export const VOICE: Recording = { audio: new Blob(['a made-up voice']), contentType: 'audio/webm' }
+
+/** An old phone, that can't keep any. */
+export const NO_PASSKEYS: Passkeys = {
+  possible: () => false,
+  deviceName: () => 'Phone',
+  create: () => Promise.reject(new Error('This phone keeps no passkeys')),
+  use: () => Promise.reject(new Error('This phone keeps no passkeys')),
+}
 
 /** A phone's microphone. `isOpen` is whether it listens right now. */
 export function fakeMicrophone(recording: Recording = VOICE) {
