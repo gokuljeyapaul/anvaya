@@ -88,6 +88,14 @@ it('28.4 It ends at once with what it was opened with: signing out, another pass
   must(await arjun.call('signOut', {}))
   expect(here.isOpen).toBe(false)
 
+  const thief = await opensLine(world, meera.call)
+  must(await meera.call('requestPasswordReset', { email: 'meera@example.com' }))
+  await world.settle()
+  const token = world.signIn.resets[0]?.token ?? ''
+  must(await world.browser()('finishPasswordReset', { token, password: 'a-better-password' }))
+  expect(thief.isOpen).toBe(false)
+  must(await meera.call('signIn', { email: 'meera@example.com', password: 'a-better-password' }))
+
   const hers = await opensLine(world, meera.call)
   must(await openView(meera.call, childId))
   expect(hers.isOpen).toBe(false)
