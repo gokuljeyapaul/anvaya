@@ -6,13 +6,15 @@ import { saidNotThem } from '../../access/knowing'
 import { lastAsked } from '../../access/reaching'
 import { whyNotForChild } from '../../access/own-child'
 import { hasBlocked } from '../../access/safe'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { isStillIn } from '../../access/still-in'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor, Refusal } from '../media'
 import type { Describe } from './describing'
 import { holdGathering, holdWholeGathering } from './holding'
-import { cancelUnused, createLink, createLinkCount, mayUseLink } from './links'
+import { cancelUnused, createLink, createLinkCount, linkMadeWith, mayUseLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { findThread, readThread } from './threads'
 import { createTurns } from './turns'
@@ -37,6 +39,8 @@ interface Question {
   byLink: boolean
   /** Whom they ask it for. Their own, and held by now. */
   childId: ChildId | null | undefined
+  /** For a link that can be given once more. */
+  sending?: Sending | undefined
 }
 /** Where a new question belongs. Without a gathering it begins one. */
 interface Place {
@@ -68,10 +72,11 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
     return withoutJoining && !(await isStillCore(tx, asker, circleId)) ? 'not_found' : null
   }
 
-  const linkTo = async (tx: DatabasePort, threadId: ThreadId, { tellerId, byLink }: Question) =>
+  const withoutLink = (threadId: ThreadId) => ({ linkUrl: `${webOrigin}/threads/${threadId}`, expiresAt: null })
+  const linkTo = async (tx: DatabasePort, threadId: ThreadId, { tellerId, byLink, sending }: Question) =>
     byLink && (await mayUseLink(tx, tellerId))
-      ? createLink(tx, needs, threadId, tellerId)
-      : { linkUrl: `${webOrigin}/threads/${threadId}`, expiresAt: null }
+      ? createLink(tx, needs, threadId, tellerId, await sending?.linkToken(threadId))
+      : withoutLink(threadId)
 
   /** Null when the teller isn't someone else in this circle. */
   async function begin(tx: DatabasePort, question: Question, said: Said, place: Place): Promise<Asked | null> {
@@ -123,14 +128,14 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
      * `not_found` when they were just taken out, or let it be answered without joining and aren't a core member. And
      * when they can't ask further there, or hear nothing where it started from.
      */
-    async ask(asker: PersonId, input: Input<'ask'>): Promise<Asked | Refusal | NotAsked | null> {
+    async ask(asker: PersonId, input: Input<'ask'>, sending?: Sending): Promise<Asked | Refusal | NotAsked | null> {
       const { circleId, tellerId, question: words, withoutJoining, gatheringId, startedFrom, forChildId } = input
       const said = await readSaid(asker, words)
       if (!said || typeof said === 'string') return said
 
       const byLink = await isByLink(tellerId, withoutJoining)
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
-      const question = { asker, tellerId, circleId, withoutJoining, byLink, childId: forChildId }
+      const question = { asker, tellerId, circleId, withoutJoining, byLink, childId: forChildId, sending }
       const save = async (tx: DatabasePort) => {
         // Before anything else is held, as wherever something is made for a child.
         const notForChild = await whyNotForChild(tx, asker, { forChildId, circleIds: [circleId] })
@@ -144,10 +149,18 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
         if (!(await mayUse(tx, said))) return null
         return begin(tx, question, said, { gatheringId, startedFrom })
       }
-      const saved = () => db.transaction(save)
+      const saved = () => db.transaction(onceOnly(sending, save))
       const counted = () => (byLink ? countedLink(asker, saved) : saved())
       const asked = await (gatheringId ? countedHere(asker, gatheringId, counted) : counted())
       return !asked || typeof asked === 'string' ? asked : lookedAt(asker, asked)
+    },
+
+    /** What `ask` gave then, with the same link. Null once their question is gone. */
+    async askedBefore(asker: PersonId, threadId: ThreadId, sending: Sending): Promise<Asked | null> {
+      const thread = await findThread(db, asker, threadId, describe)
+      if (!thread?.turns.some(({ kind }) => kind === 'question')) return null
+      const link = await linkMadeWith(db, needs, threadId, await sending.linkToken(threadId))
+      return { thread, ...(link ?? withoutLink(threadId)) }
     },
 
     /** Null as for `ask`. For the same person again it is the same thread, with a new link. */

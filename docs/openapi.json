@@ -3296,6 +3296,9 @@
                   },
                   "withoutChildren": {
                     "type": "boolean"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -3306,6 +3309,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Circle"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -6448,6 +6461,9 @@
                   },
                   "forChildId": {
                     "$ref": "#/components/schemas/ChildId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -6462,6 +6478,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Letter"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -7815,6 +7841,9 @@
                     "items": {
                       "$ref": "#/components/schemas/CircleId"
                     }
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -7829,6 +7858,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Memory"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -12219,6 +12258,9 @@
                   },
                   "startedFrom": {
                     "$ref": "#/components/schemas/ThreadId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -12231,6 +12273,40 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "$ref": "#/components/schemas/Thread"
+                    },
+                    "linkUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Timestamp"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -14062,6 +14138,9 @@
                   },
                   "forChildId": {
                     "$ref": "#/components/schemas/ChildId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -14075,6 +14154,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -16191,6 +16280,13 @@
               }
             ]
           },
+          "answered": {
+            "type": "string",
+            "enum": [
+              "once",
+              "twice"
+            ]
+          },
           "help": {
             "type": "boolean"
           }
@@ -16281,6 +16377,113 @@
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
+      "ChildScene": {
+        "type": "object",
+        "properties": {
+          "fromWord": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "toWord": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "school",
+                  "village_street",
+                  "temple",
+                  "riverbank"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "child",
+                "father",
+                "mother",
+                "grandmother",
+                "grandfather"
+              ]
+            }
+          },
+          "objects": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "murukku",
+                "tooth",
+                "tree",
+                "lamp",
+                "bicycle",
+                "letter",
+                "cow",
+                "tortoise",
+                "hare",
+                "rain"
+              ]
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "enter",
+              "talk",
+              "eat",
+              "laugh",
+              "cry",
+              "surprise",
+              "grow",
+              "vanish"
+            ]
+          },
+          "imagined": {
+            "type": "boolean"
+          },
+          "missingWord": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "fromWord",
+          "toWord",
+          "quote",
+          "place",
+          "people",
+          "objects",
+          "action",
+          "imagined",
+          "missingWord"
+        ]
+      },
       "ChildStory": {
         "type": "object",
         "properties": {
@@ -16303,7 +16506,7 @@
           "scenes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Scene"
+              "$ref": "#/components/schemas/ChildScene"
             }
           }
         },
@@ -18693,107 +18896,10 @@
           "id"
         ]
       },
-      "Scene": {
-        "type": "object",
-        "properties": {
-          "fromWord": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "toWord": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "quote": {
-            "type": "string",
-            "minLength": 1
-          },
-          "place": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "home",
-                  "school",
-                  "village_street",
-                  "temple",
-                  "riverbank"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "people": {
-            "maxItems": 3,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "child",
-                "father",
-                "mother",
-                "grandmother",
-                "grandfather"
-              ]
-            }
-          },
-          "objects": {
-            "maxItems": 3,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "murukku",
-                "tooth",
-                "tree",
-                "lamp",
-                "bicycle",
-                "letter",
-                "cow",
-                "tortoise",
-                "hare",
-                "rain"
-              ]
-            }
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "enter",
-              "talk",
-              "eat",
-              "laugh",
-              "cry",
-              "surprise",
-              "grow",
-              "vanish"
-            ]
-          },
-          "imagined": {
-            "type": "boolean"
-          },
-          "missingWord": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "fromWord",
-          "toWord",
-          "quote",
-          "place",
-          "people",
-          "objects",
-          "action",
-          "imagined",
-          "missingWord"
-        ]
+      "SendId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
       "Sharing": {
         "type": "object",
@@ -19792,6 +19898,7 @@
                     "no_story_yet",
                     "sides_full",
                     "not_waiting",
+                    "already_sent",
                     "still_working"
                   ]
                 },

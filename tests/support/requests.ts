@@ -48,7 +48,7 @@ export const REQUESTS: Record<string, Asked> = {
 
   seeCircles: is('GET /circles', 200),
   pinCircles: is('PUT /me/pinned-circles', 204),
-  startCircle: is('POST /circles', 201, { at: 'seeCircle' }),
+  startCircle: is('POST /circles', 201, { later: 200, at: 'seeCircle' }),
   seeCircle: is('GET /circles/:circleId', 200),
   changeCircle: is('PATCH /circles/:circleId', 200),
   closeCircle: is('POST /circles/:circleId/closure', 204),
@@ -84,7 +84,7 @@ export const REQUESTS: Record<string, Asked> = {
   declineInvitation: is('DELETE /invitation', 204),
 
   startUpload: is('POST /recordings', 201),
-  ask: is('POST /circles/:circleId/threads', 201, { at: 'seeThread' }),
+  ask: is('POST /circles/:circleId/threads', 201, { later: 200, at: 'seeThread' }),
   seeThreads: is('GET /circles/:circleId/threads', 200),
   cancelLink: is('DELETE /threads/:threadId/link', 204),
   seeQuestion: is('GET /question', 200),
@@ -113,7 +113,7 @@ export const REQUESTS: Record<string, Asked> = {
   seeMedia: is('GET /media/:mediaId', 200),
   deleteMedia: is('DELETE /media/:mediaId', 204),
 
-  createPost: is('POST /posts', 201, { at: 'seePost' }),
+  createPost: is('POST /posts', 201, { later: 200, at: 'seePost' }),
   seePosts: is('GET /posts', 200),
   seePost: is('GET /posts/:postId', 200),
   changePost: is('PATCH /posts/:postId', 200),
@@ -123,7 +123,7 @@ export const REQUESTS: Record<string, Asked> = {
   unsharePost: is('DELETE /posts/:postId/circles/:circleId', 204),
   seeCircleTimeline: is('GET /circles/:circleId/timeline', 200),
 
-  sendLetter: is('POST /letters', 201, { at: 'seeLetter' }),
+  sendLetter: is('POST /letters', 201, { later: 200, at: 'seeLetter' }),
   seeLetters: is('GET /letters', 200),
   seeLetter: is('GET /letters/:letterId', 200),
   takeBackLetter: is('DELETE /letters/:letterId', 204),
@@ -134,7 +134,7 @@ export const REQUESTS: Record<string, Asked> = {
   startLetterDraft: is('POST /letter-drafts', 200, { later: 202, at: 'seeLetterDraft' }),
   seeLetterDraft: is('GET /letter-drafts/:draftId', 200),
 
-  createMemory: is('POST /memories', 201, { at: 'seeMemory' }),
+  createMemory: is('POST /memories', 201, { later: 200, at: 'seeMemory' }),
   seeMemories: is('GET /memories', 200),
   seeMemory: is('GET /memories/:memoryId', 200),
   changeMemory: is('PUT /memories/:memoryId', 200),

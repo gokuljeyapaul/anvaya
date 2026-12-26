@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -70,6 +70,19 @@ For somebody's own page:
 - `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
 - `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
 
+For somebody's own timeline:
+
+- `useTimeline` has everything across their circles, and what they keep for themselves. `find({ by, on })` shows only a year, a month or a day, and `on: null` shows everything again. By `happened` it has only what somebody has dated, in that order. While it is `looking`, or when that `failed`, never say that there is nothing on that day.
+- `whoHas(entry)` tells apart `only_me`, `not_yet`, which they shared and nobody else sees so far, and `shared`. Say it in words on each card. The names of the circles are in `entry.circles`, and there may be none: they left it. Don't say who sees it, since a letter or story may be for one person there.
+- `useNewMemory` keeps a title, words, pictures and `happened`, for themselves alone. `isReadyToKeep(state)` is for the button. At `kept`, go to `/memories/:memoryId`, where `useThing` shares it, once they were shown who would see it.
+
+For a story in somebody's voice:
+
+- `useMyVoice` lends one's own. Show every one of `VOICE_PROMISES` before `agree(true)`, and choose nothing for them, neither the yes nor a circle. It wants a recording made for this, of 3 to 14 seconds. `isReadyToLend(state)` is for the button. Once it is `lent`, other circles need no new recording, but a new yes. Before `takeBack()`, say what it deletes.
+- `useAloud(circleId)` has the `tales` on our shelf, the `voices` lent there, and the `readings`. `ask({ taleId, language, voiceOf })` has one read. With `inStandard`, say that it comes in the standard voice. `play`, `quiet` and `remove` are for each reading, and `remove` only while `mayDelete`.
+- **On each reading, also while it plays, say that AI made it, whose voice it copies, and that it is no recording of them.** It never looks like a story that they told.
+- At `toConfirm`, ask "Is this really Paati?", and give the answer to `isThem`. Only after a yes can her voice be in `voices`. Don't say that she has lent it.
+
 For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
 
 - One screen can have it all: words, a recording, up to nine pictures or films with `add(files, 'picture')`, and paper with `add(files, 'page')`. They go together. Show what is in it, also what isn't on the part they look at. `FILE_TYPES` is for `accept`.
@@ -81,7 +94,9 @@ For sharing something, `usePosting({ circleId })`, where a circle is only what t
 
 What became of it is `useThing`:
 
-- Before their own post goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `share(circleId, null)` takes it out of one.
+- Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more.
+- `share(circleId, null)` takes it out of one. Say before that it goes for everybody there. Afterwards `doing` is `stopped`, and `how` says what is true: `unseen`, that it never opened there; `taken_back`, no more than that; `gone`, that nobody there can see it any more. It is about that circle only: somebody may see it in another one.
+- **At `gone`, they were looking at it, and it isn't there for them any more.** `useThing`, `useCircle`, `useGathering` and `useListen` have it. Show a calm sentence such as "This isn't here any more.", with a way home, never as something that went wrong, and never why. A voice has stopped by itself in the last two. Pictures, films and `useSounds` have to be drawn inside the page, so that they go with it.
 - `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
@@ -205,6 +220,46 @@ Somebody's own page, at `/me`, and how they sign in, at `/me/ways-in`:
 | `letters.open`, `letters.letter`                  | At `/letters`: from home to the letters that are on their way, and each of them |
 | `ways-in.done`                                    | Seen once it was done                                                           |
 
+Somebody's own timeline, at `/me/timeline`, and a new memory, at `/me/memory`:
+
+| Step                                              | On what                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `timeline.open`                                   | From their own page to it                                                    |
+| `circle.card`, `circle.older`                     | As on the page of a circle                                                   |
+| `timeline.who`                                    | On each card: only they have it, nobody else sees it yet, or where it is     |
+| `timeline.find`                                   | What opens finding a day                                                     |
+| `timeline.by-happened`, `timeline.by-arrived`     | When it happened, or when it reached them                                    |
+| `timeline.year`, `timeline.month`, `timeline.day` | The fields. The last two may stay open, and appear only after the one before |
+| `timeline.go`, `timeline.all`                     | Finding it, and going back to everything                                     |
+| `timeline.found`                                  | Which days they are looking at, once those are there                         |
+| `memory.open`                                     | From the timeline to a new memory                                            |
+| `memory.title`, `memory.words`                    | The fields                                                                   |
+| `memory.year`, `memory.month`, `memory.day`       | When it was. As for finding a day                                            |
+| `memory.keep`                                     | Keeping it. Afterwards comes the page of that memory                         |
+
+Lending one's voice, at `/me/voice`, and stories read aloud, at `/circles/:circleId/aloud`:
+
+| Step                                                   | On what                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `voice.open`                                           | From their own page to it                                    |
+| `voice.record`, `voice.stop`, `voice.play-back`        | As for asking                                                |
+| `voice.circle`                                         | Each circle. None is chosen for them                         |
+| `voice.promise`                                        | Each of the promises, all of them in sight before the yes    |
+| `voice.agree`                                          | Their yes to all of it. It isn't given for them              |
+| `voice.lend`                                           | The button                                                   |
+| `voice.lent`                                           | Seen while it is lent, with where                            |
+| `voice.take-back`, `voice.yes-take-back`, `voice.keep` | Taking it back, once they were told what goes, or leaving it |
+| `voice.taken-back`                                     | Seen afterwards                                              |
+| `aloud.open`                                           | From the page of a circle to it                              |
+| `aloud.is-them`, `aloud.not-them`                      | Whether somebody is really them. Only while that is asked    |
+| `aloud.lent`                                           | Each person who lent their voice here                        |
+| `aloud.tale`                                           | Each tale on the shelf                                       |
+| `aloud.voice`, `aloud.standard`                        | Each voice to choose, and the standard one                   |
+| `aloud.ask`                                            | Having it read                                               |
+| `aloud.reading`                                        | Each reading                                                 |
+| `aloud.made-voice`                                     | On each, that AI made it and whose voice it copies           |
+| `aloud.play`, `aloud.delete`                           | On each, once it is read, and for whoever may delete it      |
+
 Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
 
 | Step                                                                  | On what                                                                                        |
@@ -227,8 +282,46 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
 | `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
 | `thing.translate`                                                     | Having a letter translated                                                                     |
+| `calm.opens`                                                          | When something opens, for whoever shared it. Nobody else ever sees this                        |
+| `calm.stop`, `calm.stopped`                                           | Stopping it before that, and what is said afterwards                                           |
+| `calm.warning`, `calm.share`, `calm.not`                              | Who would see it, before it goes to one more circle, with the yes and the no                   |
+| `calm.take-out`                                                       | The yes to taking it out of a circle where it is open, once they were asked                    |
+| `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
 | `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
+
+Saying that something is wrong, on anything that somebody else shared. What they reported is at `/me/reports`, and whom they blocked at `/me/blocked`:
+
+| Step                                              | On what                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `report.open`                                     | "Something is wrong here"                                                    |
+| `report.kind`                                     | Each kind of harm to choose                                                  |
+| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again |
+| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                         |
+| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                   |
+| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                            |
+| `blocking.open`                                   | From their own page to whom they blocked                                     |
+| `blocking.who`                                    | Each person who can be blocked                                               |
+| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
+| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                               |
+| `blocking.done`                                   | Seen once either was done                                                    |
+| `dispute.open`                                    | "Ask somebody to look", on what is held                                      |
+| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                            |
+| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed           |
+
+The pages of the two admins, at `/admin`. Nothing in the app leads there:
+
+| Step                                | On what                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `admin.password`, `admin.enter`     | Proving once more who they are. Without a password, the button asks the phone |
+| `admin.case`                        | Each one that waits                                                           |
+| `admin.look`                        | What shows the evidence                                                       |
+| `admin.child-yes`, `admin.child-no` | Only when a child may be in it, after a tap on `admin.look`                   |
+| `admin.evidence`                    | What was shared                                                               |
+| `admin.open`, `admin.closed`        | Letting it be seen, only after a look, and keeping it closed                  |
+| `admin.whose`, `admin.because`      | Asking whose it is, and each reason. Only for a child or an order             |
+| `admin.done`, `admin.back`          | Seen once it was decided, and back to all that waits                          |
+| `admin.leave`                       | Stopping                                                                      |
 
 The globe, on any page:
 
@@ -250,7 +343,7 @@ The name of a field may be on the field itself, or on what is around it.
 | **Arjun changes his mind**, from home                      | `me.open`, `timeline.open`, `memory.open`, `memory.title`, `memory.words`, (`memory.year`), `memory.keep`, which opens the memory. There `thing.circle`, `calm.warning`, `calm.share`, `calm.opens`, `calm.stop`, `calm.stopped`                                   |
 | **Appa lends his voice**, from his home, then from Arjun’s | `me.open`, `voice.open`, `voice.record`, `voice.stop`, `voice.circle`, `voice.promise`, `voice.agree`, `voice.lend`, `voice.lent`. Then `circle.open`, `aloud.open`, (`aloud.is-them`), `aloud.tale`, `aloud.voice`, `aloud.ask`, `aloud.play`, `aloud.made-voice` |
 | **Everybody remembers it differently**, the same way       | `circle.open`, `circle.card`, `gathering.add-side`, (`side.write`), `side.words`, `side.send`, (`side.here`), `side.done`. Then `circle.open`, `circle.card`, `gathering.side`                                                                                     |
-| **For Kuttima**, from Arjun’s home. The names are planned  | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
+| **For Kuttima**, from Arjun’s home                         | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
 
 ### Rules of thumb for a design
 
@@ -451,6 +544,17 @@ For the ring of circles, each one from `seeCircles` has:
 - What he hears has to be what he sees, so take these English sentences from `PAGE_WORDS['en-IN']`. Only names are left out: "to your family" stands for "to Arjun".
 - The sentences, and how to check and record them, are in [TO_CHECK.md](../web/src/copy/answer-page/TO_CHECK.md).
 
+### Sending once
+
+`createPost`, `sendLetter`, `createMemory`, `ask` and `startCircle` take a `sendId`, so that pressing "Send" again never sends a second one.
+
+- Make it with `crypto.randomUUID()` when somebody begins to write or record, and keep it beside the draft, also over a reload. Send the same one until an answer comes: at `offline`, `failed`, or after closing the page.
+- Any answer that works is the thing they sent, whether it was new or not. Show it as sent.
+- Keep the files that are up already, with their ids. Another `mediaId` or `audioId` is other content. Only at `invalid_request` upload them again, and that can keep the `sendId`.
+- At `already_sent`, what they sent first did arrive, and they changed something afterwards. Say "This was sent already, as it was before you changed it." Show them the first one, where they can correct it. Never make a new `sendId` by yourself.
+- At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
+- Make a new one for the next thing.
+
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
@@ -514,6 +618,23 @@ They have to be in sight before he can record. The question and the big button c
 - `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see their picture or what they share there." Sending to somebody you blocked is `you_blocked_them`.
 - A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
 
+### Reporting, blocking, and asking a person
+
+- `useReport({ kind, id })` is for one thing. Put it above whatever loads the thing: once it is reported, the thing is `not_found` for them. **Never say whom it was about, that anybody was told, or what happens to somebody.** "Thank you. You won't see it any more." is enough. Whoever shared it never learns that somebody reported it.
+- `needsAdmin` says that an admin has to open it again. Say it before they send `child_sexual`, and when they take it back.
+- `useReports` lists them by kind and day only. What was in it stays hidden, so it isn't linked.
+- `useBlocking` has everybody in their circles, and whom they blocked. Nobody else ever sees that.
+- `useDispute({ kind, id })` asks an admin to look at something of one's own. Offer it while `mayAskSomebody(check)`. Say before, and always all of it: "One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask." It is the same for everybody, so that nobody reads from it what was reported. Afterwards load the thing again.
+- While it is `disputed`: "Somebody will look at it. Until then it stays with you." When an admin let it be seen there is no `check` any more. When it stays closed the `check` is `held` again, with `answered`: `once` means that they can ask once more, `twice` that nobody looks again unless they change it. `answered` is only there for whoever asked, so never show it as something that others did.
+
+### The pages of the admins
+
+- **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
+- Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
+- Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
+- `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.
+- Closing an account or a circle, orders and the records have no flow yet. They are in the contract.
+
 ### Where to find help
 
 The owner decided the numbers and the words on 26 December 2026. The numbers are data, in `shared/src/contacts.json`. **Never write a number, a contact address or a link to a helpline into a design:** a test looks for them. [INTERNATIONAL.md](INTERNATIONAL.md) says how to add a country.
@@ -574,6 +695,18 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 - Say before a change that it begins the ten minutes anew. When a post comes to be for a child, their own memories with it in them wait anew too.
 - "Just for me" on something from a circle is `createMemory` with that one thing and no circles. Say that it is gone from there too when its owner takes it back. When nothing is left in it, say "What was here is gone.", and offer to delete it.
 
+In `web/src/flows` this is:
+
+| Where                     | What opens later                                   | Stopping it                                               |
+| ------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| `usePosting`, at `shared` | `waits` of each of the `things`                    | `stopSharing(id)`, and then its `stopping`                |
+| `useAsk`, at `sent`       | `opensAt`                                          | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+| `useThing`                | `waits` of a post or memory, `opensAt` of a letter | `share(circleId, null)` or `takeAway()`, and then `doing` |
+| `useGathering`            | `opensAt` of a question                            | `stopQuestion(turnId)`, and then `doing`                  |
+| `useListen`               | `question.opensAt`                                 | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+
+Show the time once, such as "Opens at 10:42", and never let it tick. The flows look again by themselves, and then it is open. At `too_late`, say that it has opened already. Until it is open, no title says that it is shared or that somebody has it.
+
 ### Taking away at once
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
@@ -629,7 +762,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
 - Show one thing at a time. No counts, no "next", and nothing that starts by itself.
-- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way. Show a scene from its `startMs` until the next one's, by the time that the recording has reached. The first may begin later than the recording. Without a `startMs`, let the child turn the scenes by hand.
 - `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
 - If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
 
@@ -700,6 +833,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
 | `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
+| `createPost`, `sendLetter`, `createMemory`, `ask`, `startCircle`                                                                    | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |
 

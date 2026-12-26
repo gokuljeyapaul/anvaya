@@ -17,7 +17,7 @@ const TABLES = [
   ...['memory', 'memory_circle', 'memory_thing'],
   ...['child', 'child_shelf', 'child_view', 'guardian', 'child_circle', 'tag'],
   ...['voice', 'voice_circle', 'reading', 'reading_job', 'helper_conversation', 'helper_day'],
-  ...['session', 'password_reset', 'guess'],
+  ...['session', 'password_reset', 'guess', 'sent_once'],
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key'],
   ...['change', 'file_link'],
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],

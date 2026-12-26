@@ -329,15 +329,15 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 
 A storage and its database both hold the same made-up id. When they don't match, nothing is removed. Both also count the clean-ups. When the database has the lower number, it was put back from a backup, and nothing at all is removed until somebody confirms how many files look lost. Up to three lost files never stop a clean-up, unless the database knows of no file at all.
 
-| Kept for                                        | Setting               | To start with |
-| ----------------------------------------------- | --------------------- | ------------- |
-| Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
-| Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
-| Links, invitations and wrong tries, once over   | `KEEP_ENDED_LINKS`    | 30 days       |
-| Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
-| Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
-| Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
-| Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
+| Kept for                                                                         | Setting               | To start with |
+| -------------------------------------------------------------------------------- | --------------------- | ------------- |
+| Uploads never used                                                               | `KEEP_UNUSED_UPLOADS` | 1 day         |
+| Files that belong to nothing                                                     | `KEEP_LOST_FILES`     | 1 day         |
+| Links, invitations and wrong tries, once over, and which things a phone has sent | `KEEP_ENDED_LINKS`    | 30 days       |
+| Events and AI jobs, once done                                                    | `KEEP_FINISHED_WORK`  | 7 days        |
+| Events and AI jobs that failed                                                   | `KEEP_FAILED_WORK`    | 30 days       |
+| Records of clean-ups, and of what each day cost                                  | `KEEP_RECORDS`        | 90 days       |
+| Circles nobody has opened                                                        | `KEEP_QUIET_CIRCLES`  | `never`       |
 
 ### 20. Ways in
 
@@ -408,7 +408,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 
 ### 22. Disputes, and the two admins
 
-- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day.
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day. When an admin has looked since and it stays closed, its author reads so.
 - **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
 - **22.3** To everybody else, every address of the admins looks as if it were not there.
 - **22.4** The list says only what is needed to decide, and nothing about whose it is. What may be about a child comes first.
@@ -619,6 +619,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Consent      | consent                                                                                                                               |
 | Sessions     | session, password_reset                                                                                                               |
 | Guessing     | guess                                                                                                                                 |
+| Sending      | sent_once                                                                                                                             |
 | Passkeys     | passkey, passkey_challenge, recovery_code, known_phone                                                                                |
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view, guardian, child_circle                                                                                |

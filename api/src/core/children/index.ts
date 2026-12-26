@@ -13,7 +13,7 @@ export { endAllIn } from './ending'
 export { forgetChildrenIn, forgetChildrenOf, forgetEveryChildOf, takeChildrenAlong } from './forgetting'
 
 export type ChildrenNeeds = ChildStoriesNeeds &
-  Pick<ShelfNeeds, 'stories' | 'linkSecret'> &
+  Pick<ShelfNeeds, 'jobs' | 'stories' | 'linkSecret'> &
   Pick<ViewNeeds, 'waysIn'> & { db: DatabasePort; now: () => Date }
 
 /** What an adult keeps for their own child, and what the child gets. Owns: child, guardian, child_circle, child_shelf,

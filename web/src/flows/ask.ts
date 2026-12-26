@@ -1,10 +1,12 @@
-import type { Check, CircleId, Output, RequestInput, ThreadId, Turn } from '@anvaya/shared'
+import type { CircleId, Output, RequestInput, ThreadId, Turn } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import type { PutFile } from '../recording/outbox'
 import { askable, firstOf } from './askable'
 import type { Askable, Place } from './askable'
 import { belongsTo, placesFor } from './ask-start'
 import type { AskStart } from './ask-start'
+import { createAfterAsking } from './after-asking'
+import type { AfterAsking } from './after-asking'
 import { askTrouble, troubleThere, uploadTrouble } from './ask-trouble'
 import type { AskTrouble } from './ask-trouble'
 import { hold } from './held'
@@ -20,6 +22,7 @@ import type { Listen, RecorderState } from './recorder'
 import { together } from './together'
 import { createUploads } from './upload'
 import type { Used } from './upload'
+import type { Stopped } from './waiting'
 
 export type AskState =
   | { show: 'loading' }
@@ -44,7 +47,7 @@ export type AskState =
       trouble: AskTrouble | null
       sound: PlayerState
     }
-  | {
+  | ({
       show: 'sent'
       who: Askable
       threadId: ThreadId
@@ -52,10 +55,10 @@ export type AskState =
       linkUrl: string
       /** `link`: whoever holds it can answer. `joined`: they sign in. `must_join`: they need an account first, so `invite`. */
       reach: 'link' | 'joined' | 'must_join'
-      /** Of the question itself. Until it is fine, or null, the link opens nothing. */
-      check: Check | null
       invitation: { is: 'none' | 'making' | 'failed' } | { is: 'ready'; linkUrl: string | null }
-    }
+    } & Omit<Extract<AfterAsking, { is: 'sent' }>, 'is'>)
+  /** The question isn't there any more, and its link leads nowhere. */
+  | { show: 'stopped'; who: Askable; how: Stopped }
 
 export interface AskFlow extends Flow<AskState> {
   open: () => Promise<void>
@@ -74,6 +77,8 @@ export interface AskFlow extends Flow<AskState> {
   agree: () => Promise<void>
   /** For somebody who has to join before they can answer. */
   invite: () => Promise<void>
+  /** Afterwards, while it has an `opensAt`: before anybody else learns of it. */
+  stopQuestion: () => Promise<void>
 }
 
 export interface AskNeeds {
@@ -88,15 +93,13 @@ export interface AskNeeds {
 type Asking = Extract<AskState, { show: 'question' }>
 type Sent = Extract<AskState, { show: 'sent' }>
 
-const LOOK_AGAIN_MS = 3000
-
 export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): AskFlow {
   const state = hold<AskState>({ show: 'loading' })
   const uploads = createUploads(call, put)
   const player = createPlayer(sound)
+  const after = createAfterAsking(call)
   let secondsAllowed = 0
   const recorder = createRecorder(() => secondsAllowed, listen)
-  let timer: ReturnType<typeof setTimeout> | undefined
   let watching: (() => void)[] = []
 
   const change = (more: Partial<Asking>) => {
@@ -120,11 +123,12 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
         player.watch(() => {
           change({ sound: player.now() })
         }),
+        after.watch(showAfter),
       ]
     }
     const before = state.now()
-    if (before.show === 'sent') lookAgain(before.threadId, before.check)
-    if (before.show !== 'question' && before.show !== 'sent') {
+    if (before.show === 'sent') after.open()
+    if (before.show !== 'question' && before.show !== 'sent' && before.show !== 'stopped') {
       await (loading ??= load().finally(() => (loading = null)))
     }
   }
@@ -182,24 +186,22 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
 
   function showSent(who: Askable, { thread, linkUrl, expiresAt }: Output<'ask'>): void {
     const notByLink = who.joined ? 'joined' : 'must_join'
-    const check = thread.turns[0]?.check ?? null
+    after.begin(thread)
+    const now = after.now()
+    if (now.is === 'stopped') return
+    const { check, opensAt, stopping } = now
     state.set({
       ...{ show: 'sent', who, threadId: thread.id, linkUrl, reach: expiresAt === null ? notByLink : 'link' },
-      ...{ check, invitation: { is: 'none' } },
+      ...{ check, opensAt, stopping, invitation: { is: 'none' } },
     })
-    lookAgain(thread.id, check)
   }
 
-  function lookAgain(threadId: ThreadId, check: Check | null): void {
-    if (check?.status !== 'checking' && check?.status !== 'waiting') return
-    timer = setTimeout(() => {
-      void call('seeThread', { threadId }).then((seen) => {
-        if (watching.length === 0) return
-        const now = seen.ok ? (seen.data.turns[0]?.check ?? null) : check
-        changeSent({ check: now })
-        lookAgain(threadId, now)
-      })
-    }, LOOK_AGAIN_MS)
+  function showAfter(): void {
+    const before = state.now()
+    const now = after.now()
+    if (before.show !== 'sent') return
+    if (now.is === 'stopped') state.set({ show: 'stopped', who: before.who, how: now.how })
+    else changeSent({ check: now.check, opensAt: now.opensAt, stopping: now.stopping })
   }
 
   async function add(circleId: CircleId, typed: Newcomer): Promise<void> {
@@ -233,7 +235,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     watch: state.watch,
     open,
     close() {
-      clearTimeout(timer)
+      after.close()
       recorder.close()
       player.stop()
       for (const leave of watching.splice(0)) leave()
@@ -261,6 +263,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       recorder.put(null)
     },
     send,
+    stopQuestion: after.stop,
     async agree() {
       const agreed = await call('agree', {})
       if (agreed.ok) await send()

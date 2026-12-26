@@ -10,6 +10,8 @@ import type { PageTrouble } from './page'
 import { createPlayer, voiceOf } from './player'
 import type { PlayerState, Sound } from './player'
 import { together } from './together'
+import { stopTurn } from './waiting'
+import type { Stopped, Stopping } from './waiting'
 
 /** What AI wrote down. The recording plays, whatever this says. */
 export type Words =
@@ -25,11 +27,16 @@ interface Seen {
   question: Turn | null
   /** `what` is the id of a turn. */
   sound: PlayerState
+  /** Of their own question, while it has an `opensAt`. */
+  stopping: Exclude<Stopping, { is: 'stopped' }>
 }
 
 export type ListenState =
   | { show: 'loading' }
-  | { show: PageTrouble }
+  /** `gone`: they were looking at it, and it isn't there for them any more. */
+  | { show: PageTrouble | 'gone' }
+  /** Their own question, that they stopped before it opened. */
+  | { show: 'stopped'; how: Stopped }
   /** Nobody has told a story yet, or none that this person may hear. */
   | (Seen & { show: 'no_story_yet' })
   | (Seen & {
@@ -52,10 +59,12 @@ export interface ListenFlow extends Flow<ListenState> {
   play: (turnId: TurnId) => Promise<void>
   quiet: () => void
   confirm: () => Promise<void>
+  /** Their own question, while it has an `opensAt`: before anybody else learns of it. */
+  stopQuestion: () => Promise<void>
 }
 
 const WORDS_EVERY_MS = 3000
-const STORY_EVERY_MS = 15_000
+const LOOK_EVERY_MS = 15_000
 
 export function createListen({
   call,
@@ -72,10 +81,12 @@ export function createListen({
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopWatching: (() => void) | null = null
   let latest = 0
+  let wasShown = false
   const heard = createHeard(call)
 
   async function open(): Promise<void> {
     clearTimeout(timer)
+    if (state.now().show === 'stopped') return
     stopWatching ??= player.watch(() => {
       const before = state.now()
       if (before.show === 'story' || before.show === 'no_story_yet') state.set({ ...before, sound: player.now() })
@@ -100,13 +111,21 @@ export function createListen({
 
   /** What they are looking at is better than nothing, unless it isn't theirs any more. */
   function refused(trouble: PageTrouble, isShowing: boolean): void {
-    if (!isShowing || trouble === 'signed_out' || trouble === 'not_found') state.set({ show: trouble })
+    if (isShowing && trouble !== 'signed_out' && trouble !== 'not_found') return
+    player.forget()
+    state.set({ show: trouble === 'not_found' && wasShown ? 'gone' : trouble })
   }
 
   function show(me: PersonId, thread: Thread): void {
     const question = thread.turns.find(({ kind }) => kind === 'question') ?? null
     const story = thread.turns.find(({ kind }) => kind === 'story')
-    const seen = { me, members, thread, question, sound: player.now() }
+    const before = state.now()
+    const isSame = 'thread' in before
+    wasShown = true
+    const seen = {
+      ...{ me, members, thread, question, sound: player.now() },
+      stopping: isSame ? before.stopping : ({ is: 'no' } as const),
+    }
     if (!story) {
       state.set({ ...seen, show: 'no_story_yet' })
       return
@@ -116,7 +135,9 @@ export function createListen({
       replies: thread.turns.filter(({ kind }) => kind === 'reply'),
       nextQuestion: story.understanding?.nextQuestion ?? null,
       mayConfirm: !story.speakerConfirmed && thread.askedBy.personId === me,
-      ...{ confirming: false, trouble: null },
+      // Looking again takes nothing away that they are doing.
+      confirming: before.show === 'story' && before.confirming,
+      trouble: before.show === 'story' ? before.trouble : null,
     })
   }
 
@@ -137,6 +158,21 @@ export function createListen({
       if (how === 'ended' && 'thread' in now) await heard.played(now.me, now.thread, turnId)
     },
     quiet: player.stop,
+    async stopQuestion() {
+      const before = state.now()
+      if (!('thread' in before) || !before.question?.opensAt || before.stopping.is === 'working') return
+      state.set({ ...before, stopping: { is: 'working' } })
+      const done = await stopTurn(call, before.question)
+      if (done.is === 'stopped') {
+        latest += 1
+        clearTimeout(timer)
+        state.set({ show: 'stopped', how: done.how })
+        return
+      }
+      const now = state.now()
+      if ('thread' in now) state.set({ ...now, stopping: done })
+      if (done.why === 'too_late' && stopWatching) await open()
+    },
     async confirm() {
       const before = state.now()
       if (before.show !== 'story' || !before.mayConfirm || before.confirming) return
@@ -159,8 +195,8 @@ export function wordsOf({ understanding }: Turn): Words {
   return { is: 'ready', language, lines: captionsOf(understanding) }
 }
 
-/** What isn't there yet is asked for again. Null when nothing more will come by itself. */
+/** What isn't there yet is asked for again, and whether what they see is still there. */
 function waitFor(state: ListenState): number | null {
-  if (state.show === 'no_story_yet') return STORY_EVERY_MS
-  return state.show === 'story' && state.words.is === 'waiting' ? WORDS_EVERY_MS : null
+  if (!('thread' in state)) return null
+  return state.show === 'story' && state.words.is === 'waiting' ? WORDS_EVERY_MS : LOOK_EVERY_MS
 }

@@ -57,8 +57,12 @@ export const StoryTitle = Name
 export const ChildStoryCard = z.object({ turnId: TurnId, title: StoryTitle, from: z.string() })
 export type ChildStoryCard = z.infer<typeof ChildStoryCard>
 
+/** `startMs` is when its first word is said in the recording. Left out where no time is known. */
+export const ChildScene = Scene.extend({ startMs: z.int().min(0).optional() })
+export type ChildScene = z.infer<typeof ChildScene>
+
 /** All that a child ever gets of a story. The puppet show is an alpha feature, and `scenes` is empty without one. */
-export const ChildStory = ChildStoryCard.extend({ url: z.url(), expiresAt: Timestamp, scenes: z.array(Scene) })
+export const ChildStory = ChildStoryCard.extend({ url: z.url(), expiresAt: Timestamp, scenes: z.array(ChildScene) })
 export type ChildStory = z.infer<typeof ChildStory>
 
 /** As their adult sees it. One that isn't open has changed, and stays closed until the adult has looked again. */

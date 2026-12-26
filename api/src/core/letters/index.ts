@@ -4,6 +4,8 @@ import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-le
 import { hasBlocked, OWN_CITY } from '../../access/safe'
 import { whyNotForChild } from '../../access/own-child'
 import type { NotForChild } from '../../access/own-child'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { whileWatched } from '../../access/sight'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -81,7 +83,7 @@ export function createLetters(needs: LettersNeeds) {
 
   return {
     /** Nothing is saved unless all of it can be sent as asked. */
-    async send(sender: PersonId, input: Input<'sendLetter'>): Promise<Sent> {
+    async send(sender: PersonId, input: Input<'sendLetter'>, sending?: Sending): Promise<Sent> {
       const { circleId, to, sendAs, forChildId } = input
       const send = async (tx: DatabasePort): Promise<Sent> => {
         const notForChild = await whyNotForChild(tx, sender, { forChildId, circleIds: [circleId] })
@@ -123,7 +125,7 @@ export function createLetters(needs: LettersNeeds) {
         if (!saved) throw new Error('A letter disappeared while being sent')
         return saved
       }
-      const sent = await db.transaction(send).catch(orUnusable)
+      const sent = await db.transaction(onceOnly(sending, send)).catch(orUnusable)
       if (input.draftId !== undefined) media.emptyTrash()
       if (typeof sent === 'string' || !('id' in sent)) return sent
       await safety.settled({ kind: 'letter', id: sent.id })

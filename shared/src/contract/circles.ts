@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, InvitationId, PersonId } from '../ids'
+import { CircleId, InvitationId, PersonId, SendId } from '../ids'
 import {
   Circle,
   City,
@@ -16,20 +16,9 @@ import {
   TimeZone,
   Timestamp,
 } from '../models'
-import { NewTag } from '../tag'
 import { CircleAtHome, MOST_PINNED } from '../home'
+import { Invitee, Newcomer } from './invitee'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
-
-/** Someone without an account, by their name and by what the person adding them calls them. */
-const Newcomer = z.object({ name: NewName, callName: NewName, language: Language })
-
-/** What whoever invites them would say. Only they see it, and only they can make it theirs. */
-const Suggested = { tag: NewTag.optional() }
-/** Someone already in the circle without a login, such as Appa, or someone new to it. */
-const Invitee = z.union([
-  z.object({ kind: z.literal('already_here'), personId: PersonId, ...Suggested }),
-  Newcomer.extend({ kind: z.literal('new'), ...Suggested }),
-])
 
 const InCircle = z.object({ circleId: CircleId, personId: PersonId })
 
@@ -67,10 +56,16 @@ export const circles = endpoints({
     path: '/circles',
     summary: 'Start a circle',
     tag: 'Circles',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/circles/:circleId', from: 'id' },
     access: signedIn,
-    input: z.object({ name: NewName, teller: Newcomer.optional(), withoutChildren: z.boolean().optional() }),
+    input: z.object({
+      name: NewName,
+      teller: Newcomer.optional(),
+      withoutChildren: z.boolean().optional(),
+      /** The same thing sent again under the same id gives back the first, with 200. */
+      sendId: SendId.optional(),
+    }),
     output: Circle,
   },
   seeCircle: {

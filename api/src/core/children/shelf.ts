@@ -1,6 +1,17 @@
-import type { ChildStory, ChildStoryCard, Input, OnShelf, Output, PersonId, TurnId } from '@anvaya/shared'
+import type {
+  ChildScene,
+  ChildStory,
+  ChildStoryCard,
+  Input,
+  OnShelf,
+  Output,
+  PersonId,
+  Scene,
+  TurnId,
+} from '@anvaya/shared'
 import { signedWith } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
+import type { Jobs } from '../../jobs'
 import type { Stories } from '../stories'
 import type { GoodStory, ReadForChild, Shelf } from './stories'
 
@@ -8,6 +19,7 @@ export interface ShelfNeeds {
   db: DatabasePort
   read: ReadForChild
   stories: Pick<Stories, 'play'>
+  jobs: Pick<Jobs, 'wordStartsOf'>
   linkSecret: string
 }
 
@@ -21,9 +33,19 @@ interface Kept {
 }
 
 /** What one of their adults looked at and put on their own shelf. Nothing gets here in any other way. */
-export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
+export function createShelf({ db, read, stories, jobs, linkSecret }: ShelfNeeds) {
   const markOf = ({ childId, turnId, title }: Titled, { guardianId, seen }: GoodStory) =>
     signedWith(linkSecret, `child/${JSON.stringify([childId, guardianId, turnId, title, seen])}`)
+
+  /** Apart from the fingerprint, so what was put on a shelf before there were times stays open. */
+  async function withTimes(turnId: TurnId, scenes: Scene[]): Promise<ChildScene[]> {
+    if (scenes.length === 0) return []
+    const starts = await jobs.wordStartsOf(db, turnId)
+    return scenes.map((scene) => {
+      const startMs = starts[scene.fromWord]
+      return startMs === undefined ? scene : { ...scene, startMs }
+    })
+  }
 
   async function withSound(
     { turnId, title }: Pick<Titled, 'turnId' | 'title'>,
@@ -31,7 +53,8 @@ export function createShelf({ db, read, stories, linkSecret }: ShelfNeeds) {
   ): Promise<ChildStory | NoSound> {
     const sound = await stories.play(guardianId, turnId)
     if (!sound) return 'not_found'
-    return sound === 'still_working' ? sound : { turnId, title, from, scenes, ...sound }
+    if (sound === 'still_working') return sound
+    return { turnId, title, from, scenes: await withTimes(turnId, scenes), ...sound }
   }
 
   /** Null for one that has changed since their adult saw it, or that a child may no longer hear. */
