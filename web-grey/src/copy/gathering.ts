@@ -20,6 +20,7 @@ export const gathering = {
     latest: {
       question: say('{name} asked'),
       story: say('{name} told a story'),
+      added: say('{name} added to it'),
       reply: say('{name} replied'),
     },
     addSide: 'Add your side',
