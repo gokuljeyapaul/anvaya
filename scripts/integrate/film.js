@@ -2,6 +2,8 @@ import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { isBackendChanged, mainBeside } from './beside.js'
+import { compare } from './both.js'
 import { openBrowser } from './browser.js'
 import { cut, ffmpeg, joinFilms } from './cut.js'
 import { designCalled } from './designs.js'
@@ -15,14 +17,47 @@ const ERRORS_MAX = 100_000
 /** No flow begins after this, so that the workflow has time to keep what there is. */
 const BEGINS_WITHIN_MS = 5 * 60_000
 
+const QUICK_WITHIN_MS = 2 * 60_000
+const UNAPPROVED = 'Needs a backend change that isn’t approved yet'
+
 /** @param {string} text */
 const print = (text) => void process.stdout.write(`${text}\n`)
 
 /**
+ * The same screens with both backends, at the same time and without a film. Each has a database of its own.
+ *
+ * @param {{ id: string, name: string, folder: string }} design
+ * @param {{ voice: string, work: string, note: (text: string) => Promise<void> }} tools
+ * @param {string} beside where our screens are with main's backend
+ */
+async function playBoth(design, { voice, work, note }, beside) {
+  const until = Date.now() + QUICK_WITHIN_MS
+  const quick = async (/** @type {string} */ whose, /** @type {string} */ project) => {
+    const browser = await openBrowser(voice)
+    const own = join(work, whose)
+    await mkdir(own, { recursive: true })
+    const says = (/** @type {string} */ text) => note(`With ${whose}: ${text}`)
+    const { flows, gaps, error } = await playDesign(design, {
+      browser,
+      voice,
+      work: own,
+      project,
+      until,
+      note: says,
+      pace: 0,
+    }).finally(() => browser.close())
+    return { flows, gaps, error }
+  }
+  const [main, own] = await Promise.all([quick('main’s backend', beside), quick('its own backend', PROJECT)])
+  return { main, own }
+}
+
+/**
  * @param {{ id: string, name: string, folder: string }[]} designs
  * @param {string} out
+ * @param {string} [against] the commit of main, to play with its backend too when ours is another one
  */
-export async function film(designs, out) {
+export async function film(designs, out, against = '') {
   await rm(out, { recursive: true, force: true })
   await mkdir(out, { recursive: true })
   const work = await mkdtemp(join(tmpdir(), 'anvaya-film-'))
@@ -37,17 +72,26 @@ export async function film(designs, out) {
   const save = () => writeFile(join(out, 'result.json'), JSON.stringify({ version: 1, designs: done }, null, 2))
   /** @type {Browser | undefined} */
   let browser
+  /** @type {Awaited<ReturnType<typeof mainBeside>> | null} */
+  let beside = null
   try {
     const voice = join(work, 'voice.wav')
     const story = join(PROJECT, 'tests/recorded/tooth-story.webm')
     await ffmpeg('-i', story, '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', '-bitexact', voice)
+    if (against !== '' && (await isBackendChanged(against))) beside = await mainBeside(against)
     browser = await openBrowser(voice)
     for (const design of designs) {
+      const both = beside && (await playBoth(design, { voice, work, note }, beside.folder))
+      const isMain = both !== null && compare(both.main, both.own).filmWith === 'main'
+      const project = isMain && beside ? beside.folder : PROJECT
       const films = /** @type {Awaited<ReturnType<typeof cut>>[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
-        const made = await cut(take, { tab, design: design.name, folder: work, out, name })
+        const made = await cut(take, {
+          ...{ tab, design: design.name, note: both && !isMain ? UNAPPROVED : '' },
+          ...{ folder: work, out, name },
+        })
         await tab.close()
         await writeFile(join(out, `${name}.vtt`), toVtt(made.lines))
         // Where nothing was there yet, there is nothing to see in the whole film either.
@@ -61,7 +105,8 @@ export async function film(designs, out) {
         making = making.then(() => make(take))
         making.catch(() => {})
       }
-      done.push(await playDesign(design, { browser, voice, work, note, onTake, until }))
+      const played = await playDesign(design, { browser, voice, work, project, note, onTake, until })
+      done.push({ ...played, ...(both && { both }) })
       await making
       if (films.length > 0) {
         const all = films.map(({ film }) => film)
@@ -76,6 +121,7 @@ export async function film(designs, out) {
     await save()
   } finally {
     await browser?.close()
+    await beside?.remove()
     await rm(work, { recursive: true, force: true })
   }
   return done
@@ -87,5 +133,5 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const names = (process.env.DESIGNS ?? '').split(' ').filter((name) => name !== '')
   const wanted = names.flatMap((name) => designCalled(name) ?? [])
   const all = option === '--folder' && folder ? [{ id: 'grey', name: 'Tried out', folder }] : wanted
-  await film(all, resolve(out))
+  await film(all, resolve(out), process.env.AGAINST)
 }

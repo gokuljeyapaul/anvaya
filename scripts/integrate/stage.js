@@ -27,12 +27,13 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>
     padding: 0 72px; gap: 22px }
   .card p { font-size: 26px; color: #8b8479 }
   .card h1 { font-size: 66px; line-height: 1.12; font-weight: 600; letter-spacing: -0.02em }
+  .card #note { color: #8a5a44; font-size: 30px; line-height: 1.35 }
   .card i { width: 72px; height: 5px; border-radius: 3px; background: #c8643c }
 </style>
 <div class="phone"></div>
 <div class="words"><span class="n"></span><span class="says"><b style="font-weight:inherit"></b><em class="missing" style="font-style:normal">This isn’t there yet</em></span></div>
 <div class="small">Made-up family, rehearsed AI</div>
-<div class="card"><p id="design"></p><h1></h1><i></i><p id="on"></p></div>`
+<div class="card"><p id="design"></p><h1></h1><i></i><p id="on"></p><p id="note"></p></div>`
 
 /**
  * One picture of the stage. `card` and `words` say how much of each can be seen, from 0 to 1.
@@ -40,7 +41,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>
  * @typedef {{ n: number, says: string, missing: boolean, words: number, card: number }} Scene
  */
 
-/** @param {Tab} tab @param {{ design: string, title: string, on: string }} about */
+/** @param {Tab} tab @param {{ design: string, title: string, on: string, note: string }} about */
 export async function openStage(tab, about) {
   await tab.ask('Page.enable')
   await tab.ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
@@ -50,7 +51,7 @@ export async function openStage(tab, about) {
   // As words, never as HTML: a subtitle could hold anything.
   await inPage(
     tab,
-    (/** @type {any} */ { design, title, on }) => {
+    (/** @type {any} */ { design, title, on, note }) => {
       const set = (/** @type {string} */ where, /** @type {string} */ what) => {
         const found = document.querySelector(where)
         if (found) found.textContent = what
@@ -58,6 +59,7 @@ export async function openStage(tab, about) {
       set('#design', design)
       set('h1', title)
       set('#on', on)
+      set('#note', note)
       return document.fonts.ready.then(() => true)
     },
     about,

@@ -18,12 +18,13 @@ const SAID_MAX = 20_000
  *
  * @param {string} origin where the pages are
  * @param {string} voice a WAV file
+ * @param {string} [project] whose backend
  */
-export async function openHouse(origin, voice) {
+export async function openHouse(origin, voice, project = PROJECT) {
   const port = await freePort()
   const { PATH = '', HOME = '' } = process.env
   const backend = spawn(process.execPath, ['api/run-local.js'], {
-    cwd: PROJECT,
+    cwd: project,
     env: { PATH, HOME, PORT: String(port), WEB_ORIGIN: origin, DATABASE: 'memory', FILES: 'memory', AI: 'rehearsal' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -43,7 +44,7 @@ export async function openHouse(origin, voice) {
       if (backend.exitCode !== null) throw new Error('It ended')
       return (await fetch(`${url}/health`)).ok
     })
-    const family = await moveIn(url, origin, await readFile(voice))
+    const family = await moveIn({ url, origin, project }, await readFile(voice))
     return { port, close, said: () => said, ...family }
   } catch (error) {
     await close()
@@ -51,8 +52,8 @@ export async function openHouse(origin, voice) {
   }
 }
 
-/** @param {string} url @param {string} origin @param {Uint8Array<ArrayBuffer>} sound */
-async function moveIn(url, origin, sound) {
+/** @param {{ url: string, origin: string, project: string }} where @param {Uint8Array<ArrayBuffer>} sound */
+async function moveIn({ url, origin, project }, sound) {
   /** What the browser would keep, and we have to give back. */
   let cookies = ''
   /** @param {string} method @param {string} path @param {object} [body] @param {string} [link] */
@@ -72,7 +73,7 @@ async function moveIn(url, origin, sound) {
     if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`)
     return answer.status === 204 ? null : answer.json()
   }
-  const { module: shared } = await runnerImport(join(PROJECT, 'shared/src/index.ts'), {
+  const { module: shared } = await runnerImport(join(project, 'shared/src/index.ts'), {
     configFile: false,
     logLevel: 'error',
   })

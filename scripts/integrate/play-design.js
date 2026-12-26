@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { stripVTControlCharacters } from 'node:util'
 import { inPage } from './browser.js'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
@@ -22,13 +23,13 @@ const STORY_WITHIN_MS = 30_000
  * @param {{ id: string, name: string, folder: string }} design
  * @param {{
  *   browser: Browser, voice: string, work: string, note: (text: string) => Promise<void>, flows?: Flow[],
- *   pace?: number, waits?: number, until?: number, onTake?: (take: Take) => Promise<void>,
+ *   project?: string, pace?: number, waits?: number, until?: number, onTake?: (take: Take) => Promise<void>,
  * }} tools `work` is a folder for what is only needed meanwhile, `onTake` makes the film, and
  * after `until` no other flow begins
  */
 export async function playDesign(
   design,
-  { browser, voice, work, note, flows: all = FLOWS, until = Infinity, onTake, ...how },
+  { browser, voice, work, note, flows: all = FLOWS, project = PROJECT, until = Infinity, onTake, ...how },
 ) {
   /** @type {Asked[]} */
   const requests = []
@@ -40,10 +41,13 @@ export async function playDesign(
   const marks = []
   /** @type {Awaited<ReturnType<typeof openHouse>> | undefined} */
   let house
+  // Before that, nothing could be played at all, and that says something about the backend these are built with.
+  let [isOpen, error] = [false, '']
   try {
-    site.show(await build(resolve(PROJECT, design.folder), join(work, design.id)))
-    house = await openHouse(site.origin, voice)
+    site.show(await build(project, resolve(project, design.folder), join(work, design.id)))
+    house = await openHouse(site.origin, voice, project)
     site.connect(house.port)
+    isOpen = true
     let link = null
     for (const one of all) {
       if (Date.now() > until) {
@@ -69,8 +73,10 @@ export async function playDesign(
       flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) })
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
-  } catch (error) {
-    await note(`${design.id}: ${/** @type {Error} */ (error).stack}`)
+  } catch (thrown) {
+    const { message, stack } = /** @type {Error} */ (thrown)
+    if (!isOpen) error = firstTrouble(message)
+    await note(`${design.id}: ${stack}`)
   }
   for (const { method, path, status, ...where } of requests) {
     if (status >= 400 || status === 0) {
@@ -80,7 +86,7 @@ export async function playDesign(
   if (house) await note(`${design.id}, the backend said:\n${house.said()}`)
   await house?.close()
   site.close()
-  return { id: design.id, flows, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+  return { id: design.id, flows, error, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
 }
 
 /**
@@ -112,6 +118,23 @@ export async function needsStory(house, requests) {
   else if (!(await house.hasNews())) await house.answered(await house.asked())
 }
 
+/** The line that says what is wrong, out of all that was said. @param {string} said */
+function firstTrouble(said) {
+  // Vite colours what it says.
+  const lines = stripVTControlCharacters(said)
+    .split('\n')
+    .map((line) => line.trim())
+  return (
+    lines.find(
+      (line) =>
+        /error|not exported|can.t|could not|failed to/i.test(line) &&
+        !/^(?:It can’t|The backend didn’t|error during build)/.test(line),
+    ) ??
+    lines[0] ??
+    ''
+  ).slice(0, 300)
+}
+
 /** @param {import('./browser.js').Tab} tab @param {string} url @param {[string, string][]} cookies */
 async function signIn({ ask }, url, cookies) {
   for (const [name, value] of cookies) {
@@ -119,10 +142,10 @@ async function signIn({ ask }, url, cookies) {
   }
 }
 
-/** @param {string} folder @param {string} to @returns {Promise<string>} */
-async function build(folder, to) {
+/** @param {string} project @param {string} folder @param {string} to @returns {Promise<string>} */
+async function build(project, folder, to) {
   await stat(join(folder, 'index.html'))
-  const vite = join(PROJECT, 'node_modules/vite/bin/vite.js')
+  const vite = join(project, 'node_modules/vite/bin/vite.js')
   const child = spawn(process.execPath, [vite, 'build', folder, '--outDir', to, '--emptyOutDir', '--logLevel', 'warn'])
   let said = ''
   for (const from of [child.stdout, child.stderr]) from.on('data', (some) => (said += String(some)))

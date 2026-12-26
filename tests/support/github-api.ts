@@ -18,6 +18,11 @@ interface Written {
 }
 /** What the stand-in for GitHub knows. */
 export interface Known {
+  /** Which files each commit has, by the commit. */
+  trees: Record<string, Record<string, string>>
+  refs: Record<string, string>
+  commits: { sha: string; message: string; parents: string[] }[]
+  checks: { name: string; conclusion: string | null; html_url: string }[]
   roles: Record<string, string>
   files: string[]
   /** Who brought which commit last. */
@@ -74,6 +79,55 @@ export async function standInGitHub() {
     ],
     [/^GET \/pulls\/12\/files$/, () => [200, known.files.map((filename) => ({ filename }))]],
     [/^GET \/pulls\/12$/, () => [200, { ...known.pull, node_id: 'PR_12', draft: known.isDraft }]],
+    [/^GET \/compare\/\w+\.\.\.\w+$/, () => [200, { merge_base_commit: { sha: 'bbbbbbbbbb' }, files: [] }]],
+    [
+      /^GET \/git\/trees\/(\w+)$/,
+      ([sha = '']) => {
+        const files = Object.entries(known.trees[sha] ?? {})
+        const tree = files.map(([path, sha]) => ({ path, sha, mode: '100644', type: 'blob' }))
+        return [200, { sha: `tree-of-${sha}`, truncated: false, tree }]
+      },
+    ],
+    [/^GET \/git\/blobs\/\w+$/, () => [200, { encoding: 'base64', content: '' }]],
+    [
+      /^GET \/git\/ref\/heads\/(.+)$/,
+      ([name = '']) => {
+        const sha = known.refs[name]
+        return sha === undefined ? [404, {}] : [200, { object: { sha } }]
+      },
+    ],
+    [
+      /^GET \/git\/commits\/(\w+)$/,
+      ([sha]) => {
+        const one = known.commits.find((commit) => commit.sha === sha)
+        if (one) return [200, one]
+        return sha && known.trees[sha] ? [200, { sha, tree: { sha: `tree-of-${sha}` } }] : [404, {}]
+      },
+    ],
+    [/^POST \/git\/trees$/, () => [201, { sha: 'new-tree' }]],
+    [
+      /^POST \/git\/commits$/,
+      (_parts, { message, parents }) => {
+        const one = { sha: `d${String((last += 1))}`, message: String(message), parents: parents as string[] }
+        known.commits.push(one)
+        return [201, one]
+      },
+    ],
+    [
+      /^POST \/git\/refs$/,
+      (_parts, { ref, sha }) => {
+        known.refs[String(ref).replace('refs/heads/', '')] = String(sha)
+        return [201, {}]
+      },
+    ],
+    [
+      /^PATCH \/git\/refs\/heads\/(.+)$/,
+      ([name = ''], { sha }) => {
+        known.refs[name] = String(sha)
+        return [200, {}]
+      },
+    ],
+    [/^GET \/commits\/\w+\/check-runs$/, () => [200, { check_runs: known.checks }]],
     [/^GET \/activity$/, () => [200, known.pushes]],
     [
       /^POST \/graphql$/,
@@ -194,6 +248,7 @@ export async function standInGitHub() {
       known = {
         roles: { arjun: 'admin', meera: 'admin' },
         files: ['web-grey/src/ask.tsx'],
+        ...{ trees: {}, refs: { main: 'aaaaaaaaaa' }, commits: [], checks: [] },
         pushes: [{ after: 'abcdef0123', actor: { login: 'arjun' } }],
         pull: {},
         isDraft: true,
@@ -205,6 +260,7 @@ export async function standInGitHub() {
         fails: null,
         ...more,
       }
+      known.refs = { ...known.refs }
       return known
     },
   }
