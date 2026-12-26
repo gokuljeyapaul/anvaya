@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest'
+import { inside, listIn, readWorkflow, stepsOf, textOf, words, workflowNames } from '../support/workflow'
+
+const SHARED = 'postgres.yml'
+
+it('the tests with a real Postgres are in one place, for pull requests, for the night and for a release', async () => {
+  const names = await workflowNames()
+  const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
+  expect(texts.filter(({ text }) => text.includes('test:postgres')).map(({ name }) => name)).toEqual([SHARED])
+  for (const name of ['pull-request.yml', 'full-regression.yml'])
+    expect(inside(inside((await readWorkflow(name)).jobs).postgres), name).toEqual({
+      uses: `./.github/workflows/${SHARED}`,
+    })
+  // A release waits for all of the full regression.
+  expect(inside(inside((await readWorkflow('release.yml')).jobs).regression).uses).toContain('full-regression.yml')
+})
+
+it('it runs every part, and only when another workflow asks', async () => {
+  const { on, jobs, permissions } = await readWorkflow(SHARED)
+  expect([on, permissions]).toEqual([{ workflow_call: '' }, { contents: 'read' }])
+  const job = inside(inside(jobs).postgres)
+  const parts = listIn(inside(inside(job.strategy).matrix).shard)
+  const run = stepsOf(job).find((step) => words(step.run).includes('test:postgres'))
+  expect(parts).toEqual(parts.map((_part, i) => String(i + 1)))
+  expect(words(run?.run)).toBe(`npm run test:postgres -- --shard=\${{ matrix.shard }}/${String(parts.length)}`)
+  expect(words(job.name)).toContain(`of ${String(parts.length)}`)
+})
+
+it('a merge still needs every one of them', async () => {
+  const { verify } = inside((await readWorkflow('pull-request.yml')).jobs)
+  expect(listIn(inside(verify).needs)).toEqual(['tests', 'checks', 'postgres'])
+  expect(inside(verify).name).toBe('verify')
+})
