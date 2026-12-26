@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, InvitationId, PersonId } from '../ids'
+import { CircleId, InvitationId, PersonId, SendId } from '../ids'
 import {
   Circle,
   City,
@@ -64,12 +64,14 @@ export const circles = endpoints({
     path: '/circles',
     summary: 'Start a circle',
     tag: 'Circles',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/circles/:circleId', from: 'id' },
     access: signedIn,
     input: z.object({
       name: NewName,
       teller: Newcomer.optional(),
+      /** The same thing sent again under the same id gives back the first, with 200. */
+      sendId: SendId.optional(),
     }),
     output: Circle,
   },

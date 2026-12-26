@@ -37,6 +37,7 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
     { table: 'invitation', key: 'id', since: 'least(joined_at, declined_at, expires_at)' },
     { table: 'passkey_challenge', key: 'challenge_hash', since: 'expires_at', atOnce: true },
     { table: 'guess', key: 'key', since: 'ends_at' },
+    { table: 'sent_once', key: 'id', since: 'made_at' },
     { table: 'child_view', key: 'session_hash', since: 'expires_at', atOnce: true },
     { table: 'admin_session', key: 'token_hash', since: 'expires_at', atOnce: true },
   ],
