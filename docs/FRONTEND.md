@@ -44,7 +44,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
 5. A flow keeps what it was made with. Give the screen a `key` when it shows another thread, circle or link.
 6. `state.recorder` says how the recording is going, with the time left. It stops by itself, and a refused question keeps it.
-7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
+7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, `page`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
 8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. He can play it in every state where `mine` isn't null.
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
@@ -99,6 +99,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
 | `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
 | `answer.what-is-checked`                           | The words about the check, in sight before he can record                                                |
+| `answer.hear-page`                                 | Optional. "Hear this page", only where `pageToHear` gives something                                     |
 | `answer.question`                                  | The question, seen while it plays                                                                       |
 | `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                           |
 | `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before      |
@@ -265,6 +266,15 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 [API.md](API.md#answering-from-a-link-then-joining) has what to do when he joins first and sends afterwards.
 
+**He can hear the page itself.** What it always says is recorded once for each language, by AI, and served with the page. So it needs no yes to AI, and no visit costs anything.
+
+- `flow.pageToHear(part)` gives `{ language, hear, byAi }`, or null. At null, show no button. That is so until a fluent reader has checked his language, and while he records. Never read him English instead.
+- Show one big button with `hear` on it and `byAi` beside it, both with `lang={language}`. It calls `void flow.hearPage(part)`, and `flow.quiet` while `state.sound.what` is `page`. Keep the round button for the question the largest.
+- `part` is `open` on the first page, or `see` for a question without any sound, `talk` before he records, `ask_ai` once he has, and `thanks` at the end.
+- It stops by itself when he records, plays something else or sends. A `tap_again` is as for any other sound.
+- What he hears has to be what he sees, so take these English sentences from `PAGE_WORDS['en-IN']`. Only names are left out: "to your family" stands for "to Arjun".
+- The sentences, and how to check and record them, are in [TO_CHECK.md](../web/src/copy/answer-page/TO_CHECK.md).
+
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
@@ -278,6 +288,14 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - `renameThread` gives a conversation a title, or takes it away with `null`. Only the two who talk get a `changedAt` in `seeThread`: send it just as it was given, and for `look_again` load the conversation once more. A new title may have a `check` for whoever gave it, and the others read the one before until then.
 - `ask` takes `forChildId` as well. Say before that whoever hears the question will see the nickname, and show `forChild` as on a post.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
+
+#### A question gathers the family
+
+- **One card** for each question, from an entry's `gathering`: the question, who told it, how many `sides`, and `latest` for "Paati added her side". Use the entry's `id` as its key, because the card moves up when something new arrives. Tapping it opens `seeGathering`.
+- **"Meera is waiting for you"** when `waitingFor` has the person looking, with `askedBy` of that thread. Show it on the card and above everything inside, however much others have added. For whoever asked it says "Waiting for Appa", with "Ask somebody else" beside it: `handOver`.
+- **"Add your side"** under a story: `addSide`, by voice or in writing. The whole circle hears it, so say so, and keep it apart from replying, which stays between two. Hide it before the circle can hear a story. Before a written one goes, `seeSideHint` can say that it sounds like a story of its own. Then offer both, and never stand in the way. Without a hint, just send it.
+- **"Start a new story"**: `ask` with `startedFrom`. Show "Started from …" and what it led to only when `startedFrom` and `ledTo` have something. `leaveGathering` makes a side a story of its own, for whoever told it or asked.
+- **"Ask one more thing"**, for whoever asked: `ask` with `gatheringId`. Each question waits by itself.
 
 ### Looking after a circle
 
@@ -458,6 +476,11 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | Choosing a name, for anybody or a circle                                                                                            | Any text                                                             | No web address and no new line: `invalid_request`                                                                                                     |
 | `invite`                                                                                                                            |                                                                      | Can be `too_many_tries`, after 30 in a day                                                                                                            |
 | `join`                                                                                                                              |                                                                      | Can be `wrong_credentials` or `too_many_tries`, exactly as `signIn`                                                                                   |
+| **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
+| `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
+| `seeThread`, `seeNews`                                                                                                              |                                                                      | New, and left out unless it is a side: `sideOf`                                                                                                       |
+| `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
+| `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |

@@ -70,11 +70,12 @@ describe.each(Object.entries(WAYS))('Appa takes his place %s', (_, joins) => {
     const { turns } = must(await appa.call('seeThread', { threadId }))
     expect(turns.map(({ id, createdAt }) => [id, createdAt])).toEqual(asked.map(({ id, createdAt }) => [id, createdAt]))
     must(await appa.call('play', { turnId: storyId }))
+    const card = (await timelineOf(appa.call)).items.find(({ turn }) => turn?.threadId === threadId)
+    expect(card?.gathering?.latest).toMatchObject({ threadId, turnId: asked.at(-1)?.id })
     must(await appa.call('reply', { threadId, said: REALLY }))
     must(await seeMedia(appa.call, pictureId))
     const { items } = await timelineOf(appa.call)
     expect(items.find(({ id }) => id === letterId)).toMatchObject({ arrivedAt: sentAt, letter: { sentAt } })
-    expect(items.map(({ id }) => id)).toContain(storyId)
     expect(must(await atHome(appa.call)).news.map((one) => one.threadId)).toContain(threadId)
     // The story is his again, and so is the choice to delete it.
     must(await appa.call('deleteTurn', { turnId: storyId }))
