@@ -42,8 +42,8 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
   const older = createOlder((before) => call('seeCircleTimeline', { circleId, before }), arrivedAt)
 
   async function load(mayStay: () => boolean): Promise<Result<{ me: Profile; circle: Circle; children: ChildHere[] }>> {
-    const begin = older.begin()
     const coming = call('seeCircleChildren', { circleId })
+    const begin = older.begin()
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
     )
@@ -73,13 +73,6 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     return done.ok
   }
 
-  return {
-    now: state.now,
-    watch: state.watch,
-    open: page.open,
-    close: page.close,
-    kept: page.kept,
-    more: older.more,
-    takeOffTag,
-  }
+  const { open, close, kept } = page
+  return { now: state.now, watch: state.watch, open, close, kept, more: older.more, takeOffTag }
 }

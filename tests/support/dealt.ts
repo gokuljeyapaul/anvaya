@@ -5,6 +5,7 @@ import { partsOf } from './parts'
 
 /** Seconds on GitHub of the test files that take longest, on 26 December 2026. */
 const LONG: Record<string, number> = {
+  'integration/children-walk.test.ts': 159,
   'integration/live-test-runs.test.ts': 122,
   'integration/clean-command.test.ts': 106,
   'journeys/all.test.ts': 87,
