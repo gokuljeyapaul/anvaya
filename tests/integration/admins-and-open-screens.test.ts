@@ -7,6 +7,7 @@ import type { Someone } from '../support/circles'
 import { asks, tells } from '../support/conversations'
 import { seeLetter, sendLetter } from '../support/letters'
 import { seeMedia } from '../support/media'
+import { connects, opensLine } from '../support/live-line'
 import { createMemory, seeMemory, shareMemory } from '../support/memories'
 import { must } from '../support/people'
 import {
@@ -278,4 +279,14 @@ describe('what still waits when an admin closes the account of whoever shared it
     expect(await hears()).toMatchObject(NOTHING)
     expect(must(await seePost(meera.call, postId)).id).toBe(postId)
   })
+})
+
+it('an account that an admin closes has no live line any more, and gets none', async () => {
+  const { world, arjun, meera } = family
+  const [his, hers] = [await opensLine(world, arjun.call), await opensLine(world, meera.call)]
+  await disputedPost(family)
+  const { id } = await onlyCase(first.call)
+  must(await shutDown(first.call, id, 'account', 'now'))
+  expect([his.isOpen, hers.isOpen]).toEqual([false, true])
+  expect((await connects(world, arjun.call)).line).toBeNull()
 })

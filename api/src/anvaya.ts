@@ -59,7 +59,7 @@ export type { Anvaya, Ports, Settings } from './anvaya-needs'
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
-  const { ports, playLink, changes, everyMinute } = watching(outside, { ...settings, now })
+  const { ports, playLink, changes, lines, everyMinute } = watching(outside, { ...settings, now })
   const { database, signIn: kept, files, ai, email, ...forSafety } = ports
   const signIn = endingAdminsToo(database, kept)
   const common = { ...settings, db: database }
@@ -99,6 +99,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const admins = createAdmins({
     ...common,
     ...forWaiting,
+    hangUp: lines.hangUp,
     files,
     trash,
     signIn,
@@ -193,10 +194,9 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   }
   const profiles = createProfiles(database, media, safety)
   const stories = createStories({
-    ...settings,
+    ...common,
     ...forWaiting,
     noteLeft,
-    db: database,
     playLink,
     jobs,
     media,
@@ -238,6 +238,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       children,
       profiles,
       changes,
+      lines,
       circles,
       closing,
       guessing,
@@ -264,6 +265,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     }),
     {
       ...settings,
+      lines,
       checkDatabase: () => database.query('select 1'),
       can,
       admins: createAdminDoor({ identity, sessions: admins.sessions }),

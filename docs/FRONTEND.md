@@ -95,7 +95,7 @@ For sharing something, `usePosting({ circleId })`, where a circle is only what t
 
 What became of it is `useThing`:
 
-- Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more.
+- Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `useAskToShare(flow)` does all of it, and asks before taking it back too: `look(circleId)`, `askToTakeOut(circleId)`, `yes()` and `no()`.
 - `share(circleId, null)` takes it out of one. Say before that it goes for everybody there. Afterwards `doing` is `stopped`, and `how` says what is true: `unseen`, that it never opened there; `taken_back`, no more than that; `gone`, that nobody there can see it any more. It is about that circle only: somebody may see it in another one.
 - **At `gone`, they were looking at it, and it isn't there for them any more.** `useThing`, `useCircle`, `useGathering` and `useListen` have it. Show a calm sentence such as "This isn't here any more.", with a way home, never as something that went wrong, and never why. A voice has stopped by itself in the last two. Pictures, films and `useSounds` have to be drawn inside the page, so that they go with it.
 - `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
@@ -406,6 +406,18 @@ export const forLinks: Language[] = []
 
 - Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
 - `byPeople` is for help, consent and the yes to AI with its answers, the check for harm and what is held, privacy, reporting, and what children may do. It takes one sentence or a whole group. A test looks for forgotten ones, but only by a few words.
+- What has to say the same in every design stands in [`web/src/flows/same-words`](../web/src/flows/same-words/index.ts): help, consent, privacy, children, reporting, and what the two admins read. So nobody has to check it once more for each design. Put your own words around it, and they come together in one tree: `words.children.open` is yours or the same one, wherever it is written. It throws when a design writes one of them itself.
+
+  ```ts
+  import { withSameWords } from '../../../web/src/flows/same-words'
+  import { say } from '../../../web/src/flows/say'
+
+  export const en = withSameWords({ ask: { title: 'What would you like to ask?' } })
+  // en.ask.title is yours, and en.ask.agree is "I agree. Send it", as everywhere.
+  ```
+
+  Change one of them only when its meaning has been decided anew, because it changes in all designs, and its translations have to be checked again.
+
 - A name can be filled in, and never a word such as "post" or "letter": give each its own sentence.
 
 **2. Connect it once,** in `src/copy/index.ts`. A design in `web-grey/` takes `speakIn` from `'../../../web/src/flows'`:
@@ -749,7 +761,12 @@ Show the time once, such as "Opens at 10:42", and never let it tick. The flows l
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
 
-- Ask every `askAgainInSeconds` while the screen is visible, and at once when it comes back to the front or online. A hidden screen asks nothing.
+`createKeepUp` in `web/src/changes/keep-up.ts` does all of this, with `connectLine` beside it as its `connect`. A screen only says how to drop, look, cover and uncover, and calls `wake` and `rest`. What it does:
+
+- With `live: true`, open the live line: a `WebSocket` to `/api/v1/me/live`, without anything in its address. For each `ring`, ask at once. Send `ping` every 20 seconds, and when no `pong` comes back, close it.
+- While the line is open, ask every 60 seconds anyway. Without it, every `askAgainInSeconds`. Always ask at once when the line opens, and when the screen comes back to the front or online. A hidden screen asks nothing and has no line.
+- When the line closes, connect again after a pause that grows from 1 second to a minute, each a little different, or all phones would come at once. After 4401 ask first. After 4408 don't connect again.
+- **When in doubt, cover.** When neither an answer nor a sign of life on the line has come for 60 seconds, cover what others shared: "No connection. This comes back as soon as there is one." A recording that is playing may come to its end. Uncover only after `seeChanges` has answered.
 - For each thing in `gone`, take it off the screen and out of memory in the same moment, without a word about why. Stop it if it plays, take `src` away from every `audio`, `video` and `img` that showed it, call `load()`, and forget its address. Also when it is inside something else, such as a memory.
 - With `startAnew`, drop everything that others shared, and ask for it again.
 - With `hasNew`, ask again for what the screen shows. Say "Something new", and don't move what somebody is reading.

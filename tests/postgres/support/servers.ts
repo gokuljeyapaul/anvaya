@@ -7,7 +7,7 @@ import {
   createFakeSignIn,
 } from '../../../api/src/integrations/fake'
 import type { FakeAi, FakeEmail, FakeSafety } from '../../../api/src/integrations/fake'
-import type { SignInPort } from '../../../api/src/integrations/ports'
+import type { LivePort, SignInPort } from '../../../api/src/integrations/ports'
 import type { Call } from '../../../web/src/api/client'
 import { WEB_ORIGIN } from '../../support/api'
 import { openBrowser } from '../../support/browser'
@@ -60,6 +60,8 @@ export interface Outside {
     settings?: Limits & {
       /** Otherwise links are shown to whoever invites. */
       sendsEmail?: boolean
+      /** Otherwise there are no live lines, and screens ask often. */
+      live?: LivePort
     },
   ) => Server
 }
@@ -95,7 +97,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
     async settle() {
       while (begun.size > 0) await Promise.all(begun)
     },
-    startServer({ sendsEmail = true, ...limits } = {}) {
+    startServer({ sendsEmail = true, live, ...limits } = {}) {
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
@@ -113,7 +115,8 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
         background: (work: Promise<void>) => working.push(begins(work)),
       }
       // Held by a name, so that what isn't used yet still compiles.
-      const ports = { database: port, signIn, files, ai, safety, copies, email: sendsEmail ? email : null }
+      const outward = { email: sendsEmail ? email : null, live: live ?? null }
+      const ports = { database: port, signIn, files, ai, safety, copies, ...outward }
       const { app, tick } = createAnvaya(ports, settings)
       return {
         browser: (linkUrl, address = nextAddress()) => {

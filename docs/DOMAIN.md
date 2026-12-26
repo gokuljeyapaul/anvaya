@@ -348,4 +348,5 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **Not now:** a child who asks, changing pictures in a post, how people are related. Each has a place here, so none needs a `v2`. How people are related goes into the relationship.
 - **`GET /posts/{id}/circles/{circleId}` answers before the two are joined.** It is about what a `PUT` there would do, so it has the same address, and one rule says who may ask.
 - **`/me/changes` isn't a list**, and holds nothing to read. It says what to drop, and that asking again is worth it. So there is one way out for private things, and each time access is checked.
+- **`GET /me/live` isn't in the tables**, because it is no request with an answer. It opens the line that says "ask again".
 - **Keeping something for oneself has no address of its own.** A memory that is shared with nobody does it.
