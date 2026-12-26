@@ -171,6 +171,7 @@ The last column has the name each request goes by in the contract.
 | GET    | /me/changes               | `?since=` what the last answer gave. Asked every few seconds | `seeChanges`      |
 | GET    | /me/news                  |                                                              | `seeNews`         |
 | PUT    | /me/news/{threadId}       | Up to which turn one has heard it. That much isn't news      | `markHeard`       |
+| PUT    | /me/seen                  | A post, letter or memory one has opened. Nobody else is told | `markSeen`        |
 | PUT    | /me/pinned-circles        | All of them at once, in order                                | `pinCircles`      |
 | GET    | /me/voice                 |                                                              | `seeVoice`        |
 | PUT    | /me/voice                 | The only way to say yes                                      | `lendVoice`       |
