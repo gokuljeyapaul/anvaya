@@ -1,4 +1,5 @@
 import type { ThreadCard, ThreadId } from '@anvaya/shared'
+import { useEffect, useRef } from 'react'
 import { nameIn, useGathering } from '../../../web/src/flows'
 import type { GatheringPage, Part } from '../../../web/src/flows'
 import { en } from '../copy/en'
@@ -14,7 +15,7 @@ interface Props {
 }
 
 /** A question with its story, and what the family added to it. */
-export function GatheringScreen({ threadId }: { threadId: ThreadId }) {
+export function GatheringScreen({ threadId, isNew = false }: { threadId: ThreadId; isNew?: boolean }) {
   const [state, flow] = useGathering(threadId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, members, parts, circleId } = state.data
@@ -25,6 +26,7 @@ export function GatheringScreen({ threadId }: { threadId: ThreadId }) {
   return (
     <Page title={main.question ? en.listen.asks(from, to) : en.gathering.storyBy(to)} back={`/circles/${circleId}`}>
       <WaitsForMe page={state.data} />
+      {isNew && main.thread.id === threadId && <Done text={en.side.done.itsOwn} />}
       <One part={main} page={state.data} flow={flow} isMain />
       {added.map((part) => (
         <div
@@ -32,13 +34,47 @@ export function GatheringScreen({ threadId }: { threadId: ThreadId }) {
           className="col side"
           data-step={part.thread.sideOf === undefined ? undefined : 'gathering.side'}
         >
-          <One part={part} page={state.data} flow={flow} isMain={false} />
+          {isNew && part.thread.id === threadId && <Done text={en.side.done.here} />}
+          {main.story && isRepeated(part, parts) && part.isWaiting ? (
+            <AlsoWaiting part={part} page={state.data} />
+          ) : (
+            <One part={part} page={state.data} flow={flow} isMain={false} isRepeated={isRepeated(part, parts)} />
+          )}
         </div>
       ))}
       <Trouble page={state.data} flow={flow} />
       <Next main={main} page={state.data} />
       <Links page={state.data} />
     </Page>
+  )
+}
+
+/** What they added, in sight and said aloud by a screen reader. */
+function Done({ text }: { text: string }) {
+  const here = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    here.current?.scrollIntoView({ block: 'center' })
+  }, [])
+  return (
+    <p ref={here} role="status" data-step="side.done">
+      <b>{text}</b>
+    </p>
+  )
+}
+
+/** Somebody else was asked the same. Only seen for a typed question: nothing says it of a spoken one. */
+function isRepeated({ thread, question }: Part, parts: Part[]): boolean {
+  const same = parts.find((one) => one.question?.text && one.question.text === question?.text)
+  return same !== undefined && same.thread.id !== thread.id
+}
+
+/** The story is told, so this one isn't urgent any more. */
+function AlsoWaiting({ part: { thread }, page }: { part: Part; page: GatheringPage }) {
+  if (page.waitsForMe?.threadId === thread.id) return null
+  return (
+    <p className="small soft" data-step="gathering.waiting-for">
+      {en.gathering.alsoWaitingFor(nameIn(page.members, thread.teller) ?? en.somebody)}
+    </p>
   )
 }
 
@@ -56,12 +92,12 @@ function WaitsForMe({ page: { waitsForMe, parts, members } }: Pick<Props, 'page'
   )
 }
 
-function One({ part, page, flow, isMain }: Props & { part: Part; isMain: boolean }) {
+function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isMain: boolean; isRepeated?: boolean }) {
   const { thread, isWaiting, mayHandOver, mayTell } = part
   const isMine = page.waitsForMe?.threadId === thread.id
   return (
     <>
-      <Story part={part} page={page} flow={flow} isMain={isMain} />
+      <Story part={part} page={page} flow={flow} isMain={isMain} isRepeated={isRepeated} />
       {mayTell && !isMine && (
         <Link to={`/threads/${thread.id}/tell`} className="big quiet" data-step="listen.tell">
           {en.gathering.tellToo}
@@ -137,21 +173,25 @@ function AskFurther({ main: { thread, story }, page }: { main: Part; page: Gathe
   )
 }
 
-function Links({ page: { startedFrom, ledTo } }: Pick<Props, 'page'>) {
+function Links({ page: { startedFrom, ledTo, members } }: Pick<Props, 'page'>) {
   return (
     <>
-      {startedFrom && <Others title={en.gathering.startedFrom} cards={[startedFrom]} />}
-      {ledTo.length > 0 && <Others title={en.gathering.ledTo} cards={ledTo} />}
+      {startedFrom && <Others title={en.gathering.startedFrom} cards={[startedFrom]} members={members} />}
+      {ledTo.length > 0 && <Others title={en.gathering.ledTo} cards={ledTo} members={members} />}
     </>
   )
 }
 
-const Others = ({ title, cards }: { title: string; cards: ThreadCard[] }) => (
+type OthersProps = { title: string; cards: ThreadCard[] } & Pick<GatheringPage, 'members'>
+const Others = ({ title, cards, members }: OthersProps) => (
   <section className="col">
     <h2>{title}</h2>
     {cards.map((card) => (
       <Link key={card.id} to={`/threads/${card.id}`} className="card outlined" data-step="gathering.link">
-        {card.title ?? card.readAloud?.text ?? card.question ?? en.gathering.aStory}
+        {card.title ??
+          card.readAloud?.text ??
+          card.question ??
+          en.gathering.storyBy(nameIn(members, card.teller) ?? en.somebody)}
       </Link>
     ))}
   </section>

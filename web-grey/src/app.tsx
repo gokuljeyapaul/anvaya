@@ -33,10 +33,10 @@ export function App() {
     return <AskScreen key={address} start={start} />
   }
   if (pathname === '/post') return <PostScreen key={address} circleId={searchParams.get('circle') ?? undefined} />
-  return <OneOf pathname={pathname} />
+  return <OneOf pathname={pathname} added={searchParams.get('added')} />
 }
 
-function OneOf({ pathname }: { pathname: string }) {
+function OneOf({ pathname, added }: { pathname: string; added: string | null }) {
   const [, place, id = '', then] = pathname.split('/')
   const circleId = CircleId.safeParse(id)
   if (place === 'circles' && circleId.success) {
@@ -45,8 +45,9 @@ function OneOf({ pathname }: { pathname: string }) {
   }
   const threadId = ThreadId.safeParse(id)
   if (place === 'threads' && threadId.success) {
-    const Screen = then === 'tell' ? TellScreen : then === 'side' ? SideScreen : GatheringScreen
-    return <Screen key={id} threadId={threadId.data} />
+    if (then === 'tell') return <TellScreen key={id} threadId={threadId.data} />
+    if (then === 'side') return <SideScreen key={id} threadId={threadId.data} />
+    return <GatheringScreen key={id} threadId={threadId.data} isNew={added !== null} />
   }
   const which = thingAt(place, id)
   if (which) return <ThingScreen key={id} which={which} />

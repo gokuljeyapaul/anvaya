@@ -12,8 +12,10 @@ function watch(changed: () => void): () => void {
 
 export const useAddress = () => useSyncExternalStore(watch, () => window.location.pathname + window.location.search)
 
-export function goTo(address: string): void {
-  window.history.pushState(null, '', address)
+/** With `instead`, going back doesn't come here again. */
+export function goTo(address: string, { instead = false } = {}): void {
+  if (instead) window.history.replaceState(null, '', address)
+  else window.history.pushState(null, '', address)
   window.scrollTo(0, 0)
   window.dispatchEvent(new PopStateEvent(MOVED))
 }

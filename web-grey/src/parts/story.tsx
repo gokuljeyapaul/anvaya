@@ -13,14 +13,16 @@ interface Props {
   flow: Flow
   /** The one that everything here began with. */
   isMain: boolean
+  /** The question stands above already. */
+  isRepeated?: boolean
 }
 
 /** One question or story. The first has everything open, and what was added to it is smaller. */
 export function Story(props: Props) {
-  const { part, page, flow, isMain } = props
+  const { part, page, flow, isMain, isRepeated = false } = props
   return (
     <>
-      <Question part={part} page={page} flow={flow} />
+      {!isRepeated && <Question part={part} page={page} flow={flow} />}
       {part.story && <Told {...props} story={part.story} />}
       {part.replies.length > 0 && (
         <section className="col">
@@ -104,7 +106,7 @@ function Teller({ story, part: { thread }, page: { sound, me }, flow, isMain, na
       <span className="grow">
         <b>{thread.sideOf === undefined ? name : side}</b>
         <br />
-        {isMain && <span className="small soft">{en.listen.story}</span>}
+        {isMain && story.hasAudio && <span className="small soft">{en.listen.story}</span>}
       </span>
       {story.hasAudio && (
         <PlayButton

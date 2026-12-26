@@ -8,6 +8,7 @@ export const gathering = {
     waitsForYou: (name: string) => `${name} is waiting for you`,
     waitsText: 'They would love to hear it from you.',
     waitingFor: (name: string) => `Waiting for ${name}`,
+    alsoWaitingFor: (name: string) => `Also waiting for ${name}`,
     waitingText: 'It shows here by itself as soon as there is a story.',
     tellToo: 'You can still tell it too',
     somebodyElse: 'Ask somebody else',
@@ -29,7 +30,6 @@ export const gathering = {
     leaving: 'One moment…',
     startedFrom: 'It started from',
     ledTo: 'It led to',
-    aStory: 'A story',
     trouble: {
       offline: 'No connection. Nothing has changed.',
       signed_out: 'You were signed out. Sign in, and try again.',
@@ -48,8 +48,7 @@ export const gathering = {
     hint: 'AI thinks that this could be a story of its own.',
     here: 'Add it here',
     itsOwn: 'Make it a story of its own',
-    sent: { here: 'Your side is there', itsOwn: 'Your story is there', held: 'Only you see it for now' },
-    see: 'See it',
+    done: { here: 'Your side is there now.', itsOwn: 'Your story is there now.' },
     trouble: {
       offline: 'No connection. What you said is still here.',
       signed_out: 'You were signed out. Sign in, and it is added. What you said is still here.',

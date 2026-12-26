@@ -1,24 +1,26 @@
 import type { ThreadId } from '@anvaya/shared'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isReadyToAdd, nameIn, useSide } from '../../../web/src/flows'
 import type { SideState } from '../../../web/src/flows'
 import { en } from '../copy/en'
-import { CheckNote } from '../parts/check-note'
 import { Icon } from '../parts/icons'
 import { MayAi } from '../parts/may-ai'
 import { NotNow, Page } from '../parts/page'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
-import { Link } from '../router'
+import { goTo } from '../router'
 
 type Flow = ReturnType<typeof useSide>[1]
 type Writing = Extract<SideState, { show: 'writing' }>
-type Sent = Extract<SideState, { show: 'sent' }>
 
 export function SideScreen({ threadId }: { threadId: ThreadId }) {
   const [state, flow] = useSide(threadId)
+  const mine = state.show === 'sent' ? state.threadId : null
+  useEffect(() => {
+    if (mine) goTo(`/threads/${mine}?added`, { instead: true })
+  }, [mine])
   if (state.show === 'writing') return <Add state={state} flow={flow} />
-  if (state.show === 'sent') return <Added state={state} />
+  if (state.show === 'sent') return null
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
 
@@ -111,17 +113,5 @@ function Send({ state, flow }: { state: Writing; flow: Flow }) {
         </button>
       )}
     </div>
-  )
-}
-
-function Added({ state: { check, isItsOwn, threadId } }: { state: Sent }) {
-  const isOpen = check === null || check.status === 'fine'
-  return (
-    <Page title={isOpen ? en.side.sent[isItsOwn ? 'itsOwn' : 'here'] : en.side.sent.held}>
-      <CheckNote check={check} words={en.check} />
-      <Link to={`/threads/${threadId}`} className="big end" data-step="side.done">
-        {en.side.see}
-      </Link>
-    </Page>
   )
 }
