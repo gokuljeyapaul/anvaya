@@ -12,6 +12,7 @@ const LONG: Record<string, number> = {
   'lock-order-accounts.test.ts': 171,
   'disputes-attacks.test.ts': 92,
   'gatherings-attacked.test.ts': 88,
+  'child-cases-wait-at-once.test.ts': 83,
 }
 const SHORT = 8
 

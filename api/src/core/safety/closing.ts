@@ -1,5 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
-import { decidedByAdmin } from '../../access/decided'
+import { decidedByAdmin, isOfItsFiles } from '../../access/decided'
 import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
 import { createClosedFiles } from './closed-files'
@@ -19,7 +19,7 @@ async function reportsOf(tx: DatabasePort, { kind, id, files }: Thing, content: 
             coalesce(json_agg(report.by_id) filter (where category = 'child_sexual'), '[]') as "ofAChild"
        from report join safety_check looked on looked.id = report.check_id
       where looked.${kind}_id = $1 and not answered
-        and (report.content = $2 or (category in ('intimate', 'child_sexual') and report.paths && $3::text[]))`,
+        and (report.content = $2 or ${isOfItsFiles('$3')})`,
     [id, content, files.map(({ path }) => path)],
   )
   if (!said) throw new Error('Counting gave no answer')
