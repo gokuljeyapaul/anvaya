@@ -1,4 +1,4 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite'
+import type { PGlite } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import {
@@ -13,6 +13,7 @@ import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { V1, WEB_ORIGIN } from './api'
+import { asPort } from './as-port'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LINK_SECRET } from './live'
@@ -117,6 +118,8 @@ export interface WorldOptions {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** How many circles one person can be in. */
+  circlesPerPersonMax?: number
   /** The biggest file of each kind, in MB. */
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number
@@ -275,25 +278,4 @@ export async function createWorld({
     },
   }
   return world
-}
-
-type Note = (sql: string) => void | Promise<void>
-
-/** `changed` gets the size of each change: a whole transaction, or a query on its own. */
-function asPort(db: PGlite | Transaction, note: Note, changed: number[]): DatabasePort {
-  return {
-    query: async <Row>(sql: string, params: readonly unknown[] = []) => {
-      await note(sql)
-      const { rows, affectedRows = 0 } = await db.query<Row>(sql, [...params])
-      if (!/^\s*select/i.test(sql)) changed.push(affectedRows)
-      return rows
-    },
-    transaction: async (work) => {
-      if (!('transaction' in db)) return work(asPort(db, note, changed))
-      const inside: number[] = []
-      const result = await db.transaction((tx) => work(asPort(tx, note, inside)))
-      changed.push(inside.reduce((sum, rows) => sum + rows, 0))
-      return result
-    },
-  }
 }

@@ -1,4 +1,4 @@
-import type { Circle, CircleId, Entry, Output, Profile, Thread, ThreadCard, ThreadId } from '@anvaya/shared'
+import type { Circle, CircleId, Entry, Output, Profile, ThreadId } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
@@ -6,13 +6,11 @@ import { createPage } from './page'
 import type { PageState } from './page'
 import { together } from './together'
 
-/** One card on a timeline. A conversation is there once, where something was last said in it. */
+/** One card on a timeline. A question with all that belongs to it is one, as `entry.gathering`. */
 export interface TimelineItem {
-  /** `kind` says what it is. A design shows nothing for a kind it doesn't know. */
+  /** `kind` says what it is. A design shows nothing for a kind it doesn't know. Its `id` is the key: a card moves up. */
   entry: Entry
-  /** The conversation that a question, story or reply is part of. Null when it couldn't be loaded. */
-  talk: ThreadCard | null
-  /** Something in this conversation hasn't been heard yet. The backend doesn't keep this for a post, letter or memory. */
+  /** Something in this gathering hasn't been heard yet. The backend doesn't keep this for a post, letter or memory. */
   isNew: boolean
 }
 
@@ -43,34 +41,27 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
   let entries: Entry[] = []
   let next: string | null = null
   let news = new Set<ThreadId>()
-  const talks = new Map<ThreadId, ThreadCard>()
   const more = hold<'idle' | 'loading' | 'failed'>('idle')
 
   async function load(): Promise<Result<Omit<CirclePage, 'more' | 'timeline'>>> {
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
-      ...[call('seeThreads', { circleId, limit: 50 }), call('seeNews', { limit: 50 })],
+      call('seeNews', { limit: 50 }),
     )
     if (!all.ok) return all
-    const [me, circle, page, threads, fresh] = all.data
-    for (const thread of threads.items) talks.set(thread.id, thread)
-    await loadTalksOf(page.items)
-    news = new Set(fresh.items.map(({ threadId }) => threadId))
+    const [me, circle, page, fresh] = all.data
+    // A side is new in the gathering of what it was added to.
+    news = new Set(fresh.items.flatMap(({ threadId, sideOf }) => (sideOf ? [threadId, sideOf] : [threadId])))
     begin(page)
     return { ok: true, data: { me, circle } }
   }
 
-  /** Only those that aren't among the last questions. */
-  async function loadTalksOf(some: Entry[]): Promise<void> {
-    const missing = new Set(some.flatMap(({ turn }) => (turn && !talks.has(turn.threadId) ? [turn.threadId] : [])))
-    const seen = await Promise.all([...missing].map((threadId) => call('seeThread', { threadId })))
-    for (const thread of seen) if (thread.ok) talks.set(thread.data.id, cardOf(thread.data))
-  }
-
   /** Puts the first page on top of the older ones they have asked for. */
   function begin(page: Page): void {
-    const known = new Set(entries.map(({ id }) => id))
-    const last = page.next === null ? undefined : page.items.findLast(({ id }) => known.has(id))
+    // What came up meanwhile says nothing about what is between.
+    const known = new Map(entries.map(({ id, arrivedAt }) => [id, arrivedAt]))
+    const stays = ({ id, arrivedAt }: Entry) => known.has(id) && known.get(id) === arrivedAt
+    const last = page.next === null ? undefined : page.items.findLast(stays)
     if (!last) {
       // There is nothing older, or so much is new that something in between may be missing.
       entries = page.items
@@ -91,7 +82,7 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     const left = next === null ? 'none' : 'there'
     const data: CirclePage = {
       ...state.data,
-      timeline: itemsOf(entries, talks, news),
+      timeline: entries.map((entry) => ({ entry, isNew: isNew(entry, news) })),
       more: waiting === 'idle' ? left : waiting,
     }
     return { show: 'ready', data }
@@ -108,7 +99,6 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
       if (before === null || more.now() === 'loading') return
       more.set('loading')
       const older = await call('seeCircleTimeline', { circleId, before })
-      if (older.ok) await loadTalksOf(older.data.items)
       // The timeline may have begun again meanwhile, and then this page has no place in it.
       if (older.ok && next === before) {
         const known = new Set(entries.map(({ id }) => id))
@@ -120,22 +110,8 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
   }
 }
 
-function itemsOf(entries: Entry[], talks: Map<ThreadId, ThreadCard>, news: Set<ThreadId>): TimelineItem[] {
-  const shown = new Set<ThreadId>()
-  return entries.flatMap((entry) => {
-    const threadId = entry.turn?.threadId
-    if (!threadId) return [{ entry, talk: null, isNew: false }]
-    if (shown.has(threadId)) return []
-    shown.add(threadId)
-    return [{ entry, talk: talks.get(threadId) ?? null, isNew: news.has(threadId) }]
-  })
-}
-
-function cardOf({ id, circleId, askedBy, teller, title, turns }: Thread): ThreadCard {
-  const waiting = !turns.some(({ kind }) => kind === 'story')
-  const named = { id, circleId, askedBy, teller, waiting, ...(title !== undefined && { title }) }
-  const question = turns.find(({ kind }) => kind === 'question')
-  if (!question) return { ...named, askedAt: '', question: null, readAloud: null }
-  const { createdAt: askedAt, text, readAloud, forChild, check } = question
-  return { ...named, askedAt, question: text, readAloud, ...(forChild && { forChild }), ...(check && { check }) }
+function isNew({ turn, gathering }: Entry, news: Set<ThreadId>): boolean {
+  if (!gathering) return false
+  const threads = [turn?.threadId, gathering.latest.threadId, ...gathering.waitingFor.map(({ threadId }) => threadId)]
+  return threads.some((id) => id !== undefined && news.has(id))
 }

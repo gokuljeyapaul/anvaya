@@ -1,5 +1,6 @@
 import type { AiPorts, Prices } from '../ports'
 import { answerIn, asMessages, createStoryReader } from '../chat'
+export { createAppWords } from './app-words'
 import { createClient } from './client'
 import type { SarvamNeeds } from './client'
 import { createCloneVoice } from './clone'

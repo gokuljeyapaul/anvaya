@@ -7,6 +7,7 @@ import type { ChangesDoor } from '../core/changes'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
+import type { Home } from '../core/home'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
@@ -43,6 +44,7 @@ export interface Modules {
   newAccounts: NewAccounts
   phones: KnownPhones
   helper: Helper
+  home: Home
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -76,6 +78,7 @@ export function createHandlers({
   newAccounts,
   phones,
   helper,
+  home,
   profiles,
   identity,
   invitations,
@@ -101,7 +104,7 @@ export function createHandlers({
 
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
-    ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
+    ...createCircleHandlers({ circles, home, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
