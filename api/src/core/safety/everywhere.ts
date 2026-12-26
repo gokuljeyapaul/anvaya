@@ -1,4 +1,3 @@
-import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClosedFiles } from './closed-files'
 import type { Due } from './closed-files'
@@ -27,41 +26,48 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     })
   }
 
-  async function settle(due: Due): Promise<void> {
-    const { print, becauseOf } = due
+  /** False when somebody has to try again. */
+  async function settle(due: Due): Promise<boolean> {
+    const print = due.print ?? (await looking.printAt(due.path))
+    // A recording from before there was a list of files, which nobody else has.
+    if (print === null) return true
+    if (due.print === null) await closed.notePrint(due.path, print)
+    const areAllFound = await looking.findCopies(print)
     const known = await closed.find(print)
-    let isAnswered = true
-    let isOpen = !known?.isClosed
-    if (known && !known.isClosed && known.isSuspected) {
-      const verdict = await looking.strictly(print, becauseOf).catch(() => null)
-      isAnswered = verdict !== null
-      isOpen = verdict === 'fine'
-      await closed.noteStrictLook(print, isOpen)
-    }
+    if (known?.isClosed) await closed.setSuspected(print, 'closed')
+    const seen = known?.isSuspected && !known.isClosed ? await looking.strictly(print, due.becauseOf) : null
+    if (seen) await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
+    const isOpen = !known?.isClosed && (seen === null || seen === 'fine')
     // Nobody is looked at again for a picture of theirs: that is closed by itself.
-    for (const which of await whatHolds(db, print)) await lookAnew(which, isOpen ? ['held', 'unsure'] : OPEN)
-    await closed.done(due, isAnswered)
+    for (const which of await whatHolds(db, print)) await follow(which, isOpen)
+    return areAllFound && seen !== 'no answer'
   }
 
-  const say = async (files: SharedFile[], note: (print: string) => Promise<void>) => {
-    for (const file of files) await note(await looking.printOf(file))
-    // Whatever was shared before anybody knew its fingerprint.
-    for (const file of files) await looking.findCopies(file)
+  async function follow(which: Which, isOpen: boolean): Promise<void> {
+    const thing = await readThing(db, which)
+    const paths = thing?.files.map(({ path }) => path) ?? []
+    const opens = isOpen && thing !== null && !(await closed.isReportedHere(paths, thing))
+    await lookAnew(which, opens ? ['held', 'unsure'] : OPEN)
+  }
+
+  const say = async (files: SharedFile[], note: (path: string) => Promise<void>) => {
+    for (const { path } of files) await note(path)
   }
 
   return {
-    /** Somebody said that these are sexual with a child. */
-    suspect: (files: SharedFile[], becauseOf: string, by: PersonId, isSaidByTwo: boolean) =>
-      say(files, (print) => closed.suspect(print, becauseOf, by, isSaidByTwo)),
-    /** An admin closes them for good. Without `about` for an order, which makes no child case. */
+    /** An admin closes them for good. Without `about` for an order, which isn't about a child. */
     close: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (print) => closed.decide(print, becauseOf, 'closed', about)),
+      say(files, (path) => closed.decide(path, becauseOf, 'closed', about)),
     /** An admin takes back what was said because of this thing, and only that. */
     open: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (print) => closed.decide(print, becauseOf, 'fine', about)),
+      say(files, (path) => closed.decide(path, becauseOf, 'fine', about)),
     /** All that has to open or close because of that. */
     async settle(): Promise<void> {
-      for (let due = await closed.takeDue(); due; due = await closed.takeDue()) await settle(due)
+      for (let due = await closed.takeDue(); due; due = await closed.takeDue()) {
+        // What storage doesn't give now, it gives later.
+        const isDone = await settle(due).catch(() => false)
+        await closed.done(due, isDone)
+      }
     },
   }
 }

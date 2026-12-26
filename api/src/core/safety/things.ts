@@ -149,19 +149,36 @@ export const whatHolds = (db: DatabasePort, print: string) =>
     [print],
   )
 
-const filesWhere = (which: string) => `select file from (select ${FILE} as file from media where ${which}) found`
-const READY = `media.status = 'ready' and media.deleted_at is null`
-
-export async function copyOf(db: DatabasePort, print: string): Promise<SharedFile | null> {
-  const [found] = await db.query<{ file: SharedFile }>(filesWhere(`print = $1 and ${READY} limit 1`), [print])
-  return found?.file ?? null
-}
-
-/** No more than somebody can read at once. */
-export async function withoutPrint(db: DatabasePort, { kind, bytes }: SharedFile): Promise<SharedFile[]> {
+const filesWhere = async (db: DatabasePort, which: string, value: string) => {
   const found = await db.query<{ file: SharedFile }>(
-    filesWhere(`print is null and kind = $1 and bytes = $2 and ${READY} limit 100`),
-    [kind, bytes],
+    `select file from (select ${FILE} as file from media where ${which}) found`,
+    [value],
   )
   return found.map(({ file }) => file)
 }
+const READY = `media.status = 'ready' and media.deleted_at is null`
+/** No more than somebody can read at once. */
+export const MOST_AT_ONCE = 10
+
+export const fileAt = async (db: DatabasePort, path: string) => (await filesWhere(db, 'path = $1', path))[0] ?? null
+export const copyOf = async (db: DatabasePort, print: string) =>
+  (await filesWhere(db, `print = $1 and ${READY} limit 1`, print))[0] ?? null
+export const withoutPrint = (db: DatabasePort, print: string) =>
+  filesWhere(
+    db,
+    `print is null and ${READY} and bytes in (select bytes from media known where known.print = $1)
+      limit ${String(MOST_AT_ONCE)}`,
+    print,
+  )
+
+const CIRCLES: Record<CheckedKind, (id: string) => string> = {
+  post: (id) => `select circle_id from post_circle where post_id = ${id}`,
+  memory: (id) => `select circle_id from memory_circle where memory_id = ${id}`,
+  letter: (id) => `select circle_id from letter where id = ${id}`,
+  turn: (id) => `select circle_id from thread where id = (select thread_id from turn where id = ${id})`,
+  person: (id) => `select circle_id from circle_member where person_id = ${id} and removed_at is null`,
+  circle: (id) => `select id from circle where id = ${id}`,
+  invitation: (id) => `select circle_id from invitation where id = ${id}`,
+}
+/** Where it is shared, as SQL. */
+export const circlesOf = ({ kind }: Pick<Which, 'kind'>, id = '$1') => CIRCLES[kind](`${id}::uuid`)

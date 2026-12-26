@@ -1,3 +1,4 @@
+import type { PersonId } from '@anvaya/shared'
 import { signedWith } from '../../access/secret-token'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
@@ -8,10 +9,10 @@ import { createLooks } from './looks'
 import type { Begun } from './looks'
 import { createSafetyMoney, FOR_REPORTED, isTooLong, longestMinutes } from './money'
 import type { SafetyLimits } from './money'
-import { CANT_BE_OPENED, KNOWN, verdictOf } from './rules'
+import { CANT_BE_OPENED, verdictOf } from './rules'
 import type { Verdict } from './rules'
-import { copyOf, withoutPrint } from './things'
-import type { SharedFile, Thing } from './things'
+import { copyOf, fileAt, MOST_AT_ONCE, withoutPrint } from './things'
+import type { SharedFile, Thing, Which } from './things'
 
 export interface LookingNeeds extends SafetyLimits, MostSeconds {
   db: DatabasePort
@@ -46,6 +47,8 @@ export class NotCleanedYet extends Error {
 const FINE: Verdict = { verdict: 'fine', about: null, help: false, sure: 0, intimate: 0 }
 /** A bigger file is known by its place, because reading all of it would take a Worker's whole memory. */
 const READ_UP_TO_BYTES = 12_000_000
+/** The same file can be sent as either. */
+const SAME_AS: Partial<Record<SharedFile['kind'], string>> = { page: 'picture', voice_sample: 'voice' }
 /** How long a film lasts at least, most of the time. */
 const FILM_BYTES_A_MINUTE = 8_000_000
 
@@ -71,7 +74,7 @@ export function createLooking(needs: LookingNeeds) {
   /** Keeps it, so that its copies are found. */
   async function printOf({ path, kind, bytes }: SharedFile): Promise<string> {
     const what = bytes > READ_UP_TO_BYTES ? path : hexOf(await digestOf(await files.read(path)))
-    const print = await signedWith(linkSecret, `safety/${kind}/${what}`)
+    const print = await signedWith(linkSecret, `safety/${SAME_AS[kind] ?? kind}/${what}`)
     await db.query('update media set print = $2 where path = $1 and print is distinct from $2', [path, print])
     return print
   }
@@ -109,18 +112,29 @@ export function createLooking(needs: LookingNeeds) {
     return text.trim() === '' ? FINE : lookAt(payer, { kind: 'words', text })
   }
 
-  /** What is known of it already comes first, whatever an earlier look said. */
-  async function lookAtFile(payer: string | null, file: SharedFile, becauseOf: string): Promise<Verdict> {
+  /**
+   * What is known of it already comes first, whatever an earlier look said. That makes no child case: whoever shares a
+   * copy of what others reported may know nothing of that.
+   */
+  async function lookAtFile(payer: string | null, file: SharedFile, thing: Which & { author: PersonId | null }) {
     if (file.status !== 'ready') return lookInto(payer, file, '')
     const print = await printOf(file)
     const known = await closed.find(print)
-    if (known?.isClosed) {
-      if (known.isOfAChild) await closed.found(print, becauseOf, false)
-      return known.isOfAChild ? KNOWN : CANT_BE_OPENED
-    }
-    if (known && !known.isSuspected) return FINE
-    const seen = await (known ? lookInto(FOR_REPORTED, file, `${print}/strict`) : lookInto(payer, file, print))
-    if (seen.about === 'child_sexual') await closed.found(print, becauseOf, true)
+    if (known?.isClosed) return CANT_BE_OPENED
+    if (!known) return noteFound(file, thing.id, await lookInto(payer, file, print))
+    if (!known.isSuspected) return FINE
+    if (await closed.isReportedHere([file.path], thing)) return CANT_BE_OPENED
+    return lookStrictly(file, print, thing.id)
+  }
+
+  async function lookStrictly(file: SharedFile, print: string, becauseOf: string): Promise<Verdict> {
+    const seen = await noteFound(file, becauseOf, await lookInto(FOR_REPORTED, file, `${print}/strict`))
+    if (seen.verdict === 'fine') await closed.setSuspected(print, 'suspected')
+    return seen
+  }
+
+  async function noteFound(file: SharedFile, becauseOf: string, seen: Verdict): Promise<Verdict> {
+    if (seen.about === 'child_sexual') await closed.found(file.path, becauseOf)
     return seen
   }
 
@@ -156,34 +170,45 @@ export function createLooking(needs: LookingNeeds) {
   }
 
   /** With a yes to AI, a story is written down once: for this, and for all that is made of it. */
-  async function lookAtTurn(payer: string | null, id: string, files: SharedFile[]): Promise<Verdict> {
+  async function lookAtTurn(payer: string | null, turn: Thing): Promise<Verdict> {
+    const { id, files } = turn
     const written = files.length > 0 ? await needs.writtenDown(id) : null
     if (written?.text === null) throw new NotWrittenYet()
     if (written?.text?.trim()) return lookAtWords(payer, written.text)
-    return untilNotFine(files.map((file) => () => lookAtFile(payer, file, id)))
+    return untilNotFine(files.map((file) => () => lookAtFile(payer, file, turn)))
   }
 
   return {
     lengths,
-    printOf,
-    /** So many that came before their fingerprint was kept, and are as big. */
-    async findCopies(file: SharedFile): Promise<void> {
-      for (const other of await withoutPrint(db, file)) await printOf(other)
+    /** Null when there is no such file any more. */
+    async printAt(path: string): Promise<string | null> {
+      const file = await fileAt(db, path)
+      return file && printOf(file)
     },
-    /** At a file that somebody reported as sexual with a child. Paid once, however many share it. */
-    async strictly(print: string, becauseOf: string): Promise<Verdict['verdict']> {
+    /** What came before its fingerprint was kept, and is as big. False when there may be more. */
+    async findCopies(print: string): Promise<boolean> {
+      const others = await withoutPrint(db, print)
+      const read = await Promise.allSettled(others.map(printOf))
+      return others.length < MOST_AT_ONCE && read.every(({ status }) => status === 'fulfilled')
+    },
+    /** At a file that somebody reported as sexual with a child. Paid once, however many share it. Null when nobody does. */
+    async strictly(print: string, becauseOf: string): Promise<Verdict['verdict'] | 'no answer' | null> {
       const file = await copyOf(db, print)
-      return file ? (await lookAtFile(FOR_REPORTED, file, becauseOf)).verdict : 'held'
+      if (!file) return null
+      return lookStrictly(file, print, becauseOf).then(
+        ({ verdict }) => verdict,
+        () => 'no answer' as const,
+      )
     },
     async at(thing: Thing): Promise<Verdict> {
       if (lengths.isLongStory(thing)) throw new TooLongToShare()
-      const { kind, id, author, payer, words, files: shared } = thing
+      const { kind, author, payer, words, files: shared } = thing
       const pays = payer ?? author
       return untilNotFine([
         ...words.map((text) => () => lookAtWords(pays, text)),
         ...(kind === 'turn'
-          ? [() => lookAtTurn(pays, id, shared)]
-          : shared.map((file) => () => lookAtFile(pays, file, id))),
+          ? [() => lookAtTurn(pays, thing)]
+          : shared.map((file) => () => lookAtFile(pays, file, thing))),
       ])
     },
   }
