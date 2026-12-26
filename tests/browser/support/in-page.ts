@@ -86,6 +86,6 @@ export async function hearsOnTheLine(path: string, ping: string): Promise<unknow
 export function tellsWhatIsRefused(): void {
   addEventListener('securitypolicyviolation', ({ blockedURI, effectiveDirective }) => {
     // Zod tries once whether it may make code from text, and goes on without.
-    if (blockedURI !== 'eval') console.error(`Refused by ${effectiveDirective}: ${blockedURI}`)
+    if (blockedURI !== 'eval') reportError(new Error(`Refused by ${effectiveDirective}: ${blockedURI}`))
   })
 }

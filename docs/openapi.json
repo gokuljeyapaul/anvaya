@@ -19643,6 +19643,10 @@
           "opensAt": {
             "$ref": "#/components/schemas/Timestamp"
           },
+          "isKeptBack": {
+            "type": "boolean",
+            "const": true
+          },
           "check": {
             "$ref": "#/components/schemas/Check"
           }

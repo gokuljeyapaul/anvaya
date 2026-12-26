@@ -23,6 +23,7 @@ import {
   hearsOnTheLine,
   kindOfIcon,
   makesAndUsesAPasskey,
+  tellsWhatIsRefused,
   wrongWithManifest,
   wrongWithWorkers,
 } from './support/in-page'
