@@ -15,11 +15,7 @@ interface Family {
 /** Long enough that nobody takes it for two quick taps. */
 export const talks = () => new Promise((resolve) => setTimeout(resolve, 2500))
 
-/**
- * Arjun asks, Appa answers, Arjun listens. Knows only the names of the steps, so it plays any design. Arjun's account
- * and a circle with Appa in it have to be there already.
- */
-export async function asksAnswersListens({ origin, arjun, appa, told = () => undefined }: Family): Promise<void> {
+export async function signsIn({ origin, arjun, told = () => undefined }: Omit<Family, 'appa'>): Promise<void> {
   await arjun.open(`${origin}/`)
   await arjun.types('sign-in.email', ARJUN.email)
   await arjun.types('sign-in.password', ARJUN.password)
@@ -27,6 +23,14 @@ export async function asksAnswersListens({ origin, arjun, appa, told = () => und
   await arjun.taps('sign-in.go')
   await arjun.sees('home.ask')
   await told('Arjun', 'is at home')
+}
+
+/**
+ * Arjun asks, Appa answers, Arjun listens. Knows only the names of the steps, so it plays any design. Arjun's account
+ * and a circle with Appa in it have to be there already.
+ */
+export async function asksAnswersListens({ origin, arjun, appa, told = () => undefined }: Family): Promise<void> {
+  await signsIn({ origin, arjun, told })
 
   await arjun.taps('home.ask')
   await arjun.sees('ask.record')
