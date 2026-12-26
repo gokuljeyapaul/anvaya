@@ -60,6 +60,6 @@ export function createOutbox(key: string, store: DraftStore, call: Call, put: Pu
 
 type Failure = Extract<Delivery, 'waiting' | 'refused'>
 
-const LATER: (ErrorCode | 'offline')[] = ['offline', 'internal', 'too_many_tries', 'too_many_files']
+const LATER: (ErrorCode | 'offline')[] = ['offline', 'internal', 'too_many_tries', 'too_many_files', 'still_working']
 
 const failureOf = (error: ErrorCode | 'offline'): Failure => (LATER.includes(error) ? 'waiting' : 'refused')
