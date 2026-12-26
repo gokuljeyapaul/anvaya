@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PageTrouble } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { Link } from '../router'
+import { NeedHelp } from './help'
 import { Icon } from './icons'
 import { SignInForm } from './sign-in-form'
 
@@ -35,6 +36,7 @@ export function Page({ title, heading = title, back, bar = false, className = ''
           {heading}
         </h1>
         {children}
+        {bar && <NeedHelp />}
       </main>
       {bar && <Bar />}
     </>
@@ -80,6 +82,7 @@ export function NotNow({ show, again }: { show: 'loading' | PageTrouble; again: 
         <Link to="/sign-up" className="plain" data-step="sign-up.open">
           {en.signUp.open}
         </Link>
+        <NeedHelp />
       </Page>
     )
   }
@@ -92,6 +95,7 @@ export function NotNow({ show, again }: { show: 'loading' | PageTrouble; again: 
           {en.tryAgain}
         </button>
       )}
+      <NeedHelp />
     </Page>
   )
 }

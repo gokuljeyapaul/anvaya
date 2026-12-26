@@ -269,3 +269,47 @@ textarea.field {
   height: 240px;
   resize: none;
 }
+.card.help {
+  padding: 10px 14px 0;
+  gap: 6px;
+}
+.card.help > p {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Beside each other, and beneath each other as soon as a name doesn't fit. */
+.calls > .call {
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 3px 12px;
+  line-height: 1.2;
+}
+.calls > .call > span {
+  font-size: 0.875rem;
+}
+.help summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.help summary::after {
+  content: '⌄' / '';
+  line-height: 1;
+}
+.help details[open] > summary::after {
+  transform: scaleY(-1);
+}
+.help details > .col {
+  color: var(--ink);
+  padding-bottom: 14px;
+}
