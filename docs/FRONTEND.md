@@ -66,8 +66,8 @@ For a question that gathers the family:
 
 For somebody's own page:
 
-- `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes what AI made of what they said, so say it there. At `left`, go to where people sign in.
-- `useLettersOut` has the letters they sent that haven't arrived everywhere. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
+- `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes at once what AI made of what they said. After a yes, ask once more before that, and say what goes and that their recordings stay. At `left`, go to where people sign in.
+- `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
 - `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
 
 For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
@@ -187,6 +187,7 @@ Somebody's own page, at `/me`, and how they sign in, at `/me/ways-in`:
 | `me.name`, `me.language`, `me.city`, `me.country` | The fields                                                                      |
 | `me.save`, `me.saved`                             | Saving, and seen once it is                                                     |
 | `me.ai-yes`, `me.ai-no`                           | Their answer about AI                                                           |
+| `me.ai-yes-no`, `me.ai-keep`                      | Only after a yes: sure about the no, or leaving it                              |
 | `me.ways-in`                                      | To how they sign in                                                             |
 | `me.sign-out`                                     | Signing out on this phone                                                       |
 | `ways-in.add-passkey`, `ways-in.new-password`     | Beginning either                                                                |
