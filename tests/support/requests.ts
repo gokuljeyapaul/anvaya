@@ -45,6 +45,7 @@ export const REQUESTS: Record<string, Asked> = {
   takeVoiceBack: is('DELETE /me/voice', 204),
 
   seeCircles: is('GET /circles', 200),
+  pinCircles: is('PUT /me/pinned-circles', 204),
   startCircle: is('POST /circles', 201, { at: 'seeCircle' }),
   seeCircle: is('GET /circles/:circleId', 200),
   renameCircle: is('PATCH /circles/:circleId', 200),
