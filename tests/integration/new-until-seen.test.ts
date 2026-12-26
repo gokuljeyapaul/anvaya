@@ -1,10 +1,13 @@
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import type { Circle } from '@anvaya/shared'
 import { beforeEach, expect, it } from 'vitest'
 import { invitationFor, invite, leaveCircle, newPerson, PASSWORD, relativeIn, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
-import { asks } from '../support/conversations'
-import { hearsThread } from '../support/home'
+import { asks, tells } from '../support/conversations'
+import { addSide } from '../support/gatherings'
+import { hearsThread, seeNews } from '../support/home'
 import { accepts } from '../support/invitations'
 import { removeLetter, writeTo, writeToAll } from '../support/letters'
 import { createMemory, deleteMemory } from '../support/memories'
@@ -157,11 +160,49 @@ it('it goes with the circle, unless they still see the thing in another one', as
   expect(await isNew(meera.call, both)).toBe(false)
 })
 
-it('what was there before the migration isn’t new, and what comes afterwards is', async () => {
-  const old = await writes(arjun.call, 'Long ago', [family])
-  // As the migration leaves everybody who was there already.
-  await world.db.query('update circle_member set came_at = now()')
+it('a story from before somebody came isn’t new to them, and what is added to it is', async () => {
+  const { id: threadId } = await asks(arjun, family, meera)
+  await tells(meera, arjun, { id: threadId })
+  const kamala = await relativeIn(world, family, 'Kamala')
+  const card = async () => must(await seeCircleTimeline(kamala.call, family)).items[0]
+  expect(must(await seeNews(kamala.call)).items).toEqual([])
+  expect([(await card())?.isNew, await hasNew(kamala.call, family)]).toEqual([false, false])
+  expect(await hasNew(arjun.call, family), 'who asked').toBe(false)
+
+  const turn = must(await addSide(meera.call, threadId, 'And it rained'))
+  expect(must(await seeNews(kamala.call)).items).toMatchObject([{ kind: 'story', turnId: turn.id }])
+  expect([(await card())?.isNew, await hasNew(kamala.call, family)]).toEqual([true, true])
+})
+
+it('what waits for somebody alone is new however long ago it was, also when they come back', async () => {
+  const letter = must(await writeTo(arjun.call, family, meera, 'Only for you')).id
+  const toAll = must(await writeToAll(arjun.call, family, 'For all')).id
+  const { id: threadId } = await asks(arjun, family, meera)
+  must(await leaveCircle(meera.call, family))
+  must(await invite(arjun.call, family, 'Meera'))
+  must(await accepts(meera.call, await invitationFor(world, 'Meera')))
+  expect([await isNew(meera.call, letter), await isNew(meera.call, toAll)]).toEqual([true, false])
+  expect(must(await seeNews(meera.call)).items).toMatchObject([{ kind: 'question', threadId }])
+  expect(await hasNew(meera.call, family)).toBe(true)
+  await hearsThread(meera.call, threadId)
   expect(await hasNew(meera.call, family)).toBe(false)
+})
+
+it('what was there before the migration isn’t new, but for conversations, and what comes afterwards is', async () => {
+  const [old, unheard] = [await writes(arjun.call, 'Long ago', [family]), await asks(arjun, family, meera)]
+  const [memory, toAll] = [await remember('Summer'), must(await writeToAll(arjun.call, family, 'For all')).id]
+  const letter = must(await writeTo(arjun.call, family, meera, 'Only for you')).id
+  const later = new Date(Date.now() + 9e7).toISOString()
+  const coming = must(await writeTo(arjun.call, family, meera, 'Slowly', { at: later })).id
+  // As if this migration had come only now. Its last part is for the live app's own login.
+  await world.db.exec('drop table seen; alter table circle_member drop column came_at')
+  const sql = await readFile(fileURLToPath(new URL('../../db/migrations/0160_seen.sql', import.meta.url)), 'utf8')
+  await world.db.exec(sql)
+
+  const before = await Promise.all([old, memory, toAll, letter].map((id) => isNew(meera.call, id)))
+  expect(before).toEqual([false, false, false, false])
+  expect(must(await seeNews(meera.call)).items).toMatchObject([{ threadId: unheard.id }])
+  await world.db.query('update letter_delivery set lands_at = now() where letter_id = $1', [coming])
   const now = await writes(arjun.call, 'Today', [family])
-  expect([await isNew(meera.call, old), await isNew(meera.call, now)]).toEqual([false, true])
+  expect([await isNew(meera.call, coming), await isNew(meera.call, now)]).toEqual([true, true])
 })

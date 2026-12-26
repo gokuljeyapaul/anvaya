@@ -127,7 +127,7 @@ describe('8. Come back', () => {
     expect(await startRecovery(world.browser(), recoveryCode)).toEqual(WRONG)
   })
 
-  it('8.9 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.', async () => {
+  it('8.9 What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline. What was there before they came into the circle isn’t new.', async () => {
     const { arjun, circle, thread } = asked
     const { id: turnId } = await storyIn(asked)
     const meera = await relativeIn(world, circle, 'Meera')
@@ -146,9 +146,11 @@ describe('8. Come back', () => {
       ['story', later],
       ['question', later],
     ])
+    const newcomer = await relativeIn(world, circle, 'Diya')
+    expect([must(await atHome(newcomer.call)).news, await hasNew(newcomer.call, circle)]).toEqual([[], false])
   })
 
-  it('8.10 Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.', async () => {
+  it('8.10 Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards. What waits for them alone, such as a question from before they joined, is new until then too.', async () => {
     const { arjun, thread } = asked
     const heard = await storyIn(asked)
     const appa = await appaJoins(world, asked)
@@ -156,6 +158,11 @@ describe('8. Come back', () => {
     const reply = must(await appa('reply', { threadId: thread.id, said }))
     must(await markHeard(arjun, thread.id, heard.id))
     expect(must(await atHome(arjun)).news).toMatchObject([{ kind: 'reply', turnId: reply.id }])
+
+    // Arjun asked him long before he joined, and nobody else hears of it.
+    expect(must(await atHome(appa)).news).toMatchObject([{ kind: 'question', threadId: thread.id }])
+    must(await markHeard(appa, thread.id, thread.turns[0]?.id ?? ''))
+    expect(must(await atHome(appa)).news).toEqual([])
   })
 
   it('8.11 A post, a letter or a memory from somebody else is new until this person has opened it. Nobody else is ever told whether they have.', async () => {
@@ -176,7 +183,7 @@ describe('8. Come back', () => {
     expect(await hasNew(meera.call, circle)).toBe(false)
   })
 
-  it('8.12 What is their own is never new, nor what came before they were in the circle, nor what they can’t see. A letter is new once it has landed.', async () => {
+  it('8.12 What is their own is never new, nor what came before they were in the circle, unless it is for them alone, nor what they can’t see. A letter is new once it has landed.', async () => {
     const { arjun, circle } = asked
     const early = await writes(arjun, 'Before her', [circle])
     const meera = await relativeIn(world, circle, 'Meera')
