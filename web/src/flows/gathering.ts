@@ -79,20 +79,33 @@ const isOpen = ({ check }: Turn) => !check || check.status === 'fine'
 function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
   const began = threads.some(({ sideOf, askedBy }) => !sideOf && askedBy.personId === me)
   return threads.map((thread) => {
-    const { turns, askedBy, teller, sideOf } = thread
+    const { turns, id } = thread
     const story = turns.find(({ kind }) => kind === 'story') ?? null
-    const isWaiting = waitingFor.some(({ threadId }) => threadId === thread.id)
-    const isAsker = askedBy.personId === me
+    const isWaiting = waitingFor.some(({ threadId }) => threadId === id)
     return {
       ...{ thread, story, isWaiting, question: turns.find(({ kind }) => kind === 'question') ?? null },
       replies: turns.filter(({ kind }) => kind === 'reply'),
       words: story ? wordsOf(story) : { is: 'not_allowed' },
-      mayTell: story === null && sideOf === undefined && teller.personId === me,
-      mayConfirm: story !== null && !story.speakerConfirmed && isAsker,
-      mayHandOver: isWaiting && isAsker,
-      mayLeave: sideOf !== undefined && (began || teller.personId === me),
+      ...rightsIn(thread, story, isWaiting, { me, began }),
     }
   })
+}
+
+type Rights = Pick<Part, 'mayTell' | 'mayConfirm' | 'mayHandOver' | 'mayLeave'>
+/** Only for comfort: the backend decides. `began`: whether they asked the first question of all this. */
+function rightsIn(
+  { askedBy, teller, sideOf }: Thread,
+  story: Turn | null,
+  isWaiting: boolean,
+  { me, began }: { me: PersonId; began: boolean },
+): Rights {
+  const [isAsker, isTeller, isSide] = [askedBy.personId === me, teller.personId === me, sideOf !== undefined]
+  return {
+    mayTell: !story && !isSide && isTeller,
+    mayConfirm: story !== null && !story.speakerConfirmed && isAsker,
+    mayHandOver: isWaiting && isAsker,
+    mayLeave: isSide && (began || isTeller),
+  }
 }
 
 function pageOf(gathering: Gathering, me: Profile, members: Member[]): Omit<GatheringPage, 'sound' | 'doing'> {
@@ -101,7 +114,7 @@ function pageOf(gathering: Gathering, me: Profile, members: Member[]): Omit<Gath
   return {
     ...{ me, members, gatheringId, circleId, parts, waitingFor, startedFrom, ledTo },
     waitsForMe: waitingFor.find(({ teller }) => teller.personId === me.id) ?? null,
-    // Only for comfort, as all of these. The backend decides.
+    // Only for comfort, as in each part.
     mayAddSide: parts.some(({ story }) => story?.speakerConfirmed === true && isOpen(story)),
     mayAskFurther: parts.some(({ thread }) => !thread.sideOf && thread.askedBy.personId === me.id),
   }
