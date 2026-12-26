@@ -86,6 +86,7 @@ Known gaps, each owned by a later pull request.
 | `seeLetters` can't give only what is on its way, so the screen for those reads through all of somebody's letters                                                                                                                                                                    |
 | When slow post needs the city of somebody who hasn't joined, no screen lets a core member say it, although `changeMember` can                                                                                                                                                       |
 | When a question for a child opens while it waits for a parent's yes, nobody is told of it, and once the yes is there the email about it may never be sent. Whoever was asked still finds the question in the app                                                                    |                                                                                                                                |
+| Nobody can hand a child's profile over to them when they turn 18. A child has no account, and only their parents decide about the profile                                                                                                                                           | After the hackathon, as the owner decided on 26 December 2026                                                                  |
 
 ## Later: a golden set for the evals
 
