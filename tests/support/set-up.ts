@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises'
 import { beforeAll, expect } from 'vitest'
 import { makeCertificate } from './certificates'
 import { CLOUDFLARE, standInCloudflare } from './cloudflare-api'
@@ -28,10 +29,12 @@ export function settingUp() {
   const newFolder = temporaryFolders()
   let cloudflare: ReturnType<typeof standInCloudflare>
   let path = ''
+  let scratch = ''
   const at = { house: '', saved: {} as Record<string, string> }
 
   beforeAll(async () => {
     at.house = await newFolder()
+    scratch = await newFolder()
     cloudflare = standInCloudflare(await newFolder())
     path = await cloudflare.psqlIn(PATH)
     await copyRepository(at.house, '')
@@ -48,7 +51,13 @@ export function settingUp() {
     const workflow = await readWorkflow('set-up.yml')
     const [job = {}] = jobsOf(workflow)
     const ask = { event: 'workflow_dispatch' as const, secret: (name: string) => secrets[name] ?? '' }
-    const { code, output } = runJob(workflow, job, ask, at.house, { PATH: path, HOME, ...cloudflare.env })
+    const { code, output } = runJob(workflow, job, ask, at.house, {
+      PATH: path,
+      HOME,
+      TMPDIR: scratch,
+      ...cloudflare.env,
+    })
+    expect(await readdir(scratch), 'what the scripts left behind').toEqual([])
     const [known, asked, told] = [await cloudflare.known(), await cloudflare.asked(), await cloudflare.told()]
     const made = asked.flatMap(
       ({ sent }) => (sent as { origin?: { password?: string } } | undefined)?.origin?.password ?? [],
