@@ -5,11 +5,11 @@ import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { stripVTControlCharacters } from 'node:util'
 import { inPage } from './browser.js'
-import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
 import { seesHelp } from './help.js'
 import { eventually, openHouse, PROJECT } from './house.js'
 import { findStep } from './look.js'
+import { ALL, isDrawnIn, MORE, notThere } from './more-flows.js'
 import { play, tap } from './play.js'
 import { openSite } from './site.js'
 /** @import { Browser, Tab } from './browser.js' */
@@ -28,14 +28,26 @@ const STORY_WITHIN_MS = 30_000
  * @param {{ id: string, name: string, folder: string }} design
  * @param {{
  *   browser: Browser, voice: string, work: string, note: (text: string) => Promise<void>, flows?: Flow[],
- *   project?: string, pace?: number, waits?: number, until?: number, stop?: AbortSignal,
+ *   project?: string, pace?: number, waits?: number, until?: number, moreUntil?: number, stop?: AbortSignal,
  *   onTake?: (take: Take, flow: PlayedFlow) => Promise<void>,
  * }} tools `work` is a folder for what is only needed meanwhile, and `onTake` makes the film. After `until` no other
- * flow begins, and `stop` ends the one that is being played
+ * flow begins, after `moreUntil` none that a design needn't have, and `stop` ends the one that is being played
  */
 export async function playDesign(
   design,
-  { browser, voice, work, note, flows: all = FLOWS, project = PROJECT, until = Infinity, stop, onTake, ...how },
+  {
+    browser,
+    voice,
+    work,
+    note,
+    flows: all = ALL,
+    project = PROJECT,
+    until = Infinity,
+    moreUntil = until,
+    stop,
+    onTake,
+    ...how
+  },
 ) {
   /** @type {Asked[]} */
   const requests = []
@@ -50,24 +62,36 @@ export async function playDesign(
   // Before that, nothing could be played at all, and that says something about the backend these are built with.
   let [isOpen, error] = [false, '']
   try {
-    site.show(await build(project, resolve(project, design.folder), join(work, design.id)))
+    const built = await build(project, resolve(project, design.folder), join(work, design.id))
+    site.show(built)
     house = await openHouse(site.origin, voice, project)
     site.connect(house.port)
     isOpen = true
+    const home = house
+    const phoneOf = async (/** @type {string} */ whose = '') => {
+      const phone = await browser.newPhone()
+      if (whose !== '') await signIn(phone, site.origin, await home.sessionOf(whose))
+      return phone
+    }
     let link = null
     for (const one of all) {
-      if (Date.now() > until || stop?.aborted) {
+      const more = MORE.find(({ id }) => id === one.id)
+      if (more && !(await isDrawnIn(built, more))) {
+        flows.push(notThere(more))
+        continue
+      }
+      if (Date.now() > (more ? moreUntil : until) || stop?.aborted) {
         await note(`${design.id}-${one.id}: the time was up`)
         continue
       }
       flow = one.id
       if (one.id === 'answer') link ??= await house.asked()
       if (one.id === 'listen') await needsStory(house, requests)
-      const tab = await browser.newPhone()
-      if (one.id === 'listen' || one.id === 'help') await signIn(tab, site.origin, house.session())
+      if (more && !(await isReady(house, one, (text) => note(`${design.id}-${text}`)))) continue
+      const tab = await phoneOf(more?.as ?? (['listen', 'help'].includes(one.id) ? 'Arjun' : ''))
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
       const playing = play(tab, one, {
-        ...{ ...how, url, folder: work, newPhone: browser.newPhone },
+        ...{ ...how, url, folder: work, newPhone: phoneOf },
         onStep: (n) => void (step = n),
       })
       const take = await orStopped(playing, stop)
@@ -99,6 +123,23 @@ export async function playDesign(
   await house?.close()
   site.close()
   return { id: design.id, flows, error, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+}
+
+/**
+ * Whether everybody could come in that a story needs. A backend from before it can't do that, and the others go on.
+ *
+ * @param {Awaited<ReturnType<typeof openHouse>>} house
+ * @param {Flow} story
+ * @param {(text: string) => Promise<void>} note
+ */
+async function isReady(house, { id }, note) {
+  try {
+    await house.comesFirst(id)
+    return true
+  } catch (error) {
+    await note(`${id} couldn’t begin: ${/** @type {Error} */ (error).stack}`)
+    return false
+  }
 }
 
 /**

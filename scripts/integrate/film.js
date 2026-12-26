@@ -9,6 +9,7 @@ import { cut, ffmpeg, joinFilms } from './cut.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { PROJECT } from './house.js'
+import { isMore, moreUntil } from './more-flows.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
 /** @import { Browser } from './browser.js' */
@@ -116,7 +117,7 @@ export async function film(designs, out, against = '') {
     }
     const stop = AbortSignal.timeout(until + ENDS_AFTER_MS - Date.now())
     browser = await openBrowser(voice)
-    for (const design of designs) {
+    for (const [i, design] of designs.entries()) {
       if (Date.now() > until) {
         await note(`${design.id}: the time was up`)
         continue
@@ -126,6 +127,8 @@ export async function film(designs, out, against = '') {
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
       const films = /** @type {Made[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
+        // Nobody is shown half a story that this design needn't have.
+        if (isMore(take.id) && take.stoppedAt !== null) return
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
         const made = await cut(take, {
@@ -154,7 +157,10 @@ export async function film(designs, out, against = '') {
           .then(() => make(take))
           .catch((/** @type {Error} */ error) => note(`${design.id}-${take.id}: ${error.stack}`))
       }
-      const played = await playDesign(design, { browser, voice, work, project, note, onTake, until, stop })
+      const played = await playDesign(design, {
+        ...{ browser, voice, work, project, note, onTake, until, stop },
+        moreUntil: moreUntil(until, designs.length - 1 - i),
+      })
       done.push({ ...played, ...(both && { both }) })
       // Before the last are cut, which can take long.
       await save()
