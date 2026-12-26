@@ -1,5 +1,6 @@
 import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from '../../../web/src/flows'
 import { begin } from './begin'
+import { circle } from './circle'
 import { help } from './help'
 
 const TRY_AGAIN = 'Try again'
@@ -8,6 +9,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 /** Every visible word of the grey design. Plain words, and never an error code. */
 export const en = {
   ...begin,
+  ...circle,
   help,
   back: 'Back',
   loading: 'One moment…',
@@ -86,19 +88,6 @@ export const en = {
     new: 'Something new',
     needsPins: 'Keeping circles in a fixed place at home (pinning), and when something last happened in each circle',
   },
-  circle: {
-    people: 'People',
-    you: 'You',
-    notJoined: 'Not joined',
-    questions: 'Questions',
-    none: 'Nobody has asked anything here yet.',
-    spoken: 'A spoken question',
-    asks: (from: string | null, to: string) => `${from ?? 'You'} asked ${to}`,
-    waiting: (name: string) => `Waiting for ${name}`,
-    answered: 'Answered',
-    ask: 'Ask in this circle',
-  },
-
   recording: {
     start: 'Start recording',
     stop: 'Stop recording',

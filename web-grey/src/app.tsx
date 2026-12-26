@@ -1,4 +1,5 @@
-import { CircleId, ThreadId } from '@anvaya/shared'
+import { CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
+import type { Which } from '../../web/src/flows'
 import { en } from './copy/en'
 import { Page } from './parts/page'
 import { useAddress } from './router'
@@ -11,6 +12,7 @@ import { JoinScreen } from './screens/join'
 import { ListenScreen } from './screens/listen'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
+import { ThingScreen } from './screens/thing'
 
 export function App() {
   const address = useAddress()
@@ -40,9 +42,21 @@ function OneOf({ pathname }: { pathname: string }) {
     const Screen = then === 'tell' ? TellScreen : ListenScreen
     return <Screen key={id} threadId={threadId.data} />
   }
+  const which = thingAt(place, id)
+  if (which) return <ThingScreen key={id} which={which} />
   return (
     <Page title={en.trouble.not_found.title} back="/">
       <p className="soft">{en.trouble.not_found.text}</p>
     </Page>
   )
 }
+
+function thingAt(place: string | undefined, given: string): Which | null {
+  if (place === 'posts') return whichIs(PostId.safeParse(given), (id) => ({ kind: 'post', id }))
+  if (place === 'letters') return whichIs(LetterId.safeParse(given), (id) => ({ kind: 'letter', id }))
+  if (place === 'memories') return whichIs(MemoryId.safeParse(given), (id) => ({ kind: 'memory', id }))
+  return null
+}
+
+const whichIs = <T,>(read: { success: true; data: T } | { success: false }, make: (id: T) => Which) =>
+  read.success ? make(read.data) : null

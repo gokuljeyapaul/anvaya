@@ -172,3 +172,62 @@
   color: var(--on-strong);
   font-weight: 600;
 }
+
+/* A TIMELINE. The day beside each card, and above it when letters are large. */
+.entry {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 12px;
+}
+.when {
+  padding-top: 18px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--soft);
+}
+@media (max-width: 379px) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .when {
+    padding-top: 0;
+  }
+}
+.short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.written {
+  white-space: pre-wrap;
+}
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.about:empty {
+  display: none;
+}
+.seen,
+.tile {
+  width: 100%;
+  border-radius: var(--corner);
+  background: var(--raised);
+}
+.seen {
+  display: block;
+  max-height: 80dvh;
+  object-fit: contain;
+}
+.tile {
+  min-height: 180px;
+  padding: 18px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--soft);
+}

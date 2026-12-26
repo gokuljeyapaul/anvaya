@@ -1,69 +1,73 @@
-import type { Circle, CircleId, PersonId, ThreadCard } from '@anvaya/shared'
-import { nameIn, useCircle } from '../../../web/src/flows'
+import type { Circle, CircleId, PersonId } from '@anvaya/shared'
+import { useCircle } from '../../../web/src/flows'
+import type { CirclePage } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { CheckNote } from '../parts/check-note'
 import { Face } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
+import { TimelineCard } from '../parts/timeline'
 import { Link } from '../router'
 
 export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const [state, flow] = useCircle(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { me, circle, questions } = state.data
-  // Only for comfort. The backend decides who may.
-  const mayInvite = circle.members.some(({ id, role }) => id === me.id && role === 'core')
+  const { me, circle, timeline, more } = state.data
   return (
     <Page title={circle.name} back="/" bar>
       <CheckNote check={circle.check} words={en.check} />
+      <People circle={circle} me={me.id} />
       <section className="col">
-        <h2>{en.circle.people}</h2>
-        <ul className="people">
-          {circle.members.map(({ id, name, callName, joined }) => (
-            <li key={id}>
-              <Face name={callName ?? name} size="large" />
-              <b>{callName ?? name}</b>
-              <span className="soft">{id === me.id ? en.circle.you : !joined && en.circle.notJoined}</span>
-            </li>
+        <h2>{en.circle.happened}</h2>
+        {timeline.length === 0 && <p className="soft">{en.circle.none}</p>}
+        <ol className="col roomy">
+          {timeline.map((item) => (
+            <TimelineCard key={item.entry.id} item={item} circle={circle} me={me.id} />
           ))}
-        </ul>
-        {circle.members.length > 1 && (
-          <Link to={`/ask?circle=${circleId}`} className="big">
-            {en.circle.ask}
-          </Link>
-        )}
-        {mayInvite && (
-          <Link to={`/circles/${circleId}/invite`} className="big quiet" data-step="invite.open">
-            {en.invite.open}
-          </Link>
-        )}
-      </section>
-      <section className="col">
-        <h2>{en.circle.questions}</h2>
-        {questions.length === 0 && <p className="soft">{en.circle.none}</p>}
-        <ul className="col">
-          {questions.map((question) => (
-            <li key={question.id}>
-              <Question question={question} circle={circle} me={me.id} />
-            </li>
-          ))}
-        </ul>
+        </ol>
+        <Older more={more} show={() => void flow.more()} />
       </section>
     </Page>
   )
 }
 
-function Question({ question, circle: { members }, me }: { question: ThreadCard; circle: Circle; me: PersonId }) {
-  const from = question.askedBy.personId === me ? null : (nameIn(members, question.askedBy) ?? en.somebody)
-  const to = nameIn(members, question.teller) ?? en.somebody
+function People({ circle: { id: circleId, members }, me }: { circle: Circle; me: PersonId }) {
+  // Only for comfort. The backend decides who may.
+  const mayInvite = members.some(({ id, role }) => id === me && role === 'core')
   return (
-    <Link to={`/threads/${question.id}`} className="card">
-      <span className="small soft">
-        {en.circle.asks(from, to)}
-        {question.forChild && ` · ${en.forChild(question.forChild.name)}`}
-      </span>
-      {question.title && <b>{question.title}</b>}
-      <span className="quote">{question.readAloud?.text ?? question.question ?? en.circle.spoken}</span>
-      <span className="small soft">{question.waiting ? en.circle.waiting(to) : en.circle.answered}</span>
-    </Link>
+    <section className="col">
+      <h2>{en.circle.people}</h2>
+      <ul className="people">
+        {members.map(({ id, name, callName, joined }) => (
+          <li key={id}>
+            <Face name={callName ?? name} size="large" />
+            <b>{callName ?? name}</b>
+            <span className="soft">{id === me ? en.circle.you : !joined && en.circle.notJoined}</span>
+          </li>
+        ))}
+      </ul>
+      {members.length > 1 && (
+        <Link to={`/ask?circle=${circleId}`} className="big">
+          {en.circle.ask}
+        </Link>
+      )}
+      {mayInvite && (
+        <Link to={`/circles/${circleId}/invite`} className="big quiet" data-step="invite.open">
+          {en.invite.open}
+        </Link>
+      )}
+    </section>
+  )
+}
+
+function Older({ more, show }: { more: CirclePage['more']; show: () => void }) {
+  if (more === 'none') return null
+  const isLoading = more === 'loading'
+  return (
+    <>
+      <p role="alert">{more === 'failed' && en.circle.olderFailed}</p>
+      <button className="big quiet" disabled={isLoading} onClick={show} data-step="circle.older">
+        {isLoading ? en.circle.loadingOlder : en.circle.older}
+      </button>
+    </>
   )
 }
