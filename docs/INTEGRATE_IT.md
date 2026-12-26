@@ -1,6 +1,6 @@
 # integrate-it: see a design run on the real backend
 
-For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film.
+For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film, or fifteen when the design has every story.
 
 **Nothing happens within a minute?** Then the branch is older than this job, or it has conflicts with the branch it is meant for, and GitHub starts nothing by itself. Push once, or start `integrate-it` by hand: Actions, `integrate-it`, "Run workflow" on `main`, with the number of the pull request.
 

@@ -19,7 +19,7 @@ import { together, toVtt } from './subtitles.js'
 const ERRORS_MAX = 100_000
 /**
  * No flow begins after this, so that the workflow has time to keep what there is. Those that every design has take about
- * three minutes, and the four in more-flows.js five.
+ * four minutes, and the four in more-flows.js five.
  */
 export const BEGINS_WITHIN_MS = 8 * 60_000
 
