@@ -1,4 +1,4 @@
-import { byPeople, say } from '../../../web/src/flows/say'
+import { say } from '../../../web/src/flows/say'
 
 export const answer = {
   answer: {
@@ -15,16 +15,7 @@ export const answer = {
     onlySpoken: 'Press to hear the question again.',
     playing: 'This is the question.',
     idle: 'Now press and talk',
-    /** Decided by the owner on 26 December 2026, for whoever has no account. Others read `ask.checkFirst`. */
-    checkFirst: byPeople(
-      'Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.',
-    ),
-    ai: byPeople('May Anvaya write this down and translate it?'),
-    aiNote: byPeople('It is done by AI. If you say no, your family still hears you.'),
-    yes: byPeople('Yes'),
-    no: byPeople('No'),
     send: say('Send it to {name}'),
-    chooseFirst: byPeople('Please choose yes or no first.'),
     sending: { title: 'Sending your story', text: 'Please leave this page open for a moment.' },
     kept: {
       title: 'Your story is safe on this phone',
@@ -40,10 +31,6 @@ export const answer = {
       text: say('Your story is on its way to {name}. You can close this page.'),
     },
     whoAsked: 'your family',
-    beingChecked: byPeople({
-      title: 'Not just yet',
-      text: 'The question is being checked once more. Please open this link again in a few minutes.',
-    }),
     unusable: {
       title: 'This link is closed',
       text: 'Perhaps you have answered already, or it is more than a week old. Please ask for a new one.',

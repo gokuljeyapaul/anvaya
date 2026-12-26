@@ -1,5 +1,5 @@
-import type { HandOver, LeaveTrouble } from '../../../web/src/flows'
-import { byPeople, say } from '../../../web/src/flows/say'
+import type { LeaveTrouble } from '../../../web/src/flows'
+import { say } from '../../../web/src/flows/say'
 
 const OFFLINE = 'No connection. Please try again.'
 const FAILED = "That didn't work. Please try again in a moment."
@@ -10,24 +10,16 @@ export const view = {
     give: say('Give {name} the phone'),
     before: {
       title: say('A phone for {name}'),
-      text: byPeople(
-        say(
-          '{name} sees only the shelf, and can do nothing else here. You need your password or passkey to come back.',
-        ),
-      ),
       yes: 'Give it now',
       no: 'Not now',
       ways: 'Add a password or passkey',
     },
     trouble: {
-      way_in_needed: byPeople(
-        'You have no password and no passkey yet, so you could not come back. Please add one first.',
-      ),
       offline: OFFLINE,
       signed_out: 'You were signed out. Please load this page again.',
       not_found: "That isn't possible here any more.",
       failed: FAILED,
-    } satisfies Record<NonNullable<HandOver['trouble']>, unknown>,
+    },
     hello: say('Hello {name}'),
     empty: 'No story yet.',
     notOpened: "It didn't open. Try again.",

@@ -26,6 +26,7 @@ describe('folder boundaries', () => {
     ['web/src/screens/ask/index.ts', '../../api/client'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/flows'],
     ['web-grey/src/copy/en.ts', '../../../web/src/flows/say'],
+    ['web-grey/src/copy/en.ts', '../../../web/src/flows/same-words'],
   ])('%s may import %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(true)
   })
