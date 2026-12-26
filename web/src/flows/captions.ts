@@ -15,7 +15,7 @@ const WORDS_IN_A_LINE = 8
 /** What AI wrote down, in lines that can follow the recording. */
 export function captionsOf({ transcript, translation }: Pick<Understanding, 'transcript' | 'translation'>): Caption[] {
   const words = transcript?.words ?? []
-  const parts = translation.toSorted((a, b) => a.fromWord - b.fromWord)
+  const parts = [...translation].sort((a, b) => a.fromWord - b.fromWord)
   const lines: Caption[] = []
   const add = (from: number, to: number, text: string | null) => {
     const mine = words.slice(from, to)

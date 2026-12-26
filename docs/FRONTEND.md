@@ -14,6 +14,10 @@ npm run dev:web   # another: http://localhost:5173
 
 Invitations and password resets are printed in the first terminal. Delete `.data` to start again. Use made-up families only.
 
+## The oldest phones
+
+We work from **iOS 15.4 and Chrome 108** on. Every iPhone that has iOS 15 can update to 15.8, and Chrome on Android updates itself. Building changes how things are written so that these phones understand them, with `build.target` in each design's `vite.config.ts`. It adds nothing that they lack: `list.toSorted()` stops the page there, and `[...list].sort()` doesn't. `tests/unit/older-phones.test.ts` looks for what is too new. A new design goes into its list.
+
 ## Asking the backend
 
 ```ts
