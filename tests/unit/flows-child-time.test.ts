@@ -199,6 +199,17 @@ describe('when a parent ends it from another phone', () => {
     flow.close()
   })
 
+  it('lets a story that plays go on when nobody can say why the shelf is empty', async () => {
+    const { flow, answers } = await openedFor(600)
+    await flow.look('s' as never)
+    void flow.play()
+    answers.seeChildStories = list()
+    answers.seeChildView = no('offline')
+    await inSeconds(10)
+    expect(flow.now()).toMatchObject({ show: 'story', sound: { is: 'playing' } })
+    flow.close()
+  })
+
   it('isn’t mistaken for a shelf that is empty', async () => {
     const { flow, answers } = await opened()
     answers.seeChildStories = list()
@@ -245,6 +256,11 @@ describe('for how long', () => {
     backend.answers.seeChildPhones = phones('10_minutes')
     await flow.end()
     expect(flow.now()).toMatchObject({ data: { openOn: [], isEnded: true, trouble: null } })
+
+    // It was handed over again, which this page only sees.
+    backend.answers.seeChildPhones = phones('10_minutes', [{ until }])
+    await inSeconds(10)
+    expect(flow.now()).toMatchObject({ data: { openOn: [{ until }], isEnded: false } })
     flow.close()
   })
 })

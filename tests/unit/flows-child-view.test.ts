@@ -189,6 +189,18 @@ describe('whose hand the phone is in', () => {
     expect(createChildsPhone(kept).now()).toBe(false)
   })
 
+  it('is their own again when the way out says that it was signed out, by another phone or tab', async () => {
+    const backend = scripted({ openChildView: yes({ name: 'Kuttima' }), leaveChildView: no('wrong_credentials') })
+    const phone = createChildsPhone(remembers())
+    const call = phone.listenIn(backend.call)
+    await call('openChildView', { childId: 'k' })
+    await call('leaveChildView', { proof: { password: 'x' } })
+    expect(phone.now()).toBe(true)
+    backend.answers.leaveChildView = no('sign_in_required')
+    await call('leaveChildView', { proof: { password: 'x' } })
+    expect(phone.now()).toBe(false)
+  })
+
   it('works where the phone keeps nothing', async () => {
     const refuses = () => {
       throw new Error('This phone keeps nothing')
