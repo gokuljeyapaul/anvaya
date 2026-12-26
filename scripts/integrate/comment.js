@@ -46,7 +46,7 @@ export function commentText({
   const run = /\d+$/.exec(runUrl)?.[0]
   const mark = run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER
   const played = (result?.designs ?? []).filter(({ id }) => designs.includes(id))
-  const first = [...played.filter(({ both }) => losesHelp(both)).map(takenAway), ...withoutHelp(played)]
+  const first = [...played.filter(({ both }) => losesHelp(both)).map(takenAway), ...withoutHelp(played, designs)]
   const head = [mark, ...first, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
   // Without a draft nothing was started, so there is nothing else to say.
   if (note === NOTES.no) return fit([...head, FOOTER])
@@ -107,7 +107,7 @@ function fit(parts) {
 }
 
 /** @param {string} id @param {Design | undefined} design @param {Pictures} pictures @param {string} runUrl */
-function aboutDesign(id, design, pictures, runUrl) {
+export function aboutDesign(id, design, pictures, runUrl) {
   const title = `### ${designCalled(id)?.name ?? 'Another design'}`
   const two = design?.both ? [aboutBoth(design.both)] : []
   if (!design || design.flows.length === 0) {
@@ -135,17 +135,17 @@ function aboutDesign(id, design, pictures, runUrl) {
 }
 
 /** They got as far as sending it, and saw no help. @param {Flow} flow */
-const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
+export const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
   id === 'help' && (stoppedAt === null ? !help : steps.some(({ n, name }) => n === stoppedAt && name === 'check.help'))
 
 /** @param {Design} design */
 const takenAway = ({ id }) =>
   `> 🛑 **The change to the backend takes help away from somebody who isn’t well** (${designCalled(id)?.name ?? id}). With \`main\` the screens show whom to call, and with this PR’s backend they don’t, or not all of it. Please don’t bring it in like this.`
 
-/** What matters most, before everything else. @param {Design[]} all */
-const withoutHelp = (all) =>
+/** What matters most, before everything else. @param {Design[]} all @param {string[]} asked */
+export const withoutHelp = (all, asked) =>
   all
-    .filter(({ flows }) => flows.some(isWithoutHelp))
+    .filter(({ id, flows }) => asked.includes(id) && flows.some(isWithoutHelp))
     .map(
       ({ id }) =>
         `> 🛑 **Help isn’t shown to somebody who isn’t well** (${designCalled(id)?.name ?? id}). When \`check.help\` is true, the screen has to show whom they can call, whatever the status is, so that it can be read and tapped: the first numbers at once, and the others after one tap on \`help.more\` at most. Please put \`data-step="check.help"\` on it.`,
@@ -161,7 +161,7 @@ function aboutHelp(flow, name) {
 }
 
 /** Whether it stopped before anything was found. @param {Flow} flow */
-const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
+export const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
 /** Ours when we know the flow, and otherwise only its short name. @param {Flow} flow */
 const titleOf = ({ id }) => FLOWS.find((flow) => flow.id === id)?.title ?? id

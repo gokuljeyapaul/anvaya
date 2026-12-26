@@ -48,6 +48,8 @@ export interface Place {
   /** The clean-up of every night. */
   nightPasses: () => Promise<void>
   planted: Planted
+  /** Puts all that it knows into one file. Only in memory. */
+  keepsIn?: (file: string) => Promise<void>
   /** Throws when something went wrong that nobody was told of. */
   isWell: () => void
 }

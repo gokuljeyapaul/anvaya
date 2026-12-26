@@ -33,7 +33,7 @@ Anybody can see the pictures and films, as they can see this repository. They ar
 
 ## For whoever changes it
 
-- `play.yml` only starts code and films it. Another workflow can use it with `commit`, `designs`, and `patch` for an artifact that holds `changes.patch`. It has no secret and may write nothing.
+- `play.yml` only starts code and films it. Another workflow can use it with `commit`, `designs`, and `patch` for an artifact that holds `changes.patch`. With `exactly`, it isn't put together with `main` first: [Release](RELEASING.md) films that way. It has no secret and may write nothing.
 - What it leaves behind is untrusted. `scripts/integrate/untrusted.js` decides what is used of it. The jobs that may write run only the scripts of `main`, so a change to those works after its merge.
 - Try it here, with ffmpeg and Chrome: `DESIGNS=app node scripts/integrate/film.js film`. `CHROME` says where Chrome is.
 - `cache-mode: none` keeps this code away from every cache, because the deploy with the live keys could read one.

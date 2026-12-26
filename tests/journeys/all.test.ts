@@ -19,6 +19,7 @@ if (server) await expectPretending(server, where)
 setOutFrom({
   opens: server ? () => Promise.resolve(server) : inMemory,
   staysAfterwards: server !== null,
+  keepsIn: process.env.JOURNEYS_KEEP,
   tells: where.tell,
 })
 
