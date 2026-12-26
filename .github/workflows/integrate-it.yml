@@ -128,7 +128,8 @@ jobs:
     needs: [may, film]
     if: ${{ !cancelled() && needs.may.outputs.may == 'yes' && needs.film.result != 'skipped' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    # Nine films with their pictures are about 120 files. It is red when one that the comment leads to isn’t there.
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: read
