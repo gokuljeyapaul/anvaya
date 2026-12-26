@@ -127,7 +127,10 @@ describe('a new memory', () => {
 
   it('needs a title, and is kept for themselves alone, with its date as rough as they know it', async () => {
     const { backend, flow, seen } = begin({
-      ...{ startMedia: yes({ mediaId: 'photo', uploadUrl: 'https://example.com' }), finishMedia: yes({}) },
+      ...{
+        startMedia: yes({ mediaId: 'photo', uploadUrl: 'https://example.com' }),
+        finishMedia: yes({ status: 'ready' }),
+      },
       createMemory: yes({ id: 'm1' }),
     })
     flow.write('We climbed over the wall')
@@ -143,6 +146,7 @@ describe('a new memory', () => {
       input: {
         ...{ title: 'The mango summer', text: 'We climbed over the wall', happened: JUNE, circleIds: [] },
         things: [{ kind: 'media', id: 'photo' }],
+        sendId: expect.any(String) as string,
       },
     })
     expect(flow.now()).toEqual({ show: 'kept', memoryId: 'm1' })

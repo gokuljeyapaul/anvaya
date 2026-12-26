@@ -1,94 +1,21 @@
-import type { CircleId, Output, RequestInput, ThreadId, Turn } from '@anvaya/shared'
-import type { Call } from '../api/client'
-import type { PutFile } from '../recording/outbox'
-import { askable, firstOf } from './askable'
-import type { Askable, Place } from './askable'
-import { belongsTo, placesFor } from './ask-start'
-import type { AskStart } from './ask-start'
+import type { CircleId, Output, RequestInput, ThreadId } from '@anvaya/shared'
 import { createAfterAsking } from './after-asking'
-import type { AfterAsking } from './after-asking'
+import { belongsTo, placesFor } from './ask-start'
+import type { AskFlow, AskNeeds, AskState } from './ask-state'
 import { askTrouble, troubleThere, uploadTrouble } from './ask-trouble'
-import type { AskTrouble } from './ask-trouble'
+import { askable, firstOf } from './askable'
+import type { Askable } from './askable'
+import { asForChild, childrenFor } from './for-child'
 import { hold } from './held'
-import type { Flow } from './held'
 import { newcomerTrouble, readNewcomer } from './newcomer'
-import type { Newcomer, NewcomerTrouble } from './newcomer'
+import type { Newcomer } from './newcomer'
 import { troubleWith } from './page'
-import type { PageTrouble } from './page'
 import { createPlayer } from './player'
-import type { PlayerState, Sound } from './player'
 import { createRecorder } from './recorder'
-import type { Listen, RecorderState } from './recorder'
+import { newSendId } from './sharing'
 import { together } from './together'
 import { createUploads } from './upload'
 import type { Used } from './upload'
-import type { Stopped } from './waiting'
-
-export type AskState =
-  | { show: 'loading' }
-  | { show: PageTrouble }
-  /** No circle yet, or nobody else in one that others run. */
-  | { show: 'nobody' }
-  | {
-      show: 'question'
-      /** Empty when there is nobody yet, but somebody can be added. */
-      people: Askable[]
-      who: Askable | null
-      /** The circles where they may add somebody without an account. */
-      addTo: Place[]
-      adding: { is: 'no' | 'sending' } | { is: 'refused'; trouble: NewcomerTrouble }
-      /** Somebody else gets this same question, words and voice. Then there is nothing to say, only whom to choose. */
-      instead: Turn | null
-      /** Typed instead of spoken. What was spoken goes first. */
-      words: string
-      recorder: RecorderState
-      secondsAllowed: number
-      sending: boolean
-      trouble: AskTrouble | null
-      sound: PlayerState
-    }
-  | ({
-      show: 'sent'
-      who: Askable
-      threadId: ThreadId
-      /** The address to pass on. It is shown only now. */
-      linkUrl: string
-      /** `link`: whoever holds it can answer. `joined`: they sign in. `must_join`: they need an account first, so `invite`. */
-      reach: 'link' | 'joined' | 'must_join'
-      invitation: { is: 'none' | 'making' | 'failed' } | { is: 'ready'; linkUrl: string | null }
-    } & Omit<Extract<AfterAsking, { is: 'sent' }>, 'is'>)
-  /** The question isn't there any more, and its link leads nowhere. */
-  | { show: 'stopped'; who: Askable; how: Stopped }
-
-export interface AskFlow extends Flow<AskState> {
-  open: () => Promise<void>
-  close: () => void
-  choose: (who: Askable | null) => void
-  /** Somebody without an account. Afterwards they are chosen. */
-  add: (circleId: CircleId, who: Newcomer) => Promise<void>
-  write: (words: string) => void
-  record: () => Promise<void>
-  stop: () => Promise<void>
-  playBack: () => void
-  quiet: () => void
-  /** Throws the recording away. */
-  recordAgain: () => void
-  send: () => Promise<void>
-  agree: () => Promise<void>
-  /** For somebody who has to join before they can answer. */
-  invite: () => Promise<void>
-  /** Afterwards, while it has an `opensAt`: before anybody else learns of it. */
-  stopQuestion: () => Promise<void>
-}
-
-export interface AskNeeds {
-  call: Call
-  put: PutFile
-  listen: Listen
-  sound: () => Sound
-  /** What to begin with, such as the next question for the same person. */
-  start?: AskStart
-}
 
 type Asking = Extract<AskState, { show: 'question' }>
 type Sent = Extract<AskState, { show: 'sent' }>
@@ -96,6 +23,7 @@ type Sent = Extract<AskState, { show: 'sent' }>
 export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): AskFlow {
   const state = hold<AskState>({ show: 'loading' })
   const uploads = createUploads(call, put)
+  const sendId = newSendId()
   const player = createPlayer(sound)
   const after = createAfterAsking(call)
   let secondsAllowed = 0
@@ -135,12 +63,17 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
 
   async function load(): Promise<void> {
     state.set({ show: 'loading' })
-    const all = await together(call('seeProfile', {}), call('seeCircles', {}), call('seeLimits', {}))
+    const all = await together(
+      call('seeProfile', {}),
+      call('seeCircles', {}),
+      call('seeLimits', {}),
+      childrenFor(call, start.childId),
+    )
     if (!all.ok) {
       state.set({ show: troubleWith(all.error) })
       return
     }
-    const [me, circles, limits] = all.data
+    const [me, circles, limits, forOne] = all.data
     const before = await questionBefore()
     if (before && !before.ok) {
       state.set({ show: troubleWith(before.error) })
@@ -154,7 +87,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     }
     state.set({
       ...{ show: 'question', people, who: firstOf(people, start), words: start.words ?? '', secondsAllowed },
-      ...{ addTo, adding: { is: 'no' }, instead },
+      ...{ addTo, adding: { is: 'no' }, instead, ...forOne },
       ...{ recorder: recorder.now(), sending: false, trouble: null, sound: player.now() },
     })
   }
@@ -162,10 +95,18 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
   const questionBefore = async () =>
     start.insteadOf === undefined ? null : call('seeThread', { threadId: start.insteadOf })
 
-  async function ask({ recorder: heard, words }: Asking, who: Askable): Promise<void> {
+  async function ask({ recorder: heard, words, forChild }: Asking, who: Askable): Promise<void> {
     const { circleId, personId: tellerId, byLink } = who
     const send = (question: RequestInput<'ask'>['question']) =>
-      call('ask', { circleId, tellerId, question, withoutJoining: byLink, ...belongsTo(start) })
+      call('ask', {
+        circleId,
+        tellerId,
+        question,
+        withoutJoining: byLink,
+        sendId,
+        ...belongsTo(start),
+        ...asForChild(forChild),
+      })
     const asked: Used<Output<'ask'>> =
       heard.is === 'recorded'
         ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))
@@ -244,6 +185,9 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       change({ who, trouble: null })
     },
     add,
+    chooseChild(forChild) {
+      change({ forChild })
+    },
     write(words) {
       change({ words })
     },

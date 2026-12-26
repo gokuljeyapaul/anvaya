@@ -127,8 +127,22 @@ describe('starting a circle', () => {
     await flow.start(' ')
     expect(flow.now()).toMatchObject({ show: 'form', trouble: 'name' })
     await flow.start(' Raman family ')
-    expect(backend.asked).toEqual([{ name: 'startCircle', input: { name: 'Raman family' } }])
+    const sendId = expect.any(String) as string
+    expect(backend.asked).toEqual([{ name: 'startCircle', input: { name: 'Raman family', sendId } }])
     expect(flow.now()).toEqual({ show: 'started', circle })
+  })
+
+  it('never starts a second one when no answer came, and says when the first has another name', async () => {
+    const backend = scripted({ startCircle: no('offline') })
+    const flow = createStartCircle(backend.call)
+    await flow.start('Raman family')
+    await flow.start('Raman family')
+    const [first, second] = backend.asked
+    expect(first?.input).toHaveProperty('sendId')
+    expect(second).toEqual(first)
+    backend.answers.startCircle = no('already_sent')
+    await flow.start('Ramans')
+    expect(flow.now()).toMatchObject({ show: 'form', trouble: 'already_sent' })
   })
 })
 

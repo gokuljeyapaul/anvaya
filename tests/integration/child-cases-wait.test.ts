@@ -1,5 +1,6 @@
 import type { SafetyThing } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { watches } from '../support/calm'
 import { send } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { wav } from '../support/made/wav'
@@ -164,6 +165,28 @@ describe.each(Object.keys(FILES))('SPEC 22.8, 22.13: %s', (files) => {
       expect(kept.rows).toEqual([{ words: 'Second words' }, { words: 'Third words' }])
     },
   )
+})
+
+it('words that were changed before anybody had looked at them close the new ones too, when a look suspects them', async () => {
+  const { world, arjun, meera, circle } = family
+  world.safety.broken.add('look')
+  const id = await writes(arjun.call, `At the river ${CHILD}`, [circle])
+  must(await changePost(arjun.call, id, { text: 'Mangoes' }))
+  world.safety.broken.delete('look')
+  // The new words are looked at first.
+  await world.db.query(`update safety_check set next_try_at = now()`)
+  await world.db.query(`update safety_left set next_try_at = now() + interval '1 hour'`)
+  await settles()
+  expect(await othersSee(id)).toBe(true)
+  const hears = await watches(meera.call)
+  await world.db.query(`update safety_left set next_try_at = now()`)
+  await settles()
+  expect(await childCases()).toMatchObject([{ decision: 'waiting' }])
+  expect(await othersSee(id)).toBe(false)
+  expect((await hears()).gone).toMatchObject([{ id }])
+  must(await decide(admin.call, (await onlyCase(admin.call)).id, 'closed'))
+  await settles()
+  expect(await othersSee(id)).toBe(true)
 })
 
 it('its author goes back to what it said before, and an admin is asked about that', async () => {
