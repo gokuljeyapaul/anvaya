@@ -1,15 +1,21 @@
+import { NOWHERE } from '@anvaya/shared'
 import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { tellNew } from '../../access/sight'
-import { isParent, isParentOf } from '../../access/children-here'
+import { isAllowedIn, isParent, isParentOf } from '../../access/children-here'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { readersOf } from './forgetting'
 
-/** The circle only for a parent who is in it. */
-const CHILD = `child.id, child.name, child.age_band as "ageBand", (
-  select circle_id from circle_member place
-   where place.circle_id = child.circle_id and place.person_id = $1 and place.removed_at is null) as "circleId"`
+/**
+ * The circle only for a parent who is in it. Pages from before there were second parents need one all the same, so then
+ * it is the first other one where both are.
+ */
+const CHILD = `child.id, child.name, child.age_band as "ageBand", coalesce((
+  select circle.id from circle_member place join circle on circle.id = place.circle_id
+   where place.person_id = $1 and place.removed_at is null
+     and (circle.id = child.circle_id or ${isAllowedIn('child.id', 'circle.id')})
+   order by circle.id is distinct from child.circle_id, circle.created_at, circle.id limit 1), '${NOWHERE}') as "circleId"`
 
 /** In all their circles together. Far more than any family needs, so that nobody can fill the database. */
 const MOST = 12

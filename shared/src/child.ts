@@ -6,11 +6,15 @@ import { Scene } from './story'
 export const AgeBand = z.enum(['0-3', '4-6', '7-9', '10-12'])
 export type AgeBand = z.infer<typeof AgeBand>
 
+/** An id that nothing has, so asking for it finds nothing, as with a circle that has just closed. */
+export const NOWHERE = CircleId.parse('00000000-0000-0000-0000-000000000000')
+
 /**
  * A nickname and an age group, and nothing else about them. Only their parents ever see this. `circleId` is where the
- * profile was made, and doesn't say that they are allowed there. It is null for a parent who isn't in it.
+ * profile was made, and doesn't say that they are allowed there: `seeChildCircles` does. A second parent may not be in that
+ * one. For them it is another where both they and the child are, or else `NOWHERE`.
  */
-export const Child = z.object({ id: ChildId, circleId: CircleId.nullable(), name: Name, ageBand: AgeBand })
+export const Child = z.object({ id: ChildId, circleId: CircleId, name: Name, ageBand: AgeBand })
 export type Child = z.infer<typeof Child>
 
 /** As everybody in a circle sees a child who is allowed there. A parent who isn't in it themselves isn't named. */

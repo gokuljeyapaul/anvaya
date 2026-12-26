@@ -16208,14 +16208,7 @@
             "$ref": "#/components/schemas/ChildId"
           },
           "circleId": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CircleId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/CircleId"
           },
           "name": {
             "$ref": "#/components/schemas/StoryTitle"

@@ -616,7 +616,7 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 
 A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else but a second parent ever sees the profile. Others see the nickname where the child is allowed, and on what a parent posts or sends for the child.
 
-- `seeChildren` lists the children they look after, and `seeChild` is one of them.
+- `seeChildren` lists the children they look after, and `seeChild` is one of them. Its `circleId` is only for older pages, and may lead nowhere. Go by `seeChildCircles`.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
 - A child is in no circle at first. `seeChildCircles` says where they are allowed and whose yes is missing, and `allowChild` is this parent's own yes. Say first that everybody there will see the nickname and who the parents are. `keepChildOut` takes everything made for the child away from that circle at once, and a new yes brings nothing back, so say that too. Never write that the other parent said no: we only know that a yes is missing.
 - For `child_not_allowed_here`, offer `allowChild`. For `circle_without_children`, say that this circle has no children in it.

@@ -527,7 +527,7 @@ At the school Arjun is "Meera's dad", and in the family he is "Chotu". His daugh
 - **30.3** Only they themselves can change it, or take it away. A core member can take a bad one away, and never put another in its place.
 - **30.4** What somebody calls another stays private, beside what that one says of themselves.
 - **30.5** A parent can say that they are their own child’s, in any circle where children may be. Others can name the child only where the child is allowed.
-- **30.6** Words are checked before others see them, and two people can close them, like a name.
+- **30.6** Words are checked before others see them, and two people can close them, like a name. Taking them away and saying the same again changes nothing of that, nor of what an admin decided about them.
 - **30.7** When the one somebody named has gone from the circle, their name goes from it too.
 - **30.8** A child is in no circle at first. Where a parent allows it, everybody sees the nickname and the parents who are there, and the parent can post in the child’s name.
 - **30.9** Where a child isn’t allowed, the server refuses whatever is for them, and nobody but the parents can tell that there is a child.
@@ -535,6 +535,9 @@ At the school Arjun is "Meera's dad", and in the family he is "Chotu". His daugh
 - **30.11** A child is in a circle only while every parent says yes to it. One no is enough, and the other sees only whose yes is missing.
 - **30.12** When a yes is taken back, all that was made for the child goes from that circle at once, also from open screens. It stays its author’s own, and other circles keep theirs.
 - **30.13** A circle can be without children, from the start or later. Then no child can be allowed or named in it, and what was there for one goes.
+
+- **A circle that an admin has closed for now** (22.10) shows nobody its children, nor their parents its name. Nothing of theirs ends meanwhile, but by a parent’s no, and it is all there again once it is open.
+- **No parent decides as an admin** about what was made for their child, whichever of the two made it and whenever the other said yes.
 
 **In detail**
 
