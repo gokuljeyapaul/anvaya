@@ -6,6 +6,7 @@ import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
+import { createSentOnce } from './access/sent-once'
 import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
@@ -258,6 +259,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       timelines,
       readings,
       safety,
+      sentOnce: createSentOnce({ ...settings, db: database }),
       stories,
       words,
       theatre,

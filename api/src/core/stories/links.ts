@@ -6,6 +6,7 @@ import { isFine, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import { isoTime } from '../time'
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -42,8 +43,8 @@ export async function createLink(
   { webOrigin, linkSecret }: LinkNeeds,
   threadId: ThreadId,
   personId: PersonId,
+  token = newSecretToken(),
 ): Promise<{ linkUrl: string; expiresAt: string }> {
-  const token = newSecretToken()
   const expiresAt = new Date(Date.now() + LIFETIME_MS).toISOString()
   await db.query('insert into link (thread_id, person_id, token_hash, expires_at) values ($1, $2, $3, $4)', [
     threadId,
@@ -51,8 +52,24 @@ export async function createLink(
     await hashOfLink(linkSecret, token),
     expiresAt,
   ])
-  // After "#", so browsers keep the token out of requests, logs and referrers.
-  return { linkUrl: `${webOrigin}/answer#${token}`, expiresAt }
+  return { linkUrl: urlOf(webOrigin, token), expiresAt }
+}
+
+// After "#", so browsers keep the token out of requests, logs and referrers.
+const urlOf = (webOrigin: string, token: string) => `${webOrigin}/answer#${token}`
+
+/** The one that was made with this token, whatever became of it since. */
+export async function linkMadeWith(
+  db: DatabasePort,
+  { webOrigin, linkSecret }: LinkNeeds,
+  threadId: ThreadId,
+  token: string,
+): Promise<{ linkUrl: string; expiresAt: string } | null> {
+  const [link] = await db.query<{ expiresAt: string }>(
+    `select ${isoTime('expires_at')} as "expiresAt" from link where thread_id = $1 and token_hash = $2`,
+    [threadId, await hashOfLink(linkSecret, token)],
+  )
+  return link ? { linkUrl: urlOf(webOrigin, token), expiresAt: link.expiresAt } : null
 }
 
 /** Private links are for a teller's first story only, and one that nobody could hear yet isn't it. After that, or once they join, they sign in. */

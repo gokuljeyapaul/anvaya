@@ -1,4 +1,6 @@
 import type { CircleId, Input, Memory, MemoryId, PersonId } from '@anvaya/shared'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillToCome } from '../posts'
@@ -38,10 +40,14 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
     see: (viewer: PersonId, memoryId: MemoryId) => readMemory(db, viewer, memoryId, now()),
 
     /** Nothing is saved unless all of it can be, as asked. */
-    async create(owner: PersonId, input: Input<'createMemory'>): Promise<Memory | 'invalid_request'> {
+    async create(
+      owner: PersonId,
+      input: Input<'createMemory'>,
+      sending?: Sending,
+    ): Promise<Memory | 'invalid_request'> {
       const { happened, things, circleIds } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
-      const created = await db.transaction(async (tx) => {
+      const create = async (tx: DatabasePort) => {
         await holdEveryPlaceOf(tx, owner)
         if (!(await isStillIn(tx, owner, circleIds))) return 'invalid_request'
         await mustStillBeHere(tx, owner)
@@ -58,7 +64,8 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
         await shareWith(tx, memory.id, circleIds)
         await safety.mark(tx, { kind: 'memory', id: memory.id })
         return readOwn(tx, owner, memory.id)
-      })
+      }
+      const created = await db.transaction(onceOnly(sending, create))
       return checked(owner, created)
     },
 
