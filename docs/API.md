@@ -126,8 +126,8 @@ A phone can lose the answer although everything was saved. So `POST /posts`, `/l
 
 - **The same `sendId` with the same content gives back the first one,** with `200` instead of `201`. Nothing is made, counted, paid for or told to anybody again, and it doesn't matter that its files or its draft are used by now. It comes back as it is today: one for a child that still waits opens when it would have, one that was unshared stays unshared, and a private link that was cancelled stays dead. A question has the same `linkUrl` and `expiresAt` as the first time.
 - **`404 not_found`** when the first one was deleted or taken back since, or its circle can't be opened any more. It is never made again.
-- **`409 already_sent`** when the same `sendId` comes with other content, or for another kind of thing. Nothing is made or changed.
-- What was refused isn't remembered, so it can be corrected and sent again with the same `sendId`.
+- **`409 already_sent`** when the same `sendId` comes with other content, or for another kind of thing. Nothing is made or changed. Also for the same content after `LINK_SECRET` was changed, because the fingerprint uses it.
+- What was refused isn't remembered, so it can be corrected and sent again with the same `sendId`. Two tries at the same moment for the last private link of the day are one question, but one of them can answer `too_many_tries`. Sent again, it gives back the question.
 - Each person has their own. We keep the `sendId`, the id of what was made, and a fingerprint made with our own secret, but nothing of the content. That goes after 30 days (`KEEP_ENDED_LINKS`), and with the account. After that, the same `sendId` would make a new thing.
 
 `reply` and `addSide` need none for a recording: the same `audioId` gives the same turn.
