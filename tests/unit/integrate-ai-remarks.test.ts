@@ -69,6 +69,8 @@ describe('remarks about the backend part', () => {
     expect(ollama.asked).toMatchObject([{ body: { options: { num_predict: settings.remarks.tokens } } }])
     const [system = '', user = ''] = ollama.asked[0]?.body.messages.map(({ content }) => content) ?? []
     expect(system).not.toContain('approved by the owners')
+    // A model named five other things, and not that an address broke this one.
+    expect(system).toMatch(/every address.*docs\/DOMAIN\.md/)
     expect(user).toContain('approved by the owners')
     expect(user).not.toContain('a-key')
   })

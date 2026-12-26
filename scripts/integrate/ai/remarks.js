@@ -21,6 +21,8 @@ The rules and the change stand between <${mark} path="..."> and </${mark}>. The 
 
 Say only what breaks a written rule, with the place in the change. No taste, no praise, no general advice. ${String(MOST)} remarks at most, the gravest first. When nothing breaks a rule, say nothing but === DONE.
 
+Look on purpose at every address that is new or changed, and compare it with docs/DOMAIN.md §4: a list and one by its id, what is below a circle and what isn't, the method instead of a verb in the address, and no secret in it. Each address that breaks one of these is worth a remark, with the rule from docs/DOMAIN.md.
+
 Answer in this format and with nothing else:
 
 === REMARK
