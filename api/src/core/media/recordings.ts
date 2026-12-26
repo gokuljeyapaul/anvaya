@@ -2,7 +2,7 @@ import type { AudioId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { clean, isReally, secondsOf, Unclean } from './cleaning'
 import type { Upload } from './cleaning'
-import { openUpload } from './look'
+import { openUpload, unlessGone } from './look'
 import type { MediaNeeds } from './needs'
 import { mostBytes } from './rules'
 import type { Refusal } from './rules'
@@ -64,10 +64,10 @@ export function createRecordings({ db, files, trash, limits, background, noteArr
       if (row.status === 'ready') return known
 
       const file = await openUpload(files, row.uploadPath)
+      const heard = file && (await unlessGone(files, row.uploadPath, hearAll(row.contentType, file)))
       // Gone, because the clean copy has just been made.
-      if (!file) return row.hasArrived ? known : null
-      const heard = await hearAll(row.contentType, file)
-      if (typeof heard !== 'string') return { audioId, path: row.path, bytes: file.size, ...heard }
+      if (heard === null) return row.hasArrived ? known : null
+      if (typeof heard !== 'string') return { audioId, path: row.path, bytes: file?.size ?? null, ...heard }
       await db.transaction(async (tx) => {
         await tx.query(`update media set status = 'refused', arrived_at = now() where id = $1`, [audioId])
         await trash.add(tx, [row.uploadPath])

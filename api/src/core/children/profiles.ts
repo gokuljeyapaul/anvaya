@@ -1,7 +1,9 @@
 import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { tellNew } from '../../access/sight'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import { forgetChildren, readersOf } from './forgetting'
 
 const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 
@@ -40,11 +42,15 @@ export function createChildProfiles(db: DatabasePort) {
     },
 
     async update({ childId, name, ageBand }: Input<'updateChild'>): Promise<Child | null> {
-      const [child] = await db.query<Child>(
-        `update child set name = $2, age_band = $3 where id = $1 returning ${CHILD}`,
-        [childId, name, ageBand],
-      )
-      return child ?? null
+      return db.transaction(async (tx) => {
+        const [before] = await tx.query<{ name: string }>('select name from child where id = $1 for update', [childId])
+        const [child] = await tx.query<Child>(
+          `update child set name = $2, age_band = $3 where id = $1 returning ${CHILD}`,
+          [childId, name, ageBand],
+        )
+        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId))
+        return child ?? null
+      })
     },
 
     /** What was posted or sent for them stays the adult's own. */
@@ -54,7 +60,7 @@ export function createChildProfiles(db: DatabasePort) {
       await db.transaction(async (tx) => {
         // First, because a circle that closes takes its letters before the child, and this takes the child first.
         await holdCircles(tx, [child.circleId])
-        await tx.query('delete from child where id = $1', [childId])
+        await forgetChildren(tx, [child])
       })
     },
   }

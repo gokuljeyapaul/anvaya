@@ -38,6 +38,7 @@ type Limits = Pick<
   | 'circlesPerPersonMax'
   | 'tales'
   | 'safetyWaitMs'
+  | 'shareWaitMinutes'
   | 'safetyDailyLimitPaise'
   | 'safetyPersonDailyPaise'
 >
@@ -98,6 +99,7 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
       const working: Promise<void>[] = []
       const settings = {
         dailyLimitPaise: 7500,
+        shareWaitMinutes: 0,
         dailySharePaise: limits.dailyLimitPaise ?? 7500,
         messageMostSeconds: 3600,
         storyMostSeconds: 3600,

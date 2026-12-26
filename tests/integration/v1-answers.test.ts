@@ -11,6 +11,7 @@ import { twoWriters } from '../support/letters'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome } from '../support/home'
+import { markIn, seePostSharing } from '../support/timelines'
 import { WEBM } from '../support/made/voices'
 
 /** A promise that somebody else keeps. */
@@ -111,10 +112,11 @@ it('PUT can be said twice, with the same outcome', async () => {
   const { arjun, circle, thread } = await appaTellsAStory(world)
   const { turns } = must(await arjun('seeThread', { threadId: thread.id }))
   const { id: postId } = must(await arjun('createPost', { text: 'Hi', mediaIds: [], happened: null, circleIds: [] }))
+  const mark = markIn(await seePostSharing(arjun, postId, circle))
   for (const [status, name, input] of [
     [200, 'confirmSpeaker', { turnId: turns.find(({ kind }) => kind === 'story')?.id }],
     [204, 'setConsent', { kind: 'ai_processing', granted: true }],
-    [204, 'sharePost', { postId, circleId: circle.id }],
+    [204, 'sharePost', { postId, circleId: circle.id, mark }],
   ] as const) {
     const first = await expects(status, answerTo(world, arjun, name, input))
     const again = await expects(status, answerTo(world, arjun, name, input))

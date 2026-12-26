@@ -1,5 +1,6 @@
 import type { CircleId, Input, KeptWord, PersonId, WordId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { whileWatched } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -50,8 +51,10 @@ export function createWords(db: DatabasePort, jobs: Pick<Jobs, 'understandingOf'
     letGo(keeper: PersonId, wordId: WordId): Promise<void> {
       return db.transaction(async (tx) => {
         await tx.query('select 1 from kept_word where id = $1 for update', [wordId])
-        await tx.query('delete from word_keeper where word_id = $1 and person_id = $2', [wordId, keeper])
-        await forgetIfNobodys(tx, [wordId])
+        await whileWatched(tx, [{ kind: 'word', id: wordId }], async () => {
+          await tx.query('delete from word_keeper where word_id = $1 and person_id = $2', [wordId, keeper])
+          await forgetIfNobodys(tx, [wordId])
+        })
       })
     },
 
@@ -75,10 +78,14 @@ export async function forgetWordsOf(tx: DatabasePort, keeper: PersonId): Promise
     `select id from kept_word where id in (select word_id from word_keeper where person_id = $1) order by id for update`,
     [keeper],
   )
-  await tx.query('delete from word_keeper where person_id = $1', [keeper])
-  await forgetIfNobodys(
+  const ids = theirs.map(({ id }) => id)
+  await whileWatched(
     tx,
-    theirs.map(({ id }) => id),
+    ids.map((id) => ({ kind: 'word', id })),
+    async () => {
+      await tx.query('delete from word_keeper where person_id = $1', [keeper])
+      await forgetIfNobodys(tx, ids)
+    },
   )
 }
 

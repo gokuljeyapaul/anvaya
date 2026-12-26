@@ -20,7 +20,7 @@ import {
 } from '../support/memories'
 import { appaIn, appaTellsAStory, ARJUN, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
 import { everythingReadBy, idsIn } from '../support/reading-everything'
-import { changePost, deletePost, seePost, seesIn, unsharePost, writes } from '../support/timelines'
+import { changePost, deletePost, seePost, seesIn, sharePost, unsharePost, writes } from '../support/timelines'
 
 vi.setConfig({ testTimeout: 30_000 })
 const REFUSED = { ok: false, error: 'left_circle' }
@@ -85,7 +85,7 @@ describe.each(['taken out', 'gone by himself'])('what Ravi had shared, once he i
 
   it('is his to change once he has taken it away from them, also when others still see it', async () => {
     const cousins = must(await startAlone(ravi.call, 'Cousins'))
-    must(await ravi.call('sharePost', { postId: postId, circleId: cousins.id }))
+    must(await sharePost(ravi.call, postId, cousins))
     expect.soft(await changePost(ravi.call, postId, { text: SORRY })).toEqual(REFUSED)
     must(await unsharePost(ravi.call, postId, circle))
     must(await unshareMemory(ravi.call, memoryId, circle))

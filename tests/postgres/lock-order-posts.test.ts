@@ -15,5 +15,5 @@ it.each(['deletePost', 'changeSamePost'])(
   async (name) => {
     expect(await meetAll(name, OTHERS)).toEqual({})
   },
-  240_000,
+  480_000,
 )

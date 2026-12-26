@@ -1,3 +1,4 @@
+import { ONLY_IF_OPENED } from '../../access/opened'
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
@@ -13,12 +14,13 @@ import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
 import { OLD_DAYS_GO } from './money'
-import { closeName, createOpening } from './opening'
+import { closeName, createOpening, wasOpen } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import type { Verdict } from './rules'
 import { contentOf, holdThing, readThing } from './things'
 import type { Thing, Which } from './things'
+import { watched } from './watched'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
@@ -65,7 +67,7 @@ const CHECK = `id, content, attempts, author_id as "authorId",
 export function createChecking(needs: CheckingNeeds) {
   const { db, linkSecret, safetyWaitMs, cleanFiles, forgetWritten, wake, background, report } = needs
   const looking = createLooking(needs)
-  const everywhere = createEverywhere(db, looking, linkSecret)
+  const everywhere = createEverywhere(db, looking, linkSecret, needs.now)
   const open = createOpening(needs)
 
   /**
@@ -75,25 +77,28 @@ export function createChecking(needs: CheckingNeeds) {
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
-      if (seen.about === 'child_sexual')
-        await keepForThePolice(tx, { ...thing, author: check.authorId }, check.authorName)
-      const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
-      const status = isReported ? 'reported' : seen.verdict
-      const decided = await tx.query(
-        `update safety_check set status = $3, about = $4, help = $5, pending = null,
-                opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
+      return watched(tx, thing, needs.now(), () => settle(tx, thing, check, seen))
+    })
+  }
+
+  async function settle(tx: DatabasePort, thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
+    if (seen.about === 'child_sexual')
+      await keepForThePolice(tx, { ...thing, author: check.authorId }, check.authorName)
+    const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
+    const status = isReported ? 'reported' : seen.verdict
+    const decided = await tx.query(
+      `update safety_check set status = $3, about = $4, help = $5, pending = null, opened_at = ${ONLY_IF_OPENED}
           where id = $1 and content = $2 and ${PENDING}
             and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
                                               where media.path = any($6::text[]) and said_at >= $7::timestamptz))
          returning 1`,
-        [check.id, check.content, status, seen.about, seen.help, thing.files.map(({ path }) => path), check.from],
-      )
-      if (decided.length === 0) return false
-      if (status === 'fine') await open(tx, thing, check.id)
-      else if (isReported) await closeName(tx, thing)
-      else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-      return status === 'fine'
-    })
+      [check.id, check.content, status, seen.about, seen.help, thing.files.map(({ path }) => path), check.from],
+    )
+    if (decided.length === 0) return false
+    if (status === 'fine') await open(tx, thing, check.id)
+    else if (isReported) await closeName(tx, thing)
+    else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
+    return status === 'fine'
   }
 
   async function later(check: Check, status: Rest['status'], wait: string, wasPaid = false): Promise<void> {
@@ -229,19 +234,22 @@ export function createChecking(needs: CheckingNeeds) {
       const paths = thing.files.map(({ path }) => path)
       // It may be somewhere else already, and now come to where it was reported.
       const isReportedHere = await createClosedFiles(tx).isReportedHere(paths, thing)
-      const changed = await tx.query(
-        `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
+      const content = await contentOf(linkSecret, thing)
+      const changed = await watched(tx, which, needs.now(), () =>
+        tx.query(
+          `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
          values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval)
          on conflict (${which.kind}_id) do update
-           set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null,
-               pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at,
+           set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null, help = false,
+               pending = excluded.pending, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at, opened_at = ${ONLY_IF_OPENED},
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
            where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content
               or safety_check.status = 'taken_back' or (safety_check.status = 'held' and safety_check.about is null)
               or (safety_check.status = 'fine' and $6))
          returning 1`,
-        [which.id, author, await contentOf(linkSecret, thing), LONGEST_LOOK, JSON.stringify(thing), isReportedHere],
+          [which.id, author, content, LONGEST_LOOK, JSON.stringify(thing), isReportedHere],
+        ),
       )
       if (changed.length === 0) return
       const missing = await tx.query(
@@ -272,10 +280,6 @@ export function createChecking(needs: CheckingNeeds) {
 
 export type Checking = ReturnType<typeof createChecking>
 
-/** Others have it already, so a shorter limit comes too late for it. */
-const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
-
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>
   db.query<Which | { kind: 'left'; id: string }>(
@@ -284,11 +288,12 @@ const takeDue = (db: DatabasePort) =>
        update safety_check set next_try_at = now() + $1::interval
         where id = any(array(select id from safety_check where ${PENDING} and next_try_at <= now()
                               order by closed_since, id limit 3 for update skip locked))
-       returning kind, thing_id as id),
+       returning kind, thing_id as id, closed_since),
      gone_too as (
        update safety_left set next_try_at = now() + interval '1 hour'
         where id = (select id from safety_left where next_try_at <= now() order by left_at, id limit 1 for update skip locked)
        returning id)
-     select kind, id from due union all select 'left', id from gone_too`,
+     select kind, id from (select * from due union all select 'left', id, null from gone_too) one
+      order by closed_since, id`,
     [LONGEST_LOOK],
   )

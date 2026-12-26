@@ -11,6 +11,7 @@ import { linkSecretIn } from './link-secret'
 import { mediaLimitsIn } from './media-limits'
 import { safetyLimitsIn } from './safety-settings'
 import { passkeySettingsIn } from './passkey-settings'
+import { shareWaitIn } from './share-wait'
 
 /** Everything about Anvaya itself that is a setting. A wrong one throws, so nothing starts with it. */
 export function anvayaSettingsIn(settings: Settings) {
@@ -20,6 +21,7 @@ export function anvayaSettingsIn(settings: Settings) {
     ...safetyLimitsIn(settings),
     ...letterTimesIn(settings),
     ...passkeySettingsIn(settings),
+    ...shareWaitIn(settings),
     newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),
     newAccountsNetworkMax: wholeNumber(settings, 'NEW_ACCOUNTS_NETWORK_MAX', NEW_ACCOUNTS_NETWORK_MAX, 1),
     ...(settings.VERSION && { version: settings.VERSION }),

@@ -348,6 +348,9 @@ Some of those hold down what the AI costs:
 - `SAFETY_DAILY_LIMIT_INR` is what looking at everything that is shared may cost in a day, and `SAFETY_PERSON_DAILY_INR` one person's part of that. It is apart from the first. One person's part also says how long a recording or film can be at most, whatever the next two settings allow: 9 minutes with ₹5, and half an hour with ₹16. When it is used up, new things wait until the next day, and only their author sees them. There is no way to switch the look off, so without `SARVAM_API_KEY` nothing can be shared, and **Deploy** stops and says so.
 - `MESSAGE_MOST_SECONDS` (60) is how long a recording or film in a post, a letter, a question or a reply can be, and `STORY_MOST_SECONDS` (300) a story told as an answer. They are short at first, to be raised slowly. The screens ask for them, so nothing else has to change. A longer message is refused before it is saved, and a longer story is kept closed, and opens within a day after you raise its number. For more than 9 minutes, raise `SAFETY_PERSON_DAILY_INR` as well. AI never works on more than half an hour (1800).
 - `LINKS_DAILY_MAX` is how many private links one person can make in a day. All who answer through them have one share together, beside that person's own.
+- `ASK_AGAIN_SECONDS` is how long an open screen waits before it asks what has changed. A higher number saves requests and database queries, and what was taken back stays on screens for longer.
+
+`SHARE_WAIT_MINUTES` is how long something private, or for a child, waits before others see it. It can't be less than 1.
 
 `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX` are how many files and how many megabytes one person can send in a day, and how many megabytes they can keep in all. `MEDIA_DAILY_CLIPS_MAX` is how many things they can say to the voice helper before those count as files too.
 

@@ -40,6 +40,9 @@ export const MediaIds = z.array(MediaId).max(MOST_MEDIA)
 /** Every list. `next` is null at the end, and always for a list that comes whole. */
 export const listOf = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item), next: z.string().nullable() })
 
+/** Says exactly what somebody was shown before they agreed to it. */
+export const Mark = z.string().min(1).max(200)
+
 /** Something to turn on in a list. It arrives in the address, so as text. */
 export const Only = z
   .union([z.boolean(), z.enum(['true', 'false'])])
