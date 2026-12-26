@@ -63,8 +63,12 @@ export async function readGatherings(
     rows.flatMap(({ id, first: { kind, from, ...first }, ...rest }) => {
       const card = cards.find((one) => one.id === first.threadId)
       if (!card) return []
-      const { circleId, askedBy, teller, askedAt, title, question, forChild, waiting } = card
-      const called = { ...(title !== undefined && { title }), ...(forChild && { forChild }) }
+      const { circleId, askedBy, teller, askedAt, title, question, forChild, opensAt, waiting } = card
+      const called = {
+        ...(title !== undefined && { title }),
+        ...(forChild && { forChild }),
+        ...(opensAt && { opensAt }),
+      }
       const about = { circleId, askedBy, teller, askedAt, question, waiting, ...called }
       const turn = { ...first, ...(kind === 'question' && forChild && { forChild }) }
       return [[id as string, { kind, from, turn, gathering: { ...about, gatheringId: id, ...rest } }] as const]

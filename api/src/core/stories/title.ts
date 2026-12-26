@@ -1,4 +1,5 @@
 import type { Input, PersonId, Thread } from '@anvaya/shared'
+import { peopleWhoSee, startAnew } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import { titledAtFor, titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
@@ -36,7 +37,9 @@ export const createRenaming =
         title === null ? [threadId] : [threadId, title],
       )
       if (!saved) throw new Error('A thread disappeared while being held')
-      if (title !== null) await safety.mark(tx, which, actor)
+      // A new one is only shown once it was looked at. What is taken away goes now.
+      if (title === null) await startAnew(tx, await peopleWhoSee(tx, [which]))
+      else await safety.mark(tx, which, actor)
       return saved.at
     }
 

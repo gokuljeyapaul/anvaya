@@ -16,11 +16,12 @@ export const takeDue = (db: DatabasePort) =>
        update safety_check set next_try_at = now() + $1::interval
         where id = any(array(select id from safety_check where ${PENDING} and next_try_at <= now()
                               order by closed_since, id limit 3 for update skip locked))
-       returning kind, thing_id as id),
+       returning kind, thing_id as id, closed_since),
      gone_too as (
        update safety_left set next_try_at = now() + interval '1 hour'
         where id = (select id from safety_left where next_try_at <= now() order by left_at, id limit 1 for update skip locked)
        returning id)
-     select kind, id from due union all select 'left', id from gone_too`,
+     select kind, id from (select * from due union all select 'left', id, null from gone_too) one
+      order by closed_since, id`,
     [LONGEST_LOOK],
   )

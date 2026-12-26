@@ -1,12 +1,12 @@
 import { expect } from 'vitest'
-import { asks, posts, theRamans } from './support/doings'
+import { asks, posts, theRamans, theWaitGoesBy } from './support/doings'
 import { journey } from './support/journey'
 
 journey(
   'Paati comes into the circle without an account, and is asked for Kuttima',
-  { rules: ['11.13', '17.11'] },
+  { rules: ['11.13', '17.11', '27.2'] },
   async (all) => {
-    const { say, onlyTheseSee } = all
+    const { say, onlyTheseSee, place, phone } = all
     const { arjun, meera, ravi, nila, vikram, circle } = await theRamans(all)
 
     say('Arjun adds Paati to the circle that is there already. Only who runs it can.')
@@ -28,6 +28,25 @@ journey(
     const said = { kind: 'text', text: 'Were you ever afraid of the dark?' } as const
     await arjun.cannot('ask', { ...question, tellerId: added.id, question: said })
     const { thread } = await meera.does('ask', { ...question, tellerId: ravi.id, question: said })
+
+    say('For ten minutes only she knows of it. One she thinks better of, she stops, and nobody else can.')
+    await onlyTheseSee({ kind: 'thread', id: thread.id }, [meera])
+    expect((await meera.does('seeThread', { threadId: thread.id })).turns[0]?.opensAt).toBeDefined()
+    await ravi.cannot('reply', { threadId: thread.id, said })
+    const { thread: other } = await meera.does('ask', { ...question, tellerId: ravi.id, question: said })
+    const turnId = other.turns[0]?.id ?? ''
+    for (const somebody of [arjun, ravi, nila, vikram]) await somebody.cannot('deleteTurn', { turnId })
+    await meera.does('deleteTurn', { turnId })
+
+    say('The link for Paati opens nothing until then either.')
+    const forPaati = { ...question, withoutJoining: true, tellerId: added.id, question: said }
+    const { linkUrl } = await meera.does('ask', forPaati)
+    const paatisPhone = phone('Paati', linkUrl)
+    await paatisPhone.cannot('seeQuestion', {}, 'link_unusable')
+    await theWaitGoesBy(place)
+    expect(await paatisPhone.does('seeQuestion')).toMatchObject({ askedBy: 'Meera', forChild: { name: 'Kuttima' } })
+    await meera.cannot('deleteTurn', { turnId: thread.turns[0]?.id ?? '' })
+    await onlyTheseSee({ kind: 'thread', id: other.id }, [])
     await onlyTheseSee({ kind: 'thread', id: thread.id }, [meera, ravi])
     const [asked] = (await ravi.does('seeThread', { threadId: thread.id })).turns
     expect(asked).toMatchObject({ author: { name: 'Meera' }, forChild: { name: 'Kuttima' } })

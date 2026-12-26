@@ -51,3 +51,15 @@ export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Safe
     shown: await contentOf(linkSecret, seen),
   }
 }
+
+/** Also in what outlives the thing itself, and also once they take it back: they never decide about it. */
+export async function rememberWhoReported(tx: DatabasePort, { id, thing }: Held, by: PersonId): Promise<void> {
+  await tx.query(
+    'update safety_check set reporters = array_append(reporters, $2) where id = $1 and not $2 = any(reporters)',
+    [id, by],
+  )
+  await tx.query(
+    'update admin_case set reported_by = array_append(reported_by, $2) where thing_id = $1 and not $2 = any(reported_by)',
+    [thing.id, by],
+  )
+}

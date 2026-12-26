@@ -42,6 +42,10 @@ export interface Settings extends NewAccountsMax, MediaSettings, LinksMax {
   safetyPersonDailyPaise?: number
   /** How long an answer waits for that look before it says that something is still being checked. */
   safetyWaitMs?: number
+  /** For how many minutes something waits before others see it, when it was private or is for a child. */
+  shareWaitMinutes?: number
+  /** How long an open screen waits before it asks again what has changed. */
+  askAgainSeconds?: number
   /** How long a recording or film may be: in a post, letter, question or reply, and in a story told as an answer. */
   messageMostSeconds?: number
   storyMostSeconds?: number

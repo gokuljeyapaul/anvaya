@@ -13,7 +13,7 @@ import {
 } from '@anvaya/shared'
 import type { Action, ActionsOn, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
-import { isTalking, isTheirOwn, mayHear } from './hearing'
+import { isTalking, isTheirOwn, isWaiting, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMedia } from './seeing-media'
 import { maySeeMemory } from './seeing-memories'
@@ -166,14 +166,16 @@ async function mayAnswer(asked: Asked, personId: PersonId, threadOrTurnId: strin
   return (await isAsker(asked, personId, threadOrTurnId)) || (await mayTakePart(asked, personId, threadOrTurnId))
 }
 
-/** One of the two people in a thread: the one who asked, or the one who was asked. */
+/** One of the two people in a thread: the one who asked, or the one who was asked, once the question is there for them. */
 async function mayTakePart({ db }: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
   if (!ThreadId.or(TurnId).safeParse(threadOrTurnId).success) return false
   const rows = await db.query(
     `select 1 from thread
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = $2
       where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
-        and ${isTalking('$2')} and member.removed_at is null`,
+        and ${isTalking('$2')} and member.removed_at is null
+        and (thread.asked_by = $2 or not exists (
+          select 1 from turn asked where asked.thread_id = thread.id and ${isWaiting('asked')}))`,
     [threadOrTurnId, personId],
   )
   return rows.length > 0
@@ -211,12 +213,15 @@ async function isAuthor({ db }: Asked, personId: PersonId, postId: string): Prom
   return (await db.query('select 1 from post where id = $1 and author_id = $2', [postId, personId])).length > 0
 }
 
-/** Stays true after leaving a circle: a person's own words are always theirs to delete. */
+/**
+ * Stays true after leaving a circle: a person's own words are always theirs to delete. A question belongs to its answer,
+ * so only one that nobody can hear yet can be stopped.
+ */
 async function hasTold({ db }: Asked, personId: PersonId, turnId: string): Promise<boolean> {
   if (!TurnId.safeParse(turnId).success) return false
   const rows = await db.query(
     `select 1 from turn join thread on thread.id = turn.thread_id
-      where turn.id = $1 and turn.author_id = $2 and turn.kind <> 'question'
+      where turn.id = $1 and turn.author_id = $2 and (turn.kind <> 'question' or ${isWaiting('turn')})
         and (${isTheirOwn('$2')} or ${isTalking('$2')})`,
     [turnId, personId],
   )
@@ -236,11 +241,8 @@ async function isOpenLetter({ db, now }: Asked, personId: PersonId, letterId: st
 /** Until they remove their own copy. */
 async function isSender({ db }: Asked, personId: PersonId, letterId: string): Promise<boolean> {
   if (!LetterId.safeParse(letterId).success) return false
-  const rows = await db.query('select 1 from letter where id = $1 and from_id = $2 and removed_at is null', [
-    letterId,
-    personId,
-  ])
-  return rows.length > 0
+  const sent = 'select 1 from letter where id = $1 and from_id = $2 and removed_at is null'
+  return (await db.query(sent, [letterId, personId])).length > 0
 }
 
 async function isDrafting({ db }: Asked, personId: PersonId, draftId: string): Promise<boolean> {
