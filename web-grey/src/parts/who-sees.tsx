@@ -1,4 +1,4 @@
-import type { CircleId, Post } from '@anvaya/shared'
+import type { CircleId, Named, Post } from '@anvaya/shared'
 import { useState } from 'react'
 import { nameIn } from '../../../web/src/flows'
 import type { ThingPage, useThing } from '../../../web/src/flows'
@@ -146,11 +146,16 @@ function Warning({ sharing, members, circle, isWorking, yes, no }: AskedProps & 
   const [{ words: copy, langs }] = useLanguage()
   const { people, hasChild, opensAt } = sharing
   const words = copy.calm.share
-  const names = people.map((one) => nameIn(members, one) ?? copy.somebody)
+  // Whoever joined a moment ago isn't among those of this page yet.
+  const isWaited = ({ personId }: Named) => members.some(({ id, joined }) => id === personId && !joined)
+  const namesOf = (some: Named[]) => some.map((one) => nameIn(members, one) ?? copy.somebody)
+  const [here, notYet] = [people.filter((one) => !isWaited(one)), people.filter(isWaited)]
   return (
     <section className="card" lang={langs.calm.share.now} data-step="calm.warning">
       <h2>{words.title({ circle })}</h2>
-      <p>{names.length === 0 ? words.nobody : words.people({ names })}</p>
+      {people.length === 0 && <p>{words.nobody}</p>}
+      {here.length > 0 && <p>{words.people({ names: namesOf(here) })}</p>}
+      {notYet.length > 0 && <p>{words.notYet({ names: namesOf(notYet) })}</p>}
       {hasChild && <p>{words.child}</p>}
       <p>{opensAt === null ? words.now : words.later({ time: atTime(opensAt) })}</p>
       <p className="soft">{words.remember}</p>
