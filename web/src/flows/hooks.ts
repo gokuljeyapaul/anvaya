@@ -14,6 +14,7 @@ import type { Flow } from './held'
 import { loadHome } from './home'
 import { createInvite } from './invite'
 import { createJoin } from './join'
+import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
 import { createPage } from './page'
 import { PAGE_WORDS } from './page-aloud'
@@ -22,6 +23,7 @@ import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
+import { createProfile } from './profile'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
@@ -30,6 +32,7 @@ import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
 import { createThing } from './thing'
 import type { Which } from './thing'
+import { createWaysIn } from './ways-in'
 
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
@@ -59,6 +62,9 @@ function useFlow<S, F extends Screen<S>>(make: () => F & Flow<S>): [S, F] {
 
 export const useSignIn = () => useFlow(() => createSignIn(call, browserPasskeys))
 export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys))
+export const useLettersOut = () => useFlow(() => createLettersOut(call))
+export const useProfile = () => useFlow(() => createProfile(call))
+export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
