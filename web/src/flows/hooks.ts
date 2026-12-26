@@ -1,12 +1,12 @@
 import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createClient } from '../api/client'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
+import { backend } from './backend'
 import { createCircle } from './circle'
 import { createFile } from './file'
 import { createGathering } from './gathering'
@@ -31,11 +31,10 @@ import { createTell } from './tell'
 import { createThing } from './thing'
 import type { Which } from './thing'
 
-const BASE_URL = '/api'
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
 
-const call = createClient({ baseUrl: BASE_URL })
+const call = backend()
 const phone = {
   put: createPutFile(),
   listen: startRecording,
@@ -100,7 +99,7 @@ export function useSecret(): string | null {
 export const useAnswer = (secret: string) =>
   useFlow(() =>
     createAnswer({
-      call: createClient({ baseUrl: BASE_URL, linkToken: secret }),
+      call: backend({ linkToken: secret }),
       secret,
       drafts: createPhoneDrafts(),
       pages: { words: PAGE_WORDS, addresses: PAGE_ADDRESSES },
@@ -108,4 +107,4 @@ export const useAnswer = (secret: string) =>
     }),
   )
 export const useJoin = (secret: string) =>
-  useFlow(() => createJoin(createClient({ baseUrl: BASE_URL, invitationToken: secret }), browserPasskeys))
+  useFlow(() => createJoin(backend({ invitationToken: secret }), browserPasskeys))
