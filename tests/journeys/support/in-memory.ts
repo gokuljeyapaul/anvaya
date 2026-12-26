@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { expect } from 'vitest'
 import { API_VERSION, LIVE } from '@anvaya/shared'
 import { WEB_ORIGIN } from '../../support/api'
@@ -90,6 +91,11 @@ export async function inMemory(): Promise<Place> {
       allows: (paise) => {
         world.change({ dailyLimitPaise: paise, dailySharePaise: paise })
       },
+    },
+    keepsIn: async (file) => {
+      await world.settle()
+      const all = await world.db.dumpDataDir('none')
+      await writeFile(file, new Uint8Array(await all.arrayBuffer()))
     },
     isWell: () => {
       expect(world.problems, 'what went wrong without anybody being told').toEqual([])

@@ -71,7 +71,15 @@ describe.each([...LIVE, ...TESTING])('%s', (file) => {
     expect(group['cancel-in-progress'] ?? 'false').toBe('false')
     expect(jobs.length).toBeGreaterThan(0)
     for (const job of jobs) {
-      expect(job.permissions ?? { contents: 'read' }).toEqual({ contents: 'read' })
+      // Telling how a deployment went is the only thing that writes, and it knows no secret.
+      const mayWrite = file === 'deploy.yml' && job === inside(inside(workflow.jobs).tell)
+      // Choosing looks up which workflow made a release, and knows no secret either.
+      const mayLook = file === 'deploy.yml' && job === inside(inside(workflow.jobs).choose)
+      const more = mayLook ? { actions: 'read' } : {}
+      expect(job.permissions ?? { contents: 'read' }).toEqual(
+        mayWrite ? { contents: 'write', issues: 'write' } : { contents: 'read', ...more },
+      )
+      if (mayWrite || mayLook) expect(knowsSecrets(job)).toBe(false)
       expect(Number(words(job['timeout-minutes']))).toBeGreaterThan(0)
       expect(Number(words(job['timeout-minutes']))).toBeLessThanOrEqual(30)
       expect(job['continue-on-error']).toBeUndefined()
@@ -152,8 +160,8 @@ it('every action is the one we looked at, by its full commit id', async () => {
   }
 })
 
-it('a release is only ever started by hand', async () => {
-  const { on } = await readWorkflow('deploy.yml')
+it.each(['release.yml', 'deploy.yml'])('%s is only ever started by hand', async (file) => {
+  const { on } = await readWorkflow(file)
   expect(typeof on === 'string' ? [on] : Object.keys(inside(on))).toEqual(['workflow_dispatch'])
 })
 
@@ -183,8 +191,9 @@ it('only the clean-up cleans, none can wipe, and only these know any secret', as
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  // The last two know the key for a model, and touch nothing that is live.
-  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, 'check-ollama-key.yml', 'integrate-with-ai.yml'].toSorted())
+  // The last three touch nothing that is live. Two know the key for a model, and one only looks whether there are keys.
+  const others = ['check-ollama-key.yml', 'integrate-with-ai.yml', 'release.yml']
+  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, ...others].toSorted())
 })
 
 it('whatever empties the testing place cannot know what is live, and never runs for a pull request', async () => {
@@ -193,7 +202,8 @@ it('whatever empties the testing place cannot know what is live, and never runs 
     expect(jobsOf(workflow).map(environmentOf)).not.toContain('production')
     expect(await textOf(name)).not.toMatch(/environment: production|SARVAM|RESEND|CLOUDFLARE|OLLAMA/)
     expect(inside(workflow.concurrency)).toEqual({ group: 'testing-place', 'cancel-in-progress': 'false' })
-    const by = name === 'live-test.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
+    // A release calls it, which is only ever started by hand.
+    const by = name === 'live-test.yml' ? ['workflow_call', 'workflow_dispatch'] : ['schedule', 'workflow_dispatch']
     expect(Object.keys(inside(workflow.on)).toSorted()).toEqual(by)
   }
 })
@@ -201,6 +211,7 @@ it('whatever empties the testing place cannot know what is live, and never runs 
 it('a live test always tidies up on a machine of its own, and has no choice that could cost money', async () => {
   const { on, jobs } = await readWorkflow('live-test.yml')
   expect(inside(on).workflow_dispatch).toBe('')
+  expect(Object.keys(inside(inside(on).workflow_call))).toEqual(['outputs'])
   const { 'leave-nothing': last = {} } = inside(jobs)
   expect(inside(last).needs).toBe('journeys')
   expect(applies(inside(last).if, { event: 'workflow_dispatch', secret }, true)).toBe(true)
