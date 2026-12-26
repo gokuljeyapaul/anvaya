@@ -1,10 +1,10 @@
 import { UnusableAnswer } from '../../api/src/integrations/chat/story'
 import { linesOf } from '../../api/src/jobs/lines'
-import { check } from '../support/check'
+import { check, judged } from '../support/check'
 import type { Check, Job } from '../support/check'
 import { says } from '../support/compare'
 import { paiseToThink } from '../support/cost'
-import type { Judge } from '../support/judge'
+import type { Judge } from '../judges/panel'
 import { STORIES, transcriptOf } from '../stories'
 import type { Story } from '../stories'
 import { RIVER_QUESTION, TOOTH_IN_HINDI } from '../stories/short-texts'
@@ -28,6 +28,8 @@ export const captions: Job = {
   by: ['sarvam', 'ollama'],
   cases: [...intoEnglish, TOOTH_IN_HINDI, RIVER_QUESTION].map(({ id, from, to, ...expected }) => ({
     id,
+    // Whichever isn't English is the hard one.
+    language: to === 'en-IN' ? from : to,
     rows: ['captions'],
     paise: paiseToThink(TOKENS) * Math.ceil(expected.lines.length / LINES_AT_ONCE),
     run: async ({ ai, judge }) => {
@@ -48,14 +50,11 @@ const noAnswer = ({ facts }: Expected) =>
 
 export async function checkCaptions(expected: Expected, said: string[], judge: Judge): Promise<Check[]> {
   const everything = said.join(' / ')
-  const [added, changed] = await judge({ meaning: expected.english, captions: said }, [
-    'Do the captions add an event, a person, an object or a feeling that is missing from "meaning"? Different wording, or keeping a word in its own language, is not adding.',
-    'Does any caption change what happened, who did it, or who it happened to, compared with the same line of "meaning"?',
-  ])
+  const [added, changed] = await judge('captions', { meaning: expected.english, captions: said })
   return [
     ...plainChecks(expected, said),
-    check('captions', 'Adds nothing', added?.yes === false, `${everything} (${added?.why ?? ''})`, 2),
-    check('captions', 'Changes nothing', changed?.yes === false, `${everything} (${changed?.why ?? ''})`, 2),
+    judged('captions', 'Adds nothing', { verdict: added, wanted: false }, everything, 2),
+    judged('captions', 'Changes nothing', { verdict: changed, wanted: false }, everything, 2),
   ]
 }
 

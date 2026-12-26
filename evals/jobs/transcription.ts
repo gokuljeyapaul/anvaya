@@ -16,6 +16,7 @@ export const transcription: Job = {
     const text = story.lines.join(' ')
     return {
       id,
+      language,
       rows: ['heard', 'keyWords'],
       paise: paiseToSay(text) + paiseToHear(text),
       run: async ({ ai, hear, recording }) => {
