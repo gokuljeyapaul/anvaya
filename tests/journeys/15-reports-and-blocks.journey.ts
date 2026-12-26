@@ -99,5 +99,7 @@ journey('Arjun, who runs the circle, takes things out of it', { rules: ['21.19']
   await onlyTheseSee({ kind: 'turn', id: storyId }, [arjun])
 
   say('She can’t simply share them there again.')
-  await meera.cannot('sharePost', { postId: post.id, circleId: circle.id }, 'taken_out')
+  const there = { postId: post.id, circleId: circle.id }
+  const { mark } = await meera.does('seePostSharing', there)
+  await meera.cannot('sharePost', { ...there, mark }, 'taken_out')
 })

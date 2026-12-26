@@ -1,7 +1,7 @@
 import { expect } from 'vitest'
 import { jpeg } from '../support/made/jpeg'
 import { mark } from '../support/safety'
-import { posts, sends, theRamans, writes } from './support/doings'
+import { posts, sends, shares, theRamans, theWaitGoesBy, writes } from './support/doings'
 import { journey } from './support/journey'
 import type { Person } from './support/person'
 
@@ -9,7 +9,7 @@ const checkOf = async (person: Person, postId: string) => (await person.does('se
 
 journey(
   'What Arjun shares is checked first, and something bad stays closed',
-  { rules: ['21.1', '21.2', '21.3', '21.6', '21.8', '21.14'], needs: ['rehearsal'] },
+  { rules: ['21.1', '21.2', '21.3', '21.6', '21.8', '21.14', '27.3'], needs: ['rehearsal', 'time'] },
   async (all) => {
     const { say, place, onlyTheseSee } = all
     const { arjun, meera, ravi, circle } = await theRamans(all)
@@ -21,14 +21,20 @@ journey(
     expect(await checkOf(arjun, diary.id)).toBeUndefined()
 
     say('He shares it with the family. It stays closed for all of them, and he hears why.')
-    await arjun.does('sharePost', { postId: diary.id, circleId: circle.id })
+    await shares(arjun, { postId: diary.id }, circle)
     await place.eventually(async () => {
       expect(await checkOf(arjun, diary.id)).toEqual({ status: 'held', about: 'violence', help: false })
     })
     await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun])
 
-    say('He thinks again and changes the words. Now they can read it.')
+    say('The ten minutes that everything private waits don’t open it either.')
+    await theWaitGoesBy(place)
+    await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun])
+
+    say('He thinks again and changes the words. After ten more minutes they can read it.')
     await arjun.does('changePost', { postId: diary.id, text: 'I was angry. Sorry.' })
+    await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun])
+    await theWaitGoesBy(place)
     await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun, meera, ravi])
 
     say('A letter and a picture are held in the same way, and nobody else hears that there was one.')

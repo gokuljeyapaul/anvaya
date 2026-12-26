@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { TOOTH_SHOW } from '../../api/src/integrations/fake/ai'
-import { appaTells, posts, theRamans, writes } from './support/doings'
+import { appaTells, posts, theRamans, theWaitGoesBy, writes } from './support/doings'
 import type { Told } from './support/doings'
 import { journey } from './support/journey'
 import type { Journey } from './support/journey'
@@ -27,9 +27,9 @@ async function shelves({ meera, child }: Awaited<ReturnType<typeof kuttimasFamil
 
 journey(
   'Meera makes a profile for her daughter, and posts for her',
-  { rules: ['17.1', '17.5', '17.8', '17.9', '17.10'] },
+  { rules: ['17.1', '17.5', '17.8', '17.9', '17.10', '27.2'], needs: ['time'] },
   async (all) => {
-    const { say, phone, onlyTheseSee } = all
+    const { say, place, phone, onlyTheseSee } = all
     const family = await kuttimasFamily(all)
     const { arjun, meera, ravi, nila, vikram, circle, child } = family
 
@@ -45,6 +45,9 @@ journey(
     say('She posts a drawing for her. The family sees the nickname and that it is from Meera, and never the age group.')
     const post = await posts(meera, 'I drew a mango', [circle], { forChildId: child.id })
     const letter = await writes(meera, circle, arjun, { text: 'And one for you', forChildId: child.id })
+    await onlyTheseSee({ kind: 'post', id: post.id }, [meera])
+    await onlyTheseSee({ kind: 'letter', id: letter.id }, [meera])
+    await theWaitGoesBy(place)
     await onlyTheseSee({ kind: 'post', id: post.id }, [arjun, meera, ravi])
     await onlyTheseSee({ kind: 'letter', id: letter.id }, [arjun, meera])
     const seen = await arjun.does('seePost', { postId: post.id })
