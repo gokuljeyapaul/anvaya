@@ -202,6 +202,8 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
+3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works. Every release sets `ADMINS` at Cloudflare to what is saved on GitHub, and to the word `none` when it isn't saved there. That means that there are no admins. So does anything badly written, and then the release says so in its log, without the value. So to stop being one, take the id away on GitHub and run **Deploy** again. Only then can that account be closed.
+
 **Deploy** has let a made-up family try it. To do that again, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
 
 Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
@@ -327,6 +329,7 @@ To have another person agree each time, make an environment called `start-fresh`
 | `SARVAM_API_KEY`         | Deploy                   | 4         |
 | `LINK_SECRET`            | Deploy                   | 4         |
 | `SARVAM_CALLBACK_TOKEN`  | Deploy                   | 4         |
+| `ADMINS`                 | Deploy, once you know it | 8         |
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 
@@ -396,7 +399,7 @@ No real account existed while this was built. The first run is the first real te
 **Running, on Cloudflare's free plan**
 
 - **Computing time.** The free plan allows 10 ms for each request and each minute's look. Here, cleaning a big picture took 22 to 56 ms and a 50 MB video 31 to 73 ms. So pictures and videos may well need the paid plan. What one quiet minute takes there hasn't been measured.
-- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 10 of them, so 14,400 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
+- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 13 of them, so 18,720 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
 
 **Testing against the real services**
 

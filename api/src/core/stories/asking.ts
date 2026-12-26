@@ -25,6 +25,7 @@ export const ASKED_DAILY_MAX = 5
 
 export interface AskingNeeds extends LinkNeeds, LinkCounting, TurnsNeeds {
   db: DatabasePort
+  safety: TurnsNeeds['safety']
   counting: Pick<Counting, 'within'>
   media: Pick<MediaDoor, 'recordings' | 'mayMakeLink'>
 }

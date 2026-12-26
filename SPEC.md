@@ -406,6 +406,46 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **The yes to AI** still decides about everything else. The check needs its own yes, which is part of opening an account and of sending an answer from a private link. Both pages have to say so before anything is sent: [FRONTEND.md](docs/FRONTEND.md#what-is-shared-is-checked-first) has the words for each. Whoever answers from a private link reads shorter ones, decided by the owner on 26 December 2026: "Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away." `agreed_at` on a person keeps when, for everybody with an account.
 - **Settings:** `SAFETY_DAILY_LIMIT_INR` (25), `SAFETY_PERSON_DAILY_INR` (5), and `SAFETY`, which follows `AI`. There is no way to turn it off. With ₹5 a day, the longest recording or film that can be shared has 9 minutes. ₹16 allow half an hour. Before that come `MESSAGE_MOST_SECONDS` (60) for a post, a letter, a question or a reply, and `STORY_MOST_SECONDS` (300) for a story told as an answer. A longer message is refused before it is saved, and a longer story is kept, closed.
 
+### 22. Disputes, and the two admins
+
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day.
+- **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
+- **22.3** To everybody else, every address of the admins looks as if it were not there.
+- **22.4** The list says only what is needed to decide, and nothing about whose it is. What may be about a child comes first.
+- **22.5** No admin hears of anything else but a child case, something serious that was reported, and an order.
+- **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
+- **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
+- **22.8** What an admin lets through appears and stays through later reports, with one exception: once somebody says that it is about a child, it closes at once until an admin decides again. Each person can close exactly that so only once. An admin can also close it again.
+- **22.9** Nobody decides about what they ever reported, or what was made for a child of theirs, an admin never sees a case about something of their own, and being in the same circle is noted.
+- **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
+- **22.11** Every look and decision is written down, with what was closed and whether for good. It quotes nothing, and nobody can change or delete it.
+- **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
+
+**In detail**
+
+- **Who:** `ADMINS` is a secret with the ids of two accounts, never a name or an email in the repository. Both can do the same.
+- **Their session** has its own cookie, `__Host-admin`. `can()` has never heard of admins, so no mistake there can open a family to one.
+- **The message** goes to the email of their account, and says only that something waits.
+- **What is written down** is in `admin_record`. The database itself refuses to change or delete a line.
+- **A child case** shows in the list only that it is there. Opening it takes a second step, `mayShowAChild`. It stays when the post, the circle or the account has gone.
+- **Where it ends:** with the session of the family's app that it was opened in, also when that is ended from elsewhere, and while that phone is in a child's hand.
+- **About their own:** for an admin there is no case about something of theirs, whatever the reason, their own disputes included. Only the other one sees it. In the family's app they read what every author reads.
+- **Copies:** a file that an admin closed because of a child, or that an order is about, is closed wherever it is. Letting one case through takes away only what was said because of that one. What an admin let through closes when an admin closes a copy of it later. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
+- **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not. After an order, and where somebody said that it is about a child, changing it opens nothing: only an admin does.
+- **Said to be about a child, after an admin let exactly that through:** it closes as at a first report, the same file elsewhere included, it is kept for the police, and both admins hear of it. Taking the report back opens nothing. Whoever has said so of exactly this before, also before an admin's first answer, closes nothing with it any more. It is still kept, and the admins hear of it. For a picture, a film or a voice that counts for the file, whatever it is in: whoever had an answer about it closes it nowhere else again, and somebody new closes it everywhere. It closes for strangers only when a second person says the same of it, not just anything. A name needs two reports, as always, and once an admin has let it through no report closes it.
+- **What an admin has answered by letting something through** counts no more, also when its author changes a word beside the same file. What somebody is called beside a question is no part of what was decided. It is still looked at each time it changes, and an unkind one keeps the question closed.
+- **Messages** are at most 5 a day to each admin for each reason and each person that it comes from, and one more that says that more is waiting. So nobody can keep them from hearing of somebody else.
+- **A decision names what the admin saw.** A case has a `version`, which grows with everything that somebody adds. With an older one the answer is `look_again`, and nothing is decided.
+- **Let through, and closed all the same:** when a file in it is closed for another reason, it stays closed, and the case says `stillClosed`. It opens by itself once that reason is gone.
+- **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
+- **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
+- **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
+- **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
+- **Whoever reported it** can't decide even after they take their report back.
+- **When the database or the sign-in is down,** the addresses of the admins still look as if they were not there.
+
 ### 26. A question gathers the family
 
 Diya's father asks Appa how the two met. Appa tells, Paati has a funny side to it, and an uncle talks about his car. Everything stays with the question, and nobody loses sight of who still waits for an answer.
@@ -543,6 +583,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Children     | child, child_shelf, child_view                                                                                                        |
 | Helper       | helper_conversation, helper_day                                                                                                       |
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
+| Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
 | Screens      | change                                                                                                                                |
 | Files        | file_link, file_place                                                                                                                 |

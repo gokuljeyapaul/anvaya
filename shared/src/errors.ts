@@ -35,6 +35,10 @@ export const ERROR_STATUS = {
   check_needed: 409,
   // They blocked this person themselves, so nothing can go to them directly.
   you_blocked_them: 409,
+  // An admin can't decide about what they made or reported themselves.
+  not_yours_to_decide: 409,
+  // The settings of Anvaya still name this account, so it has to be taken out of there before it can close.
+  still_an_admin: 409,
   // A core member took it out of this circle.
   taken_out: 409,
   letter_landed: 409,

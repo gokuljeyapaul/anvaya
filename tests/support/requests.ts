@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -149,6 +150,7 @@ export const REQUESTS: Record<string, Asked> = {
 
   seeAgreement: is('GET /me/agreement', 200),
   agree: is('PUT /me/agreement', 204),
+  dispute: is('POST /disputes', 204),
   report: is('POST /reports', 201),
   seeReports: is('GET /reports', 200),
   takeBackReport: is('DELETE /reports/:reportId', 204),
@@ -158,6 +160,18 @@ export const REQUESTS: Record<string, Asked> = {
   takeOutPost: is('DELETE /circles/:circleId/posts/:postId', 204),
   takeOutMemory: is('DELETE /circles/:circleId/memories/:memoryId', 204),
   takeOutStory: is('DELETE /circles/:circleId/turns/:turnId', 204),
+
+  startAdmin: is('POST /admin/sessions', 204),
+  endAdmin: is('DELETE /admin/sessions/current', 204),
+  seeCases: is('GET /admin/cases', 200),
+  seeCase: is('GET /admin/cases/:caseId', 200),
+  lookAtCase: is('POST /admin/cases/:caseId/looks', 200),
+  askWhoItIs: is('POST /admin/cases/:caseId/disclosures', 200),
+  decideCase: is('PUT /admin/cases/:caseId/decision', 204),
+  shutDown: is('PUT /admin/cases/:caseId/closures/:of', 204),
+  openAgain: is('DELETE /admin/cases/:caseId/closures/:of', 204),
+  takeOrder: is('POST /admin/cases', 201, { at: 'seeCase' }),
+  seeRecords: is('GET /admin/records', 200),
 
   seeHelper: is('GET /helper', 200),
   startHelper: is('POST /helper/conversations', 201),
@@ -179,6 +193,9 @@ export const askedOf = (name: string): { method: string; path: string } => {
   const [method = '', path = ''] = REQUESTS[name]?.asks.split(' ') ?? []
   return { method, path }
 }
+
+/** Where the two admins go. For everybody else these are no addresses at all. */
+export const isForAdmins = (name: string): boolean => askedOf(name).path.startsWith('/admin/')
 
 type Asker = Pick<World, 'send' | 'cookieOf'>
 
@@ -202,4 +219,14 @@ export async function everythingIn(answer: Response): Promise<unknown> {
   // As a list, because an object keeps only one of two cookies.
   const headers = [...answer.headers].filter(([name]) => name !== 'date')
   return { status: answer.status, headers, body: await answer.text() }
+}
+
+/** That somebody hears of the admins' addresses exactly what they hear of an address that isn't there. */
+export async function expectNowhere(world: Asker, call: Call, name: string, input: object = {}): Promise<void> {
+  const { method } = askedOf(name)
+  const headers = { cookie: world.cookieOf(call), 'content-type': 'application/json' }
+  const nowhere = await world.send(method, '/nowhere', headers, method === 'GET' ? undefined : '{}')
+  expect(nowhere.status).toBe(404)
+  const heard = await everythingIn(await answerTo(world, call, name, input))
+  expect(heard, name).toEqual(await everythingIn(nowhere))
 }

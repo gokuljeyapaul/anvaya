@@ -4,6 +4,8 @@ import { emptyDatabase } from '../support/products'
 
 /** What the live app must never touch, by name and with the reason. There is nothing like that yet. */
 const NOT_FOR_THE_APP: Record<string, string> = {}
+/** What it may add to and read, but never change. The same for whoever owns the database, until they take that away. */
+const ONLY_ADDED = ['admin_record']
 
 /** Everything the app's login needs of each. A policy is for exactly that login, and lets in every row. */
 const LETS_IN: Record<string, string> = {
@@ -39,13 +41,21 @@ describe("what the live app's own login may touch", () => {
       `(${LETS_IN[kind] ?? ''}) is not true and relkind in (${kind === 'table' ? `'r', 'p'` : `'S'`})`,
     )
     expect(
-      shut.filter((name) => !(name in NOT_FOR_THE_APP)),
+      shut.filter((name) => !(name in NOT_FOR_THE_APP) && !ONLY_ADDED.includes(name)),
       'let anvaya_app in, as 0033 does',
     ).toEqual([])
   })
 
   it('is never more than its rows', async () => {
     expect(await named(MORE_THAN_THAT)).toEqual([])
+  })
+
+  it('can add to some and never change them', async () => {
+    const may = (what: string) => `has_table_privilege('anvaya_app', c.oid, '${what}')`
+    expect(await named(`relkind = 'r' and not (${may('update')} or ${may('delete')})`)).toEqual(ONLY_ADDED)
+    expect(await named(`relkind = 'r' and relrowsecurity and ${may('select')} and ${may('insert')}`)).toEqual(
+      expect.arrayContaining(ONLY_ADDED),
+    )
   })
 
   it('is nothing on the list, and nothing of a new kind goes unnoticed', async () => {
