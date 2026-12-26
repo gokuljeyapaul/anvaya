@@ -7,7 +7,7 @@ import { stopLetters } from '../letters'
 import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
-import { lockCircle, saveCallName, saveConfirmation } from './places'
+import { hasRoom, lockCircle, makePlace, saveCallName, saveConfirmation } from './places'
 import type { CircleLimits } from './places'
 import { wantCity } from './profiles'
 import { seeMember } from './see-circle'
@@ -36,6 +36,24 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
   }
 
   return {
+    /** Somebody without an account. */
+    async add(
+      actor: PersonId,
+      { circleId, ...about }: Input<'addMember'>,
+    ): Promise<Member | 'not_found' | 'circle_full'> {
+      const added = await db.transaction(async (tx) => {
+        await lockCircle(tx, circleId)
+        if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
+        if (!(await hasRoom(tx, circleId, limits))) return 'circle_full'
+        const which = { kind: 'person', id: await makePlace(tx, actor, circleId, about) } as const
+        await safety.mark(tx, which, actor)
+        return which
+      })
+      if (typeof added === 'string') return added
+      await safety.settled(added)
+      return (await seeMember(db, actor, { circleId, personId: added.id })) ?? 'not_found'
+    },
+
     /** Everything that was sent, or nothing. So whatever could refuse comes before the first change. */
     async change(actor: PersonId, { circleId, personId, ...asked }: Input<'changeMember'>): Promise<MemberChanged> {
       const which = { kind: 'person', id: personId } as const
