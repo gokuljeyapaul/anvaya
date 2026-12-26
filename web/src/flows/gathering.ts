@@ -29,7 +29,7 @@ export interface Part {
   mayTell: boolean
   /** Only whoever asked can say "Yes, that's them". Before it nobody else hears the story. */
   mayConfirm: boolean
-  /** Whoever asked can ask somebody else instead: `useAsk({ insteadOf: thread.id })`. */
+  /** Whoever asked can ask somebody else instead, unless the question itself is kept back: `useAsk({ insteadOf: thread.id })`. */
   mayHandOver: boolean
   /** A side can become a story of its own, for whoever told it and whoever asked. */
   mayLeave: boolean
@@ -92,13 +92,16 @@ function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
     const { turns, id } = thread
     const story = turns.find(({ kind }) => kind === 'story') ?? null
     const isWaiting = waitingFor.some(({ threadId }) => threadId === id)
+    const question = turns.find(({ kind }) => kind === 'question') ?? null
     return {
-      ...{ thread, story, isWaiting, question: turns.find(({ kind }) => kind === 'question') ?? null },
+      ...{ thread, story, isWaiting, question },
       replies: turns.filter(({ kind }) => kind === 'reply'),
       words: story ? wordsOf(story) : { is: 'not_allowed' },
       ...rightsIn(thread, story, isWaiting, { me, began }),
-      // Nothing can be said there before it has opened.
-      ...(turns.some(({ opensAt }) => opensAt !== undefined) && { mayHandOver: false }),
+      // Nothing can be said there before it has opened. One that is kept back would be kept back from anybody else too.
+      ...((turns.some(({ opensAt }) => opensAt !== undefined) || (question && !isOpen(question))) && {
+        mayHandOver: false,
+      }),
     }
   })
 }

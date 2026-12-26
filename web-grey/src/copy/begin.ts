@@ -128,7 +128,7 @@ export const begin = {
       signed_out: 'You were signed out. Sign in, and then send it. Your story is safe on this phone.',
       check_needed: 'One thing first.',
       not_open:
-        "It can't be sent yet, because whoever asked hasn't said that this is really you. Your story is safe here.",
+        "It can't be sent now. Whoever asked may still have to say that this is really you, or the question isn't open to you any more. Your story is safe here.",
       too_many_files: 'You have sent as much as one can in a day. Your story is safe on this phone. Send it tomorrow.',
       storage_full: 'There is no more room for your recordings. Delete one first. Your story is safe on this phone.',
       said_not_them: "You said that this isn't them, so you can't send them anything private.",

@@ -132,8 +132,9 @@ function WaitsForMe({ page: { waitsForMe, parts, members } }: Pick<Props, 'page'
 function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isMain: boolean; isRepeated?: boolean }) {
   const copy = useWords()
   const { thread, question, mayHandOver, mayTell } = part
-  // Before it opens, nobody knows of it.
-  const isWaiting = part.isWaiting && question?.opensAt === undefined
+  // Before it opens, or while it is kept back, nobody knows of it.
+  const isKnown = question?.opensAt === undefined && (question?.check?.status ?? 'fine') === 'fine'
+  const isWaiting = part.isWaiting && isKnown
   const isMine = page.waitsForMe?.threadId === thread.id
   return (
     <>
