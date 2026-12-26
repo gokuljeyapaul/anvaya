@@ -1,4 +1,5 @@
 import { fingerprint } from './gaps.js'
+import { isMore } from './more-flows.js'
 /** @import { Gap } from './gaps.js' */
 
 /** @typedef {'needed' | 'not-needed' | 'breaks' | 'neither' | 'unknown'} Verdict */
@@ -12,7 +13,8 @@ import { fingerprint } from './gaps.js'
  * @param {Played} own
  */
 export function compare(main, own) {
-  const ids = [...new Set([...main.flows, ...own.flows].map(({ id }) => id))]
+  const all = [...new Set([...main.flows, ...own.flows].map(({ id }) => id))]
+  const ids = all.filter((id) => !isMore(id) || isDoneIn(main, own, id))
   // Without anything built there are no flows, and that is about all of them.
   const flows = (ids.length > 0 ? ids : ['ask']).map((id) => {
     const [before, after] = [howFar(main, id), howFar(own, id)]
@@ -37,6 +39,19 @@ function howFar({ flows, error }, id) {
   if (error !== '') return 0
   const flow = flows.find((one) => one.id === id)
   return flow ? (flow.stoppedAt ?? Infinity) : null
+}
+
+/**
+ * A design needn't have each story in more-flows.js. So one only counts when both played it, and it went to its end with
+ * one of them at least.
+ *
+ * @param {Played} main
+ * @param {Played} own
+ * @param {string} id
+ */
+function isDoneIn(main, own, id) {
+  const [before, after] = [howFar(main, id), howFar(own, id)]
+  return before !== null && after !== null && Math.max(before, after) === Infinity
 }
 
 /** All helplines are more than kind words, and those are more than nothing. @param {Played} played @param {string} id */

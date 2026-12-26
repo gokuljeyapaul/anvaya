@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isFine, kindOf } from '../integrate/untrusted.js'
 
-/** One film of the app has four flows, with about ten pictures each. */
+/** One film of the app has eight flows, with about ten pictures each. */
 const FILES_MAX = 150
 /** Around everything in a note that leads to one of these files, so that it can be taken out again. */
 export const [BEGINS, ENDS] = ['<!-- film -->', '<!-- /film -->']

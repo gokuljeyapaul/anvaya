@@ -4,9 +4,10 @@ import { ARJUN, HARD_DAY, MEENA, RAVI } from './made-up.js'
  * What to do with the thing that has the step's name. `write` types into it, or taps it when nothing can be typed there.
  * `see` only looks. `stays` is how long to go on, for a recording. `named` chooses between several with the same name,
  * and `optional` may be missing.
- * `elsewhere` goes on with another phone, which opens the last link that was seen.
+ * `elsewhere` goes on with another phone, which opens the last link that was seen. `whose` goes on with the phone of
+ * somebody who is signed in already, at home.
  *
- * @typedef {{ name: string, does: 'tap' | 'write' | 'see', says: string, words?: string, named?: string, stays?: number, optional?: boolean, elsewhere?: boolean }} Step
+ * @typedef {{ name: string, does: 'tap' | 'write' | 'see', says: string, words?: string, named?: string, stays?: number, optional?: boolean, elsewhere?: boolean, whose?: string }} Step
  * `apart` keeps a flow out of the whole film: it is there to be checked, not to be watched.
  * @typedef {{ id: string, title: string, on: string, steps: Step[], apart?: boolean }} Flow
  */
