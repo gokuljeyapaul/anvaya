@@ -55,11 +55,24 @@ describe('who somebody is in a circle', () => {
         ],
       },
     })
-    // Naming it tells everybody there.
     const { flow: hidden } = await opened()
     expect(hidden.now()).toMatchObject({ data: { children: [{ id: 'k', isMine: true, isKnownHere: false }] } })
     const { flow: without } = await opened({ seeCircle: yes({ ...FAMILY, withoutChildren: true }) })
     expect(without.now()).toMatchObject({ data: { children: [] } })
+  })
+
+  it('can name their own child once every parent has said yes to this circle', async () => {
+    const { flow, asked, answers } = await opened({ allowChild: done })
+    expect(await flow.allowChild('k' as never)).toBe(false)
+    expect(asked).toContainEqual({ name: 'allowChild', input: { circleId: 'family', childId: 'k' } })
+    // The other parent hasn't.
+    expect(flow.now()).toMatchObject({ data: { trouble: 'child_not_allowed', doing: 'nothing' } })
+    answers.seeCircleChildren = list(KUTTIMA)
+    expect(await flow.allowChild('k' as never)).toBe(true)
+    expect(flow.now()).toMatchObject({ data: { trouble: null, children: [{ id: 'k', isKnownHere: true }] } })
+    answers.allowChild = no('circle_without_children')
+    expect(await flow.allowChild('k' as never)).toBe(false)
+    expect(flow.now()).toMatchObject({ data: { trouble: 'without_children' } })
   })
 
   it.each([
