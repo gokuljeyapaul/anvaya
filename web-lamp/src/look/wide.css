@@ -78,7 +78,7 @@
     padding-inline: 0;
   }
   .sky .row-of-people.few li {
-    width: clamp(68px, 15.4cqi, 100px);
+    width: max(5.6rem, min(21cqi, 116px));
   }
   .many .family .puppet {
     flex-basis: clamp(64px, 14cqi, 104px);
@@ -127,6 +127,10 @@
   }
   .first-look .shout {
     --shout: min(19cqi, 11svh, 6rem);
+  }
+  /* Two short sentences, each on a line of its own. */
+  .first .shout {
+    --shout: min(16.5cqi, 11svh, 6rem);
   }
   .landscape > .beyond {
     padding: 0;

@@ -88,7 +88,7 @@
 .theatre {
   position: relative;
   width: 100vw;
-  max-width: 44rem;
+  max-width: min(44rem, 62svh);
   margin-inline: calc(var(--side) * -1);
   align-self: center;
   overflow: hidden;
