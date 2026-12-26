@@ -3,6 +3,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
+import { asSample } from '../recording/sample'
+import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
@@ -16,6 +18,8 @@ import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
+import { createMyVoice } from './my-voice'
+import { createNewMemory } from './new-memory'
 import { PAGE_WORDS } from './page-aloud'
 import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
@@ -31,6 +35,7 @@ import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
 import { createThing } from './thing'
 import type { Which } from './thing'
+import { createTimeline } from './timeline'
 import { createWaysIn } from './ways-in'
 
 /** An answer from Appa shows by itself, without a notification. */
@@ -68,6 +73,11 @@ export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
+export const useTimeline = () => useFlow(() => createTimeline({ call, everyMs: NEWS_EVERY_MS }))
+export const useNewMemory = () => useFlow(() => createNewMemory({ call, put: phone.put }))
+export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, asSample }))
+export const useAloud = (circleId: CircleId) =>
+  useFlow(() => createAloud({ call, circleId, sound: phone.sound, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: { circleId?: string | undefined }) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
