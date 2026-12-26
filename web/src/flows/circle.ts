@@ -2,7 +2,8 @@ import type { ChildHere, Circle, CircleId, PersonId, Profile } from '@anvaya/sha
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
-import type { Kept } from './looking'
+import { asList } from './looking'
+import type { KeptList } from './looking'
 import { arrivedAt, createOlder, timelineOf } from './older'
 import type { TimelineShown } from './older'
 import { createPage, troubleWith } from './page'
@@ -29,7 +30,7 @@ export interface CircleFlow extends Flow<PageState<CirclePage>> {
   more: () => Promise<void>
   /** For a core member: what somebody is called there goes for everybody, at once. Ask before. */
   takeOffTag: (personId: PersonId) => Promise<boolean>
-  kept: Kept
+  kept: KeptList
 }
 
 interface CircleNeeds {
@@ -74,5 +75,5 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
   }
 
   const { open, close, kept } = page
-  return { now: state.now, watch: state.watch, open, close, kept, more: older.more, takeOffTag }
+  return { now: state.now, watch: state.watch, open, close, kept: asList(kept), more: older.more, takeOffTag }
 }

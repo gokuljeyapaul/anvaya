@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useStartCircle } from '../../../web/src/flows'
+import { useEffect } from 'react'
+import { useKept, useStartCircle } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { Link } from '../router'
 import { Field } from './fields'
@@ -8,10 +8,12 @@ import { Field } from './fields'
 export function StartCircle({ done }: { done: () => void }) {
   const copy = useWords()
   const [state, flow] = useStartCircle()
-  const [name, setName] = useState('')
+  const [name, setName] = useKept('circle.name', '')
   const hasStarted = state.show === 'started'
   useEffect(() => {
-    if (hasStarted) done()
+    if (!hasStarted) return
+    setName('')
+    done()
     // Once, when it is there. What `done` is made of may change with every look at the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasStarted])

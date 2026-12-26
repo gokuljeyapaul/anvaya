@@ -6,15 +6,17 @@ interface SomethingWrongProps {
   what: SafetyThing
   by: Named
   me: { id: string }
+  /** Where a question and its story are on one page, each says which it is about. */
+  says?: 'open' | 'openQuestion' | 'openStory'
 }
 
 /** Beside anything that somebody else shared. It has a page of its own, because the thing is gone for them afterwards. */
-export function SomethingWrong({ what: { kind, id }, by, me }: SomethingWrongProps) {
+export function SomethingWrong({ what: { kind, id }, by, me, says = 'open' }: SomethingWrongProps) {
   const [{ words: copy, langs }] = useLanguage()
   if (by.personId === me.id) return null
   return (
-    <Link to={reportOf({ kind, id })} className="plain small" lang={langs.report.open} data-step="report.open">
-      {copy.report.open}
+    <Link to={reportOf({ kind, id })} className="plain small" lang={langs.report[says]} data-step="report.open">
+      {copy.report[says]}
     </Link>
   )
 }

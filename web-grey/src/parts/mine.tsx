@@ -1,7 +1,7 @@
 import type { Post } from '@anvaya/shared'
 import { useState } from 'react'
 import { useChildren } from '../../../web/src/flows'
-import type { ThingPage, useThing } from '../../../web/src/flows'
+import type { ChangeDraft, ThingPage, useThing } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { SignInForm } from './sign-in-form'
 import { WhichChild } from './which-child'
@@ -17,24 +17,12 @@ interface Props {
 /** What its writer can do with a post: change it, share it elsewhere, delete it. */
 export function MyPost({ post, page, flow }: Props & { post: Post }) {
   const copy = useWords()
-  const [isChanging, setIsChanging] = useState(false)
-  if (isChanging) {
-    const close = () => {
-      setIsChanging(false)
-    }
-    return <Change post={post} page={page} flow={flow} close={close} />
-  }
+  if (page.draft) return <Change post={post} draft={page.draft} page={page} flow={flow} />
   return (
     <>
       <WhoSees thing={post} page={page} flow={flow} />
       <Trouble page={page} flow={flow} />
-      <button
-        className="big quiet"
-        onClick={() => {
-          setIsChanging(true)
-        }}
-        data-step="thing.change"
-      >
+      <button className="big quiet" onClick={flow.beginChange} data-step="thing.change">
         {copy.mine.change}
       </button>
       <TakeAway how="delete" page={page} flow={flow} />
@@ -48,46 +36,47 @@ function OneOfMine(props: ChildProps) {
   return state.show === 'ready' && <WhichChild {...props} children={state.data.children} step="post.child" />
 }
 
-function Change({ post, page, flow, close }: Props & { post: Post; close: () => void }) {
+/** What they type is in the flow, so it stays while the page is covered, or while they sign in anew. */
+function Change({ post, draft, page, flow }: Props & { post: Post; draft: ChangeDraft }) {
   const [{ words: copy, langs }] = useLanguage()
-  const [words, setWords] = useState(post.text ?? '')
-  const [happened, setHappened] = useState(post.happened)
-  const wasFor = post.forChild?.childId ?? null
-  const [forChild, setForChild] = useState(wasFor)
-  // Left out when it stays as it was.
-  const changedChild = forChild === wasFor ? {} : { forChildId: forChild }
   const isWorking = page.doing.is === 'working'
-  const isEmpty = words.trim() === '' && post.media.length === 0
+  const isEmpty = draft.text.trim() === '' && post.media.length === 0
   return (
     <>
       <label className="col tight">
         <span className="small soft">{copy.post.words}</span>
         <textarea
           className="field"
-          value={words}
+          value={draft.text}
           onChange={({ target }) => {
-            setWords(target.value)
+            flow.write({ text: target.value })
           }}
           data-step="thing.new-words"
         />
       </label>
-      <WhenHappened was={post.happened} change={setHappened} />
-      <OneOfMine forChild={forChild} choose={setForChild} />
+      <WhenHappened
+        was={draft.happened}
+        change={(happened) => {
+          flow.write({ happened })
+        }}
+      />
+      <OneOfMine
+        forChild={draft.forChildId}
+        choose={(forChildId) => {
+          flow.write({ forChildId })
+        }}
+      />
       {post.waits && post.waits.length > 0 && <p lang={langs.calm.anew}>{copy.calm.anew}</p>}
       <Trouble page={page} flow={flow} />
       <button
         className="big"
         disabled={isWorking || isEmpty}
-        onClick={() => {
-          void flow.change({ text: words.trim() || null, happened, ...changedChild }).then((worked) => {
-            if (worked) close()
-          })
-        }}
+        onClick={() => void flow.saveChange()}
         data-step="thing.save"
       >
         {isWorking ? copy.mine.saving : copy.mine.save}
       </button>
-      <button className="plain" onClick={close}>
+      <button className="plain" onClick={flow.forgetChange}>
         {copy.mine.cancel}
       </button>
     </>

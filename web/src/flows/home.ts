@@ -2,6 +2,8 @@ import { MOST_PINNED } from '@anvaya/shared'
 import type { CircleAtHome, CircleId, Envelope, Member, Named, NewsItem, ParentRequest, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
+import { asList } from './looking'
+import type { KeptList } from './looking'
 import { createPage, troubleWith } from './page'
 import type { KeptPage, PageTrouble } from './page'
 import { together } from './together'
@@ -59,6 +61,7 @@ export type Pinning =
 export type HomePage = Home & { pinning: Pinning }
 
 export interface HomeFlow extends KeptPage<HomePage> {
+  kept: KeptList
   /** Puts it after those that are pinned, or takes it away. Nobody else sees it. */
   pin: (circleId: CircleId, pinned: boolean) => Promise<void>
 }
@@ -76,7 +79,7 @@ export function createHome(call: Call, everyMs?: number): HomeFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
-    kept: page.kept,
+    kept: asList(page.kept),
     async pin(circleId, pinned) {
       const seen = page.now()
       if (seen.show !== 'ready' || pinning.now().is === 'working') return

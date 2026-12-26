@@ -1,6 +1,5 @@
 import type { CircleId } from '@anvaya/shared'
-import { useState } from 'react'
-import { useMyTag } from '../../../web/src/flows'
+import { useKept, useMyTag } from '../../../web/src/flows'
 import type { MyTagPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
@@ -74,9 +73,9 @@ function Mine({ page, flow }: Props) {
   )
 }
 
-function Say({ page: { others, children, doing }, flow }: Props) {
+function Say({ page: { tag, others, children, doing }, flow }: Props) {
   const [{ words: copy, langs }] = useLanguage()
-  const [typed, setTyped] = useState(NO_TAG)
+  const [typed, setTyped] = useKept(`tag.${tag?.id ?? 'new'}`, NO_TAG)
   const next = tagFrom(typed)
   const unknown = unknownIn(typed, children)
   const isWorking = doing === 'working'
@@ -85,7 +84,10 @@ function Say({ page: { others, children, doing }, flow }: Props) {
       className="col roomy"
       onSubmit={(event) => {
         event.preventDefault()
-        if (next) void flow.say(next)
+        if (!next) return
+        void flow.say(next).then((worked) => {
+          if (worked) setTyped(NO_TAG)
+        })
       }}
     >
       <TagFields tag={typed} change={setTyped} label={copy.tag.what} others={others} named={children} />

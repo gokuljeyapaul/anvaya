@@ -12,7 +12,7 @@ import { askToShareOf } from './ask-to-share'
 import type { AskNeeds } from './ask-state'
 import { watchFront } from '../changes/true-page'
 import type { Joining } from '../changes/true-page'
-import { backend, call, childsPhone, truePage } from './backend'
+import { backend, call, childsPhone, keptTyping, truePage } from './backend'
 import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
@@ -90,6 +90,19 @@ function useFlow<S, F extends Screen<S>>(make: () => F & Flow<S>): [S, F] {
     }
   }, [flow])
   return [state, flow]
+}
+
+/**
+ * `useState` for what somebody types or chooses on a page that others' things are on. Such a page is covered after a
+ * minute without a connection, and then this is still there when it comes back. Never for a password, or for a yes.
+ */
+export function useKept<T>(name: string, start: T): [T, (value: T) => void] {
+  const [value, setValue] = useState(() => keptTyping.of(name, start))
+  const keep = (next: T) => {
+    keptTyping.keep(name, next)
+    setValue(next)
+  }
+  return [value, keep]
 }
 
 export const useSignIn = () => useFlow(() => createSignIn(call, browserPasskeys))
