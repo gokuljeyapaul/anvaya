@@ -34,6 +34,7 @@ const OLD_DAYS = 90
  * @property {'ready' | 'missing' | 'unknown'} testingPlace whether its keys are saved. Unknown when nobody could look
  * @property {boolean} isFirst so there was nothing to compare with
  * @property {boolean} isLiveNeeded
+ * @property {boolean} isHelpMissing there are screens, and whoever isn't well wasn't seen to get every helpline
  * @property {{ played: number, all: number }} film how many flows of the app were played to the end
  * @property {boolean} phones an owner tried it on real phones, and says so
  * @property {boolean} tamil the same for a fluent speaker
@@ -48,7 +49,7 @@ const OLD_DAYS = 90
  */
 
 /** Everything that must go well and didn't. @param {Proven} proven @returns {string[]} */
-export function whatFailed({ regression, compatible, live, isLiveNeeded, testingPlace }) {
+export function whatFailed({ regression, compatible, live, isLiveNeeded, testingPlace, isHelpMissing }) {
   // Without its keys there is no live test. Everything else has to be known.
   const isLeftOut = live === 'skipped' && testingPlace === 'missing' && !isLiveNeeded
   const isFine = isLeftOut || (live === 'success' && testingPlace !== 'unknown')
@@ -56,6 +57,7 @@ export function whatFailed({ regression, compatible, live, isLiveNeeded, testing
     ...(regression === 'success' ? [] : ['Every test']),
     ...(compatible === 'success' ? [] : ['What people have now goes on working']),
     ...(isFine ? [] : ['The live test on the testing place']),
+    ...(isHelpMissing ? ['Help for somebody who isn’t well'] : []),
   ]
 }
 

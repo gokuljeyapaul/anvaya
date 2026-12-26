@@ -232,6 +232,7 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `calm.opens`                                                          | When something opens, for whoever shared it. Nobody else ever sees this                        |
 | `calm.stop`, `calm.stopped`                                           | Stopping it before that, and what is said afterwards                                           |
 | `calm.warning`, `calm.share`, `calm.not`                              | Who would see it, before it goes to one more circle, with the yes and the no                   |
+| `calm.take-out`                                                       | The yes to taking it out of a circle where it is open, once they were asked                    |
 | `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
 | `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
@@ -579,7 +580,7 @@ In `web/src/flows` this is:
 | `useGathering`            | `opensAt` of a question                            | `stopQuestion(turnId)`, and then `doing`                  |
 | `useListen`               | `question.opensAt`                                 | `stopQuestion()`, and then `stopped`, or else `stopping`  |
 
-Show the time once, such as "Opens at 10:42", and never let it tick. The flows look again by themselves, and then it is open. At `too_late`, say that it has opened already.
+Show the time once, such as "Opens at 10:42", and never let it tick. The flows look again by themselves, and then it is open. At `too_late`, say that it has opened already. Until it is open, no title says that it is shared or that somebody has it.
 
 ### Taking away at once
 

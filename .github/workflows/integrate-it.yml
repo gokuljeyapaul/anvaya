@@ -81,6 +81,34 @@ jobs:
           COMMIT: ${{ needs.may.outputs.commit }}
           GITHUB_TOKEN: ${{ github.token }}
 
+  # The backend's part of it, in a branch of its own. Beside the film, and without anything of the pull request on disk.
+  split:
+    name: split off the backend
+    needs: [may, draft]
+    if: >-
+      needs.may.outputs.may == 'yes' && needs.may.outputs.films == 'yes' &&
+      (needs.draft.outputs.draft == 'was' || needs.draft.outputs.draft == 'made')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      main: ${{ steps.split.outputs.main }}
+      branch: ${{ steps.split.outputs.branch }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/integrate
+      - id: split
+        run: node scripts/integrate/split-off.js
+        env:
+          NUMBER: ${{ needs.may.outputs.number }}
+          COMMIT: ${{ needs.may.outputs.commit }}
+          GITHUB_TOKEN: ${{ github.token }}
+
   film:
     name: film
     needs: [may, draft]
@@ -123,11 +151,12 @@ jobs:
 
   tell:
     name: tell
-    needs: [may, draft, film, keep]
+    needs: [may, draft, split, film, keep]
     if: ${{ !cancelled() && (needs.may.outputs.may == 'yes' || needs.may.outputs.may == 'write') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
+      checks: read
       contents: read
       issues: write
       pull-requests: write
@@ -153,6 +182,8 @@ jobs:
           DRAFT: ${{ needs.draft.outputs.draft }}
           FILMS: ${{ needs.may.outputs.films }}
           MAY: ${{ needs.may.outputs.may }}
+          MAIN: ${{ needs.split.outputs.main }}
+          BRANCH: ${{ needs.split.outputs.branch }}
           FILM: ${{ runner.temp }}/film
           GITHUB_TOKEN: ${{ github.token }}
 
