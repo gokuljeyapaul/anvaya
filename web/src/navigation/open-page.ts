@@ -1,9 +1,9 @@
-import type { Circle, NewsItem, Profile, Thread } from '@anvaya/shared'
+import type { CircleAtHome, NewsItem, Profile, Thread } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 
 interface Home {
   me: Profile
-  circles: Circle[]
+  circles: CircleAtHome[]
   /** The newest first. More of it comes with `seeNews`. */
   news: NewsItem[]
 }

@@ -123,6 +123,8 @@ export interface WorldOptions {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** How many circles one person can be in. */
+  circlesPerPersonMax?: number
   /** The biggest file of each kind, in MB. */
   mediaPictureMaxMb?: number
   mediaVoiceMaxMb?: number

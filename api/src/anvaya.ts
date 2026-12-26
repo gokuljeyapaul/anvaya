@@ -6,7 +6,7 @@ import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
-import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
+import { circleLimits } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
 import { createChildren } from './core/children'
@@ -19,6 +19,7 @@ import {
   forgetUnneeded,
 } from './core/circles'
 import { createHelper } from './core/helper'
+import { createHome } from './core/home'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, CleanUpInput } from './core/housekeeping'
 import { createLetters } from './core/letters'
@@ -71,10 +72,10 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const { ports, playLink, changes, lines, everyMinute } = watching(outside, { ...settings, now })
   const { database, signIn, files, ai, email, ...forSafety } = ports
-  const forWaiting = { shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
+  const forWaiting = { ...settings, shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
   const waiting = createWaiting(forWaiting)
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const limits = circleLimits(settings)
   const trash = createTrash({ ...settings, db: database, files })
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
   const guessing = createGuessing(counting)
@@ -195,7 +196,6 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   }
   const profiles = createProfiles(database, media, safety)
   const stories = createStories({
-    ...settings,
     ...forWaiting,
     noteLeft,
     db: database,
@@ -219,7 +219,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   })
   const posts = createPosts({ db: database, media, safety, waiting, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now, safety, waiting })
-  const sharing = createSharing({ ...settings, ...forWaiting, db: database, safety })
+  const sharing = createSharing({ ...forWaiting, db: database, safety })
   const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
@@ -249,6 +249,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       newAccounts,
       phones,
       helper,
+      home: createHome({ db: database, circles, now }),
       invitations,
       letters,
       media,

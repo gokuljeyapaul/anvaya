@@ -170,6 +170,11 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.11** Everyone can see what they said yes to, and when.
 - **11.12** Closing a circle needs its exact name and a fresh proof of who they are.
 - **11.13** A core member can add somebody without an account to a circle that is there already. They can then be asked by a private link, and join later, exactly like the first.
+- **11.14** Somebody can pin up to 3 of their circles, in an order of their own. It is the same on every phone, and nobody else sees it.
+- **11.15** For each of their circles they are told when something last arrived there, and whether something there is new for them. What they can’t see changes neither, not even the time.
+- **11.16** One person can be in up to 30 circles, which is a setting. After that they can’t start or join another, and are told why. An invitation stays good until they have left one.
+
+What arrived is what the timeline of that circle shows this person, their own things among it. A letter to only some isn’t on it. New is the same as in the news on Home (8.9 and 8.10): what somebody else asked, told or replied, until they have heard it.
 
 ### 12. Media
 
@@ -427,7 +432,7 @@ Diya's father asks Appa how the two met. Appa tells, Paati has a funny side to i
 - **Whoever opens a private link** without an account finds only their question. They see no side, and can't add one.
 - **On a timeline** an entry stands where the newest thing in it that this reader may hear arrived, and that is also its day when a timeline is narrowed to some days. A side arrives when it opens, not when it was told. A reply moves it only for the two it is between. Pages go by the order at the moment the first page was read. An entry that came up meanwhile keeps its old place there, and has its new one when the timeline is opened again. In the order of when things happened a question has no date, so it isn't there.
 - **Made a story of its own:** whoever asked, or whoever told that side, can do it. What was added to that side goes along. It is told to nobody as new, and each of the two gatherings links to the other.
-- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. Closing an account takes only what that person told.
+- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. A side that has become a story of its own isn't there any more. Closing an account takes only what that person told.
 - **The hint** gets the question, the story and the new words, each only with the yes to AI of whoever said it, given before they said it. It comes out of the writer's own share of the money. Without a yes, money or an answer there is simply no hint. Neither the words nor the hint is kept.
 
 ### 27. Calm sharing

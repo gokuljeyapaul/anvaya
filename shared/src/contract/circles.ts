@@ -16,6 +16,7 @@ import {
   TimeZone,
   Timestamp,
 } from '../models'
+import { CircleAtHome, MOST_PINNED } from '../home'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
 
 /** Someone without an account, by their name and by what the person adding them calls them. */
@@ -40,7 +41,23 @@ export const circles = endpoints({
     statuses: [200],
     access: signedIn,
     input: none,
-    output: listOf(Circle),
+    output: listOf(CircleAtHome),
+  },
+  /** All of them at once, in this order. The others aren't pinned any more. */
+  pinCircles: {
+    method: 'PUT',
+    path: '/me/pinned-circles',
+    summary: 'Choose which of your circles come first',
+    tag: 'Circles',
+    statuses: [204],
+    access: signedIn,
+    input: z.object({
+      circleIds: z
+        .array(CircleId)
+        .max(MOST_PINNED)
+        .refine((ids) => new Set(ids).size === ids.length),
+    }),
+    output: Done,
   },
   startCircle: {
     method: 'POST',
