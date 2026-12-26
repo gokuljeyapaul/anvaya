@@ -1,7 +1,7 @@
 import type { Circle, NewsItem } from '@anvaya/shared'
 import { nameIn, useHome, useLettersOut } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
-import { useWords } from '../copy'
+import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
 import { onDay } from '../dates'
 import { Ball } from '../parts/ball'
@@ -21,6 +21,7 @@ export function HomeScreen() {
 
   return (
     <Page title={copy.home.hello({ name: me.name })} corner={<ToMe name={me.name} />} bar>
+      <OpenedAgain at={me.openedAgainAt} />
       {circles.length === 0 && <StartCircle done={() => void flow.open()} />}
       {first && <First news={first} />}
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
@@ -46,6 +47,20 @@ export function HomeScreen() {
         </section>
       )}
     </Page>
+  )
+}
+
+/** Somebody else may have been in their account, and may have added a way in. */
+function OpenedAgain({ at }: { at: string | undefined }) {
+  const [{ words: copy, langs }] = useLanguage()
+  if (at === undefined) return null
+  const { title, text, look } = copy.openedAgain
+  return (
+    <Link to="/me/ways-in" className="card outlined" lang={langs.openedAgain.title} data-step="home.ways-in">
+      <b>{title}</b>
+      <span>{text}</span>
+      <span className="soft">{look}</span>
+    </Link>
   )
 }
 

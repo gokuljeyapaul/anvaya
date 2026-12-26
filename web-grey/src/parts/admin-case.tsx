@@ -24,7 +24,7 @@ export function AdminCasePage({ state, flow }: AdminCaseProps) {
         <About one={one} />
         <AdminDid what={did} />
         <AdminTroubleNote why={trouble} />
-        {evidence ? <Shown evidence={evidence} /> : <Look state={state} flow={flow} />}
+        {evidence ? <Evidences evidence={evidence} /> : <Look state={state} flow={flow} />}
         <AdminDecide state={state} flow={flow} />
         {(one.why === 'child' || one.why === 'order') && <Whose state={state} flow={flow} />}
         <button className="plain" onClick={() => void flow.back()} data-step="admin.back">
@@ -115,17 +115,50 @@ function Look({ state: { one, isWorking }, flow }: AdminCaseProps) {
   )
 }
 
-function Shown({ evidence: { words, files } }: { evidence: Evidence }) {
+/** The newest, and beneath it what its author changed since. One answer is for all of it. */
+function Evidences({ evidence }: { evidence: Evidence }) {
+  const [{ words: copy }] = useLanguage()
+  const { evidence: title, before } = copy.admin
+  const { earlier } = evidence
+  return (
+    <>
+      <section className="col" aria-label={title} data-step="admin.evidence">
+        <h2>{title}</h2>
+        <Shown shown={evidence} />
+      </section>
+      {earlier.length > 0 && (
+        <>
+          <section className="col" aria-label={before.title} data-step="admin.before">
+            <h2>{before.title}</h2>
+            <ol className="col">
+              {earlier.map((shown, at) => (
+                <li key={at} className="card outlined">
+                  <Shown shown={shown} />
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="card" data-step="admin.for-all">
+            <p>{before.one}</p>
+            <p>{before.open}</p>
+            <p>{before.closed}</p>
+          </section>
+        </>
+      )}
+    </>
+  )
+}
+
+function Shown({ shown: { words, files } }: { shown: Pick<Evidence, 'words' | 'files'> }) {
   const [{ words: copy }] = useLanguage()
   return (
-    <section className="col" aria-label={copy.admin.evidence} data-step="admin.evidence">
-      <h2>{copy.admin.evidence}</h2>
+    <div className="col">
       {words !== null && <p className="quote written">{words}</p>}
       {words === null && files.length === 0 && <p className="soft">{copy.admin.empty}</p>}
       {files.map((file) => (
         <File key={file.url} file={file} />
       ))}
-    </section>
+    </div>
   )
 }
 

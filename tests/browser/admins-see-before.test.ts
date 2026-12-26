@@ -15,7 +15,7 @@ beforeAll(async () => {
 const HTML = 'document.body.innerHTML'
 // Planted marks, and nothing else.
 const CHILD = mark('child_sexual', 0.4)
-const BEFORE = ['The first words', 'The second words']
+const BEFORE = ['The first words', 'The second words'] as const
 const NEWEST = 'The newest words'
 
 it('an admin sees what it said before too, and what a yes and a no do to it', async () => {
@@ -43,7 +43,7 @@ it('an admin sees what it said before too, and what a yes and a no do to it', as
   await other.taps('admin.child-yes')
   expect(await other.says('admin.evidence')).toContain(NEWEST)
   expect(await other.says('admin.evidence')).not.toContain(first)
-  const before = String(await other.says('admin.before'))
+  const before = await other.says('admin.before')
   expect(before).toContain('What it said before')
   // The last one first.
   expect(before.indexOf('The second words')).toBeGreaterThan(0)
