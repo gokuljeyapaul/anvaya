@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { expect, it } from 'vitest'
-import { LONG_ONES, partsOf } from '../support/parts'
+import { LONG_ONES, longestFirst, partsOf, secondsOf } from '../support/parts'
 import { inside, listIn, readWorkflow, stepsOf, textOf, words, workflowNames } from '../support/workflow'
 
 const SHARED = 'postgres.yml'
@@ -43,4 +43,16 @@ it('every file is in exactly one part, and the longest are not together', async 
   expect(parts.flat().toSorted()).toEqual(names.toSorted())
   const longest = LONG_ONES.slice(0, count)
   for (const part of parts) expect(part.filter((name) => longest.includes(name))).toHaveLength(1)
+})
+
+/** A part may take ten minutes in all, and these grow with the app. GitHub's machines run three files at once. */
+it('no part takes more than seven minutes', async () => {
+  const names = (await readdir(new URL('../postgres', import.meta.url))).filter((name) => name.endsWith('.test.ts'))
+  const { jobs } = await readWorkflow(SHARED)
+  const count = listIn(inside(inside(inside(inside(jobs).postgres).strategy).matrix).shard).length
+  for (const part of partsOf(names, count)) {
+    const ends = [0, 0, 0]
+    for (const name of longestFirst(part)) ends[ends.indexOf(Math.min(...ends))] = Math.min(...ends) + secondsOf(name)
+    expect(Math.max(...ends), part.join(', ')).toBeLessThan(420)
+  }
 })
