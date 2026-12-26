@@ -114,7 +114,8 @@ export function createClosing(needs: CloseNeeds) {
     const readers = await forgetLettersOf(tx, trash, person, now())
     await tx.query(
       `update person set name = null, login_id = null, city_name = null, city_country = null, time_zone = null,
-              picture_id = null, wanted_name = null, wanted_picture_id = null, wanted_city = null, agreed_at = null
+              picture_id = null, wanted_name = null, wanted_picture_id = null, wanted_city = null, agreed_at = null,
+              opened_again_at = null
         where id = $1`,
       [person],
     )

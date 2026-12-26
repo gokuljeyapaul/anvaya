@@ -15,10 +15,11 @@ export { createTellAdmins } from './opening'
 export type { TellAdmins } from './opening'
 export { endingAdminsToo } from './ending'
 
-export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds, Pick<ClosuresNeeds, 'shareWaitMinutes'> {
+export interface AdminsNeeds
+  extends DecidingNeeds, ReadingNeeds, Pick<ClosuresNeeds, 'shareWaitMinutes' | 'phones' | 'report'> {
   /** Without any, everything else works. */
   admins?: readonly string[]
-  signIn: Pick<SignInPort, 'emailOf'>
+  signIn: Pick<SignInPort, 'emailOf' | 'endSessions' | 'endPasswordResets'>
   messages: Pick<Messages, 'caseWaits'>
 }
 
