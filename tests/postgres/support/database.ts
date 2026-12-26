@@ -59,7 +59,8 @@ export function realDatabase({ empty = false } = {}): () => RealDatabase {
   })
   afterAll(async () => {
     await end?.()
-    if (made) await onServer(`drop database ${name} with (force)`)
+    // Also when it was made and the rest went wrong.
+    await onServer(`drop database if exists ${name} with (force)`)
   })
 
   return () => {
