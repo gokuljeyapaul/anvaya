@@ -160,6 +160,7 @@ The last column has the name each request goes by in the contract.
 | GET    | /me/timeline              |                                                          | `seeTimeline`     |
 | GET    | /me/news                  |                                                          | `seeNews`         |
 | PUT    | /me/news/{threadId}       | Up to which turn one has heard it. That much isn't news  | `markHeard`       |
+| PUT    | /me/pinned-circles        | All of them at once, in order                            | `pinCircles`      |
 | GET    | /me/voice                 |                                                          | `seeVoice`        |
 | PUT    | /me/voice                 | The only way to say yes                                  | `lendVoice`       |
 | DELETE | /me/voice                 |                                                          | `takeVoiceBack`   |

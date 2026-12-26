@@ -1,12 +1,12 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { createMembers } from './members'
-import { lockCircle, makePlace } from './places'
+import { pin } from './pinning'
+import { lockCircle, makePlace, mayBeInOneMore } from './places'
 import type { CircleLimits } from './places'
 import { findCircle, seeCircle, seeMember } from './see-circle'
 
@@ -27,12 +27,12 @@ const TODAY = `(now() at time zone 'utc')::date`
  * Owns: person, circle, circle_member, call_name, invitation, member_confirmation.
  */
 export function createCircles(needs: CirclesNeeds) {
-  const { db, safety, background, report } = needs
+  const { db, limits, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
-      const { circleId, named } = await db.transaction(async (tx) => {
-        await mustStillBeHere(tx, starter)
+    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle | 'too_many_circles'> {
+      const started = await db.transaction(async (tx) => {
+        if (!(await mayBeInOneMore(tx, starter, limits))) return null
         const circleId = await insertedId<CircleId>(
           tx,
           "insert into circle (name, wanted_name) values ('?', $1) returning id",
@@ -49,6 +49,8 @@ export function createCircles(needs: CirclesNeeds) {
         for (const which of named) await safety.mark(tx, which, starter)
         return { circleId, named }
       })
+      if (!started) return 'too_many_circles'
+      const { circleId, named } = started
       await safety.settled(...named)
       return seeCircle(db, starter, circleId)
     },
@@ -95,6 +97,8 @@ export function createCircles(needs: CirclesNeeds) {
       return Promise.all(mine.map(({ id }) => seeCircle(db, viewer, id)))
     },
 
+    pin: (personId: PersonId, circleIds: CircleId[]) => pin(db, personId, circleIds),
+
     ...createMembers(needs),
   }
 }
@@ -104,6 +108,8 @@ export type { Closing } from './closing'
 export { forgetUnneeded } from './forgetting'
 export { createInvitations } from './invitations'
 export type { Invitations, Joined, JoinWith } from './invitations'
+export { pinnedBy } from './pinning'
+export type { CircleLimits } from './places'
 export { createProfiles } from './profiles'
 export type { Profiles } from './profiles'
 
