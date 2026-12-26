@@ -180,7 +180,8 @@ it('only the clean-up cleans, none can wipe, and only these know any secret', as
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING].toSorted())
+  // The last one only asks Ollama whether its key works, and touches nothing that is live.
+  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, 'check-ollama-key.yml'].toSorted())
 })
 
 it('whatever empties the testing place cannot know what is live, and never runs for a pull request', async () => {
