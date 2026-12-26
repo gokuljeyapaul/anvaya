@@ -136,10 +136,19 @@
   border-top: 1px solid var(--line);
 }
 .lines > li > a {
-  min-width: 0;
-  overflow-wrap: anywhere;
   min-height: 72px;
   padding: 9px 0;
+}
+/* With large letters the button goes below, and the name keeps its words whole. */
+.lines > .row {
+  flex-wrap: wrap;
+}
+.lines > .row > a {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.lines > .row > button {
+  margin: 9px 0 9px auto;
 }
 
 .bar {
