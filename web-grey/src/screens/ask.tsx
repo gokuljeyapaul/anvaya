@@ -151,7 +151,7 @@ function Send({ state, flow }: { state: Asking; flow: Flow }) {
   return (
     <div className="col end">
       <Trouble trouble={trouble} flow={flow} sentTo={whereItGoes(who)} />
-      {trouble !== 'check_needed' && (
+      {trouble !== 'check_needed' && trouble !== 'already_sent' && (
         <button
           className="big"
           disabled={sending || recorder.is === 'recording' || !isReady(state)}
