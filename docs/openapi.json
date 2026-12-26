@@ -15236,6 +15236,9 @@
           "hasNew": {
             "type": "boolean"
           },
+          "live": {
+            "type": "boolean"
+          },
           "next": {
             "type": "string"
           },
@@ -15249,6 +15252,7 @@
           "startAnew",
           "gone",
           "hasNew",
+          "live",
           "next",
           "askAgainInSeconds"
         ]
