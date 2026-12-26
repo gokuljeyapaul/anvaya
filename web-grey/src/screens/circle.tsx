@@ -17,7 +17,7 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const { me, circle, timeline, more } = state.data
   return (
     <Page title={circle.name} back="/" bar>
-      <CheckNote check={circle.check} />
+      <CheckNote check={circle.check} what={{ kind: 'circle', id: circle.id }} again={() => void flow.open()} />
       <People circle={circle} me={me.id} />
       <section className="col">
         <h2>{copy.circle.happened}</h2>

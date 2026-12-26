@@ -10,7 +10,10 @@ interface AskAPersonProps {
   again?: (() => void) | undefined
 }
 
-/** Under something that is held: what it was about, what a person said, and asking one to look. */
+/**
+ * Under something that is held: what it was about, what a person said, and asking one to look. Nobody can change what was
+ * told or asked. For all the rest the same is said whatever the reason, and never that changing it opens it.
+ */
 export function AskAPerson({ check, what, again }: AskAPersonProps) {
   const [{ words: copy, langs }] = useLanguage()
   const { about, answered, status } = check
@@ -26,6 +29,11 @@ export function AskAPerson({ check, what, again }: AskAPersonProps) {
       {answered && (
         <p role="status" lang={langs.dispute.answered[answered]} data-step="dispute.answered">
           <b>{copy.dispute.answered[answered]}</b>
+        </p>
+      )}
+      {what.kind !== 'turn' && (
+        <p lang={langs.dispute.changing} data-step="dispute.changing">
+          {copy.dispute.changing}
         </p>
       )}
       {mayAskSomebody(check) && <Asking what={what} again={again} />}

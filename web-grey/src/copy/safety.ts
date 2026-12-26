@@ -106,8 +106,9 @@ export const safety = {
     },
     answered: {
       once: 'Somebody has looked at it, and it stays with you. You can ask once more.',
-      twice: 'Somebody has looked at it twice, and it stays with you. If you change it, it is checked anew.',
+      twice: 'Somebody has looked at it twice, and it stays with you.',
     },
+    changing: 'If you change it, we look again, but sometimes a person has to look first.',
     open: 'Ask a person to look',
     title: 'May a person look at it?',
     text: 'One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask.',

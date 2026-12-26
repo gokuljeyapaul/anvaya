@@ -118,6 +118,9 @@ it('Arjun reads that something stays with him, and asks a person to look', async
   await arjun.open(`${origin}/posts/${id}`)
   await arjun.sees('dispute.open')
   expect(await arjun.tab.run('document.body.innerText')).toContain('we are often wrong about that')
+  expect(await arjun.says('dispute.changing')).toBe(
+    'If you change it, we look again, but sometimes a person has to look first.',
+  )
   await told('Arjun', 'reads that it stays with him')
   await arjun.taps('dispute.open')
   await arjun.sees('dispute.yes')
