@@ -1,8 +1,8 @@
-import type { Input, PersonId } from '@anvaya/shared'
+import type { Input, PersonId, ThreadId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
 import { holdOwnChild } from '../../access/own-child'
-import { hasBlocked } from '../../access/safe'
+import { hasBlocked, wasOpened } from '../../access/safe'
 import { isStillIn } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import type { NotAsked } from './links'
@@ -19,3 +19,13 @@ export async function whyNotAsk(
   if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'
   return withoutJoining && !(await isStillCore(tx, asker, circleId)) ? 'not_found' : null
 }
+
+/** Whether their own question or story here has never been open to the other. */
+export const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonId) =>
+  (
+    await tx.query(
+      `select 1 from turn where thread_id = $1 and author_id = $2 and kind <> 'reply'
+        and not ${wasOpened({ kind: 'turn', id: 'turn.id' })}`,
+      [threadId, author],
+    )
+  ).length > 0

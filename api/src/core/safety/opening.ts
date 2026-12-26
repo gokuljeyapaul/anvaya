@@ -120,3 +120,7 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
     [id],
   )
 }
+
+/** Others have it already, so a shorter limit comes too late for it. */
+export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0

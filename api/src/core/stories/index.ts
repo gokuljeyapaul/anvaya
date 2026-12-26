@@ -12,7 +12,7 @@ import type {
 } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { saidNotThem } from '../../access/knowing'
-import { hasBlocked, wasOpened } from '../../access/safe'
+import { hasBlocked } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -22,7 +22,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import type { Checking } from '../safety'
 import type { Trash } from '../trash'
-import { whyNotAsk } from './asking'
+import { isFirstHeld, whyNotAsk } from './asking'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { createDescribing } from './describing'
@@ -267,16 +267,6 @@ export function createStories(needs: StoriesNeeds) {
     },
   }
 }
-
-/** Whether their own question or story here has never been open to the other. */
-const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonId) =>
-  (
-    await tx.query(
-      `select 1 from turn where thread_id = $1 and author_id = $2 and kind <> 'reply'
-        and not ${wasOpened({ kind: 'turn', id: 'turn.id' })}`,
-      [threadId, author],
-    )
-  ).length > 0
 
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'

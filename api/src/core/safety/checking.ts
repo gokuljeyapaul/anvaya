@@ -13,7 +13,7 @@ import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
 import { OLD_DAYS_GO } from './money'
-import { closeName, createOpening } from './opening'
+import { closeName, createOpening, wasOpen } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import type { Verdict } from './rules'
@@ -279,10 +279,6 @@ export function createChecking(needs: CheckingNeeds) {
 }
 
 export type Checking = ReturnType<typeof createChecking>
-
-/** Others have it already, so a shorter limit comes too late for it. */
-const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
 
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>
