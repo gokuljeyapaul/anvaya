@@ -9,11 +9,11 @@ import { fakeSound, no, scripted, yes } from '../support/flows'
 const ARJUN = { id: 'arjun', name: 'Arjun' }
 const APPA = { personId: 'raman', name: 'Appa' }
 const post = (id: string) => ({ id, kind: 'post', from: APPA, turn: null, post: { id } })
-const turn = (id: string, threadId: string, kind = 'question') => ({
-  ...{ id, kind, from: APPA, post: null },
-  turn: { threadId, turnId: id },
+/** A question with all that belongs to it, where `latest` brought it. */
+const gathered = (id: string, latest: string, more = {}) => ({
+  ...{ id, kind: 'question', from: APPA, post: null, turn: { threadId: `${id}-1`, turnId: 'q' }, arrivedAt: latest },
+  gathering: { gatheringId: id, waitingFor: [], latest: { threadId: `${id}-${latest}` }, ...more },
 })
-const card = (id: string) => ({ id, question: `About ${id}`, askedBy: APPA, teller: APPA, waiting: true })
 const list = (items: unknown[], next: string | null = null) => yes({ items, next })
 
 beforeEach(() => {
@@ -27,7 +27,7 @@ describe("a circle's timeline", () => {
   function open(answers: object) {
     const backend = scripted({
       ...{ seeProfile: yes(ARJUN), seeCircle: yes({ id: 'circle', members: [] }) },
-      ...{ seeThreads: list([card('t1')]), seeNews: list([]), ...answers },
+      ...{ seeNews: list([]), ...answers },
     })
     const flow = createCircle({ call: backend.call, circleId: 'circle' as never, everyMs: 1000 })
     const seen = () => {
@@ -38,19 +38,31 @@ describe("a circle's timeline", () => {
     return { backend, flow, seen, ids }
   }
 
-  it('shows a conversation once, where something was said last, and says what is new', async () => {
-    const seeCircleTimeline = list([turn('s1', 't1', 'story'), post('p1'), turn('q1', 't1'), turn('q2', 't2')])
-    const thread = { id: 't2', circleId: 'circle', askedBy: APPA, teller: APPA }
-    const question = { id: 'q2', kind: 'question', text: 'How?', readAloud: null, createdAt: 'then' }
-    const { flow, seen, ids } = open({
-      ...{ seeCircleTimeline, seeNews: list([{ threadId: 't1' }]) },
-      seeThread: yes({ ...thread, turns: [question] }),
+  it('says what is new in a gathering, wherever in it that was said, and asks for nothing one by one', async () => {
+    const waitingFor = [{ threadId: 'c-9', teller: APPA }]
+    const { backend, flow, seen, ids } = open({
+      seeCircleTimeline: list([gathered('a', '2'), post('p1'), gathered('b', '1'), gathered('c', '1', { waitingFor })]),
+      seeNews: list([{ threadId: 'a-3', sideOf: 'a-1' }, { threadId: 'c-9' }]),
     })
     await flow.open()
-    expect(ids()).toEqual(['s1', 'p1', 'q2'])
-    expect(seen()?.timeline.map(({ isNew }) => isNew)).toEqual([true, false, false])
-    // The second isn't among the last questions, so it is asked for by itself.
-    expect(seen()?.timeline.map(({ talk }) => talk?.question)).toEqual(['About t1', undefined, 'How?'])
+    expect(ids()).toEqual(['a', 'p1', 'b', 'c'])
+    expect(seen()?.timeline.map(({ isNew }) => isNew)).toEqual([true, false, false, true])
+    expect(backend.asked.map(({ name }) => name).toSorted()).toEqual([
+      ...['seeCircle', 'seeCircleTimeline', 'seeNews', 'seeProfile'],
+    ])
+    flow.close()
+  })
+
+  it('loses nothing when a gathering comes up from below', async () => {
+    const { flow, backend, ids } = open({ seeCircleTimeline: list([post('p4'), post('p3'), gathered('a', '1')], 'x') })
+    await flow.open()
+    // Between it and p4 more may have come than this page shows.
+    backend.answers.seeCircleTimeline = list([post('p9'), gathered('a', '2')], 'before a')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(ids()).toEqual(['p9', 'a'])
+    backend.answers.seeCircleTimeline = list([post('p9'), gathered('a', '2'), post('p4')])
+    await flow.more()
+    expect(ids()).toEqual(['p9', 'a', 'p4'])
     flow.close()
   })
 
