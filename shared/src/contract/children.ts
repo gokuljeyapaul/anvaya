@@ -1,8 +1,18 @@
 import { z } from 'zod'
-import { AgeBand, Child, ChildStory, ChildStoryCard, OnShelf, StoryTitle } from '../child'
+import {
+  AgeBand,
+  Child,
+  ChildPhones,
+  ChildStory,
+  ChildStoryCard,
+  ChildView,
+  OnShelf,
+  StoryTitle,
+  TimeLimit,
+} from '../child'
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, TurnId } from '../ids'
-import { Name, NewName } from '../models'
+import { NewName } from '../models'
 import { Post } from '../timeline'
 import { childView, Done, listOf, member, none, Paging, Proven, signedIn } from './parts'
 import { Asked } from './passkeys'
@@ -11,7 +21,6 @@ const About = z.object({ name: NewName, ageBand: AgeBand })
 const OneChild = z.object({ childId: ChildId })
 const OneStory = OneChild.extend({ turnId: TurnId })
 const Titled = OneStory.extend({ title: StoryTitle })
-const ChildView = z.object({ name: Name })
 const lookAfter = member('look_after', 'child')
 
 /** A child's profile, their shelf, and a phone in their hand. */
@@ -125,7 +134,32 @@ export const children = endpoints({
     output: Done,
   },
 
-  /** From now on this phone can only do the five things below. */
+  /** Which of one's own phones are in this child's view now. */
+  seeChildPhones: {
+    method: 'GET',
+    path: '/children/:childId/sessions',
+    summary: "See which of your phones are in a child's view, and what time limit you chose last",
+    tag: 'Children',
+    statuses: [200],
+    access: lookAfter,
+    input: OneChild,
+    output: ChildPhones,
+  },
+  /** On all of them. They stay locked, until the password or passkey is given there. */
+  endChildViews: {
+    method: 'DELETE',
+    path: '/children/:childId/sessions',
+    summary: "End a child's view on all your phones, from another one",
+    tag: 'Children',
+    statuses: [204],
+    access: lookAfter,
+    input: OneChild,
+    output: Done,
+  },
+  /**
+   * From now on this phone can only do the five things below. Without a `timeLimit` there is none, and nothing is
+   * remembered as the last choice.
+   */
   openChildView: {
     method: 'POST',
     path: '/child-sessions',
@@ -134,7 +168,7 @@ export const children = endpoints({
     statuses: [201],
     made: { at: '/child-sessions/current' },
     access: lookAfter,
-    input: OneChild,
+    input: OneChild.extend({ timeLimit: TimeLimit.optional() }),
     output: ChildView,
   },
   seeChildView: {
@@ -147,7 +181,7 @@ export const children = endpoints({
     input: none,
     output: ChildView,
   },
-  /** Without those that are closed, and the child isn't told that there are any. */
+  /** Without those that are closed, and the child isn't told that there are any. Empty once the time is over. */
   seeChildStories: {
     method: 'GET',
     path: '/child-sessions/current/stories',

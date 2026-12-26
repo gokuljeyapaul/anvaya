@@ -3,6 +3,7 @@ import type { ChildId, Input, Person, PersonId } from '@anvaya/shared'
 import type { Caller } from '../access/can'
 import { hashToken } from '../access/secret-token'
 import { lastChange } from '../access/way-in-changes'
+import { VIEW_IS_OVER } from '../core/children'
 import { addPerson } from '../core/safety'
 import type { Checking } from '../core/safety'
 import type { DatabasePort, SignedIn, SignInPort } from '../integrations/ports'
@@ -98,8 +99,9 @@ export type Identity = ReturnType<typeof createIdentity>
  * child's profile has gone, the phone in their hand is signed out. It never falls back to the adult.
  */
 async function readCaller(db: DatabasePort, loginId: string, sessionToken: string): Promise<Caller> {
-  const found = await db.query<{ personId: PersonId; inView: string | null; childId: ChildId | null }>(
-    `select person.id as "personId", child_view.session_hash as "inView", child_view.child_id as "childId"
+  const found = await db.query<{ personId: PersonId; inView: string | null; childId: ChildId | null; isOver: boolean }>(
+    `select person.id as "personId", child_view.session_hash as "inView", child_view.child_id as "childId",
+            ${VIEW_IS_OVER} as "isOver"
        from person left join child_view on child_view.guardian_id = person.id
       where person.login_id = $1 and person.shut_at is null`,
     [loginId],
@@ -111,8 +113,8 @@ async function readCaller(db: DatabasePort, loginId: string, sessionToken: strin
   const session = await hashToken(sessionToken)
   const view = found.find((one) => one.inView === session)
   if (!view) return { kind: 'member', personId }
-  const { childId } = view
-  return childId === null ? { kind: 'stranger' } : { kind: 'child', childId, guardianId: personId }
+  const { childId, isOver } = view
+  return childId === null ? { kind: 'stranger' } : { kind: 'child', childId, guardianId: personId, isOver }
 }
 
 async function findPerson(db: DatabasePort, loginId: string): Promise<{ person: Person; changed: number } | null> {

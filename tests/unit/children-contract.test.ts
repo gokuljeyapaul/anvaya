@@ -25,6 +25,8 @@ it.each([
   ['putOnShelf', 'PUT', '/children/:childId/stories/:turnId', looksAfter],
   ['takeOffShelf', 'DELETE', '/children/:childId/stories/:turnId', looksAfter],
   ['openChildView', 'POST', '/child-sessions', looksAfter],
+  ['seeChildPhones', 'GET', '/children/:childId/sessions', looksAfter],
+  ['endChildViews', 'DELETE', '/children/:childId/sessions', looksAfter],
   ['seeChildView', 'GET', '/child-sessions/current', inView],
   ['seeChildStories', 'GET', '/child-sessions/current/stories', inView],
   ['seeChildStory', 'GET', '/child-sessions/current/stories/:turnId', inView],
@@ -43,6 +45,19 @@ it('lets a child do five things, and no more', () => {
     'seeChildView',
     'startLeavingChildView',
   ])
+})
+
+describe('handing the phone over', () => {
+  it.each(['10_minutes', '20_minutes', '30_minutes', 'no_limit'])('may say for how long: %s', (timeLimit) => {
+    expect(read('openChildView', { childId: ID, timeLimit })).toEqual({ childId: ID, timeLimit })
+  })
+
+  it('works as before for a page that knows no time limit, and takes no other', () => {
+    expect(read('openChildView', { childId: ID })).toEqual({ childId: ID })
+    for (const timeLimit of ['600_minutes', 10, null, '']) {
+      expect(read('openChildView', { childId: ID, timeLimit })).toBeNull()
+    }
+  })
 })
 
 it('says why something is refused', () => {
@@ -82,6 +97,11 @@ describe('what the child’s phone gets', () => {
   it('is a name, and nothing more about them', () => {
     const more = { name: 'Kuttima', ...extras, id: ID, ageBand: '4-6', guardianId: ID }
     expect(shown('seeChildView', more)).toEqual({ name: 'Kuttima' })
+  })
+
+  it('is also how many seconds are left, and never a time of day, because the clock of a phone can be wrong', () => {
+    const more = { name: 'Kuttima', secondsLeft: 600, endsAt: '2026-12-26T10:00:00.000Z', timeLimit: '10_minutes' }
+    expect(shown('seeChildView', more)).toEqual({ name: 'Kuttima', secondsLeft: 600 })
   })
 
   it('is the shelf, and never a count, or what is new', () => {

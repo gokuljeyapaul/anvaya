@@ -15,13 +15,15 @@ import type { Joining } from '../changes/true-page'
 import { backend, call, childsPhone, keptTyping, truePage } from './backend'
 import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
-import { createChildView, createHandOver } from './child-view'
+import { createChildPhones } from './child-phones'
+import { createChildView } from './child-view'
 import { createChildCircles } from './child-circles'
 import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createDispute } from './dispute'
 import { createFile } from './file'
 import { createGathering } from './gathering'
+import { createHandOver } from './hand-over'
 import type { Flow } from './held'
 import { createHome } from './home'
 import { createInvite } from './invite'
@@ -144,6 +146,8 @@ export const useChildsPhone = () => useSyncExternalStore(childsPhone.watch, chil
 export const useChildView = () =>
   useFlow(() => createChildView({ call, sound: phone.sound, passkeys: browserPasskeys }))
 export const useHandOver = (childId: ChildId) => useFlow(() => createHandOver(call, childId))
+/** Which of a parent's own phones are in this child's view, and ending that from here. */
+export const useChildPhones = (childId: ChildId) => useFlow(() => createChildPhones(call, childId, NEWS_EVERY_MS))
 export const useTimeline = () => useFlow(() => createTimeline({ call, everyMs: NEWS_EVERY_MS }))
 export const useNewMemory = () => useFlow(() => createNewMemory({ call, put: phone.put }))
 export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, asSample }))

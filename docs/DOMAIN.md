@@ -63,6 +63,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Voices and children**                                                                |                       |                 |
 | Lend a voice, take it back, have something read                                        | Member                | Yes             |
 | Make a child's profile, fill the shelf, hand over the phone                            | Guardian              | Yes             |
+| See which of their own phones a child holds, and end that                              | Guardian              | Yes             |
 | Post or send a letter for their child, and see those posts together                    | Guardian              | Yes             |
 | Ask something for their child                                                          | Guardian              | Yes             |
 | See and hear the shelf                                                                 | Child                 | Yes             |
@@ -309,6 +310,8 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | PUT    | /children/{id}/stories/{turnId}          |                                         | `putOnShelf`            |
 | DELETE | /children/{id}/stories/{turnId}          |                                         | `takeOffShelf`          |
 | POST   | /children/{id}/previews                  | Keeps nothing                           | `previewForChild`       |
+| GET    | /children/{id}/sessions                  | One's own phones, and the last limit    | `seeChildPhones`        |
+| DELETE | /children/{id}/sessions                  | On all of them. They stay locked        | `endChildViews`         |
 | POST   | /child-sessions                          | `childId` in the body                   | `openChildView`         |
 | GET    | /child-sessions/current                  |                                         | `seeChildView`          |
 | GET    | /child-sessions/current/stories          |                                         | `seeChildStories`       |

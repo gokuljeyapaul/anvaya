@@ -3,6 +3,7 @@ import type { ChildCaller } from '../../access/can'
 import { hashToken } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Passkeys } from '../passkeys'
+import { lengthOf, SECONDS_LEFT } from './view-time'
 
 export interface ViewNeeds {
   db: DatabasePort
@@ -42,10 +43,13 @@ export function createChildView({ db, waysIn }: ViewNeeds) {
       return (await whoTook(sessionHash))?.childId ? 'child_view_open' : 'sign_in_required'
     },
 
-    /** Someone with only Google has nothing to prove themselves with here, so they could never get out. */
+    /**
+     * How long it lasts is decided by whoever comes first, so pressing twice never makes it longer.
+     * Someone with only Google has nothing to prove themselves with here, so they could never get out.
+     */
     async open(
       guardianId: PersonId,
-      childId: ChildId,
+      { childId, timeLimit }: Input<'openChildView'>,
       sessionToken: string,
     ): Promise<'opened' | 'way_in_needed' | 'not_found' | Taken> {
       const { passkeys, hasPassword } = await waysIn.see(guardianId)
@@ -56,10 +60,14 @@ export function createChildView({ db, waysIn }: ViewNeeds) {
         `with home as (select id from circle where id = (select circle_id from child where id = $2) for key share),
               adult as (select person.id from person where id = $3 and (select count(*) from home) >= 0 for key share),
               theirs as (select child.id, person_id from adult join guardian on person_id = adult.id and agreed_at is not null
-                           join child on child.id = child_id where child.id = $2 for key share of child, guardian)
-         insert into child_view (session_hash, guardian_id, child_id) select $1, person_id, id from theirs
-         on conflict (session_hash) do nothing returning 1`,
-        [sessionHash, childId, guardianId],
+                           join child on child.id = child_id where child.id = $2 for key share of child, guardian),
+              given as (insert into child_view (session_hash, guardian_id, child_id, ends_at)
+                        select $1, person_id, id, now() + ${lengthOf('$4::text')} from theirs
+                        on conflict (session_hash) do nothing returning guardian_id, child_id),
+              chosen as (update guardian set time_limit = $4::text from given
+                          where person_id = given.guardian_id and guardian.child_id = given.child_id and $4::text is not null)
+         select 1 from given`,
+        [sessionHash, childId, guardianId, timeLimit ?? null],
       )
       if (opened.length > 0) return 'opened'
       const taken = await whoTook(sessionHash)
@@ -70,9 +78,15 @@ export function createChildView({ db, waysIn }: ViewNeeds) {
     },
 
     /** Null when the profile has just gone. */
-    async see(childId: ChildId): Promise<Output<'seeChildView'> | null> {
-      const [child] = await db.query<{ name: string }>('select name from child where id = $1', [childId])
-      return child ?? null
+    async see(childId: ChildId, sessionToken: string): Promise<Output<'seeChildView'> | null> {
+      const [seen] = await db.query<{ name: string; secondsLeft: number | null; isEnded: boolean }>(
+        `select name, ${SECONDS_LEFT} as "secondsLeft", child_view.ended_at is not null as "isEnded"
+           from child join child_view on child_id = child.id where child.id = $1 and session_hash = $2`,
+        [childId, await hashToken(sessionToken)],
+      )
+      if (!seen) return null
+      const { name, secondsLeft, isEnded } = seen
+      return { name, ...(secondsLeft !== null && { secondsLeft }), ...(isEnded && { endedByParent: true }) }
     },
 
     startLeaving: ({ guardianId }: ChildCaller) => waysIn.startLeavingChildView(guardianId),

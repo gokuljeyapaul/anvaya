@@ -14,11 +14,12 @@ import {
 import { asks, seeThread, tells } from '../support/conversations'
 import { seeCircles, seeNews } from '../support/home'
 import { seeChildren, seeStories, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
-import { openView, tellsAStory } from '../support/children'
+import { endViews, openView, seePhones, tellsAStory } from '../support/children'
 import { membersOf, PASSWORD, relativeIn, send } from '../support/circles'
 import { everything } from '../support/housekeeping'
 import { seeLetter, sendLetter } from '../support/letters'
 import { wav } from '../support/made/wav'
+import { minutesPass } from '../support/letter-drafts'
 import { sends } from '../support/media'
 import { ask, must, QUESTION } from '../support/people'
 import { lendVoice } from '../support/readings'
@@ -175,5 +176,32 @@ describe('17. Children', () => {
     expect(await askedBy(meera)).toEqual(Array(3).fill({ ...named, childId: child.id }))
     const input = { circleId: circle.id, tellerId: meera.id, question: QUESTION, withoutJoining: false }
     expect(await ask(arjun.call, { ...input, forChildId: child.id })).toEqual(NOT_FOUND)
+  })
+
+  it("17.12 When that adult hands the phone over, they choose 10, 20 or 30 minutes, or no limit, and their last choice for that child is remembered. Once the time is over, the child's view opens nothing more, whatever the phone's clock or the page says. A story that is playing may come to its end. More time takes the adult's own password or passkey.", async () => {
+    const { phone, child, storyId } = await handedOver(world, '10_minutes')
+    await minutesPass(world, 9)
+    must(await seeStory(phone, storyId))
+    await minutesPass(world, 1)
+    expect(must(await seeView(phone))).toEqual({ name: 'Kuttima', secondsLeft: 0 })
+    expect(must(await seeStories(phone))).toEqual({ items: [], next: null })
+    expect(await seeStory(phone, storyId)).toEqual(NOT_FOUND)
+    expect(await openView(phone, child.id, '30_minutes')).toEqual(VIEW_OPEN)
+    must(await leaveView(phone, { password: PASSWORD }))
+    expect(must(await seePhones(phone, child.id)).lastTimeLimit).toBe('10_minutes')
+    must(await openView(phone, child.id, '30_minutes'))
+    must(await seeStory(phone, storyId))
+  })
+
+  it("17.13 From another phone, that adult sees which of their own phones are in the child's view, and can end it there. Such a phone opens nothing more, and stays locked. The other parent's phones are never shown.", async () => {
+    const { arjun, phone, child, storyId } = await handedOver(world)
+    const herOther = world.browser()
+    must(await herOther('signIn', { email: 'meera@example.com', password: PASSWORD }))
+    expect(await seePhones(arjun.call, child.id)).toEqual(NOT_FOUND)
+    expect(must(await seePhones(herOther, child.id)).openOn).toEqual([{ until: null }])
+    must(await endViews(herOther, child.id))
+    expect(must(await seePhones(herOther, child.id)).openOn).toEqual([])
+    expect(await seeStory(phone, storyId)).toEqual(NOT_FOUND)
+    expect(await seeCircles(phone)).toEqual(VIEW_OPEN)
   })
 })

@@ -187,3 +187,46 @@ journey(
     expect(everybody).toContain(kamala)
   },
 )
+
+journey(
+  'Ten minutes, and then good night',
+  { rules: ['17.6', '17.12', '17.13'], needs: ['ai', 'rehearsal', 'time'] },
+  async (all) => {
+    const { say, place, phone } = all
+    const family = await kuttimasFamily(all)
+    const { arjun, meera, child } = family
+    const told = await appaTells(all, family, true)
+    await shelves(family, told)
+    const about = { childId: child.id }
+    const login = { email: meera.login?.email ?? '', password: meera.login?.password ?? '' }
+    const herOther = phone()
+    await herOther.does('signIn', login)
+
+    say('Meera hands her phone over for ten minutes. On her other phone she sees that it is in the child’s view.')
+    expect(await herOther.does('seeChildPhones', about)).toEqual({ openOn: [], lastTimeLimit: null })
+    const opened = await meera.does('openChildView', { ...about, timeLimit: '10_minutes' })
+    expect(opened.secondsLeft).toBeGreaterThan(9 * 60)
+    expect(await herOther.does('seeChildPhones', about)).toEqual({
+      openOn: [{ until: expect.any(String) as string }],
+      lastTimeLimit: '10_minutes',
+    })
+    for (const name of ['seeChildPhones', 'endChildViews'] as const) await arjun.cannot(name, about)
+
+    say('Ten minutes later nothing opens any more. The phone stays the child’s until Meera says who she is.')
+    await meera.does('seeChildStory', { turnId: told.storyId })
+    await place.minutesPass(10)
+    expect(await meera.does('seeChildView')).toEqual({ name: 'Kuttima', secondsLeft: 0 })
+    expect((await meera.does('seeChildStories')).items).toEqual([])
+    await meera.cannot('seeChildStory', { turnId: told.storyId })
+    await meera.cannot('openChildView', { ...about, timeLimit: '30_minutes' }, 'child_view_open')
+    await meera.does('leaveChildView', { proof: { password: login.password } })
+
+    say('She gives her a little more. Then dinner is ready, and she ends it from her other phone.')
+    await meera.does('openChildView', { ...about, timeLimit: '20_minutes' })
+    await meera.does('seeChildStory', { turnId: told.storyId })
+    await herOther.does('endChildViews', about)
+    expect(await meera.does('seeChildView')).toEqual({ name: 'Kuttima', secondsLeft: 0, endedByParent: true })
+    await meera.cannot('seeChildStory', { turnId: told.storyId })
+    await meera.cannot('seeCircles', {}, 'child_view_open')
+  },
+)

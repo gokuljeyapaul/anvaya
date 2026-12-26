@@ -71,9 +71,23 @@ export const seeShelf = (call: Call, childId: string) => send<List<OnShelf>>(cal
 export const takeOffShelf = (call: Call, childId: string, turnId: string) =>
   send<object>(call, 'takeOffShelf', { childId, turnId })
 
-export const openView = (call: Call, childId: string) => send<{ name: string }>(call, 'openChildView', { childId })
+/** What the phone in their hand hears about itself. `secondsLeft` is only there with a time limit, or when it is over. */
+export interface View {
+  name: string
+  secondsLeft?: number
+  endedByParent?: true
+}
+export const openView = (call: Call, childId: string, timeLimit?: string) =>
+  send<View>(call, 'openChildView', { childId, ...(timeLimit !== undefined && { timeLimit }) })
 /** Whose shelf the phone in their hand shows. */
-export const seeView = (call: Call) => send<{ name: string }>(call, 'seeChildView', {})
+export const seeView = (call: Call) => send<View>(call, 'seeChildView', {})
+/** For a parent, about their own phones. */
+export interface ChildPhones {
+  openOn: { until: string | null }[]
+  lastTimeLimit: string | null
+}
+export const seePhones = (call: Call, childId: string) => send<ChildPhones>(call, 'seeChildPhones', { childId })
+export const endViews = (call: Call, childId: string) => send<object>(call, 'endChildViews', { childId })
 export const seeStories = (call: Call) => send<List<ChildStoryCard>>(call, 'seeChildStories', {})
 export const seeStory = (call: Call, turnId: string) => send<ChildStory>(call, 'seeChildStory', { turnId })
 export const startLeaving = (call: Call) => send<Asks<GetOptions>>(call, 'startLeavingChildView', {})
@@ -142,9 +156,9 @@ export const approves = async ({ arjun, storyId }: Household, keepScenes: number
   must(await arjun.call('directShow', { turnId: storyId, status: 'approved', keepScenes }))
 
 /** A phone in the child's hand, with one story on the shelf. */
-export async function handedOver(world: World): Promise<Household & { phone: Call }> {
+export async function handedOver(world: World, timeLimit?: string): Promise<Household & { phone: Call }> {
   const family = await withAChild(world)
   await shelves(family.meera.call, family.child.id, family.storyId)
-  must(await openView(family.meera.call, family.child.id))
+  must(await openView(family.meera.call, family.child.id, timeLimit))
   return { ...family, phone: family.meera.call }
 }

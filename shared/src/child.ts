@@ -54,6 +54,32 @@ export const ParentRequest = z.object({
 })
 export type ParentRequest = z.infer<typeof ParentRequest>
 
+/** For how long a phone is handed to a child. */
+export const TimeLimit = z.enum(['10_minutes', '20_minutes', '30_minutes', 'no_limit'])
+export type TimeLimit = z.infer<typeof TimeLimit>
+
+/** What a phone in a child's hand hears about itself. */
+export const ChildView = z.object({
+  name: Name,
+  /**
+   * Until its time is over, and 0 from then on. Left out when there is no end. Never a time of day, because the clock of
+   * a phone can be wrong. A screen never shows it to the child.
+   */
+  secondsLeft: z.int().min(0).optional(),
+  /** A parent ended it from another phone. Then what plays stops too. */
+  endedByParent: z.literal(true).optional(),
+})
+export type ChildView = z.infer<typeof ChildView>
+
+/** For a parent, only about their own phones. The other parent has their own. */
+export const ChildPhones = z.object({
+  /** Each phone that is in this child's view now, and until when. Null without a time limit. */
+  openOn: z.array(z.object({ until: Timestamp.nullable() })),
+  /** What they chose the last time. Null before the first. */
+  lastTimeLimit: TimeLimit.nullable(),
+})
+export type ChildPhones = z.infer<typeof ChildPhones>
+
 /** Chosen by the adult, because the question that the story answered was never judged. */
 export const StoryTitle = Name
 

@@ -1,4 +1,4 @@
-import type { ChildId, ChildStory, ChildStoryCard, RequestInput, TurnId } from '@anvaya/shared'
+import type { ChildStory, ChildStoryCard, RequestInput, TurnId } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
@@ -21,6 +21,8 @@ export type ChildViewState =
   | { show: 'story'; story: ChildStory; sound: PlayerState }
   /** For the adult, who may have a password, a passkey or both. This phone doesn't say which. */
   | { show: 'leaving'; canPasskey: boolean; isBusy: boolean; trouble: LeaveTrouble | null }
+  /** The time is over, or a parent ended it from another phone. Say good night, and nothing of why or of more. */
+  | { show: 'good_night'; name: string }
   | { show: 'left' }
 
 export interface ChildViewFlow extends Flow<ChildViewState> {
@@ -45,6 +47,8 @@ interface ChildViewNeeds {
 }
 
 const LOOK_EVERY_MS = 10_000
+/** A story that plays when the time is over may come to its end, but for no longer than a link to a recording works. */
+export const MAY_FINISH_MS = 5 * 60 * 1000
 
 const LEAVE_TROUBLE: Partial<Record<Refused, LeaveTrouble>> = {
   wrong_credentials: 'wrong',
@@ -62,13 +66,39 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
   let latest = 0
   /** The same for what they tapped. */
   let tapped = 0
+  /** The end of the time. It runs by itself, so neither the clock of the phone nor a lost connection stops it. */
+  let night: ReturnType<typeof setTimeout> | undefined
+  /** Once it is over it stays so, until the adult has left. */
+  let isOver = false
+  const plays = () => state.now().show === 'story' && ['loading', 'playing'].includes(player.now().is)
   player.watch(() => {
     const now = state.now()
-    if (now.show === 'story') state.set({ ...now, sound: player.now() })
+    if (now.show !== 'story') return
+    if (isOver && !plays()) goodNight()
+    else state.set({ ...now, sound: player.now() })
   })
 
+  function goodNight(): void {
+    isOver = true
+    clearTimeout(night)
+    state.set({ show: 'good_night', name })
+    player.forget()
+  }
+
+  function over(atOnce = false): void {
+    // Whoever is just typing the password goes on.
+    if (state.now().show === 'leaving') isOver = true
+    else if (atOnce || !plays()) goodNight()
+    else if (!isOver) {
+      isOver = true
+      clearTimeout(night)
+      night = setTimeout(goodNight, MAY_FINISH_MS)
+    }
+  }
+
   function shelf(failed = false): void {
-    state.set({ show: 'shelf', name, stories, failed })
+    if (isOver) goodNight()
+    else state.set({ show: 'shelf', name, stories, failed })
   }
 
   function stop(): void {
@@ -76,19 +106,30 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     clearTimeout(timer)
   }
 
+  /** An empty shelf may be one whose time is over. False when nobody can say. */
+  async function askForTime(mine: number): Promise<boolean> {
+    const view = await call('seeChildView', {})
+    if (mine === latest && view.ok && view.data.secondsLeft === 0) over(view.data.endedByParent)
+    return view.ok
+  }
+
   /** What a parent has taken away goes from the phone too, even while it plays. */
+  function putThere(items: ChildStoryCard[]): void {
+    stories = items
+    const now = state.now()
+    if (now.show === 'shelf') state.set({ ...now, stories })
+    if (now.show === 'story' && !stories.some(({ turnId }) => turnId === now.story.turnId)) back()
+  }
+
   async function lookAgain(): Promise<void> {
     stop()
     const mine = latest
     const seen = await call('seeChildStories', {})
     if (mine !== latest) return
-    if (seen.ok) {
-      stories = seen.data.items
-      const now = state.now()
-      if (now.show === 'shelf') state.set({ ...now, stories })
-      if (now.show === 'story' && !stories.some(({ turnId }) => turnId === now.story.turnId)) back()
-    }
-    timer = setTimeout(() => void lookAgain(), LOOK_EVERY_MS)
+    const isKnown = !seen.ok || seen.data.items.length > 0 || (await askForTime(mine))
+    if (mine !== latest) return
+    if (seen.ok && isKnown && !isOver) putThere(seen.data.items)
+    if (!isOver || plays()) timer = setTimeout(() => void lookAgain(), LOOK_EVERY_MS)
   }
 
   function back(): void {
@@ -108,7 +149,13 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     }
     name = all.data[0].name
     stories = all.data[1].items
+    isOver = all.data[0].secondsLeft === 0
     shelf()
+    if (isOver) return
+    clearTimeout(night)
+    // The server rounds up, so it is over there as well by then.
+    const { secondsLeft } = all.data[0]
+    if (secondsLeft !== undefined) night = setTimeout(over, secondsLeft * 1000)
     timer = setTimeout(() => void lookAgain(), LOOK_EVERY_MS)
   }
 
@@ -136,6 +183,7 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     const done = await ask()
     if (done?.ok) {
       stop()
+      clearTimeout(night)
       state.set({ show: 'left' })
       return
     }
@@ -151,6 +199,7 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     open,
     close() {
       stop()
+      clearTimeout(night)
       tapped += 1
       player.forget()
     },
@@ -202,27 +251,5 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
         const passkey = await passkeys.use(started.data.options).catch(() => null)
         return passkey && leaveWith({ passkey })
       }),
-  }
-}
-
-export interface HandOver {
-  isBusy: boolean
-  /** `way_in_needed`: without a password or a passkey nobody could leave again. Offer to add one, at `useWaysIn`. */
-  trouble: 'way_in_needed' | PageTrouble | null
-}
-
-/** The parent gives the phone to their child. Say before it that leaving takes their password or passkey. */
-export function createHandOver(call: Call, childId: ChildId): Flow<HandOver> & { give: () => Promise<void> } {
-  const state = hold<HandOver>({ isBusy: false, trouble: null })
-  return {
-    now: state.now,
-    watch: state.watch,
-    async give() {
-      if (state.now().isBusy) return
-      state.set({ isBusy: true, trouble: null })
-      const given = await call('openChildView', { childId })
-      const why = given.ok ? null : given.error
-      state.set({ isBusy: false, trouble: why === null || why === 'way_in_needed' ? why : troubleWith(why) })
-    },
   }
 }

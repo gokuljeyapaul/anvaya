@@ -1943,6 +1943,147 @@
         }
       }
     },
+    "/v1/children/{childId}/sessions": {
+      "get": {
+        "operationId": "seeChildPhones",
+        "summary": "See which of your phones are in a child's view, and what time limit you chose last",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildPhones"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endChildViews",
+        "summary": "End a child's view on all your phones, from another one",
+        "tags": [
+          "Children"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChildId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. There is nothing more to say."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v1/child-sessions": {
       "post": {
         "operationId": "openChildView",
@@ -1964,6 +2105,9 @@
                 "properties": {
                   "childId": {
                     "$ref": "#/components/schemas/ChildId"
+                  },
+                  "timeLimit": {
+                    "$ref": "#/components/schemas/TimeLimit"
                   }
                 },
                 "required": [
@@ -1987,15 +2131,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "$ref": "#/components/schemas/StoryTitle"
-                    }
-                  },
-                  "required": [
-                    "name"
-                  ]
+                  "$ref": "#/components/schemas/ChildView"
                 }
               }
             }
@@ -2060,15 +2196,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "$ref": "#/components/schemas/StoryTitle"
-                    }
-                  },
-                  "required": [
-                    "name"
-                  ]
+                  "$ref": "#/components/schemas/ChildView"
                 }
               }
             }
@@ -16528,6 +16656,46 @@
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
+      "ChildPhones": {
+        "type": "object",
+        "properties": {
+          "openOn": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "until": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "until"
+              ]
+            }
+          },
+          "lastTimeLimit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "openOn",
+          "lastTimeLimit"
+        ]
+      },
       "ChildScene": {
         "type": "object",
         "properties": {
@@ -16687,6 +16855,26 @@
           "turnId",
           "title",
           "from"
+        ]
+      },
+      "ChildView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/StoryTitle"
+          },
+          "secondsLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "endedByParent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "Circle": {
@@ -19516,6 +19704,15 @@
         "type": "string",
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "TimeLimit": {
+        "type": "string",
+        "enum": [
+          "10_minutes",
+          "20_minutes",
+          "30_minutes",
+          "no_limit"
+        ]
       },
       "TimeZone": {
         "type": "string"

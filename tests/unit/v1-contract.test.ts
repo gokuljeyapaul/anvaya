@@ -100,6 +100,7 @@ describe('every request, now and later', () => {
     'seeCase.closures',
     'seeCase.reasons',
     'seeChanges.gone',
+    'seeChildPhones.openOn',
     'seeChildStory.scenes',
     'seeCircle.members',
     'seeGathering.ledTo',

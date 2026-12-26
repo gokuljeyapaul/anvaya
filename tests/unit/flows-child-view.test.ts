@@ -1,14 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createChildView, createHandOver } from '../../web/src/flows/child-view'
 import { createChildsPhone } from '../../web/src/flows/childs-phone'
+import { createHandOver } from '../../web/src/flows/hand-over'
 import { sceneAt } from '../../web/src/flows/puppets'
-import { fakeSound, no, NO_PASSKEYS, scripted, yes } from '../support/flows'
-
-const card = (turnId: string) => ({ turnId, title: `Story ${turnId}`, from: 'Appa' })
-const list = (...ids: string[]) => yes({ items: ids.map(card), next: null })
-const story = (more: object = {}) => ({
-  ...{ ...card('s'), url: 'https://files.test/1', expiresAt: '2026-12-26T10:05:00Z', scenes: [], ...more },
-})
+import { card, list, opened, story } from '../support/child-view'
+import { no, NO_PASSKEYS, scripted, yes } from '../support/flows'
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00Z') })
@@ -24,17 +19,6 @@ function remembers() {
     setItem: (name: string, value: string) => void kept.set(name, value),
     removeItem: (name: string) => void kept.delete(name),
   }
-}
-
-async function opened(answers: object = {}, passkeys = NO_PASSKEYS) {
-  const backend = scripted({
-    ...{ seeChildView: yes({ name: 'Kuttima' }), seeChildStories: list('s', 't'), seeChildStory: yes(story()) },
-    ...{ leaveChildView: yes({ done: true }), startLeavingChildView: yes({ options: { challenge: 'c' } }), ...answers },
-  })
-  const sound = fakeSound()
-  const flow = createChildView({ call: backend.call, sound: () => sound, passkeys })
-  await flow.open()
-  return { ...backend, flow, sound }
 }
 
 describe('the phone in the hand of a child', () => {
@@ -205,6 +189,18 @@ describe('whose hand the phone is in', () => {
     expect(createChildsPhone(kept).now()).toBe(false)
   })
 
+  it('is their own again when the way out says that it was signed out, by another phone or tab', async () => {
+    const backend = scripted({ openChildView: yes({ name: 'Kuttima' }), leaveChildView: no('wrong_credentials') })
+    const phone = createChildsPhone(remembers())
+    const call = phone.listenIn(backend.call)
+    await call('openChildView', { childId: 'k' })
+    await call('leaveChildView', { proof: { password: 'x' } })
+    expect(phone.now()).toBe(true)
+    backend.answers.leaveChildView = no('sign_in_required')
+    await call('leaveChildView', { proof: { password: 'x' } })
+    expect(phone.now()).toBe(false)
+  })
+
   it('works where the phone keeps nothing', async () => {
     const refuses = () => {
       throw new Error('This phone keeps nothing')
@@ -219,7 +215,7 @@ describe('whose hand the phone is in', () => {
     const backend = scripted({ openChildView: no('way_in_needed') })
     const flow = createHandOver(backend.call, 'k' as never)
     await flow.give()
-    expect(flow.now()).toEqual({ isBusy: false, trouble: 'way_in_needed' })
+    expect(flow.now()).toMatchObject({ isBusy: false, trouble: 'way_in_needed' })
   })
 })
 

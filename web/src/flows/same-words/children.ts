@@ -1,4 +1,5 @@
 import type { ChildCirclesTrouble, PlaceIs } from '../child-circles'
+import type { TimeLimit } from '../hand-over'
 import type { PageTrouble } from '../page'
 import type { RequestTrouble } from '../parent-requests'
 import { byPeople, say } from '../say'
@@ -72,6 +73,17 @@ export const children = {
           '{name} sees only the shelf, and can do nothing else here. You need your password or passkey to come back.',
         ),
       ),
+      howLong: byPeople({
+        title: 'For how long?',
+        limits: {
+          '10_minutes': '10 minutes',
+          '20_minutes': '20 minutes',
+          '30_minutes': '30 minutes',
+          no_limit: 'No limit',
+        } satisfies Record<TimeLimit, string>,
+        means:
+          'After that nothing more opens, but a story that is playing may come to its end. For more time you need your password or passkey.',
+      }),
     },
     trouble: {
       way_in_needed: byPeople(
@@ -79,6 +91,22 @@ export const children = {
       ),
     },
   },
+  /** For the child, when the time is over. Never say how long it was, why it ended, or how to get more. */
+  night: byPeople({
+    title: say('Good night, {name}'),
+    text: 'The stories are sleeping now.',
+    adult: 'For a grown-up',
+  }),
+  /** For a parent, on another phone than the one in the child's hand. */
+  phones: byPeople({
+    title: say('{name} has your phone now'),
+    until: say('Until {time}'),
+    noLimit: 'Without a time limit',
+    end: 'End it now',
+    means: 'If that phone has a connection, it says good night within about 10 seconds. It stops a story too.',
+    ended: 'It has ended. That phone stays locked until you give your password or passkey there.',
+    trouble: COMMON satisfies Record<PageTrouble, string>,
+  }),
   /** For a parent, about each circle. It never says that the other one said no. */
   places: byPeople({
     title: say('Who may see {name}'),

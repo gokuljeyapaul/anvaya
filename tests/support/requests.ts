@@ -193,6 +193,8 @@ export const REQUESTS: Record<string, Asked> = {
   tellHelper: is('POST /helper/conversations/:conversationId/turns', 200),
   endHelper: is('DELETE /helper/conversations/:conversationId', 204),
   openChildView: is('POST /child-sessions', 201, { at: 'seeChildView' }),
+  seeChildPhones: is('GET /children/:childId/sessions', 200),
+  endChildViews: is('DELETE /children/:childId/sessions', 204),
   seeChildView: is('GET /child-sessions/current', 200),
   seeChildStories: is('GET /child-sessions/current/stories', 200),
   seeChildStory: is('GET /child-sessions/current/stories/:turnId', 200),

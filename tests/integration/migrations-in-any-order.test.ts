@@ -7,7 +7,9 @@ import { migrate } from '../support/migrate'
  * new one by number. Every new one gets its place here, also before the branch that brings it is there.
  */
 const REACH_MAIN =
-  `0080 0081 0100 0101 0050 0070 0060 0110 0111 0112 0130 0140 0150 0160 0180 0200 0210 0190 0220 0120 0090`.split(' ')
+  `0080 0081 0100 0101 0050 0070 0060 0110 0111 0112 0130 0140 0150 0160 0180 0200 0210 0190 0220 0120 0090 0240`.split(
+    ' ',
+  )
 const LAST_IN_ORDER = '0042'
 const numberOf = (file: string) => file.slice(0, 4)
 
