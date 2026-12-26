@@ -183,7 +183,8 @@ export function createChecking(needs: CheckingNeeds) {
     /**
      * Closes it until it was looked at. Part of the change that shares it or says something else in it, after that. What
      * is only theirs, and what stays as it was, is left alone, but for something that nobody could look at: then this is
-     * another try. `by` is whoever gave a name.
+     * another try. What its author disputed waits for its answer as it is: whatever opens it looks at the rest first.
+     * `by` is whoever gave a name.
      */
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
@@ -202,7 +203,9 @@ export function createChecking(needs: CheckingNeeds) {
                pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at,
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
-           where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content or safety_check.beside <> excluded.beside
+           where safety_check.status <> 'for_admin'
+             and not (safety_check.status = 'disputed' and safety_check.content = excluded.content)
+             and (safety_check.content <> excluded.content or safety_check.beside <> excluded.beside
               or safety_check.status = 'taken_back' or (safety_check.status = 'held' and safety_check.about is null)
               or (safety_check.status = 'fine' and $6))
          returning 1`,

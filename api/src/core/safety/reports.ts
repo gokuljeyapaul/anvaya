@@ -145,6 +145,16 @@ export function createReports(needs: ReportsNeeds) {
     return isLook
   }
 
+  /** What only reports had closed, once one was taken back. True when it has to be looked at first. */
+  async function openAgain(tx: DatabasePort, what: SafetyThing, held: Held): Promise<boolean> {
+    const why = await reasonToClose(tx, held.thing, held.content)
+    if (why !== null && why !== 'look') return false
+    if (why === 'look' || held.isBesideNew) return closeFor(tx, held, 'look')
+    await tx.query(`update safety_check set status = 'fine', pending = null where id = $1`, [held.id])
+    await open(tx, what, held.id)
+    return false
+  }
+
   function goOn(what: SafetyThing, { again, kept }: Closed): void {
     if (again) void look(what)
     if (kept) settleEverywhere()
@@ -219,12 +229,7 @@ export function createReports(needs: ReportsNeeds) {
         // Others could see what was reported, so a second look at it needn't be waited for.
         const isSecondLook = ['checking', 'waiting'].includes(held.status) && gone.content === held.content
         if (held.status !== 'reported' && !isSecondLook) return { again: null }
-        const why = await reasonToClose(tx, held.thing, held.content)
-        if (why === 'look') return { again: (await closeFor(tx, held, why)) ? report : null }
-        if (why !== null) return { again: null }
-        await tx.query(`update safety_check set status = 'fine', pending = null where id = $1`, [held.id])
-        await open(tx, report, held.id)
-        return { again: null }
+        return { again: (await openAgain(tx, report, held)) ? report : null }
       })
       if (taken?.again) void look(taken.again)
       return taken !== null

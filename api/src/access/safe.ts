@@ -47,6 +47,11 @@ export const isClosedFile = `(media.kind not in ('voice', 'voice_sample') and (
 export const wasOpened = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at is not null)`
 
+/** Others could see it, and nobody has said yet whether they still can. */
+export const isLookedAtAgain = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
+  `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at is not null
+            and looked.status in ('checking', 'waiting', 'too_long'))`
+
 /** They reported it, or blocked whoever it is from. Nobody else is told, not even its author. */
 export const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
   exists (select 1 from report join safety_check reported on reported.id = report.check_id

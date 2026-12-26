@@ -2,16 +2,18 @@ import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
-import { isFine, wasOpened } from '../../access/safe'
+import { isFine, isLookedAtAgain, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import type { Checking } from '../safety'
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
 export interface LinkNeeds {
   webOrigin: string
   linkSecret: string
+  safety: Pick<Checking, 'mark'>
 }
 
 /** For one person in a day. Each link has room for a recording of its own, whatever others have sent. */
@@ -37,15 +39,21 @@ const hasPrivateLink = (asked: unknown) =>
 /** Why a question isn't there after all. */
 export type NotAsked = 'not_found' | 'said_not_them' | 'you_blocked_them' | 'too_many_tries' | 'storage_full'
 
+/** What it greets with may have changed while no link was open, so then the question is looked at again. */
 export async function createLink(
-  db: DatabasePort,
-  { webOrigin, linkSecret }: LinkNeeds,
+  tx: DatabasePort,
+  { webOrigin, linkSecret, safety }: LinkNeeds,
   threadId: ThreadId,
   personId: PersonId,
 ): Promise<{ linkUrl: string; expiresAt: string }> {
+  const questions = await tx.query<{ id: string }>(
+    `select id from turn where thread_id = $1 and kind = 'question' order by id`,
+    [threadId],
+  )
+  for (const { id } of questions) await safety.mark(tx, { kind: 'turn', id })
   const token = newSecretToken()
   const expiresAt = new Date(Date.now() + LIFETIME_MS).toISOString()
-  await db.query('insert into link (thread_id, person_id, token_hash, expires_at) values ($1, $2, $3, $4)', [
+  await tx.query('insert into link (thread_id, person_id, token_hash, expires_at) values ($1, $2, $3, $4)', [
     threadId,
     personId,
     await hashOfLink(linkSecret, token),
@@ -65,28 +73,39 @@ export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<
   return rows.length > 0
 }
 
+const QUESTION = { kind: 'turn', id: 'question.id' } as const
+
 /**
  * Null for a link that is unknown, cancelled or expired, whose question is held, or whose holder has left the circle or needs to sign in. And
  * while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
  * A used link still opens whatever became of them, so a phone can check that its story arrived.
+ * `still_working` for a good one whose question was open and is just being looked at again: a phone keeps what was
+ * recorded, and sends it after that.
  */
-export async function openLink(db: DatabasePort, linkSecret: string, token: string): Promise<LinkCaller | null> {
-  const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
-    `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
+export async function openLink(
+  db: DatabasePort,
+  linkSecret: string,
+  token: string,
+): Promise<LinkCaller | 'still_working' | null> {
+  const [found] = await db.query<Omit<LinkCaller, 'kind'> & { isFine: boolean }>(
+    `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId",
+            ${isFine(QUESTION)} as "isFine"
        from link
        join thread on thread.id = link.thread_id
+       join turn question on question.thread_id = thread.id and question.kind = 'question'
        join person on person.id = link.person_id
        join person asker on asker.id = thread.asked_by
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
        join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
-      where link.token_hash = $1 and link.expires_at > now() and exists (
-          select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question' and ${isFine({ kind: 'turn', id: 'turn.id' })})
+      where link.token_hash = $1 and link.expires_at > now() and (${isFine(QUESTION)} or ${isLookedAtAgain(QUESTION)})
         and link.cancelled_at is null and person.shut_at is null and member.removed_at is null
         and (link.used_at is not null
           or (maker.role = 'core' and maker.removed_at is null and asker.shut_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
     [await hashOfLink(linkSecret, token)],
   )
-  return link ? { kind: 'link', ...link } : null
+  if (!found) return null
+  const { isFine: isOpen, ...link } = found
+  return isOpen ? { kind: 'link', ...link } : 'still_working'
 }
 
 /** Whoever a link's answer is from right now. */

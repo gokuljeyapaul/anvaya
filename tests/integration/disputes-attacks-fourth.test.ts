@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { send } from '../support/circles'
 import { asks, handOver, seeGathering } from '../support/gatherings'
-import { appaIn, arjunStartsACircle, ask, must, QUESTION } from '../support/people'
-import { BAD, decide, dispute, holdBack, onlyCase, twoAdmins, WAR } from '../support/safety'
+import { WEBM } from '../support/made/voices'
+import { appaIn, arjunStartsACircle, ask, cousinIn, must, QUESTION } from '../support/people'
+import { BAD, decide, dispute, holdBack, onlyCase, seeReports, takeBackReport, twoAdmins, WAR } from '../support/safety'
 import { seeThread } from '../support/conversations'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
@@ -77,20 +78,65 @@ describe('what the asker calls somebody, on the new roads to a private link', ()
     await settles()
     const release = holdBack({ world })
     must(await send(arjun, 'changeRelationship', { circleId: circle.id, personId: paati.id, callName: RUDE }))
-    expect(await greeting(linkUrl)).toBe('link_unusable')
+    // The link isn't dead yet, so nobody says so.
+    expect(await greeting(linkUrl)).toBe('still_working')
     release()
     await settles()
     expect(await greeting(linkUrl)).toBe('link_unusable')
   })
 
-  const asksOfWar = async () => {
-    const question = { kind: 'text', text: WAR } as const
+  it('loses nothing that somebody records while it changes to another kind one', async () => {
+    const { linkUrl } = await toPaati()
+    await settles()
+    const phone = world.browser(linkUrl)
+    const { audioId, uploadUrl } = must(await phone('startAnswerUpload', WEBM))
+    world.upload(uploadUrl)
+    const release = holdBack({ world })
+    must(await send(arjun, 'changeRelationship', { circleId: circle.id, personId: paati.id, callName: 'Amma' }))
+    const wait = { ok: false, error: 'still_working' }
+    expect(await phone('startAnswerUpload', WEBM)).toEqual(wait)
+    expect(await phone('answer', { audioId, aiAllowed: false })).toEqual(wait)
+    release()
+    await settles()
+    must(await phone('answer', { audioId, aiAllowed: false }))
+  })
+
+  it('says that a link is dead, and no more, when nobody could open its question yet', async () => {
+    const release = holdBack({ world })
+    const { linkUrl } = await toPaati()
+    expect(await greeting(linkUrl)).toBe('link_unusable')
+    release()
+    await settles()
+  })
+
+  const asksOfWar = async (text = WAR) => {
+    const question = { kind: 'text', text } as const
     const asked = must(await ask(arjun, { circleId: circle.id, tellerId: paati.id, question, withoutJoining: true }))
     await settles()
     const seen = async () => must(await seeThread(arjun, asked.thread)).turns[0]
     const what = { kind: 'turn', id: (await seen())?.id ?? '' } as const
     return { ...asked, seen, what }
   }
+
+  it('is looked at too when only a taken-back report opens a disputed question', async () => {
+    const { linkUrl, what } = await asksOfWar('Did the trains run?')
+    const meera = await cousinIn(world, circle)
+    // Whoever hears a question can report it, and here somebody did.
+    await world.db.query(
+      `insert into report (check_id, by_id, category, content)
+       select id, (select id from person where name = 'Meera'), 'threats', content from safety_check where turn_id = $1`,
+      [what.id],
+    )
+    await world.db.query(`update safety_check set status = 'reported' where turn_id = $1`, [what.id])
+    must(await dispute(arjun, what))
+    await calls(RUDE)
+    const [said] = must(await seeReports(meera)).items
+    must(await takeBackReport(meera, said?.id ?? ''))
+    await settles()
+    expect(await greeting(linkUrl)).toBe('link_unusable')
+    await calls('Paati')
+    expect(await greeting(linkUrl)).toBe('Paati')
+  })
 
   it('changes nothing about a dispute that an admin hasn’t answered', async () => {
     const { first } = await twoAdmins(world)

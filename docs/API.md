@@ -144,7 +144,7 @@ On a timeline a gathering is one entry, with the same `id` wherever it stands. `
 
 ## Answering from a link, then joining
 
-A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works.
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works. While a question that was open is looked at again, because the asker changed what they call the teller, the link answers `409 still_working`. The page keeps what was recorded and sends it a moment later.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 
