@@ -44,6 +44,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 38   | The voice helper, our own                                                                                                                        | 18.1 to 18.7                   |
 | 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.6                   |
 | 48   | Safe to share: the first look at everything, reports, blocks and taking things out of a circle                                                   | 21.1 to 21.19                  |
+| 52   | Asking for one's child, a second elder without an account, a title for a conversation, and certain days of a timeline                            | 5.4, 11.13, 13.11, 17.11       |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
@@ -73,6 +74,15 @@ Known gaps, each owned by a later pull request.
 | A download from R2 says when the file was uploaded. Accepted: only somebody who may open the file can see it                                                                                                                                                                        | Nothing planned                                                                                                                |
 | Set up changes the password of `anvaya_app` before Cloudflare has it. If Cloudflare then refuses, the app can't reach its database until Set up works. Two logins in turn would solve it                                                                                            | Before real families                                                                                                           |
 | Nothing in PR 33 has met the real Supabase, R2, Hyperdrive or Cloudflare. [GOING_LIVE.md](GOING_LIVE.md) lists what may go wrong                                                                                                                                                    | The first deployment                                                                                                           |
+
+## Later: a golden set for the evals
+
+The owner put this off on 25 December 2026. The design, so that it isn't lost:
+
+- **One format for every case,** checked when it is read: id, version, job, group, language, how hard, where it comes from, practice or held back, what goes in, what must be in the answer, and what must not. The cases we have are read through it, so their recordings stay good.
+- **Golden means that a fluent person said yes** to the case as it is now. Changing it takes that away until somebody looks again. Only their role is noted, never a name. The report counts how many are golden.
+- **Cases to write first:** the other Indian languages, two languages mixed in one sentence, how elders talk, uncles and aunts on both sides, "not", numbers and dates, orders hidden in a story, very short stories and rambling ones.
+- **A sheet for people:** `npm run evals:sheet` writes one page that works on a phone without a network. It shows what the judges disagree about and what nobody has checked, one at a time, with yes, no, not sure and a note. It gives back a file that the evals read to settle those.
 
 ## How a pull request is built
 

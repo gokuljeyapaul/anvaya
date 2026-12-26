@@ -1,15 +1,21 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import type { Language, Transcript } from '@anvaya/shared'
 import { NotRecorded, recordedService } from '../../tests/support/recorded'
 import { chooseAi } from '../../api/src/choose-ai'
 import { AiFailed } from '../../api/src/integrations/ports'
 import type { AiPorts, SpeechPort } from '../../api/src/integrations/ports'
+import { askJudge as ask } from '../judges/one-judge'
+import type { JudgeName } from '../judges/one-judge'
+import { createPanel } from '../judges/panel'
+import type { AskOne, Judge } from '../judges/panel'
+import type { Topic } from '../judges/questions'
 import { kept } from './folders'
 import { guarded } from './guard'
-import { createJudge } from './judge'
-import type { Judge } from './judge'
 import { payOnce } from './pay-once'
 import type { Purse } from './purse'
+import { recordingIn } from './recording'
+import { traced } from './trace'
+import type { Trace } from './trace'
 import { untilDone } from './until-done'
 
 /** Sarvam is what families get. Ollama only shows that the scoring works. */
@@ -32,7 +38,9 @@ export interface Live {
   askLost?: boolean
 }
 
-interface Asking extends Live {
+export interface Asking extends Live {
+  /** Which judges passed their exam. */
+  mayJudge: () => Promise<(judge: JudgeName, topic: Topic) => boolean>
   provider: Provider
   job: string
   id: string
@@ -40,7 +48,7 @@ interface Asking extends Live {
 
 /** `not judged yet` costs nothing to put right. The other two need the provider. */
 export type Missing = 'not recorded yet' | 'out of date' | 'not judged yet'
-export type Outcome<T> = { result: T } | { missing: Missing }
+export type Outcome<T> = ({ result: T } | { missing: Missing }) & { traces: Trace[] }
 
 /** Different from the names in the tests: what was said in that recording was never written down, so it can't be scored. */
 const NAMES = ['Arjun', 'Appa', 'Paati']
@@ -59,23 +67,27 @@ export const SETTINGS = {
 
 /** The app's own code, answered from a recording. Each case has its own files, so one can be asked again alone. */
 export async function withServices<T>(asking: Asking, work: (services: Services) => Promise<T>): Promise<Outcome<T>> {
-  const { provider, job, id, askProvider, askJudge } = asking
+  const { provider, job, id, askProvider, askJudge, mayJudge } = asking
   const own = new URL(`${provider}/${job}/`, kept('recorded'))
   const isOwn = existsSync(new URL(`${id}.json`, own))
   const answers =
     isOwn || askProvider
-      ? recordingIn(own, id, askProvider, outside(asking))
+      ? recordingIn(own, id, askProvider, { outside: outside(asking), reuse: provider === 'ollama' })
       : recordedService(provider, { folder: TESTS_FOLDER, recording: false })
-  const verdicts = recordingIn(new URL(`judge-of-${provider}/${job}/`, kept('recorded')), id, askJudge)
-  const ai = chooseAi(SETTINGS[provider], guarded(job, answers.send))
+  const verdicts = recordingIn(new URL(`judge-of-${provider}/${job}/`, kept('recorded')), id, askJudge, { reuse: true })
+  const traces: Trace[] = []
+  const ai = chooseAi(SETTINGS[provider], guarded(job, traced(job, answers.send, traces)))
+
+  const toJudges = traced('judges', verdicts.send, traces)
 
   const judged = { asked: false }
   try {
     const result = await work({
       ai,
-      judge: (...question) => {
+      judge: async (...question) => {
         judged.asked = true
-        return createJudge(verdicts.send)(...question)
+        const toOne: AskOne = (...one) => ask(toJudges, ...one)
+        return createPanel(toOne, await mayJudge())(...question)
       },
       recording: askProvider,
       hear: async ({ audio, language }) => {
@@ -88,13 +100,13 @@ export async function withServices<T>(asking: Asking, work: (services: Services)
     // Only after everything worked, so a bad connection never replaces a good recording.
     answers.save()
     if (judged.asked) verdicts.save()
-    return { result }
+    return { result, traces }
   } catch (error) {
     // A useless answer is an answer too. It is paid for, and it must not look as if nobody had asked.
     if (askProvider && isUseless(error)) answers.save()
     if (!(error instanceof NotRecorded)) throw error
-    if (judged.asked) return { missing: 'not judged yet' }
-    return { missing: isOwn ? 'out of date' : 'not recorded yet' }
+    if (judged.asked) return { missing: 'not judged yet', traces }
+    return { missing: isOwn ? 'out of date' : 'not recorded yet', traces }
   }
 }
 
@@ -106,20 +118,6 @@ function outside({ provider, job, id, askProvider, purse, askLost = false }: Ask
   if (provider !== 'sarvam' || !askProvider) return undefined
   if (!purse) throw new Error('Asking Sarvam needs a spending limit')
   return payOnce({ job, id, purse, askLost })
-}
-
-function recordingIn(
-  folder: URL,
-  id: string,
-  recording: boolean,
-  outside?: typeof fetch,
-): ReturnType<typeof recordedService> {
-  if (recording) mkdirSync(folder, { recursive: true })
-  if (recording || existsSync(new URL(`${id}.json`, folder))) {
-    return recordedService(id, { folder, recording, keepSound: false, outside })
-  }
-  const send = () => Promise.reject(new NotRecorded(id))
-  return { send, recording: false, save: () => undefined }
 }
 
 async function whenReady(speech: SpeechPort, jobId: string): Promise<Transcript> {

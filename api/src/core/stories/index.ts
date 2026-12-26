@@ -22,6 +22,7 @@ import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
 import { createSides } from './sides'
+import { createRenaming } from './title'
 import { confirmSpeaker, findThread, readThread } from './threads'
 import { createTurns } from './turns'
 
@@ -33,7 +34,7 @@ export interface StoriesNeeds extends AskingNeeds {
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   /** Once it was looked at, work on it begins and the other person is told. */
-  safety: Pick<Checking, 'mark' | 'settled'>
+  safety: Pick<Checking, 'mark' | 'unmark' | 'settled'>
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
@@ -69,6 +70,7 @@ export function createStories(needs: StoriesNeeds) {
 
     confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
+    rename: createRenaming(needs, describe),
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),

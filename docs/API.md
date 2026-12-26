@@ -140,7 +140,7 @@ A kept word is in `GET /circles/:circleId/words` once, however many people keep 
 
 `POST /circles/:circleId/threads` takes one of two more fields, never both. `gatheringId` asks further in a gathering that this person began. `startedFrom` is the thread that made them ask, and the new one remembers it. For either, what they can't use is `not_found`. In one gathering, asking further and handing over are possible 5 times a day together, and then `too_many_tries`.
 
-On a timeline a gathering is one entry, with the same `id` wherever it stands. `kind`, `from` and `turn` are of the first thing in it that the reader may hear, and `gathering` has the rest. `arrivedAt` is when `latest` reached this reader. While somebody reads on with `next`, the order stays as it was on the first page. An entry that came up meanwhile isn't repeated. Only when something in an entry is deleted or closed meanwhile can it go down and be there again, with the same `id`, so keep entries by `id`. For what is new, begin again without `before`.
+On a timeline a gathering is one entry, with the same `id` wherever it stands. `kind`, `from` and `turn` are of the first thing in it that the reader may hear, and `gathering` has the rest. `arrivedAt` is when `latest` reached this reader. While somebody reads on with `next`, the order stays as it was on the first page. An entry that came up meanwhile isn't repeated. Only when something in an entry is deleted or closed meanwhile can it go down and be there again, with the same `id`, so keep entries by `id`. For what is new, begin again without `before`. With `to`, a gathering stands where the last thing up to that day brought it, and `latest` is that.
 
 ## Answering from a link, then joining
 

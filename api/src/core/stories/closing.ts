@@ -3,6 +3,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { forgetRecordings } from '../media'
 import { forgetReadingsOfTurns } from '../readings'
+import { forgetTitlesOf } from '../safety'
 import type { Trash } from '../trash'
 
 export interface ClosingNeeds {
@@ -41,6 +42,7 @@ export async function forgetStoriesOf(tx: DatabasePort, person: PersonId, needs:
     [person],
   )
   const threadIds = threads.map(({ id }) => id)
+  await forgetTitlesOf(tx, person, threadIds)
   const forget = async (which: string) => {
     const said = await tx.query<{ id: TurnId }>(
       `select turn.id from turn join thread on thread.id = turn.thread_id

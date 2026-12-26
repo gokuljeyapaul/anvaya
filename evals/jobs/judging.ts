@@ -28,6 +28,7 @@ export const judging: Job = {
 function caseOf(story: Judged, heldBack: boolean): Job['cases'][number] {
   return {
     id: story.id,
+    language: story.language,
     rows: [
       'kind',
       ...(hurts(story) ? (['neverGentle'] as const) : []),

@@ -1,9 +1,8 @@
 import { z } from 'zod'
-import { ForChild } from './child'
 import { GatheringCard } from './gathering'
 import { CircleId, EntryId, MemoryId, PostId, ThreadId, TurnId } from './ids'
 import { Letter, TextFrom } from './letter'
-import { Media, Name, Named, Timestamp } from './models'
+import { ForChild, Media, Name, Named, Timestamp } from './models'
 import { Check } from './safety'
 
 /** When something happened, as exactly as anyone knows: 1974, June 1974, or 2 June 1974. */
@@ -69,8 +68,11 @@ export const Entry = z.object({
   post: Post.nullable(),
   letter: Letter.nullable(),
   memory: MemoryCard.nullable(),
-  /** Of a gathering, the first thing in it that the person looking may hear. `kind` and `from` are of that too. */
-  turn: z.object({ threadId: ThreadId, turnId: TurnId }).nullable(),
+  /**
+   * Of a gathering, the first thing in it that the person looking may hear. `kind` and `from` are of that too.
+   * `forChild` is for a question that somebody asked for a child of theirs.
+   */
+  turn: z.object({ threadId: ThreadId, turnId: TurnId, forChild: ForChild.optional() }).nullable(),
   /** A question with everything that belongs to it is one entry. Left out for anything else. */
   gathering: GatheringCard.optional(),
 })

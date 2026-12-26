@@ -35,6 +35,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | See who is invited, and take an invitation back                              | Core member           | Yes             |
 | Say where somebody lives who hasn't joined                                   | Core member           | Yes             |
 | Correct the name or language of somebody who hasn't joined                   | Core member           | Yes             |
+| Add somebody without an account to a circle that is there already            | Core member           | Yes             |
 | Say "Yes, that's them"                                                       | Member                | Yes             |
 | Change what they call somebody, such as "Appa"                               | Member                | Yes             |
 | **Ask and tell**                                                             |                       |                 |
@@ -42,6 +43,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | See the questions of a circle, and which still wait                          | Member                | Yes             |
 | Answer from a link                                                           | Link holder           | Yes             |
 | Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
+| Give a conversation a title, change it, take it away                         | Asker, teller         | Yes             |
 | Keep a word                                                                  | Member                | Yes             |
 | Add their own side to a story, and see them together                         | Member                | Yes             |
 | Ask further, ask somebody else instead                                       | Asker                 | Yes             |
@@ -53,12 +55,14 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
+| See only certain days of a timeline                                          | Member                | Yes             |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
 | Gather and share a memory                                                    | Owner                 | Yes             |
 | **Voices and children**                                                      |                       |                 |
 | Lend a voice, take it back, have something read                              | Member                | Yes             |
 | Make a child's profile, fill the shelf, hand over the phone                  | Guardian              | Yes             |
 | Post or send a letter for their child, and see those posts together          | Guardian              | Yes             |
+| Ask something for their child                                                | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |

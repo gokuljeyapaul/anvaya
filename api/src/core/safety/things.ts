@@ -98,6 +98,13 @@ const LOOKED_AT: Record<
     files: 'null::json',
     shown: { words: 'circle.name', files: 'null::json' },
   },
+  thread: {
+    author: 'case when thread.wanted_title is null then thread.titled_by end',
+    words: 'coalesce(thread.wanted_title, thread.title)',
+    files: 'null::json',
+    isShared: 'coalesce(thread.wanted_title, thread.title) is not null',
+    shown: { words: 'thread.title', files: 'null::json' },
+  },
   invitation: {
     author: 'invitation.invited_by',
     words: `coalesce((select person.name from person where person.id = invitation.person_id), invitation.name),

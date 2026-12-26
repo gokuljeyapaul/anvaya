@@ -48,7 +48,7 @@ export interface Family extends People {
   mySampleId: string
   /** Ravi's own, in this circle. */
   childId: string
-  /** Ravi asked Appa, and gave him this link. */
+  /** Ravi asked Appa for his child, and gave him this link. */
   sentId: ThreadId
   linkUrl: string
   invitationToken: string
@@ -96,12 +96,14 @@ const MADE = `
     insert into turn (thread_id, author_id, kind, text, speaker_confirmed_by, speaker_confirmed_at)
     select id, $1::uuid, 'story', 'It was cold', $2::uuid, now() from open
     union all select id, $3::uuid, 'story', 'It was hot', $3::uuid, now() from side returning id, thread_id),
+  kid as (
+    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   questions as (
-    insert into turn (thread_id, author_id, kind, text)
-    select id, $3, 'question', 'What was it like?' from asked
-    union all select id, $2, 'question', 'What was it like?' from told
-    union all select id, $2, 'question', 'What was it like?' from open
-    union all select id, $2, 'question', 'What was it like?' from sent returning id),
+    insert into turn (thread_id, author_id, kind, text, child_id)
+    select id, $3, 'question', 'What was it like?', null::uuid from asked
+    union all select id, $2, 'question', 'What was it like?', null from told
+    union all select id, $2, 'question', 'What was it like?', null from open
+    union all select sent.id, $2, 'question', 'What was it like?', kid.id from sent, kid returning id),
   story as (
     insert into turn (thread_id, author_id, kind, audio_path)
     select id, $3, 'story', gen_random_uuid()::text from told returning id),
@@ -112,8 +114,6 @@ const MADE = `
   invited as (
     insert into invitation (circle_id, invited_by, person_id, name, language, token_hash, expires_at)
     select home.id, $1, appa.id, 'Raman', 'ta-IN', $4, now() + interval '7 days' from home, appa returning 1),
-  kid as (
-    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   post as (insert into post (author_id, text) values ($2, 'The beach') returning id),
   shared as (insert into post_circle (post_id, circle_id) select post.id, home.id from post, home returning 1),
   my_post as (insert into post (author_id, text) values ($2, 'Only mine') returning id),
@@ -175,6 +175,10 @@ export const WRITES: Record<string, Write> = {
 export const CORE_WRITES = {
   askWithoutJoining: ({ ravi, appaId, circle }) =>
     ravi.call('ask', { circleId: circle.id, tellerId: appaId, question: SAID, withoutJoining: true }),
+  askForChild: ({ ravi, meera, circle, childId }) => {
+    const asked = { circleId: circle.id, tellerId: meera.id, question: SAID, withoutJoining: false }
+    return send(ravi.call, 'ask', { ...asked, forChildId: childId })
+  },
   invite: ({ ravi, circle }) => invite(ravi.call, circle, `Diya-${crypto.randomUUID().slice(0, 8)}`),
   createChild: ({ ravi, circle }) => createChild(ravi.call, circle),
   createPostForChild: ({ ravi, circle, childId }) =>

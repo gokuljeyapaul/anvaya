@@ -9,6 +9,7 @@ export const spelling: Job = {
   by: ['sarvam'],
   cases: SPELLED.map(({ word, from, as }) => ({
     id: as[0],
+    language: from,
     rows: ['spelling'],
     paise: paiseToSay(word),
     run: async ({ ai }) => {

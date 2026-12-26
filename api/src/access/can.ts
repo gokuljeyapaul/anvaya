@@ -73,7 +73,9 @@ const RULES: Record<Action, Rule> = {
   keep_word: isAudible,
   let_word_go: isKeepingWord,
   direct_show: mayDirect,
+  rename_thread: mayDirect,
   invite: isCore,
+  add_member: isCore,
   remove_member: isCore,
   change_member: isCore,
   set_role: isCore,
@@ -134,8 +136,8 @@ async function mayConfirm(asked: Asked, personId: PersonId, threadOrTurnId: stri
 }
 
 /** One of the two people talking, for something that they can hear. */
-async function mayDirect(asked: Asked, personId: PersonId, turnId: string): Promise<boolean> {
-  return (await mayTakePart(asked, personId, turnId)) && (await isAudible(asked, personId, turnId))
+async function mayDirect(asked: Asked, personId: PersonId, threadOrTurnId: string): Promise<boolean> {
+  return (await mayTakePart(asked, personId, threadOrTurnId)) && (await isAudible(asked, personId, threadOrTurnId))
 }
 
 /** For a thread, true when there is anything in it this person may hear. */

@@ -1,9 +1,10 @@
-import type { CircleId, GatheringId, Input, Output, PersonId, ThreadId } from '@anvaya/shared'
+import type { ChildId, CircleId, GatheringId, Input, Output, PersonId, ThreadId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import type { Counting } from '../../access/counting'
 import { mayHear } from '../../access/hearing'
 import { saidNotThem } from '../../access/knowing'
 import { lastAsked } from '../../access/reaching'
+import { holdOwnChild } from '../../access/own-child'
 import { hasBlocked } from '../../access/safe'
 import { isStillIn } from '../../access/still-in'
 import { stillMay } from '../../access/still-may'
@@ -33,6 +34,8 @@ interface Question {
   circleId: CircleId
   withoutJoining: boolean
   byLink: boolean
+  /** Whom they ask it for. Their own, and held by now. */
+  childId: ChildId | null | undefined
 }
 /** Where a new question belongs. Without a gathering it begins one. */
 interface Place {
@@ -71,7 +74,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
 
   /** Null when the teller isn't someone else in this circle. */
   async function begin(tx: DatabasePort, question: Question, said: Said, place: Place): Promise<Asked | null> {
-    const { asker, tellerId, circleId } = question
+    const { asker, tellerId, circleId, childId } = question
     const [thread] = await tx.query<{ id: ThreadId }>(
       `insert into thread (circle_id, asked_by, teller_id, gathering_id, started_from, instead_of, instead_number)
        select circle_id, $2, person_id, coalesce($4::uuid, gen_random_uuid()), $5, $6::uuid,
@@ -82,7 +85,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
       [circleId, asker, tellerId, place.gatheringId ?? null, place.startedFrom ?? null, place.insteadOf ?? null],
     )
     if (!thread) return null
-    await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
+    await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', childId, ...said })
     return opened(tx, thread.id, question)
   }
 
@@ -120,14 +123,16 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
      * when they can't ask further there, or hear nothing where it started from.
      */
     async ask(asker: PersonId, input: Input<'ask'>): Promise<Asked | Refusal | NotAsked | null> {
-      const { circleId, tellerId, question: words, withoutJoining, gatheringId, startedFrom } = input
+      const { circleId, tellerId, question: words, withoutJoining, gatheringId, startedFrom, forChildId } = input
       const said = await readSaid(asker, words)
       if (!said || typeof said === 'string') return said
 
       const byLink = await isByLink(tellerId, withoutJoining)
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
-      const question = { asker, tellerId, circleId, withoutJoining, byLink }
+      const question = { asker, tellerId, circleId, withoutJoining, byLink, childId: forChildId }
       const save = async (tx: DatabasePort) => {
+        // Before anything else is held, as wherever something is made for a child.
+        if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (gatheringId && !(await mayAskFurther(tx, asker, circleId, gatheringId))) return 'not_found'
         if (startedFrom && !(await hearsThere(tx, asker, circleId, startedFrom))) return 'not_found'
@@ -149,18 +154,21 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
     ): Promise<(Asked & { isNew: boolean }) | NotAsked | 'not_waiting' | null> {
       const byLink = await isByLink(tellerId, withoutJoining)
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
+      const before = await askedInstead(db, asker, threadId)
+      if (!before) return 'not_found'
+      const { circleId, childId: forChildId } = before
       const save = async (tx: DatabasePort) => {
+        // As when it was asked. Once the profile has gone, it is for nobody in particular.
+        const childId = (await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] })) ? forChildId : null
         if (!(await stillMay(tx, asker, 'hand_over', { kind: 'thread', id: threadId }))) return 'not_found'
         const first = await holdQuestion(tx, asker, threadId)
         if (!first || !mayGoTo(first, tellerId)) return 'not_waiting'
-        const question = { asker, tellerId, circleId: first.circleId, withoutJoining, byLink }
+        const question = { asker, tellerId, circleId, withoutJoining, byLink, childId }
         const no = tellerId === first.tellerId ? null : await whyNot(tx, question)
         return no ?? passOn(tx, question, first)
       }
       const saved = () => db.transaction(save)
       const counted = () => (byLink ? countedLink(asker, saved) : saved())
-      const before = await askedInstead(db, asker, threadId)
-      if (!before) return 'not_found'
       const asked = await (before.next?.tellerId === tellerId
         ? counted()
         : countedHere(asker, before.gatheringId, counted))
@@ -189,10 +197,20 @@ const hearsThere = async (tx: DatabasePort, viewer: PersonId, circleId: CircleId
     )
   ).length > 0
 
-/** Whom else a question was put to, before anything is held. */
+interface Before {
+  circleId: CircleId
+  gatheringId: GatheringId
+  childId: ChildId | null
+  next: Next | null
+}
+
+/** Whom else a question was put to, and for which child, before anything is held. */
 async function askedInstead(db: DatabasePort, asker: PersonId, threadId: ThreadId) {
-  const [thread] = await db.query<{ gatheringId: GatheringId; next: Next | null }>(
-    `select gathering_id as "gatheringId", ${lastAsked('$2')} as next from thread where id = $1`,
+  const [thread] = await db.query<Before>(
+    `select circle_id as "circleId", gathering_id as "gatheringId", ${lastAsked('$2')} as next,
+            (select child_id from turn where thread_id = thread.id and kind = 'question'
+              order by created_at limit 1) as "childId"
+       from thread where id = $1`,
     [threadId, asker],
   )
   return thread

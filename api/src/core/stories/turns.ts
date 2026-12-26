@@ -1,4 +1,4 @@
-import type { Input, PersonId, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import type { ChildId, Input, PersonId, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import type { MediaDoor, Recording, Refusal } from '../media'
@@ -25,6 +25,8 @@ interface NewTurn extends Said {
   threadId: ThreadId
   authorId: PersonId
   kind: Turn['kind']
+  /** Only for a question. */
+  childId?: ChildId | null | undefined
   /** Signed in and nobody else, so the circle hears it as soon as it is found fine. */
   isConfirmed?: boolean
 }
@@ -33,12 +35,12 @@ interface NewTurn extends Said {
 export function createTurns({ jobs, media: { recordings }, wake, safety }: TurnsNeeds) {
   async function addTurn(
     tx: DatabasePort,
-    { threadId, authorId, kind, recording, text, isConfirmed = false }: NewTurn,
+    { threadId, authorId, kind, recording, text, childId, isConfirmed = false }: NewTurn,
   ): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
-      `insert into turn (thread_id, author_id, kind, audio_path, text, speaker_confirmed_by, speaker_confirmed_at)
-       select $1, $2::uuid, $3, $4, $5, case when $6 then $2::uuid end, case when $6 then now() end returning id`,
-      [threadId, authorId, kind, recording?.path ?? null, text, isConfirmed],
+      `insert into turn (thread_id, author_id, kind, audio_path, text, child_id, speaker_confirmed_by, speaker_confirmed_at)
+       select $1, $2::uuid, $3, $4, $5, $6, case when $7 then $2::uuid end, case when $7 then now() end returning id`,
+      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null, isConfirmed],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.writeDown(tx, turn.id)

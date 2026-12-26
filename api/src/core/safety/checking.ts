@@ -221,6 +221,14 @@ export function createChecking(needs: CheckingNeeds) {
       if (missing.length > 0) throw new CheckNeeded()
     },
 
+    /** Nobody sees it any more, or somebody else says something there. Its look ends, and what was reported stays so. */
+    async unmark(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+      await tx.query(
+        `update safety_check set status = 'held', about = null, content = '', pending = null where ${kind}_id = $1`,
+        [id],
+      )
+    },
+
     /** After the change. Whoever shared it mostly hears at once that all is well, and otherwise that it is being checked. */
     async settled(...marked: Which[]): Promise<void> {
       const done = lookAgain(...marked)

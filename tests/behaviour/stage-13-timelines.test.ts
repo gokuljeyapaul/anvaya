@@ -183,4 +183,31 @@ describe('13. Timelines', () => {
     expect(must(await seePost(reader.call, id))).toMatchObject({ textFrom: 'pages', media: [{ id: page }] })
     expect(await createPost(writer.call, post)).toEqual({ ok: false, error: 'invalid_request' })
   })
+
+  it('13.11 Somebody can look at certain days only, by when things arrived or by when they happened. What happened in "June 1974" or "1974" is found on any day of it.', async () => {
+    const [day, month, year] = [{ year: 1974, month: 6, day: 2 }, { year: 1974, month: 6 }, { year: 1974 }]
+    for (const happened of [day, month, year]) await writes(arjun, 'The house', [family], { happened })
+    await writes(arjun, 'The wedding', [family], { happened: { year: 1975, month: 1 } })
+    const lastSpring = await writes(arjun, 'Nobody knows when', [family])
+    await world.db.query(`update post_circle set shared_at = '2026-03-10T12:00:00Z' where post_id = $1`, [lastSpring])
+
+    const datesIn = async (from: string, to: string) => {
+      const days = { from, to, order: 'happened' }
+      const pages = [await seeTimeline(meera.call, days), await seeCircleTimeline(meera.call, family, days)]
+      const [own, circles] = pages.map((page) => must(page).items.map(({ happened }) => happened))
+      expect(circles).toEqual(own)
+      return own
+    }
+    expect(await datesIn('1974-06-02', '1974-06-02')).toEqual([day, month, year])
+    expect(await datesIn('1974-06-03', '1974-07-31')).toEqual([month, year])
+    expect(await datesIn('1974-07-01', '1974-12-31')).toEqual([year])
+    expect(await sees(meera.call, { from: '1975-01-01', order: 'happened' })).toEqual(['The wedding'])
+    expect(await sees(meera.call, { from: '2026-03-10', to: '2026-03-10' })).toEqual(['Nobody knows when'])
+    expect(await sees(meera.call, { from: '2026-03-11' })).toEqual([
+      'The wedding',
+      'The house',
+      'The house',
+      'The house',
+    ])
+  })
 })

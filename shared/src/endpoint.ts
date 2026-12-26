@@ -5,6 +5,7 @@ export interface ActionsOn {
   circle:
     | 'see_circle'
     | 'invite'
+    | 'add_member'
     | 'remove_member'
     | 'change_member'
     | 'set_role'
@@ -17,7 +18,7 @@ export interface ActionsOn {
     | 'add_child'
     | 'ask_for_reading'
     | 'take_out'
-  thread: 'cancel_link' | 'hear' | 'reply' | 'add_side' | 'leave_gathering' | 'hand_over'
+  thread: 'cancel_link' | 'hear' | 'reply' | 'rename_thread' | 'add_side' | 'leave_gathering' | 'hand_over'
   turn: 'hear' | 'confirm_speaker' | 'keep_word' | 'direct_show' | 'delete'
   word: 'let_word_go'
   media: 'see_media' | 'change_media'

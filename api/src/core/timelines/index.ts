@@ -5,7 +5,7 @@ import { readMemories } from '../memories'
 import { readPosts } from '../posts'
 import { readGatherings } from '../stories'
 import { readEntries } from './entries'
-import type { EntryRow, Place, Shown } from './entries'
+import type { Days, EntryRow, Place, Shown } from './entries'
 import { createPlaces } from './places'
 
 /** Which entries, in which order, and up to when a letter must have landed. */
@@ -16,6 +16,7 @@ interface Asked {
   childId?: ChildId
   order: Input<'seeTimeline'>['order']
   show: Shown
+  days: Days
   now: Date
 }
 
@@ -25,18 +26,18 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
 
   /** Null when `before` isn't a place in this very timeline. */
   async function readPage(asked: Asked, { before, limit }: Input<'seeLetters'>) {
-    const { viewer, circleId, childId, order, show } = asked
-    const timeline = [viewer, show, childId ?? circleId ?? 'everywhere', order]
-    let from: Place | null = null
+    const { viewer, circleId, childId, order, show, days } = asked
+    const timeline = [viewer, show, childId ?? circleId ?? 'everywhere', order, days.join('/')]
+    let after: Place | null = null
     if (before !== undefined) {
-      from = await places.read(timeline, before)
-      if (!from) return null
+      after = await places.read(timeline, before)
+      if (!after) return null
     }
     // One more than asked for tells whether there is another page.
-    const found = await readEntries(db, { ...asked, from, count: limit + 1 })
+    const found = await readEntries(db, { ...asked, after, count: limit + 1 })
     const rows = found.slice(0, limit)
     const last = found.length > limit ? rows.at(-1) : undefined
-    const upTo = from ? from[3] : rows[0]?.place[1]
+    const upTo = after ? after[3] : rows[0]?.place[1]
     return { rows, upTo, next: last ? await places.write(timeline, [...last.place, upTo]) : null }
   }
 
@@ -66,9 +67,9 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
     viewer: PersonId,
     circleId: CircleId | null,
     paging: Input<'seeLetters'>,
-    of: Partial<Pick<Asked, 'childId' | 'order'>> = {},
+    of: Partial<Pick<Asked, 'childId' | 'order' | 'days'>> = {},
   ) {
-    const asked = { viewer, circleId, order: 'arrived', show, now: now(), ...of } as const
+    const asked = { viewer, circleId, order: 'arrived', show, days: [null, null], now: now(), ...of } as const
     const page = await readPage(asked, paging)
     return page && { items: await open(page.rows, viewer, asked.now, page.upTo), next: page.next }
   }
@@ -80,12 +81,12 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
 
   return {
     /** One circle's. Null, here and below, when `before` isn't a place in this very timeline. */
-    ofCircle: (viewer: PersonId, { circleId, order, ...paging }: Input<'seeCircleTimeline'>) =>
-      listed('everything', viewer, circleId, paging, { order }),
+    ofCircle: (viewer: PersonId, { circleId, order, from, to, ...paging }: Input<'seeCircleTimeline'>) =>
+      listed('everything', viewer, circleId, paging, { order, days: [from ?? null, to ?? null] }),
 
     /** Everything the viewer can see. */
-    own: (viewer: PersonId, { order, ...paging }: Input<'seeTimeline'>) =>
-      listed('everything', viewer, null, paging, { order }),
+    own: (viewer: PersonId, { order, from, to, ...paging }: Input<'seeTimeline'>) =>
+      listed('everything', viewer, null, paging, { order, days: [from ?? null, to ?? null] }),
 
     async letters(viewer: PersonId, paging: Input<'seeLetters'>): Promise<Output<'seeLetters'> | null> {
       const page = await listed('letters', viewer, null, paging)

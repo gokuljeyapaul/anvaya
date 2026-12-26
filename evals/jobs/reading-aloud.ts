@@ -14,6 +14,7 @@ export const readingAloud: Job = {
   by: ['sarvam'],
   cases: READ_ALOUD.map(({ id, language, text }) => ({
     id,
+    language,
     rows: ['aloud'],
     paise: paiseToSay(text) + paiseToHear(text),
     run: async ({ ai, hear }) => {

@@ -26,6 +26,9 @@ export interface EntryRow extends Omit<Entry, 'kind' | 'turn' | 'gathering' | 'p
 /** Everything, or only one kind. The `own_` ones are those the viewer made, and the `private_` ones what nobody else sees. */
 export type Shown = keyof typeof SHOWN
 
+/** Such as 1974-06-02. Null for no end. */
+export type Days = readonly [from: string | null, to: string | null]
+
 interface Wanted {
   viewer: PersonId
   /** Null for all the viewer's circles, and what they keep for themselves. */
@@ -37,7 +40,9 @@ interface Wanted {
   /** Which letters have landed by now. */
   now: Date
   /** The last entry already seen. */
-  from: Place | null
+  after: Place | null
+  /** Only these days, both included. */
+  days: Days
   count: number
 }
 
@@ -74,13 +79,21 @@ const MEMORIES = `
    where ${maySeeMemory('$1')}
      and ($2::uuid is null or exists (select 1 from memory_circle where memory_id = memory.id and circle_id = $2))`
 
-/** Where the last thing in it that they may hear brought it. Every thread of a gathering has the same asker and circle. */
+/** A day begins where the person looking lives. */
+const MIDNIGHT = (day: string) =>
+  `(${day})::timestamp at time zone coalesce((select time_zone from person where id = $1), 'UTC')`
+const UP_TO_THAT_DAY = `($11::date is null or arrived_at < ${MIDNIGHT('$11::date + 1')})`
+
+/**
+ * Where the last thing in it that they may hear, up to the last of these days, brought it. Every thread of a gathering
+ * has the same asker and circle.
+ */
 const GATHERINGS = `
   select gathering_id, 'gathering', max(arrived_at), null::json, null::integer, asked_by, circle_id
     from (select thread.gathering_id, thread.asked_by, thread.circle_id, ${heardSince('$1')} as arrived_at
             from turn join thread on thread.id = turn.thread_id
            where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)) heard
-   where $10::timestamptz is null or arrived_at <= $10
+   where ($12::timestamptz is null or arrived_at <= $12) and ${UP_TO_THAT_DAY}
    group by gathering_id, asked_by, circle_id`
 
 const OWN_MEMORIES = `${MEMORIES} and memory.owner_id = $1`
@@ -97,6 +110,15 @@ const SHOWN = {
   private_posts: `${OWN_POSTS} and not exists (select 1 from post_circle where post_id = post.id)`,
 }
 
+const AS_NUMBER = (day: string) => `to_char(${day}::date, 'YYYYMMDD')::integer`
+/** June 1974 is 19740600, so it comes before each of its days, and is found by any of them. */
+const IN_THESE_DAYS = `case when $3 = 'happened'
+  then ($10::date is null or first >= ${AS_NUMBER('$10')}
+        or first in (${AS_NUMBER('$10')} / 100 * 100, ${AS_NUMBER('$10')} / 10000 * 10000))
+   and ($11::date is null or first <= ${AS_NUMBER('$11')})
+  else ($10::date is null or arrived_at >= ${MIDNIGHT('$10::date')})
+   and ${UP_TO_THAT_DAY} end`
+
 /** Which circles the entries on this page are shared with. */
 const SHARED = `
   select post_id as id, circle_id from post_circle where post_id in (select id from page)
@@ -105,16 +127,16 @@ const SHARED = `
 
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
-  const { viewer, circleId, childId, order, show, now, from, count } = wanted
-  const [happenedOnDay, arrivedAt, id, upTo] = from ?? []
+  const { viewer, circleId, childId, order, show, now, after, days, count } = wanted
+  const [happenedOnDay, arrivedAt, id, upTo] = after ?? []
   // Not every kind asks for the time, a child or what had arrived, and Postgres refuses a parameter that nothing mentions.
   return db.query<EntryRow>(
-    `with clock as (select $8::timestamptz, $9::uuid, $10::timestamptz),
+    `with clock as (select $8::timestamptz, $9::uuid, $12::timestamptz),
      entry as (${SHOWN[show]}),
      sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
      page as (
        select * from sorted
-        where first is not null and arrived_at is not null
+        where first is not null and arrived_at is not null and ${IN_THESE_DAYS}
           and ($4::integer is null or (first, arrived_at, id) < ($4, $5::timestamptz, $6::uuid))
         order by first desc, arrived_at desc, id desc limit $7),
      shared as (${SHARED})
@@ -141,6 +163,7 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
       count,
       now.toISOString(),
       childId ?? null,
+      ...days,
       upTo ?? null,
     ],
   )

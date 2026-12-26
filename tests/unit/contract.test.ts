@@ -118,6 +118,7 @@ describe('the contract', () => {
     expect(left.toSorted()).toEqual([
       'addSide.said',
       'answer.audioId',
+      'ask.forChildId',
       'ask.gatheringId',
       'ask.question',
       'ask.startedFrom',
@@ -148,7 +149,10 @@ describe('the contract', () => {
       'reply.said',
       'report.what',
       'seeChildStory.turnId',
+      // Here, and for one's own timeline, a day and nobody.
+      'seeCircleTimeline.to',
       'seeMember.personId',
+      'seeTimeline.to',
       'sendLetter.draftId',
       'sendLetter.forChildId',
       'sendLetter.mediaIds',
