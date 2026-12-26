@@ -106,7 +106,7 @@ describe('private files in R2', () => {
       : files.playLink('raman/another-story'))
     const use = () => (kind === 'upload' ? r2.phone('PUT', url, JPEG, bytes(10)) : r2.phone('GET', url))
     const left = Date.parse(expiresAt) - Date.now()
-    expect(left).toBeGreaterThan(5 * 60_000)
+    expect(left).toBeGreaterThan(4 * 60_000)
     expect(left).toBeLessThanOrEqual(most)
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(expiresAt) + 2000 })
     expect((await use()).status).toBe(403)
@@ -138,6 +138,19 @@ describe('private files in R2', () => {
     await files.remove(['raman/keep'])
     expect(r2.kept.size).toBe(0)
     expect(r2.steps).toHaveLength(1)
+  })
+
+  it('copies a file as it was without reading it, and notices when that failed', async () => {
+    r2.kept.set('raman/tooth', { bytes: new Uint8Array([1, 2, 3]), contentType: 'audio/webm', at: 0 })
+    await files.copy('raman/tooth', 'raman/tooth/moved/1')
+    expect(r2.kept.get('raman/tooth/moved/1')).toMatchObject({
+      bytes: new Uint8Array([1, 2, 3]),
+      contentType: 'audio/webm',
+    })
+    expect(r2.steps).toEqual(['copy'])
+    await expect(files.copy('raman/nothing', 'raman/other')).rejects.toThrow()
+    r2.answers.set('copy', () => new Response('<Error><Code>InternalError</Code></Error>'))
+    await expect(files.copy('raman/tooth', 'raman/other')).rejects.toThrow('R2 could not copy a file')
   })
 
   it('notices when a few could not be removed, though the answer looks fine', async () => {

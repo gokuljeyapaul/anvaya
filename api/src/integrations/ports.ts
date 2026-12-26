@@ -193,6 +193,8 @@ export interface FilesPort {
     contentType: string
     bytes: number
   }): Promise<void>
+  /** Inside storage, so it takes no memory of ours however big it is. Fails when there is no such file. */
+  copy(from: string, to: string): Promise<void>
   remove(paths: string[]): Promise<void>
   /**
    * Every file there is, a page at a time. A page may be shorter than `limit`, and only an empty one is the end.
