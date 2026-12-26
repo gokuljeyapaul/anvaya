@@ -103,6 +103,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     files,
     trash,
     signIn,
+    phones,
     messages,
     counting,
     tellAdmins,

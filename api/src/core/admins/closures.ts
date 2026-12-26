@@ -1,4 +1,5 @@
 import type { AdminClosure, Input, PersonId } from '@anvaya/shared'
+import { noteChange } from '../../access/way-in-changes'
 import { peopleIn, startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Lines } from '../changes'
@@ -7,11 +8,13 @@ import { stopLinksOf } from '../stories'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
 import { writeDown } from './records'
+import { signOutEverywhere } from './signing-out'
+import type { SigningOutNeeds } from './signing-out'
 
 type Of = AdminClosure['of']
 
-export interface ClosuresNeeds {
-  db: DatabasePort
+export interface ClosuresNeeds extends SigningOutNeeds {
+  report: (error: unknown) => void
   admins: readonly string[]
   /** For how long something waits before others see it. */
   shareWaitMinutes: number
@@ -20,8 +23,10 @@ export interface ClosuresNeeds {
 }
 
 /** Closing whoever made something, or wherever it was shared. Nothing is deleted, so it can always be undone but for good. */
-export function createClosures({ db, admins, shareWaitMinutes, hangUp }: ClosuresNeeds) {
+export function createClosures(needs: ClosuresNeeds) {
+  const { db, admins, shareWaitMinutes, hangUp, report } = needs
   return {
+    /** When their sessions can't be ended now, it is closed all the same, and they are ended before it opens again. */
     async shut(admin: PersonId, { caseId, of, for: long, reason }: Input<'shutDown'>): Promise<'shut' | NoCase> {
       const shut = await db.transaction<Pick<Case, 'authorId'> | NoCase>(async (tx) => {
         const { held, waits } = await holdAll(tx, admin, caseId)
@@ -39,12 +44,18 @@ export function createClosures({ db, admins, shareWaitMinutes, hangUp }: Closure
         return held
       })
       if (typeof shut === 'string') return shut
-      if (of === 'account' && shut.authorId) await hangUp(shut.authorId, 'all')
+      if (of === 'account' && shut.authorId) {
+        // First, because it also works when whoever keeps the sessions can't be reached.
+        await hangUp(shut.authorId, 'all')
+        await signOutEverywhere(needs, shut.authorId).catch(report)
+      }
       return 'shut'
     },
 
     /** Only for now can be undone. What another case closed too stays closed. */
-    openAgain(admin: PersonId, { caseId, of }: Input<'openAgain'>): Promise<'open' | NoCase> {
+    async openAgain(admin: PersonId, { caseId, of }: Input<'openAgain'>): Promise<'open' | NoCase> {
+      // First, and nothing opens without it: while it is closed no new one can begin.
+      if (of === 'account') await endWhatIsLeft(caseId)
       return db.transaction(async (tx) => {
         const { held, waits } = await holdAll(tx, admin, caseId)
         if (typeof held === 'string') return held
@@ -60,9 +71,18 @@ export function createClosures({ db, admins, shareWaitMinutes, hangUp }: Closure
     },
   }
 
+  async function endWhatIsLeft(caseId: string): Promise<void> {
+    const [closed] = await db.query<{ id: PersonId }>(
+      `select person_id as id from admin_closure
+        where case_id = $1 and of = 'account' and state <> 'for_good' and person_id is not null`,
+      [caseId],
+    )
+    if (closed) await signOutEverywhere(needs, closed.id)
+  }
+
   async function openAccount(tx: DatabasePort, personId: PersonId | null, waits: Held['waits']): Promise<void> {
     const opened = await tx.query(
-      `update person set shut_at = null where id = $1 and shut_at is not null and not exists (
+      `update person set shut_at = null, opened_again_at = now() where id = $1 and shut_at is not null and not exists (
          select 1 from admin_closure where person_id = $1) returning 1`,
       [personId],
     )
@@ -124,6 +144,9 @@ async function writeClosure(tx: DatabasePort, { id, authorId }: Case, of: Of): P
 async function shutAccount(tx: DatabasePort, { authorId }: Case, waits: Held['waits']): Promise<void> {
   if (authorId === null) return
   await tx.query('update person set shut_at = coalesce(shut_at, now()) where id = $1', [authorId])
+  // Whoever is just coming in is too late, and is no admin any more either.
+  await noteChange(tx, authorId)
+  await tx.query('delete from admin_session where person_id = $1', [authorId])
   await startAnew(tx, [authorId])
   await stopLinksOf(tx, authorId)
   await pauseWaits(tx, waits.get(authorId) ?? [])

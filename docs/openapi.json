@@ -616,6 +616,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "openedAgainAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": [
@@ -17200,6 +17203,9 @@
           },
           "check": {
             "$ref": "#/components/schemas/Check"
+          },
+          "openedAgainAt": {
+            "$ref": "#/components/schemas/Timestamp"
           }
         },
         "required": [
