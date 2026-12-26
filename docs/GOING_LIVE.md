@@ -269,13 +269,19 @@ The testing place has no address of its own. To try something there by hand, run
 | The place is being used by another live test | Wait. If a machine died, it is free again after 45 minutes                                                                                                    |
 | This is still there                          | Run **Empty the test place** again. A file with a name Anvaya never gives must be removed at Cloudflare                                                       |
 
+### How long a live test takes
+
+Nearly all of it is waiting for the database: a journey asks it 1,500 questions or more, one after the other. So four journeys go on beside each other, each with people of its own. Here that took 9 minutes for all 33, against a Postgres as far away as the real one, and stand-ins for the rest.
+
+After 22 minutes it is stopped, tidied up and red. The log then names the journeys that were left, with `LEFT`, and the next live test begins with those. `out` means something else: that journey needs days to go by, or emails to be read, and can never run there.
+
 ### What a live test costs
 
 Nothing, and it can't: AI only rehearses, no email is sent, no key for either is there, and there is no choice that would change that. Of what is free, one run uses this. It was counted against stand-ins, not at the real services:
 
 | What                              | One run     | Free in a month | 24 runs | Of what is free |
 | --------------------------------- | ----------- | --------------- | ------- | --------------- |
-| Supabase: people who sign in      | 155         | 50,000          | 3,720   | 7.4%            |
+| Supabase: people who sign in      | 167         | 50,000          | 4,008   | 8.0%            |
 | Supabase: data sent out           | about 10 MB | 5 GB            | 240 MB  | 4.8%            |
 | Supabase: size of the database    | 13 MB       | 500 MB          | 13 MB   | 2.7%            |
 | R2: writing and listing (class A) | about 90    | 1,000,000       | 2,160   | 0.2%            |
@@ -284,7 +290,7 @@ Nothing, and it can't: AI only rehearses, no email is sent, no key for either is
 
 There are at most 3 runs in a day and 24 in 31 days, and the database keeps count. So nothing gets past a tenth of what is free. Runs that failed count too, and so does one that somebody stopped. The place for testing and the live one share most of these amounts. The free amounts were looked up in December 2026, so look again when something changes at Supabase or Cloudflare.
 
-A run also asks the database about 50,000 small questions and Supabase's sign-in about 1,100, 550 of them with a password. There is no monthly limit on those, but Supabase allows only 150 with a password in 5 minutes from one internet connection. So **IP address forwarding** must be on: each made-up person then has a connection of their own.
+A run also asks the database about 70,000 small questions and Supabase's sign-in about 1,020, 420 of them with a password. There is no monthly limit on those, but Supabase allows only 150 with a password in 5 minutes from one internet connection. So **IP address forwarding** must be on: each made-up person then has a connection of their own.
 
 GitHub's machines cost nothing for a public repository. The tests that run on every pull request ask no real service at all.
 
@@ -422,7 +428,7 @@ No real account existed while this was built. The first run is the first real te
 
 **Testing against the real services**
 
-- Whether a live test ends within its 22 minutes. That hangs on how far GitHub's machine is from the database.
+- Whether a live test with four journeys beside each other ends within its 22 minutes. One after the other, 19 took 21 minutes on 26 December 2026.
 - Whether the second half of a live test begins when the machine of the first one died. If not, the next run or the nightly one tidies up.
 - Whether a nightly look is enough to keep Supabase from pausing the testing project after a week without use. When it is paused, the nightly run fails until somebody wakes it up at Supabase.
 - Whether Supabase counts people who were deleted among those of the month. The sums above say it does.

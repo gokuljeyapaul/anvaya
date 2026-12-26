@@ -126,15 +126,20 @@ const WAYS = {
 /** Asks everybody for a thing, by its address and in every list, and says who sees it but shouldn't, or the reverse. */
 export async function expectOnly(thing: Thing, who: Phone[], everybody: Phone[]): Promise<void> {
   const { address, lists }: Ways = WAYS[thing.kind]
-  const seen: Record<string, string> = {}
-  const right: Record<string, string> = {}
-  for (const phone of everybody) {
+  // All at once: from far away, one after the other takes ten seconds.
+  const asked = everybody.map(async (phone): Promise<[string, string]> => {
     const isOpen = await address(phone, thing.id as never)
     let isListed = lists.length === 0 && isOpen
     for (const look of lists) isListed = (await look(phone, thing.id as never)) || isListed
-    seen[phone.of] = inWords(isOpen, isListed)
-    right[phone.of] = who.some(({ of }) => of === phone.of) ? inWords(true, true) : inWords(false, false)
-  }
+    return [phone.of, inWords(isOpen, isListed)]
+  })
+  const seen = Object.fromEntries(await Promise.all(asked))
+  const right = Object.fromEntries(
+    everybody.map(({ of }) => {
+      const mayIt = who.some((phone) => phone.of === of)
+      return [of, inWords(mayIt, mayIt)]
+    }),
+  )
   expect(seen, `who sees this ${thing.kind}`).toEqual(right)
 }
 
