@@ -5,7 +5,7 @@ import { readTried } from '../../scripts/integrate/ai/tried.js'
 import { compare } from '../../scripts/integrate/both.js'
 import { commentText } from '../../scripts/integrate/comment.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
-import { isDrawnIn, MORE, moreUntil } from '../../scripts/integrate/more-flows.js'
+import { isDrawnIn, MORE, moreUntil, placeInFilm } from '../../scripts/integrate/more-flows.js'
 import { readResult } from '../../scripts/integrate/untrusted.js'
 import { flow, result, step } from '../support/integrate'
 import { temporaryFolders } from '../support/temporary'
@@ -26,7 +26,7 @@ const stopped = (id: string, n: number) =>
 
 describe('the stories that a design may have', () => {
   it('have plain words, and step names that designers can look up', async () => {
-    expect(MORE.map(({ id }) => id)).toEqual(['memory', 'voice', 'gathering', 'child'])
+    expect(MORE.map(({ id }) => id)).toEqual(['child', 'gathering', 'voice', 'memory'])
     const docs = await readFile('docs/FRONTEND.md', 'utf8')
     for (const { id, title, steps, of } of MORE) {
       expect(id).toMatch(/^[a-z]{1,20}$/)
@@ -98,7 +98,13 @@ describe('the stories that a design may have', () => {
     await writeFile(join(folder, 'index.html'), '<p>memory.open</p>')
     await writeFile(join(folder, 'assets/app.js'), 'x({"data-step":"voice.lend"})')
     const drawn = await Promise.all(MORE.map((one) => isDrawnIn(folder, one)))
-    expect(drawn).toEqual([false, true, false, false])
+    expect(drawn).toEqual([false, false, true, false])
+  })
+
+  it('are played from the one that matters most, which still ends the whole film', () => {
+    const played = ['begin', 'ask', 'answer', 'listen', 'child', 'gathering', 'memory']
+    const shown = played.toSorted((one, other) => placeInFilm(one) - placeInFilm(other))
+    expect(shown).toEqual(['begin', 'ask', 'answer', 'listen', 'memory', 'gathering', 'child'])
   })
 
   it('leave time for the flows of the next design', () => {
