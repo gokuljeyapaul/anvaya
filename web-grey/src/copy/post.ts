@@ -51,6 +51,8 @@ export const post = {
     onlyOne: 'What AI has read goes to one circle, unless you share it now.',
     when: 'When should they get it?',
     now: { name: 'Now', note: byPeople('It is there as soon as it is checked.') },
+    /** Instead of the note of `now`. */
+    nowForChild: byPeople('It opens in ten minutes.'),
     slow: { name: 'As slow post', note: 'It takes days, as a real letter would between your cities.' },
     day: { name: 'On a day', note: 'It comes that morning. Until then they see an envelope from you.' },
     whichDay: 'Which day?',

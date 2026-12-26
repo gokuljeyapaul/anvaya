@@ -83,7 +83,7 @@ function Add({ page, flow, close }: { page: ChildrenPage; flow: Flow; close: () 
             {copy.children.guardian}
           </span>
         </label>
-        <ChildTroubleNote why={trouble} />
+        <ChildTroubleNote why={isGuardian && trouble === 'guardian' ? null : trouble} />
         <button className="big" type="submit" disabled={doing === 'working'} data-step="child.make">
           {doing === 'working' ? copy.children.making : copy.children.make}
         </button>

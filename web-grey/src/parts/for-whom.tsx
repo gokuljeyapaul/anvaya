@@ -39,8 +39,12 @@ export function When({
   choose: (when: Chosen) => void
 }) {
   const [{ words: copy, langs }] = useLanguage()
+  const now =
+    forChild === null
+      ? { words: copy.post.now, lang: langs.post.now.note }
+      : { words: { ...copy.post.now, note: copy.post.nowForChild }, lang: langs.post.nowForChild }
   const ways = [
-    { is: 'now', words: copy.post.now, lang: langs.post.now.note, step: 'post.when-now' },
+    { is: 'now', ...now, step: 'post.when-now' },
     { is: 'slow_post', words: copy.post.slow, lang: langs.post.slow.note, step: 'post.when-slow' },
     { is: 'day', words: copy.post.day, lang: langs.post.day.note, step: 'post.when-day' },
   ] as const
@@ -60,12 +64,9 @@ export function When({
           data-step={step}
         >
           <b>{words.name}</b>
-          {/* What is for a child waits first, and that is said above. */}
-          {(is !== 'now' || forChild === null) && (
-            <span className="small soft" lang={lang}>
-              {words.note}
-            </span>
-          )}
+          <span className="small soft" lang={lang}>
+            {words.note}
+          </span>
         </button>
       ))}
       {when.is === 'day' && (

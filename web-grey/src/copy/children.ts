@@ -34,7 +34,7 @@ export const children = {
     }),
     removed: byPeople({
       title: say('{name} is removed'),
-      text: 'Everything that was kept for them is gone.',
+      text: 'The nickname, the age and the stories you chose for them are gone. What you shared for them stays yours, without their nickname.',
     }),
     isFor: 'Is it for a child?',
     reads: byPeople(
