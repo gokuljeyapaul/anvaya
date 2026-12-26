@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { newPerson, startAlone } from '../support/circles'
+import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { closeAccount } from '../support/closing'
+import { sends } from '../support/media'
 import { must } from '../support/people'
 import {
+  badPicture,
   decide,
   dispute,
   disputedPost,
@@ -10,17 +13,22 @@ import {
   NOT_FOUND,
   onlyCase,
   postOf,
+  report,
   seeCase,
+  seeCases,
   shutDown,
 } from '../support/safety'
 import { openAgain, seeRecords, startAdmin } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
-import { changePost, seePost } from '../support/timelines'
+import { changePost, deletePost, seePost, writes } from '../support/timelines'
+import type { World } from '../support/world'
 import { realDatabase } from './support/database'
 import { createOutside } from './support/servers'
 import type { Outside } from './support/servers'
+import { endsAlone, stoppable } from './support/stopping'
 
 const database = realDatabase()
+const MOST_STEPS = 60
 let outside: Outside
 
 beforeEach(async () => {
@@ -33,7 +41,8 @@ afterEach(async () => {
 })
 
 /** One held post that waits for two admins, each on a server of their own. */
-async function waiting() {
+async function waiting(port = database().port) {
+  outside = createOutside({ port })
   const server = outside.startServer()
   const arjun = await newPerson(server, 'Arjun')
   const circle = must(await startAlone(arjun.call, 'Raman family'))
@@ -115,3 +124,41 @@ it('the login of the app can add to what admins did, and do nothing else to it',
   await expect(pool.query('delete from admin_record')).rejects.toThrow('can not be changed')
   expect(await count()).toBe(before)
 })
+
+it('an admin who decides about two deleted pictures and a reporter who closes their account never wait for each other', async () => {
+  const stopping = stoppable(database().port)
+  const stuck: string[] = []
+  for (let after = 1; after < MOST_STEPS; after += 1) {
+    await database().pool.query('truncate person, circle, admin_case, child_case, closed_file cascade')
+    const { arjun, meera, circle, first } = await waiting(stopping)
+    const world = { upload: outside.files.receive, settle: outside.settle } as unknown as World
+    const pictures = []
+    for (const seen of ['one', 'two'])
+      pictures.push(await sends(world, arjun.call, badPicture(seen), { contentType: 'image/jpeg' }))
+    const { rows } = await database().pool.query<{ id: string }>(
+      'select id from media where id = any($1::uuid[]) order by path desc',
+      [pictures],
+    )
+    const id = await writes(arjun.call, 'Look', [circle], { mediaIds: rows.map((row) => row.id) })
+    await outside.settle()
+    must(await report(meera.call, postOf(id), 'child_sexual'))
+    must(await deletePost(arjun.call, id))
+    await outside.settle()
+    const about = must(await seeCases(first)).items.find(({ why }) => why === 'child')
+    const { at, goOn, ends } = await stopping.stop(() => decide(first, about?.id ?? '', 'open'), {
+      after,
+      onlyHolding: true,
+    })
+    if (at === null) {
+      must(await ends)
+      break
+    }
+    const closes = closeAccount(meera.call, { password: PASSWORD })
+    await endsAlone(database(), closes)
+    goOn()
+    const both = await Promise.all([ends, closes])
+    await outside.settle()
+    if (both.some(({ ok }) => !ok)) stuck.push(at.replaceAll(/\s+/g, ' ').trim().slice(0, 90))
+  }
+  expect(stuck).toEqual([])
+}, 240_000)
