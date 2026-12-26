@@ -305,6 +305,8 @@ To have another person agree each time, make an environment called `start-fresh`
 - Ring 14416 once, and hear who answers. Don't ring 112 or 1098 to try them.
 - Write the day into `checked` for each of them, in `shared/src/contacts.json`, such as `"2026-12-26"`.
 
+**Before families come, choose a public address for abuse and privacy.** Best is one on our own domain that forwards to both owners. Put it into `abuse` and `privacy` in `shared/src/contacts.json`, never a private address: this repository is public. The screens show nothing for them until then.
+
 **When the first family is about to come,** run **Families are here**, and type exactly `families are here`. From then on **Start fresh** refuses for ever, and so does wiping from a terminal. The mark is in the database and in the bucket, so it holds even after an old copy of the database was put back. There is no way to take it away again.
 
 ## Every name in one place

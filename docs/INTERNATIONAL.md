@@ -16,7 +16,7 @@ Country, language and time zone are three different things, and none of them say
 
 `contacts.json` is the only place for them. `npm test` fails when one is written into a screen.
 
-- **Missing:** whom to write to about abuse, and about privacy. Both are `null` until the owners name somebody.
+- **Missing:** whom to write to about abuse, and about privacy. Both are `null`, and no screen shows a line or a button for them. The owners decided to add one when Anvaya goes beyond the hackathon, as [GOING_LIVE.md](GOING_LIVE.md) says.
 - **Kept elsewhere, because no screen shows them:** our own address, in `api/wrangler.jsonc` and `api/r2-cors.json`. Reporting to the police at cybercrime.gov.in, a question for a lawyer in [SAFETY.md](SAFETY.md). The links in the teaser, README.md, PRIVACY.md and NOTICE.md.
 
 ## What else stands in the way
