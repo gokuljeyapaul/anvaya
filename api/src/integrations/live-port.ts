@@ -11,10 +11,13 @@ export interface Line {
   endsAt: number
 }
 
-/** Tells open screens to ask again. It never learns what has changed, so nothing about that can get out through it. */
+/**
+ * Tells open screens to ask again. It never learns what has changed, so nothing about that can get out through it.
+ * It may also never answer, so whoever asks waits only for so long.
+ */
 export interface LivePort {
-  /** Gives back who couldn't be reached, to try again later. Somebody without an open screen has been reached. */
-  ring(names: readonly string[]): Promise<string[]>
+  /** Fails when they couldn't be reached. Somebody without an open screen has been reached. */
+  ring(name: string): Promise<void>
   hangUp(name: string, which: WhichLines): Promise<void>
   /** Only for somebody who may. Whoever calls this has checked that. */
   accept(request: Request, line: Line): Promise<Response>

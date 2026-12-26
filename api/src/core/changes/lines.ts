@@ -8,6 +8,8 @@ const LONGEST_MS = 60 * 60 * 1000
 const OPENED_AN_HOUR = 600
 /** Each is one request to somebody else, and a run of the Worker may only make so many. */
 const MOST_AT_ONCE = 500
+/** Nobody waits longer than this for a line, whatever holds it. */
+const PATIENCE_MS = 2000
 
 export interface LinesNeeds {
   db: DatabasePort
@@ -23,14 +25,48 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
   const nameOf = (personId: PersonId) => signedWith(linkSecret, `line/of/${personId}`)
   const sessionOf = (sessionToken: string) => signedWith(linkSecret, `line/session/${sessionToken}`)
 
-  /** The session is over by now, whatever becomes of this. A line that stays says nothing, and ends within the hour. */
-  async function hangUp(personId: PersonId, which: { session: string } | { allBut: string } | 'all'): Promise<void> {
+  /**
+   * The session is over by now, whatever becomes of this. It is written down first, and only forgotten once the line has
+   * ended. Until then every minute tries again, and nobody rings there.
+   */
+  async function hangUp(personId: PersonId, which: WhichLines): Promise<void> {
     if (!live) return
-    try {
-      await live.hangUp(await nameOf(personId), await fingerprinted(which))
-    } catch {
-      report(new Error('A live line could not be ended at once'))
+    const [name, sessions] = [await nameOf(personId), await fingerprinted(which)]
+    const noted = db.query<Late>(`insert into hang_up (name, which) values ($1, $2) returning id::text, name, which`, [
+      name,
+      JSON.stringify(sessions),
+    ])
+    const [late] = await noted.catch(() => [])
+    const isLeft = (await end(live, [late ?? { id: null, name, which: sessions }])).size > 0
+    if (isLeft || !late) report(new Error('A live line could not be ended at once'))
+  }
+
+  /** Those that should have ended before: of these names, or of everybody. Gives back the names where one is left. */
+  function endLate(names: string[] | null): Promise<Set<string>> {
+    if (!live) return Promise.resolve(new Set())
+    return db
+      .query<Late>(
+        `select id::text, name, which from hang_up where $1::text[] is null or name = any($1::text[])
+          order by hang_up.id limit ${String(MOST_AT_ONCE)}`,
+        [names],
+      )
+      .then((late) => end(live, late))
+  }
+
+  async function end(live: LivePort, late: Late[]): Promise<Set<string>> {
+    const left = await whereItFailed(late, ({ name, which }) => live.hangUp(name, which))
+    const ended = late.flatMap((one) => (left.has(one) || one.id === null ? [] : [one.id]))
+    if (ended.length > 0) {
+      // Whoever ends the same one just now forgets it as well, so nobody waits for anybody here.
+      await db
+        .query(
+          `delete from hang_up where id in (
+             select id from hang_up where id = any($1::bigint[]) order by id for update skip locked)`,
+          [ended],
+        )
+        .catch(report)
     }
+    return new Set([...left].map(({ name }) => name))
   }
 
   async function fingerprinted(which: WhichLines): Promise<WhichLines> {
@@ -38,9 +74,17 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
     return 'session' in which ? { session: await sessionOf(which.session) } : { allBut: await sessionOf(which.allBut) }
   }
 
-  async function hangUpFor(loginId: string, which: WhichLines): Promise<void> {
-    const [owner] = await db.query<{ id: PersonId }>('select id from person where login_id = $1', [loginId])
-    if (owner) await hangUp(owner.id, which)
+  /** Never stops anybody from signing out. */
+  async function ownerOf(findLogin: () => Promise<string | undefined>): Promise<PersonId | null> {
+    try {
+      const loginId = await findLogin()
+      if (loginId === undefined) return null
+      const [owner] = await db.query<{ id: PersonId }>('select id from person where login_id = $1', [loginId])
+      return owner?.id ?? null
+    } catch {
+      report(new Error('Nobody knows whose live line has to end'))
+      return null
+    }
   }
 
   return {
@@ -60,12 +104,15 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
           group by person_id order by min(id) limit ${String(MOST_AT_ONCE)}`,
         [people === 'everybody' ? null : people],
       )
-      if (waiting.length === 0) return
       const named = await Promise.all(waiting.map(async (one) => ({ ...one, name: await nameOf(one.personId) })))
-      const names = named.map(({ name }) => name)
-      const missed = new Set(await live.ring(names).catch(() => names))
-      const idsOf = (isMissed: boolean) =>
-        named.filter(({ name }) => missed.has(name) === isMissed).flatMap(({ ids }) => ids)
+      // First what should have ended before, or a line that was signed out would ring as well.
+      const stuck = await endLate(people === 'everybody' ? null : named.map(({ name }) => name))
+      if (waiting.length === 0) return
+      const missed = await whereItFailed(named, async ({ name }) => {
+        if (stuck.has(name)) throw new Error('A line there has yet to end')
+        await live.ring(name)
+      })
+      const idsOf = (isMissed: boolean) => named.filter((one) => missed.has(one) === isMissed).flatMap(({ ids }) => ids)
       // Whoever else notes the same just now has rung as well, so nobody waits for anybody here.
       await db.query(
         `update change set ring_failed = id = any($2::bigint[]), rung_at = case when id = any($1::bigint[]) then now() end
@@ -84,7 +131,7 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
       if (!(await counting.take(networkLimits('line', OPENED_AN_HOUR, address), 'hour'))) return 'too_many_tries'
       const [name, session] = [await nameOf(personId), await sessionOf(sessionToken)]
       try {
-        return await live.accept(request, { name, session, endsAt: Date.now() + LONGEST_MS })
+        return await inTime(live.accept(request, { name, session, endsAt: Date.now() + LONGEST_MS }))
       } catch {
         // Such as when the objects' free day is used up. Screens go on by asking often.
         return 'not_ready'
@@ -96,13 +143,15 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
       if (!live) return signIn
       const more: Pick<SignInPort, 'endSession' | 'endSessions'> = {
         async endSession(sessionToken) {
-          const login = await signIn.loginFor(sessionToken)
+          // Afterwards nobody could say any more whose it was.
+          const owner = await ownerOf(async () => (await signIn.loginFor(sessionToken))?.loginId)
           await signIn.endSession(sessionToken)
-          if (login) await hangUpFor(login.loginId, { session: sessionToken })
+          if (owner) await hangUp(owner, { session: sessionToken })
         },
         async endSessions(loginId, but) {
           await signIn.endSessions(loginId, but)
-          await hangUpFor(loginId, but === undefined ? 'all' : { allBut: but })
+          const owner = await ownerOf(() => Promise.resolve(loginId))
+          if (owner) await hangUp(owner, but === undefined ? 'all' : { allBut: but })
         },
       }
       return Object.assign(Object.create(signIn) as SignInPort, more)
@@ -111,3 +160,28 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
 }
 
 export type Lines = ReturnType<typeof createLines>
+
+/** A line that has to end. Without a number it couldn't be written down. */
+interface Late {
+  id: string | null
+  name: string
+  which: WhichLines
+}
+
+/** All at once, and each for only so long. */
+async function whereItFailed<One>(all: One[], ask: (one: One) => Promise<void>): Promise<Set<One>> {
+  const asked = await Promise.allSettled(all.map((one) => inTime(ask(one))))
+  return new Set(all.filter((_, i) => asked[i]?.status === 'rejected'))
+}
+
+async function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('A live line took too long to answer'))
+    }, PATIENCE_MS)
+  })
+  return Promise.race([work, late]).finally(() => {
+    clearTimeout(timer)
+  })
+}

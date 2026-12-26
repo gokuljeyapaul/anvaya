@@ -37,7 +37,7 @@ export interface Due {
   /** A letter has landed or a question has opened, and nobody was told yet. */
   hasToTell: boolean
   hasToMove: boolean
-  /** An open page has yet to hear that something is new. */
+  /** An open page has yet to hear that something is new, or its line has yet to end. */
   hasToRing: boolean
 }
 
@@ -121,13 +121,15 @@ const readers = (kind: 'post' | 'memory') => `
 
 const EVERY_MINUTE = `
   with old as (delete from change where created_at < now() - interval '1 day'),
+       ended_by_now as (delete from hang_up where wanted_at < now() - interval '1 hour'),
        ended as (delete from file_link where until < now()),
        ${opened('post')}, ${opened('memory')},
        told as (
          insert into change (person_id, what) select distinct id, 'new' from (${readers('post')} union ${readers('memory')}) reader
          returning 1)
   select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove",
-         exists (select 1 from told) or exists (select 1 from change where rung_at is null) as "hasToRing",
+         exists (select 1 from told) or exists (select 1 from change where rung_at is null)
+           or exists (select 1 from hang_up) as "hasToRing",
          ${A_LETTER_HAS_LANDED} or ${A_QUESTION_HAS_OPENED} as "hasToTell"`
 
 const MOST_WRITTEN = 90

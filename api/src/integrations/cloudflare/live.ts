@@ -24,9 +24,8 @@ export function createCloudflareLive(objects: Objects): LivePort {
   }
 
   return {
-    async ring(names) {
-      const rung = await Promise.allSettled(names.map((name) => ask(name, LINE_PATHS.ring, { method: 'POST' })))
-      return names.filter((_, i) => rung[i]?.status === 'rejected')
+    async ring(name) {
+      await ask(name, LINE_PATHS.ring, { method: 'POST' })
     },
     async hangUp(name, which) {
       await ask(name, `${LINE_PATHS.hangUp}?${String(new URLSearchParams(asQuery(which)))}`, { method: 'POST' })

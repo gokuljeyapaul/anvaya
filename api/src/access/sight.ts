@@ -16,6 +16,12 @@ interface Lost {
 const losses = new WeakMap<DatabasePort, Lost[]>()
 /** Whose open screens have something to hear. Kept in the same way, because before that they could ask too early. */
 const told = new WeakMap<DatabasePort, PersonId[]>()
+/** What isn't a transaction. Noted on one of these, nobody would ever be rung, and no link would end. */
+const outside = new WeakSet<DatabasePort>()
+
+function onlyInside(tx: DatabasePort): void {
+  if (outside.has(tx)) throw new Error('What somebody can see only changes in a transaction')
+}
 
 /**
  * The one place for everything that ends what somebody can see, or lets them see it. Whatever changes that happens
@@ -127,7 +133,7 @@ export function afterEach(
   db: DatabasePort,
   { ring, move }: { ring: (people: PersonId[]) => void; move: () => void },
 ): DatabasePort {
-  return {
+  const all: DatabasePort = {
     query: (sql, params) => db.query(sql, params),
     async transaction(work) {
       let lost: Lost[] = []
@@ -147,6 +153,8 @@ export function afterEach(
       return outcome
     },
   }
+  outside.add(all)
+  return all
 }
 
 /** With somebody's sight of a thing go its files. A file that isn't in it any more, or is closed, goes from everybody. */
@@ -213,12 +221,14 @@ async function tell(tx: DatabasePort, gone: Sees[], opened: Sees[]): Promise<voi
 
 /** Something for open screens to hear, and whose they are. */
 async function write(tx: DatabasePort, sql: string, params: unknown[]): Promise<void> {
+  onlyInside(tx)
   const people = await tx.query<{ id: PersonId }>(`${sql} returning person_id as id`, params)
   told.set(tx, [...(told.get(tx) ?? []), ...people.map(({ id }) => id)])
 }
 
 /** Ended all at once when the change is done, and in one order, so two changes never wait for each other's files. */
 function noteLost(tx: DatabasePort, lost: Lost[]): void {
+  onlyInside(tx)
   if (lost.length > 0) losses.set(tx, [...(losses.get(tx) ?? []), ...lost])
 }
 

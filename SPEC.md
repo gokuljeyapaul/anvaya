@@ -547,7 +547,7 @@ Meera has the family's timeline open while Arjun takes a post back. It goes from
 - **Opening it:** `GET /v1/me/live` with the usual cookie. It is a WebSocket, which browsers let any website open with a visitor's cookie, so here the origin is checked for a `GET` too. Refused in this order: `wrong_origin`, `child_view_open`, `sign_in_required`, `not_ready` where there are no live lines, `too_many_tries`. Without `Upgrade: websocket` it is `invalid_request`. Whoever holds a private link counts as nobody here. Neither the address nor a message ever holds a secret.
 - **Who is behind it** is written as a name made with our own secret, so whatever Cloudflare notes about an object leads to nobody.
 - **Limits:** 10 lines for one person, where a new one takes the place of the oldest. 600 openings in an hour from one internet connection. 100 bytes for a message, and 20 messages in a minute.
-- **It ends** in the same moment as the session: signing out, signing out other phones, another password, opening a child's view, closing the account. An hour is the longest. Then the screen connects again and shows who it is.
+- **It ends** in the same moment as the session: signing out, signing out other phones, another password, opening a child's view, closing the account. An hour is the longest. Then the screen connects again and shows who it is. Nobody waits longer than 2 seconds for a line, whatever holds it. One that couldn’t be ended is written down, tried again every minute, and rung no more.
 - **Ringing:** what a change does to somebody's view is saved in the same transaction, so a ring can be late, but not lost. After the commit it rings before anything else is done, such as checks and emails. Whoever wasn't reached is tried again every minute, for a day.
 - **Whose view didn't change** isn't rung, not even when something happens to what they could never see.
 - **A child's phone** has no line. It asks `seeChildStories` every 10 seconds, and shows nothing that a circle takes back in the meantime for longer than that.
@@ -620,7 +620,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
-| Screens      | change                                                                                                                                |
+| Screens      | change, hang_up                                                                                                                       |
 | Files        | file_link, file_place                                                                                                                 |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.

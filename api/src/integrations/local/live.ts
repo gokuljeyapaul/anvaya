@@ -45,9 +45,9 @@ export function createLocalLive(): LocalLive {
   return {
     expect: (request, knocking) => void knocks.set(request, knocking),
 
-    ring(names) {
-      for (const name of names) boardOf(name).ring()
-      return Promise.resolve([])
+    ring(name) {
+      boardOf(name).ring()
+      return Promise.resolve()
     },
     hangUp(name, which) {
       boardOf(name).hangUp(which)
