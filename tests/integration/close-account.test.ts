@@ -118,8 +118,9 @@ describe('closing an account', () => {
     const { arjun, meera, circle, cousins } = family
     const alone = must(await startAlone(arjun, 'Only Arjun'))
     must(await setRole(arjun, circle, meera.id, 'core'))
-    const before = await everything(world)
+    // Looking is noted too: which files somebody has a link to.
     const sofar = await whatTheySee(world, family)
+    const before = await everything(world)
     // The family has Meera now, but the cousins would have nobody.
     const refused = { ok: false, error: 'last_core_member' }
     expect(await closeAccount(arjun, { password: ARJUN.password })).toEqual(refused)
