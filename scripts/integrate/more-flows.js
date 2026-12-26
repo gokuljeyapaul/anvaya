@@ -16,7 +16,7 @@ export const MORE = [
     id: 'memory',
     of: 'memory.open',
     as: 'Arjun',
-    title: 'Arjun keeps a memory, and shares it',
+    title: 'Arjun changes his mind',
     on: 'Arjun’s phone',
     steps: [
       { name: 'me.open', does: 'tap', says: 'Something came back to Arjun today' },

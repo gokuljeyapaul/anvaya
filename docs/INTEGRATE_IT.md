@@ -11,7 +11,7 @@ For owners, meaning whoever has `admin` on this repository. Put the label `integ
 
 **Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show whom to call, to be read and tapped: the numbers `helpFor` puts first at once, and the others and the link for abroad after one tap on `help.more` at most. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
 
-**Four more stories** are filmed after these, if a design has them: a memory that is kept and shared, a voice that is lent, a question with two answers, and a story for Kuttima. The steps are in [FRONTEND.md](FRONTEND.md#four-more-stories). A design without them, or with only a part, isn't worse for it: one line says "Not there yet", and nothing of them is in the film. When time is short, they are left out first.
+**Four more stories** are filmed after these, if a design has them: a memory that is nearly shared, a voice that is lent, a question with two answers, and a story for Kuttima. The steps are in [FRONTEND.md](FRONTEND.md#four-more-stories). A design without them, or with only a part, isn't worse for it: one line says "Not there yet", and nothing of them is in the film. When time is short, they are left out first.
 
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
 

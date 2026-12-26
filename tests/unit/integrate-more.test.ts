@@ -44,7 +44,7 @@ describe('the stories that a design may have', () => {
   it('are only "not there yet" in the comment, in one quiet line', () => {
     const lines = made([flow(), stopped('memory', 1), stopped('voice', 1)]).split('\n')
     expect(lines.filter((line) => line.includes('there yet'))).toEqual([
-      '- ▫️ Not there yet: **Arjun keeps a memory, and shares it**, **Appa lends his voice**',
+      '- ▫️ Not there yet: **Arjun changes his mind**, **Appa lends his voice**',
     ])
     expect(lines.join('\n')).not.toMatch(/⏸️|stopped at step/)
   })
