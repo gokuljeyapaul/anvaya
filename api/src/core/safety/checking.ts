@@ -71,17 +71,16 @@ export function createChecking(needs: CheckingNeeds) {
    * of which somebody said more meanwhile.
    */
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
-    let mayTellAdmins = false
-    const isOpen = await db.transaction(async (tx) => {
+    const { isOpen, isTold } = await db.transaction(async (tx) => {
       await holdThing(tx, thing)
       const found = { ...thing, author: check.authorId }
       const paths = thing.files.map(({ path }) => path)
       // An admin let exactly this through before, and its author has gone back to it.
       const isLet = await isLetThrough(tx, found, check.content)
-      if (seen.about === 'child_sexual' && !isLet) {
+      const isOfAChild = seen.about === 'child_sexual' && !isLet
+      if (isOfAChild) {
         await keepForThePolice(tx, found, check.authorName)
-        await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')
-        mayTellAdmins = true
+        await tellAdmins(tx, { ...found, content: check.content, about: 'child_sexual' }, 'child')
       }
       const verdict = isLet ? 'fine' : seen.verdict
       const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
@@ -95,17 +94,16 @@ export function createChecking(needs: CheckingNeeds) {
          returning 1`,
         [check.id, check.content, status, seen.about, seen.help, paths, check.from],
       )
-      if (decided.length === 0) return false
+      if (decided.length === 0) return { isOpen: false, isTold: isOfAChild }
       if (status === 'fine') await open(tx, thing, check.id)
       else if (isReported) {
         await closeName(tx, found)
         await tellOfReports(tx, tellAdmins, found, check.content)
-        mayTellAdmins = true
       } else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-      return status === 'fine'
+      return { isOpen: status === 'fine', isTold: isOfAChild || isReported }
     })
     // Only then: each time, whatever AI failed at is tried again, and that only so often.
-    if (mayTellAdmins) wake()
+    if (isTold) wake()
     return isOpen
   }
 
