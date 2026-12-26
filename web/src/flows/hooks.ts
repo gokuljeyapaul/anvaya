@@ -15,6 +15,8 @@ import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createListen } from './listen'
 import { createPage } from './page'
+import { PAGE_WORDS } from './page-aloud'
+import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
@@ -95,6 +97,7 @@ export const useAnswer = (secret: string) =>
       call: createClient({ baseUrl: BASE_URL, linkToken: secret }),
       secret,
       drafts: createPhoneDrafts(),
+      pages: { words: PAGE_WORDS, addresses: PAGE_ADDRESSES },
       ...phone,
     }),
   )
