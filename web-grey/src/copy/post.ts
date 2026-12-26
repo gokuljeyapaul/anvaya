@@ -65,8 +65,9 @@ export const post = {
     sendNobody: 'Share it',
     sending: 'Sharing… Please leave this page open.',
     sentTo: (names: string) => `It has gone to ${names} already. Now it goes only to the others.`,
+    needMyCity: 'Slow post needs to know your city. You can also share it now, or on a day.',
     needCity: (names: string) =>
-      `For slow post we need to know where ${names} live. Until then, share it now or on a day.`,
+      `Slow post needs to know the city of ${names}. You can also share it now, or on a day.`,
     myCity: 'Say where you live',
     agree: 'I agree. Share it',
     trouble: {
@@ -140,6 +141,13 @@ export const post = {
       offline: 'No connection. Try again.',
       failed: "It couldn't be translated.",
     } satisfies Record<Exclude<TranslationState['is'], 'ready'>, string>,
+  },
+  letters: {
+    open: 'Your letters on their way',
+    title: 'Your letters on their way',
+    text: 'Open one to read it again, or to take it back before it arrives.',
+    none: 'None of your letters is on its way.',
+    noWords: 'A letter without words',
   },
   envelopes: {
     title: 'On its way to you',

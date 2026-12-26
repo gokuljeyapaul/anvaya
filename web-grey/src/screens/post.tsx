@@ -1,3 +1,4 @@
+import type { Member, PersonId } from '@anvaya/shared'
 import { useState } from 'react'
 import { isReadyToPost, usePosting } from '../../../web/src/flows'
 import type { PostingState } from '../../../web/src/flows'
@@ -126,21 +127,31 @@ function Words({ way, state: { words }, flow }: Props & { way: Way }) {
 
 const listed = (names: string[]) => new Intl.ListFormat('en-GB').format(names)
 
+function CityNeeded({ people, me }: { people: Member[]; me: PersonId }) {
+  const others = people.filter(({ id }) => id !== me)
+  return (
+    <>
+      {others.length > 0 && <p>{en.post.needCity(listed(others.map(({ name, callName }) => callName ?? name)))}</p>}
+      {others.length < people.length && (
+        <>
+          <p>{en.post.needMyCity}</p>
+          {/* A page beside this one, so that what they wrote stays. */}
+          <a href="/me" target="_blank" className="big quiet" data-step="post.my-city">
+            {en.post.myCity}
+          </a>
+        </>
+      )}
+    </>
+  )
+}
+
 function Send({ state, flow }: Props) {
   const { trouble, circles, chosen, sending, sentTo, cityNeeded } = state
   const names = (ids: typeof chosen) => circles.filter(({ id }) => ids.includes(id)).map(({ name }) => name)
   return (
     <div className="col end">
       <p role="alert">{trouble && en.post.trouble[trouble]}</p>
-      {cityNeeded.length > 0 && (
-        <p>{en.post.needCity(listed(cityNeeded.map(({ name, callName }) => callName ?? name)))}</p>
-      )}
-      {cityNeeded.some(({ id }) => id === state.me.id) && (
-        // A page beside this one, so that what they wrote stays.
-        <a href="/me" target="_blank" className="big quiet" data-step="post.my-city">
-          {en.post.myCity}
-        </a>
-      )}
+      <CityNeeded people={cityNeeded} me={state.me.id} />
       {sentTo.length > 0 && <p>{en.post.sentTo(listed(names(sentTo)))}</p>}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' ? (

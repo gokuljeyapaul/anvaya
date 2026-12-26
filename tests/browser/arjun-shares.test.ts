@@ -71,7 +71,7 @@ it('Arjun shares his voice, a picture and words, changes them, and takes back wh
   await arjun.types('post.words', 'Come home for Pongal')
   await arjun.taps('post.when-slow')
   await arjun.taps('post.send')
-  await expect.poll(() => arjun.tab.run('document.body.innerText')).toContain('For slow post we need to know')
+  await expect.poll(() => arjun.tab.run('document.body.innerText')).toContain('Slow post needs to know')
   await told('Arjun', 'is told whose city is missing')
   await livesIn(call, 'Arjun', ['Berlin', 'DE', 'Europe/Berlin'])
   await arjun.taps('post.when-day')

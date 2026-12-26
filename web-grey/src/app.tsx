@@ -11,6 +11,7 @@ import { GatheringScreen } from './screens/gathering'
 import { CirclesScreen, HomeScreen } from './screens/home'
 import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
+import { LettersScreen } from './screens/letters'
 import { MeScreen } from './screens/me'
 import { PostScreen } from './screens/post'
 import { SideScreen } from './screens/side'
@@ -23,6 +24,7 @@ const PLACES = new Map<string, ReactNode>([
   ['/', <HomeScreen key="/" />],
   ['/circles', <CirclesScreen key="/circles" />],
   ['/me', <MeScreen key="/me" />],
+  ['/letters', <LettersScreen key="/letters" />],
   ['/me/ways-in', <WaysInScreen key="/me/ways-in" />],
   ['/answer', <AnswerScreen key="/answer" />],
   ['/join', <JoinScreen key="/join" />],

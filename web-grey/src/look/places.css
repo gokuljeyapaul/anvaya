@@ -285,3 +285,7 @@
   background: var(--ground);
   color: var(--ink);
 }
+
+.roomy-row {
+  padding: 12px 0;
+}

@@ -23,6 +23,11 @@ export function HomeScreen() {
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
       <Envelopes envelopes={state.data.envelopes} circles={circles} />
+      {circles.length > 0 && (
+        <Link to="/letters" className="plain" data-step="letters.open">
+          {en.letters.open}
+        </Link>
+      )}
       {others.length > 0 && (
         <section className="col">
           <h2>{en.home.alsoNew}</h2>

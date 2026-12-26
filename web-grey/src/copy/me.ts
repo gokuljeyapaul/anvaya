@@ -75,7 +75,8 @@ export const me = {
       signed_out_others: 'Every other phone is signed out.',
     } satisfies Record<Did, string>,
     trouble: {
-      wrong: "That didn't fit. Check the password, or try another email.",
+      wrong: "That didn't fit. Check the password you have now.",
+      wrongFirst: "That didn't work. Try again, or use another email.",
       email: "That isn't an email address. Please check it.",
       password_too_short: 'Please choose a password with at least 10 characters.',
       password_too_long: 'That password is too long. Please choose a shorter one.',
@@ -86,6 +87,6 @@ export const me = {
       signed_out: SIGNED_OUT,
       not_found: FAILED,
       failed: FAILED,
-    } satisfies Record<WaysInTrouble, string>,
+    } satisfies Record<WaysInTrouble | 'wrongFirst', string>,
   },
 }

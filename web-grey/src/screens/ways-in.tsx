@@ -92,7 +92,7 @@ function Passkeys({ state: { passkeys, canPasskey }, wants }: { state: Ways; wan
     <Part title={words.passkeys} text={passkeys.length === 0 ? words.noPasskeys : words.passkeyHint}>
       <ul className="lines">
         {passkeys.map((passkey) => (
-          <li key={passkey.id} className="row" data-step="ways-in.passkey">
+          <li key={passkey.id} className="row roomy-row" data-step="ways-in.passkey">
             <span className="grow">
               <b>{passkey.name}</b>
               <br />
@@ -100,7 +100,7 @@ function Passkeys({ state: { passkeys, canPasskey }, wants }: { state: Ways; wan
                 {words.added}: {arrived(passkey.addedAt, en.dates)}
               </span>
             </span>
-            <button className="plain" onClick={wants({ is: 'remove', passkey })}>
+            <button className="chip" onClick={wants({ is: 'remove', passkey })}>
               {words.remove}
             </button>
           </li>
@@ -121,6 +121,7 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
   const [proof, setProof] = useState('')
   const words = en.waysIn
   const { title, text } = wordsFor(wish, state)
+  const isFirst = wish.is === 'password' && !state.hasPassword
   const does = {
     add_passkey: () => flow.addPasskey(proof),
     password: () => flow.savePassword({ email, password }, proof),
@@ -137,9 +138,7 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
           void does[wish.is]()
         }}
       >
-        {wish.is === 'password' && (
-          <NewPassword {...{ email, setEmail, password, setPassword }} isFirst={!state.hasPassword} />
-        )}
+        {wish.is === 'password' && <NewPassword {...{ email, setEmail, password, setPassword }} isFirst={isFirst} />}
         {state.provesBy === 'password' ? (
           <Field
             label={words.proof}
@@ -153,7 +152,7 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
         ) : (
           <p className="small soft">{words.proofByPhone}</p>
         )}
-        <p role="alert">{state.trouble && words.trouble[state.trouble]}</p>
+        <p role="alert">{troubleIn(state, isFirst)}</p>
         <div className="col end">
           <button className="big" type="submit" disabled={state.doing} data-step="ways-in.save">
             {state.doing ? words.going : words.go}
@@ -166,6 +165,10 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
     </Page>
   )
 }
+
+/** For a first password it can also be the email that is taken. Nobody says which. */
+const troubleIn = ({ trouble }: Ways, isFirst: boolean) =>
+  trouble && en.waysIn.trouble[isFirst && trouble === 'wrong' ? 'wrongFirst' : trouble]
 
 function wordsFor(wish: Wish, { hasPassword }: Ways): { title: string; text: string } {
   const words = en.waysIn
