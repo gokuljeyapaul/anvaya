@@ -1,3 +1,4 @@
+import { isUnanswered } from './children-here'
 import { isOpenBetween } from './knowing'
 import { isSafeFor, wasOpened } from './safe'
 import type { Clock } from './seeing-posts'
@@ -7,6 +8,10 @@ import type { Param, Viewer } from './viewer'
 const hasOpened = (id: string, by: Clock = 'now()') =>
   `exists (select 1 from letter opened where opened.id = ${id} and opened.opens_at <= ${by})`
 
+/** Nor while a parent of the child has yet to answer for that circle. Whoever has it already keeps it. */
+const isUnsaid = (id: string) => `exists (
+  select 1 from letter unsaid_for where unsaid_for.id = ${id} and ${isUnanswered('unsaid_for.child_id', 'unsaid_for.circle_id')})`
+
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
  * when a worker has already told its reader does it count as landed on a server whose clock is behind, or for a change
@@ -15,6 +20,7 @@ const hasOpened = (id: string, by: Clock = 'now()') =>
 export function hasLanded(delivery: string, nowParam: Param, by?: Clock): string {
   return `(${delivery}.stopped_at is null and (${delivery}.told_at is not null
     or (${delivery}.lands_at <= ${nowParam}::timestamptz and ${hasOpened(`${delivery}.letter_id`, by)}
+        and not ${isUnsaid(`${delivery}.letter_id`)}
         and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` }, by)})))`
 }
 
@@ -25,7 +31,7 @@ export function isOnItsWay(delivery: string, nowParam: Param, by?: Clock): strin
 
 /** Whether its reader may know that something is on its way to them, as SQL over `letter` and a delivery of it. */
 export function isComing(delivery: string, viewer: Viewer, nowParam: Param, by?: Clock): string {
-  return `(${isOnItsWay(delivery, nowParam, by)} and not ${waitsForItsSender(delivery)} and ${hasOpened('letter.id', by)}
+  return `(${isOnItsWay(delivery, nowParam, by)} and not ${waitsForItsSender(delivery)} and ${hasOpened('letter.id', by)} and not ${isUnsaid('letter.id')}
     and ${isSafeFor({ kind: 'letter', id: 'letter.id', author: 'letter.from_id' }, viewer)})`
 }
 

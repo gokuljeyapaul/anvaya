@@ -22,7 +22,7 @@ const reaches = (thread: string, isSent = false) => `(
            and place.person_id = ${thread}.teller_id and place.removed_at is null)
   and ${isOpenBetween({ circle: `${thread}.circle_id`, viewer: `${thread}.teller_id`, other: `${thread}.asked_by` })}
   and exists (select 1 from turn question join safety_check looked on looked.turn_id = question.id
-               where question.thread_id = ${thread}.id and question.kind = 'question' and not question.is_kept_back
+               where question.thread_id = ${thread}.id and question.kind = 'question'
                  and ${isSent ? `looked.status in ('fine', 'checking', 'waiting', 'too_long')` : `looked.status = 'fine' and not ${isWaiting('question')}`})
   and ${hasAWayIn(thread)})`
 
@@ -46,15 +46,8 @@ export const isWithSomebodyElse = (viewer: Viewer) => `exists (
 /** Whether somebody who was asked instead can't answer, as SQL over `thread`. Then nobody waits for them. */
 export const isInVain = `(thread.instead_of is not null and not ${reaches('thread')})`
 
-/** Kept back because of a child, and never answered. A new yes brings nothing back, so it can only be asked anew. */
-const isGone = (thread: string, viewer: Viewer) => `(not ${isTold(thread, viewer)} and exists (
-  select 1 from turn kept where kept.thread_id = ${thread}.id and kept.kind = 'question' and kept.is_kept_back))`
-
-/**
- * The last one asked instead, as SQL over `thread`, and whether they may still answer, so that nobody else is asked. One
- * whose question is gone was never asked.
- */
+/** The last one asked instead, as SQL over `thread`, and whether they may still answer, so that nobody else is asked. */
 export const lastAsked = (viewer: Viewer) => `(
   select json_build_object('threadId', later.id, 'tellerId', later.teller_id,
                            'isBusy', ${isTold('later', viewer)} or ${reaches('later', true)})
-    from thread later where ${IS_LATER} and not ${isGone('later', viewer)} order by later.instead_number desc limit 1)`
+    from thread later where ${IS_LATER} order by later.instead_number desc limit 1)`

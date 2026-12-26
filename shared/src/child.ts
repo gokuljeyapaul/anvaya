@@ -45,8 +45,12 @@ export const ParentRequest = z.object({
   childId: ChildId,
   name: Name,
   askedBy: Named,
-  /** Where the child is allowed now. Without a yes to one of them, the child goes from there. */
-  circles: z.array(z.object({ circleId: CircleId, name: Name })),
+  /**
+   * Where the child is allowed now. Without a yes to one of them, the child goes from there. But one that an admin has
+   * closed for now waits for their answer, and nothing ends in it. Its name is null for whoever isn't in it: say "a circle
+   * that is closed for now".
+   */
+  circles: z.array(z.object({ circleId: CircleId, name: Name.nullable(), isClosed: z.boolean() })),
 })
 export type ParentRequest = z.infer<typeof ParentRequest>
 
