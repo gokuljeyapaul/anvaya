@@ -29,11 +29,9 @@ export const NOTES = {
  */
 export function commentText({ result, designs, commit, runUrl, pictures, issues, note }) {
   const run = /\d+$/.exec(runUrl)?.[0]
-  const head = [
-    run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER,
-    ...(note === '' ? [] : [`> ${note}`]),
-    '## integrate-it',
-  ]
+  const mark = run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER
+  const first = withoutHelp(result?.designs ?? [], designs)
+  const head = [mark, ...first, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
   // Without a draft nothing was started, so there is nothing else to say.
   if (note === NOTES.no) return fit([...head, FOOTER])
   if (designs.length === 0) {
@@ -105,6 +103,28 @@ function aboutDesign(id, design, pictures, runUrl) {
   }
 }
 
+/** They got as far as sending it, and saw no help. @param {Flow} flow */
+const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
+  id === 'help' && (stoppedAt === null ? !help : steps.some(({ n, name }) => n === stoppedAt && name === 'check.help'))
+
+/** What matters most, before everything else. @param {Design[]} all @param {string[]} asked */
+const withoutHelp = (all, asked) =>
+  all
+    .filter(({ id, flows }) => asked.includes(id) && flows.some(isWithoutHelp))
+    .map(
+      ({ id }) =>
+        `> 🛑 **Help isn’t shown to somebody who isn’t well** (${designCalled(id)?.name ?? id}). When \`check.help\` is true, the screen has to show every line from \`HELPLINES\` that is for them, whatever the status is, so that it can be read and tapped. Please put \`data-step="check.help"\` on it.`,
+    )
+
+/** @param {Flow} flow @param {string} name */
+function aboutHelp(flow, name) {
+  if (isWithoutHelp(flow)) return `🛑 **${name}**: no help is shown, or a helpline is missing`
+  if (flow.stoppedAt !== null)
+    return `⏸️ **${name}**: couldn’t be tried, because step ${String(flow.stoppedAt)} isn’t there yet`
+  if (flow.help === 'lines') return `✅ **${name}**: all helplines are shown, and can be tapped`
+  return `⚠️ **${name}**: kind words are shown, but no helpline, because the contract has none`
+}
+
 /** Whether it stopped before anything was found. @param {Flow} flow */
 const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
@@ -115,6 +135,7 @@ const titleOf = ({ id }) => FLOWS.find((flow) => flow.id === id)?.title ?? id
 function aboutFlow(id, flow, pictures) {
   const film = pictures.get(`${id}-${flow.id}.mp4`)
   const name = film ? `[${titleOf(flow)}](${film})` : titleOf(flow)
+  if (flow.id === 'help') return aboutHelp(flow, name)
   if (flow.stoppedAt === null) return `✅ **${name}**: played to the end, ${String(flow.steps.length)} steps`
   const step = flow.steps.find(({ n }) => n === flow.stoppedAt)
   const what = step ? ` (${step.says}). It waited for \`${step.name.replaceAll(/[^\w.-]/g, '')}\`` : ''
@@ -162,9 +183,10 @@ function nameOf({ kind, method, route, words }) {
  */
 export function withNote(text, note) {
   if (!text.startsWith(MARKER)) return fit([MARKER, `> ${note}`, '## integrate-it', FOOTER])
-  // Still the comment of the run that made it, so a film that is being made may write it anew.
-  const head = RUN.exec(text)?.[0] ?? MARKER
-  return text.slice(head.length).replace(/^\s*(?:> [^\n]*\n\s*)?/, () => `${head}\n\n> ${note}\n\n`)
+  // Still the comment of the run that made it, so a film that is being made may write it anew. What was said about
+  // being a draft goes, and nothing else.
+  const bare = Object.values(NOTES).reduce((left, old) => left.replace(`> ${old}\n\n`, ''), text)
+  return bare.replace('## integrate-it', () => `> ${note}\n\n## integrate-it`)
 }
 
 /**

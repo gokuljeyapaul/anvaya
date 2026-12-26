@@ -93,6 +93,8 @@ async function moveIn(url, origin, sound) {
     return audioId
   }
   return {
+    /** Whom somebody can call, once the contract says it. @type {string[]} */
+    helplines: (shared.HELPLINES ?? []).map((/** @type {any} */ one) => String(one.number)),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
     /** Arjun's, so that a phone of his can be signed in already. */

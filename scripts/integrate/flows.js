@@ -1,4 +1,4 @@
-import { ARJUN, MEENA, RAVI } from './made-up.js'
+import { ARJUN, HARD_DAY, MEENA, RAVI } from './made-up.js'
 
 /**
  * What to do with the thing that has the step's name. `write` types into it, or taps it when nothing can be typed there.
@@ -7,7 +7,8 @@ import { ARJUN, MEENA, RAVI } from './made-up.js'
  * `elsewhere` goes on with another phone, which opens the last link that was seen.
  *
  * @typedef {{ name: string, does: 'tap' | 'write' | 'see', says: string, words?: string, named?: string, stays?: number, optional?: boolean, elsewhere?: boolean }} Step
- * @typedef {{ id: string, title: string, on: string, steps: Step[] }} Flow
+ * `apart` keeps a flow out of the whole film: it is there to be checked, not to be watched.
+ * @typedef {{ id: string, title: string, on: string, steps: Step[], apart?: boolean }} Flow
  */
 
 /**
@@ -16,6 +17,21 @@ import { ARJUN, MEENA, RAVI } from './made-up.js'
  * @type {Flow[]}
  */
 export const FLOWS = [
+  {
+    // First, because it matters most, and nothing may take its time away.
+    id: 'help',
+    title: 'Somebody isn’t well',
+    on: 'Arjun’s phone',
+    apart: true,
+    steps: [
+      { name: 'home.ask', does: 'tap', says: 'Arjun would like to ask something' },
+      { name: 'ask.who', does: 'tap', named: 'Appa', optional: true, says: 'He chooses Appa' },
+      { name: 'ask.write', does: 'tap', optional: true, says: 'Today he would rather write' },
+      { name: 'ask.question', does: 'write', words: HARD_DAY, says: 'He writes that he isn’t well' },
+      { name: 'ask.send', does: 'tap', says: 'And sends it' },
+      { name: 'check.help', does: 'see', says: 'He is shown where to find help' },
+    ],
+  },
   {
     id: 'begin',
     title: 'A family begins',

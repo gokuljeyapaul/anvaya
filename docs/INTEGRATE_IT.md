@@ -7,6 +7,8 @@ For owners, meaning whoever has `admin` on this repository. Put the label `integ
 3. The pull request is put together with today's `main`, also when it is meant for another branch. The backend starts in rehearsal with a made-up family. Each flow in `scripts/integrate/flows.js` is played on a phone of 390x844, by its [step names](FRONTEND.md).
 4. The comment says which flows were played to the end, and at which step the others stopped. It has pictures, short GIFs and a link to the film, and is written anew each time.
 
+**Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show every line of `HELPLINES` that is for them, to be read and tapped. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
+
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
 
 ## What becomes an issue

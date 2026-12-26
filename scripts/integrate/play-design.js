@@ -2,8 +2,10 @@ import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { inPage } from './browser.js'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
+import { seesHelp } from './help.js'
 import { eventually, openHouse, PROJECT } from './house.js'
 import { play } from './play.js'
 import { openSite } from './site.js'
@@ -32,7 +34,7 @@ export async function playDesign(
   const requests = []
   let [flow, step] = ['', 0]
   const site = await openSite((request) => void requests.push({ ...request, flow, step }))
-  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[] }[]} */
+  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }[]} */
   const flows = []
   /** @type {Take['marks']} */
   const marks = []
@@ -52,18 +54,19 @@ export async function playDesign(
       if (one.id === 'answer') link ??= await house.asked()
       if (one.id === 'listen') await needsStory(house, requests)
       const tab = await browser.newPhone()
-      if (one.id === 'listen') await signIn(tab, site.origin, house.session())
+      if (one.id === 'listen' || one.id === 'help') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
       const take = await play(tab, one, {
         ...{ ...how, url, folder: work, newPhone: browser.newPhone },
         onStep: (n) => void (step = n),
       })
       if (one.id === 'ask') link = take.link ?? link
+      const help = one.id === 'help' && (await helpOn(tab, take, house.helplines))
       await tab.close()
       await onTake?.(take)
       marks.push(...take.marks)
       const steps = take.steps.map(({ n, name, says }) => ({ n, name, says }))
-      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps })
+      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) })
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
   } catch (error) {
@@ -78,6 +81,21 @@ export async function playDesign(
   await house?.close()
   site.close()
   return { id: design.id, flows, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+}
+
+/**
+ * What help the last step shows. When it can't be seen, or lacks a line, the flow ends there.
+ *
+ * @param {import('./browser.js').Tab} tab
+ * @param {Take} take
+ * @param {string[]} lines
+ * @returns {Promise<string | null>}
+ */
+async function helpOn(tab, take, lines) {
+  if (take.stoppedAt !== null) return null
+  const help = await inPage(tab, seesHelp, lines)
+  if (help === null) take.stoppedAt = take.steps.at(-1)?.n ?? 1
+  return help
 }
 
 /**
