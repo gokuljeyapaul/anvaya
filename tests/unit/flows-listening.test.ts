@@ -97,6 +97,11 @@ describe('listening', () => {
     )
     await vi.advanceTimersByTimeAsync(3000)
     expect(flow.now()).toMatchObject({ words: { is: 'ready', language: 'ta-IN' }, nextQuestion: 'And then?' })
+    // From now on it looks only for whether the story is still there, and less often.
+    const times = backend.times('seeThread')
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(backend.times('seeThread')).toBe(times)
+    flow.close()
     expect(vi.getTimerCount()).toBe(0)
   })
 

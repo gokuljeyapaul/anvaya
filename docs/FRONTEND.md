@@ -81,7 +81,9 @@ For sharing something, `usePosting({ circleId })`, where a circle is only what t
 
 What became of it is `useThing`:
 
-- Before their own post goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `share(circleId, null)` takes it out of one.
+- Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more.
+- `share(circleId, null)` takes it out of one. Say before that it goes for everybody there. Afterwards `doing` is `stopped`, and `how` says what is true: `unseen`, that it never opened there; `taken_back`, no more than that; `gone`, that nobody there can see it any more. It is about that circle only: somebody may see it in another one.
+- **At `gone`, they were looking at it, and it isn't there for them any more.** `useThing`, `useCircle`, `useGathering` and `useListen` have it. Show a calm sentence such as "This isn't here any more.", with a way home, never as something that went wrong, and never why. A voice has stopped by itself in the last two. Pictures, films and `useSounds` have to be drawn inside the page, so that they go with it.
 - `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
@@ -227,6 +229,11 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
 | `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
 | `thing.translate`                                                     | Having a letter translated                                                                     |
+| `calm.opens`                                                          | When something opens, for whoever shared it. Nobody else ever sees this                        |
+| `calm.stop`, `calm.stopped`                                           | Stopping it before that, and what is said afterwards                                           |
+| `calm.warning`, `calm.share`, `calm.not`                              | Who would see it, before it goes to one more circle, with the yes and the no                   |
+| `calm.take-out`                                                       | The yes to taking it out of a circle where it is open, once they were asked                    |
+| `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
 | `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
@@ -573,6 +580,18 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 - For a private link to a question for a child, say "It opens at 10:42. Send it after that." Before, it is `link_unusable`, as if there were none.
 - Say before a change that it begins the ten minutes anew. When a post comes to be for a child, their own memories with it in them wait anew too.
 - "Just for me" on something from a circle is `createMemory` with that one thing and no circles. Say that it is gone from there too when its owner takes it back. When nothing is left in it, say "What was here is gone.", and offer to delete it.
+
+In `web/src/flows` this is:
+
+| Where                     | What opens later                                   | Stopping it                                               |
+| ------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| `usePosting`, at `shared` | `waits` of each of the `things`                    | `stopSharing(id)`, and then its `stopping`                |
+| `useAsk`, at `sent`       | `opensAt`                                          | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+| `useThing`                | `waits` of a post or memory, `opensAt` of a letter | `share(circleId, null)` or `takeAway()`, and then `doing` |
+| `useGathering`            | `opensAt` of a question                            | `stopQuestion(turnId)`, and then `doing`                  |
+| `useListen`               | `question.opensAt`                                 | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+
+Show the time once, such as "Opens at 10:42", and never let it tick. The flows look again by themselves, and then it is open. At `too_late`, say that it has opened already. Until it is open, no title says that it is shared or that somebody has it.
 
 ### Taking away at once
 
