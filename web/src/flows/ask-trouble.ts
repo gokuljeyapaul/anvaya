@@ -20,6 +20,9 @@ export type AskTrouble =
   | 'not_waiting'
   /** In one gathering, people can be asked only so often in a day. */
   | 'asked_enough'
+  /** It did arrive, as it was before they changed it. Lead them to the circle, where it is. */
+  | 'already_sent'
+  /** They aren't in that circle any more, or it was sent and deleted since. */
   | 'not_found'
   | 'failed'
 
@@ -34,6 +37,7 @@ const TROUBLE: Partial<Record<Refused, AskTrouble>> = {
   said_not_them: 'said_not_them',
   you_blocked_them: 'you_blocked_them',
   not_waiting: 'not_waiting',
+  already_sent: 'already_sent',
   not_found: 'not_found',
 }
 
