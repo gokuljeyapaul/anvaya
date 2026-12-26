@@ -53,9 +53,7 @@ describe('what is said in one circle', () => {
     must(await setMyTag(appa.call, circle, childs(child.id, 'grandfather')))
     must(await setMyTag(meera.call, circle, members(arjun.id, 'wife')))
     const post = await writes(meera.call, 'A drawing', [circle], { forChildId: child.id })
-    const letter = must(
-      await sendLetter(meera.call, circle, { to: 'everyone', text: 'For all', forChildId: child.id }),
-    )
+    const letter = must(await sendLetter(meera.call, circle, { to: 'everyone', text: 'For all', forChildId: child.id }))
     await world.settle()
     const ids = {
       circleId: [circle.id, cousins.id],
