@@ -37,7 +37,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser.close()
   site.close()
-})
+}, 60_000)
 
 it('what Arjun takes back goes from the page that Appa has open, without anybody touching it', async () => {
   const local = await start({ DATABASE: 'memory', FILES: 'memory', WEB_ORIGIN: site.origin })
