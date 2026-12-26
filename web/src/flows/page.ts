@@ -16,7 +16,8 @@ export const troubleWith = (error: Refused): PageTrouble => TROUBLE[error] ?? 'f
 
 const TRY_AGAIN_MS = 10_000
 
-export type PageState<T> = { show: 'loading' } | { show: PageTrouble } | { show: 'ready'; data: T }
+/** `gone`: they were looking at it, and it isn't there for them any more. Never say why, or who did it. */
+export type PageState<T> = { show: 'loading' } | { show: PageTrouble | 'gone' } | { show: 'ready'; data: T }
 
 export interface PageFlow<T> extends Flow<PageState<T>> {
   /** Also to try again, or to look for something new. */
@@ -29,6 +30,7 @@ export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number |
   const state = hold<PageState<T>>({ show: 'loading' })
   let timer: ReturnType<typeof setTimeout> | undefined
   let latest = 0
+  let wasShown = false
 
   function open(): Promise<void> {
     if (state.now().show !== 'ready') state.set({ show: 'loading' })
@@ -43,7 +45,7 @@ export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number |
     show(result)
     // Whoever is signed out is typing now, and nothing may take that away.
     const { show: shown } = state.now()
-    const mayChange = shown !== 'signed_out' && shown !== 'not_found'
+    const mayChange = shown !== 'signed_out' && shown !== 'not_found' && shown !== 'gone'
     const wait = waitFor(state.now())
     if (wait !== undefined && mayChange) timer = setTimeout(() => void look(), wait)
   }
@@ -55,13 +57,15 @@ export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number |
 
   function show(result: Result<T>): void {
     if (result.ok) {
+      wasShown = true
       state.set({ show: 'ready', data: result.data })
       return
     }
     const trouble = troubleWith(result.error)
     // What they are looking at is better than nothing, unless it isn't theirs any more.
     const mayStay = trouble === 'offline' || trouble === 'failed'
-    if (state.now().show !== 'ready' || !mayStay) state.set({ show: trouble })
+    if (state.now().show !== 'ready' || !mayStay)
+      state.set({ show: trouble === 'not_found' && wasShown ? 'gone' : trouble })
   }
 
   return {

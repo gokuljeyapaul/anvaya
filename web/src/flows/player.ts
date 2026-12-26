@@ -39,6 +39,8 @@ export interface Player extends Flow<PlayerState> {
   /** Only one thing plays at a time. Comes back when it has ended, or something else began. */
   play: (what: string, source: Source) => Promise<Played>
   stop: () => void
+  /** For something that is gone: its address goes too. */
+  forget: () => void
 }
 
 const WHY: Partial<Record<Refused, PlayTrouble>> = { offline: 'offline', still_working: 'still_working' }
@@ -119,5 +121,12 @@ export function createPlayer(newSound: () => Sound): Player {
     })
   }
 
-  return { now: state.now, watch: state.watch, play, stop }
+  function forget(): void {
+    stop()
+    ready = null
+    if (sound) sound.src = ''
+    state.set({ is: 'quiet' })
+  }
+
+  return { now: state.now, watch: state.watch, play, stop, forget }
 }
