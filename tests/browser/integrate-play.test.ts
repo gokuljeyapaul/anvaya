@@ -40,8 +40,7 @@ it('plays every flow with the real backend, and finds only what the backend real
     flows.map(({ id, stoppedAt }) => [id, stoppedAt]),
     errors,
   ).toEqual(FLOWS.map(({ id }) => [id, null]))
-  // Our contract has no helplines yet, so kind words are the most there can be.
-  expect(flows[0]).toMatchObject({ id: 'help', help: 'words' })
+  expect(flows[0]).toMatchObject({ id: 'help', help: 'lines' })
   expect(gaps).toMatchObject([
     { kind: 'unknown', method: 'GET', route: '/v1/moods/today' },
     { kind: 'marked', words: 'How many stories wait to be told' },

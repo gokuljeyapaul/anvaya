@@ -1,3 +1,4 @@
+import { callAddress, HELP_ABROAD, helplinesFor } from '@anvaya/shared'
 import type { Circle, Member, Turn } from '@anvaya/shared'
 import { createClient } from '../../../web/src/api/client'
 import type { Result } from '../../../web/src/api/client'
@@ -174,8 +175,16 @@ function writes(circleId: Circle['id'], tellerId: Member['id']): void {
     const sent = { kind: 'text', text: question.value } as const
     const { thread } = must(await call('ask', { circleId, tellerId, question: sent, withoutJoining: true }))
     page('Your question is on its way')
-    if (thread.turns[0]?.check?.help)
-      add('p', 'check.help', 'You are not alone. Please talk to somebody you trust today')
+    if (!thread.turns[0]?.check?.help) return
+    const help = add('p', 'check.help', 'You are not alone. ')
+    const opens = (text: string, href: string) => {
+      help.append(Object.assign(document.createElement('a'), { textContent: text, href, rel: 'noreferrer' }), ' ')
+    }
+    for (const { phone, orPhone } of helplinesFor(false)) {
+      opens(phone, callAddress(phone))
+      if (orPhone) opens(orPhone, callAddress(orPhone))
+    }
+    opens('Not in India?', HELP_ABROAD)
   })
 }
 

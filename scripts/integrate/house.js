@@ -93,8 +93,7 @@ async function moveIn(url, origin, sound) {
     return audioId
   }
   return {
-    /** Whom somebody can call, once the contract says it. @type {string[]} */
-    helplines: (shared.HELPLINES ?? []).map((/** @type {any} */ one) => String(one.number)),
+    helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
     /** Arjun's, so that a phone of his can be signed in already. */
@@ -115,6 +114,18 @@ async function moveIn(url, origin, sound) {
     },
     hasNews: async () => (await does('GET', '/me/news')).items.length > 0,
   }
+}
+
+/**
+ * What Arjun has to be shown when he isn't well: every number for a grown-up, and where to look abroad. None when the
+ * contract is from before there were any.
+ *
+ * @param {any} shared
+ * @returns {string[]}
+ */
+export function helplinesIn({ helplinesFor, HELP_ABROAD }) {
+  const numbers = helplinesFor?.(false).flatMap((/** @type {any} */ { phone, orPhone }) => [phone, orPhone]) ?? []
+  return [...numbers, HELP_ABROAD && new URL(HELP_ABROAD).host].filter(Boolean)
 }
 
 /** @param {any} shared @returns {(method: string, path: string) => boolean} */
