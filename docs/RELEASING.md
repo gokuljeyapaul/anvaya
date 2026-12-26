@@ -59,6 +59,7 @@ It deploys only what a run of **Release** made, and touches nothing when:
 - the tag was moved since
 - something else went live since the release was made, because nobody tried the two together. Make a new release
 - Sarvam refuses the key
+- it wasn’t made by a run of **Release** on `main` that found it can be released, whoever says so
 - the design in it isn't there or isn't complete
 - only the failed part of an old run is started again. Choose **Re-run all jobs**
 
