@@ -1,6 +1,5 @@
 import type { CircleId, Named, Post } from '@anvaya/shared'
-import { useState } from 'react'
-import { nameIn } from '../../../web/src/flows'
+import { nameIn, useAskToShare } from '../../../web/src/flows'
 import type { ThingPage, useThing } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { atTime } from '../dates'
@@ -14,43 +13,12 @@ interface Props {
   page: ThingPage
   flow: Flow
 }
-type Asking = { is: 'share'; id: CircleId; sharing: Sharing } | { is: 'take_out'; id: CircleId }
-
-/** Nothing goes to a circle before they know who would see it there, and nothing leaves one without a question. */
-function useAsking(flow: Flow) {
-  const [asking, setAsking] = useState<Asking | null>(null)
-  const look = async (id: CircleId) => {
-    const sharing = await flow.lookAtSharing(id)
-    setAsking(sharing && { is: 'share', id, sharing })
-  }
-  const close = () => {
-    setAsking(null)
-  }
-  return {
-    asking,
-    look,
-    close,
-    askToTakeOut(id: CircleId) {
-      setAsking({ is: 'take_out', id })
-    },
-    async share(id: CircleId, mark: string) {
-      await flow.share(id, mark)
-      const now = flow.now()
-      const isOther = now.show === 'ready' && now.data.doing.is === 'refused' && now.data.doing.why === 'look_again'
-      if (isOther) await look(id)
-      else close()
-    },
-    takeOut(id: CircleId) {
-      close()
-      void flow.share(id, null)
-    },
-  }
-}
+type Asks = ReturnType<typeof useAskToShare>
 
 /** Where it is shared. */
 export function WhoSees({ thing: { circles, waits = [] }, page, flow }: Props) {
   const copy = useWords()
-  const does = useAsking(flow)
+  const [asking, asks] = useAskToShare(flow)
   const shared = circles ?? []
   const isWorking = page.doing.is === 'working'
   const nameOf = (id: CircleId) => page.circles.find((circle) => circle.id === id)?.name
@@ -63,7 +31,7 @@ export function WhoSees({ thing: { circles, waits = [] }, page, flow }: Props) {
           circle={nameOf(circleId)}
           isStopping={isWorking}
           stop={() => {
-            does.takeOut(circleId)
+            void flow.share(circleId, null)
           }}
         />
       ))}
@@ -77,8 +45,8 @@ export function WhoSees({ thing: { circles, waits = [] }, page, flow }: Props) {
             aria-pressed={shared.includes(id)}
             disabled={isWorking || waits.some(({ circleId }) => circleId === id)}
             onClick={() => {
-              if (shared.includes(id)) does.askToTakeOut(id)
-              else void does.look(id)
+              if (shared.includes(id)) asks.askToTakeOut(id)
+              else void asks.look(id)
             }}
             data-step="thing.circle"
           >
@@ -86,8 +54,8 @@ export function WhoSees({ thing: { circles, waits = [] }, page, flow }: Props) {
           </button>
         ))}
       </div>
-      {does.asking ? (
-        <Asked asking={does.asking} does={does} page={page} />
+      {asking ? (
+        <Asked asking={asking} asks={asks} page={page} />
       ) : (
         <p className="small soft">{copy.mine.circlesNote}</p>
       )}
@@ -108,24 +76,22 @@ function Left({ ids, isWorking, flow }: { ids: CircleId[]; isWorking: boolean; f
   )
 }
 
-type AskedOf = Pick<Props, 'page'> & { asking: Asking; does: ReturnType<typeof useAsking> }
-function Asked({ asking, does, page }: AskedOf) {
+interface AskedOf extends Pick<Props, 'page'> {
+  asking: NonNullable<Asks[0]>
+  asks: Asks[1]
+}
+function Asked({ asking, asks, page }: AskedOf) {
   const circle = page.circles.find(({ id }) => id === asking.id)?.name ?? ''
-  if (asking.is === 'take_out') {
-    const yes = () => {
-      does.takeOut(asking.id)
-    }
-    return <TakeOut circle={circle} yes={yes} no={does.close} />
-  }
-  const { id, sharing } = asking
+  const yes = () => void asks.yes()
+  if (asking.is === 'take_out') return <TakeOut circle={circle} yes={yes} no={asks.no} />
   return (
     <Warning
-      sharing={sharing}
+      sharing={asking.sharing}
       members={page.members}
       circle={circle}
       isWorking={page.doing.is === 'working'}
-      yes={() => void does.share(id, sharing.mark)}
-      no={does.close}
+      yes={yes}
+      no={asks.no}
     />
   )
 }
