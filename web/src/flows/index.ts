@@ -33,8 +33,10 @@ export {
   useLettersOut,
   useListen,
   usePosting,
+  usePreview,
   useSecret,
   useProfile,
+  useShelf,
   useSide,
   useSignIn,
   useSignUp,
@@ -64,6 +66,9 @@ export { shareLink } from './share'
 export type { Shared } from './share'
 export type { Shared as SharedThing, When } from './sharing'
 export type { LetterOut, LettersOut } from './letters-out'
+export type { PreviewState, PreviewTrouble } from './preview'
+export { sceneAt } from './puppets'
+export type { Shelf } from './shelf'
 export type { ProfileState, ProfileTrouble, Written } from './profile'
 export { isReadyToAdd } from './side'
 export type { SideState, SideTrouble } from './side'

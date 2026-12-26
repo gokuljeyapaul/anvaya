@@ -8,6 +8,8 @@ import type { Refused } from './page'
 export interface Sound {
   src: string
   currentTime: number
+  /** In seconds. NaN or infinite while nobody knows. */
+  duration?: number
   onended: ((event: Event) => unknown) | null
   onerror: ((event: Event) => unknown) | null
   play: () => Promise<void>
@@ -21,7 +23,8 @@ export type PlayTrouble = 'offline' | 'still_working' | 'tap_again' | 'failed'
 export type PlayerState =
   | { is: 'quiet' }
   | { is: 'loading'; what: string }
-  | { is: 'playing'; what: string; atMs: number }
+  /** `ofMs` is how long it is, once that is known. */
+  | { is: 'playing'; what: string; atMs: number; ofMs?: number }
   | { is: 'failed'; what: string; why: PlayTrouble }
 
 /** What was said in a conversation. */
@@ -47,6 +50,9 @@ const WHY: Partial<Record<Refused, PlayTrouble>> = { offline: 'offline', still_w
 export const whyNoSound = (error: Refused): PlayTrouble => WHY[error] ?? 'failed'
 
 const LOOK_EVERY_MS = 100
+
+const lengthOf = ({ duration }: Sound) =>
+  duration !== undefined && Number.isFinite(duration) && duration > 0 ? { ofMs: Math.round(duration * 1000) } : {}
 
 export function createPlayer(newSound: () => Sound): Player {
   const state = hold<PlayerState>({ is: 'quiet' })
@@ -90,7 +96,7 @@ export function createPlayer(newSound: () => Sound): Player {
           fail('failed')
         }
         const look = () => {
-          state.set({ is: 'playing', what, atMs: Math.round(speaker.currentTime * 1000) })
+          state.set({ is: 'playing', what, atMs: Math.round(speaker.currentTime * 1000), ...lengthOf(speaker) })
         }
         speaker.play().then(
           () => {
