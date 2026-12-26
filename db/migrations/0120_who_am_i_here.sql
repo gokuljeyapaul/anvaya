@@ -70,14 +70,16 @@ create index on child_shelf (put_by);
 
 -- What there is already. Whoever made a profile has said that they are the parent. And a circle is allowed only where they
 -- have shared something for the child themselves: its people know the nickname from there. Not where the profile was only
--- made, and not for a letter, which only its readers have seen.
+-- made, and not for a letter, or a question that only the two who talk have heard.
 insert into guardian (child_id, person_id, agreed_at) select id, guardian_id, created_at from child;
 insert into child_circle (child_id, circle_id, person_id)
-  select distinct child.id, post_circle.circle_id, child.guardian_id
+  select child.id, shared.circle_id, child.guardian_id
     from child
-    join post on post.child_id = child.id and post.author_id = child.guardian_id
-    join post_circle on post_circle.post_id = post.id
-    join circle_member on circle_member.circle_id = post_circle.circle_id
+    join (select child_id, author_id, circle_id from post join post_circle on post_circle.post_id = post.id
+          union select child_id, author_id, circle_id from turn join thread on thread.id = turn.thread_id
+           where exists (select 1 from turn story where story.thread_id = thread.id and story.speaker_confirmed_by is not null)
+      ) shared on shared.child_id = child.id and shared.author_id = child.guardian_id
+    join circle_member on circle_member.circle_id = shared.circle_id
      and circle_member.person_id = child.guardian_id and circle_member.removed_at is null;
 
 -- Words in a tag are looked at, and can be reported, like a name. The two columns are worked out from the others, so they
@@ -89,13 +91,13 @@ alter table safety_check
     when post_id is not null then 'post' when letter_id is not null then 'letter'
     when memory_id is not null then 'memory' when turn_id is not null then 'turn'
     when person_id is not null then 'person' when circle_id is not null then 'circle'
-    when tag_id is not null then 'tag' else 'invitation' end) stored,
+    when thread_id is not null then 'thread' when tag_id is not null then 'tag' else 'invitation' end) stored,
   add column thing_id uuid not null generated always as
-    (coalesce(post_id, letter_id, memory_id, turn_id, person_id, circle_id, tag_id, invitation_id)) stored,
+    (coalesce(post_id, letter_id, memory_id, turn_id, person_id, circle_id, thread_id, tag_id, invitation_id)) stored,
   add constraint safety_check_of_one_thing
-    check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, tag_id, invitation_id) = 1);
--- It went with the column, where there was one.
-create index on safety_check (thing_id);
+    check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, thread_id, tag_id, invitation_id) = 1);
+-- It went with the column.
+create index safety_check_thing_id_idx on safety_check (thing_id);
 
 alter table tag enable row level security;
 alter table guardian enable row level security;

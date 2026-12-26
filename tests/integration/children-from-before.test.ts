@@ -19,9 +19,10 @@ const BUJJI = id(7)
 const POST = id(10)
 const SCHOOL = id(11)
 const THREAD = id(12)
-const QUESTION = id(13)
+const OFFICE = id(14)
+const UNHEARD = id(15)
 
-it('a child from before is allowed only where their adult has shared something for them, and that adult is their parent', async () => {
+it('a child from before is allowed only where everybody knows of them from their adult, and that adult is their parent', async () => {
   const names = (await readdir(MIGRATIONS)).filter((name) => name.endsWith('.sql')).toSorted()
   const folder = await newFolder()
   for (const name of names.filter((one) => one.slice(0, 4) <= LAST)) {
@@ -30,7 +31,7 @@ it('a child from before is allowed only where their adult has shared something f
   const db = await migrate(folder)
   await db.exec(`
     insert into person (id, name, language) values ('${MEERA}', 'Meera', 'en-IN');
-    insert into circle (id, name) values ('${HOME}', 'Family'), ('${COUSINS}', 'Cousins'), ('${LEFT}', 'Left'), ('${SCHOOL}', 'School');
+    insert into circle (id, name) values ('${HOME}', 'Family'), ('${COUSINS}', 'Cousins'), ('${LEFT}', 'Left'), ('${SCHOOL}', 'School'), ('${OFFICE}', 'Office');
     insert into circle_member (circle_id, person_id, role) select circle.id, person.id, 'core' from circle, person;
     insert into child (id, circle_id, guardian_id, name, age_band)
       values ('${KAVYA}', '${HOME}', '${MEERA}', 'Kavya', '4-6'), ('${BUJJI}', '${HOME}', '${MEERA}', 'Bujji', '0-3');
@@ -38,9 +39,11 @@ it('a child from before is allowed only where their adult has shared something f
     insert into post_circle (post_id, circle_id) values ('${POST}', '${COUSINS}'), ('${POST}', '${LEFT}');
     update circle_member set removed_at = now() where circle_id = '${LEFT}';
     insert into safety_check (post_id, author_id, content, status) values ('${POST}', '${MEERA}', 'x', 'fine');
-    insert into thread (id, circle_id, asked_by, teller_id, title) values ('${THREAD}', '${SCHOOL}', '${MEERA}', '${MEERA}', 'Drawing');
+    insert into thread (id, circle_id, asked_by, teller_id, title) values ('${THREAD}', '${SCHOOL}', '${MEERA}', '${MEERA}', 'Drawing'), ('${UNHEARD}', '${OFFICE}', '${MEERA}', '${MEERA}', null);
     insert into turn (id, thread_id, author_id, kind, text, child_id)
-      values ('${QUESTION}', '${THREAD}', '${MEERA}', 'question', 'What did you draw?', '${KAVYA}');
+      select gen_random_uuid(), id, '${MEERA}', 'question', 'What did you draw?', '${KAVYA}' from thread;
+    insert into turn (thread_id, author_id, kind, text, speaker_confirmed_by, speaker_confirmed_at)
+      values ('${THREAD}', '${MEERA}', 'story', 'The sea', '${MEERA}', now());
     insert into safety_check (thread_id, author_id, content, status) values ('${THREAD}', '${MEERA}', 'x', 'fine');`)
   const rows = async (sql: string) => (await db.query(sql)).rows
   const checks = 'select kind, thing_id, status from safety_check order by thing_id'
