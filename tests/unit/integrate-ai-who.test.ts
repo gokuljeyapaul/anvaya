@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { mayIntegrate } from '../../scripts/integrate/ai/may'
+import { settings } from '../../scripts/integrate/ai/settings'
+
+const SHA = 'a'.repeat(40)
+const labeled = (login: string, name = settings.label) => ({ event: 'labeled', label: { name }, actor: { login } })
+const good = {
+  repository: 'nishthara/anvaya',
+  run: { sha: SHA, actor: 'nishthara', triggeredBy: 'nishthara' },
+  pull: {
+    number: 70,
+    state: 'open',
+    head: { sha: SHA, repo: { full_name: 'nishthara/anvaya' } },
+    user: { login: 'designer' },
+    labels: [{ name: settings.label }],
+  },
+  events: [labeled('nishthara')],
+  permissions: { nishthara: 'admin', designer: 'admin', helper: 'write' } as Record<string, string>,
+  askedToday: 0,
+  doneFor: null as string | null,
+}
+type Asked = typeof good
+const why = (change: (asked: Asked) => unknown) => {
+  const asked = structuredClone(good)
+  change(asked)
+  const said = mayIntegrate(asked)
+  return said.go ? 'go' : said.why
+}
+
+describe('who may have a pull request integrated', () => {
+  it('an owner, for a pull request of an owner, in this repository', () => {
+    expect(why(() => null)).toBe('go')
+  })
+
+  it.each<[string, (asked: Asked) => unknown, RegExp]>([
+    ['it comes from a fork', (a) => (a.pull.head.repo.full_name = 'stranger/anvaya'), /another repository/],
+    ['the fork is gone', (a) => (a.pull.head.repo = null as never), /another repository/],
+    ['it is closed', (a) => (a.pull.state = 'closed'), /open/],
+    ['the label was taken off', (a) => (a.pull.labels = []), /label/],
+    ['a helper put the label on', (a) => (a.events = [labeled('helper')]), /owner/],
+    ['a helper put it on last', (a) => a.events.push(labeled('helper')), /owner/],
+    ['an owner put on only another label', (a) => (a.events = [labeled('nishthara', 'bug')]), /owner/],
+    ['nobody knows who put it on', (a) => (a.events = []), /owner/],
+    ['a stranger wrote it', (a) => (a.pull.user.login = 'stranger'), /owner/],
+    ['a helper pushed to it', (a) => (a.run.actor = 'helper'), /owner/],
+    ['a helper ran it again', (a) => (a.run.triggeredBy = 'helper'), /owner/],
+    ['somebody is called constructor', (a) => (a.pull.user.login = 'constructor'), /owner/],
+    ['it has a newer commit', (a) => (a.pull.head.sha = 'b'.repeat(40)), /newer/],
+    ['the commit is no commit', (a) => (a.run.sha = a.pull.head.sha = '--upload-pack=x'), /commit/],
+    ['this commit was integrated already', (a) => (a.doneFor = SHA), /already/],
+    ['there were enough today', (a) => (a.askedToday = settings.runsInADay), /today/],
+  ])('not when %s', (_name, change, reason) => {
+    expect(why(change)).toMatch(reason)
+  })
+})
