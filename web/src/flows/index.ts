@@ -3,12 +3,16 @@ export type { AdminFlow, AdminState, AdminTrouble, Because, Evidence, Whose } fr
 export type { AloudDoing, AloudItem, AloudPage, Wanted } from './aloud'
 export type { AnswerState, Question } from './answer'
 export { isReady } from './ask'
-export type { AskState } from './ask'
+export type { AskState } from './ask-state'
 export type { Askable, Place } from './askable'
 export type { AskTrouble } from './ask-trouble'
 export type { BlockingFlow, BlockingPage } from './blocking'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
+export type { AboutChild, ChildPage, ChildrenPage, ChildState, ChildTrouble, NewChild } from './children'
+export type { ChildViewState, HandOver, LeaveTrouble } from './child-view'
+export type { ChildPosts } from './child-posts'
+export type { ForOne } from './for-child'
 export type { CirclePage } from './circle'
 export { mayAskSomebody } from './dispute'
 export type { EntryTrouble } from './entering'
@@ -25,6 +29,11 @@ export {
   useAnswer,
   useAsk,
   useBlocking,
+  useChild,
+  useChildPosts,
+  useChildView,
+  useChildsPhone,
+  useChildren,
   useCircle,
   useDispute,
   useFile,
@@ -32,15 +41,18 @@ export {
   useInvite,
   useJoin,
   useGathering,
+  useHandOver,
   useLettersOut,
   useListen,
   useMyVoice,
   useNewMemory,
   usePosting,
+  usePreview,
   useSecret,
   useProfile,
   useReport,
   useReports,
+  useShelf,
   useSide,
   useSignIn,
   useSignUp,
@@ -77,6 +89,9 @@ export { shareLink } from './share'
 export type { Shared } from './share'
 export type { Shared as SharedThing, When } from './sharing'
 export type { LetterOut, LettersOut } from './letters-out'
+export type { PreviewState, PreviewTrouble } from './preview'
+export { sceneAt } from './puppets'
+export type { Shelf } from './shelf'
 export type { ProfileState, ProfileTrouble, Written } from './profile'
 export { isReadyToAdd } from './side'
 export type { SideState, SideTrouble } from './side'

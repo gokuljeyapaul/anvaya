@@ -1,6 +1,7 @@
 import type { Circle, CircleId, Happened, Member, Profile } from '@anvaya/shared'
 import { FILE_TYPES } from './files-up'
 import type { FileToSend } from './files-up'
+import type { ForOne } from './for-child'
 import type { PageTrouble } from './page'
 import type { PlayerState } from './player'
 import type { PostTrouble } from './post-trouble'
@@ -25,7 +26,7 @@ export type PostingState =
   | { show: PageTrouble }
   /** They aren't in a circle yet. */
   | { show: 'no_circle' }
-  | {
+  | ({
       show: 'writing'
       me: Profile
       circles: Circle[]
@@ -46,7 +47,7 @@ export type PostingState =
       /** Letters that have gone already. The next `send` goes only to the others. */
       sentTo: CircleId[]
       sound: PlayerState
-    }
+    } & ForOne)
   /** Look at `check` of each: until it is null or fine, nobody else sees it. */
   | { show: 'shared'; circles: Circle[]; things: Shared[] }
 
