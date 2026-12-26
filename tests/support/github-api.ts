@@ -1,0 +1,186 @@
+import { createServer } from 'node:http'
+import type { IncomingMessage } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterAll } from 'vitest'
+
+export const REPOSITORY = 'family/anvaya'
+const BOT = { login: 'github-actions[bot]', type: 'Bot' }
+
+interface Written {
+  number: number
+  id: number
+  body: string
+  state: string
+  title?: string
+  labels?: string[]
+  user: { login: string; type: string }
+}
+/** What the stand-in for GitHub knows. */
+export interface Known {
+  roles: Record<string, string>
+  files: string[]
+  isDraft: boolean
+  /** What it says when it is asked to make it a draft. */
+  drafts: 'yes' | 'refuses' | 'only says so'
+  comments: Written[]
+  issues: Written[]
+  assets: { id: number; name: string; type: string; bytes: number }[] | null
+  fails: RegExp | null
+}
+export interface Asked {
+  method: string
+  path: string
+  body: Record<string, unknown>
+}
+
+export const byUs = (number: number, body: string, more: Partial<Written> = {}): Written => ({
+  number,
+  id: number,
+  body,
+  state: 'open',
+  user: BOT,
+  ...more,
+})
+
+/** What was sent, or how long it is when it is a file. */
+async function sentWith(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const pieces: Uint8Array[] = []
+  for await (const piece of request) pieces.push(piece as Uint8Array)
+  const sent = Buffer.concat(pieces)
+  if (request.headers['content-type'] !== 'application/json') return { bytes: sent.length }
+  return JSON.parse(sent.toString()) as Record<string, unknown>
+}
+
+/** Answers as api.github.com does, for the few things we ask. Nothing leaves this machine. */
+export async function standInGitHub() {
+  let known: Known
+  const asked: Asked[] = []
+  let last = 500
+
+  const answers: [RegExp, (parts: string[], body: Record<string, unknown>, type: string) => [number, unknown]][] = [
+    [
+      /^GET \/collaborators\/([^/]+)\/permission$/,
+      ([login = '']) => {
+        const permission = known.roles[login]
+        return permission === undefined ? [404, {}] : [200, { permission, user: { login, type: 'User' } }]
+      },
+    ],
+    [/^GET \/pulls\/12\/files$/, () => [200, known.files.map((filename) => ({ filename }))]],
+    [/^GET \/pulls\/12$/, () => [200, { node_id: 'PR_12', draft: known.isDraft }]],
+    [
+      /^POST \/graphql$/,
+      () => {
+        if (known.drafts === 'refuses') {
+          return [200, { data: null, errors: [{ message: 'Resource not accessible by integration' }] }]
+        }
+        known.isDraft = known.drafts === 'yes'
+        return [200, { data: { convertPullRequestToDraft: { pullRequest: { isDraft: known.isDraft } } } }]
+      },
+    ],
+    [/^GET \/issues\/12\/comments$/, () => [200, known.comments]],
+    [
+      /^POST \/issues\/12\/comments$/,
+      (_parts, { body }) => [201, known.comments[known.comments.push(byUs((last += 1), String(body))) - 1]],
+    ],
+    [
+      /^PATCH \/issues\/(?:comments\/)?(\d+)$/,
+      ([id], body) => {
+        const one = [...known.comments, ...known.issues].find(({ number }) => String(number) === id)
+        return one ? [200, Object.assign(one, body)] : [404, {}]
+      },
+    ],
+    [/^GET \/issues$/, () => [200, known.issues]],
+    [/^GET \/issues\/(\d+)$/, ([id]) => [200, known.issues.find(({ number }) => String(number) === id)]],
+    [
+      /^POST \/issues$/,
+      (_parts, { body, title, labels }) => {
+        const issue = byUs((last += 1), String(body), { title: String(title), labels: labels as string[] })
+        known.issues.push(issue)
+        return [201, issue]
+      },
+    ],
+    [/^GET \/releases\/tags\/films$/, () => (known.assets ? [200, { id: 9 }] : [404, {}])],
+    [
+      /^POST \/releases$/,
+      () => {
+        known.assets = []
+        return [201, { id: 9 }]
+      },
+    ],
+    [/^GET \/releases\/9\/assets$/, () => [200, known.assets ?? []]],
+    [
+      /^POST \/releases\/9\/assets\?name=([\w.-]+)$/,
+      ([name = ''], { bytes }, type) => {
+        const asset = { id: (last += 1), name, type, bytes: Number(bytes) }
+        known.assets?.push(asset)
+        return [201, asset]
+      },
+    ],
+    [
+      /^DELETE \/releases\/assets\/(\d+)$/,
+      ([id]) => {
+        known.assets = (known.assets ?? []).filter((one) => String(one.id) !== id)
+        return [204, null]
+      },
+    ],
+  ]
+
+  function found(asked: string, body: Record<string, unknown>, type: string): [number, unknown] {
+    const [say] = answers.filter(([shape]) => shape.test(asked))
+    const parts = say?.[0].exec(asked)?.slice(1).map(decodeURIComponent) ?? []
+    return say?.[1](parts, body, type) ?? [404, {}]
+  }
+
+  async function answer(request: IncomingMessage): Promise<[number, unknown]> {
+    const { method = 'GET', url = '', headers } = request
+    const type = headers['content-type'] ?? ''
+    const body = await sentWith(request)
+    const { pathname, searchParams } = new URL(url, 'http://localhost')
+    const name = searchParams.get('name')
+    const path = pathname.replace(`/repos/${REPOSITORY}`, '') + (name === null ? '' : `?name=${name}`)
+    asked.push({ method, path, body })
+    if (headers.authorization !== 'Bearer made-up-token') return [401, {}]
+    if (known.fails?.test(`${method} ${path}`)) return [500, {}]
+    // All of ours fit on one page.
+    if (searchParams.get('page') === '2') return [200, []]
+    return found(`${method} ${path}`, body, type)
+  }
+
+  const server = createServer((request, response) => {
+    void answer(request).then(([status, body]) => {
+      response.writeHead(status, { 'content-type': 'application/json' })
+      response.end(status === 204 ? undefined : JSON.stringify(body))
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  afterAll(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
+  return {
+    env: {
+      GITHUB_API_URL: url,
+      GITHUB_GRAPHQL_URL: `${url}/graphql`,
+      GITHUB_UPLOAD_URL: url,
+      GITHUB_REPOSITORY: REPOSITORY,
+      GITHUB_TOKEN: 'made-up-token',
+    },
+    asked,
+    begin(more: Partial<Known>): Known {
+      asked.length = 0
+      known = {
+        roles: { arjun: 'admin', meera: 'admin' },
+        files: ['web-grey/src/ask.tsx'],
+        isDraft: true,
+        drafts: 'yes',
+        comments: [],
+        issues: [],
+        assets: null,
+        fails: null,
+        ...more,
+      }
+      return known
+    },
+  }
+}
