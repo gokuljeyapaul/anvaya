@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { countriesIn, useProfile } from '../../../web/src/flows'
 import type { ProfileState } from '../../../web/src/flows'
-import { useLanguage, useWords } from '../copy'
+import { useLanguage } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { Choice, Field, LanguageChoice } from '../parts/fields'
 import { MayAi } from '../parts/may-ai'
