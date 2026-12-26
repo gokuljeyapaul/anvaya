@@ -1,4 +1,5 @@
 import type { DatabasePort } from '../integrations/ports'
+import { isNameKind } from './names'
 
 /** As SQL over `admin_case`: somebody or a look says that it is about a child, and no admin has answered yet. */
 export const isOpenChildCase = (row = 'admin_case') =>
@@ -10,18 +11,21 @@ export const isOvertaken = `(${isOpenChildCase()} and exists (
     and (newer.opened_at, newer.id) > (admin_case.opened_at, admin_case.id)))`
 
 /**
- * While a child case about this thing waits, or an order about it stands, whatever it said then, nothing opens it: no
- * look, no report that is taken back, no other words, and no answer to another case. Whoever writes 'fine' asks this
- * first, and writes what it answers instead. The database asks again and refuses. With 'for_admin' other words change
- * nothing later either, because of the order, or because somebody said so. A name would then be gone for good.
+ * While a child case about this thing waits, while a no to one stands, or while an order does, whatever it said
+ * then, nothing opens it: no look, no report that is taken back, no other words, and no answer to another case. Whoever
+ * writes 'fine' asks this first, and writes what it answers instead. The database asks again and refuses. With
+ * 'for_admin' other words change nothing later either. A name would then be gone for good, unless there is an order.
  */
 export async function closedForAdmins(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
-  const [waits] = await tx.query<{ status: 'held' | 'for_admin' }>(
-    `select case when is_ordered or not (said_child = '{}' or kind in ('person', 'circle', 'thread')) then 'for_admin' else 'held' end as status
-       from admin_case where thing_id = $1 and (is_ordered or ${isOpenChildCase()}) order by status limit 1`,
+  const [closed] = await tx.query<{ isForGood: boolean; waits: boolean }>(
+    `select coalesce(bool_or(is_ordered or (not ${isNameKind('kind')}
+              and (said_no_at is not null or (${isOpenChildCase()} and said_child <> '{}')))), false) as "isForGood",
+            coalesce(bool_or(${isOpenChildCase()}), false) as waits
+       from admin_case where thing_id = $1`,
     [thingId],
   )
-  return waits?.status ?? null
+  if (closed?.isForGood) return 'for_admin'
+  return closed?.waits ? 'held' : null
 }
 
 /**

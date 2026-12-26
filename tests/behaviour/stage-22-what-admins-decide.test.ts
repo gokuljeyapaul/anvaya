@@ -119,7 +119,7 @@ it('22.12 an admin gets a short message that something waits, and without any ad
   expect(await found(meera.call, circle)).not.toContain('jackfruit')
 })
 
-it('22.13 while a child case waits, nothing else opens what it is about', async () => {
+it('22.13 while a child case waits and after a no to it, nothing else opens what it is about', async () => {
   const { world, arjun, meera, appa, circle } = family
   const lakshmi = await admin(world)
   const id = await writes(arjun.call, `At the river ${CHILD}`, [circle])
@@ -127,7 +127,13 @@ it('22.13 while a child case waits, nothing else opens what it is about', async 
   must(await changePost(arjun.call, id, { text: 'Mangoes' }))
   await world.settle()
   expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
-  must(await decide(lakshmi.call, (await onlyCase(lakshmi.call)).id, 'closed'))
+  const { id: caseId } = await onlyCase(lakshmi.call)
+  must(await decide(lakshmi.call, caseId, 'closed'))
   await world.settle()
-  expect(must(await seePost(appa.call, id)).text).toBe('Mangoes')
+  must(await changePost(arjun.call, id, { text: 'Jackfruit' }))
+  await world.settle()
+  expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+  must(await decide(lakshmi.call, caseId, 'open'))
+  await world.settle()
+  expect(must(await seePost(appa.call, id)).text).toBe('Jackfruit')
 })

@@ -74,6 +74,7 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     return done.ok
   }
 
-  const { open, close, kept } = page
-  return { now: state.now, watch: state.watch, open, close, kept: asList(kept), more: older.more, takeOffTag }
+  const { open, close } = page
+  const kept = asList(page.kept)
+  return { now: state.now, watch: state.watch, open, close, kept, more: older.more, takeOffTag }
 }

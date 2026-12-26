@@ -2,8 +2,8 @@ import type { MediaId, TurnId } from '@anvaya/shared'
 import { noteWhenItOpens } from '../../access/opened'
 import { OWN_CITY } from '../../access/safe'
 import { startAnew, tellNew } from '../../access/sight'
+import { isName } from '../../access/names'
 import type { DatabasePort } from '../../integrations/ports'
-import { isName } from './closing'
 import type { Which } from './things'
 import { readersOf } from './watched'
 
@@ -111,7 +111,7 @@ export type Opening = ReturnType<typeof createOpening>
 
 /** Others read a name, a city and a picture where they stand, so closing them takes all of it away from there. */
 export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<void> {
-  if (!isName({ kind, id })) return
+  if (!isName({ kind })) return
   await startAnew(tx, await readersOf(tx, { kind, id }))
   if (kind === 'circle') {
     await tx.query(`update circle set wanted_name = coalesce(wanted_name, name), name = '?' where id = $1`, [id])
