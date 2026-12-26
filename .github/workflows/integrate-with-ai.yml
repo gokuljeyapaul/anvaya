@@ -9,6 +9,13 @@ on:
   workflow_run:
     workflows: [integrate-it]
     types: [completed]
+  # By hand, for a pull request that was filmed by hand too.
+  workflow_dispatch:
+    inputs:
+      number:
+        description: The number of a pull request that has the label
+        type: string
+        required: true
 
 permissions: {}
 
@@ -21,9 +28,10 @@ jobs:
   may:
     name: who may
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.conclusion != 'cancelled'
+      github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -35,7 +43,7 @@ jobs:
       go: ${{ steps.begin.outputs.go }}
       number: ${{ steps.begin.outputs.number }}
       head: ${{ steps.begin.outputs.head }}
-      commit: ${{ steps.begin.outputs.commit }}
+      main: ${{ steps.begin.outputs.main }}
       design: ${{ steps.begin.outputs.design }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -46,6 +54,7 @@ jobs:
       - id: begin
         run: node scripts/integrate/ai/begin.js
         env:
+          NUMBER: ${{ inputs.number }}
           GITHUB_TOKEN: ${{ github.token }}
 
   ask-1:
@@ -73,7 +82,7 @@ jobs:
           ROUND: '1'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
-          COMMIT: ${{ needs.may.outputs.commit }}
+          MAIN: ${{ needs.may.outputs.main }}
           DESIGN: ${{ needs.may.outputs.design }}
           WORK: ${{ runner.temp }}/work
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -91,7 +100,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/play.yml
     with:
-      commit: ${{ needs.may.outputs.commit }}
+      commit: ${{ needs.may.outputs.head }}
       designs: ${{ needs.may.outputs.design }}
       patch: asked-1
 
@@ -112,15 +121,23 @@ jobs:
           path: ours
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.may.outputs.commit }}
+          ref: ${{ needs.may.outputs.main }}
+          fetch-depth: 0
           persist-credentials: false
           path: pull
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: asked-1
           path: ${{ runner.temp }}/work/asked-1
-      - run: git apply --index "$RUNNER_TEMP/work/asked-1/changes.patch"
+      - name: Put the pull request and the changes on top of main
         working-directory: pull
+        env:
+          HEAD: ${{ needs.may.outputs.head }}
+        run: |
+          git config user.name integrate-it
+          git config user.email integrate-it@example.com
+          git merge --quiet --no-edit "$HEAD"
+          git apply --index "$RUNNER_TEMP/work/asked-1/changes.patch"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
@@ -177,7 +194,7 @@ jobs:
           ROUND: '2'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
-          COMMIT: ${{ needs.may.outputs.commit }}
+          MAIN: ${{ needs.may.outputs.main }}
           DESIGN: ${{ needs.may.outputs.design }}
           PLAYED: ${{ needs.play-1.result }}
           WORK: ${{ runner.temp }}/work
@@ -196,7 +213,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/play.yml
     with:
-      commit: ${{ needs.may.outputs.commit }}
+      commit: ${{ needs.may.outputs.head }}
       designs: ${{ needs.may.outputs.design }}
       patch: asked-2
 
@@ -217,15 +234,23 @@ jobs:
           path: ours
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.may.outputs.commit }}
+          ref: ${{ needs.may.outputs.main }}
+          fetch-depth: 0
           persist-credentials: false
           path: pull
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: asked-2
           path: ${{ runner.temp }}/work/asked-2
-      - run: git apply --index "$RUNNER_TEMP/work/asked-2/changes.patch"
+      - name: Put the pull request and the changes on top of main
         working-directory: pull
+        env:
+          HEAD: ${{ needs.may.outputs.head }}
+        run: |
+          git config user.name integrate-it
+          git config user.email integrate-it@example.com
+          git merge --quiet --no-edit "$HEAD"
+          git apply --index "$RUNNER_TEMP/work/asked-2/changes.patch"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
@@ -282,7 +307,7 @@ jobs:
           ROUND: '3'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
-          COMMIT: ${{ needs.may.outputs.commit }}
+          MAIN: ${{ needs.may.outputs.main }}
           DESIGN: ${{ needs.may.outputs.design }}
           PLAYED: ${{ needs.play-2.result }}
           WORK: ${{ runner.temp }}/work
@@ -301,7 +326,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/play.yml
     with:
-      commit: ${{ needs.may.outputs.commit }}
+      commit: ${{ needs.may.outputs.head }}
       designs: ${{ needs.may.outputs.design }}
       patch: asked-3
 
@@ -322,15 +347,23 @@ jobs:
           path: ours
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.may.outputs.commit }}
+          ref: ${{ needs.may.outputs.main }}
+          fetch-depth: 0
           persist-credentials: false
           path: pull
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: asked-3
           path: ${{ runner.temp }}/work/asked-3
-      - run: git apply --index "$RUNNER_TEMP/work/asked-3/changes.patch"
+      - name: Put the pull request and the changes on top of main
         working-directory: pull
+        env:
+          HEAD: ${{ needs.may.outputs.head }}
+        run: |
+          git config user.name integrate-it
+          git config user.email integrate-it@example.com
+          git merge --quiet --no-edit "$HEAD"
+          git apply --index "$RUNNER_TEMP/work/asked-3/changes.patch"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: pull/.nvmrc
@@ -401,7 +434,7 @@ jobs:
         env:
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
-          COMMIT: ${{ needs.may.outputs.commit }}
+          MAIN: ${{ needs.may.outputs.main }}
           DESIGN: ${{ needs.may.outputs.design }}
           PLAYS: ${{ needs.play-1.result }} ${{ needs.play-2.result }} ${{ needs.play-3.result }}
           WORK: ${{ runner.temp }}/work

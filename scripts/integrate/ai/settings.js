@@ -4,15 +4,15 @@ export const settings = {
   label: 'integrate-it',
   address: 'https://ollama.com/api/chat',
   /** Chosen by measuring: docs/INTEGRATE_WITH_AI.md. */
-  model: 'glm-5.4',
+  model: 'deepseek-v4.1-flash',
   /** Asked once when the first gives nothing that may be used. */
-  second: 'kimi-k2.7-code',
+  second: 'glm-5.4',
   rounds: 3,
   /** Both models together, over all rounds. */
   callsInARun: 5,
   runsInADay: 4,
   /** What a model may write in one call, its thinking included. */
-  answerTokens: 32_000,
+  answerTokens: 64_000,
   /** With more, a model wrote everything twice while thinking, and had no room left for its answer. */
   think: 'low',
   minutesForACall: 8,
@@ -35,6 +35,7 @@ export const settings = {
     code: [
       'web/src/flows/',
       'web/src/api/client.ts',
+      'web/src/navigation/',
       'web/src/copy/en.ts',
       'shared/src/models.ts',
       'shared/src/safety.ts',

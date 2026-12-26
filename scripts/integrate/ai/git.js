@@ -18,6 +18,7 @@ export function openRepository(folder) {
     /** @type {{ input?: string, env?: Record<string, string> }} */ more = {},
   ) =>
     execFileSync('git', ['-C', folder, ...args], {
+      stdio: ['pipe', 'pipe', 'ignore'],
       encoding: 'utf8',
       maxBuffer: MB_64,
       input: more.input ?? '',
@@ -25,8 +26,24 @@ export function openRepository(folder) {
     })
 
   return {
-    /** Gets one commit from GitHub, without its history. @param {string} sha */
-    fetch: (sha) => void git(['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', sha]),
+    /** Gets these commits from GitHub, with their history. @param {string[]} commits */
+    fetch(...commits) {
+      // Two commits can only be put together with what they have in common.
+      const isShort = git(['rev-parse', '--is-shallow-repository']).trim() === 'true'
+      git(['fetch', '--quiet', '--no-tags', ...(isShort ? ['--unshallow'] : []), 'origin', ...commits])
+    },
+
+    /**
+     * The files of two commits together, as the player will have them. Nothing is put on the disk for it.
+     * @type {(one: string, other: string) => string | null}
+     */
+    together(one, other) {
+      try {
+        return git(['merge-tree', '--write-tree', '--no-messages', one, other]).trim()
+      } catch {
+        return null
+      }
+    },
 
     /** What `git apply` takes. @type {(from: string, to: string) => string} */
     patch: (from, to) => git(['diff', '--no-ext-diff', '--no-textconv', '--full-index', '--binary', from, to]),
@@ -57,28 +74,29 @@ export function openRepository(folder) {
     /** @type {(sha: string, path: string) => string} */
     read: (sha, path) => git(['cat-file', 'blob', `${sha}:${path}`]),
 
-    /**
-     * One commit on top of `parent`. It doesn't belong to any branch yet.
-     * @param {{ parent: string, changes: Record<string, string>, message: string }} work
-     */
-    commit({ parent, changes, message }) {
+    /** The same files with these changes. @type {(from: string, changes: Record<string, string>) => string} */
+    change(from, changes) {
       const room = mkdtempSync(join(tmpdir(), 'anvaya-'))
       try {
-        const env = {
-          GIT_INDEX_FILE: join(room, 'index'),
-          ...{ GIT_AUTHOR_NAME: US.NAME, GIT_AUTHOR_EMAIL: US.EMAIL },
-          ...{ GIT_COMMITTER_NAME: US.NAME, GIT_COMMITTER_EMAIL: US.EMAIL },
-        }
-        git(['read-tree', parent], { env })
+        const env = { GIT_INDEX_FILE: join(room, 'index') }
+        git(['read-tree', from], { env })
         for (const [path, text] of Object.entries(changes)) {
           const blob = git(['hash-object', '-w', '--no-filters', '--stdin'], { input: text }).trim()
           git(['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], { env })
         }
-        const tree = git(['write-tree'], { env }).trim()
-        return git(['commit-tree', tree, '-p', parent], { input: message, env }).trim()
+        return git(['write-tree'], { env }).trim()
       } finally {
         rmSync(room, { recursive: true, force: true })
       }
+    },
+
+    /** One commit on top of another. It belongs to no branch yet. @type {(files: string, parent: string, message: string) => string} */
+    commit(files, parent, message) {
+      const env = {
+        ...{ GIT_AUTHOR_NAME: US.NAME, GIT_AUTHOR_EMAIL: US.EMAIL },
+        ...{ GIT_COMMITTER_NAME: US.NAME, GIT_COMMITTER_EMAIL: US.EMAIL },
+      }
+      return git(['commit-tree', files, '-p', parent], { input: message, env }).trim()
     },
   }
 }

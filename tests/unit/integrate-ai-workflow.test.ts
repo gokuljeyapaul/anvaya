@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { settings } from '../../scripts/integrate/ai/settings'
-import { inside, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
-import type { Settings } from '../support/workflow'
+import { applies, inside, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
+import type { Asked, Settings } from '../support/workflow'
 
 const FILE = 'integrate-with-ai.yml'
 
@@ -23,9 +23,13 @@ describe('the workflow that asks a model', () => {
     jobs = Object.entries(inside(workflow.jobs)).map(([name, job]) => [name, inside(job)])
   })
 
-  it('is started only by the end of another, so a pull request can’t change it', () => {
-    expect(Object.keys(inside(workflow.on))).toEqual(['workflow_run'])
+  it('is started by the end of another or by hand on main, so a pull request can’t change it', () => {
+    expect(Object.keys(inside(workflow.on))).toEqual(['workflow_run', 'workflow_dispatch'])
     expect(inside(workflow.on).workflow_run).toEqual({ workflows: ['integrate-it'], types: ['completed'] })
+    const may = inside(inside(workflow.jobs).may)
+    const asked: Asked = { event: 'workflow_dispatch', secret: () => '' }
+    expect(applies(may.if, asked)).toBe(true)
+    expect(applies(may.if, { ...asked, ref: 'refs/heads/design' })).toBe(false)
     expect(workflow.permissions).toEqual({})
   })
 

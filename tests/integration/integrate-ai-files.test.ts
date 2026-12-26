@@ -58,7 +58,8 @@ describe('a pull request’s files', () => {
     await symlink('../../outside.txt', join(folder, 'web-grey/src/link.ts'))
     const parent = save()
     const changes = { [ASK]: 'connected\n', 'web-grey/src/new/B.tsx': 'b\n' }
-    const sha = openRepository(folder).commit({ parent, changes, message: 'Integrated\n\nBy a machine' })
+    const repository = openRepository(folder)
+    const sha = repository.commit(repository.change(parent, changes), parent, 'Integrated\n\nBy a machine')
     expect(git('rev-parse', `${sha}^`)).toBe(parent)
     expect(git('diff', '--name-status', parent, sha).split('\n')).toEqual([`M\t${ASK}`, 'A\tweb-grey/src/new/B.tsx'])
     expect(git('show', `${sha}:${ASK}`)).toBe('connected')

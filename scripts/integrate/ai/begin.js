@@ -5,15 +5,15 @@ import { settings } from './settings.js'
 
 // Runs before any key and before any code of the pull request is anywhere near. In doubt nothing is started.
 const { workflow_run: run } = event()
-const number = Number(run?.pull_requests?.[0]?.number)
+// After a film, or by hand with the number of a pull request.
+const number = Number(run ? run.pull_requests?.[0]?.number : setting('NUMBER'))
 
 /** The commit that branch integrated/<number> was made from, or null. */
 async function doneFor() {
   const branch = await ask('GET', `/git/ref/heads/integrated/${String(number)}`)
   if (branch.status !== 200) return null
   const made = await must('GET', `/git/commits/${String(branch.body.object.sha)}`)
-  const merge = await must('GET', `/git/commits/${String(made.parents?.[0]?.sha)}`)
-  return merge.parents?.[1]?.sha ?? null
+  return made.parents?.[0]?.sha ?? null
 }
 
 /** How often a model was asked today, in any pull request. */
@@ -30,7 +30,9 @@ async function begin() {
   if (!pull.labels.some((/** @type {any} */ { name }) => name === settings.label)) return 'It has no label.'
   const asked = {
     repository: setting('GITHUB_REPOSITORY'),
-    run: { sha: run.head_sha, actor: run.actor.login, triggeredBy: run.triggering_actor.login },
+    run: run
+      ? { sha: run.head_sha, actor: run.actor.login, triggeredBy: run.triggering_actor.login }
+      : { sha: pull.head.sha, actor: setting('GITHUB_ACTOR'), triggeredBy: setting('GITHUB_TRIGGERING_ACTOR') },
     pull,
     events: await all(`/issues/${String(number)}/events`),
     askedToday: await askedToday(),
@@ -42,12 +44,8 @@ async function begin() {
 
   const designs = designsIn(await all(`/pulls/${String(number)}/files`))
   if (designs.length !== 1) return 'It changes no design, or more than one. Give each its own pull request.'
-  // The pull request together with main: what was filmed, and what the model's work is put on top of.
-  const commit = String(pull.merge_commit_sha)
-  const merge = await ask('GET', `/git/commits/${commit}`)
-  if (merge.status !== 200 || merge.body.parents?.[1]?.sha !== run.head_sha)
-    return 'It can’t be merged with main as it is.'
-  say({ go: 'yes', number: String(number), head: run.head_sha, commit, design: String(designs[0]) })
+  const main = await must('GET', '/git/ref/heads/main')
+  say({ go: 'yes', number: String(number), head: pull.head.sha, main: main.object.sha, design: String(designs[0]) })
   return ''
 }
 

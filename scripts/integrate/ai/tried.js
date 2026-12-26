@@ -12,13 +12,13 @@ const FILE_MAX = 500_000
 
 /**
  * What came of a round, from files that the pull request's own code could have written. It is only ever read as words.
- * @param {{ design: string, result: string | null, errors: string | null, checked: string | null }} files
+ * @param {{ design: string, code: string, result: string | null, errors: string | null, checked: string | null }} files
  * @returns {Tried}
  */
-export function readTried({ design, result, errors, checked }) {
+export function readTried({ design, code, result, errors, checked }) {
   const wrong = problemsIn(checked)
   const played = result === null ? null : readResult(result)?.designs.find(({ id }) => id === design)
-  const flows = (played?.flows ?? []).map(({ id, stoppedAt, steps }) => {
+  const flows = drawn(played?.flows ?? [], code).map(({ id, stoppedAt, steps }) => {
     const flow = FLOWS.find((one) => one.id === id)
     const step = stoppedAt === null ? undefined : flow?.steps[stoppedAt - 1]
     const done = stoppedAt === null ? steps.length : stoppedAt - 1
@@ -42,6 +42,18 @@ export function readTried({ design, result, errors, checked }) {
       ...(isPlayed ? [] : linesOf(errors ?? '')),
     ],
   }
+}
+
+/**
+ * A designer may have drawn only some of the flows, and nobody has to add the others. Without any step names, all count.
+ * @template {{ id: string }} F
+ * @param {F[]} flows
+ * @param {string} code
+ */
+function drawn(flows, code) {
+  const isIn = (/** @type {string} */ name) => !name.startsWith('home.') && code.includes(name)
+  const some = flows.filter(({ id }) => FLOWS.find((flow) => flow.id === id)?.steps.some(({ name }) => isIn(name)))
+  return some.length > 0 ? some : flows
 }
 
 /** @param {string} text */

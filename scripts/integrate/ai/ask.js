@@ -8,30 +8,31 @@ import { askRound, newState } from './round.js'
 
 // The only program that has the key. It reads the pull request out of Git as text, and runs nothing of it.
 const key = setting('OLLAMA_API_KEY').trim()
-const [round, commit] = [Number(setting('ROUND')), setting('COMMIT')]
+const round = Number(setting('ROUND'))
 
 async function ask() {
   if (key === '') return 'No key for Ollama is saved, so no model is asked. The film comes all the same.'
   const last = round === 1 ? null : stateAfter(round - 1)
   // Without it nobody would know how often a model was asked already.
   if (round > 1 && !last) throw new Error('The round before left nothing')
-  const tried = last?.usable ? triedIn(round - 1, setting('PLAYED')) : null
-  if (tried?.ok) return 'Everything works, so there is nothing more to ask.'
-
   const repository = openRepository(setting('GITHUB_WORKSPACE'))
-  repository.fetch(commit)
-  const design = findDesign(repository, commit, setting('DESIGN'))
+  repository.fetch(setting('MAIN'), setting('HEAD'))
+  const together = repository.together(setting('MAIN'), setting('HEAD'))
+  if (together === null) return 'It can’t be put together with main as it is, so no model is asked.'
+  const design = findDesign(repository, together, setting('DESIGN'))
+  const tried = last?.usable ? triedIn(last, design.files, setting('PLAYED')) : null
+  if (tried?.ok) return 'Everything works, so there is nothing more to ask.'
   const before = last ? [...last.before, ...(tried ? [{ state: { ...last, before: undefined }, tried }] : [])] : []
   const state = { ...(last ?? newState(Number(setting('NUMBER')), setting('HEAD'))), before }
-  const reading = findReading(repository, commit, design.files)
+  const reading = findReading(repository, together, design.files)
   const next = await askRound({ key, send: fetch, state, design, reading, tried })
 
   const folder = join(setting('WORK'), `asked-${String(round)}`)
   mkdirSync(folder, { recursive: true })
   writeFileSync(join(folder, 'state.json'), JSON.stringify(next))
   if (next.usable) {
-    const made = repository.commit({ parent: commit, changes: next.changes, message: 'A round' })
-    writeFileSync(join(folder, 'changes.patch'), repository.patch(commit, made))
+    const made = repository.change(together, next.changes)
+    writeFileSync(join(folder, 'changes.patch'), repository.patch(together, made))
   }
   say({ asked: 'yes', usable: next.usable ? 'yes' : 'no' })
   const calls = next.calls.filter((one) => one.round === round)

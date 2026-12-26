@@ -24,17 +24,18 @@ export function bestRound(rounds) {
 
 /**
  * What a model, a design or a program said goes through `plain`, so nobody is called and nothing opens.
- * @param {{ repository: string, commit: string, best: Round | null, last: State, pushed: boolean }} all
+ * @param {{ repository: string, commit: string | null, best: Round | null, last: State }} all
+ *   `commit` is what was pushed
  */
-export function commentFor({ repository, commit, best, last, pushed }) {
+export function commentFor({ repository, commit, best, last }) {
   const number = String(last.number)
   const branch = `integrated/${number}`
   const address = `https://github.com/${repository}`
   const from = last.sha.slice(0, 7)
   const parts = [MARKER, '## integrate-it: connected by a model']
-  if (pushed && best) {
+  if (commit) {
     parts.push(
-      `A model connected the screens at ${from} to the backend. Its work is in [\`${branch}\`](${address}/tree/${branch}): see [what it changed](${address}/compare/${commit}...${branch}). Nothing was merged, and this pull request is as it was. The owners decide.`,
+      `A model connected the screens at ${from} to the backend. Its work is in [\`${branch}\`](${address}/tree/${branch}): see [what it changed](${address}/commit/${commit}). Nothing was merged, and this pull request is as it was. The owners decide.`,
     )
   } else parts.push(`No model could connect the screens at ${from}. This pull request is as it was.`)
 

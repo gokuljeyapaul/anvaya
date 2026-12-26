@@ -26,7 +26,7 @@ const repository = 'nishthara/anvaya'
 
 describe('what the pull request is told', () => {
   it('has the branch, what works and what doesn’t', () => {
-    const text = commentFor({ repository, best: { state, tried }, commit: 'b'.repeat(40), last: state, pushed: true })
+    const text = commentFor({ repository, best: { state, tried }, commit: 'b'.repeat(40), last: state })
     expect(text).toContain('https://github.com/nishthara/anvaya/tree/integrated/70')
     expect(text).toMatch(/Asking.*works/)
     expect(text).toMatch(/Listening.*listen\.play/)
@@ -37,14 +37,14 @@ describe('what the pull request is told', () => {
     const evil = '@nishthara <img src=x> [here](https://example.com) `code`\n# Big\n![x](//example.com/x) &lt;'
     const flows = [{ name: evil, ok: false, stopped: evil }]
     const best = { state: { ...state, needs: [evil] }, tried: { ...tried, flows, problems: [evil] } }
-    const text = commentFor({ repository, best, commit: 'b'.repeat(40), last: best.state, pushed: true })
+    const text = commentFor({ repository, best, commit: 'b'.repeat(40), last: best.state })
     expect(text).not.toMatch(/@nishthara|<img|\]\(https:\/\/example|\n# Big|&lt;/)
     expect(text.length).toBeLessThan(60_000)
   })
 
   it('says plainly that nothing came of it', () => {
     const nothing = { ...state, changes: {}, usable: false, problems: ['No line'] }
-    const text = commentFor({ repository, best: null, commit: 'b'.repeat(40), last: nothing, pushed: false })
+    const text = commentFor({ repository, best: null, commit: null, last: nothing })
     expect(text).not.toContain('/tree/')
     expect(text).toContain('No line')
   })

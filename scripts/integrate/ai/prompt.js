@@ -28,7 +28,7 @@ How to connect:
 
 What you may change: only .ts and .tsx files in ${folders.join(' and ')}. Everything else you can only read.
 - Import only 'react', '@anvaya/shared', files of the design, and web/src/{flows,api,copy,recording,listening,navigation}.
-- No fetch, no web address, no HTML as text, no eval, no storage, no environment, no switched-off check.
+- No fetch, no web address (a page of the app's own, such as '/', is none), no HTML as text, no eval, no storage, no environment, no switched-off check.
 - The types are strict: noUncheckedIndexedAccess, no \`any\`, no \`!\`, no unhandled promise (write \`void flow.send()\`), no unused names. A function has a complexity of 10 at most, and each \`?:\`, \`&&\`, \`??\` and \`if\` in it counts, so make a small component for each state and each part. A file has 300 lines at most. A handler that gives back nothing needs braces: \`onClick={() => { flow.stop() }}\`.
 
 Think only as long as you need to, and write the code once, in your answer.

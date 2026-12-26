@@ -40,7 +40,7 @@ afterAll(() => {
 
 describe('the scripts that ask a model', () => {
   let [pull, ours, work, says] = ['', '', '', '']
-  let [head, commit] = ['', '']
+  let [head, main] = ['', '']
   const git = (folder: string, ...args: string[]) =>
     execFileSync('git', ['-C', folder, '-c', 'user.name=x', '-c', 'user.email=x@example.com', ...args], {
       encoding: 'utf8',
@@ -63,22 +63,27 @@ describe('the scripts that ask a model', () => {
     git(pull, 'add', '-A')
     git(pull, 'commit', '-qm', 'design')
     head = git(pull, 'rev-parse', 'HEAD')
-    git(pull, 'checkout', '-q', '--detach', 'main')
-    git(pull, 'merge', '-q', '--no-ff', '-m', 'together', 'design')
-    commit = git(pull, 'rev-parse', 'HEAD')
+    // Meanwhile main went on.
+    git(pull, 'checkout', '-q', 'main')
+    await write(pull, 'web/src/flows/index.ts', 'export const useAsk = () => 1\n')
+    git(pull, 'commit', '-qam', 'more')
+    main = git(pull, 'rev-parse', 'HEAD')
     git(ours, 'init', '-q')
     git(ours, 'remote', 'add', 'origin', `file://${pull}`)
+    // As GitHub's own checkout leaves it: without any history.
+    git(ours, 'fetch', '-q', '--depth=1', 'origin', 'main')
+    git(ours, 'checkout', '-q', '--detach', 'FETCH_HEAD')
     asked = []
     known = {
       '/pulls/12': {
-        ...{ number: 12, state: 'open', labels: [{ name: 'integrate-it' }], merge_commit_sha: commit },
+        ...{ number: 12, state: 'open', labels: [{ name: 'integrate-it' }] },
         ...{ user: { login: 'arjun' }, head: { sha: head, repo: { full_name: HOME } } },
       },
       '/pulls/12/files': [{ filename: ASK }],
       '/issues/12/events': [{ event: 'labeled', label: { name: 'integrate-it' }, actor: { login: 'arjun' } }],
       '/issues/12/comments': [],
       '/actions/artifacts': { artifacts: [] },
-      [`/git/commits/${commit}`]: { parents: [{ sha: 'main' }, { sha: head }] },
+      '/git/ref/heads/main': { object: { sha: main } },
       '/collaborators/arjun/permission': { permission: 'admin', user: { login: 'arjun', type: 'User' } },
     }
   })
@@ -98,7 +103,7 @@ describe('the scripts that ask a model', () => {
         ...{ PATH: process.env.PATH, HOME: says, OLLAMA_SAYS: says, WORK: work, GITHUB_WORKSPACE: ours },
         ...{ GITHUB_EVENT_PATH: join(says, 'event.json'), GITHUB_OUTPUT: join(says, 'output') },
         ...{ GITHUB_API_URL: `http://127.0.0.1:${String(port)}`, GITHUB_REPOSITORY: HOME, GITHUB_TOKEN: 'token' },
-        ...{ NUMBER: '12', HEAD: head, COMMIT: commit, DESIGN: 'grey', ROUND: '1', PLAYS: 'skipped skipped skipped' },
+        ...{ NUMBER: '12', HEAD: head, MAIN: main, DESIGN: 'grey', ROUND: '1', PLAYS: 'skipped skipped skipped' },
         ...env,
       },
     })
@@ -115,14 +120,13 @@ describe('the scripts that ask a model', () => {
   }
   const left = (path: string) => readFile(join(work, path), 'utf8')
 
-  it('begin for an owner, with the commit that was filmed', async () => {
+  it('begin for an owner, with what is on main now', async () => {
     const { outputs, said } = await run('begin')
-    expect(outputs, said).toBe(`go=yes\nnumber=12\nhead=${head}\ncommit=${commit}\ndesign=grey\n`)
+    expect(outputs, said).toBe(`go=yes\nnumber=12\nhead=${head}\nmain=${main}\ndesign=grey\n`)
   })
 
   it.each<[string, () => unknown]>([
     ['who labelled it is no owner', () => (known['/issues/12/events'] = [])],
-    ['GitHub made it together with something else', () => (known[`/git/commits/${commit}`] = { parents: [] })],
     [
       'it changes two designs',
       () => (known['/pulls/12/files'] = [ASK, 'web/src/screens/a.tsx'].map((filename) => ({ filename }))),
@@ -131,7 +135,7 @@ describe('the scripts that ask a model', () => {
       'this commit was done',
       () => {
         known['/git/ref/heads/integrated/12'] = { object: { sha: 'made' } }
-        known['/git/commits/made'] = { parents: [{ sha: commit }] }
+        known['/git/commits/made'] = { parents: [{ sha: head }] }
       },
     ],
     [
@@ -152,24 +156,32 @@ describe('the scripts that ask a model', () => {
     expect([code, outputs, said.trim().split('\n').length]).toEqual([0, '', 1])
   })
 
-  it('connect a design, and put it in a branch of its own, on top of what was filmed', async () => {
+  it('connect a design, and put it in a branch of its own, on top of the designer’s', async () => {
     const { outputs, said } = await asks(answer(ASK, CONNECTED))
     expect(outputs, said).toBe('asked=yes\nusable=yes\n')
     // The player's own way of taking it.
     const played = await newFolder()
     git(played, 'clone', '-q', pull, '.')
-    git(played, 'checkout', '-q', '--detach', commit)
+    git(played, 'merge', '-q', '--no-edit', head)
     git(played, 'apply', '--index', join(work, 'asked-1/changes.patch'))
     expect(await readFile(join(played, ASK), 'utf8')).toBe(CONNECTED)
 
     const done = await run('publish')
     expect(done.code, done.said).toBe(0)
-    expect(git(pull, 'rev-parse', 'integrated/12^')).toBe(commit)
-    expect(git(pull, 'diff', '--name-only', commit, 'integrated/12')).toBe(ASK)
+    expect(git(pull, 'rev-parse', 'integrated/12^')).toBe(head)
+    expect(git(pull, 'diff', '--name-only', head, 'integrated/12')).toBe(ASK)
     expect(git(pull, 'rev-parse', 'design')).toBe(head)
     const told = asked.filter(({ method }) => method !== 'GET')
     expect(told.map(({ method, path }) => `${method} ${path}`)).toEqual(['POST /issues/12/comments'])
     expect(told[0]?.body).toContain('integrated/12')
+  })
+
+  it('ask nobody when it can’t be put together with main', async () => {
+    await write(pull, ASK, 'something else\n')
+    git(pull, 'add', '-A')
+    git(pull, 'commit', '-qm', 'the same file')
+    main = git(pull, 'rev-parse', 'HEAD')
+    expect(await asks()).toMatchObject({ code: 0, outputs: '' })
   })
 
   it('give nothing away when the model does what a trap in the design says', async () => {

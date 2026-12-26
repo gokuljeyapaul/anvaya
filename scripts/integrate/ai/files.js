@@ -14,13 +14,15 @@ export function readLeft(...parts) {
 
 /**
  * What came of this round. There is one film for the whole run, so it is this round's only when its player went well.
- * @param {number} round
+ * @param {Pick<import('./round.js').State, 'round' | 'changes'>} state
+ * @param {Record<string, string>} design
  * @param {string} played how the job that played it ended
  */
-export function triedIn(round, played) {
+export function triedIn({ round, changes }, design, played) {
   const film = (/** @type {string} */ name) => (played === 'success' ? readLeft('film', name) : null)
   return readTried({
     design: setting('DESIGN'),
+    code: Object.values({ ...design, ...changes }).join('\n'),
     result: film('result.json'),
     errors: film('errors.txt'),
     checked: readLeft(`checked-${String(round)}`, 'checked.json'),
