@@ -1,12 +1,14 @@
 /** Everything a design needs to begin a family, ask, answer and listen, without any looks or words. See docs/FRONTEND.md. */
 export type { AnswerState, Question } from './answer'
 export { isReady } from './ask'
-export type { AskState } from './ask'
+export type { AskState } from './ask-state'
 export type { Askable, Place } from './askable'
 export type { AskTrouble } from './ask-trouble'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
 export type { AboutChild, ChildPage, ChildrenPage, ChildState, ChildTrouble, NewChild } from './children'
+export type { ChildPosts } from './child-posts'
+export type { ForOne } from './for-child'
 export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
 export type { Home, HomePage, Pinning } from './home'
@@ -20,6 +22,7 @@ export {
   useAnswer,
   useAsk,
   useChild,
+  useChildPosts,
   useChildren,
   useCircle,
   useFile,

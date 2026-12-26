@@ -239,16 +239,19 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 
 Children, at `/children`, and one of them at `/children/:childId`:
 
-| Step                                                | On what                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `children.open`                                     | From one's own page to them                                         |
-| `children.child`                                    | Each child, to their page                                           |
-| `children.new`                                      | Opening the fields for a new one. Optional when they are in sight   |
-| `child.name`, `child.age`                           | The nickname and the age group, also when they are changed          |
-| `child.guardian`                                    | Saying that they are the parent or guardian                         |
-| `child.make`                                        | Making the profile                                                  |
-| `child.change`, `child.save`, `child.saved`         | Changing it, keeping that, and seen once it is kept                 |
-| `child.remove`, `child.yes-remove`, `child.removed` | Removing it, the yes once they know what goes, and what comes after |
+| Step                                                | On what                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `children.open`                                     | From one's own page to them                                                     |
+| `children.child`                                    | Each child, to their page                                                       |
+| `children.new`                                      | Opening the fields for a new one. Optional when they are in sight               |
+| `child.name`, `child.age`                           | The nickname and the age group, also when they are changed                      |
+| `child.guardian`                                    | Saying that they are the parent or guardian                                     |
+| `child.make`                                        | Making the profile                                                              |
+| `child.change`, `child.save`, `child.saved`         | Changing it, keeping that, and seen once it is kept                             |
+| `child.share`, `child.ask`                          | From a child's page to sharing or asking something for them                     |
+| `child.post`                                        | Each thing that they shared for the child, on the child's page                  |
+| `post.child`, `ask.child`                           | Each child, when something is shared or asked. Only for whoever looks after one |
+| `child.remove`, `child.yes-remove`, `child.removed` | Removing it, the yes once they know what goes, and what comes after             |
 
 The globe, on any page:
 
@@ -635,6 +638,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
 - `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
+- `usePosting` and `useAsk` have `children` and `forChild`, and `chooseChild(id)` or `chooseChild(null)`. Start them with `childId` from a child's page, at `/post?child=...` and `/ask?child=...`. Beside the button, say who reads the nickname, and that it waits ten minutes before it opens. `useChildPosts` has what they shared for one child, and `more()`.
 - Writing down a child's recording with `startLetterDraft` sends it to Sarvam. Do it only when the adult asks, and say so. Posting the recording as it is sends it nowhere.
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.

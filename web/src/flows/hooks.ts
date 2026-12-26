@@ -5,8 +5,9 @@ import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
-import type { AskNeeds } from './ask'
+import type { AskNeeds } from './ask-state'
 import { backend } from './backend'
+import { createChildPosts } from './child-posts'
 import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createFile } from './file'
@@ -23,6 +24,7 @@ import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
+import type { PostingNeeds } from './posting'
 import { createProfile } from './profile'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
@@ -72,8 +74,10 @@ export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ ca
 /** The children they look after, and making a profile. Nobody else sees them. */
 export const useChildren = () => useFlow(() => createChildren(call))
 export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
+/** What they shared for one child. */
+export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
-export const usePosting = (start?: { circleId?: string | undefined }) =>
+export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
 /** A picture or a film. Give what shows it a `key` with its id. */
 export const useFile = (mediaId: MediaId) => useFlow(() => createFile(call, mediaId))
