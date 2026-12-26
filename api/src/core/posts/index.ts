@@ -1,6 +1,6 @@
 import type { ChildId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
 import { holdOwnChild } from '../../access/own-child'
-import { whileWatched } from '../../access/sight'
+import { peopleWhoSee, tellNew, whileWatched } from '../../access/sight'
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { orUnusable } from '../letters'
@@ -40,6 +40,12 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
     const post = (await hold(tx, postId)) ? await see(author, postId, tx) : null
     if (!post) return 'not_found'
     return (await isLeftBehind(tx, author, { postId })) ? 'left_circle' : post
+  }
+
+  async function waitAnew(tx: DatabasePort, postId: PostId, isNamedAnew: boolean): Promise<void> {
+    await waiting.waitAnew(tx, { kind: 'post', id: postId })
+    // Whoever still sees it has the nickname on their screen.
+    if (isNamedAnew) await tellNew(tx, await peopleWhoSee(tx, [{ kind: 'post', id: postId }]))
   }
 
   return {
@@ -84,8 +90,8 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
         const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
         if (wanted.text === null && before.media.length === 0) return 'invalid_request'
         const isOther = await correct(tx, wanted)
-        if ((await isForAnother(tx, postId, forChildId)) || isOther)
-          await waiting.waitAnew(tx, { kind: 'post', id: postId })
+        const isNamedAnew = await isForAnother(tx, postId, forChildId)
+        if (isNamedAnew || isOther) await waitAnew(tx, postId, isNamedAnew)
         await safety.mark(tx, { kind: 'post', id: postId })
         return (await see(author, postId, tx)) ?? 'not_found'
       })

@@ -59,10 +59,18 @@ export async function forgetWaitingOf(tx: DatabasePort, person: PersonId, circle
     ['post', 'author_id'],
     ['memory', 'owner_id'],
   ] as const) {
-    await tx.query(
-      `delete from ${kind}_circle using ${kind}
-        where ${kind}.id = ${kind}_id and ${kind}.${author} = $1 and circle_id = $2 and shared_at > now()`,
+    const waiting = await tx.query<{ id: string }>(
+      `select ${kind}_id as id from ${kind}_circle join ${kind} on ${kind}.id = ${kind}_id
+        where ${kind}.${author} = $1 and circle_id = $2 and shared_at > now() order by 1`,
       [person, circleId],
+    )
+    const ids = waiting.map(({ id }) => id)
+    // One of them may open before this change ends, so whoever saw it for that moment hears that it has gone.
+    await whileWatched(
+      tx,
+      ids.map((id) => ({ kind, id })),
+      () =>
+        tx.query(`delete from ${kind}_circle where ${kind}_id = any($1::uuid[]) and circle_id = $2`, [ids, circleId]),
     )
   }
 }

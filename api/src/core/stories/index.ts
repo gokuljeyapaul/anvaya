@@ -268,7 +268,7 @@ const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonI
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
-export { LINKS_DAILY_MAX } from './links'
+export { LINKS_DAILY_MAX, stopLinksOf } from './links'
 export type { LinksMax } from './links'
 
 export type Answered = Refusal | 'saved' | 'recording_missing' | 'link_used'

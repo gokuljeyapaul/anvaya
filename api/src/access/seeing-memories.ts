@@ -2,6 +2,7 @@ import { isHeldFrom, isSafeFor } from './safe'
 import { isTalking, mayHear } from './hearing'
 import { maySeeLetter, waitsForItsSender } from './seeing-letters'
 import { isOpenIn, maySeePost } from './seeing-posts'
+import type { Clock } from './seeing-posts'
 import type { Param, Viewer } from './viewer'
 
 /**
@@ -9,13 +10,13 @@ import type { Param, Viewer } from './viewer'
  * Its owner always may. Others may while they are in a circle it has opened in, once it was looked at. So may they
  * open the files put straight into it, but nothing else that is in it.
  */
-export function maySeeMemory(viewer: Viewer): string {
+export function maySeeMemory(viewer: Viewer, by?: Clock): string {
   return `(memory.id in (
     select own.id from memory own where own.owner_id = ${viewer}
     union all
     select shared.memory_id from memory_circle shared
       join circle_member viewer on viewer.circle_id = shared.circle_id
-     where viewer.person_id = ${viewer} and viewer.removed_at is null and ${isOpenIn('shared')}
+     where viewer.person_id = ${viewer} and viewer.removed_at is null and ${isOpenIn('shared', by)}
   ) and ${isSafeFor({ kind: 'memory', id: 'memory.id', author: 'memory.owner_id' }, viewer)})`
 }
 

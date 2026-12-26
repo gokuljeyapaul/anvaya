@@ -1,6 +1,6 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { peopleIn, startAnew } from '../../access/sight'
+import { forgetScreensOf, peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetChildrenIn, forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
@@ -118,6 +118,7 @@ export function createClosing(needs: CloseNeeds) {
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
     await forgetMembership(tx, person)
+    await forgetScreensOf(tx, person)
     return readers
   }
 }

@@ -1,6 +1,6 @@
 import type { CircleId, Input, Member, PersonId, Role } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { startAnew, whileWatched } from '../../access/sight'
+import { endLinksTo, peopleIn, startAnew, tellNew, whileWatched } from '../../access/sight'
 import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
@@ -8,6 +8,7 @@ import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import type { Checking, Which } from '../safety'
 import { forgetWaitingOf } from '../sharing'
+import { stopLinksOf } from '../stories'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { lockCircle, saveCallName, saveConfirmation } from './places'
@@ -120,6 +121,8 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     await forgetWaitingOf(tx, personId, circleId)
     await stopLetters(tx, { circleId, personId, now: now() })
     await endVoiceIn(tx, trash, personId, circleId)
+    await stopLinksOf(tx, personId, circleId)
+    await takeFaceFrom(tx, circleId, personId)
     return 'removed'
   }
 
@@ -150,6 +153,21 @@ async function whatIsBetween(
   return between.map(({ kind, id }) => (kind === 'letter' ? { kind, id, now } : { kind, id }))
 }
 
+/** Whoever stays sees them no longer, so their list of people is asked for again. */
+async function takeFaceFrom(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<void> {
+  const others = await peopleIn(tx, [circleId])
+  const faces = await tx.query<{ path: string }>(
+    'select path from media join person on person.picture_id = media.id where person.id = $1',
+    [personId],
+  )
+  await endLinksTo(
+    tx,
+    others,
+    faces.map(({ path }) => path),
+  )
+  await tellNew(tx, others)
+}
+
 /** A private link greets them by that name, and shows it to whoever holds the link. */
 function questionsStillOpen(
   tx: DatabasePort,
@@ -174,6 +192,7 @@ async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId
   if (role === 'core') return
   await endInvitations(tx, circleId, personId)
   await forgetChildrenOf(tx, personId, circleId)
+  await stopLinksOf(tx, personId, circleId)
 }
 
 async function couldBeSomebodyElse(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {

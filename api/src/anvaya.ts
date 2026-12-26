@@ -223,6 +223,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const children = createChildren({
     ...settings,
     db: database,
+    now,
     jobs,
     theatre,
     stories,
