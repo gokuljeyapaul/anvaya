@@ -15,7 +15,10 @@ const flow = (id: string, stoppedAt: number | null) => ({
     { n: 2, name: 'two.go', says: 'And again' },
   ],
 })
-const result = (flows: object[]) => JSON.stringify({ version: 1, designs: [{ id: 'app', flows, gaps: [] }] })
+const HELP = { ...flow('help', null), help: 'lines' }
+/** With help as it should be, unless a test says how it is. */
+const result = (flows: object[], help: object[] = [HELP]) =>
+  JSON.stringify({ version: 1, designs: [{ id: 'app', flows: [...help, ...flows], gaps: [] }] })
 const PICTURES = { 'app-ask.gif': GIF, 'app-ask.mp4': MP4, 'app-ask-01.jpg': JPG, 'app-whole.mp4': MP4 }
 const AT = 'https://github.com/nishthara/anvaya/releases/download/v0.2.0/'
 
@@ -73,7 +76,12 @@ describe('the film of a release', () => {
   it.each<[string, Record<string, string>, string]>([
     [
       'only the page in front',
-      { 'result.json': result(FLOWS.map((id) => ({ ...flow(id, 1), steps: [flow(id, 1).steps[0]] }))) },
+      {
+        'result.json': result(
+          FLOWS.map((id) => ({ ...flow(id, 1), steps: [flow(id, 1).steps[0]] })),
+          [{ ...flow('help', 1), steps: [flow('help', 1).steps[0]] }],
+        ),
+      },
       'no screens yet',
     ],
     ['nothing that can be read', { 'result.json': 'nonsense' }, 'couldn’t be filmed'],
@@ -93,19 +101,32 @@ describe('the film of a release', () => {
   )
 
   // Nobody watches that one. It is there to be checked, and by far the most important.
-  it.each<[string, object, string]>([
-    ['is shown', { ...flow('help', null), help: 'lines' }, 'went well'],
-    ['has no helpline', { ...flow('help', null), help: 'words' }, 'partly'],
-    ['is not shown', flow('help', null), '**failed**'],
-    ['couldn’t be tried', flow('help', 2), 'not tested'],
-  ])(
-    'says by itself when help %s, and counts no points for it',
-    async (_what, help, how) => {
-      await filmed({ 'result.json': result([help, ...FLOWS.map((id) => flow(id, null))]) })
+  it(
+    'says by itself that help is shown, and counts no points for it',
+    async () => {
+      await filmed({ 'result.json': result(FLOWS.map((id) => flow(id, null))) })
       const { note } = await made()
-      expect(note).toContain(`| Help for somebody who isn’t well | ${how} |`)
+      expect(note).toContain('| Help for somebody who isn’t well | went well |')
       expect(note).toContain('4 of 4 flows played to the end')
-      expect(note.includes('🛑 **Help isn’t shown')).toBe(how === '**failed**')
+    },
+    SLOW,
+  )
+
+  it.each<[string, object[], string]>([
+    ['is not shown', [flow('help', null)], '**failed**'],
+    ['has no helpline', [{ ...HELP, help: 'words' }], 'partly'],
+    // There are screens, so somebody could be there who needs it.
+    ['couldn’t be reached', [flow('help', 2)], 'not tested'],
+    ['wasn’t tried', [], 'not tested'],
+  ])(
+    'stops the release when the app could be played and help %s',
+    async (_what, help, how) => {
+      await filmed({ 'result.json': result([flow('begin', 2)], help) })
+      const { isRed, changes, summary } = await release({}, LAST())
+      expect([isRed, changes]).toEqual([true, []])
+      expect(summary).toMatch(/No release[^#]*- Help for somebody who isn’t well/)
+      expect(summary).toContain(`| Help for somebody who isn’t well | ${how} |`)
+      expect(summary.includes('🛑 **Help isn’t shown')).toBe(how === '**failed**')
     },
     SLOW,
   )
