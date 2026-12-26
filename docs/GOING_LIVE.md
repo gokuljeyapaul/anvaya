@@ -301,6 +301,13 @@ It keeps one thing: what the police may need, as [SAFETY.md](SAFETY.md) says.
 
 To have another person agree each time, make an environment called `start-fresh` with **Required reviewers**, and no secrets. They are asked after the numbers were shown. Don't put reviewers on `production` for this, or every nightly clean-up waits for them too.
 
+**Before families come, somebody has to look at the helplines.** No person has checked them yet. It takes five minutes:
+
+- Open [the page of the National Commission for Women](https://www.ncw.gov.in/other-useful-helplines/), and see that it has 112 and 1098.
+- Open both pages of the Press Information Bureau about Tele-MANAS: [one](https://pib.gov.in/PressReleasePage.aspx?PRID=2022057) and [two](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498). They should have 14416 and 1800-891-4416, free, day and night.
+- Ring 14416 once, and hear who answers. Don't ring 112 or 1098 to try them.
+- Write the day into `checked` for each of them, in `shared/src/contacts.json`, such as `"2026-12-26"`.
+
 **When the first family is about to come,** run **Families are here**, and type exactly `families are here`. From then on **Start fresh** refuses for ever, and so does wiping from a terminal. The mark is in the database and in the bucket, so it holds even after an old copy of the database was put back. There is no way to take it away again.
 
 ## Every name in one place

@@ -66,6 +66,9 @@ export function createChecking(needs: CheckingNeeds) {
   const everywhere = createEverywhere(db, looking, linkSecret)
   const open = createOpening(needs)
 
+  const onceFine = async (tx: DatabasePort, thing: Thing, { content }: Check, { intimate }: Verdict) =>
+    (await staysClosed(tx, thing, content, intimate)) ? 'reported' : 'fine'
+
   /**
    * Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. So does a file
    * of which somebody said more meanwhile.
@@ -82,9 +85,8 @@ export function createChecking(needs: CheckingNeeds) {
         await keepForThePolice(tx, found, check.authorName)
         await tellAdmins(tx, { ...found, content: check.content, about: 'child_sexual' }, 'child')
       }
-      const verdict = isLet ? 'fine' : seen.verdict
-      const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
-      const status = isReported ? 'reported' : verdict
+      const status = isLet || seen.verdict === 'fine' ? await onceFine(tx, thing, check, seen) : seen.verdict
+      const isReported = status === 'reported'
       const decided = await tx.query(
         `update safety_check set status = $3, about = $4, help = $5, pending = null,
                 opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
