@@ -71,7 +71,8 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
   const decide =
     (state: 'closed' | 'fine') =>
     async (paths: string[], becauseOf: string, about: 'child_sexual' | null, tx = db): Promise<void> => {
-      for (const path of paths) await createClosedFiles(tx).decide(path, becauseOf, state, about)
+      // Everybody else changes them in this order too, so nobody waits for each other.
+      for (const path of paths.toSorted()) await createClosedFiles(tx).decide(path, becauseOf, state, about)
     }
 
   return {
