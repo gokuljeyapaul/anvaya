@@ -9,13 +9,13 @@ const hasOpened = (id: string, by: Clock = 'now()') =>
 
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
- * when a worker has already told its reader does it count as landed on a server whose clock is behind. It never lands
- * before it was looked at, or while it waits. Whether it may still be read, after somebody reported it, is another question.
+ * when a worker has already told its reader does it count as landed on a server whose clock is behind, or for a change
+ * that began before that and had to wait. It never lands before it was looked at, or while it waits. Whether it may still be read, after somebody reported it, is another question.
  */
 export function hasLanded(delivery: string, nowParam: Param, by?: Clock): string {
-  return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` }, by)}
-    and ${hasOpened(`${delivery}.letter_id`, by)}
-    and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
+  return `(${delivery}.stopped_at is null and (${delivery}.told_at is not null
+    or (${delivery}.lands_at <= ${nowParam}::timestamptz and ${hasOpened(`${delivery}.letter_id`, by)}
+        and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` }, by)})))`
 }
 
 /** Its reader may not know of it yet: see `isComing`. */
