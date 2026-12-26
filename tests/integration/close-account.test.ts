@@ -80,8 +80,8 @@ describe('closing an account', () => {
     expect(await coreOf(meera.call, circle)).toEqual(['Meera'])
     const { url } = must(await appa('play', { turnId: storyId }))
     expect(await world.files.open(url)).not.toBeNull()
-    expect(await sees(appa)).toContain('story')
-    expect(await sees(meera.call)).toContain('story')
+    expect(await sees(appa)).toContain('question')
+    expect(await sees(meera.call)).toContain('question')
     must(await appa('deleteTurn', { turnId: storyId }))
   })
 
@@ -118,7 +118,7 @@ describe('closing an account', () => {
     const { arjun, meera, circle, cousins } = family
     const alone = must(await startAlone(arjun, 'Only Arjun'))
     must(await setRole(arjun, circle, meera.id, 'core'))
-    // Looking is noted too: which files somebody has a link to.
+    // Looking notes who holds a link to a file, so it comes first.
     const sofar = await whatTheySee(world, family)
     const before = await everything(world)
     // The family has Meera now, but the cousins would have nobody.

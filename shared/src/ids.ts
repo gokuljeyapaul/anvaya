@@ -7,6 +7,8 @@ const uuid = () => z.uuid().toLowerCase()
 export const PersonId = uuid().brand<'PersonId'>()
 export const CircleId = uuid().brand<'CircleId'>()
 export const ThreadId = uuid().brand<'ThreadId'>()
+/** Shared by every thread that belongs to one question. It opens nothing by itself, and says nothing about any of them. */
+export const GatheringId = uuid().brand<'GatheringId'>()
 export const TurnId = uuid().brand<'TurnId'>()
 export const TagId = uuid().brand<'TagId'>()
 export const WordId = uuid().brand<'WordId'>()
@@ -17,7 +19,7 @@ export const LetterId = uuid().brand<'LetterId'>()
 export const LetterDraftId = uuid().brand<'LetterDraftId'>()
 export const MemoryId = uuid().brand<'MemoryId'>()
 export const ReadingId = uuid().brand<'ReadingId'>()
-/** A post's, a letter's, a memory's or a turn's. */
+/** A post's, a letter's, a memory's or a gathering's. */
 export const EntryId = uuid().brand<'EntryId'>()
 export const HelperConversationId = uuid().brand<'HelperConversationId'>()
 /** One message that waits for a yes. */
@@ -25,11 +27,13 @@ export const PendingId = uuid().brand<'PendingId'>()
 export const PasskeyId = uuid().brand<'PasskeyId'>()
 export const ChildId = uuid().brand<'ChildId'>()
 export const ReportId = uuid().brand<'ReportId'>()
+export const AdminCaseId = uuid().brand<'AdminCaseId'>()
 export const AudioId = uuid().brand<'AudioId'>()
 
 export type PersonId = z.infer<typeof PersonId>
 export type CircleId = z.infer<typeof CircleId>
 export type ThreadId = z.infer<typeof ThreadId>
+export type GatheringId = z.infer<typeof GatheringId>
 export type TurnId = z.infer<typeof TurnId>
 export type WordId = z.infer<typeof WordId>
 export type InvitationId = z.infer<typeof InvitationId>
@@ -45,4 +49,5 @@ export type PendingId = z.infer<typeof PendingId>
 export type PasskeyId = z.infer<typeof PasskeyId>
 export type ChildId = z.infer<typeof ChildId>
 export type ReportId = z.infer<typeof ReportId>
+export type AdminCaseId = z.infer<typeof AdminCaseId>
 export type AudioId = z.infer<typeof AudioId>

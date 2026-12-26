@@ -17,7 +17,9 @@ describe('router: who gets in', () => {
     const { send } = testApp()
     const response = await send(e.method, e.path.replaceAll(/:\w+/g, IDS.circle), e.method === 'GET' ? undefined : {})
 
-    await expectProblem(response, 401, 'sign_in_required')
+    // To a stranger, what is only for admins isn't there.
+    if (e.access.who.startsWith('admin')) await expectProblem(response, 404, 'not_found')
+    else await expectProblem(response, 401, 'sign_in_required')
   })
 
   it('hides a circle from someone who may not see it, without running the handler', async () => {

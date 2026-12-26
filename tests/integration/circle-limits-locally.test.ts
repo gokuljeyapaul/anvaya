@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { invite } from '../support/circles'
+import { invite, startAlone } from '../support/circles'
 import { startsLocally, watchTerminal } from '../support/local'
 import { arjunStartsACircle } from '../support/people'
 
@@ -20,7 +20,18 @@ it(
   SLOW,
 )
 
+it(
+  'how many circles one person can be in can be set there too',
+  async () => {
+    const local = await start({ ...IN_MEMORY, CIRCLES_PER_PERSON_MAX: '1' })
+    const { arjun } = await arjunStartsACircle(local)
+    expect(await startAlone(arjun, 'Cousins')).toEqual({ ok: false, error: 'too_many_circles' })
+  },
+  SLOW,
+)
+
 it.each([
+  ['CIRCLES_PER_PERSON_MAX', { CIRCLES_PER_PERSON_MAX: '0' }],
   ['CIRCLE_PEOPLE_MAX', { CIRCLE_PEOPLE_MAX: '0' }],
   ['CIRCLE_PEOPLE_MAX', { CIRCLE_PEOPLE_MAX: 'fifteen' }],
   ['CIRCLE_PEOPLE_MAX', { CIRCLE_PEOPLE_MAX: '7.5' }],

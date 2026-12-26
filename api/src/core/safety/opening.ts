@@ -1,6 +1,6 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
 import { noteWhenItOpens } from '../../access/opened'
-import { OWN_CITY, wasOpened } from '../../access/safe'
+import { OWN_CITY } from '../../access/safe'
 import { startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { isName } from './closing'
@@ -49,9 +49,12 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         `update turn set created_at = now(), opens_at = case when opens_at > now() then opens_at end where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
+      // A side too, or its place would tell how long it was held.
       await tx.query(
         `update thread set created_at = now() from turn
-          where turn.id = any($1::uuid[]) and turn.kind = 'question' and thread.id = turn.thread_id`,
+          where turn.id = any($1::uuid[]) and thread.id = turn.thread_id and (turn.kind = 'question' or (
+                turn.kind = 'story' and not exists (
+                  select 1 from turn asked where asked.thread_id = thread.id and asked.kind = 'question')))`,
         [arrived.map((turn) => turn.id)],
       )
       for (const turn of arrived) {
@@ -131,7 +134,3 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
     [id],
   )
 }
-
-/** Others have it already, so a shorter limit comes too late for it. */
-export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 where ${wasOpened({ kind, id: '$1' })}`, [id])).length > 0

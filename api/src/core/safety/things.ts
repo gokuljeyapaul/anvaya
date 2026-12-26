@@ -1,4 +1,5 @@
 import type { MediaKind, PersonId } from '@anvaya/shared'
+import { wasOpened } from '../../access/safe'
 import type { CheckedKind } from '../../access/safe'
 import { signedWith } from '../../access/secret-token'
 import type { DatabasePort } from '../../integrations/ports'
@@ -15,6 +16,8 @@ export interface Thing extends Which {
   payer?: string | null
   /** Each is looked at by itself, so a name that is on many things is paid once. */
   words: string[]
+  /** The last of those words, which are looked at with it but aren't in it. */
+  besides?: string[]
   files: SharedFile[]
   /** Somebody else could see it. */
   isShared: boolean
@@ -50,7 +53,7 @@ interface Parts {
 /** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
 const LOOKED_AT: Record<
   CheckedKind,
-  Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
+  Parts & { author: string; besides?: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
 > = {
   post: {
     author: 'post.author_id',
@@ -76,8 +79,8 @@ const LOOKED_AT: Record<
     payer: `(select md5('links/' || thread.asked_by)::uuid from thread join person teller on teller.id = turn.author_id
       where thread.id = turn.thread_id and teller.login_id is null)`,
     // A private link greets whoever opens it by what the asker calls them.
-    words: `turn.text, (
-      select called.name from thread join call_name called on called.circle_id = thread.circle_id
+    words: 'turn.text',
+    besides: `(select called.name from thread join call_name called on called.circle_id = thread.circle_id
          and called.caller_id = thread.asked_by and called.person_id = thread.teller_id
        where thread.id = turn.thread_id and turn.kind = 'question')`,
     files: `(select json_agg(coalesce(
@@ -122,16 +125,29 @@ const LOOKED_AT: Record<
 
 /** Null when it has gone. */
 export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
-  const { author, payer = 'null', isShared = 'true', isStory = 'false', shown, ...newest } = LOOKED_AT[kind]
+  const {
+    author,
+    besides = 'null',
+    payer = 'null',
+    isShared = 'true',
+    isStory = 'false',
+    shown,
+    ...newest
+  } = LOOKED_AT[kind]
   const { words, files } = (as && shown) ?? newest
   const [thing] = await db.query<Omit<Thing, keyof Which>>(
-    `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}], null)) as words,
+    `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}, ${besides}], null)) as words,
+            to_json(array_remove(array[${besides}]::text[], null)) as besides,
             coalesce(${files}, '[]') as files, ${isShared} as "isShared", ${isStory} as "isStory"
        from ${kind} where ${kind}.id = $1`,
     [id],
   )
   return thing ? { kind, id, ...thing } : null
 }
+
+/** What it says itself. */
+export const ownWords = ({ words, besides = [] }: Pick<Thing, 'words' | 'besides'>): string[] =>
+  words.slice(0, words.length - besides.length)
 
 /** Its circles or its conversation come first, then the thing, then its check, always, so two at once can't wait for each other. */
 export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {
@@ -148,9 +164,16 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
   await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
 }
 
-/** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
-export const contentOf = (secret: string, { words, files }: Thing) =>
-  signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)
+/**
+ * Changes with what is in it, and says nothing about that to whoever hasn't our secret. What somebody is called beside it
+ * is no part of it: what was said of it, and decided, holds whatever they are called. For a look there is `besideOf`.
+ */
+export const contentOf = (secret: string, { files, ...said }: Thing) =>
+  signedWith(secret, `safety/content/${JSON.stringify([ownWords(said), files.map(({ id, path }) => id ?? path)])}`)
+
+/** The same for what is looked at with it, or empty. */
+export const besideOf = async (secret: string, { besides = [] }: Pick<Thing, 'besides'>) =>
+  besides.length === 0 ? '' : signedWith(secret, `safety/beside/${JSON.stringify(besides)}`)
 
 /** Everything that a file is in, but for people, whose picture is closed by itself. */
 export const whatHolds = (db: DatabasePort, print: string) =>
@@ -198,3 +221,7 @@ const CIRCLES: Record<CheckedKind, (id: string) => string> = {
 }
 /** Where it is shared, as SQL. */
 export const circlesOf = ({ kind }: Pick<Which, 'kind'>, id = '$1') => CIRCLES[kind](`${id}::uuid`)
+
+/** Others have it already, so a shorter limit comes too late for it. */
+export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 where ${wasOpened({ kind, id: '$1' })}`, [id])).length > 0

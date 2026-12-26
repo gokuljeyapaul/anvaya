@@ -61,7 +61,9 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 { "type": "about:blank", "title": "Conflict", "status": 409, "code": "circle_full" }
 ```
 
-Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `too_many_circles` means that this person is already in as many circles as one can be, so they have to leave one before they start or join another. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `still_an_admin` means that the settings of Anvaya still name this account, so it has to be taken out of there before it can close. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
+
+Around a question there are three more. `no_story_yet` means that the circle can't hear a story there so far, so there is nothing to add a side to. `sides_full` means that this person has added 5 sides to one gathering, and deleting one makes room. `not_waiting` means that a question can't be handed over, because its story was told or somebody else, who can still answer, was asked instead.
 
 The checks run in this order, and the first that fails is the answer:
 
@@ -100,7 +102,7 @@ A passkey takes two requests. The first gives `{ options }`, in the JSON that br
 
 Up to 10 new accounts a day can be opened from one internet connection, and up to 200 in all of Anvaya. Both are settings. After that, opening an account answers `429 too_many_tries` until the next day. A passkey account is refused at its start already, so the phone never keeps a passkey that opens nothing.
 
-Joining with an invitation counts too, but only the limit for one connection can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in or accepting an invitation.
+Joining with an invitation counts too, but only the limit for one connection can stop it, and the invitation stays good. Nobody who has an account is ever stopped from signing in, nor by these limits from accepting an invitation.
 
 ## Wrong tries
 
@@ -113,6 +115,10 @@ After somebody came in with a password, the phone gets a second cookie, `__Host-
 What follows `#` in a private link or an invitation is its secret. It is sent as a header, `x-anvaya-link` for a question and `x-anvaya-invitation` for an invitation, so that it never ends up in an address or a log. `createClient` takes them as `linkToken` and `invitationToken`.
 
 One person can invite 30 times a day, and make 10 private links with `POST /circles/:circleId/threads`. After that it is `too_many_tries`. Once everything that came through their links is as much as one person may keep, a new link is `storage_full`. A question with `withoutJoining: false` is never refused for either. New names of people and circles can't hold `://`, `www.` or a line break.
+
+One person can be in up to 30 circles, which is a setting. After that, `POST /circles` and `POST /invitation/membership` answer `409 too_many_circles`. The invitation isn't used up, and works once they have left a circle.
+
+`PUT /me/pinned-circles` takes `circleIds`, up to 3 of their own circles in the order they want, and replaces what was pinned before. An empty list unpins them all. With a circle they aren't in it is `not_found`, and nothing changes. `GET /circles` has `pinned`, `lastArrivedAt` and `hasNew` for each, only for whoever asks.
 
 An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 
@@ -132,9 +138,17 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 
 A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
 
+## A question and what gathers around it
+
+`GET /threads/:threadId/gathering` has a question, its story, and what others added, as far as the person asking may hear it. `waitingFor` has whoever was asked and hasn't told a story yet. A side is a thread, and its `sideOf` says which one it belongs to. When they may hear nothing there, `sideOf` is left out.
+
+`POST /circles/:circleId/threads` takes one of two more fields, never both. `gatheringId` asks further in a gathering that this person began. `startedFrom` is the thread that made them ask, and the new one remembers it. For either, what they can't use is `not_found`. In one gathering, asking further and handing over are possible 5 times a day together, and then `too_many_tries`.
+
+On a timeline a gathering is one entry, with the same `id` wherever it stands. `kind`, `from` and `turn` are of the first thing in it that the reader may hear, and `gathering` has the rest. `arrivedAt` is when `latest` reached this reader. While somebody reads on with `next`, the order stays as it was on the first page. An entry that came up meanwhile isn't repeated. Only when something in an entry is deleted or closed meanwhile can it go down and be there again, with the same `id`, so keep entries by `id`. For what is new, begin again without `before`. With `to`, a gathering stands where the last thing up to that day brought it, and `latest` is that.
+
 ## Answering from a link, then joining
 
-A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works.
+A private link is `link_unusable` while whoever made it isn't a core member of that circle, also for sending what was already recorded. Sending again what had arrived before still works. While a question that was open is looked at again, because the asker changed what they call the teller, the link answers `409 still_working`. The page keeps what was recorded and sends it a moment later.
 
 Someone may record an answer from a private link, join, and only then press send. The link is no use by then, so the page sends the recording from their account.
 

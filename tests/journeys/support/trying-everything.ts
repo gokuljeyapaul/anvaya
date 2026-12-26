@@ -13,7 +13,9 @@ export const needsNoSession = (name: EndpointName) =>
 const filledIn = (path: string) =>
   Object.fromEntries([...path.matchAll(/:(\w+)/g)].map(([, part = '']) => [part, crypto.randomUUID()]))
 
-/** Asks for all there is, and has to hear the same each time. */
+const isForAdmins = (name: EndpointName) => contract[name].access.who.startsWith('admin')
+
+/** Asks for all there is, and has to hear the same each time. Where admins go, there is nothing for anybody. */
 export async function expectAllRefused(
   phone: Phone,
   why: ErrorCode,
@@ -22,7 +24,8 @@ export async function expectAllRefused(
   const others: Record<string, string> = {}
   for (const name of NAMES.filter((one) => !except(one))) {
     const result = await phone.tries(name, filledIn(contract[name].path) as never)
-    if (result.ok || result.error !== why) others[name] = result.ok ? 'it worked' : result.error
+    const expected = isForAdmins(name) ? 'not_found' : why
+    if (result.ok || result.error !== expected) others[name] = result.ok ? 'it worked' : result.error
   }
   expect(others, `what ${phone.of} should have been refused with ${why}`).toEqual({})
 }

@@ -67,6 +67,9 @@ const RULES: Record<Action, Rule> = {
   cancel_link: isAsker,
   hear: isAudible,
   reply: mayAnswer,
+  add_side: isAudible,
+  leave_gathering: mayAnswer,
+  hand_over: isAsker,
   confirm_speaker: mayConfirm,
   keep_word: isAudible,
   let_word_go: isKeepingWord,
@@ -239,11 +242,8 @@ async function isOpenLetter({ db, now }: Asked, personId: PersonId, letterId: st
 /** Until they remove their own copy. */
 async function isSender({ db }: Asked, personId: PersonId, letterId: string): Promise<boolean> {
   if (!LetterId.safeParse(letterId).success) return false
-  const rows = await db.query('select 1 from letter where id = $1 and from_id = $2 and removed_at is null', [
-    letterId,
-    personId,
-  ])
-  return rows.length > 0
+  const sent = 'select 1 from letter where id = $1 and from_id = $2 and removed_at is null'
+  return (await db.query(sent, [letterId, personId])).length > 0
 }
 
 async function isDrafting({ db }: Asked, personId: PersonId, draftId: string): Promise<boolean> {

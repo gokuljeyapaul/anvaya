@@ -214,7 +214,10 @@ export const Thread = z.object({
   id: ThreadId,
   circleId: CircleId,
   askedBy: Named,
+  /** On a side, whoever added it. */
   teller: Named,
+  /** Which thread this is a side of. Left out when it is none, or when they may hear nothing there. */
+  sideOf: ThreadId.optional(),
   turns: z.array(Turn),
   /** Left out when it has none. */
   title: z.string().optional(),
@@ -240,7 +243,7 @@ export const ThreadCard = z.object({
   forChild: ForChild.optional(),
   /** The question in the teller's language. Null for everybody else, and until it is made. */
   readAloud: ReadAloud.nullable(),
-  /** No story yet, as far as the person looking may know. */
+  /** No story yet, as far as the person looking may know, and nobody else was asked instead. */
   waiting: z.boolean(),
   /** Until when whoever asked it can still stop it, because it is for a child. Nobody else knows of it before. */
   opensAt: Timestamp.optional(),
@@ -273,6 +276,8 @@ export const NewsItem = z.object({
   circleId: CircleId,
   circleName: Name,
   threadId: ThreadId,
+  /** As on a thread. */
+  sideOf: ThreadId.optional(),
   turnId: TurnId,
   /** By the name this person calls them, such as "Appa". */
   from: Named,

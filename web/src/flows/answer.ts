@@ -10,6 +10,8 @@ import { createPlayer, whyNoSound } from './player'
 import type { Address, PlayerState, Sound } from './player'
 import { keyFor } from './private-link'
 import type { Refused } from './page'
+import { findPage } from './page-aloud'
+import type { PagePart, PageSounds, PageToHear } from './page-aloud'
 import { together } from './together'
 import { createRecorder } from './recorder'
 import type { Listen, RecorderState } from './recorder'
@@ -21,7 +23,7 @@ interface Always {
   mine: Recording | null
   /** Who asks, once we know. Not after a reload without a line. */
   question: Question | null
-  /** `what` is `question`, `read_aloud` or `mine`. */
+  /** `what` is `question`, `read_aloud`, `mine` or `page`. */
   sound: PlayerState
 }
 
@@ -30,6 +32,8 @@ export type AnswerState = Always &
     | { show: 'loading' }
     | { show: 'offline' }
     | { show: 'failed' }
+    /** The link is good, but its question is just being looked at again. Opening it again in a moment works. */
+    | { show: 'being_checked' }
     /** Answered already, older than a week, or taken back. Also when the address had no secret in it. */
     | { show: 'link_unusable' }
     | {
@@ -56,6 +60,10 @@ export interface AnswerFlow extends Flow<AnswerState> {
   /** Made by AI: say so. */
   playReadAloud: () => Promise<void>
   playMine: () => Promise<void>
+  /** The button for hearing what this page says, in his language. Null when there is none, and while he records. */
+  pageToHear: (part: PagePart) => PageToHear | null
+  /** Made by AI: say so. */
+  hearPage: (part: PagePart) => Promise<void>
   quiet: () => void
   record: () => Promise<void>
   stop: () => Promise<void>
@@ -73,6 +81,8 @@ export interface AnswerNeeds {
   put: PutFile
   listen: Listen
   sound: () => Sound
+  /** Without them, no page can be heard. */
+  pages?: PageSounds
 }
 
 type Telling = Extract<AnswerState, { show: 'question' }>
@@ -82,7 +92,7 @@ const ASK_AGAIN_AFTER_MS = 9 * 60_000
 const FIRST_WAIT_MS = 5000
 const LONGEST_WAIT_MS = 5 * 60_000
 
-export function createAnswer({ call, secret, drafts, put, listen, sound }: AnswerNeeds): AnswerFlow {
+export function createAnswer({ call, secret, drafts, put, listen, sound, pages }: AnswerNeeds): AnswerFlow {
   const state = hold<AnswerState>({ show: 'loading', mine: null, question: null, sound: { is: 'quiet' } })
   const store = inMemoryIfNeeded(drafts)
   const player = createPlayer(sound)
@@ -201,6 +211,13 @@ export function createAnswer({ call, secret, drafts, put, listen, sound }: Answe
     await player.play('read_aloud', () => addressOf('readAloudUrl'))
   }
 
+  /** Not while he records, or the microphone hears it too. */
+  const pageNow = (part: PagePart) => {
+    const { question } = state.now()
+    const isBusy = ['asking', 'recording'].includes(recorder.now().is)
+    return question && pages && !isBusy ? findPage(pages, question.language, part) : null
+  }
+
   return {
     now: state.now,
     watch: state.watch,
@@ -223,6 +240,14 @@ export function createAnswer({ call, secret, drafts, put, listen, sound }: Answe
     async playMine() {
       const { mine } = state.now()
       if (mine) await player.play('mine', mine.audio)
+    },
+    pageToHear(part) {
+      const page = pageNow(part)
+      return page && { language: page.language, hear: page.hear, byAi: page.byAi }
+    },
+    async hearPage(part) {
+      const page = pageNow(part)
+      if (page) await player.play('page', page.url)
     },
     quiet: player.stop,
     record() {
@@ -255,7 +280,8 @@ export function createAnswer({ call, secret, drafts, put, listen, sound }: Answe
   }
 }
 
-function whyNoQuestion(error: Refused): 'link_unusable' | 'offline' | 'failed' {
+function whyNoQuestion(error: Refused): 'link_unusable' | 'being_checked' | 'offline' | 'failed' {
   if (error === 'link_unusable' || error === 'sign_in_required') return 'link_unusable'
+  if (error === 'still_working') return 'being_checked'
   return error === 'offline' ? 'offline' : 'failed'
 }

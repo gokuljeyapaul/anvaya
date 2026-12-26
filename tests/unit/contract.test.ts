@@ -28,7 +28,7 @@ describe('the contract', () => {
   )
 
   it('lets only these through without an account or a link', () => {
-    const known = ['child_view', 'invited_member', 'link_holder', 'member', 'signed_in']
+    const known = ['admin', 'admin_to_be', 'child_view', 'invited_member', 'link_holder', 'member', 'signed_in']
     const open = all.filter(([, e]) => !known.includes(e.access.who)).map(([name]) => name)
     expect(open.toSorted()).toEqual([
       'declineInvitation',
@@ -79,6 +79,7 @@ describe('the contract', () => {
     ['seeNews', 'GET', '/me/news', { who: 'signed_in' }],
     ['markHeard', 'PUT', '/me/news/:threadId', { who: 'member', thing: 'thread' }],
     ['seeCircles', 'GET', '/circles', { who: 'signed_in' }],
+    ['pinCircles', 'PUT', '/me/pinned-circles', { who: 'signed_in' }],
     ['seeMembers', 'GET', '/circles/:circleId/members', { who: 'member', action: 'see_circle' }],
     ['seeMember', 'GET', '/circles/:circleId/members/:personId', { who: 'member', action: 'see_circle' }],
     ['changeMember', 'PATCH', '/circles/:circleId/members/:personId', { who: 'member', thing: 'circle' }],
@@ -93,7 +94,13 @@ describe('the contract', () => {
   })
 
   it('says why a circle cannot change, as a conflict and not a mistake', () => {
-    const conflict = { circle_full: 409, core_full: 409, last_core_member: 409, must_join_first: 409 }
+    const conflict = {
+      circle_full: 409,
+      core_full: 409,
+      last_core_member: 409,
+      must_join_first: 409,
+      too_many_circles: 409,
+    }
     expect(ERROR_STATUS).toMatchObject(conflict)
   })
 
@@ -108,7 +115,7 @@ describe('the contract', () => {
    * new one is added here by hand, together with a test that somebody else's is refused.
    */
   it('names whatever the router leaves for a handler to check', () => {
-    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'tag']
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'startedFrom', 'tag']
     const left = all.flatMap(([name, { access, input }]) =>
       Object.keys(input.shape)
         .filter((key) => /Ids?$/.test(key) || names.includes(key))
@@ -116,14 +123,18 @@ describe('the contract', () => {
         .map((key) => `${name}.${key}`),
     )
     expect(left.toSorted()).toEqual([
+      'addSide.said',
       'allowChild.circleId',
       'answer.audioId',
       'ask.forChildId',
+      'ask.gatheringId',
       'ask.question',
+      'ask.startedFrom',
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
       'askParent.personId',
+      'askWhoItIs.caseId',
       'becomeParent.childId',
       'becomeParent.circleIds',
       'block.personId',
@@ -137,18 +148,25 @@ describe('the contract', () => {
       'createPost.draftId',
       'createPost.forChildId',
       'createPost.mediaIds',
+      'decideCase.caseId',
+      'dispute.what',
       'endHelper.conversationId',
+      'handOver.tellerId',
       'invite.who',
       'keepChildOut.circleId',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
+      'lookAtCase.caseId',
       'markHeard.turnId',
+      'openAgain.caseId',
+      'pinCircles.circleIds',
       'previewForChild.turnId',
       'putOnShelf.turnId',
       'removeMember.personId',
       'removePasskey.passkeyId',
       'reply.said',
       'report.what',
+      'seeCase.caseId',
       'seeChildStory.turnId',
       // Here, and for one's own timeline, a day and nobody.
       'seeCircleTimeline.to',
@@ -163,6 +181,7 @@ describe('the contract', () => {
       'setMyTag.tag',
       'shareMemory.circleId',
       'sharePost.circleId',
+      'shutDown.caseId',
       'startLetterDraft.mediaIds',
       'stepBack.childId',
       'takeBackAsking.personId',

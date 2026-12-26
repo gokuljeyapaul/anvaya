@@ -5,8 +5,9 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { dropRecording } from '../media'
 import { forgetReadingsOfTurns } from '../readings'
-import { forgetAbandoned } from './closing'
+import { forgetAbandoned, moveSidesUp } from './closing'
 import type { ClosingNeeds } from './closing'
+import { holdGathering } from './holding'
 
 export interface DeletingNeeds extends ClosingNeeds {
   jobs: Pick<Jobs, 'readAloudOf' | 'soundsOf'>
@@ -29,24 +30,20 @@ export async function deleteTurn(
     tx,
     homes.map(({ id }) => id),
   )
-  const threads = await tx.query<{ id: ThreadId }>(
-    'select id from thread where id = (select thread_id from turn where id = $1) for update',
-    [turnId],
-  )
+  const [home] = await tx.query<{ id: ThreadId }>('select thread_id as id from turn where id = $1', [turnId])
+  const around = home ? await holdGathering(tx, home.id) : []
   // One may have opened since can() ran. Then it belongs to its answer.
   const opened = await tx.query(
     `select 1 from turn where id = $1 and kind = 'question' and (opens_at is null or opens_at <= clock_timestamp())`,
     [turnId],
   )
   if (opened.length > 0) return 'not_found'
-  await whileWatched(tx, [{ kind: 'turn', id: turnId }], () => forgetTurn(tx, turnId, needs))
-
-  // A question whose asker has closed their account stayed only for this answer.
-  const left = await forgetAbandoned(
-    tx,
-    threads.map(({ id }) => id),
-    needs,
-  )
+  const left = await whileWatched(tx, [{ kind: 'turn', id: turnId }], async () => {
+    await forgetTurn(tx, turnId, needs)
+    await moveSidesUp(tx, around)
+    // A question whose asker has closed their account stayed only for this answer.
+    return forgetAbandoned(tx, around, needs)
+  })
   await needs.forgetUnneeded(tx, left)
   return 'deleted'
 }

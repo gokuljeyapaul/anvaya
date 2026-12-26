@@ -18,6 +18,8 @@ export const ERROR_STATUS = {
   method_not_allowed: 405,
   // The circle has to change first, then the same request can work.
   circle_full: 409,
+  // They are in as many circles as one person can be. Leaving one makes room.
+  too_many_circles: 409,
   core_full: 409,
   last_core_member: 409,
   must_join_first: 409,
@@ -33,6 +35,10 @@ export const ERROR_STATUS = {
   check_needed: 409,
   // They blocked this person themselves, so nothing can go to them directly.
   you_blocked_them: 409,
+  // An admin can't decide about what they made or reported themselves.
+  not_yours_to_decide: 409,
+  // The settings of Anvaya still name this account, so it has to be taken out of there before it can close.
+  still_an_admin: 409,
   // A core member took it out of this circle.
   taken_out: 409,
   letter_landed: 409,
@@ -54,6 +60,12 @@ export const ERROR_STATUS = {
   not_only_parent: 409,
   // Without them, nobody would look after this child. They can remove the profile.
   last_parent: 409,
+  // Others can't hear a story there yet, so there is nothing to add a side to.
+  no_story_yet: 409,
+  // They have added as many sides here as one person can. Deleting one makes room.
+  sides_full: 409,
+  // The story was told, or somebody else was asked instead.
+  not_waiting: 409,
   // A recording that is still being cleaned. Asking again in a moment works.
   still_working: 409,
   // The family's own file.

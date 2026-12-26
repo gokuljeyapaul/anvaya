@@ -108,7 +108,7 @@ describe('every endpoint', () => {
       ),
     )
     const expected = Object.entries(REQUESTS).flatMap(([name, { gives, later, at }]) =>
-      at === undefined ? [] : [`${name} ${String(later ?? gives)}`],
+      at === undefined ? [] : [`${name} ${String(Math.max(gives, later ?? 0))}`],
     )
     expect(places.toSorted()).toEqual(expected.toSorted())
   })
@@ -181,6 +181,8 @@ describe('who may call', () => {
       signed_in: [['apiKey cookie __Host-session']],
       child_view: [['apiKey cookie __Host-session']],
       member: [['apiKey cookie __Host-session']],
+      admin: [['apiKey cookie __Host-admin']],
+      admin_to_be: [['apiKey cookie __Host-session']],
     }
     expect(
       wrongIn(({ access }, operation) => JSON.stringify(brings(operation)) !== JSON.stringify(NEEDS[access.who])),
@@ -193,6 +195,7 @@ describe('who may call', () => {
     expect([linkTokenFrom(request), sessionTokenFrom(request)]).toEqual(['a-link', 'a-session'])
     const schemes = Object.values(document.components?.securitySchemes ?? {})
     expect(schemes.map(({ name }) => name).toSorted()).toEqual([
+      '__Host-admin',
       '__Host-session',
       'x-anvaya-invitation',
       'x-anvaya-link',

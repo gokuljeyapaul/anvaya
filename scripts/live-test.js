@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { createInterface } from 'node:readline'
@@ -48,6 +49,8 @@ try {
   const url = await startBackend()
   const code = isStopped ? 1 : await goThrough(url)
   say(`${count.passed} went well, ${count.failed} did not, ${count.skipped} were left out.`)
+  // For Release, which puts it in its note.
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `journeys=${count.passed}\n`)
   process.exitCode = code === 0 && count.passed > 0 && !isStopped ? 0 : 1
 } catch {
   say('The backend could not start.')

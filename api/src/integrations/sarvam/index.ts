@@ -1,5 +1,6 @@
 import type { AiPorts, Prices } from '../ports'
 import { answerIn, asMessages, createStoryReader } from '../chat'
+export { createAppWords } from './app-words'
 import { createClient } from './client'
 import type { SarvamNeeds } from './client'
 import { createCloneVoice } from './clone'
@@ -25,6 +26,7 @@ export const sarvamPrices: Prices = {
   readStory: 40,
   // INR 4 for a million tokens. This is enough for 5000, and a long story with our questions is less.
   judgeStory: 2,
+  judgeSide: 2,
   dictatePerMinute: 50,
   readPage: 50,
   translatePerThousandCharacters: 200,

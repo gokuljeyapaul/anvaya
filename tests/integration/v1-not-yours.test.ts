@@ -9,7 +9,9 @@ import { createMemory } from '../support/memories'
 import { must } from '../support/people'
 import { startHelper } from '../support/helper'
 import { askFor } from '../support/readings'
-import { answerTo, everythingIn, REQUESTS } from '../support/requests'
+import { admin, postOf, report } from '../support/safety'
+import { writes } from '../support/timelines'
+import { answerTo, everythingIn, expectNowhere, isForAdmins, REQUESTS } from '../support/requests'
 import { createWorld } from '../support/world'
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -24,6 +26,9 @@ const SAID: Record<string, object> = {
   invite: { who: { kind: 'new', name: 'Kamala', callName: 'Paati', language: 'ta-IN' } },
   ask: { tellerId: crypto.randomUUID(), question: { kind: 'text', text: 'What was it like?' }, withoutJoining: false },
   reply: { said: { kind: 'text', text: 'And then?' } },
+  addSide: { said: { kind: 'text', text: 'And then?' } },
+  seeSideHint: { text: 'And then?' },
+  handOver: { tellerId: crypto.randomUUID(), withoutJoining: false },
   keepWord: { word: 0 },
   directShow: { status: 'off', keepScenes: [] },
   sendLetter: { to: 'everyone', text: 'Hello', mediaIds: [], sendAs: 'now' },
@@ -40,6 +45,11 @@ const SAID: Record<string, object> = {
   updateChild: { name: 'Mine', ageBand: '4-6' },
   putOnShelf: { title: 'Mine', mark: 'seen' },
   tellHelper: { turn: { kind: 'tap', pendingId: crypto.randomUUID(), yes: true } },
+  lookAtCase: { mayShowAChild: true },
+  askWhoItIs: { because: 'police_report' },
+  decideCase: { decision: 'open', version: 1 },
+  shutDown: { of: 'account', for: 'now' },
+  openAgain: { of: 'account' },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },
 }
 /** These name what they are about in the body, and that is guarded all the same. */
@@ -67,9 +77,13 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
   const memory = { title: 'The beach', text: null, happened: null, things: [], circleIds: [circle.id] }
   must(await invite(arjun, circle, 'Diya'))
   await world.settle()
+  must(await report(meera.call, postOf(await writes(arjun, 'Look at this', [circle])), 'child_sexual'))
+  await admin(world)
+  const cases = await world.db.query<{ id: string }>('select id from admin_case')
   const theirs: Record<string, string> = {
     invitationId: must(await seeInvitations(arjun, circle)).items[0]?.id ?? '',
     wordId: must(await arjun('keepWord', { turnId: storyId, word: 0 })).id,
+    caseId: cases.rows[0]?.id ?? '',
     circleId: circle.id,
     personId: meera.id,
     threadId,
@@ -98,6 +112,8 @@ it('what isn’t yours looks exactly like what isn’t there, in every byte and 
     const [isTheirs, isNowhere] = [await askWith((param) => theirs[param]), await askWith(() => crypto.randomUUID())]
     expect([name, isTheirs.status, isTheirs.headers.has('location')]).toEqual([name, 404, false])
     expect(await everythingIn(isTheirs), name).toEqual(await everythingIn(isNowhere))
+    // Of an admin's address, not even that there could be something.
+    if (isForAdmins(name)) await expectNowhere(world, stranger, name, { ...SAID[name], caseId: theirs.caseId })
   }
   // And nothing came of it.
   must(await arjun('seeCircle', { circleId: circle.id }))

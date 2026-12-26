@@ -131,7 +131,7 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     const refused = await whyStay(tx, circleId, member)
     if (refused) return refused
     await startAnew(tx, [personId])
-    await tx.query('update circle_member set removed_at = now() where circle_id = $1 and person_id = $2', [
+    await tx.query('update circle_member set removed_at = now(), pin = null where circle_id = $1 and person_id = $2', [
       circleId,
       personId,
     ])

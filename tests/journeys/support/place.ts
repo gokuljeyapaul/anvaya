@@ -26,6 +26,8 @@ export interface Planted {
   checksAgain: () => void
   /** What AI may cost in a day, in paise. */
   allows: (paise: number) => void
+  /** Whose accounts the settings name as admins. */
+  makesAdmins: (ids: string[]) => void
 }
 
 /** Everything around the API: the network, private storage, the post, the clock and the AI. */
@@ -48,6 +50,8 @@ export interface Place {
   /** The clean-up of every night. */
   nightPasses: () => Promise<void>
   planted: Planted
+  /** Puts all that it knows into one file. Only in memory. */
+  keepsIn?: (file: string) => Promise<void>
   /** Throws when something went wrong that nobody was told of. */
   isWell: () => void
 }

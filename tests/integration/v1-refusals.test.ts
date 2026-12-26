@@ -2,14 +2,17 @@ import { ERROR_STATUS } from '@anvaya/shared'
 import type { ErrorCode } from '@anvaya/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { AppError } from '../../api/src/http/app-error'
-import { asArjun, IDS, testApp, V1, WEB_ORIGIN } from '../support/api'
+import { asAnAdmin, asArjun, IDS, testApp, V1, WEB_ORIGIN } from '../support/api'
 import { expectProblem, problem } from '../support/problems'
-import { askedOf, everythingIn, REQUESTS } from '../support/requests'
+import { askedOf, everythingIn, isForAdmins, REQUESTS } from '../support/requests'
 
 const JSON_TYPE = 'application/json'
 const TOO_BIG = 64 * 1024 + 1
+const RIGHT = { origin: WEB_ORIGIN, 'content-type': JSON_TYPE }
 const allowed = { identify: () => Promise.resolve(asArjun), can: () => Promise.resolve(true) }
 const all = Object.keys(REQUESTS).map((name) => ({ name, ...askedOf(name) }))
+/** Whoever may do it, so that nothing but what they sent can be wrong. */
+const whoMay = (name: string) => (isForAdmins(name) ? asAnAdmin() : allowed)
 const withIds = (path: string) => path.replaceAll(/:\w+/g, IDS.circle)
 const changes = all.filter(({ method }) => method !== 'GET')
 const withBodies = all.filter(({ method }) => ['POST', 'PUT', 'PATCH'].includes(method))
@@ -83,7 +86,7 @@ describe('the wrong method at a right address', () => {
 
   it.each(addresses)('says which are right: %s', async (path) => {
     const can = vi.fn(() => Promise.resolve(true))
-    const { send } = testApp({}, { ...allowed, can })
+    const { send } = testApp({}, { ...(path.startsWith('/admin/') ? asAnAdmin() : allowed), can })
     const right = methodsAt(path)
     for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].filter((one) => !right.includes(one))) {
       const response = await send(method, withIds(path))
@@ -95,6 +98,16 @@ describe('the wrong method at a right address', () => {
     expect(can).not.toHaveBeenCalled()
   })
 
+  it('is no address at all where only admins go', async () => {
+    const { app } = testApp({}, allowed)
+    for (const path of addresses.filter((one) => one.startsWith('/admin/'))) {
+      for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+        const hears = async (at: string) => everythingIn(await app.request(requestWith(method, at, RIGHT)))
+        expect(await hears(path), `${method} ${path}`).toEqual(await hears('/nowhere'))
+      }
+    }
+  })
+
   it('is told apart from no address at all', async () => {
     const { send } = testApp({}, allowed)
     for (const method of ['GET', 'POST', 'PATCH']) {
@@ -104,8 +117,6 @@ describe('the wrong method at a right address', () => {
 })
 
 describe('a body', () => {
-  const RIGHT = { origin: WEB_ORIGIN, 'content-type': JSON_TYPE }
-
   it('that isn’t said to be JSON is refused, whatever is in it', async () => {
     const { app } = testApp({}, allowed)
     const body = JSON.stringify({ name: 'Raman family' })
@@ -157,9 +168,10 @@ describe('a change from another website', () => {
   const SMALL = JSON.stringify({ name: 'Raman family' })
 
   it.each(changes)('is refused, whatever it says and whoever is signed in: $name', async ({ name, method, path }) => {
-    const identify = vi.fn(allowed.identify)
+    const services = whoMay(name)
+    const identify = vi.fn(services.identify)
     const handler = vi.fn(() => Promise.resolve({ done: true }))
-    const { app } = testApp({ [name]: handler }, { ...allowed, identify })
+    const { app } = testApp({ [name]: handler }, { ...services, identify })
     const elsewhere: Record<string, string>[] = [{}, { origin: 'https://elsewhere.test' }, { origin: 'null' }]
     for (const from of elsewhere) {
       for (const [type, body] of [
@@ -182,9 +194,12 @@ describe('a change from another website', () => {
 })
 
 describe('someone who may not', () => {
+  const forAdmins = withBodies.filter(({ name }) => isForAdmins(name))
   /** Whose they are is only looked at once what was sent is in the right shape, so that tells nobody anything. */
   const OWN_CHECK = ['becomeParent', 'block', 'removePasskey', 'tellHelper']
-  const things = withBodies.filter(({ name, path }) => path.includes('Id') && !OWN_CHECK.includes(name))
+  const things = withBodies.filter(
+    ({ name, path }) => path.includes('Id') && !isForAdmins(name) && !OWN_CHECK.includes(name),
+  )
 
   /** Else what they send could tell them whether something is there. */
   it.each(things)(
@@ -205,4 +220,37 @@ describe('someone who may not', () => {
       expect(wrong).toMatchObject({ status: 404, body: JSON.stringify(problem(404, 'not_found')) })
     },
   )
+
+  it.each(forAdmins)(
+    'hears of an address of the admins what they hear of none: $name',
+    async ({ name, method, path }) => {
+      const handler = vi.fn(() => Promise.resolve({ done: true }))
+      const { app } = testApp({ [name]: handler }, allowed)
+      const bodies = [
+        ['text/plain', 'hello'],
+        [JSON_TYPE, ' '.repeat(TOO_BIG)],
+        [JSON_TYPE, '{}'],
+        [JSON_TYPE, '{'],
+      ] as const
+      for (const origin of [WEB_ORIGIN, 'https://elsewhere.test']) {
+        for (const [type, body] of bodies) {
+          const headers = { origin, 'content-type': type }
+          const hears = async (at: string) => everythingIn(await app.request(requestWith(method, at, headers, body)))
+          expect(await hears(path)).toEqual(await hears('/nowhere'))
+        }
+      }
+      expect(handler).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(forAdmins)('is told what is wrong with it when they are an admin: $name', async ({ name, method, path }) => {
+    const handler = vi.fn(() => Promise.resolve({ done: true }))
+    const { app } = testApp({ [name]: handler }, asAnAdmin())
+    const hears = (type: string, body: string) =>
+      app.request(requestWith(method, path, { origin: WEB_ORIGIN, 'content-type': type }, body))
+    await expectProblem(await hears('text/plain', 'hello'), 415, 'json_needed')
+    await expectProblem(await hears(JSON_TYPE, ' '.repeat(TOO_BIG)), 413, 'body_too_big')
+    await expectProblem(await hears(JSON_TYPE, '{'), 400, 'invalid_request')
+    expect(handler).not.toHaveBeenCalled()
+  })
 })
