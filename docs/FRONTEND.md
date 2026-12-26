@@ -70,6 +70,8 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `ask.question`                                     | The field for typing a question. It may appear only after choosing to write                             |
 | `ask.record`, `ask.stop`                           | Starting and stopping a recording. It can be the same button, with the other name                       |
 | `ask.play-back`                                    | Hearing one's own recording                                                                             |
+| `ask.write`                                        | Optional. Going from saying a question to writing it, where `ask.question` isn't there yet              |
+| `check.help`                                       | Where to find help, wherever a `check` with `help: true` is shown, also when its status is `fine`       |
 | `ask.send`                                         | Sending it                                                                                              |
 | `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
 | `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
@@ -121,7 +123,7 @@ The name of a field may be on the field itself, or on what is around it.
 - **`ask.who` may be missing** once somebody is chosen, because there is nothing left to tap. The people may stay on the screen, to choose somebody else.
 - **A thing without a name in the tables,** such as "Say it again", "Share" or "Try again", needs none. Don't make one up.
 - **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
-- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most.
+- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most. Whom to call comes from `HELPLINES` in `@anvaya/shared`: show every one, with a link that calls it, and never a number of your own. The list is empty until the owners have agreed on it, so until then show only kind words.
 - `shareLink(url, text)` needs both, and says what came of it.
 
 ### Words for what went wrong
