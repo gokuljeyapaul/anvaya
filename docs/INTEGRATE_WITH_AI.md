@@ -2,7 +2,7 @@
 
 After [`integrate-it`](INTEGRATE_IT.md) has filmed a pull request, `integrate-with-ai.yml` lets a model on Ollama's cloud connect its screens to the backend. It also shows whether our documents are clear enough for somebody who has nothing else.
 
-1. GitHub is asked again whether the author, whoever put the label on, whoever pushed the commit and whoever started it, or started it again, are all owners. The pull request has to be a draft for `main` that was filmed, and to change exactly one design.
+1. GitHub is asked again whether the author, whoever put the label on, whoever pushed the commit and whoever started it, or started it again, are all owners. The pull request has to be a draft for `main` that was filmed, and to change exactly one design. If the film shows that every flow it draws plays to its end, no model is asked to connect anything. After a start by hand there is no film to look at, so a model is asked.
 2. The model gets the screens, [web/AGENTS.md](../web/AGENTS.md), [FRONTEND.md](FRONTEND.md), `web/src/flows`, and the parts of the contract that are used. It answers with files, and has no tools.
 3. Our code checks the answer. Only code in the design's own folder may change, and no step name or class may go.
 4. The result is played and checked for types and lint. What went wrong goes back to the model, for at most 3 rounds.

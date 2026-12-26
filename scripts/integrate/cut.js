@@ -89,8 +89,11 @@ export async function cut(take, { tab, design, folder, out, name }) {
   const small =
     'fps=1,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none'
   await ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-vf', small, '-loop', '0', join(out, `${name}.gif`))
-  return { film, lines, length }
+  return { film, lines: [titleLine(take), ...lines], length }
 }
+
+/** What is read out for the card. @param {{ title: string, on: string }} take */
+export const titleLine = ({ title, on }) => ({ n: 0, says: `${title}. ${on}`, from: 0, to: CARD_MS })
 
 /**
  * When everything is seen: first the card with the title, then the phone, with the long waits left out.

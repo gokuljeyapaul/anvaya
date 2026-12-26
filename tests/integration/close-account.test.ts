@@ -80,8 +80,8 @@ describe('closing an account', () => {
     expect(await coreOf(meera.call, circle)).toEqual(['Meera'])
     const { url } = must(await appa('play', { turnId: storyId }))
     expect(await world.files.open(url)).not.toBeNull()
-    expect(await sees(appa)).toContain('story')
-    expect(await sees(meera.call)).toContain('story')
+    expect(await sees(appa)).toContain('question')
+    expect(await sees(meera.call)).toContain('question')
     must(await appa('deleteTurn', { turnId: storyId }))
   })
 

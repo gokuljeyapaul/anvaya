@@ -24,3 +24,14 @@ export function hold<S>(first: S): Held<S> {
     },
   }
 }
+
+/** One state made out of several. React wants the same answer until something has changed. */
+export function madeOf<S>(parts: Pick<Flow<unknown>, 'watch'>[], make: () => S): Flow<S> {
+  const state = hold(make())
+  for (const part of parts) {
+    part.watch(() => {
+      state.set(make())
+    })
+  }
+  return { now: state.now, watch: state.watch }
+}

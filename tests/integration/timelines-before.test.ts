@@ -41,7 +41,7 @@ it('stories confirmed before there were timelines are on them', async () => {
   const circle = rows[0]
   if (!circle) throw new Error('The circle is gone')
   await joins(world, circle, meera)
-  expect(await seesIn(meera.call, circle)).toEqual(['story', 'question'])
+  expect(await seesIn(meera.call, circle)).toEqual(['question'])
   const [story] = must(await seeTimeline(meera.call)).items
   expect(story?.arrivedAt.slice(0, 4)).toBe('2026')
   await db.close()

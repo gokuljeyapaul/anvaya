@@ -10,7 +10,7 @@ Country, language and time zone are three different things, and none of them say
 
 **To add a country,** add it to `contacts.json`, with its emergency number, and for each number where it is from. `checked` stays `null` until a person has opened those pages, and then has the day. A new helpline also needs its words in every copy file that has `help`. No screen changes. Never guess where somebody is.
 
-**To add a language,** a fluent speaker writes or checks its words. Until then it shows the English ones about help, and never a machine's.
+**To add a language,** a fluent speaker writes or checks its words. Until then it shows the English ones about help, and never a machine's. What the page behind a private link says aloud is apart, in `web/src/copy/answer-page/words.json`: with its own `checked`, and nothing is offered before.
 
 ## Contact details
 

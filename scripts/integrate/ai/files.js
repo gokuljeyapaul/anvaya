@@ -30,6 +30,18 @@ export function triedIn({ round, changes }, design, played) {
   })
 }
 
+/**
+ * Whether the film before this run shows every flow that is drawn, played to its end. Its types and lint were not
+ * checked then, and `verify` does that. The pull request's own code wrote it, so it could lie: at worst nobody is asked.
+ * @param {string} design
+ * @param {Record<string, string>} files
+ */
+export const playsAlready = (design, files) =>
+  readTried({
+    ...{ design, code: Object.values(files).join('\n'), checked: JSON.stringify({ problems: [] }) },
+    ...{ result: readLeft('film', 'result.json'), errors: readLeft('film', 'errors.txt') },
+  }).ok
+
 /** The remarks about the backend part, or null when nobody was asked. */
 export function remarksLeft() {
   const text = readLeft('remarks', 'remarks.json')

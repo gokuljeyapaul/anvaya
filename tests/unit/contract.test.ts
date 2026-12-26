@@ -108,7 +108,7 @@ describe('the contract', () => {
    * new one is added here by hand, together with a test that somebody else's is refused.
    */
   it('names whatever the router leaves for a handler to check', () => {
-    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn']
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'startedFrom']
     const left = all.flatMap(([name, { access, input }]) =>
       Object.keys(input.shape)
         .filter((key) => /Ids?$/.test(key) || names.includes(key))
@@ -116,9 +116,12 @@ describe('the contract', () => {
         .map((key) => `${name}.${key}`),
     )
     expect(left.toSorted()).toEqual([
+      'addSide.said',
       'answer.audioId',
       'ask.forChildId',
+      'ask.gatheringId',
       'ask.question',
+      'ask.startedFrom',
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
@@ -137,6 +140,7 @@ describe('the contract', () => {
       'decideCase.caseId',
       'dispute.what',
       'endHelper.conversationId',
+      'handOver.tellerId',
       'invite.who',
       'lendVoice.circleIds',
       'lendVoice.mediaId',

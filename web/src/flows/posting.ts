@@ -1,0 +1,275 @@
+import type { CircleId, Happened } from '@anvaya/shared'
+import type { Call, Result } from '../api/client'
+import type { PutFile } from '../recording/outbox'
+import { createFilesUp } from './files-up'
+import { hold } from './held'
+import type { Flow } from './held'
+import { troubleWith } from './page'
+import { createPlayer } from './player'
+import type { Sound } from './player'
+import { postTrouble } from './post-trouble'
+import { chosenAfter, filesOf, isReadyToPost, oneIfRead, pick, placeOf, toRead } from './posting-state'
+import type { PostingState, Readable, Writing } from './posting-state'
+import { createReading } from './reading'
+import { createRecorder } from './recorder'
+import type { Listen } from './recorder'
+import { createSharing, isBeingChecked, morningOf } from './sharing'
+import type { Shared, When, Written } from './sharing'
+import { together } from './together'
+
+export interface PostingFlow extends Flow<PostingState> {
+  open: () => Promise<void>
+  close: () => void
+  /** Chooses a circle, or no longer. */
+  choose: (circleId: CircleId) => void
+  write: (words: string) => void
+  record: () => Promise<void>
+  stop: () => Promise<void>
+  playBack: () => void
+  quiet: () => void
+  recordAgain: () => void
+  /** `page` is something handwritten, that AI may type out. */
+  add: (files: Iterable<File>, kind: 'picture' | 'page') => void
+  remove: (key: string) => void
+  happenedIn: (happened: Happened | null) => void
+  when: (when: When) => void
+  /** Has AI write down the recording, or type out the pages. The words come into `words`. */
+  read: (what: Readable) => Promise<void>
+  allowAi: () => Promise<void>
+  send: () => Promise<void>
+  agree: () => Promise<void>
+}
+
+export interface PostingNeeds {
+  call: Call
+  put: PutFile
+  listen: Listen
+  sound: () => Sound
+  start?: { circleId?: string | undefined }
+}
+
+const MOST_FILES = 9
+const LOOK_AGAIN_MS = 3000
+
+export function createPosting({ call, put, listen, sound, start = {} }: PostingNeeds): PostingFlow {
+  const state = hold<PostingState>({ show: 'loading' })
+  const filesUp = createFilesUp(call, put)
+  const sharing = createSharing(call)
+  const player = createPlayer(sound)
+  let secondsAllowed = 0
+  const recorder = createRecorder(() => secondsAllowed, listen)
+  let mayUseAi = false
+  let wanted: Readable = 'voice'
+  let gone: Shared[] = []
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let watching: (() => void)[] = []
+
+  const change = (make: (before: Writing) => Partial<Writing>) => {
+    const before = state.now()
+    if (before.show === 'writing') state.set({ ...before, ...make(before) })
+  }
+  const reading = createReading({
+    call,
+    files: filesUp,
+    into: () => {
+      const now = state.now()
+      return now.show === 'writing' ? placeOf(now, now.chosen[0]) : ''
+    },
+    read: (text) => {
+      change(({ words }) => ({ words: words.trim() === '' ? text : `${words}\n\n${text}` }))
+    },
+  })
+
+  let loading: Promise<void> | null = null
+
+  async function open(): Promise<void> {
+    if (watching.length === 0) {
+      watching = [
+        recorder.watch(() => {
+          change(() => ({ recorder: recorder.now() }))
+        }),
+        player.watch(() => {
+          change(() => ({ sound: player.now() }))
+        }),
+        reading.watch(() => {
+          change((before) => oneIfRead({ ...before, reading: reading.now() }))
+        }),
+      ]
+    }
+    const before = state.now()
+    if (before.show === 'shared') lookAgain(before.things)
+    else if (before.show !== 'writing') await (loading ??= load().finally(() => (loading = null)))
+  }
+
+  async function load(): Promise<void> {
+    state.set({ show: 'loading' })
+    const all = await together(
+      ...[call('seeProfile', {}), call('seeCircles', {}), call('seeLimits', {}), call('seeConsents', {})],
+    )
+    if (!all.ok) {
+      state.set({ show: troubleWith(all.error) })
+      return
+    }
+    const [me, { items: circles }, limits, consents] = all.data
+    secondsAllowed = limits.messageSeconds
+    mayUseAi = consents.items.some(({ kind, granted }) => kind === 'ai_processing' && granted)
+    if (circles.length === 0) {
+      state.set({ show: 'no_circle' })
+      return
+    }
+    const [only] = circles.length === 1 ? circles : circles.filter(({ id }) => id === start.circleId)
+    state.set({
+      ...{ show: 'writing', me, circles, chosen: only ? [only.id] : [], words: '', files: [], happened: null },
+      ...{ recorder: recorder.now(), secondsAllowed, when: { is: 'now' }, reading: { is: 'none' } },
+      ...{ sending: false, trouble: null, cityNeeded: [], sentTo: [], sound: player.now() },
+    })
+  }
+
+  async function send(): Promise<void> {
+    const now = state.now()
+    if (now.show !== 'writing' || now.sending || !isReadyToPost(now)) return
+    const at = now.when.is === 'day' ? morningOf(now.when.day) : null
+    if (now.when.is === 'day' && at === null) {
+      change(() => ({ trouble: 'wrong_day' }))
+      return
+    }
+    player.stop()
+    change(() => ({ sending: true, trouble: null, cityNeeded: [] }))
+    const refused = now.when.is === 'now' ? await post(now) : await letters(now, at ? { at } : 'post')
+    if (refused) stay(refused)
+    else showShared()
+  }
+
+  function stay({ error, people = [] }: Extract<Result<unknown>, { ok: false }>): void {
+    // A file may have been cleared meanwhile. AI's reading needs the ones it was made from.
+    if (error === 'invalid_request' && !reading.draft()) filesUp.forget()
+    change(({ circles }) => {
+      const missing = new Map(circles.flatMap(({ members }) => members).map((member) => [member.id, member]))
+      return {
+        ...{ sending: false, trouble: postTrouble(error), sentTo: gone.flatMap(({ circleIds }) => circleIds) },
+        cityNeeded: people.flatMap((id) => missing.get(id) ?? []),
+      }
+    })
+  }
+
+  async function post(now: Writing) {
+    return share(now, placeOf(now), (written) => sharing.post(written, now.chosen))
+  }
+
+  async function letters(now: Writing, sendAs: 'post' | { at: string }) {
+    const done = new Set(gone.flatMap(({ circleIds }) => circleIds))
+    for (const circleId of now.chosen.filter((id) => !done.has(id))) {
+      const refused = await share(now, placeOf(now, circleId), (it) => sharing.letter(it, circleId, sendAs))
+      if (refused) return refused
+    }
+    return null
+  }
+
+  /** Null when it went. */
+  async function share(now: Writing, into: string, go: (written: Written) => Promise<Result<Shared>>) {
+    const draft = reading.draft()
+    // Its pages come with the reading.
+    const sent = await filesUp.send(filesOf(now, draft?.from === 'pages'), into)
+    if (!sent.ok) return sent
+    const { words, happened } = now
+    const shared = await go({ text: words.trim() || null, mediaIds: sent.data, happened, draftId: draft?.id ?? null })
+    if (!shared.ok) return shared
+    gone = [...gone, shared.data]
+    return null
+  }
+
+  function showShared(): void {
+    const now = state.now()
+    if (now.show !== 'writing') return
+    reading.close()
+    state.set({ show: 'shared', circles: now.circles, things: gone })
+    lookAgain(gone)
+  }
+
+  function lookAgain(things: Shared[]): void {
+    if (!things.some(isBeingChecked)) return
+    timer = setTimeout(() => {
+      void Promise.all(things.map(async (one) => (isBeingChecked(one) ? sharing.lookAgain(one) : one))).then((seen) => {
+        const now = state.now()
+        if (watching.length === 0 || now.show !== 'shared') return
+        state.set({ ...now, things: seen })
+        lookAgain(seen)
+      })
+    }, LOOK_AGAIN_MS)
+  }
+
+  return {
+    now: state.now,
+    watch: state.watch,
+    open,
+    close() {
+      clearTimeout(timer)
+      recorder.close()
+      reading.close()
+      player.stop()
+      for (const leave of watching.splice(0)) leave()
+    },
+    choose(circleId) {
+      change((before) => ({ chosen: chosenAfter(before, circleId), trouble: null }))
+    },
+    write(words) {
+      change(() => ({ words }))
+    },
+    record() {
+      player.stop()
+      return recorder.start()
+    },
+    stop: recorder.stop,
+    playBack() {
+      const heard = recorder.now()
+      if (heard.is === 'recorded') void player.play('mine', heard.recording.audio)
+    },
+    quiet: player.stop,
+    recordAgain() {
+      player.stop()
+      reading.forget()
+      recorder.put(null)
+    },
+    add(some, kind) {
+      change(({ files }) => {
+        const picked = [...some].map((file) => pick(file, kind))
+        const usable = picked.filter((one) => one !== null)
+        const all = [...files, ...usable].slice(0, MOST_FILES)
+        return { files: all, trouble: usable.length < picked.length ? 'file_refused' : null }
+      })
+      if (kind === 'page') reading.forget()
+    },
+    remove(key) {
+      const now = state.now()
+      if (now.show === 'writing' && now.files.some((one) => one.key === key && one.kind === 'page')) reading.forget()
+      change(({ files }) => ({ files: files.filter((one) => one.key !== key) }))
+    },
+    happenedIn(happened) {
+      change(() => ({ happened }))
+    },
+    when(when) {
+      change((before) => oneIfRead({ ...before, when, trouble: null }))
+    },
+    read(what) {
+      wanted = what
+      return begin()
+    },
+    async allowAi() {
+      const said = await call('setConsent', { kind: 'ai_processing', granted: true })
+      mayUseAi = said.ok
+      if (said.ok) await begin()
+      else change(() => ({ trouble: postTrouble(said.error) }))
+    },
+    send,
+    async agree() {
+      const agreed = await call('agree', {})
+      if (agreed.ok) await send()
+      else change(() => ({ trouble: postTrouble(agreed.error) }))
+    },
+  }
+
+  async function begin(): Promise<void> {
+    const now = state.now()
+    if (now.show === 'writing') await reading.begin(toRead(now, wanted), mayUseAi)
+  }
+}

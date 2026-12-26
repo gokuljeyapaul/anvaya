@@ -64,11 +64,12 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
   return Object.assign(tell, { again })
 }
 
-/** Of the child that it was made for, also of an answer to what was asked for that child. */
+/** Of the child that it was made for, also of an answer or a side to what was asked for that child. */
 const GUARDIANS = `select guardian_id from child where id in (
   select child_id from post where id = $2::uuid union select child_id from letter where id = $2::uuid
-  union select turn.child_id from turn left join turn this on this.id = $2::uuid
-         where turn.thread_id in ($2::uuid, this.thread_id))`
+  union select asked.child_id from turn asked join thread on thread.id = asked.thread_id
+         where gathering_id in (select gathering_id from thread
+                                 where id = $2::uuid or id = (select thread_id from turn where id = $2::uuid)))`
 
 /** Whoever takes an order knows of it. That it is about a child is news, whatever was decided before. */
 function isNews(why: Why, before?: Pick<AdminCase, 'why' | 'decision'>): boolean {

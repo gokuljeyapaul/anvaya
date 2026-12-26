@@ -108,7 +108,7 @@ interface Other {
 
 /**
  * The other person in a turn's thread, and what they call its author. Null for someone who hasn't joined, or who may not
- * know of it yet.
+ * know of it yet, and on somebody's own side of what they asked themselves.
  */
 async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> {
   const [other] = await db.query<Other>(
@@ -122,7 +122,7 @@ async function otherOf(db: DatabasePort, turnId: TurnId): Promise<Other | null> 
          on member.circle_id = thread.circle_id and member.person_id = other.id and member.removed_at is null
        left join call_name called on called.circle_id = thread.circle_id
         and called.caller_id = other.id and called.person_id = author.id
-      where turn.id = $1 and other.login_id is not null and ${isTalking('other.id')} and ${mayHear('other.id')}`,
+      where turn.id = $1 and other.id <> author.id and other.login_id is not null and ${isTalking('other.id')} and ${mayHear('other.id')}`,
     [turnId],
   )
   return other ?? null

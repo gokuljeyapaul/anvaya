@@ -48,6 +48,12 @@ export const ERROR_STATUS = {
   way_in_needed: 409,
   // They look after as many children here as one person can.
   children_full: 409,
+  // Others can't hear a story there yet, so there is nothing to add a side to.
+  no_story_yet: 409,
+  // They have added as many sides here as one person can. Deleting one makes room.
+  sides_full: 409,
+  // The story was told, or somebody else was asked instead.
+  not_waiting: 409,
   // A recording that is still being cleaned. Asking again in a moment works.
   still_working: 409,
   // The family's own file.

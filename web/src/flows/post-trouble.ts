@@ -1,0 +1,37 @@
+import type { Refused } from './page'
+
+/** Why something wasn't posted. Everything they wrote, recorded or chose is still there. */
+export type PostTrouble =
+  | 'offline'
+  /** Let them sign in on top of this page, then `send` again. */
+  | 'signed_out'
+  /** They haven't agreed yet that what they share is checked first. Say it, then `agree`. */
+  | 'check_needed'
+  /** We can't show a file of this kind. The others are still there. */
+  | 'file_refused'
+  | 'file_too_big'
+  /** A recording or film is longer than one may share. */
+  | 'too_long'
+  | 'too_many_files'
+  | 'storage_full'
+  /** By post it has to know where they live: `cityNeeded` says whose city is missing. */
+  | 'city_needed'
+  /** That day is over, or more than a year away. */
+  | 'wrong_day'
+  /** They aren't in that circle any more. */
+  | 'not_found'
+  | 'failed'
+
+const TROUBLE: Partial<Record<Refused, PostTrouble>> = {
+  offline: 'offline',
+  sign_in_required: 'signed_out',
+  check_needed: 'check_needed',
+  file_type_refused: 'file_refused',
+  file_too_big: 'file_too_big',
+  too_long_to_share: 'too_long',
+  too_many_files: 'too_many_files',
+  storage_full: 'storage_full',
+  city_needed: 'city_needed',
+  not_found: 'not_found',
+}
+export const postTrouble = (error: Refused): PostTrouble => TROUBLE[error] ?? 'failed'
