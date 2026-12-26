@@ -52,7 +52,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 For a circle's page:
 
 - `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves. Never show or hint to anybody that it was seen.
+- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves, and an open timeline, circle or first page then looks again. Never show or hint to anybody that it was seen.
 - `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
@@ -98,7 +98,8 @@ What became of it is `useThing`:
 - Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `useAskToShare(flow)` does all of it, and asks before taking it back too: `look(circleId)`, `askToTakeOut(circleId)`, `yes()` and `no()`.
 - `share(circleId, null)` takes it out of one. Say before that it goes for everybody there. Afterwards `doing` is `stopped`, and `how` says what is true: `unseen`, that it never opened there; `taken_back`, no more than that; `gone`, that nobody there can see it any more. It is about that circle only: somebody may see it in another one.
 - **At `gone`, they were looking at it, and it isn't there for them any more.** `useThing`, `useCircle`, `useGathering` and `useListen` have it. Show a calm sentence such as "This isn't here any more.", with a way home, never as something that went wrong, and never why. A voice has stopped by itself in the last two. Pictures, films and `useSounds` have to be drawn inside the page, so that they go with it.
-- `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
+- **Changing their own post:** `beginChange()`, then `draft` has the words, the day and the child, `write({ text })` puts in what they type, and `saveChange()` sends it. `forgetChange()` throws it away. Never keep it in the page: a page goes when they are signed out, and the draft is there again once they are back.
+- `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
 
@@ -325,7 +326,7 @@ Saying that something is wrong, on anything that somebody else shared. What they
 
 | Step                                              | On what                                                                              |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `report.open`                                     | "Something is wrong here"                                                            |
+| `report.open`                                     | "Something is wrong here", or `openQuestion` and `openStory` where both are          |
 | `circle.person`                                   | Somebody else on the page of a circle. A tap shows what can be done about them       |
 | `report.person`, `report.circle`, `report.thread` | "Something is wrong with this name", of somebody, of a circle and of a story's title |
 | `report.kind`                                     | Each kind of harm to choose                                                          |
@@ -775,7 +776,7 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 **With the hooks of `web/src/flows` you do nothing for this.** All open flows share one live line, `truePage`. It begins once somebody is signed in, and ends when they sign out, when a child holds the phone, when it is somebody else, and while the page is hidden.
 
 - What is taken back goes by itself: a timeline has it no longer, and a page of its own is `gone`. Show it as it is, without a word of your own about the connection or the line.
-- After a minute without any answer, a flow is `loading` and then `offline`, and back by itself. Somebody's own post or memory stays, since they may be writing in it. **So keep what somebody types or records in a flow of its own, such as `useSide` or `useTell`, and never inside what is shown only at `ready`.**
+- After a minute without any answer, a flow is `loading` and then `offline`, and back by itself. Somebody's own post or memory stays, since they may be writing in it. **So keep what somebody types or records in a flow, such as `useSide`, `useTell` or the `draft` of `useThing`, and never inside what is shown only at `ready`.**
 - Flows that only somebody themselves can change, such as `useProfile`, don't hear of it.
 - A new flow that shows what others shared has `kept`, from `createPage` or `createLooking`. `useFlow` does the rest.
 

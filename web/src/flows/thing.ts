@@ -1,6 +1,8 @@
 import type { Circle, CircleId, Letter, LetterId, Member, Memory } from '@anvaya/shared'
 import type { Post, Profile, RequestInput, Sharing } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
+import { createChangeDrafts } from './change-draft'
+import type { ChangeDraft } from './change-draft'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import type { Kept } from './looking'
@@ -47,6 +49,8 @@ export interface ThingPage {
   members: Member[]
   thing: Thing
   doing: Doing
+  /** What they are changing their own post to, from `beginChange` on. Null when they aren't. */
+  draft: ChangeDraft | null
   /** Of a letter. Made by AI: say so, and leave the letter itself beside it. */
   translation: TranslationState
 }
@@ -56,6 +60,15 @@ export interface ThingFlow extends Flow<PageState<ThingPage>> {
   close: () => void
   /** Of their own post. What is left out stays as it is. Says whether it worked. */
   change: (what: Omit<RequestInput<'changePost'>, 'postId'>) => Promise<boolean>
+  /**
+   * Begins with what is there now. What they type is in `draft`, and stays there while the page is covered or they sign in
+   * anew, so never keep it in the page.
+   */
+  beginChange: () => void
+  write: (part: Partial<ChangeDraft>) => void
+  forgetChange: () => void
+  /** Says whether it worked. Only then the draft goes. */
+  saveChange: () => Promise<boolean>
   /** Deletes their post, takes back a letter that hasn't landed, or removes their own copy of one that has. */
   takeAway: () => Promise<void>
   /** Who would see their own post or memory in one more circle, and when. Show it, and only then ask for their yes. */
@@ -116,6 +129,7 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
   const doing = hold<Doing>({ is: 'nothing' })
   const translation = createTranslation(call)
   const sharing = createSharing(call)
+  const drafts = createChangeDrafts()
   const page = createPage(async () => {
     const all = await together(call('seeProfile', {}), call('seeCircles', {}), load(call, which))
     if (!all.ok) return all
@@ -134,9 +148,17 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
   function now(): PageState<ThingPage> {
     const state = page.now()
     if (state.show !== 'ready') return state
-    return { show: 'ready', data: { ...state.data, doing: doing.now(), translation: translation.now() } }
+    const { data } = state
+    return {
+      show: 'ready',
+      data: { ...data, doing: doing.now(), draft: drafts.of(data), translation: translation.now() },
+    }
   }
-  const state = madeOf([page, doing, translation], now)
+  const state = madeOf([page, doing, drafts, translation], now)
+  const seenNow = () => {
+    const seen = page.now()
+    return seen.show === 'ready' ? seen.data : null
+  }
 
   async function does(what: () => Promise<Result<unknown>>, after: () => Doing) {
     if (doing.now().is === 'working') return false
@@ -155,6 +177,11 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
     const { letter } = thing
     const { id: letterId } = letter
     return canTakeBack(letter) ? call('takeBackLetter', { letterId }) : call('removeLetter', { letterId })
+  }
+
+  async function change(what: Omit<RequestInput<'changePost'>, 'postId'>): Promise<boolean> {
+    if (which.kind !== 'post') return false
+    return does(() => call('changePost', { postId: which.id, ...what }), nothing)
   }
 
   /** They may be writing in it, and nobody else can take it from them. */
@@ -186,9 +213,17 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
       page.close()
       translation.close()
     },
-    async change(what) {
-      if (which.kind !== 'post') return false
-      return does(() => call('changePost', { postId: which.id, ...what }), nothing)
+    change,
+    beginChange() {
+      drafts.begin(seenNow())
+    },
+    write: drafts.write,
+    forgetChange: drafts.forget,
+    async saveChange() {
+      const what = drafts.toSend(seenNow())
+      if (!what || !(await change(what))) return false
+      drafts.forget()
+      return true
     },
     async takeAway() {
       const seen = page.now()
