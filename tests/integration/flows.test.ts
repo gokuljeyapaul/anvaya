@@ -5,7 +5,7 @@ import { loadHome } from '../../web/src/flows/home'
 import { createListen } from '../../web/src/flows/listen'
 import { createMemoryDrafts } from '../support/drafts'
 import { fakeMicrophone, fakeSound } from '../support/flows'
-import { arjunStartsACircle, must } from '../support/people'
+import { appaTellsAStory, arjunStartsACircle, must } from '../support/people'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -75,5 +75,27 @@ describe('the flows, with the real backend', () => {
     expect(listen.now()).toMatchObject({ mayConfirm: false, trouble: null })
     listen.close()
     expect(must(await loadHome(arjun)).news).toEqual([])
+  }, 30_000)
+
+  it('Arjun taps a story that is still being cleaned: he sees that it is being made ready, and it plays by itself', async () => {
+    let letGo = (): void => undefined
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    world.files.beforeWriting = () => held
+    const { arjun, thread } = await appaTellsAStory(world)
+    const sound = fakeSound()
+    const listen = createListen({ call: arjun, threadId: thread.id, sound: () => sound })
+    await listen.open()
+    const story = listen.now()
+    if (story.show !== 'story') throw new Error(`It shows ${story.show}`)
+    void listen.play(story.story.id)
+    await vi.waitFor(() => {
+      expect(listen.now()).toMatchObject({ sound: { is: 'loading', gettingReady: true } })
+    })
+    letGo()
+    await vi.waitFor(() => {
+      expect(sound.isPlaying).toBe(true)
+    }, 10_000)
+    listen.close()
+    await world.settle()
   }, 30_000)
 })

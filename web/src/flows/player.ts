@@ -3,6 +3,7 @@ import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
 import type { Refused } from './page'
+import { untilReady } from './until-ready'
 
 /** What we need from an <audio> element. */
 export interface Sound {
@@ -16,13 +17,14 @@ export interface Sound {
   pause: () => void
 }
 
-/** `still_working`: it is being cleaned, so try again in a moment. `tap_again`: this phone plays only right after a tap. */
+/** `still_working`: it is being made ready, and that took too long to wait for. `tap_again`: this phone plays only right after a tap. */
 export type PlayTrouble = 'offline' | 'still_working' | 'tap_again' | 'failed'
 
 /** `what` is the name that `play` was given. */
 export type PlayerState =
   | { is: 'quiet' }
-  | { is: 'loading'; what: string }
+  /** `gettingReady`: say so calmly. It is tried again by itself, and plays once it is ready. */
+  | { is: 'loading'; what: string; gettingReady?: true }
   /** `ofMs` is how long it is, once that is known. */
   | { is: 'playing'; what: string; atMs: number; ofMs?: number }
   | { is: 'failed'; what: string; why: PlayTrouble }
@@ -119,9 +121,15 @@ export function createPlayer(newSound: () => Sound): Player {
       else if (typeof source === 'string') begin(source)
       else if (source instanceof Blob) begin((made = URL.createObjectURL(source)))
       else {
-        void source().then((address) => {
-          if ('url' in address) begin(address.url)
-          else fail(address.why)
+        void untilReady(source, {
+          isNotYet: (address) => 'why' in address && address.why === 'still_working',
+          goesOn: () => finish === end,
+          notYet: () => {
+            state.set({ is: 'loading', what, gettingReady: true })
+          },
+        }).then((address) => {
+          if (address && 'url' in address) begin(address.url)
+          else if (address) fail(address.why)
         })
       }
     })
