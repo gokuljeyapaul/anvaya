@@ -50,14 +50,10 @@ export function Story(props: Props) {
   )
 }
 
-/** One that was kept back never opens. */
-const opening = ({ isKeptBack, opensAt }: Turn) => (isKeptBack ? undefined : opensAt)
-
 function Question({ part: { question }, page: { me, sound, doing }, flow }: Omit<Props, 'isMain'>) {
   const copy = useWords()
   if (!question) return null
-  const { id, hasAudio, text, readAloud, forChild, check } = question
-  const opensAt = opening(question)
+  const { id, hasAudio, text, readAloud, forChild, check, opensAt } = question
   const what = { kind: 'turn', id } as const
   return (
     <>
