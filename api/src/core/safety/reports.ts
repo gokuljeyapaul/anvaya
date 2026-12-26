@@ -4,7 +4,7 @@ import type { Counting } from '../../access/counting'
 import { startAnew } from '../../access/sight'
 import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
-import { decidedByAdmin, closedForAChild } from '../../access/decided'
+import { decidedByAdmin, closedForAdmins } from '../../access/decided'
 import type { TellAdmins } from '../admins'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -153,7 +153,7 @@ export function createReports(needs: ReportsNeeds) {
     const why = await reasonToClose(tx, held.thing, held.content)
     if (why !== null && why !== 'look') return false
     if (why === 'look' || held.isBesideNew) return closeFor(tx, held, 'look')
-    const closed = await closedForAChild(tx, held.thing.id)
+    const closed = await closedForAdmins(tx, held.thing.id)
     await tx.query(`update safety_check set status = $2, pending = null where id = $1`, [held.id, closed ?? 'fine'])
     if (closed) return false
     await open(tx, what, held.id)

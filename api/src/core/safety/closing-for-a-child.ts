@@ -1,4 +1,4 @@
-import { closedForAChild } from '../../access/decided'
+import { closedForAdmins } from '../../access/decided'
 import type { DatabasePort } from '../../integrations/ports'
 import { closeName } from './opening'
 import type { Which } from './things'
@@ -9,7 +9,7 @@ import { watched } from './watched'
  * words or because a report was taken back. Then it closes now, as if the look had been quicker. The thing must be held.
  */
 export async function closeForAChild(tx: DatabasePort, what: Which, now: Date): Promise<void> {
-  const status = await closedForAChild(tx, what.id)
+  const status = await closedForAdmins(tx, what.id)
   if (status === null) return
   await watched(tx, what, now, async () => {
     const closed = await tx.query(

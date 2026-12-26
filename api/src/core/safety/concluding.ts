@@ -1,5 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
-import { closedForAChild } from '../../access/decided'
+import { closedForAdmins } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
@@ -41,7 +41,7 @@ export function createConclude({ db, now, tellAdmins, wake, forgetWritten }: Con
   /** A look is no reason to open what somebody reported. */
   async function statusOf(tx: DatabasePort, thing: Thing, { content }: Check, seen: Verdict, isLet: boolean) {
     if (!isLet && seen.verdict !== 'fine') return seen.verdict
-    const closed = await closedForAChild(tx, thing.id)
+    const closed = await closedForAdmins(tx, thing.id)
     if (closed) return closed
     return (await staysClosed(tx, thing, content, seen.intimate)) ? 'reported' : 'fine'
   }

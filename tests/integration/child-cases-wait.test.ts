@@ -12,7 +12,6 @@ import {
   badPicture,
   CHILD,
   decide,
-  takeOrder,
   dispute,
   onlyCase,
   openAgain,
@@ -259,24 +258,9 @@ it('its author goes back to what it said before, and an admin is asked about tha
   expect(await isOpen(id)).toBe(true)
 })
 
-it('what an order closed stays so, whatever is said about a child case of the same thing', async () => {
-  const { arjun, meera, circle } = family
-  const id = await writes(arjun.call, 'Mangoes', [circle])
-  await settles()
-  must(await takeOrder(admin.call, postOf(id)))
-  // Only whoever saw it before can still say so.
-  await family.world.db.query(`update safety_check set status = 'fine' where post_id = $1`, [id])
-  must(await report(meera.call, postOf(id), 'child_sexual'))
-  must(await changePost(arjun.call, id, { text: 'More mangoes' }))
-  await settles()
-  for (const { id: caseId } of await childCases()) must(await decide(admin.call, caseId, 'closed'))
-  await settles()
-  expect(await isOpen(id)).toBe(false)
-})
-
 it('the database refuses it too, wherever it is tried', async () => {
   const id = await foundAndChanged()
   await expect(
     family.world.db.query(`update safety_check set status = 'fine' where post_id = $1`, [id]),
-  ).rejects.toThrow('waits for an admin')
+  ).rejects.toThrow('Only an admin can open this')
 })

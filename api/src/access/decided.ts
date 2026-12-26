@@ -10,15 +10,15 @@ export const isOvertaken = `(${isOpenChildCase()} and exists (
     and (newer.opened_at, newer.id) > (admin_case.opened_at, admin_case.id)))`
 
 /**
- * While a child case about this thing waits, whatever it said then, nothing opens it: no look, no report that is taken
- * back, no other words, and no answer to another case. Whoever writes 'fine' asks this first, and writes what it answers
- * instead. The database asks again and refuses. With 'for_admin' other words change nothing later either, because
- * somebody said so. A name would then be gone for good.
+ * While a child case about this thing waits, or an order about it stands, whatever it said then, nothing opens it: no
+ * look, no report that is taken back, no other words, and no answer to another case. Whoever writes 'fine' asks this
+ * first, and writes what it answers instead. The database asks again and refuses. With 'for_admin' other words change
+ * nothing later either, because of the order, or because somebody said so. A name would then be gone for good.
  */
-export async function closedForAChild(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
+export async function closedForAdmins(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
   const [waits] = await tx.query<{ status: 'held' | 'for_admin' }>(
-    `select case when said_child = '{}' or kind in ('person', 'circle', 'thread') then 'held' else 'for_admin' end as status
-       from admin_case where thing_id = $1 and ${isOpenChildCase()} order by status limit 1`,
+    `select case when is_ordered or not (said_child = '{}' or kind in ('person', 'circle', 'thread')) then 'for_admin' else 'held' end as status
+       from admin_case where thing_id = $1 and (is_ordered or ${isOpenChildCase()}) order by status limit 1`,
     [thingId],
   )
   return waits?.status ?? null

@@ -74,7 +74,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - One false report about a child closes that file for its author, and for everybody in that circle, until an admin decides. Everybody else who shares it waits for one more look. If all that is set aside for such looks in a day is used up, they wait until the next day.
 - Two people who agree on it can still close a file for everybody, until an admin opens it.
 - The profile picture of a person closes with the file, but their name stays.
-- An order from the authorities closes copies of the same file too, until an admin undoes it.
+- An order from the authorities closes copies of the same file too, until an admin undoes exactly that. No other answer does, also when somebody said that the same thing is about a child.
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
 - An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
