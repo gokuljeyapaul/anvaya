@@ -79,8 +79,24 @@ it('chooses only real services, with no email and no pages sent to Sarvam to beg
   expect(() => readChoices(vars)).not.toThrow()
 })
 
-it('says how many new accounts there can be in a day', () => {
-  expect(settings.vars).toMatchObject({ NEW_ACCOUNTS_DAILY_MAX: '200', NEW_ACCOUNTS_NETWORK_MAX: '10' })
+it('shows the teaser in front, until screens are chosen', () => {
+  expect(settings.vars?.FRONT_PAGE).toBe('teaser')
+})
+
+it('allows little for the time of trying, and the guide names what to go back to', () => {
+  expect(settings.vars).toMatchObject({
+    DAILY_LIMIT_INR: '10',
+    DAILY_SHARE_INR: '5',
+    SAFETY_DAILY_LIMIT_INR: '5',
+    SAFETY_PERSON_DAILY_INR: '2',
+    NEW_ACCOUNTS_DAILY_MAX: '20',
+    NEW_ACCOUNTS_NETWORK_MAX: '10',
+  })
+  const guide = readFileSync(`${ROOT}docs/GOING_LIVE.md`, 'utf8')
+  const line = guide.split('\n').find((one) => one.includes('`DAILY_LIMIT_INR` 75')) ?? ''
+  for (const back of ['SAFETY_DAILY_LIMIT_INR` 25', 'SAFETY_PERSON_DAILY_INR` 5', 'DAILY_SHARE_INR` 20'])
+    expect(line).toContain(back)
+  expect(line).toContain('NEW_ACCOUNTS_DAILY_MAX` 200')
 })
 
 it('names every secret, so none can be forgotten, and writes none of them down', () => {
