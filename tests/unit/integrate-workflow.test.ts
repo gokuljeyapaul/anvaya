@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BEGINS_WITHIN_MS, BOTH_TAKES_MS, ENDS_AFTER_MS } from '../../scripts/integrate/film.js'
+import { SENDS_WITHIN_MS } from '../../scripts/integrate/send.js'
 import { inside, listIn, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
 import type { Settings } from '../support/workflow'
 
@@ -170,8 +171,11 @@ describe('integrate-it', () => {
 
   it('is over in time, and before GitHub ends it', () => {
     const minutes = (one: Settings) => Number(words(one['timeout-minutes']))
-    const all = ['may', 'draft', 'keep', 'tell'].map((name) => minutes(job(name)))
-    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(6)
+    const all = ['may', 'draft', 'tell'].map((name) => minutes(job(name)))
+    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(4)
+    // Nine films with all their pictures are about 120 files. It stops sending by itself, and still says what is missing.
+    expect(minutes(job('keep'))).toBe(10)
+    expect(SENDS_WITHIN_MS / 60_000).toBeLessThanOrEqual(minutes(job('keep')) - 3)
     // The player ends by itself long before. Were it to hang, only its step ends, and what it made is still kept.
     const film = stepsOf(play()).find(({ run }) => words(run).includes('film.js')) ?? {}
     expect(minutes(play())).toBe(18)
