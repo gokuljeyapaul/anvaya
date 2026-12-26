@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useChildView } from '../../../web/src/flows'
 import type { ChildViewState } from '../../../web/src/flows'
-import { useWords } from '../copy'
+import { useLanguage, useWords } from '../copy'
 import { Field } from '../parts/fields'
 import { Icon } from '../parts/icons'
 import { ShowOf } from '../parts/puppets'
@@ -18,6 +18,7 @@ export function ChildViewScreen() {
   if (state.show === 'shelf') return <Shelf state={state} flow={flow} />
   if (state.show === 'story') return <Story state={state} flow={flow} />
   if (state.show === 'leaving') return <Leaving state={state} flow={flow} />
+  if (state.show === 'good_night') return <GoodNight name={state.name} flow={flow} />
   if (state.show === 'loading' || state.show === 'left') return <Room title={copy.loading} />
   const { title, text } = copy.trouble[state.show === 'signed_out' ? 'failed' : state.show]
   return (
@@ -32,7 +33,7 @@ export function ChildViewScreen() {
 }
 
 /** Without what every other page has: the way home, the help, the languages. */
-function Room({ title, children }: { title: string; children?: ReactNode }) {
+function Room({ title, lang, children }: { title: string; lang?: string | undefined; children?: ReactNode }) {
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     document.title = `${title} · Anvaya`
@@ -40,11 +41,27 @@ function Room({ title, children }: { title: string; children?: ReactNode }) {
   }, [title])
   return (
     <main className="page childs">
-      <h1 ref={top} tabIndex={-1}>
+      <h1 ref={top} tabIndex={-1} lang={lang}>
         {title}
       </h1>
       {children}
     </main>
+  )
+}
+
+/** The time is over. Nothing here says so, or how to get more. */
+function GoodNight({ name, flow }: { name: string; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
+  const { title, text, adult } = copy.night
+  return (
+    <Room title={title({ name })} lang={langs.night.title}>
+      <p className="soft" lang={langs.night.text} data-step="view.night">
+        {text}
+      </p>
+      <button className="plain end" lang={langs.night.adult} onClick={() => void flow.leave()} data-step="view.leave">
+        {adult}
+      </button>
+    </Room>
   )
 }
 

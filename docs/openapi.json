@@ -1943,7 +1943,7 @@
         }
       }
     },
-    "/v1/children/{childId}/view": {
+    "/v1/children/{childId}/sessions": {
       "get": {
         "operationId": "seeChildPhones",
         "summary": "See which of your phones are in a child's view, and what time limit you chose last",

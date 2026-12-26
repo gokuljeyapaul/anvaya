@@ -310,8 +310,8 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | PUT    | /children/{id}/stories/{turnId}          |                                         | `putOnShelf`            |
 | DELETE | /children/{id}/stories/{turnId}          |                                         | `takeOffShelf`          |
 | POST   | /children/{id}/previews                  | Keeps nothing                           | `previewForChild`       |
-| GET    | /children/{id}/view                      | One's own phones, and the last limit    | `seeChildPhones`        |
-| DELETE | /children/{id}/view                      | On all of them. They stay locked        | `endChildViews`         |
+| GET    | /children/{id}/sessions                  | One's own phones, and the last limit    | `seeChildPhones`        |
+| DELETE | /children/{id}/sessions                  | On all of them. They stay locked        | `endChildViews`         |
 | POST   | /child-sessions                          | `childId` in the body                   | `openChildView`         |
 | GET    | /child-sessions/current                  |                                         | `seeChildView`          |
 | GET    | /child-sessions/current/stories          |                                         | `seeChildStories`       |

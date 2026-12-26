@@ -137,7 +137,7 @@ export const children = endpoints({
   /** Which of one's own phones are in this child's view now. */
   seeChildPhones: {
     method: 'GET',
-    path: '/children/:childId/view',
+    path: '/children/:childId/sessions',
     summary: "See which of your phones are in a child's view, and what time limit you chose last",
     tag: 'Children',
     statuses: [200],
@@ -148,7 +148,7 @@ export const children = endpoints({
   /** On all of them. They stay locked, until the password or passkey is given there. */
   endChildViews: {
     method: 'DELETE',
-    path: '/children/:childId/view',
+    path: '/children/:childId/sessions',
     summary: "End a child's view on all your phones, from another one",
     tag: 'Children',
     statuses: [204],
