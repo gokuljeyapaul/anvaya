@@ -111,3 +111,6 @@ SARVAM_CALLBACK_TOKEN=
 SARVAM_CALLBACK_URL=
 OLLAMA_API_KEY=
 OLLAMA_MODEL=
+# For translating the words of the app itself (npm run translate-app): who translates and who reads it. Empty is the usual.
+OLLAMA_APP_MODEL=
+OLLAMA_APP_READER=

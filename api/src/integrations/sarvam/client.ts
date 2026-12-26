@@ -8,6 +8,8 @@ export const LONGEST_WAIT_MS = 120_000
 export interface SarvamNeeds {
   apiKey: string
   send: typeof fetch
+  /** How long to wait for an answer, when it isn't the usual. */
+  longestWaitMs?: number
 }
 
 /** Sends JSON, or a form as it is, and gives back JSON. Without a body, it asks with GET. Never sends anything twice. */
@@ -17,14 +19,14 @@ export type CallSarvam = (
   options?: { method?: string; headers?: Record<string, string> },
 ) => Promise<unknown>
 
-export function createClient({ apiKey, send }: SarvamNeeds): CallSarvam {
+export function createClient({ apiKey, send, longestWaitMs = LONGEST_WAIT_MS }: SarvamNeeds): CallSarvam {
   return async (path, body, { method = body ? 'POST' : 'GET', headers = {} } = {}) => {
     const { headers: ofBody, ...content } = contentOf(body)
     const response = await send(API + path, {
       method,
       headers: { ...headers, 'api-subscription-key': apiKey, ...ofBody },
       ...content,
-      signal: AbortSignal.timeout(LONGEST_WAIT_MS),
+      signal: AbortSignal.timeout(longestWaitMs),
     })
     if (!response.ok) throw new HttpFailed('Sarvam', response.status)
     return response.status === 204 ? null : jsonFrom(response)

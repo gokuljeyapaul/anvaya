@@ -52,18 +52,15 @@ export function createTimeline({ call, everyMs }: { call: Call; everyMs: number 
 
   async function load(): Promise<Result<{ me: Profile; members: Member[] }>> {
     const mine = search
-    const all = await together(
-      ...[call('seeProfile', {}), call('seeCircles', {}), call('seeTimeline', asked())],
-      call('seeNews', { limit: 50 }),
-    )
+    const all = await together(...[call('seeProfile', {}), call('seeCircles', {}), call('seeTimeline', asked())])
     // They are looking for something else by now, and that answer comes by itself.
     if (mine !== search) return all.ok ? { ok: false, error: 'offline' } : all
     if (!all.ok) {
       if (looking.now() === 'looking') looking.set('failed')
       return all
     }
-    const [me, circles, first, news] = all.data
-    await older.begin(first, news)
+    const [me, circles, first] = all.data
+    await older.begin(first)
     if (mine === search) looking.set('nothing')
     return { ok: true, data: { me, members: circles.items.flatMap(({ members }) => members) } }
   }
