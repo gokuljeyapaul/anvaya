@@ -135,6 +135,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 - **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. So it can offer something that nobody asked for. This is in `known-gaps.ts`, and still shows as BELOW THE MARK.
 - **What keeps that safe:** before they record, the helper says what it understood and who it is for. They can then say something else or stop, without recording. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
 - It picked the right name in all 14 phrases where that is scored.
+- One of the held-back mistakes was ours: it wrote "null" as a text for a name, and our code threw the whole answer away. Since 26 December 2026 that means nobody, and the same recorded answers score 100% for what was asked.
 - The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
 
 Whoever changes the instructions next must not look at the held-back phrases or their answers.
