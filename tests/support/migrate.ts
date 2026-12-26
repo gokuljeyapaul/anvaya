@@ -5,9 +5,9 @@ import { PGlite } from '@electric-sql/pglite'
 
 const MIGRATIONS = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 
-/** A new database with every migration in a folder applied in order. */
-export async function migrate(migrationsDir = MIGRATIONS): Promise<PGlite> {
-  const files = await migrationFiles(migrationsDir)
+/** A new database with every migration in a folder applied in order, or in the one that `sort` says. */
+export async function migrate(migrationsDir = MIGRATIONS, sort = (files: string[]) => files): Promise<PGlite> {
+  const files = sort(await migrationFiles(migrationsDir))
   const db = new PGlite()
   for (const file of files) {
     try {
