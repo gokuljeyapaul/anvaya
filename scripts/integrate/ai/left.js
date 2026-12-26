@@ -5,7 +5,7 @@ import { settings } from './settings.js'
 
 /** @typedef {import('./round.js').State} State */
 
-const MODELS = [settings.model, settings.second]
+const MODELS = [settings.ollama, settings.tokenFactory].flatMap(({ model, second }) => [model, second])
 /** @param {unknown} n */
 export const count = (n) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : 0)
 

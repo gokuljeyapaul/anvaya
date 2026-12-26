@@ -10,12 +10,14 @@ export interface Usage {
 }
 export const USAGE: Usage = { prompt_tokens: 30_000, completion_tokens: 19_000, total_tokens: 49_000 }
 
-const chunk = (delta: object, finish: string | null = null) => ({ choices: [{ index: 0, delta, finish_reason: finish }] })
+const chunk = (delta: object, finish: string | null = null) => ({
+  choices: [{ index: 0, delta, finish_reason: finish }],
+})
 
 /** What Token Factory streams, by its documents: the thinking, the answer, how it ended, and last what it used. */
 export function factoryStream(
   text: string,
-  { reason = 'stop', usage = USAGE as Usage | null, isWhole = true } = {},
+  { reason = 'stop', usage = USAGE, isWhole = true }: { reason?: string; usage?: Usage | null; isWhole?: boolean } = {},
 ): Response {
   const half = Math.ceil(text.length / 2)
   const said = [
@@ -25,7 +27,11 @@ export function factoryStream(
     chunk({}, reason),
     ...(usage ? [{ choices: [], usage }] : []),
   ]
-  const lines = [': still here', ...said.map((one) => `data: ${JSON.stringify(one)}`), ...(isWhole ? ['data: [DONE]'] : [])]
+  const lines = [
+    ': still here',
+    ...said.map((one) => `data: ${JSON.stringify(one)}`),
+    ...(isWhole ? ['data: [DONE]'] : []),
+  ]
   return new Response(lines.map((line) => `${line}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } })
 }
 

@@ -32,9 +32,7 @@ describe('asking the model', () => {
     expect(state.calls).toMatchObject([{ round: 1, model, tokensIn: 1000, tokensOut: 200, result: 'usable' }])
 
     const options = { num_predict: answerTokens }
-    expect(ollama.asked).toMatchObject([
-      { url: address, init: { redirect: 'error' }, body: { model, options } },
-    ])
+    expect(ollama.asked).toMatchObject([{ url: address, init: { redirect: 'error' }, body: { model, options } }])
     const said = saidIn(ollama)
     for (const part of [BARE, 'Building the screens', 'data-needs-backend', '=== DONE']) expect(said).toContain(part)
     expect(said).not.toContain(KEY)

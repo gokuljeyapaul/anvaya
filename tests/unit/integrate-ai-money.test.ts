@@ -121,9 +121,13 @@ describe('what it costs', () => {
   })
 
   it('has the answer when all of it came, and our own words for what went wrong', async () => {
-    const says = async (answer: Response) => asker(standInTokenFactory([answer]).send).ask({ model, messages: MESSAGES })
+    const says = async (answer: Response) =>
+      asker(standInTokenFactory([answer]).send).ask({ model, messages: MESSAGES })
     expect(await says(factoryStream('Yes.'))).toMatchObject({ ok: true, text: 'Yes.' })
-    expect(await says(factoryStream('Yes', { isWhole: false }))).toMatchObject({ ok: false, why: 'its answer broke off' })
+    expect(await says(factoryStream('Yes', { isWhole: false }))).toMatchObject({
+      ok: false,
+      why: 'its answer broke off',
+    })
     expect(await says(factoryStream('Y', { reason: 'length' }))).toMatchObject({ ok: false, why: /no room left/ })
     const empty = new Response(`No credits for ${KEY}`, { status: 402 })
     expect(await says(empty)).toMatchObject({ ok: false, why: 'it answered 402: there is no credit left' })
@@ -131,7 +135,11 @@ describe('what it costs', () => {
 
   it('goes from job to job as one line that only we write', () => {
     expect(recordOf(1.23451)).toBe('::notice title=Paid at Token Factory::INR 1.2346')
-    const record = (message: string, title = 'Paid at Token Factory') => ({ annotation_level: 'notice', title, message })
+    const record = (message: string, title = 'Paid at Token Factory') => ({
+      annotation_level: 'notice',
+      title,
+      message,
+    })
     const other = record('Node is old', '')
     expect(recordedIn([other, record('INR 1.2346')])).toBe(1.2346)
     // Nobody can make it less by adding one.
@@ -175,7 +183,7 @@ describe('a limit', () => {
     ['it is less than nothing', { run: 0, today: -1 }],
   ])('stops everything when %s', async (_what, spent) => {
     const { asked, send } = standInTokenFactory([GOOD])
-    expect((await round(asker(send, spent as Spent))).problems.join()).toMatch(/Nobody could count/)
+    expect((await round(asker(send, spent as Spent))).problems.join()).toMatch(/nobody could count/)
     expect(asked).toHaveLength(0)
   })
 })

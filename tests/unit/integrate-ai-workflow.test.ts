@@ -65,7 +65,11 @@ describe('the workflow that asks a model', () => {
   it('keeps the key where nothing of the pull request runs', () => {
     // Two keys for two places that have models, side by side, and never the one that the app itself uses.
     const keys = ['secrets.TOKEN_FACTORY_KEY', 'secrets.OLLAMA_API_KEY']
-    expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds + 1).fill(keys).flat())
+    expect(text.match(/secrets\.\w+/g)).toEqual(
+      Array(settings.rounds + 1)
+        .fill(keys)
+        .flat(),
+    )
     expect(text).not.toContain('inherit')
     for (const [name, job] of jobs) {
       const hasKey = name.startsWith('ask-') || name === 'remark'

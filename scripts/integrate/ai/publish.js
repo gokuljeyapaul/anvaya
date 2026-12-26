@@ -9,6 +9,7 @@ import { openRepository } from './git.js'
 import { askNow } from './now.js'
 import { problemsWith } from './rules.js'
 import { settings } from './settings.js'
+import { paidSoFar } from './turns.js'
 /** @import { State } from './round.js' */
 
 // Knows neither the key nor anything it would have to run. It never writes to the branch of the pull request.
@@ -69,7 +70,9 @@ async function tell() {
 
   const state = last ? { ...last, number, sha: head } : null
   const repository = setting('GITHUB_REPOSITORY')
-  const body = commentFor({ repository, ...done, last: state, backend: remarksLeft() })
+  // Without it there is a comment all the same.
+  const paid = settings.provider === 'tokenFactory' ? await paidSoFar().catch(() => null) : null
+  const body = commentFor({ repository, ...done, last: state, backend: remarksLeft(), paid })
   const path = `/issues/${String(number)}/comments`
   const ours = (await all(path)).find((one) => isOurs(one) && String(one.body).startsWith(MARKER))
   if (ours) await must('PATCH', `/issues/comments/${String(Number(ours.id))}`, { body })

@@ -58,12 +58,25 @@ describe('what a run pays', () => {
     expect(await spent()).toEqual({ run: 1.5, today: 1.5 + most.run })
   })
 
+  it('looks again when a job has only just ended, because GitHub may be a moment late', async () => {
+    const late = job(1, 'ask 1', 1.5)
+    const { ['/check-runs/1/annotations']: notices } = github.known
+    runs({ 77: [{ ...late, steps: late.steps.map((step) => ({ ...step, completed_at: new Date().toISOString() })) }] })
+    let looks = 0
+    github.before = (path) => {
+      if (path !== '/check-runs/1/annotations') return
+      looks += 1
+      github.known[path] = looks === 1 ? [] : notices
+    }
+    expect(await spent()).toEqual({ run: 1.5, today: 1.5 })
+  })
+
   it('says that nobody could count, and then only Ollama may be asked', async () => {
     runs({ 77: [{ ...job(1, 'ask 1', 1) }] })
     github.known['/check-runs/1/annotations'] = undefined
     expect(await spent()).toBeNull()
     const { said } = await asks({ SPENT: 'null' })
-    expect([await sent(), said]).toEqual(['', expect.stringContaining('Nobody could count')])
+    expect([await sent(), said]).toEqual(['', expect.stringContaining('nobody could count')])
     expect((await asks({ SPENT: 'null', TOKEN_FACTORY_KEY: '' })).outputs).toBe('asked=yes\nusable=yes\n')
   })
 
@@ -108,15 +121,21 @@ describe('what a run pays', () => {
     ])
   })
 
-  it('has no line for a run that cost nothing, and "at most" for one that nobody could count to the end', async () => {
+  it.each<[string, number | null, RegExp]>([
+    ['no line for a run that cost nothing', 0, /^[^₹]+$/],
+    ['"at most" for a run that nobody could count to the end', null, /cost at most ₹10\.00/],
+  ])('has %s', async (_what, paid, line) => {
     await asks()
-    const comment = async () => {
-      expect((await run('publish')).code).toBe(0)
-      return written().at(-1)?.body ?? ''
-    }
-    runs({ 77: [job(1, 'ask 1', 0)] })
-    expect(await comment()).not.toContain('₹')
-    runs({ 77: [job(1, 'ask 1', null)] })
-    expect(await comment()).toContain(`at most ₹${String(most.run)}.00`)
+    runs({ 77: [job(1, 'ask 1', paid)] })
+    expect((await run('publish')).code).toBe(0)
+    expect(written().at(-1)?.body).toMatch(line)
+  })
+
+  it('comes without the line when GitHub doesn’t say what was paid', async () => {
+    await asks()
+    runs({ 77: [job(1, 'ask 1', 1)] })
+    github.known['/check-runs/1/annotations'] = undefined
+    expect((await run('publish')).code).toBe(0)
+    expect(written().at(-1)?.body).not.toContain('₹')
   })
 })

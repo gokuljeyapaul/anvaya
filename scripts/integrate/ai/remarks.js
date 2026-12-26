@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { askModel } from './ollama.js'
 import { settings } from './settings.js'
 
 const MOST = 5
@@ -35,9 +34,9 @@ why: (one plain sentence)
 
 /**
  * One call, and no second model: these are only remarks.
- * @param {{ key: string, send: typeof fetch, diff: string, rules: Rules[] }} work
+ * @param {{ asker: import('./asker.js').Asker, diff: string, rules: Rules[] }} work
  */
-export async function askForRemarks({ key, send, diff, rules }) {
+export async function askForRemarks({ asker, diff, rules }) {
   const { letters, tokens } = settings.remarks
   const mark = `data-${randomBytes(8).toString('hex')}`
   const read = diff.slice(0, letters)
@@ -49,12 +48,13 @@ export async function askForRemarks({ key, send, diff, rules }) {
       content: parts.map(({ path, text }) => `<${mark} path="${path}">\n${text}\n</${mark}>`).join('\n\n'),
     },
   ]
-  const { model } = settings
-  const said = await askModel({ key, model, messages, send, tokens })
+  const [model = ''] = asker.models
+  const said = await asker.ask({ model, messages, tokens })
   const { tokensIn, tokensOut, seconds } = said
-  const isSafe = said.ok && (key === '' || !said.text.includes(key))
+  const isSafe = said.ok && !asker.hasKey(said.text)
   const remarks = isSafe ? readRemarks(said.text, { diff: read, rules }) : null
-  return { remarks, isWhole: read === diff, call: { model, tokensIn, tokensOut, seconds } }
+  const why = said.ok ? '' : said.why
+  return { remarks, why, isWhole: read === diff, call: { model, tokensIn, tokensOut, seconds } }
 }
 
 /**

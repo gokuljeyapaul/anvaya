@@ -1,0 +1,62 @@
+name: Check the Token Factory key
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: check-token-factory-key
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the key
+    # Before anything can read the key.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: staging
+    steps:
+      # Anybody can read what this prints: one line of our own, and nothing of the key or of the answer.
+      - name: Does the key work?
+        env:
+          TOKEN_FACTORY_KEY: ${{ secrets.TOKEN_FACTORY_KEY }}
+        run: |
+          if [ -z "$TOKEN_FACTORY_KEY" ]; then
+            echo "The key is missing. Save it as TOKEN_FACTORY_KEY in the environment called staging."
+            exit 1
+          fi
+          if [[ "$TOKEN_FACTORY_KEY" =~ [^A-Za-z0-9._~+/=-] ]]; then
+            echo "This is no key: it has a space, a line end or another sign in it. Copy and save it once more."
+            exit 1
+          fi
+
+          # Asks for a model that there isn't, so no model answers and nothing is paid. A wrong key is refused before that.
+          # The key is typed in, so that it isn't in the list of what runs here.
+          ask() {
+            curl --config - --silent --output /dev/null --write-out '%{http_code}' --max-time 40 \
+              --header 'Content-Type: application/json' \
+              --data '{"model":"no-such-model","messages":[{"role":"user","content":"Say yes."}],"max_tokens":1}' \
+              https://api.sarvam.ai/v2/chat/completions 2>/dev/null
+          }
+
+          # First without a key. If that gets as far, then getting far proves nothing.
+          status=$(printf '' | ask) || status=none
+          case "$status" in
+            401 | 403) ;;
+            400 | 404 | 422)
+              echo "This can’t be told for nothing any more: Token Factory answers $status without a key too. This says nothing about the key."
+              exit 1
+              ;;
+            *) echo "Token Factory could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: $status"; exit 1 ;;
+          esac
+
+          status=$(printf 'header = "api-subscription-key: %s"' "$TOKEN_FACTORY_KEY" | ask) || status=none
+          case "$status" in
+            400 | 404 | 422) echo "The key works." ;;
+            401 | 403) echo "Token Factory refused the key."; exit 1 ;;
+            402) echo "The key was accepted, but there is no credit left."; exit 1 ;;
+            429) echo "Token Factory is busy. Try again later."; exit 1 ;;
+            *) echo "Token Factory could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: $status"; exit 1 ;;
+          esac
