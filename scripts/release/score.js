@@ -1,0 +1,144 @@
+/**
+ * How sure we are of a release. The owners decide what each line is worth: change it here and nowhere else. Together
+ * they are 100. Whatever must go well is no line of it, because without that there is no release at all.
+ */
+export const WEIGHTS = {
+  /** Every test, and the comparison with what is live. */
+  musts: 30,
+  live: 15,
+  film: 10,
+  phones: 10,
+  covered: 8,
+  risk: 8,
+  tamil: 5,
+  size: 4,
+  bugs: 4,
+  reruns: 3,
+  ai: 3,
+}
+const FEW_CHANGES = 10
+const SOME_CHANGES = 30
+const EACH_RISK = 2
+const FRESH_DAYS = 30
+const OLD_DAYS = 90
+
+/**
+ * What GitHub says of a job: `success`, `failure`, `cancelled` or `skipped`.
+ *
+ * @typedef {object} Proven
+ * @property {string} regression
+ * @property {string} compatible
+ * @property {string} live
+ * @property {boolean} isLiveNeeded
+ * @property {boolean} film played to its end
+ * @property {boolean} phones an owner tried it on real phones, and says so
+ * @property {boolean} tamil the same for a fluent speaker
+ * @property {{ used: number, all: number }} covered requests that a journey uses
+ * @property {number} changes
+ * @property {string[]} risky what the changes touch
+ * @property {number} attempt how often this was run
+ * @property {number | null} bugs open ones. Null when GitHub didn't say
+ * @property {number | null} aiDays since the real AI was last asked
+ *
+ * @typedef {{ what: string, points: number, most: number, why: string, raise: string }} Line
+ */
+
+/** Everything that must go well and didn't. @param {Proven} proven @returns {string[]} */
+export function whatFailed({ regression, compatible, live, isLiveNeeded }) {
+  const isFine = live === 'success' || (live === 'skipped' && !isLiveNeeded)
+  return [
+    ...(regression === 'success' ? [] : ['Every test']),
+    ...(compatible === 'success' ? [] : ['What people have now goes on working']),
+    ...(isFine ? [] : ['The live test on the testing place']),
+  ]
+}
+
+/** @param {Proven} proven @returns {{ total: number, lines: Line[] }} */
+export function scoreOf(proven) {
+  const lines = [
+    line('Every test, and what people have now goes on working', WEIGHTS.musts, 1, 'It went well', ''),
+    tested('The real database, storage and sign-in', WEIGHTS.live, proven.live === 'success', [
+      'The live test went well',
+      'Save the keys of the testing place, as docs/GOING_LIVE.md says',
+    ]),
+    tested('A film of the app, played to its end', WEIGHTS.film, proven.film, [
+      'It went well',
+      'Release can’t make one yet. It comes with the screens',
+    ]),
+    tested('Real phones, with Safari too', WEIGHTS.phones, proven.phones, [
+      'An owner says so',
+      'Try it on an iPhone and on an Android phone, and tick it when you run Release',
+    ]),
+    tested('Tamil, read by a fluent speaker', WEIGHTS.tamil, proven.tamil, [
+      'An owner says so',
+      'Ask somebody who speaks it, and tick it when you run Release',
+    ]),
+    ofRequests(proven.covered),
+    ofSize(proven.changes),
+    ofRisk(proven.risky),
+    ofTries(proven.attempt),
+    ofBugs(proven.bugs),
+    ofAi(proven.aiDays),
+  ]
+  return { total: lines.reduce((sum, { points }) => sum + points, 0), lines }
+}
+
+/** @param {string} what @param {number} most @param {number} share from 0 to 1 @param {string} why @param {string} raise @returns {Line} */
+function line(what, most, share, why, raise) {
+  const points = Math.round(most * Math.min(1, Math.max(0, share)))
+  return { what, points, most, why, raise: points < most ? raise : '' }
+}
+
+/** @param {string} what @param {number} most @param {boolean} isTested @param {[string, string]} said */
+const tested = (what, most, isTested, [why, raise]) =>
+  line(what, most, isTested ? 1 : 0, isTested ? why : 'Not tested', raise)
+
+/** Rounds down: only every request is enough for every point. @param {Proven['covered']} covered */
+function ofRequests({ used, all }) {
+  const share = all === 0 ? 0 : used / all
+  const points = Math.floor(WEIGHTS.covered * share) / WEIGHTS.covered
+  const raise = 'Add a journey for the others, in tests/journeys'
+  return line('Requests that a journey uses', WEIGHTS.covered, points, `${used} of ${all}`, raise)
+}
+
+/** @param {number} changes */
+function ofSize(changes) {
+  const share = changes <= FEW_CHANGES ? 1 : changes <= SOME_CHANGES ? 0.5 : 0
+  return line('How much changed', WEIGHTS.size, share, `${changes} changes`, 'Release more often, with less in each')
+}
+
+/** @param {string[]} risky */
+function ofRisk(risky) {
+  const share = 1 - (risky.length * EACH_RISK) / WEIGHTS.risk
+  const why = risky.length === 0 ? 'Nothing of that kind' : `It touches ${risky.join(', ')}`
+  return line('What could hurt most', WEIGHTS.risk, share, why, 'Release such changes on their own')
+}
+
+/** @param {number} attempt */
+const ofTries = (attempt) =>
+  line(
+    'Went well at the first try',
+    WEIGHTS.reruns,
+    attempt === 1 ? 1 : 0,
+    attempt === 1 ? 'Yes' : `No, at try number ${attempt}`,
+    'Find out what failed before, and run Release anew',
+  )
+
+/** @param {number | null} bugs */
+function ofBugs(bugs) {
+  const why = bugs === null ? 'Not known' : `${bugs} open issues with the label "bug"`
+  return line(
+    'Bugs we know of',
+    WEIGHTS.bugs,
+    bugs === null ? 0 : 1 - bugs / WEIGHTS.bugs,
+    why,
+    'Repair and close them',
+  )
+}
+
+/** @param {number | null} days */
+function ofAi(days) {
+  const share = days === null || days > OLD_DAYS ? 0 : days <= FRESH_DAYS ? 1 : 1 / 3
+  const why = days === null ? 'Not known' : `${days} days ago`
+  return line('The real AI was last asked', WEIGHTS.ai, share, why, 'Record its answers again, as evals/README.md says')
+}

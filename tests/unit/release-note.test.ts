@@ -101,8 +101,9 @@ describe('the note', () => {
       'After deploying',
       'Going back',
     ])
+    const read = note.replaceAll('\\', '')
     for (const said of ['/v1/me', 'What the two people call it', 'MADE_UP_KEY', 'Searching', '4,000 tests', 'Film it'])
-      expect(note).toContain(said)
+      expect(read).toContain(said)
   })
 
   it('calls nobody, whatever a title says', () => {
