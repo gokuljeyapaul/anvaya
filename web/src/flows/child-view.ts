@@ -8,14 +8,15 @@ import type { Passkeys } from './passkeys'
 import { createPlayer, whyNoSound } from './player'
 import type { Address, PlayerState, Sound } from './player'
 import { together } from './together'
+import { isStillWorking, untilReady } from './until-ready'
 
 export type LeaveTrouble = 'wrong' | 'too_many_tries' | 'no_passkey' | PageTrouble
 
 export type ChildViewState =
   | { show: 'loading' }
   | { show: PageTrouble }
-  /** `failed`: the last story didn't open. */
-  | { show: 'shelf'; name: string; stories: ChildStoryCard[]; failed: boolean }
+  /** `failed`: the last story didn't open. `gettingReady`: this one is being made ready, and opens by itself. */
+  | { show: 'shelf'; name: string; stories: ChildStoryCard[]; failed: boolean; gettingReady?: TurnId }
   /** Nothing plays until they tap. After it, nothing else begins and nothing is suggested. */
   | { show: 'story'; story: ChildStory; sound: PlayerState }
   /** For the adult, who may have a password, a passkey or both. This phone doesn't say which. */
@@ -59,6 +60,8 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
   let timer: ReturnType<typeof setTimeout> | undefined
   /** Which look at the shelf is the last, so that an old answer changes nothing. */
   let latest = 0
+  /** The same for what they tapped. */
+  let tapped = 0
   player.watch(() => {
     const now = state.now()
     if (now.show === 'story') state.set({ ...now, sound: player.now() })
@@ -82,7 +85,7 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     if (seen.ok) {
       stories = seen.data.items
       const now = state.now()
-      if (now.show === 'shelf') shelf(now.failed)
+      if (now.show === 'shelf') state.set({ ...now, stories })
       if (now.show === 'story' && !stories.some(({ turnId }) => turnId === now.story.turnId)) back()
     }
     timer = setTimeout(() => void lookAgain(), LOOK_EVERY_MS)
@@ -148,12 +151,20 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     open,
     close() {
       stop()
+      tapped += 1
       player.forget()
     },
     async look(turnId) {
       if (state.now().show !== 'shelf') return
-      const seen = await call('seeChildStory', { turnId })
-      if (state.now().show !== 'shelf') return
+      const mine = (tapped += 1)
+      const seen = await untilReady(() => call('seeChildStory', { turnId }), {
+        isNotYet: isStillWorking,
+        goesOn: () => mine === tapped && state.now().show === 'shelf',
+        notYet: () => {
+          state.set({ show: 'shelf', name, stories, failed: false, gettingReady: turnId })
+        },
+      })
+      if (!seen) return
       if (seen.ok) {
         state.set({ show: 'story', story: seen.data, sound: player.now() })
         return

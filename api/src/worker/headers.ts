@@ -6,9 +6,11 @@ const YEAR = 365 * 24 * 60 * 60
 /** Recordings go straight to storage and are played from it, so a page may reach that too. */
 export function policyIn(settings: Settings): string {
   const storage = new URL(neededAddress(settings, 'R2_ENDPOINT', 'https')).origin
+  // Not every browser takes a WebSocket to our own address for "self".
+  const lines = `wss://${new URL(neededAddress(settings, 'WEB_ORIGIN', 'https')).host}`
   const rules = {
     'default-src': "'self'",
-    'connect-src': `'self' ${storage}`,
+    'connect-src': `'self' ${lines} ${storage}`,
     'media-src': `'self' blob: ${storage}`,
     'img-src': `'self' blob: ${storage}`,
     'object-src': "'none'",

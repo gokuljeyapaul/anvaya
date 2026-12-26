@@ -3,11 +3,13 @@ import { NewName } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 import { troubleWith } from './page'
 import type { PageTrouble, Refused } from './page'
 import { createPlayer, whyNoSound } from './player'
 import type { Address, PlayerState, Sound } from './player'
 import { together } from './together'
+import { isStillWorking, untilReady } from './until-ready'
 
 /**
  * `not_for_children`: only a story told by voice, by somebody the family has recognised, and judged gentle can go there.
@@ -18,6 +20,8 @@ export type PreviewTrouble = 'title' | 'not_for_children' | 'look_again' | PageT
 interface Busy {
   child: Child
   isBusy: boolean
+  /** While `isBusy`: its sound is being made ready. Say so, and it goes on by itself. */
+  gettingReady?: true
   trouble: PreviewTrouble | null
 }
 
@@ -39,6 +43,7 @@ export interface PreviewFlow extends Flow<PreviewState> {
   play: () => Promise<void>
   quiet: () => void
   put: () => Promise<void>
+  kept: Pick<Kept, 'look'>
 }
 
 interface PreviewNeeds {
@@ -57,6 +62,7 @@ export function createPreview({ call, sound, childId, turnId }: PreviewNeeds): P
   const player = createPlayer(sound)
   /** Says what was seen. */
   let mark = ''
+  let latest = 0
   player.watch(() => {
     const now = state.now()
     if (now.show === 'preview') state.set({ ...now, sound: player.now() })
@@ -103,20 +109,51 @@ export function createPreview({ call, sound, childId, turnId }: PreviewNeeds): P
     return { url: again.data.story.url }
   }
 
+  /** It is somebody else's story, and they may just have taken it back. */
+  async function isStillThere(): Promise<void> {
+    const before = state.now()
+    if (before.show !== 'preview' || before.isBusy) return
+    const again = await ask(before.story.title)
+    const now = state.now()
+    if (now.show !== 'preview' || now.isBusy) return
+    if (again.ok) {
+      if (again.data.mark !== mark) show(now.child, again.data, 'look_again')
+      return
+    }
+    player.forget()
+    state.set({ show: again.error === 'not_for_children' ? 'not_found' : troubleWith(again.error) })
+  }
+
   return {
     now: state.now,
     watch: state.watch,
     open,
-    close: player.forget,
+    close() {
+      latest += 1
+      player.forget()
+    },
+    kept: {
+      look(isLess) {
+        if (isLess) void isStillThere()
+      },
+    },
     async look(typed) {
       const before = state.now()
       if (before.show !== 'title' || before.isBusy) return
       const title = NewName.safeParse(typed)
       state.set({ ...before, title: typed, isBusy: title.success, trouble: title.success ? null : 'title' })
       if (!title.success) return
-      const seen = await ask(title.data)
+      const mine = (latest += 1)
+      const seen = await untilReady(() => ask(title.data), {
+        isNotYet: isStillWorking,
+        goesOn: () => mine === latest,
+        notYet: () => {
+          state.set({ ...before, title: typed, isBusy: true, trouble: null, gettingReady: true })
+        },
+      })
+      if (!seen) return
       if (seen.ok) show(before.child, seen.data, null)
-      else change({ isBusy: false, trouble: troubleOf(seen.error) })
+      else state.set({ ...before, title: typed, isBusy: false, trouble: troubleOf(seen.error) })
     },
     retitle() {
       const now = state.now()

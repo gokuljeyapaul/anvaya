@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { API_VERSION, LIVE } from '@anvaya/shared'
 import { vi } from 'vitest'
 import type { whereTo } from '../../../scripts/where-to'
 import { mark } from '../../support/safety'
@@ -31,6 +32,28 @@ export function atAnAddress({ at, origin, emails, isLocal, withAi }: Where): Pla
       if (isLocal) headers.set('cf-connecting-ip', home)
       const body = request.method === 'GET' || request.method === 'DELETE' ? null : await request.text()
       return fetch(address + pathname + search, { method: request.method, headers, body })
+    },
+    line: async (cookie, home, from = origin ?? '') => {
+      const headers = { cookie, origin: from, ...(isLocal ? { 'cf-connecting-ip': home } : {}) }
+      // Node's own can send the headers that a browser sends by itself.
+      const options = { headers } as unknown as string[]
+      const socket = new WebSocket(address.replace(/^http/, 'ws') + API_VERSION + LIVE.path, options)
+      const heard: string[] = []
+      socket.addEventListener('message', ({ data }) => heard.push(String(data)))
+      const isIn = await new Promise<boolean>((resolve) => {
+        socket.addEventListener('open', () => {
+          resolve(true)
+        })
+        for (const kind of ['error', 'close'])
+          socket.addEventListener(kind, () => {
+            resolve(false)
+          })
+      })
+      return {
+        refused: isIn ? null : 0,
+        heard: () => heard,
+        isOpen: () => socket.readyState === WebSocket.OPEN,
+      }
     },
     put: async (url, file, contentType) => {
       const headers = { 'content-type': contentType, 'if-none-match': '*' }

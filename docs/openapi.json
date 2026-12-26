@@ -10602,11 +10602,53 @@
                           "expiresAt"
                         ]
                       }
+                    },
+                    "earlier": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "words": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "$ref": "#/components/schemas/MediaKind"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "expiresAt": {
+                                  "$ref": "#/components/schemas/Timestamp"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "url",
+                                "expiresAt"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "words",
+                          "files"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "words",
-                    "files"
+                    "files",
+                    "earlier"
                   ]
                 }
               }
@@ -16335,6 +16377,9 @@
           "hasNew": {
             "type": "boolean"
           },
+          "live": {
+            "type": "boolean"
+          },
           "next": {
             "type": "string"
           },
@@ -16348,6 +16393,7 @@
           "startAnew",
           "gone",
           "hasNew",
+          "live",
           "next",
           "askAgainInSeconds"
         ]

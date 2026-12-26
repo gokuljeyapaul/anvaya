@@ -52,6 +52,36 @@ describe('answering', () => {
     expect(flow.now()).toMatchObject({ show })
   })
 
+  it('looks again by itself while the question is being looked at, and says nothing else meanwhile', async () => {
+    const { backend, open } = phoneOf({ ...all, seeQuestion: no('still_working') })
+    const flow = open()
+    await flow.open()
+    const seen = vi.fn()
+    flow.watch(() => {
+      seen(flow.now().show)
+    })
+    await vi.advanceTimersByTimeAsync(25_000)
+    expect(flow.now()).toMatchObject({ show: 'being_checked' })
+    backend.answers.seeQuestion = no('offline')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(flow.now()).toMatchObject({ show: 'being_checked' })
+    expect(seen).not.toHaveBeenCalledWith('loading')
+    backend.answers.seeQuestion = all.seeQuestion
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(flow.now()).toMatchObject({ show: 'question' })
+    flow.close()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('no longer looks for it once the page is closed', async () => {
+    const { backend, open } = phoneOf({ ...all, seeQuestion: no('still_working') })
+    const flow = open()
+    await flow.open()
+    flow.close()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(backend.times('seeQuestion')).toBe(1)
+  })
+
   it('promises no sound for a typed question that nobody reads aloud, and plays it once somebody does', async () => {
     const typed = { ...question, readAloudUrl: null, originalUrl: null }
     const { backend, open } = phoneOf({ ...all, seeQuestion: yes(typed) })

@@ -59,6 +59,26 @@ export async function openSite(heard) {
       passed.end(body)
     })
   })
+  /** The live line is a WebSocket, which only has to be let through. @type {Set<import('node:stream').Duplex>} */
+  const lines = new Set()
+  server.on('upgrade', ({ method, url = '', headers }, socket, head) => {
+    const forget = () => void lines.delete(socket)
+    lines.add(socket.on('close', forget).on('error', forget))
+    if (!url.startsWith('/api/')) return void socket.destroy()
+    const passed = ask({ host: '127.0.0.1', port: backend, method, path: url.slice('/api'.length), headers })
+    passed.on('upgrade', (answer, other, first) => {
+      other.on('error', () => socket.destroy()).on('close', () => socket.destroy())
+      socket.on('close', () => other.destroy())
+      socket.write(`HTTP/1.1 101 Switching Protocols\r\n${linesOf(answer.rawHeaders)}\r\n`)
+      socket.write(first)
+      other.write(head)
+      other.pipe(socket).pipe(other)
+    })
+    // Refused, and then the screen asks often instead.
+    passed.on('response', ({ statusCode }) => socket.end(`HTTP/1.1 ${statusCode} Refused\r\nconnection: close\r\n\r\n`))
+    passed.on('error', () => socket.destroy())
+    passed.end()
+  })
   await new Promise((done) => server.listen(0, '127.0.0.1', () => done(undefined)))
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
   return {
@@ -68,11 +88,15 @@ export async function openSite(heard) {
     /** @param {string} folder what Vite built */
     show: (folder) => void (pages = resolve(folder)),
     close() {
+      for (const line of lines) line.destroy()
       server.closeAllConnections()
       server.close()
     },
   }
 }
+
+/** As they came: a name, then what it says. @param {string[]} raw */
+const linesOf = (raw) => raw.map((part, i) => (i % 2 === 0 ? `${part}: ` : `${part}\r\n`)).join('')
 
 /** Everything that comes, in one piece. @param {import('node:http').IncomingMessage} from */
 async function textOf(from) {

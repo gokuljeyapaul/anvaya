@@ -46,6 +46,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 48   | Safe to share: the first look at everything, reports, blocks and taking things out of a circle                                                   | 21.1 to 21.19                  |
 | 52   | Asking for one's child, a second elder without an account, a title for a conversation, and certain days of a timeline                            | 5.4, 11.13, 13.11, 17.11       |
 | 60   | Calm sharing: a wait before private things and things for children open, and taking back everywhere at once                                      | 27.1 to 27.15                  |
+| 61   | The live line, so that open screens hear within two seconds                                                                                      | 28.1 to 28.10                  |
 | 62   | Who am I here: tags, and children circle by circle                                                                                               | 30.1 to 30.13                  |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
@@ -105,10 +106,10 @@ The owner put this off on 25 December 2026. The design, so that it isn't lost:
 
 ## Which tests run when
 
-| When                    | What runs                                                          |
-| ----------------------- | ------------------------------------------------------------------ |
-| Every pull request      | Format, lint, types, tests affected by the change, all smoke tests |
-| Every night, or by hand | Everything, plus the production build                              |
-| By hand only            | Tests that call paid services                                      |
+| When                    | What runs                                                   |
+| ----------------------- | ----------------------------------------------------------- |
+| Every pull request      | Format, lint, types, every test but those in a real browser |
+| Every night, or by hand | Everything, plus the production build                       |
+| By hand only            | Tests that call paid services                               |
 
-A change to a migration, `SPEC.md`, the lockfile or the TypeScript settings reruns every test. Each merged use case adds one smoke test.
+Nothing picks tests by what a change touches: many of them load, start or read a file that they don't import, so a choice would miss some. In four parts beside each other, all of them take no longer than those with a real Postgres. Each merged use case adds one smoke test.

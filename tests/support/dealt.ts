@@ -10,6 +10,7 @@ const LONG: Record<string, number> = {
   'journeys/all.test.ts': 87,
   'integration/deploy-workflow-runs.test.ts': 83,
   'integration/evals-paid-once.test.ts': 70,
+  'integration/live-line-only-for-news.test.ts': 70,
   'integration/helper-and-closing.test.ts': 45,
   'behaviour/stage-21-safe-to-share.test.ts': 45,
   'integration/migrate-command.test.ts': 44,

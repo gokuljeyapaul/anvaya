@@ -53,6 +53,37 @@ describe('the phone in the hand of a child', () => {
     flow.close()
   })
 
+  it('waits for a story whose sound is being made ready, and opens it by itself', async () => {
+    const { flow, answers } = await opened({ seeChildStory: no('still_working') })
+    const looking = flow.look('s' as never)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(flow.now()).toMatchObject({ show: 'shelf', failed: false, gettingReady: 's' })
+    answers.seeChildStory = yes(story())
+    await vi.advanceTimersByTimeAsync(2000)
+    await looking
+    expect(flow.now()).toMatchObject({ show: 'story', story: story() })
+    flow.close()
+  })
+
+  it('opens the one they tapped last, and none after the page is closed', async () => {
+    const { flow, answers, times } = await opened({ seeChildStory: no('still_working') })
+    void flow.look('s' as never)
+    await vi.advanceTimersByTimeAsync(1000)
+    answers.seeChildStory = yes(story({ turnId: 't' }))
+    await flow.look('t' as never)
+    expect(flow.now()).toMatchObject({ show: 'story', story: { turnId: 't' } })
+    flow.back()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(flow.now()).toMatchObject({ show: 'shelf' })
+    expect(times('seeChildStory')).toBe(2)
+    answers.seeChildStory = no('still_working')
+    void flow.look('s' as never)
+    await vi.advanceTimersByTimeAsync(0)
+    flow.close()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(times('seeChildStory')).toBe(3)
+  })
+
   it('drops a story that isn’t theirs any more, also while it plays', async () => {
     const { flow, answers, sound } = await opened()
     await flow.look('s' as never)

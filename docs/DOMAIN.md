@@ -366,4 +366,5 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **A tag isn't in the relationship.** That is what I call somebody and nobody else sees it. A tag is what they say of themselves to the whole circle. Two rules, so two addresses.
 - **`/children/{id}/parents/me` is refused by its handler.** Whoever was asked is no parent yet, so `look_after` can't say who may.
 - **`/me/changes` isn't a list**, and holds nothing to read. It says what to drop, and that asking again is worth it. So there is one way out for private things, and each time access is checked.
+- **`GET /me/live` isn't in the tables**, because it is no request with an answer. It opens the line that says "ask again".
 - **Keeping something for oneself has no address of its own.** A memory that is shared with nobody does it.

@@ -1,8 +1,8 @@
 import { needed, neededAddress, settingOr } from './choices'
 import type { Settings } from './choices'
-import type { DatabasePort, EmailPort, FilesPort, SignInPort } from './integrations/ports'
-import { createCloudflareCopies } from './integrations/cloudflare'
-import type { Bindings } from './integrations/cloudflare'
+import type { DatabasePort, EmailPort, FilesPort, LivePort, SignInPort } from './integrations/ports'
+import { createCloudflareCopies, createCloudflareLive } from './integrations/cloudflare'
+import type { Bindings, Objects } from './integrations/cloudflare'
 import type { CopiesPort } from './integrations/copies-port'
 import { createR2Files } from './integrations/r2'
 import { createResendEmail } from './integrations/resend'
@@ -44,6 +44,10 @@ export function connectFiles(settings: Settings, send: typeof fetch): FilesPort 
 /** Only a Worker has these two. Without them, small pictures are looked at as they are, and no film can be shared. */
 export const connectCopies = (files: Pick<FilesPort, 'read' | 'size'>, bindings: Bindings = {}): CopiesPort =>
   createCloudflareCopies(files, bindings)
+
+/** Only a Worker has it. Without it, screens ask every few seconds. */
+export const connectLive = (objects: unknown): LivePort | null =>
+  objects ? createCloudflareLive(objects as Objects) : null
 
 export function connectEmail(settings: Settings, send: typeof fetch): EmailPort {
   return createResendEmail({

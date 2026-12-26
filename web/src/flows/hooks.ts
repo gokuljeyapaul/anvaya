@@ -8,8 +8,11 @@ import { createAdmin } from './admin'
 import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
+import { askToShareOf } from './ask-to-share'
 import type { AskNeeds } from './ask-state'
-import { backend, childsPhone } from './backend'
+import { watchFront } from '../changes/true-page'
+import type { Joining } from '../changes/true-page'
+import { backend, call, childsPhone, truePage } from './backend'
 import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
@@ -48,21 +51,28 @@ import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
 import { createSuggestedIn } from './suggested-in'
 import { createThing } from './thing'
-import type { Which } from './thing'
+import type { ThingFlow, Which } from './thing'
 import { createTimeline } from './timeline'
 import { createWaysIn } from './ways-in'
 
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
 
-const call = backend()
 const phone = {
   put: createPutFile(),
   listen: startRecording,
   sound: (): Sound => new Audio(),
 }
 
-type Screen<S> = Flow<S> & { open?: () => Promise<void>; close?: () => void }
+type Screen<S> = Flow<S> & { open?: () => Promise<void>; close?: () => void; kept?: Joining }
+
+let isWatched = false
+/** Only once somebody opens something, because only then there is a page. */
+function keepTrue(kept: Joining | undefined): () => void {
+  if (!isWatched) watchFront(truePage)
+  isWatched = true
+  return kept ? truePage.join(kept) : () => undefined
+}
 
 /**
  * Makes a flow once, opens it with the screen, and closes it with the screen. What it was made with never changes, so
@@ -72,8 +82,12 @@ function useFlow<S, F extends Screen<S>>(make: () => F & Flow<S>): [S, F] {
   const [flow] = useState(make)
   const state = useSyncExternalStore(flow.watch, flow.now)
   useEffect(() => {
+    const leave = keepTrue(flow.kept)
     void flow.open?.()
-    return () => flow.close?.()
+    return () => {
+      leave()
+      flow.close?.()
+    }
   }, [flow])
   return [state, flow]
 }
@@ -119,6 +133,8 @@ export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, as
 export const useAloud = (circleId: CircleId) =>
   useFlow(() => createAloud({ call, circleId, sound: phone.sound, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
+/** What has to be asked before something of their own goes to a circle, or comes back from it. */
+export const useAskToShare = (flow: ThingFlow) => useFlow(() => askToShareOf(flow))
 export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
 /** A picture or a film. Give what shows it a `key` with its id. */

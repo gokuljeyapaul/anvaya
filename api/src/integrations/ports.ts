@@ -6,6 +6,7 @@ export { STILL_LISTENING } from './safety-port'
 export { MOST_STILLS } from './copies-port'
 export type { Chances, Part, SafetyPort, SafetyPrices } from './safety-port'
 export type { HelperPort, Understood } from './helper-port'
+export type { Line, LivePort, WhichLines } from './live-port'
 export { TooManyTries } from './sign-in-port'
 export type { SignedIn, SignInPort, WhileChoosing } from './sign-in-port'
 

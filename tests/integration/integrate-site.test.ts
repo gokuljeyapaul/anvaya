@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer, request } from 'node:http'
+import type { AddressInfo, Socket } from 'node:net'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { HARD_DAY } from '../../scripts/integrate/made-up.js'
@@ -84,4 +84,42 @@ it('opens the app at any address, and nothing outside its folder', async () => {
   expect(await (await get('/join')).text()).toBe('the app')
   expect((await get('/%2e%2e/secret.html')).status).toBe(404)
   expect((await get('/missing.js')).status).toBe(404)
+})
+
+it('lets a live line through to the backend, and through nothing else', async () => {
+  const came: (string | undefined)[] = []
+  backend.on('upgrade', ({ url, headers }, socket) => {
+    came.push(url, headers.origin)
+    if (url !== '/v1/me/live') socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
+    else socket.write('HTTP/1.1 101 Switching Protocols\r\nconnection: Upgrade\r\nupgrade: websocket\r\n\r\n')
+    socket.on('data', (some) => socket.write(`back: ${String(some)}`))
+  })
+  const opens = (path: string) =>
+    new Promise<number | Socket>((resolve) => {
+      const headers = { connection: 'Upgrade', upgrade: 'websocket', origin: site.origin }
+      const { hostname, port } = new URL(site.origin)
+      request({ hostname, port, path, headers })
+        .on('upgrade', (_, socket: Socket) => {
+          resolve(socket)
+        })
+        .on('response', ({ statusCode = 0 }) => {
+          resolve(statusCode)
+        })
+        .on('error', () => {
+          resolve(0)
+        })
+        .end()
+    })
+  const line = await opens('/api/v1/me/live')
+  if (typeof line === 'number') throw new Error(`Refused with ${String(line)}`)
+  const heard = new Promise((resolve) =>
+    line.once('data', (some) => {
+      resolve(String(some))
+    }),
+  )
+  line.write('ping')
+  expect(await heard).toBe('back: ping')
+  line.destroy()
+  expect([await opens('/api/v1/other'), await opens('/v1/me/live')]).toEqual([403, 0])
+  expect(came).toEqual(['/v1/me/live', site.origin, '/v1/other', site.origin])
 })

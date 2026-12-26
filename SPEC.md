@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty-two stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, stage 27 is about sharing calmly and taking back, and stage 30 is about who somebody is in each circle, and children circle by circle. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty-six stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, stages 27 and 28 are about sharing calmly, and taking back at once, and stage 30 is about who somebody is in each circle, and children circle by circle. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -428,6 +428,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
 - **22.11** Every look and decision is written down, with what was closed and whether for good. It quotes nothing, and nobody can change or delete it. A decision can have a reason from a short list, which only the two admins ever read.
 - **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
+- **22.13** While a child case waits, or an order stands, nothing else opens what it is about: no report that is taken back, no look, no other words, and no answer to another case.
 
 **In detail**
 
@@ -438,8 +439,11 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **A child case** shows in the list only that it is there. Opening it takes a second step, `mayShowAChild`. It stays when the post, the circle or the account has gone.
 - **Where it ends:** with the session of the family's app that it was opened in, also when that is ended from elsewhere, and while that phone is in a child's hand.
 - **About their own:** for an admin there is no case about something of theirs, whatever the reason, their own disputes included. Only the other one sees it. In the family's app they read what every author reads.
-- **Copies:** a file that an admin closed because of a child, or that an order is about, is closed wherever it is. Letting one case through takes away only what was said because of that one. What an admin let through closes when an admin closes a copy of it later. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
+- **Copies:** a file that an admin closed because of a child, or that an order is about, is closed wherever it is. Letting one case through takes away only what was said because of that one: what somebody reported of other words still counts, and a picture that was closed because of a child stays closed after a yes to anything else about the same post. An order is lifted only by the answer about that order. When its words are also said to be about a child, a yes answers that first, and the case then goes on as one about the order. A no to a child case closes the files of all the older words it answers, too. What an admin let through closes when an admin closes a copy of it later. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
 - **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not. After an order, and where somebody said that it is about a child, changing it opens nothing: only an admin does.
+- **A child case that waits** is the exception. It keeps its thing closed whatever that says by now, also a name, and also when only a look suspected it. The database refuses anything else. An admin's yes opens what they were asked about, and whatever is newer is looked at after it. After a no, new words are looked at too, unless somebody had said that it is about a child.
+- **The price of that:** when a look was wrong about a child, changing the words doesn't help its author: they wait for an admin. They read the same words as about anything else that is held: that sometimes a person has to look first, and never why.
+- **One case for one thing:** when its author changes it and that is held as a child case as well, an admin is asked only about the newest, and sees with it what it said before. Their answer is for all of it, but a yes opens only the newest. The older words stay closed, also when their author goes back to them, and all of it is kept as it was.
 - **Said to be about a child, after an admin let exactly that through:** it closes as at a first report, the same file elsewhere included, it is kept for the police, and both admins hear of it. Taking the report back opens nothing. Whoever has said so of exactly this before, also before an admin's first answer, closes nothing with it any more. It is still kept, and the admins hear of it. For a picture, a film or a voice that counts for the file, whatever it is in: whoever had an answer about it closes it nowhere else again, and somebody new closes it everywhere. It closes for strangers only when a second person says the same of it, not just anything. A name needs two reports, as always, and once an admin has let it through no report closes it.
 - **What an admin has answered by letting something through** counts no more, also when its author changes a word beside the same file. What somebody is called beside a question is no part of what was decided. It is still looked at each time it changes, and an unkind one keeps the question closed.
 - **Messages** are at most 5 a day to each admin for each reason and each person that it comes from, and one more that says that more is waiting. So nobody can keep them from hearing of somebody else.
@@ -525,6 +529,33 @@ Arjun shares a page of his diary with the whole family, sees it, and stops it be
 - **Files.** We note who got a link to which file, until the link ends by itself. When somebody loses sight of it before that, the file is copied to a new place and the old one is removed, right after the change and again every minute until it worked. All tables go on using its first name, and one table knows where it lies. Whoever may still open it asks for a new link. A link works for 5 minutes, long enough for a story to play.
 - **Keeping something for oneself** is a memory with that thing in it, shared with nobody. It is a pointer, so there is nothing to copy. The title is their own words, and stays.
 - **What we can't promise:** what somebody has read, heard, photographed or saved can't be called back. That is what the wait is for.
+
+### 28. The live line
+
+Meera has the family's timeline open while Arjun takes a post back. It goes from her screen before she has looked up.
+
+- **28.1** Within two seconds after something was taken back, another open screen was told to ask, and hears what to drop.
+- **28.2** The live line says “ask again”, and nothing else.
+- **28.3** Only somebody signed in, on our own website, gets one. Not a phone in a child’s hand, and not whoever holds a private link.
+- **28.4** It ends at once with what it was opened with: signing out, another password, a child’s view, or the account.
+- **28.5** Only those are told whose view has changed. What waits, is held or was stopped tells nobody but its author.
+- **28.6** When somebody couldn’t be reached, they are told again every minute until they were, and meanwhile screens know to ask often.
+- **28.7** Without live lines everything works, and screens ask every few seconds.
+- **28.8** One connection to the internet can’t open lines without end.
+- **28.9** What a screen sends is ignored, and one that sends much, or something big, is cut off.
+- **28.10** When a screen has reached us for a minute in no way, it covers what others shared, until it has asked again. What is playing may come to its end.
+
+**In detail**
+
+- **It is a doorbell.** Over it comes the word `ring`, and `pong` when a screen says `ping`. All else is asked for with `seeChanges` and the usual requests, where access is checked each time. It isn't in the contract, because nothing is asked or answered over it.
+- **Opening it:** `GET /v1/me/live` with the usual cookie. It is a WebSocket, which browsers let any website open with a visitor's cookie, so here the origin is checked for a `GET` too. Refused in this order: `wrong_origin`, `child_view_open`, `sign_in_required`, `not_ready` where there are no live lines, `too_many_tries`. Without `Upgrade: websocket` it is `invalid_request`. Whoever holds a private link counts as nobody here. Neither the address nor a message ever holds a secret.
+- **Who is behind it** is written as a name made with our own secret, so whatever Cloudflare notes about an object leads to nobody.
+- **Limits:** 10 lines for one person, where a new one takes the place of the oldest. 600 openings in an hour from one internet connection. 100 bytes for a message, and 20 messages in a minute.
+- **It ends** in the same moment as the session: signing out, signing out other phones, another password, opening a child's view, closing the account. An hour is the longest. Then the screen connects again and shows who it is. Nobody waits longer than 2 seconds for a line, whatever holds it. One that couldn’t be ended is written down, tried again every minute, and rung no more.
+- **Ringing:** what a change does to somebody's view is saved in the same transaction, so a ring can be late, but not lost. After the commit it rings before anything else is done, such as checks and emails. Whoever wasn't reached is tried again every minute, for a day.
+- **Whose view didn't change** isn't rung, not even when something happens to what they could never see.
+- **A child's phone** has no line. It asks `seeChildStories` every 10 seconds, and shows nothing that a circle takes back in the meantime for longer than that.
+- **Settings:** `LIVE` is `cloudflare`, `memory` on one machine, or `off`.
 
 ### 30. Who am I here
 
@@ -636,7 +667,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
-| Screens      | change                                                                                                                                |
+| Screens      | change, hang_up                                                                                                                       |
 | Files        | file_link, file_place                                                                                                                 |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
@@ -699,7 +730,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 - When something is saved, an **event** saying so is saved in the same transaction. Neither can exist without the other.
 - A worker turns events into jobs. Seeing an event twice does the work once.
 - The database is the record. A queue may be added later to wake the worker sooner, but nothing may depend on it.
-- An open screen asks for news every few seconds. There are no live connections yet.
+- An open screen is told at once to ask for news, over its live line. Without one, it asks every few seconds.
 
 ## Build order
 
