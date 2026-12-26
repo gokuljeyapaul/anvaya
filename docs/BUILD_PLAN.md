@@ -105,10 +105,10 @@ The owner put this off on 25 December 2026. The design, so that it isn't lost:
 
 ## Which tests run when
 
-| When                    | What runs                                                          |
-| ----------------------- | ------------------------------------------------------------------ |
-| Every pull request      | Format, lint, types, tests affected by the change, all smoke tests |
-| Every night, or by hand | Everything, plus the production build                              |
-| By hand only            | Tests that call paid services                                      |
+| When                    | What runs                                                   |
+| ----------------------- | ----------------------------------------------------------- |
+| Every pull request      | Format, lint, types, every test but those in a real browser |
+| Every night, or by hand | Everything, plus the production build                       |
+| By hand only            | Tests that call paid services                               |
 
-A change to a migration, `SPEC.md`, the lockfile or the TypeScript settings reruns every test. Each merged use case adds one smoke test.
+Nothing picks tests by what a change touches: many of them load, start or read a file that they don't import, so a choice would miss some. In four parts beside each other, all of them take no longer than those with a real Postgres. Each merged use case adds one smoke test.
