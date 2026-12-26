@@ -8,6 +8,8 @@ const LONGEST_MS = 60 * 60 * 1000
 const OPENED_AN_HOUR = 600
 /** Each is one request to somebody else, and a run of the Worker may only make so many. */
 const MOST_AT_ONCE = 500
+/** Of those, for ending lines. So neither these nor the rings keep the others waiting for ever. */
+const MOST_ENDED_AT_ONCE = 250
 /** Nobody waits longer than this for a line, whatever holds it. */
 const PATIENCE_MS = 2000
 
@@ -41,16 +43,16 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
     if (isLeft || !late) report(new Error('A live line could not be ended at once'))
   }
 
-  /** Those that should have ended before: of these names, or of everybody. Gives back the names where one is left. */
-  function endLate(names: string[] | null): Promise<Set<string>> {
-    if (!live) return Promise.resolve(new Set())
-    return db
-      .query<Late>(
-        `select id::text, name, which from hang_up where $1::text[] is null or name = any($1::text[])
-          order by hang_up.id limit ${String(MOST_AT_ONCE)}`,
-        [names],
-      )
-      .then((late) => end(live, late))
+  /** Those that should have ended before: of these names, or of everybody. `left` is the names where one is left. */
+  async function endLate(live: LivePort, names: string[] | null): Promise<{ left: Set<string>; asked: number }> {
+    const late = await db.query<Late>(
+      `select id::text, name, which from hang_up where $1::text[] is null or name = any($1::text[]) order by hang_up.id`,
+      [names],
+    )
+    const now = late.slice(0, MOST_ENDED_AT_ONCE)
+    const failed = await end(live, now)
+    const later = late.slice(MOST_ENDED_AT_ONCE).map(({ name }) => name)
+    return { left: new Set([...failed, ...later]), asked: now.length }
   }
 
   async function end(live: LivePort, late: Late[]): Promise<Set<string>> {
@@ -106,13 +108,14 @@ export function createLines({ db, live, linkSecret, report }: LinesNeeds) {
       )
       const named = await Promise.all(waiting.map(async (one) => ({ ...one, name: await nameOf(one.personId) })))
       // First what should have ended before, or a line that was signed out would ring as well.
-      const stuck = await endLate(people === 'everybody' ? null : named.map(({ name }) => name))
+      const { left, asked } = await endLate(live, people === 'everybody' ? null : named.map(({ name }) => name))
       if (waiting.length === 0) return
-      const missed = await whereItFailed(named, async ({ name }) => {
-        if (stuck.has(name)) throw new Error('A line there has yet to end')
+      const now = named.slice(0, MOST_AT_ONCE - asked)
+      const missed = await whereItFailed(now, async ({ name }) => {
+        if (left.has(name)) throw new Error('A line there has yet to end')
         await live.ring(name)
       })
-      const idsOf = (isMissed: boolean) => named.filter((one) => missed.has(one) === isMissed).flatMap(({ ids }) => ids)
+      const idsOf = (isMissed: boolean) => now.filter((one) => missed.has(one) === isMissed).flatMap(({ ids }) => ids)
       // Whoever else notes the same just now has rung as well, so nobody waits for anybody here.
       await db.query(
         `update change set ring_failed = id = any($2::bigint[]), rung_at = case when id = any($1::bigint[]) then now() end
