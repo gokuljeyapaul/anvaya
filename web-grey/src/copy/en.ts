@@ -16,6 +16,7 @@ import { me } from './me'
 import { post } from './post'
 
 const TRY_AGAIN = 'Try again'
+const OFFLINE = 'No connection. Please try again.'
 const FAILED = "That didn't work. Please try again in a moment."
 
 /** Every visible word of the grey design. Plain words, and never an error code. */
@@ -108,7 +109,18 @@ export const en = {
   },
   circles: {
     title: 'Your circles',
-    order: 'Those with something new come first.',
+    order: 'You can pin up to three, so that they come first. Only you see that.',
+    pin: 'Pin',
+    pinned: 'Pinned',
+    pinIt: say('Pin {circle}'),
+    pinnedIt: say('Pinned: {circle}'),
+    trouble: {
+      three_pinned: 'You have pinned three already. Unpin one first.',
+      offline: OFFLINE,
+      signed_out: 'You were signed out. Please load this page again.',
+      not_found: "You aren't in that circle any more.",
+      failed: FAILED,
+    } satisfies Record<'three_pinned' | PageTrouble, string>,
     people: say({ one: 'Only you', other: '{count} people' }),
     new: 'Something new',
   },

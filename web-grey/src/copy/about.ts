@@ -12,7 +12,7 @@ export const about = {
   side: 'Adding how you remember the story that somebody else told.',
   instead: 'Asking somebody else the same question, because the first person has not answered yet.',
   circle: 'A circle is a family or a few people who belong together. This is its page, with all that was shared.',
-  circles: 'The list of the circles somebody is in.',
+  circles: 'The list of the circles somebody is in. To pin one means that it stays at the top.',
   newcomer: 'Typing in somebody who is new to a circle, such as a grandparent.',
   invite: 'Inviting somebody into a circle. `shareText` goes into their own message to that person.',
   join: 'For somebody who was invited and may not know the app yet.',

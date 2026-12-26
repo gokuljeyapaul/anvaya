@@ -1,4 +1,4 @@
-import type { EntryTrouble, NewcomerTrouble, PageTrouble, TellTrouble } from '../../../web/src/flows'
+import type { EntryTrouble, NewcomerTrouble, StartCircleTrouble, TellTrouble } from '../../../web/src/flows'
 import { byPeople, say } from '../../../web/src/flows/say'
 import type { Copy } from '../../../web/src/flows/say'
 
@@ -12,6 +12,7 @@ const entry = {
   password_too_long: 'That password is too long. Please choose a shorter one.',
   taken: 'There is an account with this email already. Sign in with its password instead.',
   no_passkey: 'No passkey was made. Try again, or use a password.',
+  too_many_circles: 'You are in as many circles as one person can be. When you leave one, there is room again.',
   offline: OFFLINE,
   failed: FAILED,
 }
@@ -57,7 +58,8 @@ export const begin = {
       signed_out: 'You were signed out. Please load this page again.',
       not_found: FAILED,
       failed: FAILED,
-    } satisfies Record<'name' | PageTrouble, string>,
+      too_many_circles: entry.too_many_circles,
+    } satisfies Record<StartCircleTrouble, string>,
     onlyYou: say('{circle} has only you in it so far.'),
   },
   newcomer: {

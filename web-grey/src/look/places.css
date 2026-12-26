@@ -136,6 +136,8 @@
   border-top: 1px solid var(--line);
 }
 .lines > li > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 72px;
   padding: 9px 0;
 }

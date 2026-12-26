@@ -1,13 +1,14 @@
-import type { Circle, NewsItem, PersonId } from '@anvaya/shared'
+import type { Circle, NewsItem } from '@anvaya/shared'
 import { nameIn, useHome, useLettersOut } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import type { Said } from '../copy'
 import { onDay } from '../dates'
+import { Ball } from '../parts/ball'
 import { Face, initialOf } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
 import { StartCircle } from '../parts/start-circle'
-import { inOrder, onRing, placeOn } from '../ring'
+import { onRing, placeOn } from '../ring'
 import { Link } from '../router'
 
 export function HomeScreen() {
@@ -137,9 +138,9 @@ function NothingNew({ circles }: { circles: Circle[] }) {
   )
 }
 
-function Ring({ me, circles, news }: Home) {
+function Ring({ me, circles }: Home) {
   const copy = useWords()
-  const { shown, more } = onRing(circles, news)
+  const { shown, more } = onRing(circles)
   const total = shown.length + (more > 0 ? 1 : 0)
   return (
     <nav className="orbit" aria-label={copy.circles.title}>
@@ -157,7 +158,7 @@ function Ring({ me, circles, news }: Home) {
           style={placeOn(n, total)}
           data-step="circle.open"
         >
-          <Ball circle={circle} me={me.id} hasNews={news.some(({ circleId }) => circleId === circle.id)} />
+          <Ball circle={circle} me={me.id} hasNews={circle.hasNew} />
           <span className="name">{circle.name}</span>
         </Link>
       ))}
@@ -170,64 +171,5 @@ function Ring({ me, circles, news }: Home) {
         </Link>
       )}
     </nav>
-  )
-}
-
-function Ball({ circle, me, hasNews }: { circle: Circle; me: PersonId; hasNews: boolean }) {
-  const copy = useWords()
-  const others = circle.members.filter(({ id }) => id !== me)
-  return (
-    <span className="ball">
-      {(others.length > 0 ? others : circle.members).slice(0, 3).map(({ id, name, callName }) => (
-        <span key={id} aria-hidden="true">
-          {initialOf(callName ?? name)}
-        </span>
-      ))}
-      {hasNews && (
-        <i className="dot">
-          <span className="unseen">{copy.home.hasNews}</span>
-        </i>
-      )}
-    </span>
-  )
-}
-
-const NEEDS = 'Keeping circles in a fixed place at home (pinning), and when something last happened in each circle'
-
-export function CirclesScreen() {
-  const copy = useWords()
-  const [state, flow] = useHome()
-  if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { me, circles, news } = state.data
-  return (
-    <Page title={copy.circles.title} back="/" bar>
-      {circles.length === 0 ? (
-        <p className="soft">{copy.home.noCircles}</p>
-      ) : (
-        <p className="small soft" data-needs-backend={NEEDS}>
-          {copy.circles.order}
-        </p>
-      )}
-      <ul className="lines">
-        {inOrder(circles, news).map((circle) => {
-          const hasNews = news.some(({ circleId }) => circleId === circle.id)
-          return (
-            <li key={circle.id}>
-              <Link to={`/circles/${circle.id}`} className="row">
-                <Ball circle={circle} me={me.id} hasNews={false} />
-                <span className="grow">
-                  <b>{circle.name}</b>
-                  <br />
-                  <span className="small soft">
-                    {copy.circles.people({ count: circle.members.length })}
-                    {hasNews && ` · ${copy.circles.new}`}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </Page>
   )
 }

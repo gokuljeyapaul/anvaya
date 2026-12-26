@@ -1,18 +1,21 @@
-import type { Circle, CircleId, NewsItem } from '@anvaya/shared'
+import type { CircleAtHome } from '@anvaya/shared'
+import { circlesInOrder } from '../../web/src/flows'
 
 /** The ring never shows more. What doesn't fit is one tap away, in the list. */
 export const RING = 6
 
-/** Those with something new first, and otherwise in the order the backend gives. */
-export function inOrder(circles: Circle[], news: Pick<NewsItem, 'circleId'>[]): Circle[] {
-  const fresh = new Set<CircleId>(news.map(({ circleId }) => circleId))
-  return [...circles.filter(({ id }) => fresh.has(id)), ...circles.filter(({ id }) => !fresh.has(id))]
-}
-
-/** With more than fit, the last place leads to the list. Until then every circle keeps its place. */
-export function onRing(circles: Circle[], news: Pick<NewsItem, 'circleId'>[]): { shown: Circle[]; more: number } {
-  if (circles.length <= RING) return { shown: circles, more: 0 }
-  return { shown: inOrder(circles, news).slice(0, RING - 1), more: circles.length - RING + 1 }
+/**
+ * The pinned ones first, as they chose. The others each keep their place while all of them fit. With more, those with
+ * something new come before the rest, and the last place leads to the list.
+ */
+export function onRing(circles: CircleAtHome[]): { shown: CircleAtHome[]; more: number } {
+  const ordered = circlesInOrder(circles)
+  const pinned = ordered.filter((circle) => circle.pinned !== null)
+  const isOther = (circle: CircleAtHome) => circle.pinned === null
+  if (circles.length <= RING) return { shown: [...pinned, ...circles.filter(isOther)], more: 0 }
+  const others = ordered.filter(isOther)
+  const first = [...pinned, ...others.filter(({ hasNew }) => hasNew), ...others.filter(({ hasNew }) => !hasNew)]
+  return { shown: first.slice(0, RING - 1), more: circles.length - RING + 1 }
 }
 
 /** Where one of them goes, in percent of the ring's box. Never straight above or below, where names would touch. */
