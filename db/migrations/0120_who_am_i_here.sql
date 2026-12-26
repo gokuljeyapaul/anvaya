@@ -83,25 +83,27 @@ alter table turn add column is_kept_back boolean not null default false;
 alter table letter add column is_nameless boolean not null default false;
 
 -- No parent decides as an admin about what was ever made for a child of theirs, whoever it is for by now. So both are
--- remembered, by their ids alone, and the database sees to it itself. Neither says anything of the child.
+-- remembered, and the database sees to it itself. Neither says anything of the child, nor has their id: once the profile has
+-- gone, nothing leads from the mark back to them.
+create function mark_of(child uuid) returns uuid language sql immutable as $$ select md5('was for ' || child)::uuid $$;
 create table was_parent (
-  child_id uuid not null,
+  child_mark uuid not null,
   person_id uuid not null references person on delete cascade,
-  primary key (child_id, person_id)
+  primary key (child_mark, person_id)
 );
 create index on was_parent (person_id);
 alter table post add column was_for uuid[] not null default '{}';
 alter table letter add column was_for uuid[] not null default '{}';
 alter table turn add column was_for uuid[] not null default '{}';
-alter table admin_case add column child_ids uuid[] not null default '{}';
-update post set was_for = array[child_id] where child_id is not null;
-update letter set was_for = array[child_id] where child_id is not null;
-update turn set was_for = array[child_id] where child_id is not null;
+alter table admin_case add column child_marks uuid[] not null default '{}';
+update post set was_for = array[mark_of(child_id)] where child_id is not null;
+update letter set was_for = array[mark_of(child_id)] where child_id is not null;
+update turn set was_for = array[mark_of(child_id)] where child_id is not null;
 
 create function remember_child() returns trigger language plpgsql as $$
 begin
-  if new.child_id is not null and not new.child_id = any(new.was_for) then
-    new.was_for := array_append(new.was_for, new.child_id);
+  if new.child_id is not null and not mark_of(new.child_id) = any(new.was_for) then
+    new.was_for := array_append(new.was_for, mark_of(new.child_id));
   end if;
   return new;
 end $$;
@@ -115,7 +117,7 @@ create trigger turn_remembers_child before insert or update of child_id on turn
 create function remember_parent() returns trigger language plpgsql as $$
 begin
   if new.agreed_at is not null then
-    insert into was_parent (child_id, person_id) values (new.child_id, new.person_id) on conflict do nothing;
+    insert into was_parent (child_mark, person_id) values (mark_of(new.child_id), new.person_id) on conflict do nothing;
   end if;
   return new;
 end $$;

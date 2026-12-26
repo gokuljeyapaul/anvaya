@@ -545,7 +545,7 @@ At the school Arjun is "Meera's dad", and in the family he is "Chotu". His daugh
 - **30.13** A circle can be without children, from the start or later. Then no child can be allowed or named in it, and what was there for one goes.
 
 - **A circle that an admin has closed for now** (22.10) shows nobody its children, nor their parents its name. Nothing of theirs ends meanwhile, but by a parent’s no, and it is all there again once it is open. Whoever is asked to be a parent meanwhile hears of it too, by its name only if they were in it themselves, and else as a circle that is closed for now. If they say yes to being a parent and nothing about that circle, what is there for the child stays hidden once it opens, and ends only with a no. With their yes it is all there again.
-- **No parent decides as an admin** about what was ever made for a child of theirs, whichever of the two made it, whoever it is for by now, whenever they said yes, and also once they have stepped back.
+- **No parent decides as an admin** about what was ever made for a child of theirs, whichever of the two made it, whoever it is for by now, whenever they said yes, and also once they have stepped back. For that alone we remember which adults were ever a parent of the same child, under a mark that isn’t the child’s id. It is all that is left once a profile is removed, and nothing leads from it to the child.
 
 **In detail**
 
