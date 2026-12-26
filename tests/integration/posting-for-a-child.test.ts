@@ -22,6 +22,7 @@ import {
   writes,
 } from '../support/timelines'
 import type { ForChild, Post } from '../support/timelines'
+import { withoutIds } from '../support/without-ids'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 
@@ -53,10 +54,8 @@ describe('a post for a child', () => {
     ]
     for (const post of seen) expect(post?.forChild).toEqual(OTHERS_SEE)
     expect(items.find(({ kind }) => kind === 'post')?.from).toEqual({ personId: meera.id, name: 'Meera' })
-    // In quotes, because "4-6" can also be a part of somebody's id.
-    for (const secret of [child.id, child.ageBand]) {
-      expect(JSON.stringify([seen, items])).not.toContain(JSON.stringify(secret))
-    }
+    expect(JSON.stringify([seen, items])).not.toContain(child.id)
+    expect(withoutIds([seen, items])).not.toContain(child.ageBand)
 
     const hers = [must(await seePosts(meera.call)).items[0], must(await seeTimeline(meera.call)).items[0]?.post]
     for (const post of hers) expect(post).toEqual(own)
