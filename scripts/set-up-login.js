@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -21,8 +21,9 @@ const NOT_IN = 2
  */
 export function renewLogin({ host, port, database, user, password: ownersPassword }, certificate) {
   const password = randomBytes(32).toString('base64url')
-  // psql only takes a file. A certificate is no secret, and the machine that runs this is thrown away.
-  const authority = join(mkdtempSync(join(tmpdir(), 'anvaya-')), 'authority.pem')
+  // psql only takes a file.
+  const folder = mkdtempSync(join(tmpdir(), 'anvaya-'))
+  const authority = join(folder, 'authority.pem')
   writeFileSync(authority, certificate)
   const { status } = spawnSync('psql', ['--no-psqlrc', '--quiet', '--set', 'ON_ERROR_STOP=1'], {
     input: sqlFor(password),
@@ -40,6 +41,7 @@ export function renewLogin({ host, port, database, user, password: ownersPasswor
       PGCONNECT_TIMEOUT: String(PATIENCE_S),
     },
   })
+  rmSync(folder, { recursive: true, force: true })
   say(`The app has a login of its own: ${status === 0 ? 'yes' : 'no'}`)
   if (status === NOT_IN) stop('DATABASE_URL did not get into the database. Is its password right, and is it running?')
   if (status !== 0) stop('The database did not make the login.')

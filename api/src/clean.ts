@@ -9,6 +9,7 @@ import type { Settings } from './choices'
 import type { CleanUp } from './core/housekeeping'
 import { PlainError } from './core/plain-error'
 import { FolderInUse } from './integrations/local'
+import { sizeOf } from './size-of'
 
 type Print = (text: string) => void
 type Asked = { do: 'show' } | { do: 'clear'; lost: number | undefined } | { do: 'wipe'; appName: string }
@@ -99,13 +100,7 @@ const sayable = (error: unknown) => (error instanceof PlainError ? error.message
 
 function table({ lines, missingFiles }: CleanUp): string {
   const rows = lines.map(({ kind, count, bytes }) =>
-    `  ${kind.padEnd(15)}${String(count).padStart(8)}   ${size(bytes)}`.trimEnd(),
+    `  ${kind.padEnd(15)}${String(count).padStart(8)}   ${sizeOf(bytes)}`.trimEnd(),
   )
   return [...rows, `Records whose file is missing: ${String(missingFiles)}`].join('\n')
-}
-
-function size(bytes: number): string {
-  if (bytes === 0) return ''
-  const MB = 1024 * 1024
-  return bytes < MB ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / MB).toFixed(1)} MB`
 }

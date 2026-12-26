@@ -1,5 +1,6 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Checking, Which } from '../safety'
@@ -30,7 +31,10 @@ export function createCircles(needs: CirclesNeeds) {
   const { db, limits, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle | 'too_many_circles'> {
+    async start(
+      starter: PersonId,
+      { name, teller }: Input<'startCircle'>,
+    ): Promise<Circle | 'too_many_circles' | 'not_found'> {
       const started = await db.transaction(async (tx) => {
         if (!(await mayBeInOneMore(tx, starter, limits))) return null
         const circleId = await insertedId<CircleId>(
@@ -52,7 +56,10 @@ export function createCircles(needs: CirclesNeeds) {
       if (!started) return 'too_many_circles'
       const { circleId, named } = started
       await safety.settled(...named)
-      return seeCircle(db, starter, circleId)
+      const circle = await findCircle(db, starter, circleId)
+      // Gone again already: they closed it on another phone, or their account, and then they are signed out.
+      if (!circle) await mustStillBeHere(db, starter)
+      return circle ?? 'not_found'
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),

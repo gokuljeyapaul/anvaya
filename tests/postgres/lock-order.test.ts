@@ -22,7 +22,8 @@ let people: People
 beforeAll(async () => {
   port = stoppable(database().port)
   outside = createOutside({ port })
-  server = outside.startServer({ tales: TALES, newAccountsDailyMax: 10_000 })
+  // Everybody here is in one circle after another, for each place to stop at.
+  server = outside.startServer({ tales: TALES, circlesPerPersonMax: 10_000, newAccountsDailyMax: 10_000 })
   people = {
     arjun: await newPerson(server, 'Arjun'),
     ravi: await newPerson(server, 'Ravi'),

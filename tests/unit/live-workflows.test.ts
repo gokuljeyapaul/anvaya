@@ -46,9 +46,14 @@ last: ''`
 })
 
 /** The ones that may touch what is live. */
-const LIVE = ['clean-up.yml', 'deploy.yml', 'set-up.yml', 'teaser.yml']
+const LIVE = ['clean-up.yml', 'deploy.yml', 'families-are-here.yml', 'set-up.yml', 'start-fresh.yml', 'teaser.yml']
+/** These know only the place for testing, and may empty it. */
+const TESTING = ['empty-test-place.yml', 'live-test.yml']
+const environmentOf = (job: Settings) => words(job.environment) || words(inside(job.environment).name)
+const knowsSecrets = (job: Settings) => JSON.stringify(job).includes('secrets.')
 
-describe.each(LIVE)('%s', (file) => {
+describe.each([...LIVE, ...TESTING])('%s', (file) => {
+  const home = TESTING.includes(file) ? 'staging' : 'production'
   let workflow: Settings
   let jobs: Settings[]
 
@@ -64,7 +69,7 @@ describe.each(LIVE)('%s', (file) => {
     // The same for every run, however it was started.
     expect(words(group.group)).toMatch(/^[\w-]+$/)
     expect(group['cancel-in-progress'] ?? 'false').toBe('false')
-    expect(jobs).toHaveLength(1)
+    expect(jobs.length).toBeGreaterThan(0)
     for (const job of jobs) {
       expect(job.permissions ?? { contents: 'read' }).toEqual({ contents: 'read' })
       expect(Number(words(job['timeout-minutes']))).toBeGreaterThan(0)
@@ -74,30 +79,34 @@ describe.each(LIVE)('%s', (file) => {
   })
 
   it('runs only on main', () => {
-    expect(jobs).toHaveLength(1)
+    expect(jobs.length).toBeGreaterThan(0)
+    const inputs = { what: 'empty' }
     for (const { if: only } of jobs) {
       for (const event of ['schedule', 'workflow_dispatch', 'push'] as const) {
         if (inside(workflow.on)[event] === undefined) continue
-        expect(applies(only, { event, secret, variable })).toBe(true)
-        expect(applies(only, { event, secret, variable, ref: 'refs/heads/pr-99-something' })).toBe(false)
-        expect(applies(only, { event, secret, variable, ref: 'refs/tags/main' })).toBe(false)
+        expect(applies(only, { event, secret, variable, inputs })).toBe(true)
+        expect(applies(only, { event, secret, variable, inputs, ref: 'refs/heads/pr-99-something' })).toBe(false)
+        expect(applies(only, { event, secret, variable, inputs, ref: 'refs/tags/main' })).toBe(false)
       }
     }
   })
 
-  it('takes its settings only from the environment called production, and never puts them in a script', () => {
-    expect(jobs).toHaveLength(1)
-    const [job = {}] = jobs
-    expect(words(job.environment) || words(inside(job.environment).name)).toBe('production')
-    // Whoever missed one is sent to the right place.
-    const scripts = stepsOf(job).map(({ run }) => words(run))
-    expect(scripts.join('\n')).toContain('Not saved in the environment called production:')
-    const envs = [workflow, job, ...stepsOf(job)].flatMap(({ env }) => Object.entries(inside(env)))
+  it('takes its settings only from its own environment, and never puts them in a script', () => {
+    const trusted = jobs.filter(knowsSecrets)
+    expect(trusted.length).toBeGreaterThan(0)
+    for (const job of trusted) {
+      expect(environmentOf(job)).toBe(home)
+      // Whoever missed one is sent to the right place.
+      const scripts = stepsOf(job).map(({ run }) => words(run))
+      expect(scripts.join('\n')).toContain(`Not saved in the environment called ${home}:`)
+    }
+    const all = jobs.flatMap((job) => [job, ...stepsOf(job)])
+    const envs = [workflow, ...all].flatMap(({ env }) => Object.entries(inside(env)))
     const secrets = envs.filter(([, value]) => words(value).includes('secrets.'))
     expect(secrets.length).toBeGreaterThan(0)
     for (const [name, value] of secrets) expect(value).toBe(`\${{ secrets.${name} }}`)
     // A script would print or run whatever was put there.
-    for (const { run } of stepsOf(job)) expect(words(run)).not.toContain('${{')
+    for (const { run } of all) expect(words(run)).not.toContain('${{')
   })
 
   // A script that comes with a package would otherwise run beside the secrets.
@@ -108,7 +117,9 @@ describe.each(LIVE)('%s', (file) => {
 
   it('uses nothing but the code and Node, and keeps nothing it printed', () => {
     const uses = jobs.flatMap(stepsOf).flatMap(({ uses: action }) => (action === undefined ? [] : [words(action)]))
-    expect(uses.map((action) => action.split('@')[0])).toEqual(['actions/checkout', 'actions/setup-node'])
+    const each = jobs.filter(({ steps }) => JSON.stringify(steps).includes('uses')).length
+    const allowed = Array.from({ length: each }, () => ['actions/checkout', 'actions/setup-node']).flat()
+    expect(uses.map((action) => action.split('@')[0])).toEqual(allowed)
   })
 })
 
@@ -131,10 +142,13 @@ it('runs once a night, or by hand with one choice that begins at only showing', 
   expect(inside(choices.lost).default ?? '').toBe('')
 })
 
+/** Another workflow of this same commit needs no id. */
+const OURS = /^\.\/\.github\/workflows\/[\w-]+\.yml$/
+
 it('every action is the one we looked at, by its full commit id', async () => {
   for (const name of await workflowNames()) {
     const used = [...(await textOf(name)).matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)].map(([, action]) => action ?? '')
-    for (const action of used) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
+    for (const action of used.filter((one) => !OURS.test(one))) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
   }
 })
 
@@ -161,11 +175,69 @@ it('only the clean-up cleans, none can wipe, and only these know any secret', as
     const scripts = jobsOf(await readWorkflow(name))
       .flatMap(stepsOf)
       .map(({ run }) => words(run))
-    expect(scripts.join('\n')).not.toMatch(/wipe|app-name/)
-    if (name !== 'clean-up.yml') expect(scripts.join('\n')).not.toMatch(/npm run clean/)
+      .join('\n')
+    expect(scripts).not.toMatch(/wipe|app-name/)
+    if (name !== 'clean-up.yml') expect(scripts).not.toMatch(/npm run clean/)
+    if (!TESTING.includes(name)) expect(scripts).not.toMatch(/place -- testing|test:live/)
+    if (name !== 'start-fresh.yml') expect(scripts).not.toMatch(/place -- live empty/)
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  // The last one only asks Ollama whether its key works, and touches nothing that is live.
-  expect(trusted.toSorted()).toEqual([...LIVE, 'check-ollama-key.yml'].toSorted())
+  // The last two know the key for a model, and touch nothing that is live.
+  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, 'check-ollama-key.yml', 'integrate-with-ai.yml'].toSorted())
+})
+
+it('whatever empties the testing place cannot know what is live, and never runs for a pull request', async () => {
+  for (const name of TESTING) {
+    const workflow = await readWorkflow(name)
+    expect(jobsOf(workflow).map(environmentOf)).not.toContain('production')
+    expect(await textOf(name)).not.toMatch(/environment: production|SARVAM|RESEND|CLOUDFLARE|OLLAMA/)
+    expect(inside(workflow.concurrency)).toEqual({ group: 'testing-place', 'cancel-in-progress': 'false' })
+    const by = name === 'live-test.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
+    expect(Object.keys(inside(workflow.on)).toSorted()).toEqual(by)
+  }
+})
+
+it('a live test always tidies up on a machine of its own, and has no choice that could cost money', async () => {
+  const { on, jobs } = await readWorkflow('live-test.yml')
+  expect(inside(on).workflow_dispatch).toBe('')
+  const { 'leave-nothing': last = {} } = inside(jobs)
+  expect(inside(last).needs).toBe('journeys')
+  expect(applies(inside(last).if, { event: 'workflow_dispatch', secret }, true)).toBe(true)
+})
+
+it('starting afresh is agreed to by a person between looking and emptying', async () => {
+  const { jobs, concurrency, on } = await readWorkflow('start-fresh.yml')
+  const { look = {}, agree = {}, empty = {} } = inside(jobs)
+  expect(inside(agree).environment).toBe('start-fresh')
+  expect(inside(agree).needs).toBe('look')
+  expect(inside(empty).needs).toBe('agree')
+  expect(inside(look).needs).toBeUndefined()
+  expect(concurrency).toEqual((await readWorkflow('families-are-here.yml')).concurrency)
+  expect(inside(inside(inside(on).workflow_dispatch).inputs).what).toMatchObject({
+    type: 'choice',
+    default: 'show',
+    options: ['show', 'empty'],
+  })
+})
+
+it('no job that gets keys reads a cache, because any other run on main could have put something into it', async () => {
+  const files = await workflowNames()
+  const all = await Promise.all(
+    files.map(async (file) => jobsOf(await readWorkflow(file)).map((job) => ({ file, job }))),
+  )
+  const withKeys = all.flat().filter(({ job }) => environmentOf(job) || knowsSecrets(job))
+  expect(withKeys.map(({ file }) => file)).toEqual(expect.arrayContaining([...LIVE, ...TESTING]))
+  for (const { file, uses, how } of withKeys.flatMap(({ file, job }) =>
+    stepsOf(job).map((step) => ({ file, uses: words(step.uses).split('@')[0], how: inside(step.with) })),
+  )) {
+    // Others may keep something without being told, so a new one is looked at first. These two only hand files from job to
+    // job, and whoever reads such a file believes nothing in it: scripts/integrate/ai/left.js.
+    const looked = ['', 'actions/checkout', 'actions/setup-node']
+    if (file === 'integrate-with-ai.yml') looked.push('actions/upload-artifact', 'actions/download-artifact')
+    expect(looked, `${file}: is there a cache in it?`).toContain(uses)
+    // Left to itself, it may decide to keep one.
+    if (uses === 'actions/setup-node') expect(how, file).toMatchObject({ 'package-manager-cache': 'false' })
+    expect(how.cache, file).toBeUndefined()
+  }
 })
