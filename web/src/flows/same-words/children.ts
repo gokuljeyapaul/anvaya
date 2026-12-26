@@ -20,7 +20,9 @@ export const children = {
     noHome: byPeople('Only somebody who runs a circle can add a child.'),
     nameHint: byPeople("What you call them at home. Please don't give their full name."),
     circles: byPeople('Who may see them?'),
-    circlesHint: byPeople('Everybody in a chosen circle will see the nickname. You can change it later.'),
+    circlesHint: byPeople(
+      'Everybody in a chosen circle will see the nickname. For what only the two of you should see, make a small circle for yourselves. You can change this later.',
+    ),
     circlesNone: byPeople('Only you see them for now.'),
     guardian: byPeople('I am the parent or guardian of this child.'),
     make: byPeople('Add this child'),
@@ -91,12 +93,14 @@ export const children = {
     notMine: 'You are not in this circle yourself.',
     allow: say('Yes, in {circle}'),
     means: 'After a yes, everybody there sees the nickname, and who the parents are.',
-    keepOut: say('Not in {circle} any more'),
+    keepOut: say('Stop showing in {circle}'),
     sure: {
-      title: say('Take {name} out of {circle}?'),
-      goes: say('Everything that was made for {name} goes from there at once. A new yes brings nothing back.'),
-      yes: 'Yes, take out',
-      no: 'No, leave it',
+      title: say('Stop showing {name} in {circle}?'),
+      goes: say(
+        "People there won't see the nickname any more, or what was posted for {name}. You keep what you posted, and can share it there again if you change your mind. Letters that have arrived and stories that were told stay, without the nickname.",
+      ),
+      yes: 'Yes, stop showing',
+      no: 'No, keep showing',
     },
     trouble: {
       ...COMMON,

@@ -1,0 +1,93 @@
+import type { Did, ProfileTrouble, WaysInTrouble } from '../../../web/src/flows'
+import { say } from '../../../web/src/flows/say'
+
+const FAILED = "That didn't work. Please try again in a moment."
+const OFFLINE = 'No connection. Nothing has changed.'
+const SIGNED_OUT = 'You were signed out. Please load this page again.'
+
+/** Somebody's own page, and how they sign in. */
+export const me = {
+  me: {
+    title: 'About you',
+    open: 'About you',
+    name: 'Your name',
+    language: 'The language you like to read',
+    city: 'Your city',
+    country: 'Country',
+    noCountry: 'Choose a country',
+    cityHint: 'A letter by post takes as long as it really would, so we need your city. You can leave both empty.',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    waysIn: 'How you sign in',
+    signOut: 'Sign out on this phone',
+    trouble: {
+      name: "That can't be a name. Please write it without a web address.",
+      city: 'Please give both the city and its country, or leave both empty.',
+      offline: OFFLINE,
+      signed_out: SIGNED_OUT,
+      not_found: FAILED,
+      failed: FAILED,
+    } satisfies Record<ProfileTrouble, string>,
+  },
+  waysIn: {
+    title: 'How you sign in',
+    passkeys: 'Passkeys',
+    noPasskeys: 'You have none yet.',
+    added: say('Added on: {day}'),
+    passkeyHint:
+      'With a passkey there is nothing to remember. This phone knows you by your finger, your face or its code.',
+    addPasskey: 'Use a passkey on this phone',
+    go: {
+      add_passkey: 'Use a passkey',
+      remove: 'Remove passkey',
+      code: 'Get a new code',
+      password: 'Save new password',
+      firstPassword: 'Save password',
+    },
+    remove: 'Remove',
+    removing: 'Remove this passkey?',
+    removeText: 'It no longer opens your account. Your recovery code ends too, and you can get a new one afterwards.',
+    password: 'Email and password',
+    hasPassword: 'You can sign in with your email and a password.',
+    noPassword: 'You have no password.',
+    changePassword: 'Choose a new password',
+    changeText: 'Every other phone is signed out.',
+    addPassword: 'Add an email and a password',
+    newPassword: 'New password',
+    passwordHint: 'At least 10 characters.',
+    email: 'Email',
+    proof: 'The password you have now',
+    proofByPhone: 'Your phone then asks whether it is you.',
+    code: 'Recovery code',
+    hasCode: 'You have one. If you lose this phone, it lets you back in.',
+    hasCodeSince: say('You have one. If you lose this phone, it lets you back in. It was made on: {day}'),
+    noCode: 'You have none. If you lose this phone, a code lets you back in.',
+    newCode: 'Get a new code',
+    newCodeText: 'The one from before no longer works.',
+    others: 'Sign out on my other phones',
+    going: 'One moment…',
+    not: 'Not now',
+    did: {
+      added_passkey: 'This phone has a passkey now.',
+      removed_passkey: 'The passkey is removed. Get a new recovery code, because the last one no longer works.',
+      saved_password: 'Your password is saved.',
+      signed_out_others: 'Every other phone is signed out.',
+    } satisfies Record<Did, string>,
+    trouble: {
+      wrong: "That password isn't right.",
+      wrongPasskey: "That passkey isn't right.",
+      wrongFirst: "That didn't work. Try again, or use another email.",
+      email: "That isn't an email address. Please check it.",
+      password_too_short: 'Please choose a password with at least 10 characters.',
+      password_too_long: 'That password is too long. Please choose a shorter one.',
+      no_passkey: 'The phone gave no passkey. You can try again.',
+      last_way_in: 'This is your only way in. Add a password or another passkey first.',
+      too_many_tries: 'That was tried too often. Please wait a while.',
+      offline: OFFLINE,
+      signed_out: SIGNED_OUT,
+      not_found: FAILED,
+      failed: FAILED,
+    } satisfies Record<WaysInTrouble | 'wrongFirst' | 'wrongPasskey', string>,
+  },
+}

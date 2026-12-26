@@ -1,0 +1,154 @@
+/* THE VOICE. The big button, captions, and everything that is larger for elders. */
+.round {
+  width: 208px;
+  height: 208px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 18px auto;
+  background: var(--strong);
+  color: var(--on-strong);
+  box-shadow: 0 0 0 14px var(--raised);
+}
+.round svg {
+  width: 88px;
+  height: 88px;
+  stroke-width: 1.4;
+}
+.round.listening {
+  box-shadow:
+    0 0 0 14px var(--sunk),
+    0 0 0 28px var(--raised);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    box-shadow:
+      0 0 0 18px var(--sunk),
+      0 0 0 34px var(--raised);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .round.listening {
+    animation: none;
+  }
+}
+.time {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.time .small {
+  font-weight: 400;
+}
+.play {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--strong);
+  color: var(--on-strong);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ways button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 58px;
+  border-radius: 20px;
+  background: var(--raised);
+  border: 2px solid transparent;
+  font-weight: 500;
+}
+.ways button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.captions {
+  gap: 14px;
+}
+.captions .said {
+  font-size: 1.3rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.captions li {
+  border-inline-start: 4px solid transparent;
+  padding-inline-start: 12px;
+  margin-inline-start: -16px;
+}
+.captions li[aria-current] {
+  border-color: var(--strong);
+}
+
+/* For Appa: read at arm's length. */
+/* However long the question is, and however large his letters: what he has to press is there. */
+.for-elders .in-sight {
+  position: sticky;
+  bottom: 0;
+  background: var(--ground);
+  padding-bottom: 12px;
+  /* There is more of the question below. */
+  box-shadow: 0 -14px 14px var(--ground);
+}
+.for-elders .round {
+  width: min(208px, 32dvh);
+  height: min(208px, 32dvh);
+}
+/* Everything has to be in sight here, so the button takes the room that the words leave. */
+.page.hello {
+  height: 100dvh;
+  min-height: 0;
+}
+.hello .round {
+  flex: 0 1 208px;
+  width: auto;
+  height: auto;
+  min-height: 112px;
+  aspect-ratio: 1;
+}
+@media (max-height: 700px) {
+  .page.for-elders {
+    padding-block: 18px 16px;
+    gap: 12px;
+  }
+  .for-elders h1 {
+    font-size: 1.6rem;
+  }
+  .hello .small {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+}
+.for-elders {
+  font-size: 1.3rem;
+}
+.for-elders .small {
+  font-size: 1.0625rem;
+}
+.for-elders .big,
+.for-elders .plain,
+.for-elders .chip {
+  min-height: 68px;
+  font-size: 1.35rem;
+}
+.for-elders .quote {
+  font-size: 1.6rem;
+  line-height: 1.3;
+}
+.yes-or-no {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.yes-or-no .chip {
+  text-align: center;
+}
