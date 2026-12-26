@@ -35,7 +35,8 @@ writeFileSync(
     ...config,
     hyperdrive: [{ binding: 'HYPERDRIVE', id: hyperdrive.id }],
     secrets: { required: names },
-    vars: { ...config.vars, EMAIL },
+    // Which release this is, for /api/health. Anybody may know it: the releases are public.
+    vars: { ...config.vars, EMAIL, ...(process.env.VERSION && { VERSION: process.env.VERSION }) },
   }),
 )
 const secrets = Object.fromEntries(names.map((name) => [name, process.env[name]]))

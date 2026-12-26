@@ -1,0 +1,117 @@
+import { gzipSync } from 'node:zlib'
+import { NEVER_USED } from '../../tests/journeys/support/left-out.ts'
+import { describeChange } from './changes.js'
+import { compareContracts } from './contract.js'
+import { all, ask, setting, stop, summarise, tell } from './github.js'
+import { daysSince, fileAt, knownLimits, mergedSince, migrationsSince, settingsSince } from './history.js'
+import { noteOf } from './note.js'
+import { scoreOf, whatFailed } from './score.js'
+
+/** Puts together what every check said. Ends red when something failed that must go well, and then nothing is released. */
+const [last, version, commit] = [setting('LAST') || null, setting('VERSION'), setting('COMMIT')]
+const repository = `${setting('GITHUB_SERVER_URL')}/${setting('GITHUB_REPOSITORY')}`
+const run = `${repository}/actions/runs/${setting('GITHUB_RUN_ID')}`
+
+const contract = JSON.parse(fileAt('docs/openapi.json'))
+const requests = Object.values(contract.paths).flatMap((methods) => Object.keys(Object(methods))).length
+const changes = await Promise.all(mergedSince(last).map(withItsWords))
+const proven = {
+  regression: setting('REGRESSION'),
+  compatible: setting('COMPATIBLE'),
+  live: setting('LIVE'),
+  isLiveNeeded: setting('LIVE_TEST') === 'required',
+  film: false,
+  phones: setting('PHONES') === 'true',
+  tamil: setting('TAMIL') === 'true',
+  covered: { used: requests - Object.keys(NEVER_USED).length, all: requests },
+  changes: changes.length,
+  risky: [...new Set(changes.flatMap(({ risky }) => risky))],
+  attempt: Number(setting('GITHUB_RUN_ATTEMPT')),
+  bugs: await openBugs(),
+  aiDays: daysSince('evals/recorded'),
+}
+const failed = whatFailed(proven)
+const score = scoreOf(proven)
+const note = noteOf({
+  ...{ version, last, commit, repository, run, changes, score },
+  contract:
+    last === null
+      ? { broken: [], added: [] }
+      : compareContracts(JSON.parse(fileAt('docs/openapi.json', last)), contract),
+  migrations: migrationsSince(last),
+  settings: settingsSince(last),
+  limits: knownLimits(),
+  checks: [
+    {
+      what: 'Every test, also in Postgres and in a browser',
+      result: proven.regression,
+      said: counted('TESTS', 'tests'),
+      link: run,
+    },
+    {
+      what: 'What people have now goes on working',
+      result: proven.compatible,
+      said: last === null ? 'First release, nothing to compare' : `Compared with ${last}`,
+      link: run,
+    },
+    { what: 'Live test on the testing place', result: proven.live, said: aboutLive(), link: run },
+    { what: 'A film of the app', result: 'skipped', said: 'Not made yet' },
+    {
+      what: 'Real phones, with Safari too',
+      result: proven.phones ? 'success' : 'skipped',
+      said: ticked(proven.phones),
+    },
+    {
+      what: 'Tamil, read by a fluent speaker',
+      result: proven.tamil ? 'success' : 'skipped',
+      said: ticked(proven.tamil),
+    },
+  ],
+})
+
+if (failed.length > 0)
+  summarise(`**No release: this must go well, and didn’t.**\n\n${failed.map((one) => `- ${one}`).join('\n')}`)
+summarise(note)
+if (failed.length > 0) stop(`This must go well, and didn’t: ${failed.join('; ')}. So nothing is released.`)
+// In one line, for the job that may write and knows nothing else.
+tell({ note: gzipSync(note).toString('base64'), score: String(score.total) })
+
+/** @param {string} name @param {string} what */
+function counted(name, what) {
+  const count = setting(name)
+  return count === '' ? '' : `${count} ${what}`
+}
+
+function aboutLive() {
+  if (proven.live !== 'skipped') return counted('JOURNEYS', 'journeys')
+  return setting('MISSING') === ''
+    ? 'It was never started'
+    : `Not saved in the environment staging: ${setting('MISSING')}`
+}
+
+/** @param {boolean} isTicked */
+function ticked(isTicked) {
+  return isTicked ? `${setting('GITHUB_ACTOR')} says so` : 'Nobody has said so'
+}
+
+/** Its words and its author as GitHub knows them, when that number is really the one that was merged here. */
+async function withItsWords(/** @type {ReturnType<typeof mergedSince>[number]} */ merged) {
+  const { status, body: pull } = await ask('GET', `/pulls/${merged.number}`)
+  const isIt = status === 200 && pull?.merge_commit_sha === merged.commit
+  return describeChange({
+    number: merged.number,
+    title: isIt ? String(pull.title) : merged.title,
+    body: isIt ? pull.body : null,
+    author: isIt ? String(pull.user?.login) : merged.author,
+    link: isIt ? `${repository}/pull/${merged.number}` : null,
+    files: merged.files,
+  })
+}
+
+async function openBugs() {
+  try {
+    return (await all('/issues?state=open&labels=bug')).filter((one) => !one.pull_request).length
+  } catch {
+    return null
+  }
+}

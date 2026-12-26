@@ -40,6 +40,8 @@ export interface Services {
   can: Can
   /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */
   takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
+  /** Which release this is. Anybody may know. Without one, it was started from the code. */
+  version?: string
   /** Fails when the database can't be reached. */
   checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */

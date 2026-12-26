@@ -1,7 +1,13 @@
 name: Deploy
 
+# Puts a release online, and only a release. It was tested when it was made, so nothing is tested again here.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Its tag, such as v0.1.0. Empty takes the newest
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -11,18 +17,77 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  choose:
+    name: choose
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.choose.outputs.version }}
+      commit: ${{ steps.choose.outputs.commit }}
+      back: ${{ steps.choose.outputs.back }}
+      live: ${{ steps.choose.outputs.live }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Which release?
+        id: choose
+        env:
+          RELEASE: ${{ inputs.release }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/choose.js
+
+  goes-back:
+    name: can it go back
+    needs: choose
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ needs.choose.outputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # The database stays as the newer release left it.
+      - name: Does the older release work with the database of the newer one?
+        if: needs.choose.outputs.back != ''
+        env:
+          BACK: ${{ needs.choose.outputs.back }}
+        run: |
+          npm ci --ignore-scripts
+          rm -r db/migrations
+          git checkout --quiet "$BACK" -- db/migrations
+          if npm run test:journeys; then exit 0; fi
+          echo "**It can't go back:** the older release doesn't work with the database as $BACK left it. Nothing was touched." |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+
   deploy:
     name: deploy
+    needs: [choose, goes-back]
     # Before anything can read the live settings.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
+    outputs:
+      begun: ${{ steps.mark.outputs.begun }}
     # Anybody can read what this prints: never a setting, only the name of one.
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          ref: ${{ needs.choose.outputs.commit }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
@@ -55,14 +120,32 @@ jobs:
           done
           exit "$missing"
       - run: npm ci --ignore-scripts
-      - run: npm run verify
+      - name: What answers now?
+        id: before
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/release/worker.js remember
+      - name: Is the tag still where it was?
+        env:
+          VERSION: ${{ needs.choose.outputs.version }}
+          COMMIT: ${{ needs.choose.outputs.commit }}
+        run: |
+          at=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$VERSION" | cut -f1)
+          if [[ -z "$COMMIT" || "$at" != "$COMMIT" ]]; then echo "The tag was moved. So nothing was touched."; exit 1; fi
       # The one for testing is emptied every night, so it stops here if that was saved by mistake.
       - name: Is this the live database?
+        id: mark
         env:
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run place -- live mark
+          LIVE_TEST: ${{ needs.choose.outputs.live }}
+        run: |
+          npm run place -- live mark
+          echo "begun=yes" >> "$GITHUB_OUTPUT"
+      # An older release doesn't know the newer changes, and needs none.
       - name: Bring the database up to date
+        if: needs.choose.outputs.back == ''
         env:
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -76,6 +159,7 @@ jobs:
         run: node scripts/check-hyperdrive.js
       - name: Deploy
         env:
+          VERSION: ${{ needs.choose.outputs.version }}
           EMAIL: ${{ vars.EMAIL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -96,7 +180,72 @@ jobs:
           node scripts/prepare-release.js api/wrangler.release.json "$folder/secrets.json"
           npx wrangler deploy --config api/wrangler.release.json --secrets-file "$folder/secrets.json"
       - name: Is it well?
-        # A new address can take a few minutes to get its certificate.
+        env:
+          VERSION: ${{ needs.choose.outputs.version }}
+        # A new address can take a few minutes to get its certificate. Three times, because the old one may still answer.
         run: |
           home=$(node scripts/where-it-lives.js)
-          curl --fail --silent --show-error --max-time 30 --retry 20 --retry-delay 15 --retry-all-errors "$home/api/health"
+          well=0
+          for _ in $(seq 30); do
+            answer=$(curl --fail --silent --show-error --max-time 10 "$home/api/health" || true)
+            if [[ "$answer" == *'"ok":true'* && "$answer" == *"\"version\":\"$VERSION\""* ]]; then
+              well=$((well + 1))
+            else
+              well=0
+            fi
+            if [ "$well" = 3 ]; then echo "$VERSION is live and well."; exit 0; fi
+            sleep 10
+          done
+          echo "$VERSION doesn't answer as it should."
+          exit 1
+      # A made-up family opens two accounts, asks and answers, and is gone again. Once only: it costs a little.
+      - name: Does it work for a family?
+        timeout-minutes: 10
+        run: |
+          code=0
+          npm run try-live -- "$(node scripts/where-it-lives.js)" || code=$?
+          if [ "$code" = 2 ]; then
+            echo "**Not tried to the end:** a daily limit is reached, or Sarvam doesn't answer. It stays live." |
+              tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$code"
+      - name: Put back what was live before
+        if: failure() || cancelled()
+        env:
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/release/worker.js put-back
+
+  tell:
+    name: tell the owners
+    needs: [choose, goes-back, deploy]
+    # Also after a failure, a cancel or a timeout, and when the machine of the deployment died.
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # It may write to the release, so it is given no key.
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            package.json
+            scripts/release
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: How did it go?
+        env:
+          VERSION: ${{ needs.choose.outputs.version }}
+          RESULT: ${{ needs.deploy.result }}
+          BEGUN: ${{ needs.deploy.outputs.begun }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/finish.js

@@ -7,7 +7,8 @@ import { runnerImport } from 'vite'
 
 /**
  * Goes through the public address as a made-up family would, and takes its accounts away again, also after a failure.
- * It needs no key. Anybody can read what it prints: steps, times, and yes or no. It ends with 0 only if all went well.
+ * It needs no key. Anybody can read what it prints: steps, times, and yes or no. It ends with 0 only if all went well, and
+ * with 2 when it could not go on for a reason that says nothing about Anvaya: a daily limit, or Sarvam doesn't answer.
  *
  *   npm run try-live -- <address>
  */
@@ -19,6 +20,7 @@ const ANSWER_MS = 30_000
 const PATIENCE_MS = 5 * 60_000
 const LOOK_AGAIN_MS = 1000
 const GOODBYES = 3
+const LIMITS = ['too_many_tries', 'too_many_files', 'too_long_to_share', 'daily_limit']
 
 const say = (/** @type {string} */ text) => process.stdout.write(`${text}\n`)
 const address = addressIn(process.argv[2] ?? '')
@@ -30,11 +32,14 @@ const createClient = module.createClient
 /** Noted before they are opened, so that none is forgotten when an answer gets lost. @type {Login[]} */
 const logins = []
 let isStopped = false
+let isLimited = false
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (isStopped = true))
 
 const wentWell = await isDone(goThrough())
 const isTidy = await isDone(step('The made-up accounts are gone', goodbye, true))
-process.exitCode = wentWell && isTidy ? 0 : 1
+if (isLimited && isTidy)
+  say('A daily limit is reached, or Sarvam doesn’t answer. So the rest was not tried. Try again tomorrow.')
+process.exitCode = wentWell && isTidy ? 0 : isLimited && isTidy ? 2 : 1
 
 async function goThrough() {
   const sound = await readFile(SOUND)
@@ -60,7 +65,7 @@ async function goThrough() {
   await step('The question was looked at', () =>
     until(async () => {
       const { check } = await last('question')
-      return check === undefined || check.status === 'fine'
+      return check === undefined || check.status === 'fine' || (check.status === 'waiting' && 'daily_limit')
     }),
   )
 
@@ -78,6 +83,7 @@ async function goThrough() {
   await step('Its words are written down', () =>
     until(async () => {
       const { understanding } = await last('story')
+      if (understanding?.status === 'daily_limit') throw new Error('daily_limit')
       return understanding?.status === 'ready' && understanding.transcript?.words.length > 0
     }),
   )
@@ -120,6 +126,7 @@ async function step(what, work, evenIfStopped = false) {
     return got
   } catch (error) {
     // What went wrong could name somebody or hold a link, so it stays here.
+    if (error instanceof Error && LIMITS.includes(error.message)) isLimited = true
     tell('no ')
     throw error
   }
@@ -204,12 +211,15 @@ async function isDone(/** @type {Promise<unknown>} */ work) {
 /** Asks until there is something, or until it takes too long. @template T @param {() => Promise<T>} look */
 async function until(look) {
   const end = Date.now() + PATIENCE_MS
+  let why = 'It took too long'
   while (!isStopped && Date.now() < end) {
     const seen = await look()
-    if (seen) return seen
+    // It may still go on by itself, so this counts only when the time is up.
+    why = seen === 'daily_limit' ? seen : 'It took too long'
+    if (seen && seen !== 'daily_limit') return seen
     await wait(LOOK_AGAIN_MS)
   }
-  throw new Error('It took too long')
+  throw new Error(why)
 }
 
 /** Everybody comes back on a new phone, closes what they run, and then their account. */
