@@ -5,6 +5,7 @@ import './look/theme.css'
 import './look/kit.css'
 import './look/places.css'
 import './look/voice.css'
+import './look/languages.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')
