@@ -47,6 +47,9 @@ interface Phone {
 async function arjunIn(objects: ReturnType<typeof createObjects>) {
   const live = await deploy({ LIVE_LINES: objects.namespace })
   const { arjun, circle } = await arjunStartsACircle(live)
+  // His own page hears that the names were fine. That isn't what these tests are about.
+  await live.settle()
+  objects.asked = []
   const phone: Phone = {
     live,
     cookie: () => live.cookiesOf(arjun),

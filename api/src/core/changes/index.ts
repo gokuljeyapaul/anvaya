@@ -4,6 +4,9 @@ import { stillSeen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { createSeals } from './seals'
 
+export { createLines } from './lines'
+export type { Lines } from './lines'
+
 /** Changes are kept for a day. A screen has to come back a little before that, so nothing goes that it hasn't heard. */
 const LONGEST_AWAY_MS = 23 * 60 * 60 * 1000
 
@@ -11,6 +14,8 @@ export interface ChangesNeeds {
   db: DatabasePort
   linkSecret: string
   askAgainSeconds: number
+  /** Whether there are live lines at all. */
+  hasLive: boolean
   now: () => Date
 }
 
@@ -18,13 +23,15 @@ interface Heard {
   /** Which transactions had ended by now, as Postgres writes it. */
   seen: string
   isBehind: boolean
+  /** The last rings for them got through, or are still to be tried. */
+  isReached: boolean
   startAnew: boolean
   hasNew: boolean
   gone: Gone[]
 }
 
 /** What an open screen has to take away, and whether there is anything new. Owns: change. */
-export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesNeeds) {
+export function createChanges({ db, linkSecret, askAgainSeconds, hasLive, now }: ChangesNeeds) {
   const seals = createSeals(linkSecret)
 
   return {
@@ -34,7 +41,7 @@ export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesN
       const [heard] = await db.query<Heard>(HEARD, [person, last])
       if (!heard) throw new Error('The database did not say what has changed')
       const next = await seals.write(person, `${String(now().getTime())} ${shortened(heard.seen)}`)
-      const rest = { live: false, next, askAgainInSeconds: askAgainSeconds }
+      const rest = { live: hasLive && heard.isReached, next, askAgainInSeconds: askAgainSeconds }
       if (last === null || heard.isBehind || heard.startAnew)
         return { startAnew: true, gone: [], hasNew: false, ...rest }
       return { startAnew: false, gone: await reallyGone(person, heard.gone), hasNew: heard.hasNew, ...rest }
@@ -42,11 +49,11 @@ export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesN
 
     /**
      * Every minute, all in one statement: tells of what the clock has opened meanwhile, and forgets what is old.
-     * True when a file has yet to move.
+     * Says whether a file has yet to move, and whether somebody has yet to be rung.
      */
-    async tick(): Promise<boolean> {
-      const [done] = await db.query<{ hasToMove: boolean }>(EVERY_MINUTE)
-      return done?.hasToMove ?? false
+    async tick(): Promise<{ hasToMove: boolean; hasToRing: boolean }> {
+      const [done] = await db.query<{ hasToMove: boolean; hasToRing: boolean }>(EVERY_MINUTE)
+      return done ?? { hasToMove: false, hasToRing: false }
     },
   }
 
@@ -70,6 +77,7 @@ export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesN
 /** A database that was put back from a backup counts from further back. */
 const HEARD = `
   select pg_current_snapshot()::text as seen,
+         not exists (select 1 from change where person_id = $1 and rung_at is null and ring_failed) as "isReached",
          coalesce($2::text::pg_snapshot is not null
            and pg_snapshot_xmax($2::text::pg_snapshot) > pg_snapshot_xmax(pg_current_snapshot()), false) as "isBehind",
          coalesce(bool_or(what = 'everything'), false) as "startAnew", coalesce(bool_or(what = 'new'), false) as "hasNew",
@@ -104,8 +112,10 @@ const EVERY_MINUTE = `
        ended as (delete from file_link where until < now()),
        ${opened('post')}, ${opened('memory')},
        told as (
-         insert into change (person_id, what) select distinct id, 'new' from (${readers('post')} union ${readers('memory')}) reader)
-  select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove"`
+         insert into change (person_id, what) select distinct id, 'new' from (${readers('post')} union ${readers('memory')}) reader
+         returning 1)
+  select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove",
+         exists (select 1 from told) or exists (select 1 from change where rung_at is null) as "hasToRing"`
 
 const MOST_WRITTEN = 90
 

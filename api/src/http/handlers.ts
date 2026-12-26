@@ -2,7 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
-import type { ChangesDoor } from '../core/changes'
+import type { ChangesDoor, Lines } from '../core/changes'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -34,6 +34,7 @@ import type { Handlers } from './types'
 
 export interface Modules {
   changes: ChangesDoor
+  lines: Lines
   children: Children
   circles: Circles
   closing: Closing
@@ -66,6 +67,7 @@ export interface Modules {
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
   changes,
+  lines,
   children,
   circles,
   closing,
@@ -98,7 +100,7 @@ export function createHandlers({
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
-    ...createChildrenHandlers(children, timelines),
+    ...createChildrenHandlers(children, timelines, lines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
     ...createSharingHandlers({ sharing, changes }),
@@ -134,6 +136,7 @@ export function createHandlers({
     closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
       allow(await closing.account(personId), 'closed')
+      await lines.hangUp(personId, 'all')
       setSession(null)
       return DONE
     },

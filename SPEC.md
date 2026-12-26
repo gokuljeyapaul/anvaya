@@ -628,7 +628,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 - When something is saved, an **event** saying so is saved in the same transaction. Neither can exist without the other.
 - A worker turns events into jobs. Seeing an event twice does the work once.
 - The database is the record. A queue may be added later to wake the worker sooner, but nothing may depend on it.
-- An open screen asks for news every few seconds. There are no live connections yet.
+- An open screen is told at once to ask for news, over its live line. Without one, it asks every few seconds.
 
 ## Build order
 

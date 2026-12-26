@@ -1,4 +1,5 @@
 import type { Contract, EndpointName, Input, Output } from '@anvaya/shared'
+import type { Lines } from '../core/changes'
 import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
 interface CallerByAccess {
@@ -38,6 +39,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Without them, nobody finds anything there. */
+  lines?: Lines
   /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */
   takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
   /** Fails when the database can't be reached. */

@@ -69,7 +69,7 @@ export interface Anvaya {
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
-  const { ports, playLink, changes, everyMinute } = watching(outside, { ...settings, now })
+  const { ports, playLink, changes, lines, everyMinute } = watching(outside, { ...settings, now })
   const { database, signIn, files, ai, email, ...forSafety } = ports
   const forWaiting = { shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
   const waiting = createWaiting(forWaiting)
@@ -217,7 +217,6 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
     wake,
   })
-
   const posts = createPosts({ db: database, media, safety, waiting, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now, safety, waiting })
   const sharing = createSharing({ ...settings, ...forWaiting, db: database, safety })
@@ -243,6 +242,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       children,
       profiles,
       changes,
+      lines,
       circles,
       closing,
       guessing,
@@ -267,6 +267,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     }),
     {
       ...settings,
+      lines,
       checkDatabase: () => database.query('select 1'),
       can,
       identify: createIdentify({ identity, stories, guessing }),

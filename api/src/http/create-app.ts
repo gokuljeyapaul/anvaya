@@ -11,6 +11,7 @@ import { addressOf } from '../access/network'
 import { TooManyTries } from '../integrations/ports'
 import { refuse, succeed } from './answer'
 import { AppError } from './app-error'
+import { addLiveLine } from './live-line'
 import { invitationTokenFrom, PHONE_COOKIE, phoneFrom, SESSION_COOKIE, sessionTokenFrom } from './session'
 import type { Context, Handlers, Services } from './types'
 
@@ -84,6 +85,7 @@ export function createApp(handlers: Handlers, services: Services): Hono {
       return succeed(c, endpoint, endpoint.output.parse(output) as object, isThere)
     })
   }
+  if (services.lines) addLiveLine(app, services.lines, services)
   for (const [path, names] of addresses()) {
     names.forEach(add)
     refuseOtherMethods(app, path, names)

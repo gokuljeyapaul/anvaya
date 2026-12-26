@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { API_VERSION } from '@anvaya/shared'
+import { API_VERSION, LIVE } from '@anvaya/shared'
 import { WEB_ORIGIN } from '../../support/api'
 import { WAIT } from '../../support/calm'
 import { clearsAll, daysPass } from '../../support/housekeeping'
@@ -22,6 +22,17 @@ export async function inMemory(): Promise<Place> {
       const { pathname, search } = new URL(request.url)
       const headers = { ...Object.fromEntries(request.headers), 'cf-connecting-ip': home }
       return world.send(request.method, pathname.slice(API_VERSION.length) + search, headers, await request.text())
+    },
+    line: async (cookie, home, origin = WEB_ORIGIN) => {
+      const before = world.live.lines.length
+      const headers = { origin, cookie, 'cf-connecting-ip': home, upgrade: 'websocket' }
+      const { ok, status } = await world.send('GET', LIVE.path, headers)
+      const line = world.live.lines[before]
+      return {
+        refused: ok ? null : status,
+        heard: () => line?.heard ?? [],
+        isOpen: () => line?.isOpen ?? false,
+      }
     },
     put: (url, file) => {
       world.upload(url, file)

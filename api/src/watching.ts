@@ -1,25 +1,33 @@
 import type { Ports, Settings } from './anvaya-needs'
-import { movingFilesAfter } from './access/sight'
-import { createChanges } from './core/changes'
+import { afterEach } from './access/sight'
+import { createChanges, createLines } from './core/changes'
 import { createLinks } from './core/links'
 import { ASK_AGAIN_SECONDS } from './share-wait'
 
 /**
  * The outside world as the modules get it. Every transaction that ends what somebody can see also ends their links to
- * it, and a file that had to move is still found by its first path. So no module has to think of either.
+ * it, and rings the open screens that have to hear. A file that had to move is still found by its first path, and a session
+ * takes its live lines along. So no module has to think of any of these.
  */
 export function watching(
-  { database, files, copies, safety, ...rest }: Ports,
+  { database, files, copies, safety, signIn, live = null, ...rest }: Ports,
   settings: Settings & { now: () => Date },
 ) {
   const { report, background } = settings
   const links = createLinks({ ...settings, db: database, files })
-  const watched = movingFilesAfter(database, () => {
-    background(links.move())
+  const lines = createLines({ ...settings, db: database, live })
+  const watched = afterEach(database, {
+    ring: (people) => {
+      if (lines.areThere) background(lines.ring(people))
+    },
+    move: () => {
+      background(links.move())
+    },
   })
   const changes = createChanges({
     ...settings,
     db: watched,
+    hasLive: lines.areThere,
     askAgainSeconds: settings.askAgainSeconds ?? ASK_AGAIN_SECONDS,
   })
 
@@ -27,15 +35,19 @@ export function watching(
     ports: {
       ...rest,
       database: watched,
+      signIn: lines.endedWith(signIn),
       files: links.files,
       copies: links.copiesOf(copies),
       safety: links.listening(safety),
     },
     playLink: links.playLink,
     changes,
-    /** Asks once, however much there is to do, and only moves files when one has to. */
+    lines,
+    /** Asks once, however much there is to do, and only rings or moves files when it has to. */
     everyMinute: async (): Promise<void> => {
-      if (await changes.tick().catch(report)) await links.move()
+      const due = await changes.tick().catch(report)
+      if (due?.hasToRing) await lines.ring('everybody').catch(report)
+      if (due?.hasToMove) await links.move()
     },
   }
 }

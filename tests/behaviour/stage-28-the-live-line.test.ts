@@ -62,13 +62,15 @@ it('28.3 Only somebody signed in, on our own website, gets one. Not a phone in a
   for (const origin of ['https://example.com', 'null', '']) {
     expect(await connects(world, meera.call, { origin })).toEqual({ status: 403, code: 'wrong_origin', line: null })
   }
+  must(await openView(meera.call, childId))
+  expect(await connects(world, meera.call)).toEqual({ status: 403, code: 'child_view_open', line: null })
+  expect((await connects(world, arjun.call)).line).not.toBeNull()
+
+  // Last, because every world begins with an empty database.
   const other = await createWorld()
   const { linkUrl } = await arjunAsksAppa(other)
   const holder = await connects(other, other.browser(), { [LINK_HEADER]: linkTokenIn(linkUrl) })
   expect(holder).toEqual({ status: 401, code: 'sign_in_required', line: null })
-  must(await openView(meera.call, childId))
-  expect(await connects(world, meera.call)).toEqual({ status: 403, code: 'child_view_open', line: null })
-  expect((await connects(world, arjun.call)).line).not.toBeNull()
 })
 
 it('28.4 It ends at once with what it was opened with: signing out, another password, a child’s view, or the account.', async () => {

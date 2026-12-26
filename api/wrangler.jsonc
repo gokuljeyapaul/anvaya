@@ -25,6 +25,9 @@
   // Smaller pictures and stills of films, for looking at what is shared. Not tried yet.
   "images": { "binding": "IMAGES" },
   "media": { "binding": "MEDIA" },
+  // The live lines of open screens: one object for each person. Only this kind is in the free plan.
+  "durable_objects": { "bindings": [{ "name": "LIVE_LINES", "class_name": "LiveLines" }] },
+  "migrations": [{ "tag": "live-lines", "new_sqlite_classes": ["LiveLines"] }],
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "from-the-release" }],
   // Our own reports. A note of every request would hold private links.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
@@ -62,6 +65,8 @@
     // Before others see what was private, or is for a child.
     "SHARE_WAIT_MINUTES": "10",
     "ASK_AGAIN_SECONDS": "5",
+    // Tells open screens at once: cloudflare, or off.
+    "LIVE": "cloudflare",
     // How long a post, letter, question or reply may be, and a story told as an answer.
     "MESSAGE_MOST_SECONDS": "60",
     "STORY_MOST_SECONDS": "300",

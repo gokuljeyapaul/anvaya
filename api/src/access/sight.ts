@@ -12,8 +12,10 @@ interface Lost {
   path: string | null
 }
 
-/** Kept until the change is saved: see `movingFilesAfter`. */
+/** Kept until the change is saved: see `afterEach`. */
 const losses = new WeakMap<DatabasePort, Lost[]>()
+/** Whose open screens have something to hear. Kept in the same way, because before that they could ask too early. */
+const told = new WeakMap<DatabasePort, PersonId[]>()
 
 /**
  * The one place for everything that ends what somebody can see, or lets them see it. Whatever changes that happens
@@ -49,7 +51,8 @@ async function openByNow(tx: DatabasePort, seen: Sees[]): Promise<(one: Sees) =>
 /** For a change too big to list: a circle that closes, somebody who leaves. Their open screens clear everything. */
 export async function startAnew(tx: DatabasePort, personIds: readonly PersonId[]): Promise<void> {
   const people = [...new Set(personIds)].toSorted()
-  await tx.query(
+  await write(
+    tx,
     `insert into change (person_id, what)
      select id, 'everything' from person where id = any($1::uuid[]) and login_id is not null`,
     [people],
@@ -62,7 +65,8 @@ export async function startAnew(tx: DatabasePort, personIds: readonly PersonId[]
 
 /** Their open screens ask again. Nobody hears what it is. */
 export async function tellNew(tx: DatabasePort, personIds: readonly PersonId[]): Promise<void> {
-  await tx.query(
+  await write(
+    tx,
     `insert into change (person_id, what)
      select id, 'new' from person where id = any($1::uuid[]) and login_id is not null`,
     [personIds],
@@ -115,20 +119,27 @@ export async function stillSeen(db: DatabasePort, person: PersonId, things: read
 }
 
 /**
- * Once a change is saved, whoever was just asking for a link may have got one since we looked. So the links are looked
- * for once more, and then the files move. No module can forget it, because every transaction goes through here.
+ * Once a change is saved, open screens are rung before anything else. Whoever was just asking for a link may have got one
+ * since we looked. So the links are looked for once more, and then the files move. No module can forget it, because every
+ * transaction goes through here.
  */
-export function movingFilesAfter(db: DatabasePort, move: () => void): DatabasePort {
+export function afterEach(
+  db: DatabasePort,
+  { ring, move }: { ring: (people: PersonId[]) => void; move: () => void },
+): DatabasePort {
   return {
     query: (sql, params) => db.query(sql, params),
     async transaction(work) {
       let lost: Lost[] = []
+      let people: PersonId[] = []
       const outcome = await db.transaction(async (tx) => {
         const done = await work(tx)
         lost = losses.get(tx) ?? []
         if (lost.length > 0) await endLinks(tx, lost)
+        people = [...new Set(told.get(tx))]
         return done
       })
+      if (people.length > 0) ring(people)
       if (lost.length > 0) {
         await endLinks(db, lost)
         move()
@@ -179,7 +190,7 @@ async function withWhatHangsOn(tx: DatabasePort, things: readonly Seen[]): Promi
 /** In one statement. The minute's own work tells of what only the clock opens: see core/changes. */
 async function tell(tx: DatabasePort, gone: Sees[], opened: Sees[]): Promise<void> {
   if (gone.length + opened.length === 0) return
-  const told = (kind: 'post' | 'memory') => `
+  const open = (kind: 'post' | 'memory') => `
     update ${kind}_circle set told_at = now()
      where ${kind}_id in (select id from opened where kind = '${kind}') and told_at is null and shared_at <= clock_timestamp()`
   const columns = (some: Sees[]) => [
@@ -187,16 +198,23 @@ async function tell(tx: DatabasePort, gone: Sees[], opened: Sees[]): Promise<voi
     some.map(({ kind }) => kind),
     some.map(({ id }) => id),
   ]
-  await tx.query(
+  await write(
+    tx,
     `with gone as (select * from unnest($1::uuid[], $2::text[], $3::uuid[]) as gone (person_id, kind, id)),
           opened as (select * from unnest($4::uuid[], $5::text[], $6::uuid[]) as opened (person_id, kind, id)),
-          told_post as (${told('post')}), told_memory as (${told('memory')})
+          told_post as (${open('post')}), told_memory as (${open('memory')})
      insert into change (person_id, what, kind, thing_id)
        select person_id, 'gone', kind, gone.id from gone join person on person.id = person_id where login_id is not null
        union all
        select id, 'new', null, null from person where id in (select person_id from opened) and login_id is not null`,
     [...columns(gone), ...columns(opened)],
   )
+}
+
+/** Something for open screens to hear, and whose they are. */
+async function write(tx: DatabasePort, sql: string, params: unknown[]): Promise<void> {
+  const people = await tx.query<{ id: PersonId }>(`${sql} returning person_id as id`, params)
+  told.set(tx, [...(told.get(tx) ?? []), ...people.map(({ id }) => id)])
 }
 
 /** Ended all at once when the change is done, and in one order, so two changes never wait for each other's files. */
