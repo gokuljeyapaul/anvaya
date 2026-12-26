@@ -23,6 +23,8 @@ export interface NamedChild {
 }
 export interface MyTagPage extends Did {
   circle: Circle
+  /** Which member they are, for what stands beside their own name. */
+  me: PersonId
   tag: MemberTag | null
   /** By whoever invited them. Only they see it, and only `agree` makes it theirs. */
   suggested: MemberTag | null
@@ -62,13 +64,13 @@ export function createMyTag(call: Call, circleId: CircleId): MyTagFlow {
   const did = hold<Did>({ doing: 'nothing', trouble: null })
   const page = createPage(async () => {
     const all = await together(
-      ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeMyTag', { circleId })],
+      ...[call('seeCircle', { circleId }), call('seeMyTag', { circleId })],
       ...[call('seeChildren', {}), call('seeCircleChildren', { circleId })],
     )
     if (!all.ok) return all
-    const [me, circle, { tag, suggested }, { items: mine }, { items: here }] = all.data
+    const [circle, { me, tag, suggested }, { items: mine }, { items: here }] = all.data
     const children = circle.withoutChildren ? [] : childrenToName(mine, here)
-    return { ok: true, data: { circle, tag, suggested, others: othersIn(circle, me.id), children } }
+    return { ok: true, data: { circle, me, tag, suggested, others: othersIn(circle, me), children } }
   })
   const state = madeOf([page, did], (): PageState<MyTagPage> => {
     const seen = page.now()

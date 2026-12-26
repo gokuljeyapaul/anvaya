@@ -1,4 +1,5 @@
 import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import { createCan } from '../../access/can'
 import type { LinkCaller } from '../../access/can'
 import { saidNotThem } from '../../access/knowing'
 import { hasBlocked } from '../../access/safe'
@@ -110,8 +111,8 @@ export function createStories(needs: StoriesNeeds) {
           [threadId, author],
         )
         if (!thread) return null
-        if (await saidNotThem(tx, { ...thread, writer: author })) return 'said_not_them'
-        if (await hasBlocked(tx, author, thread.reader)) return 'you_blocked_them'
+        const no = await whyNoReply(tx, author, { ...thread, threadId })
+        if (no) return no
         // Else a reply would show the other that something before it is held.
         const isSentAgain = (await sentBefore(tx, { threadId, authorId: author, ...content })) !== null
         if (!isSentAgain && (await isFirstHeld(tx, threadId, author))) return 'still_working'
@@ -189,6 +190,18 @@ export function createStories(needs: StoriesNeeds) {
       return 'saved'
     },
   }
+}
+
+/** The thread is held by now. The child it was asked for may have been kept out while we waited for it. */
+async function whyNoReply(
+  tx: DatabasePort,
+  writer: PersonId,
+  { threadId, circleId, reader }: { threadId: ThreadId; circleId: CircleId; reader: PersonId },
+) {
+  const mayStill = await createCan(tx)({ kind: 'member', personId: writer }, 'reply', { kind: 'thread', id: threadId })
+  if (!mayStill) return 'not_found'
+  if (await saidNotThem(tx, { circleId, writer, reader })) return 'said_not_them'
+  return (await hasBlocked(tx, writer, reader)) ? 'you_blocked_them' : null
 }
 
 export { readGatherings } from './cards'

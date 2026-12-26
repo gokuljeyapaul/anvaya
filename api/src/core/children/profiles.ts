@@ -66,7 +66,7 @@ export function createChildProfiles(db: DatabasePort) {
         const [before] = await tx.query<{ name: string }>('select name from child where id = $1 for update', [childId])
         if (!(await isParentOf(tx, parent, childId))) return null
         await tx.query('update child set name = $2, age_band = $3 where id = $1', [childId, name, ageBand])
-        if (before && before.name !== name) await tellNew(tx, await whoHearsOfName(tx, childId))
+        if (before && before.name !== name) await tellNew(tx, await whoHearsOfName(tx, childId, parent))
         return one(parent, childId, tx)
       })
     },

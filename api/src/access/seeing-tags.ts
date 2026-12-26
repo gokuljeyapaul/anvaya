@@ -39,7 +39,7 @@ export async function readMyTag(db: DatabasePort, person: PersonId, circleId: Ci
     [person, circleId],
   )
   const one = (isSuggestion: boolean) => rows.find((row) => row.isSuggestion === isSuggestion)?.tag ?? null
-  return { tag: one(false), suggested: one(true) }
+  return { me: person, tag: one(false), suggested: one(true) }
 }
 
 /** Whether somebody reads words of another there, as they are looked at and reported. */

@@ -10,6 +10,7 @@ export interface Tag {
   what?: string
 }
 export interface MyTag {
+  me: string
   tag: Tag | null
   suggested: Tag | null
 }
