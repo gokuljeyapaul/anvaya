@@ -117,7 +117,7 @@ function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; ch
   return (
     <Page
       title={fromWhom(whoIs(seen, letter.from, copy), copy.thing)}
-      back="/"
+      back={backTo(letter.circles[0])}
       who={figureFrom(seen.members, letter.from)}
       scene={
         <About forChild={letter.forChild}>

@@ -1,4 +1,4 @@
-import type { Circle, Entry, GatheringCard, Letter, Media, Named, PersonId, Post, ThreadId } from '@anvaya/shared'
+import type { Circle, Entry, GatheringCard, Letter, Media, Named, PersonId, Post } from '@anvaya/shared'
 import { nameIn } from '../../../web/src/flows'
 import type { TimelineItem } from '../../../web/src/flows'
 import { happenedOn } from '../../../web-grey/src/dates'
@@ -29,8 +29,7 @@ export function cardOf({ item: { entry }, circle: { members }, me }: Seen, copy:
     return { to: `/posts/${post.id}`, from: from ?? copy.thing.you, text: post.text, note: aboutPost(post, copy, tag) }
   if (letter) return { to: `/letters/${letter.id}`, ...aboutLetter(letter, from, copy) }
   if (memory) return { to: `/memories/${memory.id}`, ...aboutMemory(memory, from, copy, tag) }
-  if (turn && gathering)
-    return { to: `/threads/${turn.threadId}`, ...aboutGathering(gathering, turn.threadId, members, me, copy) }
+  if (turn && gathering) return { to: `/threads/${turn.threadId}`, ...aboutGathering(gathering, members, me, copy) }
   return null
 }
 
@@ -47,7 +46,7 @@ const aboutMemory = ({ title, happened }: MemoryCard, from: string | null, { thi
   note: happened ? happenedOn(happened, tag) : '',
 })
 
-function aboutGathering(card: GatheringCard, first: ThreadId, members: Circle['members'], me: PersonId, copy: Said) {
+function aboutGathering(card: GatheringCard, members: Circle['members'], me: PersonId, copy: Said) {
   const nameOf = (who: Named) => nameIn(members, who) ?? copy.somebody
   const { askedBy, teller, title, question, waitingFor, sides, latest } = card
   const to = nameOf(teller)
@@ -56,7 +55,7 @@ function aboutGathering(card: GatheringCard, first: ThreadId, members: Circle['m
     ? [copy.gathering.waitsForYou({ name: nameOf(askedBy) })]
     : waitingFor.map((one) => copy.gathering.waitingFor({ name: nameOf(one.teller) }))
   const isMine = latest.from.personId === me
-  const said = isMine ? null : copy.gathering.latest[kindOfLatest(card, first)]({ name: nameOf(latest.from) })
+  const said = isMine ? null : copy.gathering.latest[kindOfLatest(card)]({ name: nameOf(latest.from) })
   return {
     from: askedBy.personId === me ? copy.listen.youAsked({ to }) : copy.listen.asks({ from: nameOf(askedBy), to }),
     text: title ?? question ?? copy.circle.spoken,

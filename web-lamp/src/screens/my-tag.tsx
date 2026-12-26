@@ -18,8 +18,8 @@ export function MyTagScreen({ circleId }: { circleId: CircleId }) {
   const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useMyTag(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { circle, others, suggested, doing, trouble } = state.data
-  const me = circle.members.find(({ id }) => !others.some((other) => other.id === id))
+  const { circle, suggested, doing, trouble } = state.data
+  const me = circle.members.find(({ id }) => id === state.data.me)
   return (
     <Page
       title={copy.tag.title}

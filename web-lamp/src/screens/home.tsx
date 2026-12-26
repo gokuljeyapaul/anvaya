@@ -1,5 +1,5 @@
 import type { Circle, Named, NewsItem } from '@anvaya/shared'
-import { nameIn, useHome, useLettersOut } from '../../../web/src/flows'
+import { nameIn, useHome } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
 import { onDay } from '../../../web-grey/src/dates'
 import { onRing } from '../../../web-grey/src/ring'
@@ -222,7 +222,7 @@ function Waiting({ others, home, figureFor }: WaitingProps) {
         </section>
       )}
       <Envelopes {...home} />
-      {home.circles.length > 0 && <ToLetters />}
+      {home.sentOnTheWay > 0 && <ToLetters />}
     </>
   )
 }
@@ -257,8 +257,6 @@ function Envelopes({ envelopes, circles }: Pick<Home, 'envelopes' | 'circles'>) 
 /** Only while there is one, or it would lead to an empty page. */
 function ToLetters() {
   const copy = useWords()
-  const [state] = useLettersOut()
-  if (state.show !== 'ready' || state.data.letters.length === 0) return null
   return (
     <div className="waits">
       <Link to="/letters" className="row on" data-step="letters.open">
