@@ -27,6 +27,9 @@ export async function readLetters(
             case when not letter.to_everyone then
               (select ${NAMED} from letter_delivery join person on person.id = person_id
                 where letter_id = letter.id) end as "to",
+            (select coalesce(json_agg(mine.circle_id), '[]') from circle_member mine
+              where letter.to_everyone and mine.circle_id = letter.circle_id and mine.person_id = $1
+                and mine.removed_at is null) as circles,
             (select coalesce(json_agg(one order by one.place), '[]')
                from (select ${MEDIA}, place from media join letter_media on media_id = id where letter_id = letter.id) one
             ) as media,
@@ -44,6 +47,18 @@ export async function readLetters(
     [viewer, letterIds, now.toISOString()],
   )
   return letters.map(({ opensAt, ...letter }) => ({ ...leaveOutNulls(letter), ...(opensAt !== null && { opensAt }) }))
+}
+
+/** How many that they sent haven't arrived everywhere, which their `deliveries` tell them too. */
+export async function countSentOnTheWay(db: DatabasePort, sender: PersonId, now: Date): Promise<number> {
+  const [counted] = await db.query<{ count: number }>(
+    `select count(*)::int as count from letter
+      where letter.from_id = $1 and ${maySeeLetter('$1', '$2')} and exists (
+        select 1 from letter_delivery going where going.letter_id = letter.id and going.stopped_at is null
+           and (${waitsForItsSender('going')} or not ${hasLanded('going', '$2')}))`,
+    [sender, now.toISOString()],
+  )
+  return counted?.count ?? 0
 }
 
 /** What is still coming to them, the soonest first. Asks for nothing they may not know yet, and leaves out what waits. */

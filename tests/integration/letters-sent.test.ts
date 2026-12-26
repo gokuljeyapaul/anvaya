@@ -58,7 +58,7 @@ describe('sending a letter at once', () => {
     const sent = must(await writeTo(arjun.call, circle, meera, MANGOES))
     const from = { personId: arjun.id, name: 'Arjun' }
     const to = { personId: meera.id, name: 'Meera' }
-    const letter = { id: sent.id, from, to, text: MANGOES, media: [], sentAt }
+    const letter = { id: sent.id, from, to, circles: [], text: MANGOES, media: [], sentAt }
     const [delivery] = sent.deliveries ?? []
     expect(delivery).toMatchObject({ person: to, status: 'landed', landsAt: sentAt })
     expect(sent).toEqual({ ...letter, deliveries: [delivery] })

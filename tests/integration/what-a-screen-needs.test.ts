@@ -1,4 +1,4 @@
-import type { Input, Output } from '@anvaya/shared'
+import type { Output } from '@anvaya/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import { createLettersOut } from '../../web/src/flows/letters-out'
@@ -28,11 +28,9 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
 /** What screens had to guess before. None of it may tell anybody something that they couldn't see already. */
 const SIGNED_OUT = { ok: false, error: 'sign_in_required' }
-type Asks = Input<'seeEnvelopes'>
-const envelopes = async (call: Call): Promise<Output<'seeEnvelopes'>> => must(await call('seeEnvelopes', {} as Asks))
+const envelopes = async (call: Call): Promise<Output<'seeEnvelopes'>> => must(await call('seeEnvelopes', {}))
 const onTheWay = async (call: Call) => (await envelopes(call)).sentOnTheWay
-const circlesOf = async (call: Call, letterId: string) =>
-  must(await call('seeLetter', { letterId } as Input<'seeLetter'>)).circles
+const circlesOf = async (call: Call, letterId: string) => must(await call('seeLetter', { letterId })).circles
 
 describe('letters', () => {
   let world: LetterWorld

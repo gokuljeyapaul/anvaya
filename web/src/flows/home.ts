@@ -14,6 +14,8 @@ export interface Home {
   news: NewsItem[]
   /** Letters to them that haven't landed. Only who each is from, and the day it comes. */
   envelopes: Envelope[]
+  /** How many of their own haven't arrived everywhere. `useLettersOut` lists them. */
+  sentOnTheWay: number
 }
 
 export async function loadHome(call: Call): Promise<Result<Home>> {
@@ -24,7 +26,11 @@ export async function loadHome(call: Call): Promise<Result<Home>> {
   const [me, circles, news] = all.data
   return {
     ok: true,
-    data: { me, circles: circles.items, news: news.items, envelopes: envelopes.ok ? envelopes.data.items : [] },
+    data: {
+      ...{ me, circles: circles.items, news: news.items },
+      envelopes: envelopes.ok ? envelopes.data.items : [],
+      sentOnTheWay: envelopes.ok ? (envelopes.data.sentOnTheWay ?? 0) : 0,
+    },
   }
 }
 

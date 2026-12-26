@@ -22,6 +22,19 @@ async function home(circles: unknown[], more: object = {}) {
   return { backend, flow, pins }
 }
 
+describe('their own letters on their way', () => {
+  it.each([
+    [yes({ items: [], next: null, sentOnTheWay: 2 }), 2],
+    [list(), 0],
+    // The page is there without them, as it is without the envelopes.
+    [no('internal'), 0],
+  ])('are a number that needs no second request', async (seeEnvelopes, sentOnTheWay) => {
+    const { backend, flow } = await home([], { seeEnvelopes })
+    expect(flow.now()).toMatchObject({ show: 'ready', data: { sentOnTheWay } })
+    expect(backend.asked.map(({ name }) => name)).not.toContain('seeLetters')
+  })
+})
+
 describe('their circles in order', () => {
   it('has the pinned ones first, as they chose, and then the one where something arrived last', () => {
     const circles = [
