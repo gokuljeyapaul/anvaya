@@ -70,6 +70,7 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
   expect(await paati.isThere('gathering.waits')).toBe(false)
 
   const story = await says(kamala.call, thread.id, 'At the bus stop, in the rain. He had no umbrella.')
+  await arjun.tab.ask('Page.enable')
   await arjun.tab.ask('Page.addScriptToEvaluateOnNewDocument', { source: GETS_A_HINT })
   await arjun.open(`${origin}/threads/${thread.id}`)
   await arjun.taps('listen.yes-its-them')
@@ -91,6 +92,7 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
 
   await arjun.open(`${origin}/threads/${thread.id}`)
   await arjun.sees('gathering.side')
+  await arjun.tab.run('window.scrollTo(0, 0)')
   await told('Arjun', 'sees the story')
   await arjun.sees('gathering.leave')
   await told('Arjun', 'sees the sides')
@@ -111,7 +113,7 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
   await arjun.taps('circle.card')
   await arjun.taps('listen.ask-next')
   await arjun.taps('ask.write')
-  await arjun.types('ask.words', 'Who paid for the bus?')
+  await arjun.types('ask.question', 'Who paid for the bus?')
   await arjun.taps('ask.send')
   await expect
     .poll(async () => must(await call('seeGathering', { threadId: thread.id })).threads.length, { timeout: 10_000 })
