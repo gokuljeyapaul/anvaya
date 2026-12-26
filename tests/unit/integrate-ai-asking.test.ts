@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { chooseAsker } from '../../scripts/integrate/ai/asker'
 import { askRound, newState } from '../../scripts/integrate/ai/round'
 import { settings } from '../../scripts/integrate/ai/settings'
 import { standInOllama, streamed } from '../support/stand-in-ollama'
@@ -9,12 +10,14 @@ const BARE = 'export const Ask = () => <button data-step="ask.send">Send</button
 const file = (content: string, path = ASK) => `=== FILE ${path}\n${content}=== END\n=== DONE`
 const GOOD = file(`// connected\n${BARE}`)
 const BAD = file(`void fetch('https://example.com')\n${BARE}`)
-const { model, second } = settings
+const { model, second, address, answerTokens } = settings.ollama
 
 function round(send: typeof fetch, more: object = {}) {
   const design = { files: { [ASK]: BARE }, others: [], folders: ['web-grey/src/'] }
   const reading = [{ path: 'docs/FRONTEND.md', text: 'Building the screens' }]
-  return askRound({ key: KEY, send, state: newState(70, 'a'.repeat(40)), design, reading, tried: null, ...more })
+  const asker = chooseAsker({ keys: { tokenFactory: '', ollama: KEY }, send, spent: null })
+  if (!asker) throw new Error('Nobody to ask')
+  return askRound({ asker, state: newState(70, 'a'.repeat(40)), design, reading, tried: null, ...more })
 }
 
 const saidIn = ({ asked }: ReturnType<typeof standInOllama>) =>
@@ -28,10 +31,8 @@ describe('asking the model', () => {
     expect(state).toMatchObject({ round: 1, usable: true, problems: [] })
     expect(state.calls).toMatchObject([{ round: 1, model, tokensIn: 1000, tokensOut: 200, result: 'usable' }])
 
-    const options = { num_predict: settings.answerTokens }
-    expect(ollama.asked).toMatchObject([
-      { url: settings.address, init: { redirect: 'error' }, body: { model, options } },
-    ])
+    const options = { num_predict: answerTokens }
+    expect(ollama.asked).toMatchObject([{ url: address, init: { redirect: 'error' }, body: { model, options } }])
     const said = saidIn(ollama)
     for (const part of [BARE, 'Building the screens', 'data-needs-backend', '=== DONE']) expect(said).toContain(part)
     expect(said).not.toContain(KEY)
