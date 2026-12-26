@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { invitationFor, membersOf, newPerson, relativeIn, removeMember, send, setRole } from '../support/circles'
 import { accepts, seesInvitation } from '../support/invitations'
-import { allowChild, childrenIn, keepChildOut, twoCircles } from '../support/parents'
+import { allowChild, askParent, becomeParent, keepChildOut, twoCircles } from '../support/parents'
 import type { TwoCircles } from '../support/parents'
 import { must } from '../support/people'
 import { BAD, NOT_FOUND, report } from '../support/safety'
@@ -85,16 +85,30 @@ it('30.4 What somebody calls another stays private, beside what that one says of
   expect(await about(appa.call)).toMatchObject({ callName: null })
 })
 
-it('30.5 A parent can say that they are their own child’s, in any circle where children may be. Others can name the child only where the child is allowed.', async () => {
-  const { arjun, meera, appa, circle, cousins, child } = family
-  must(await setMyTag(meera.call, cousins, childs(child.id, 'mum')))
+it('30.5 A tag can name a child only where the child is allowed, also for their own parents. A no of either parent takes the name out of every tag there at once.', async () => {
+  const { world, arjun, meera, appa, circle, cousins, child } = family
+  const saysMum = () => setMyTag(meera.call, cousins, childs(child.id, 'mum'))
+  // Only their parents hear why.
+  expect(await saysMum()).toEqual({ ok: false, error: 'child_not_allowed_here' })
+  expect(await tagSeen(arjun.call, cousins, meera.id)).toBeNull()
+  must(await allowChild(meera.call, child.id, cousins))
+  must(await saysMum())
   expect(await tagSeen(arjun.call, cousins, meera.id)).toBe('Bujji’s mum')
-  expect(must(await childrenIn(arjun.call, cousins)).items).toEqual([])
   const says = () => setMyTag(appa.call, circle, childs(child.id, 'grandfather'))
   expect(await says()).toEqual(NOT_FOUND)
   must(await allowChild(meera.call, child.id, circle))
   must(await says())
   expect(await tagSeen(arjun.call, circle, appa.id)).toBe('Bujji’s grandfather')
+
+  must(await askParent(meera.call, child.id, arjun))
+  must(await becomeParent(arjun.call, child.id, [circle, cousins]))
+  must(await keepChildOut(arjun.call, child.id, cousins))
+  expect(await tagSeen(arjun.call, cousins, meera.id)).toBe('mum')
+  expect(await saysMum()).toEqual({ ok: false, error: 'child_not_allowed_here' })
+  // Her own words are hers.
+  must(await setMyTag(meera.call, cousins, { words: 'Bujji’s mum' }))
+  await world.settle()
+  expect(await tagSeen(arjun.call, cousins, meera.id)).toBe('Bujji’s mum')
 })
 
 it('30.6 Words are checked before others see them, and two people can close them, like a name.', async () => {

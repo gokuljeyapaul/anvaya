@@ -124,11 +124,12 @@ describe('a yes', () => {
     expect(await stepBack(suresh.call, child.id)).toEqual(NOT_FOUND)
   })
 
-  it('and a tag about the child stay apart: a parent who steps back is somebody else from then on', async () => {
+  it('lets a parent who steps back go on naming the child, as anybody there may, and only while the child is there', async () => {
     const { arjun, meera, circle, cousins, child } = family
-    await bothParents(family, [circle])
+    await bothParents(family, [circle, cousins])
     for (const home of [circle, cousins]) must(await setMyTag(arjun.call, home, childs(child.id)))
     must(await stepBack(arjun.call, child.id))
+    must(await keepChildOut(meera.call, child.id, cousins))
     expect(await tagSeen(meera.call, circle, arjun.id)).toBe('Bujji’s dad')
     expect(await tagSeen(meera.call, cousins, arjun.id)).toBe('dad')
     must(await removeMyTag(arjun.call, cousins))

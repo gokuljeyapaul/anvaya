@@ -39,16 +39,16 @@ export async function takeBackYes(
   const waited = await tx.query(`select 1 where ${isUnanswered('$1', '$2')}`, [childId, circleId])
   const whose = of === 'all' ? null : of
   await tx.query(
-    'delete from child_circle where child_id = $1 and circle_id = $2 and ($3::uuid is null or person_id = $3)',
+    'delete from child_circle where child_id = $1 and circle_id = $2 and has_answered and ($3::uuid is null or person_id = $3)',
     [childId, circleId, whose],
   )
   if (!(wasAllowed || waited.length > 0) || (await isAllowedInAll(tx, childId, [circleId]))) return
-  // Nobody has to answer any more: a no is enough.
+  await endIn(tx, { childIds: [childId], circleId, now, wasHere: wasAllowed })
+  // Nobody has to answer any more: a no is enough. Only now, or what was hidden would count as seen until this moment.
   await tx.query('delete from child_circle where child_id = $1 and circle_id = $2 and not has_answered', [
     childId,
     circleId,
   ])
-  await endIn(tx, { childIds: [childId], circleId, now, wasHere: wasAllowed })
 }
 
 /** Once a parent has gone from somewhere: a child is in no circle without any of them. One that is closed for now waits. */
@@ -79,6 +79,6 @@ export async function endAllIn(tx: DatabasePort, circleId: CircleId, now: Date):
     [circleId],
   )
   if (here.length === 0) return
-  await tx.query('delete from child_circle where circle_id = $1', [circleId])
   await endIn(tx, { childIds: here.map(({ id }) => id), circleId, now, wasHere: true })
+  await tx.query('delete from child_circle where circle_id = $1', [circleId])
 }

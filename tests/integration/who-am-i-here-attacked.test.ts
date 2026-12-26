@@ -112,6 +112,7 @@ describe('a tag', () => {
 
   it('shows the nickname no longer once the profile has gone', async () => {
     const { arjun, meera, cousins, child } = family
+    must(await allowChild(meera.call, child.id, cousins))
     must(await setMyTag(meera.call, cousins, childs(child.id, 'mum')))
     must(await removeChild(meera.call, child.id))
     expect(await tagSeen(arjun.call, cousins, meera.id)).toBe('mum')
@@ -120,6 +121,7 @@ describe('a tag', () => {
 
   it('names the child no longer in a circle that is made one without children', async () => {
     const { arjun, meera, appa, circle, child } = family
+    must(await allowChild(meera.call, child.id, circle))
     must(await setMyTag(meera.call, circle, childs(child.id, 'mum')))
     must(await keepOutChildren(arjun.call, circle))
     expect(await tagSeen(arjun.call, circle, meera.id)).toBe('mum')
