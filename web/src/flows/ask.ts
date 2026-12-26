@@ -1,10 +1,14 @@
-import type { Check, Circle, CircleId, Output, PersonId, RequestInput, ThreadId } from '@anvaya/shared'
-import type { Call, Result } from '../api/client'
+import type { Check, CircleId, Output, RequestInput, ThreadId } from '@anvaya/shared'
+import type { Call } from '../api/client'
 import type { PutFile } from '../recording/outbox'
+import { askable, askableIn, firstOf, placesToAdd } from './askable'
+import type { Askable, Place } from './askable'
 import { askTrouble, uploadTrouble } from './ask-trouble'
 import type { AskTrouble } from './ask-trouble'
 import { hold } from './held'
 import type { Flow } from './held'
+import { newcomerTrouble, readNewcomer } from './newcomer'
+import type { Newcomer, NewcomerTrouble } from './newcomer'
 import { troubleWith } from './page'
 import type { PageTrouble } from './page'
 import { createPlayer } from './player'
@@ -13,27 +17,21 @@ import { createRecorder } from './recorder'
 import type { Listen, RecorderState } from './recorder'
 import { together } from './together'
 import { createUploads } from './upload'
-
-export interface Askable {
-  circleId: CircleId
-  circleName: string
-  personId: PersonId
-  /** What the person asking calls them, such as "Appa". */
-  name: string
-  joined: boolean
-  /** They can answer from a private link, without an account. Not after their first story. */
-  byLink: boolean
-}
+import type { Used } from './upload'
 
 export type AskState =
   | { show: 'loading' }
   | { show: PageTrouble }
-  /** No circle yet, or nobody else in one. */
+  /** No circle yet, or nobody else in one that others run. */
   | { show: 'nobody' }
   | {
       show: 'question'
+      /** Empty when there is nobody yet, but somebody can be added. */
       people: Askable[]
       who: Askable | null
+      /** The circles where they may add somebody without an account. */
+      addTo: Place[]
+      adding: { is: 'no' | 'sending' } | { is: 'refused'; trouble: NewcomerTrouble }
       /** Typed instead of spoken. What was spoken goes first. */
       words: string
       recorder: RecorderState
@@ -59,6 +57,8 @@ export interface AskFlow extends Flow<AskState> {
   open: () => Promise<void>
   close: () => void
   choose: (who: Askable | null) => void
+  /** Somebody without an account. Afterwards they are chosen. */
+  add: (circleId: CircleId, who: Newcomer) => Promise<void>
   write: (words: string) => void
   record: () => Promise<void>
   stop: () => Promise<void>
@@ -135,39 +135,28 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     const [me, circles, limits] = all.data
     secondsAllowed = limits.messageSeconds
     const people = circles.items.flatMap((circle) => askableIn(circle, me.id))
-    if (people.length === 0) {
+    const addTo = placesToAdd(circles.items, me.id)
+    if (people.length === 0 && addTo.length === 0) {
       state.set({ show: 'nobody' })
       return
     }
     state.set({
       ...{ show: 'question', people, who: firstOf(people, start), words: start.words ?? '', secondsAllowed },
+      ...{ addTo, adding: { is: 'no' } },
       ...{ recorder: recorder.now(), sending: false, trouble: null, sound: player.now() },
     })
   }
 
-  async function ask(asking: Asking, who: Askable, isAgain = false): Promise<void> {
-    const question = await questionIn(asking)
-    if (!question.ok) {
-      change({ sending: false, trouble: uploadTrouble(question.error) })
-      return
-    }
+  async function ask({ recorder: heard, words }: Asking, who: Askable): Promise<void> {
     const { circleId, personId: tellerId, byLink } = who
-    const asked = await call('ask', { circleId, tellerId, question: question.data, withoutJoining: byLink })
-    if (asked.ok) {
-      showSent(who, asked.data)
-      return
-    }
-    // The recording was cleared, or went out with a question whose answer never reached us.
-    const isGone = asked.error === 'invalid_request' && question.data.kind === 'audio'
-    if (isGone) uploads.forget()
-    if (isGone && !isAgain) await ask(asking, who, true)
-    else change({ sending: false, trouble: askTrouble(asked.error) })
-  }
-
-  async function questionIn({ recorder: heard, words }: Asking): Promise<Result<RequestInput<'ask'>['question']>> {
-    if (heard.is !== 'recorded') return { ok: true, data: { kind: 'text', text: words.trim() } }
-    const sent = await uploads.send(heard.recording)
-    return sent.ok ? { ok: true, data: { kind: 'audio', audioId: sent.data } } : sent
+    const send = (question: RequestInput<'ask'>['question']) =>
+      call('ask', { circleId, tellerId, question, withoutJoining: byLink })
+    const asked: Used<Output<'ask'>> =
+      heard.is === 'recorded'
+        ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))
+        : await send({ kind: 'text', text: words.trim() })
+    if (asked.ok) showSent(who, asked.data)
+    else change({ sending: false, trouble: (asked.uploading ? uploadTrouble : askTrouble)(asked.error) })
   }
 
   function showSent(who: Askable, { thread, linkUrl, expiresAt }: Output<'ask'>): void {
@@ -192,6 +181,23 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     }, LOOK_AGAIN_MS)
   }
 
+  async function add(circleId: CircleId, typed: Newcomer): Promise<void> {
+    const before = state.now()
+    if (before.show !== 'question' || before.adding.is === 'sending') return
+    const place = before.addTo.find((one) => one.circleId === circleId)
+    const newcomer = readNewcomer(typed)
+    if (!place || !newcomer) {
+      change({ adding: { is: 'refused', trouble: place ? 'name' : 'not_allowed' } })
+      return
+    }
+    change({ adding: { is: 'sending' } })
+    const added = await call('addMember', { circleId, ...newcomer })
+    if (added.ok) {
+      const who = askable(place, added.data, true)
+      change({ people: [...before.people, who], who, trouble: null, adding: { is: 'no' } })
+    } else change({ adding: { is: 'refused', trouble: newcomerTrouble(added.error) } })
+  }
+
   async function send(): Promise<void> {
     const asking = state.now()
     if (asking.show !== 'question' || asking.sending || !asking.who || !isReady(asking)) return
@@ -213,6 +219,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     choose(who) {
       change({ who, trouble: null })
     },
+    add,
     write(words) {
       change({ words })
     },
@@ -251,19 +258,3 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
 /** Is there something to send? */
 export const isReady = ({ who, recorder, words }: Pick<Asking, 'who' | 'recorder' | 'words'>): boolean =>
   who !== null && (recorder.is === 'recorded' || (recorder.is !== 'recording' && words.trim() !== ''))
-
-/** Whoever the page was opened for. With only one person to ask, it is them. */
-function firstOf(people: Askable[], { personId, circleId }: NonNullable<AskNeeds['start']>): Askable | null {
-  const inCircle = people.filter((one) => circleId === undefined || one.circleId === circleId)
-  const wanted = inCircle.find((one) => one.personId === personId)
-  return wanted ?? (people.length === 1 ? (people[0] ?? null) : null)
-}
-
-function askableIn({ id: circleId, name: circleName, members }: Circle, me: PersonId): Askable[] {
-  const isCore = members.some(({ id, role }) => id === me && role === 'core')
-  return members
-    .filter(({ id }) => id !== me)
-    .map(({ id: personId, name, callName, joined }) => ({
-      ...{ circleId, circleName, personId, name: callName ?? name, joined, byLink: isCore && !joined },
-    }))
-}
