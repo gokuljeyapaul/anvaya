@@ -11,7 +11,10 @@ import { Link } from '../router'
 
 const PLACES = { post: 'posts', letter: 'letters', memory: 'memories' } as const
 
-/** At /report?post=…, or letter, memory or turn. The address says no more than the one it comes from. */
+/** Said on the page, because nothing else shows that it is about a name. */
+const NAMES = { person: true, circle: true, thread: true }
+
+/** At /report?post=…, or letter, memory, turn, person, circle or thread. The address says no more than the one it comes from. */
 export function ReportScreen({ asked }: { asked: URLSearchParams }) {
   const [[kind, id] = []] = asked
   const what = SafetyThing.safeParse({ kind, id })
@@ -43,6 +46,11 @@ function Choosing({ state: { isSending, trouble }, send, what }: ChoosingProps) 
   const { title, text, onlyAnAdmin, sending, send: go } = copy.report
   return (
     <Page title={title} heading={<span lang={langs.report.title}>{title}</span>} back={placeOf(what)}>
+      {what.kind in NAMES && (
+        <p lang={langs.safety.things[what.kind]}>
+          <b>{copy.safety.things[what.kind]}</b>
+        </p>
+      )}
       <p lang={langs.report.text}>{text}</p>
       <div className="chips" role="group" aria-label={title} lang={langs.safety.harm.other}>
         {SafetyCategory.options.map((one) => (

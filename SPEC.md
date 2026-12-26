@@ -418,7 +418,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **22.8** What an admin lets through appears and stays through later reports, with one exception: once somebody says that it is about a child, it closes at once until an admin decides again. Each person can close exactly that so only once. An admin can also close it again.
 - **22.9** Nobody decides about what they ever reported, or what was made for a child of theirs, an admin never sees a case about something of their own, and being in the same circle is noted.
 - **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
-- **22.11** Every look and decision is written down, with what was closed and whether for good. It quotes nothing, and nobody can change or delete it.
+- **22.11** Every look and decision is written down, with what was closed and whether for good. It quotes nothing, and nobody can change or delete it. A decision can have a reason from a short list, which only the two admins ever read.
 - **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
 
 **In detail**

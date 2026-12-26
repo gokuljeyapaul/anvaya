@@ -1,5 +1,13 @@
-import type { AdminCase, SafetyCategory, SafetyReason, SafetyThing } from '@anvaya/shared'
-import type { AdminTrouble, Because, SafetyTrouble } from '../../../web/src/flows'
+import type {
+  AdminCase,
+  AdminClosure,
+  AdminRecord,
+  DecisionReason,
+  SafetyCategory,
+  SafetyReason,
+  SafetyThing,
+} from '@anvaya/shared'
+import type { AdminTrouble, Because, Closable, SafetyTrouble } from '../../../web/src/flows'
 import { byPeople, say } from '../../../web/src/flows/say'
 
 /** Said of what was reported, and to an admin. */
@@ -46,6 +54,10 @@ export const safety = {
   }),
   report: byPeople({
     open: 'Something is wrong here',
+    openName: {
+      person: 'Something is wrong with this name or picture',
+      circle: 'Something is wrong with the name of this circle',
+    },
     title: 'What is wrong?',
     text: "You won't see it any more. We tell nobody that you said so.",
     onlyAnAdmin: 'It then closes for everybody. Only one of the two people who look after Anvaya can open it again.',
@@ -97,7 +109,7 @@ export const safety = {
     },
     open: 'Ask a person to look',
     title: 'May a person look at it?',
-    text: "One of the two people who look after Anvaya then sees or hears this, and nothing else of yours. We don't tell them whose it is.",
+    text: 'One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask.',
     yes: 'Yes, they may',
     asking: 'Asking…',
     no: 'No, leave it',
@@ -153,7 +165,89 @@ export const safety = {
     broken: "This file can't be shown.",
     open: 'Let it be seen',
     closed: 'Keep it closed',
-    did: { open: 'It can be seen now.', closed: 'It stays closed.' },
+    did: {
+      open: 'It can be seen now.',
+      closed: 'It stays closed.',
+      shut: 'It is closed for now.',
+      asked_for_good: 'You asked for it to be closed for good.',
+      opened_again: 'It is open again.',
+      took_order: 'It is closed for everybody now.',
+    },
+    reasonOf: {
+      title: 'Say why, if you like',
+      text: 'Only the two of you ever read it.',
+      harmless: 'Nothing is wrong with it',
+      does_harm: 'It does harm',
+      without_a_yes: "Somebody in it didn't agree to it",
+      about_a_child: 'It is about a child',
+      the_law: 'The law asks for it',
+      not_sure: "I'm not sure",
+    } satisfies Record<DecisionReason | 'title' | 'text', string>,
+    closing: {
+      title: 'Close more than this',
+      open: {
+        account: 'The account of whoever shared it',
+        circle: 'Every circle where it was shared',
+      } satisfies Record<Closable, string>,
+      ask: { account: 'Close their account?', circle: 'Close every circle where it was shared?' },
+      means: {
+        account:
+          "They can't come in on any phone until it is open again. Links that they sent stop working. What they shared stays where it is.",
+        circle:
+          'Everybody in it is taken out at once, also those who did nothing wrong. Nobody can see or hear there what the family shared. Nothing is deleted.',
+      },
+      undo: 'Either of you can open it again.',
+      now: 'Close for now',
+      no: 'No, leave it open',
+      state: {
+        for_now: 'Closed for now.',
+        waits_for_the_other_admin: 'Closed for now. One of you asked for good, and the other has to ask too.',
+        for_good: 'Closed for good.',
+      } satisfies Record<AdminClosure['state'], string>,
+      again: 'Open it again',
+      good: {
+        open: 'Close it for good',
+        title: 'Close it for good?',
+        text: 'Once both of you have asked for this, nobody can ever open it again. Until then it stays closed for now.',
+        yes: 'Yes, for good',
+        no: 'No, only for now',
+      },
+    },
+    order: {
+      open: 'An authority has ordered something',
+      title: 'What does the order name?',
+      text: 'Only for an order from a court or another authority.',
+      address: 'Its address in Anvaya',
+      hint: 'For a story, a question or a reply, take the address of the page behind “Something is wrong here”.',
+      wrong: "That isn't the address of anything here.",
+      none: 'There is no such thing, or nobody else has ever seen it. So there is nothing to close.',
+      go: 'Go on',
+      ask: 'Close it for everybody?',
+      means:
+        "Nobody else sees it any more, and the same picture, film or voice closes everywhere else too. Whoever shared it isn't told about the order. One of you can let it be seen again.",
+      yes: 'Yes, close it',
+      no: 'No, go back',
+    },
+    records: {
+      title: 'What the two of you did',
+      text: 'Nobody can change it or delete it.',
+      you: 'You',
+      other: 'The other one',
+      did: {
+        came_in: 'Came in',
+        looked: 'Looked at it',
+        asked_who: 'Asked whose it is',
+        let_through: 'Let it be seen',
+        kept_closed: 'Kept it closed',
+        shut: 'Closed for now',
+        opened_again: 'Opened again',
+        took_order: 'Took an order',
+      } satisfies Record<AdminRecord['did'], string>,
+      forGood: 'Asked to close for good',
+      of: { account: 'An account', circle: 'A circle' } satisfies Record<Closable, string>,
+      theirCircle: 'It was shared in a circle they are in',
+      see: 'Open it',
+    },
     whose: {
       title: 'Whose is it?',
       text: 'Ask only for one of these reasons. We write down which one.',
@@ -170,6 +264,7 @@ export const safety = {
       too_many_tries: 'That was tried too often. Please wait a while.',
       look_again: 'Something has changed, and nothing was decided. Please look once more.',
       not_yours: "You can't decide about this one.",
+      not_possible: 'There is nothing to close or to open here any more.',
       offline: 'No connection. Please try again.',
       failed: "That didn't work. Please try again in a moment.",
     } satisfies Record<AdminTrouble, string>,

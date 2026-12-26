@@ -5,6 +5,7 @@ import { CheckNote } from '../parts/check-note'
 import { Face } from '../parts/face'
 import { Older } from '../parts/older'
 import { NotNow, Page } from '../parts/page'
+import { WrongName } from '../parts/something-wrong'
 import { TimelineCard } from '../parts/timeline'
 import { Link } from '../router'
 
@@ -27,6 +28,7 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
         </ol>
         <Older more={more} show={() => void flow.more()} />
       </section>
+      <WrongName kind="circle" id={circle.id} />
     </Page>
   )
 }

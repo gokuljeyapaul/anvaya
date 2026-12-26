@@ -4,7 +4,9 @@ import type { AdminState } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import { arrived } from '../dates'
 import { AdminCasePage } from '../parts/admin-case'
-import { AdminTroubleNote } from '../parts/admin-trouble'
+import { AdminOrder } from '../parts/admin-order'
+import { AdminRecords } from '../parts/admin-records'
+import { AdminDid, AdminTroubleNote } from '../parts/admin-trouble'
 import { Field } from '../parts/fields'
 import { NothingHere } from '../parts/nothing-here'
 import { NotNow, Page } from '../parts/page'
@@ -20,9 +22,11 @@ export function AdminScreen() {
   useEffect(() => {
     if (hasLeft) goTo('/', { instead: true })
   }, [hasLeft])
+  return state.show === 'left' ? null : <Shown state={state} flow={flow} />
+}
+
+function Shown({ state, flow }: { state: Exclude<AdminState, { show: 'left' }>; flow: Flow }) {
   switch (state.show) {
-    case 'left':
-      return null
     case 'nothing_here':
       return <NothingHere />
     case 'loading':
@@ -35,6 +39,10 @@ export function AdminScreen() {
       return <Cases state={state} flow={flow} />
     case 'case':
       return <AdminCasePage key={state.one.id} state={state} flow={flow} />
+    case 'order':
+      return <AdminOrder state={state} flow={flow} />
+    case 'records':
+      return <AdminRecords state={state} flow={flow} />
   }
 }
 
@@ -83,9 +91,7 @@ function Cases({ state: { cases, hasMore, isWorking, did, trouble }, flow }: { s
   const words = copy.admin
   return (
     <Page title={words.title} heading={<span lang={langs.admin.title}>{words.title}</span>}>
-      <p role="status" lang={langs.admin.did.open} data-step={did ? 'admin.done' : undefined}>
-        {did && <b>{words.did[did]}</b>}
-      </p>
+      <AdminDid what={did} />
       <AdminTroubleNote why={trouble} />
       {cases.length === 0 && (
         <p className="soft" lang={langs.admin.none}>
@@ -111,7 +117,18 @@ function Cases({ state: { cases, hasMore, isWorking, did, trouble }, flow }: { s
           {words.older}
         </button>
       )}
-      <button className="plain end" onClick={() => void flow.leave()} lang={langs.admin.leave} data-step="admin.leave">
+      <button className="big quiet end" onClick={flow.beginOrder} lang={langs.admin.order.open} data-step="admin.order">
+        {words.order.open}
+      </button>
+      <button
+        className="big quiet"
+        onClick={() => void flow.seeRecords()}
+        lang={langs.admin.records.title}
+        data-step="admin.records"
+      >
+        {words.records.title}
+      </button>
+      <button className="plain" onClick={() => void flow.leave()} lang={langs.admin.leave} data-step="admin.leave">
         {words.leave}
       </button>
     </Page>

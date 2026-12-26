@@ -13,13 +13,26 @@ export function SomethingWrong({ what: { kind, id }, by, me }: SomethingWrongPro
   const [{ words: copy, langs }] = useLanguage()
   if (by.personId === me.id) return null
   return (
-    <Link
-      to={`/report?${new URLSearchParams({ [kind]: id }).toString()}`}
-      className="plain small"
-      lang={langs.report.open}
-      data-step="report.open"
-    >
+    <Link to={reportOf({ kind, id })} className="plain small" lang={langs.report.open} data-step="report.open">
       {copy.report.open}
     </Link>
   )
 }
+
+/** Of a circle, or of somebody in it. */
+export function WrongName({ kind, id }: { kind: 'person' | 'circle'; id: string }) {
+  const [{ words: copy, langs }] = useLanguage()
+  return (
+    <Link
+      to={reportOf({ kind, id })}
+      className="plain small"
+      lang={langs.report.openName[kind]}
+      data-step={`report.${kind}`}
+    >
+      {copy.report.openName[kind]}
+    </Link>
+  )
+}
+
+const reportOf = ({ kind, id }: { kind: SafetyThing['kind']; id: string }) =>
+  `/report?${new URLSearchParams({ [kind]: id }).toString()}`
