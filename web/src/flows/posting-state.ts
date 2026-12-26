@@ -8,6 +8,9 @@ import type { ReadingState } from './reading'
 import type { RecorderState } from './recorder'
 import type { Shared, When } from './sharing'
 
+/** What AI can write down or type out. */
+export type Readable = 'voice' | 'page'
+
 export interface Picked {
   key: string
   kind: 'picture' | 'video' | 'page'
@@ -60,11 +63,8 @@ export const filesOf = (now: Writing, withoutPages: boolean): FileToSend[] => [
   ...now.files.filter(({ kind }) => !withoutPages || kind !== 'page').map(asSent),
 ]
 
-/** The recording, or else the pages. */
-export function toRead(now: Writing): FileToSend[] {
-  const voice = voiceOf(now)
-  return voice.length > 0 ? voice : now.files.filter(({ kind }) => kind === 'page').map(asSent)
-}
+export const toRead = (now: Writing, what: Readable): FileToSend[] =>
+  what === 'voice' ? voiceOf(now) : now.files.filter(({ kind }) => kind === 'page').map(asSent)
 
 /** Null for a kind that we can't show. */
 export function pick(file: File, wanted: 'picture' | 'page'): Picked | null {
@@ -90,5 +90,3 @@ export function isReadyToPost(now: Writing): boolean {
   if (chosen.length === 0 || recorder.is === 'recording' || reading.is === 'sending') return false
   return words.trim() !== '' || recorder.is === 'recorded' || files.length > 0
 }
-/** Is there something that AI could write down or type out? */
-export const canBeRead = (now: Writing): boolean => toRead(now).length > 0
