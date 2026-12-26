@@ -58,7 +58,7 @@ For a circle's page:
 
 For a question that gathers the family:
 
-- `parts` has each question or story, with `mayTell`, `mayConfirm`, `mayHandOver` and `mayLeave` for what the person looking may do. A part without a `question` is a side, or a story whose question they may not hear.
+- `parts` has each question or story, with `mayTell`, `mayConfirm`, `mayHandOver` and `mayLeave` for what the person looking may do. `isKnown(part.question)` is false while nobody but whoever asked can know of a question: before it opens, while it is checked or closed, or when it says `isKeptBack`. Don't say "Waiting for Appa" then, and `mayHandOver` is false too. For `isKeptBack` without a story say `ask.trouble.kept_back` there. A part without a `question` is a side, or a story whose question they may not hear.
 - Put `waitsForMe` above everything else. It leads to telling, `useTell(waitsForMe.threadId)`.
 - Once somebody else was asked instead, the first isn't waited for any more, but their story is still welcome. So they have `mayTell` without `waitsForMe`.
 - "Add your side", while `mayAddSide`, is `useSide(threadId)`, with the thread of the story it is added to. `send()` may come back with `soundsLikeItsOwn`: then offer `sendHere()` and `sendAsItsOwn()` as equals. `isReadyToAdd(state)` is for the button.
