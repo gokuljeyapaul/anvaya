@@ -60,6 +60,15 @@ describe('one line for a whole page', () => {
     expect([await often(true), await often(false)]).toEqual([1, 6])
   })
 
+  it('asks as before on a phone that can’t open any line', async () => {
+    const { backend, page } = await opensPage({ hasLine: 'never' })
+    const before = [backend.times('seePost'), backend.times('seeChanges')] as const
+    await passes(30)
+    expect(backend.times('seePost') - before[0]).toBe(3)
+    expect(backend.times('seeChanges') - before[1]).toBeGreaterThanOrEqual(5)
+    page.inFront(false)
+  })
+
   it('asks often again as soon as the line breaks', async () => {
     const { backend, breaks } = await opensPage()
     const before = backend.times('seePost')

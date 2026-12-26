@@ -75,7 +75,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
         const { npm, env, failed, output } = await run('live-test.yml')
         expect(failed, output).toBe(false)
         expect(npm).toEqual([SET_UP, JOURNEYS, SHOW, EMPTY])
-        expect(env).toMatch(/^R2_BUCKET=anvaya-test$/m)
+        expect(env).toMatch(/^R2_BUCKET=anvaya-staging$/m)
         expect(env).toMatch(/^PLACE=testing$/m)
         // Nothing here can cost a rupee, or write to anybody.
         expect(env).toMatch(/^AI=rehearsal$/m)

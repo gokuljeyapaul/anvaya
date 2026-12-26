@@ -113,6 +113,9 @@ describe('starting afresh where families will be', () => {
   it.each([
     ['PLACE', 'testing', /PLACE/],
     ['R2_BUCKET', 'anvaya-test', /-test/],
+    ['R2_BUCKET', 'anvaya-staging', /-staging/],
+    ['R2_BUCKET', 'families-staging', /-staging/],
+    ['R2_BUCKET', 'anvaya-old', /exactly anvaya /],
     ['SUPABASE_URL', 'https://anotherproject.supabase.co', /same project/],
   ])('refuses with %s=%s', async (name, value, why) => {
     for (const words of [SHOW, EMPTY, HERE]) await refuses(words, { PHRASE, [name]: value }, why)

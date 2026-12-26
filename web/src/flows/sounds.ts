@@ -21,7 +21,9 @@ export function createSounds(call: Call, sound: () => Sound): SoundsFlow {
     if (before.is === 'quiet') return
     const seen = await call('seeMedia', { mediaId: before.what })
     const now = player.now()
-    if (now.is !== 'quiet' && now.what === before.what && !(seen.ok && seen.data.url !== null)) player.forget()
+    // While it is being made ready there is no address yet.
+    const isThere = seen.ok && (seen.data.url !== null || now.is === 'loading')
+    if (now.is !== 'quiet' && now.what === before.what && !isThere) player.forget()
   }
 
   return {

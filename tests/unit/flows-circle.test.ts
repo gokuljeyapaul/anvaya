@@ -199,15 +199,36 @@ describe('a file', () => {
     }
   })
 
+  it('goes when it is taken back, and doesn’t load again when it wasn’t', async () => {
+    const backend = scripted({ seeMedia: file({}) })
+    const flow = createFile(backend.call, 'm' as never)
+    await flow.open()
+    const looks = async (seeMedia: object, isLess = true) => {
+      backend.answers.seeMedia = seeMedia
+      flow.kept.look(isLess)
+      await vi.advanceTimersByTimeAsync(0)
+      return flow.now()
+    }
+    const before = { is: 'ready', url: 'https://files.test/m' }
+    expect(await looks(file({ url: 'https://files.test/new' }))).toEqual(before)
+    expect(await looks(no('not_found'), false)).toEqual(before)
+    expect(await looks(no('offline'))).toEqual({ is: 'offline' })
+    backend.answers.seeMedia = file({})
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(flow.now()).toEqual(before)
+    expect(await looks(no('not_found'))).toEqual({ is: 'gone' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('a voice plays from a fresh address, or says that it is still being made ready', async () => {
     const backend = scripted({ seeMedia: file({ status: 'waiting', url: null }) })
     const sound = fakeSound()
     const sounds = createSounds(backend.call, () => sound)
-    await sounds.play('m' as never)
-    expect(sounds.now()).toMatchObject({ is: 'failed', why: 'still_working' })
-    backend.answers.seeMedia = file({})
     void sounds.play('m' as never)
     await vi.advanceTimersByTimeAsync(0)
+    expect(sounds.now()).toEqual({ is: 'loading', what: 'm', gettingReady: true })
+    backend.answers.seeMedia = file({})
+    await vi.advanceTimersByTimeAsync(2000)
     expect(sound).toMatchObject({ isPlaying: true, src: 'https://files.test/m' })
     sounds.close()
     expect(sound.isPlaying).toBe(false)

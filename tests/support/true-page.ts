@@ -18,7 +18,10 @@ export const aChildsPhone = () =>
   createChildsPhone({ getItem: () => null, setItem: () => undefined, removeItem: () => undefined })
 
 /** Meera has looked at something of Arjun's for a second, with a line that is only made up. The clock is a test's own. */
-export async function opensPage({ answers = {}, hasLine = true }: { answers?: object; hasLine?: boolean } = {}) {
+export async function opensPage({
+  answers = {},
+  hasLine = true,
+}: { answers?: object; hasLine?: boolean | 'never' } = {}) {
   const people = { seeProfile: meera, seeCircles: list(HOME), seeCircle: yes(HOME), seePost: aThing() }
   const script = scripted({ ...people, seeChanges: says(), signOut: yes({ done: true }), ...answers })
   const overheard = createOverheard()
@@ -28,6 +31,7 @@ export async function opensPage({ answers = {}, hasLine = true }: { answers?: ob
   const page = createTruePage({
     ...{ call, overheard, childsPhone },
     connect(on) {
+      if (hasLine === 'never') throw new Error('This phone opens none')
       const line = { on, isOpen: true }
       lines.push(line)
       queueMicrotask(() => {

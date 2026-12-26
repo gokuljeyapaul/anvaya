@@ -149,7 +149,7 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
     const ifMine = (work: () => void) => () => {
       if (line === mine) work()
     }
-    mine.hangUp = connect({
+    const on: OnLine = {
       opened: ifMine(() => {
         mine.openedAt = now()
         reached(now())
@@ -166,7 +166,13 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
       closed: (code) => {
         if (line === mine) lineClosed(mine.openedAt, code)
       },
-    })
+    }
+    try {
+      mine.hangUp = connect(on)
+    } catch {
+      // A phone that can't open any asks often instead.
+      on.closed(LINE_CLOSED.again)
+    }
   }
 
   function lineClosed(openedAt: number | null, code: number): void {
@@ -180,7 +186,8 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
       openLine()
     }, pause)
     if (code === LINE_CLOSED.signedOut) void askNow()
-    else if (!isAsking) askLater()
+    // One that never opened changes nothing, and must not put off what is asked for next.
+    else if (!isAsking && openedAt !== null) askLater()
   }
 
   function reached(at: number): void {
