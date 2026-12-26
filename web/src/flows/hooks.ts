@@ -11,12 +11,11 @@ import { createCircle } from './circle'
 import { createFile } from './file'
 import { createGathering } from './gathering'
 import type { Flow } from './held'
-import { loadHome } from './home'
+import { createHome } from './home'
 import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
-import { createPage } from './page'
 import { PAGE_WORDS } from './page-aloud'
 import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
@@ -67,7 +66,7 @@ export const useProfile = () => useFlow(() => createProfile(call))
 export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
-export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
+export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: { circleId?: string | undefined }) =>
