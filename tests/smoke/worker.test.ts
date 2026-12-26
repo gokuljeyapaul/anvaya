@@ -1,11 +1,13 @@
 import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { convertV4MiniflareOptions, Miniflare, Response as LocalResponse } from 'miniflare'
 import type { Request as LocalRequest } from 'miniflare'
 import { afterAll, expect, it, vi } from 'vitest'
 import { unstable_getMiniflareWorkerOptions as readWorker } from 'wrangler'
 import { openBrowser } from '../support/browser'
+import { CLOUDFLARE, standInCloudflare } from '../support/cloudflare-api'
 import { createTestDatabase } from '../support/database'
 import { LIVE_SECRETS } from '../support/live'
 import { ARJUN, arjunStartsACircle, must } from '../support/people'
@@ -20,6 +22,7 @@ import { temporaryFolders } from '../support/temporary'
 import { outsideWith, PAGE } from '../support/worker'
 import { atHome } from '../support/home'
 
+const TEASER = fileURLToPath(new URL('../../teaser', import.meta.url))
 const newFolder = temporaryFolders()
 const startPooler = startsPoolers()
 const closing: (() => Promise<void>)[] = []
@@ -27,6 +30,31 @@ afterAll(async () => {
   vi.unstubAllEnvs()
   await Promise.all(closing.map((close) => close()))
 })
+
+const HYPERDRIVE = {
+  ...{ id: 'made-up-hyperdrive-id', name: 'anvaya' },
+  origin: {
+    host: 'pooler.example.com',
+    port: 6543,
+    database: 'postgres',
+    scheme: 'postgres',
+    user: 'anvaya_app.madeup',
+  },
+}
+
+/** The step of a release that puts together what is uploaded. */
+async function prepares(house: string) {
+  const cloudflare = standInCloudflare(await newFolder())
+  await cloudflare.begin({ hyperdrives: [HYPERDRIVE] })
+  const { PATH = '', HOME = '' } = process.env
+  const keys = { CLOUDFLARE_API_TOKEN: CLOUDFLARE.token, CLOUDFLARE_ACCOUNT_ID: CLOUDFLARE.account, ...LIVE_SECRETS }
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/prepare-release.js', 'api/wrangler.release.json', join(await newFolder(), 'secrets.json')],
+    { cwd: house, encoding: 'utf8', env: { PATH, HOME, ...cloudflare.env, ...keys } },
+  )
+  expect(status, stdout + stderr).toBe(0)
+}
 
 /** What would be uploaded, run by the same program that runs it at Cloudflare. */
 async function runsAtCloudflare() {
@@ -36,9 +64,10 @@ async function runsAtCloudflare() {
   await mkdir(join(house, 'web/dist/assets'), { recursive: true })
   await writeFile(join(house, 'web/dist/index.html'), PAGE)
   await writeFile(join(house, 'web/dist/assets/index-B7x2.js'), 'made = 1')
+  await prepares(house)
   const { status, stdout, stderr } = spawnSync(
     'npx',
-    ['wrangler', 'deploy', '--dry-run', '--config', 'api/wrangler.jsonc', '--outdir', 'built'],
+    ['wrangler', 'deploy', '--dry-run', '--config', 'api/wrangler.release.json', '--outdir', 'built'],
     { cwd: house, encoding: 'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, timeout: 60_000 },
   )
   expect(status, stdout + stderr).toBe(0)
@@ -49,7 +78,7 @@ async function runsAtCloudflare() {
   const [r2, sarvam, resend] = [createStandInR2(), createStandInSarvam(), createStandInResend()]
   const outside = outsideWith({ supabase, r2, sarvam, resend }, strays)
   vi.stubEnv('CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE', pooler.url())
-  const { workerOptions } = readWorker(join(house, 'api/wrangler.jsonc'))
+  const { workerOptions } = readWorker(join(house, 'api/wrangler.release.json'))
   // It is built already.
   delete workerOptions.modulesRules
   const passOn = async (request: LocalRequest) => {
@@ -84,6 +113,26 @@ async function runsAtCloudflare() {
   return { cloudflare, origin: origin ?? '', visit, pooler, supabase, strays }
 }
 
+/** With the rules it has when it stands alone, while every other address keeps the app's. */
+async function showsTheTeaserInFront(origin: string, visit: (request: Request) => Promise<Response>) {
+  const at = (path: string) => visit(new Request(origin + path))
+  const front = await at('/')
+  const isTeaser = (await front.text()) === (await readFile(join(TEASER, 'index.html'), 'utf8'))
+  expect([front.status, isTeaser]).toEqual([200, true])
+  const alone = await readFile(join(TEASER, '_headers'), 'utf8')
+  const rules = [...alone.matchAll(/^ {2}([\w-]+): (.*)$/gm)]
+  expect(rules.length).toBeGreaterThan(5)
+  for (const [, name = '', value] of rules) expect(front.headers.get(name), name).toBe(value)
+
+  const app = (await at('/answer')).headers.get('content-security-policy')
+  expect(app).not.toMatch(/unsafe|github/)
+  for (const path of ['/join', '/teaser', '/teaser.html', '/teaser/', '/_headers', '/nothing-here']) {
+    const page = await at(path)
+    expect([path, page.status, await page.text()]).toEqual([path, 200, PAGE])
+    expect(page.headers.get('content-security-policy'), path).toBe(app)
+  }
+}
+
 it('what we upload really runs there: the website, a new circle, and the work of every minute', async () => {
   const { cloudflare, origin, visit, pooler, supabase, strays } = await runsAtCloudflare()
   const page = await visit(new Request(`${origin}/answer`))
@@ -91,6 +140,7 @@ it('what we upload really runs there: the website, a new circle, and the work of
   expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
   expect(await (await visit(new Request(`${origin}/assets/index-B7x2.js`))).text()).toBe('made = 1')
   expect((await visit(new Request(`${origin}/api/health`))).status).toBe(200)
+  await showsTheTeaserInFront(origin, visit)
 
   // Two cookies in one header are one broken cookie, and whoever signs up would be signed out again.
   const cousin = JSON.stringify({ ...ARJUN, email: 'cousin@example.com' })

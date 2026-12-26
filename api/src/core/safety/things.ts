@@ -156,9 +156,12 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
   await tx.query(`select 1 from ${kind} where id = $1 for no key update`, [id])
 }
 
-/** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
-export const contentOf = (secret: string, { words, files }: Thing) =>
-  signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)
+/**
+ * Changes with what is in it, and says nothing about that to whoever hasn't our secret. What somebody is called beside it
+ * is no part of it: what was said of it, and decided, holds whatever they are called.
+ */
+export const contentOf = (secret: string, { files, ...said }: Thing) =>
+  signedWith(secret, `safety/content/${JSON.stringify([ownWords(said), files.map(({ id, path }) => id ?? path)])}`)
 
 /** Everything that a file is in, but for people, whose picture is closed by itself. */
 export const whatHolds = (db: DatabasePort, print: string) =>

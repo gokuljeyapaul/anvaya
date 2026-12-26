@@ -21,7 +21,10 @@ export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
   messages: Pick<Messages, 'caseWaits'>
 }
 
-/** For each reason, so that nobody fills their inbox by disputing, or keeps a child case from being told about. */
+/**
+ * For each reason and each person it comes from, so that nobody fills an inbox, or keeps the admins from hearing of what
+ * somebody else says. After these comes one more, which says that more is waiting.
+ */
 const MESSAGES_A_DAY = 5
 
 /**
@@ -40,19 +43,29 @@ export function createAdmins({ admins = [], ...others }: AdminsNeeds) {
 
     /** Says to each of them that something waits, and nothing about it. */
     async tell(caseId: string): Promise<void> {
-      const named = await db.query<{ id: PersonId; loginId: string; why: AdminCase['why']; since: string }>(
-        `select person.id, login_id as "loginId", why, opened_at::text as since from admin_case, person
+      const named = await db.query<{
+        id: PersonId
+        loginId: string
+        why: AdminCase['why']
+        since: string
+        from: string
+      }>(
+        `select person.id, login_id as "loginId", why, opened_at::text as since,
+                coalesce(case why when 'child' then said_child[cardinality(said_child)] when 'disputed' then author_id
+                                  when 'reported' then reported_by[cardinality(reported_by)] end::text, '') as "from" from admin_case, person
           where admin_case.id = $2 and person.id = any($1::uuid[]) and login_id is not null
             and not ${isTheirs('person.id')} order by person.id`,
         [admins, caseId],
       )
-      for (const { id, loginId, why, since } of named) {
-        const limit = { kind: `admin_message/${why}`, of: id, most: MESSAGES_A_DAY }
-        await counting.within(
-          [limit],
-          () => messages.caseWaits({ key: `${caseId}/${since}/${id}`, loginId }),
-          () => true,
-        )
+      for (const { id, loginId, why, since, from } of named) {
+        const tells = (kind: string, most: number, isLast: boolean) =>
+          counting.within(
+            [{ kind: `${kind}/${why}`, of: `${id}/${from}`, most }],
+            () => messages.caseWaits({ key: `${caseId}/${since}/${id}`, loginId, isLast }),
+            () => true,
+          )
+        if ((await tells('admin_message', MESSAGES_A_DAY, false)) !== 'too_many_tries') continue
+        await tells('admin_last_message', 1, true)
       }
     },
   }

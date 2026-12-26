@@ -197,7 +197,15 @@ it('sends an admin a few messages a day at most', async () => {
   for (let one = 0; one < 7; one++)
     must(await dispute(arjun.call, postOf(await heldPost(family, `${String(one)} ${DOUBTFUL}`))))
   await world.settle()
-  expect(world.email.sent).toHaveLength(5)
+  // The last one says that more is waiting.
+  expect(world.email.sent.map(({ subject }) => subject.startsWith('More'))).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+  ])
 })
 
 it('an order works for names, and for words that nobody ever looked at', async () => {

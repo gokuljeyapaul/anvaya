@@ -4,7 +4,7 @@ How to put Anvaya on the internet for the first time. You need a browser and a p
 
 **Nobody has followed this guide yet.** Everything was tested against stand-ins, never against the real services. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
 
-There is no website to look at yet, only the part behind it. At the end, one address answers `{"ok":true}`.
+There are no screens to look at yet, only the part behind them. At the end, the address shows the teaser, and `/api/health` behind it answers `{"ok":true}`. When screens are chosen, `FRONT_PAGE` in [api/wrangler.jsonc](../api/wrangler.jsonc) goes from `teaser` to `app`, and the next release shows them instead.
 
 Only want a page there for now, that says what is coming? See [Only the teaser](#only-the-teaser).
 
@@ -27,7 +27,7 @@ From now on the page is published again whenever it changes on `main`. To stop t
 | Cloudflare refused the address                 | Remove the DNS record called `anvaya`, and check that the domain is **Active**. Then run it again |
 | Anvaya itself is at the address now            | All is well. Set `TEASER` to `off`                                                                |
 
-**When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
+**When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. The app shows the same page in front, from then on as it was at the last release. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
 
 ## Before you begin
 
@@ -201,9 +201,107 @@ Nothing goes live unless every step before it worked. If only the last one fails
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
-3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works. Every release sets `ADMINS` at Cloudflare to what is saved on GitHub, and to the word `none` when it isn't saved there. That means that there are no admins. So does anything badly written, and then the release says so in its log, without the value. So to stop being one, take the id away on GitHub and run **Deploy** again. Only then can that account be closed.
+<<<<<<< HEAD 3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works. Every release sets `ADMINS` at Cloudflare to what is saved on GitHub, and to the word `none` when it isn't saved there. That means that there are no admins. So does anything badly written, and then the release says so in its log, without the value. So to stop being one, take the id away on GitHub and run **Deploy** again. Only then can that account be closed.
+=======
+
+Then see whether it all works, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
+
+Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
+
+> > > > > > > origin/main
 
 After this, **Clean up** runs by itself every night at about 3 in the morning in India. It keeps every lost file and fails when there are unusually many: more than 20, or more than one in ten. It removes nothing at all once the database was put back from a backup, because that has forgotten the newest recordings. Find out why first. If they may really go, run it by hand with **clean**, and put the number it names under **lost**. `main` is never deployed by itself: each time, you run **Deploy**.
+
+## A place for testing
+
+Tests against the real services never touch the place where families are. They have a project, a bucket and keys of their own, and whatever empties that place can't read the keys of `production`.
+
+### Making it
+
+It takes about 10 minutes, once.
+
+1. **Supabase.** Make a second project, called `anvaya-test`. The free plan allows two. Choose **East US (North Virginia)** as its region, not Mumbai: GitHub's machines are in America, and one test asks the database about 50,000 times. Its password has only letters and digits. Say no to the **Data API**.
+2. In its **Authentication** settings, under **Rate Limits**, switch on **IP address forwarding**.
+3. **Cloudflare.** Under **R2**, make a bucket called exactly `anvaya-test`. Give it no public address.
+4. Under **Manage API tokens** there, make an **Account API token** with **Object Read & Write**, for the bucket `anvaya-test` only. The page then shows three of the values below.
+5. **GitHub.** Under **Settings**, **Environments**, open `staging`. Allow it only the branch `main`, and name no reviewers, or the tidying up waits for them.
+6. In it, save these seven as environment secrets. They have the same names as in `production`, and **every value is another one**, but for `R2_ENDPOINT`:
+
+| Name                   | From                                                                    |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`         | The new project: **Connect**, **Transaction pooler**, with its password |
+| `DATABASE_CA`          | The new project: the certificate under **SSL Configuration**            |
+| `SUPABASE_URL`         | The new project                                                         |
+| `SUPABASE_SECRET_KEY`  | The new project: a **secret key**, which starts with `sb_secret_`       |
+| `R2_ACCESS_KEY_ID`     | The new token                                                           |
+| `R2_SECRET_ACCESS_KEY` | The new token                                                           |
+| `R2_ENDPOINT`          | Shown with the new token. The same as in `production`                   |
+
+7. Open **Actions**, then **Live test**, then **Run workflow**, on `main`. The first run makes the tables and puts a mark in the database that says it is for testing. Do this on the same day: until then, the nightly run fails.
+
+### Which one to use
+
+| You want to                                                    | Run                                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Know whether Anvaya works with the real services               | **Live test**. It tidies up by itself, also when it fails or is stopped                  |
+| Remove what somebody made by hand in the testing place         | **Empty the test place**: **show** first, then **empty**. It also empties it every night |
+| Remove what you made at the real address, before families come | **Start fresh**: **show** first, then **empty**                                          |
+| Say that the first family is coming                            | **Families are here**, once                                                              |
+| Clear what is no longer needed where families are              | **Clean up**, which runs every night. It never empties anything                          |
+
+The testing place has no address of its own. To try something there by hand, run the backend on your own machine with its seven keys in `api/.dev.vars` and `R2_BUCKET=anvaya-test`, as [API.md](API.md) says. Never put the keys of `production` there.
+
+### What keeps it apart
+
+`staging` also has the key for Ollama. **Live test** is never given it, and stops when it finds one. Whatever runs the code of a pull request must never use `staging`: it could read the keys of the testing place.
+
+**Live test** and **Empty the test place** do nothing unless all of these hold. The workflow looks, and then the program looks again by itself:
+
+- The bucket is called exactly `anvaya-test`.
+- `DATABASE_URL` and `SUPABASE_URL` name the same project.
+- The database has the mark for testing. Supabase gives a project a random address, so this mark is its name. Only the first **Live test** puts it there, and only when there is no row, no login and no file at all.
+
+**Deploy** puts another mark in the database it uses, before anybody can be in it. So when the same project was saved in both environments, one of the two stops: tests refuse a database that was deployed to, and **Deploy** refuses one that is for testing. A mark is never changed, but for the one step to "families are here".
+
+| It says                                      | Do this                                                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| This database belongs to the live app        | The keys of `production` were saved in `staging`. Save those of the other project                                                                             |
+| This database is for testing                 | **Deploy** found the testing project in `production`. If it really was meant to be the live one, keep it for testing, and make a new project for `production` |
+| It isn't marked, and it isn't empty          | Look which project it is. If it is the one for testing, remove what is there at Supabase and Cloudflare yourself, once                                        |
+| The place is being used by another live test | Wait. If a machine died, it is free again after 45 minutes                                                                                                    |
+| This is still there                          | Run **Empty the test place** again. A file with a name Anvaya never gives must be removed at Cloudflare                                                       |
+
+### What a live test costs
+
+Nothing, and it can't: AI only rehearses, no email is sent, no key for either is there, and there is no choice that would change that. Of what is free, one run uses this. It was counted against stand-ins, not at the real services:
+
+| What                              | One run     | Free in a month | 24 runs | Of what is free |
+| --------------------------------- | ----------- | --------------- | ------- | --------------- |
+| Supabase: people who sign in      | 155         | 50,000          | 3,720   | 7.4%            |
+| Supabase: data sent out           | about 10 MB | 5 GB            | 240 MB  | 4.8%            |
+| Supabase: size of the database    | 13 MB       | 500 MB          | 13 MB   | 2.7%            |
+| R2: writing and listing (class A) | about 90    | 1,000,000       | 2,160   | 0.2%            |
+| R2: reading (class B)             | about 200   | 10,000,000      | 4,800   | 0.05%           |
+| R2: storage                       | under 1 MB  | 10 GB           | nothing | 0%              |
+
+There are at most 3 runs in a day and 24 in 31 days, and the database keeps count. So nothing gets past a tenth of what is free. Runs that failed count too, and so does one that somebody stopped. The place for testing and the live one share most of these amounts. The free amounts were looked up in December 2026, so look again when something changes at Supabase or Cloudflare.
+
+A run also asks the database about 50,000 small questions and Supabase's sign-in about 1,100, 550 of them with a password. There is no monthly limit on those, but Supabase allows only 150 with a password in 5 minutes from one internet connection. So **IP address forwarding** must be on: each made-up person then has a connection of their own.
+
+GitHub's machines cost nothing for a public repository. The tests that run on every pull request ask no real service at all.
+
+## Starting afresh, before families come
+
+Use this for what you made at the real address yourselves. It removes everybody, everything they shared, and every login.
+
+1. On GitHub, run **Start fresh** with **show**, and read the numbers.
+2. Run it again with **empty**, and type exactly `remove everybody and everything from anvaya`.
+
+It keeps one thing: what the police may need, as [SAFETY.md](SAFETY.md) says.
+
+To have another person agree each time, make an environment called `start-fresh` with **Required reviewers**, and no secrets. They are asked after the numbers were shown. Don't put reviewers on `production` for this, or every nightly clean-up waits for them too.
+
+**When the first family is about to come,** run **Families are here**, and type exactly `families are here`. From then on **Start fresh** refuses for ever, and so does wiping from a terminal. The mark is in the database and in the bucket, so it holds even after an old copy of the database was put back. There is no way to take it away again.
 
 ## Every name in one place
 
@@ -228,11 +326,15 @@ After this, **Clean up** runs by itself every night at about 3 in the morning in
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 
+**Start fresh** and **Families are here** need the same as **Clean up**. The environment `staging` has [seven of its own](#making-it).
+
 **Environment variable:** `EMAIL`. Left out, there is no email. `resend` turns it on.
 
 **Repository variable:** `TEASER`. Left out, the teaser isn't published. `on` turns it on.
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
+
+**Before families come, go back to** `DAILY_LIMIT_INR` 75, `SAFETY_DAILY_LIMIT_INR` 25, `SAFETY_PERSON_DAILY_INR` 5, `DAILY_SHARE_INR` 20 and `NEW_ACCOUNTS_DAILY_MAX` 200. While we only try things they are 10, 5, 2, 5 and 20. With those, one person can share about three spoken things in a day, and a recording can have 3 minutes at most.
 
 Some of those hold down what the AI costs:
 
@@ -286,6 +388,13 @@ No real account existed while this was built. The first run is the first real te
 
 - **Computing time.** The free plan allows 10 ms for each request and each minute's look. Here, cleaning a big picture took 22 to 56 ms and a 50 MB video 31 to 73 ms. So pictures and videos may well need the paid plan. What one quiet minute takes there hasn't been measured.
 - **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 10 of them, so 14,400 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
+
+**Testing against the real services**
+
+- Whether a live test ends within its 22 minutes. That hangs on how far GitHub's machine is from the database.
+- Whether the second half of a live test begins when the machine of the first one died. If not, the next run or the nightly one tidies up.
+- Whether a nightly look is enough to keep Supabase from pausing the testing project after a week without use. When it is paused, the nightly run fails until somebody wakes it up at Supabase.
+- Whether Supabase counts people who were deleted among those of the month. The sums above say it does.
 
 **The other services**
 

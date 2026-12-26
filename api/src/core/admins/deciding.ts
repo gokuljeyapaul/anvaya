@@ -77,11 +77,14 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
   async function carryOut(tx: DatabasePort, held: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const looked = await holdLooked(tx, held)
     if (!looked && !['child', 'order'].includes(held.why)) return false
+    await tx.query(`update admin_case set decision = $2, stands = $2, is_disputed = false where id = $1`, [
+      held.id,
+      decision,
+    ])
     await tx.query(
-      `update admin_case set decision = $2, stands = $2, is_disputed = false,
-              let_through_at = case when $2 = 'open' then clock_timestamp() else let_through_at end
-        where id = $1`,
-      [held.id, decision],
+      `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
+          and (content = $2 or $4)`,
+      [held.what.id, held.content, decision === 'open', looked !== null],
     )
     // First, so that nothing but another reason keeps it closed.
     await decideCopies(tx, held.id, decision)

@@ -6,7 +6,12 @@ import type { Bindings } from './integrations/cloudflare'
 import type { CopiesPort } from './integrations/copies-port'
 import { createR2Files } from './integrations/r2'
 import { createResendEmail } from './integrations/resend'
-import { createHyperdriveDatabase, createSupabaseDatabase, createSupabaseSignIn } from './integrations/supabase'
+import {
+  createHyperdriveDatabase,
+  createSupabaseDatabase,
+  createSupabaseLogins,
+  createSupabaseSignIn,
+} from './integrations/supabase'
 import type { OpenDatabase } from './integrations/supabase'
 
 /** The real services. Every setting is checked here, before anything is asked of anybody. */
@@ -62,3 +67,11 @@ export function connectSignIn(settings: Settings, send: typeof fetch, needs: Sig
     ...needs,
   })
 }
+
+/** Only for counting and emptying. The app itself never needs all of them. */
+export const connectLogins = (settings: Settings, send: typeof fetch) =>
+  createSupabaseLogins({
+    url: neededAddress(settings, 'SUPABASE_URL', 'https'),
+    secretKey: needed(settings, 'SUPABASE_SECRET_KEY'),
+    send,
+  })

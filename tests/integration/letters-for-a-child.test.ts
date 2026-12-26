@@ -19,6 +19,7 @@ import { sends } from '../support/media'
 import { createMemory, put, seeMemory } from '../support/memories'
 import { must } from '../support/people'
 import { answerTo, everythingIn } from '../support/requests'
+import { withoutIds } from '../support/without-ids'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -58,10 +59,8 @@ describe('a letter for a child', () => {
     ]
     for (const letter of seen) expect(letter?.forChild).toEqual(OTHERS_SEE)
     expect(items[0]?.from.name).toBe('Arjun')
-    // With its quotes, because a random id can hold 4-6 as well.
-    for (const secret of [child.id, child.ageBand]) {
-      expect(JSON.stringify([seen, items])).not.toContain(JSON.stringify(secret))
-    }
+    expect(JSON.stringify([seen, items])).not.toContain(child.id)
+    expect(withoutIds([seen, items])).not.toContain(child.ageBand)
   })
 
   it('says it on the envelope, and nothing more of the child or the letter', async () => {

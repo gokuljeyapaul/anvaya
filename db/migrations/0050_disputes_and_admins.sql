@@ -29,7 +29,6 @@ create table admin_case (
   -- What an admin decided last about exactly this. It holds also while this waits once more, unless somebody has closed
   -- it since by saying that it is about a child.
   stands text check (stands in ('open', 'closed')),
-  let_through_at timestamptz,
   -- Whoever has said that exactly this is about a child. Each of them closes it so only once.
   said_child uuid[] not null default '{}',
   -- Of the children that it was made for.
@@ -60,6 +59,14 @@ create index on admin_closure (person_id);
 -- Whoever has ever reported it, also when they took that back. They never decide about it.
 alter table safety_check add column reporters uuid[] not null default '{}';
 update safety_check set reporters = array(select by_id from report where check_id = safety_check.id and by_id is not null);
+-- An admin has let it through since. Then it counts no more, also when its author changes a word.
+alter table report add column answered boolean not null default false;
+-- Whoever said that this file is about a child, and those of them who had an answer from an admin. They are heard again,
+-- but close it nowhere a second time, whatever it is in.
+alter table closed_file
+  add column said_by uuid[] not null default '{}',
+  add column answered uuid[] not null default '{}';
+update closed_file set said_by = array[by_id] where by_id is not null;
 -- What it was before its author disputed it, so that taking the reports back opens it all the same.
 alter table safety_check add column disputed_from text;
 -- What was looked at with it, but isn't in it: what somebody is called. Admins aren't shown that.

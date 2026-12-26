@@ -70,16 +70,11 @@ export function createReports(needs: ReportsNeeds) {
   async function closeIfEnough(tx: DatabasePort, by: PersonId, held: Held, category: SafetyCategory): Promise<Closed> {
     const { id, thing, seen, shown } = held
     const sayingSo = await sayItIsOfAChild(tx, seen, shown)
-    if (sayingSo > 0) await keepForThePolice(tx, seen)
+    if (sayingSo.length > 0) await keepForThePolice(tx, seen)
     const isOfAChild = category === 'child_sexual'
-    const isLet = (await decidedByAdmin(tx, thing.id, shown)) === 'open'
-    if (isLet && !(isOfAChild && !isName(thing) && (await closesAnew(tx, held, by)))) {
-      if (isOfAChild) await tellThatTheySay(tx, held, by)
-      return { again: false, kept: false }
-    }
-    if (sayingSo === 0) return { again: await closeForReports(tx, held), kept: false }
-    const paths = seen.files.map(({ path }) => path)
-    await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo: sayingSo > 1, isAnew: isLet })
+    if (await staysLetThrough(tx, held, by, isOfAChild)) return { again: false, kept: false }
+    if (sayingSo.length === 0) return { again: await closeForReports(tx, held), kept: false }
+    await suspectFiles(tx, held, isOfAChild ? [by] : sayingSo, sayingSo.length > 1)
     await (isOfAChild ? tellThatTheySay(tx, held, by) : tellOfReports(tx, tellAdmins, seen, shown))
     if (isName(thing)) return { again: await closeForReports(tx, held), kept: true }
     await tx.query(
@@ -88,6 +83,21 @@ export function createReports(needs: ReportsNeeds) {
       [id],
     )
     return { again: false, kept: true }
+  }
+
+  async function staysLetThrough(tx: DatabasePort, held: Held, by: PersonId, isOfAChild: boolean): Promise<boolean> {
+    if ((await decidedByAdmin(tx, held.thing.id, held.shown)) !== 'open') return false
+    if (isOfAChild && !isName(held.thing) && (await closesAnew(tx, held, by))) return false
+    if (isOfAChild) await tellThatTheySay(tx, held, by)
+    // An admin's word stands against it, also once a word beside it was changed.
+    await tx.query('update report set answered = true where check_id = $1 and by_id = $2', [held.id, by])
+    return true
+  }
+
+  /** Because of who says so, whatever anybody else says about it. */
+  async function suspectFiles(tx: DatabasePort, { seen }: Held, [by]: PersonId[], isSaidByTwo: boolean): Promise<void> {
+    const paths = seen.files.map(({ path }) => path)
+    if (by) await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo })
   }
 
   /** They haven't said so of exactly this before. Then what an admin decided doesn't stand any more. */
@@ -148,7 +158,7 @@ export function createReports(needs: ReportsNeeds) {
         `insert into report (check_id, by_id, category, content, paths, reported_at) values ($1, $2, $3, $4, $5, clock_timestamp())
          on conflict (check_id, by_id) do update
            set category = case when ${rankOf('excluded')} > ${rankOf('report')} then excluded.category else report.category end,
-               content = excluded.content, paths = excluded.paths, reported_at = excluded.reported_at
+               content = excluded.content, paths = excluded.paths, reported_at = excluded.reported_at, answered = false
            where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
         [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
       )

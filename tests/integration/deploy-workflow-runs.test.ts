@@ -119,6 +119,7 @@ describe('releasing', () => {
   }
   const MIGRATE = 'npm run migrate'
   const DEPLOY = 'wrangler deploy'
+  const MARK = 'npm run place -- live mark'
 
   it(
     'tests, changes the tables, looks at Hyperdrive, deploys, and then asks the live address, in that order',
@@ -126,10 +127,10 @@ describe('releasing', () => {
       const { code, output, looked, at, one } = await release()
       expect(code, output).toBe(0)
       expect(looked).toBeGreaterThan(0)
-      const order = ['npm run verify', MIGRATE, 'npm run build', DEPLOY, HEALTH].map(at)
+      const order = ['npm run verify', MARK, MIGRATE, 'npm run build', DEPLOY, HEALTH].map(at)
       expect(Math.min(...order), order.join()).toBeGreaterThanOrEqual(0)
-      const [verify = 0, migrate = 0, build = 0, deploy = 0, health = 0] = order
-      expect([verify < migrate, migrate < deploy, build < deploy, deploy < health]).not.toContain(false)
+      const [verify = 0, mark = 0, migrate = 0, build = 0, deploy = 0, health = 0] = order
+      expect([verify < mark, mark < migrate, migrate < deploy, build < deploy, deploy < health]).not.toContain(false)
       // An answer that says something went wrong must count as wrong.
       expect(one(HEALTH)?.what).toMatch(/ (?:--fail|-\w*f)/)
     },
@@ -144,6 +145,7 @@ describe('releasing', () => {
       expect(has('npm run verify')).toEqual([])
       expect(has('npm run build')).toEqual([])
       expect(has(MIGRATE).toSorted()).toEqual(['DATABASE_CA', 'DATABASE_URL'])
+      expect(has(MARK).toSorted()).toEqual(['DATABASE_CA', 'DATABASE_URL'])
       expect(has(HEALTH)).toEqual([])
       expect(has(DEPLOY)).toEqual(expect.arrayContaining(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']))
 
@@ -181,6 +183,8 @@ describe('releasing', () => {
 
   it.each([
     ['npm run verify', [MIGRATE, DEPLOY, HEALTH]],
+    // The database for testing was saved here by mistake.
+    [MARK, [MIGRATE, DEPLOY, HEALTH]],
     [MIGRATE, [DEPLOY, HEALTH]],
     [DEPLOY, [HEALTH]],
     [HEALTH, []],

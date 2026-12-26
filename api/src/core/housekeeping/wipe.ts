@@ -2,6 +2,7 @@ import type { DatabasePort, FilesPort, SignInPort } from '../../integrations/por
 import { kindOf, PlainError } from '../plain-error'
 import { listFiles } from './files'
 import { checkTheyBelongTogether, PAIR } from './pair'
+import { FAMILIES, purposeOf } from './purpose'
 
 /** Typed in by whoever means it. */
 const APP_NAME = 'anvaya'
@@ -47,12 +48,14 @@ export function createWipe({ db, files, signIn }: WipeNeeds) {
   /** They stop belonging together at the same moment, so whatever fails after that, it can be run again. */
   const removeRows = () =>
     db.transaction(async (tx) => {
+      if ((await purposeOf(tx)) === 'families') throw familiesAreHere()
       await tx.query(`truncate ${TABLES.join(', ')}`)
       await files.remove([PAIR])
     })
 
   return async ({ appName }: { appName: string }): Promise<void> => {
     if (appName !== APP_NAME) throw new PlainError('Nothing was wiped. That needs the exact name of this app.')
+    if ((await purposeOf(db)) === 'families' || (await files.size(FAMILIES)) !== null) throw familiesAreHere()
     await checkTheyBelongTogether({ db, files }, false)
     const failed: string[] = []
     const attempt = (what: string, work: Promise<unknown>) =>
@@ -63,3 +66,5 @@ export function createWipe({ db, files, signIn }: WipeNeeds) {
     if (failed.length > 0) throw new PlainError(`Not everything could be wiped: ${failed.join(', ')}. Run it again.`)
   }
 }
+
+const familiesAreHere = () => new PlainError('Families are here, so nothing is ever wiped again. Nothing was touched.')

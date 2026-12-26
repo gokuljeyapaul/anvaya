@@ -28,8 +28,6 @@ export interface Suspicion {
   thing: Which & { author: PersonId | null }
   by: PersonId
   isSaidByTwo: boolean
-  /** What an admin had said of it doesn't stand any more. */
-  isAnew: boolean
 }
 
 /** As SQL, of the file at $1. */
@@ -76,22 +74,29 @@ export function createClosedFiles(db: DatabasePort) {
       return found.length > 0
     },
 
-    /** Part of the report, so that it isn't lost. Two people make sure of it. What an admin said of this very thing stands. */
-    async suspect({ paths, thing, by, isSaidByTwo: isSure, isAnew }: Suspicion): Promise<void> {
+    /**
+     * Part of the report, so that it isn't lost. Two people make sure of it. Whoever has had an
+     * answer from an admin about a file closes it nowhere a second time. Anybody else does, whatever an admin said.
+     */
+    async suspect({ paths, thing, by, isSaidByTwo: isSure }: Suspicion): Promise<void> {
       await db.query(
-        `insert into closed_file (path, because_of, by_id, state, author_id, circle_ids, print, about)
+        `insert into closed_file (path, because_of, by_id, state, author_id, circle_ids, print, about, said_by)
          select path, $2::uuid, $3::uuid, $4, $5::uuid, array(${circlesOf(thing, '$2')}),
-                (select print from media where media.path = said.path), 'child_sexual'
-           from unnest($1::text[]) said (path) order by path collate "C"
+                (select print from media where media.path = said.path), 'child_sexual', array[$3::uuid]
+           from unnest($1::text[]) said (path)
+          where not exists (select 1 from closed_file before where $3::uuid = any(answered)
+                             and (before.path = said.path or before.print = (select print from media where media.path = said.path)))
+          order by path collate "C"
          on conflict (path, because_of) do update set said_at = clock_timestamp(), due_at = now(), about = excluded.about,
+                said_by = array_append(array_remove(closed_file.said_by, $3::uuid), $3::uuid),
                 by_id = case when closed_file.state = 'fine' then excluded.by_id else closed_file.by_id end,
                 author_id = case when closed_file.state = 'fine' then excluded.author_id else closed_file.author_id end,
                 circle_ids = case when closed_file.state = 'fine' then excluded.circle_ids else closed_file.circle_ids end,
                 state = case when closed_file.state = 'fine' then excluded.state
                              when closed_file.by_id is distinct from excluded.by_id then 'closed'
-                             when closed_file.state = 'closed' then 'closed' else excluded.state end
-          where closed_file.state <> 'fine' or $6`,
-        [paths, thing.id, by, isSure ? 'closed' : 'suspected', thing.author, isAnew],
+                             when closed_file.state in ('closed', 'unclear') and excluded.state <> 'closed' then closed_file.state
+                             else excluded.state end`,
+        [paths, thing.id, by, isSure ? 'closed' : 'suspected', thing.author],
       )
     },
 
@@ -112,7 +117,9 @@ export function createClosedFiles(db: DatabasePort) {
       await db.query(
         `insert into closed_file (path, because_of, print, state, about) values ($1, $2, ${PRINT}, $3, $4)
          on conflict (path, because_of) do update
-           set state = excluded.state, about = excluded.about, said_at = clock_timestamp(), due_at = now()`,
+           set state = excluded.state, about = excluded.about, said_at = clock_timestamp(), due_at = now(),
+               answered = case when $3 = 'fine' then closed_file.answered || closed_file.said_by else closed_file.answered end,
+               said_by = case when $3 = 'fine' then '{}' else closed_file.said_by end`,
         [path, becauseOf, state, about],
       )
     },
