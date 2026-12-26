@@ -1,5 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
-import { isClosedForGood } from '../../access/safe'
+import { isClosedForGood, isSaidByTwo } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { circlesOf } from './things'
 import type { Which } from './things'
@@ -7,6 +7,10 @@ import type { Which } from './things'
 export interface Known {
   /** A look found it, two people said so, an admin agreed, or there is an order. */
   isClosed: boolean
+  /** A look found it, so it finds it in every copy. */
+  isFound: boolean
+  /** That alone is enough, whatever else was said. */
+  isSaidByTwo: boolean
   /** Only one person said so. */
   isSuspected: boolean
 }
@@ -20,7 +24,7 @@ export interface Due {
 }
 
 export interface Suspicion {
-  path: string
+  paths: string[]
   thing: Which & { author: PersonId | null }
   by: PersonId
   isSaidByTwo: boolean
@@ -30,7 +34,7 @@ export interface Suspicion {
 const PRINT = '(select print from media where path = $1)'
 /** Always in the same order, so that two who change several can't wait for each other. As SQL. */
 export const inOrder = (which: string) =>
-  `(path, because_of) in (select path, because_of from closed_file where ${which} order by path, because_of for update)`
+  `(path, because_of) in (select path, because_of from closed_file where ${which} order by path collate "C", because_of for update)`
 
 /** What was said of a file, by fingerprint, once for each thing it was said about. Owns: closed_file. */
 export function createClosedFiles(db: DatabasePort) {
@@ -38,7 +42,8 @@ export function createClosedFiles(db: DatabasePort) {
     /** Null when nobody said anything. Both are false when an admin said that it is fine. */
     async find(print: string): Promise<Known | null> {
       const [known] = await db.query<Known>(
-        `select ${isClosedForGood} as "isClosed", bool_or(state in ('suspected', 'unclear')) as "isSuspected"
+        `select ${isClosedForGood} as "isClosed", bool_or(state = 'closed' and is_found) as "isFound",
+                ${isSaidByTwo} as "isSaidByTwo", bool_or(state in ('suspected', 'unclear')) as "isSuspected"
            from closed_file where print = $1 and (state <> 'fine' or about is not null) having count(*) > 0`,
         [print],
       )
@@ -57,25 +62,28 @@ export function createClosedFiles(db: DatabasePort) {
     },
 
     /** Part of the report, so that it isn't lost. Two people make sure of it. What an admin said of this very thing stands. */
-    async suspect({ path, thing, by, isSaidByTwo }: Suspicion): Promise<void> {
+    async suspect({ paths, thing, by, isSaidByTwo: isSure }: Suspicion): Promise<void> {
       await db.query(
         `insert into closed_file (path, because_of, by_id, state, author_id, circle_ids, print, about)
-         values ($1, $2, $3, $4, $5, array(${circlesOf(thing, '$2')}), ${PRINT}, 'child_sexual')
+         select path, $2::uuid, $3::uuid, $4, $5::uuid, array(${circlesOf(thing, '$2')}),
+                (select print from media where media.path = said.path), 'child_sexual'
+           from unnest($1::text[]) said (path) order by path collate "C"
          on conflict (path, because_of) do update set said_at = clock_timestamp(), due_at = now(), about = excluded.about,
                 state = case when closed_file.by_id is distinct from excluded.by_id then 'closed'
                              when closed_file.state = 'closed' then 'closed' else excluded.state end
           where closed_file.state <> 'fine'`,
-        [path, thing.id, by, isSaidByTwo ? 'closed' : 'suspected', thing.author],
+        [paths, thing.id, by, isSure ? 'closed' : 'suspected', thing.author],
       )
     },
 
     /** By a look. */
     async found(path: string, becauseOf: string): Promise<void> {
       await db.query(
-        `insert into closed_file (path, because_of, print, state, about) values ($1, $2, ${PRINT}, 'closed', 'child_sexual')
+        `insert into closed_file (path, because_of, print, state, about, is_found)
+         values ($1, $2, ${PRINT}, 'closed', 'child_sexual', true)
          on conflict (path, because_of) do update
-           set state = 'closed', about = excluded.about, said_at = clock_timestamp(), due_at = now()
-          where closed_file.state not in ('fine', 'closed')`,
+           set state = 'closed', about = excluded.about, is_found = true, said_at = clock_timestamp(), due_at = now()
+          where closed_file.state <> 'fine' and not (closed_file.state = 'closed' and closed_file.is_found)`,
         [path, becauseOf],
       )
     },

@@ -9,7 +9,7 @@ import { createLooks } from './looks'
 import type { Begun } from './looks'
 import { createSafetyMoney, FOR_REPORTED, isTooLong, longestMinutes } from './money'
 import type { SafetyLimits } from './money'
-import { CANT_BE_OPENED, verdictOf } from './rules'
+import { CANT_BE_OPENED, FOUND_BEFORE, verdictOf } from './rules'
 import type { Verdict } from './rules'
 import { copyOf, fileAt, MOST_AT_ONCE, withoutPrint } from './things'
 import type { SharedFile, Thing, Which } from './things'
@@ -113,14 +113,14 @@ export function createLooking(needs: LookingNeeds) {
   }
 
   /**
-   * What is known of it already comes first, whatever an earlier look said. That makes no child case: whoever shares a
-   * copy of what others reported may know nothing of that.
+   * What is known of it already comes first, whatever an earlier look said. What only others
+   * reported makes no child case: whoever shares a copy of that may know nothing of it.
    */
   async function lookAtFile(payer: string | null, file: SharedFile, thing: Which & { author: PersonId | null }) {
     if (file.status !== 'ready') return lookInto(payer, file, '')
     const print = await printOf(file)
     const known = await closed.find(print)
-    if (known?.isClosed) return CANT_BE_OPENED
+    if (known?.isClosed) return known.isFound ? noteFound(file, thing.id, FOUND_BEFORE) : CANT_BE_OPENED
     if (!known) return noteFound(file, thing.id, await lookInto(payer, file, print))
     if (!known.isSuspected) return FINE
     if (await closed.isReportedHere([file.path], thing)) return CANT_BE_OPENED

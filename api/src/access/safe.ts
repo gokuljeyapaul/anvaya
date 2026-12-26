@@ -18,9 +18,16 @@ export const isFine = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
 const isClosed = (which: string) =>
   `exists (select 1 from safety_check closed where ${which} and closed.status in ('held', 'reported', 'for_admin'))`
 
-/** Of what was said about one file, as SQL over `closed_file`. Two people make sure of it, wherever each of them saw it. */
-export const isClosedForGood = `(coalesce(bool_or(state = 'closed'), false)
-  or count(distinct coalesce(by_id::text, '')) filter (where state in ('suspected', 'unclear')) > 1)`
+/** Of what was said about one file, as SQL over `closed_file`, wherever each of the two saw it. */
+export const isSaidByTwo = `(count(distinct coalesce(by_id::text, '')) filter (where state in ('suspected', 'unclear')) > 1)`
+export const isClosedForGood = `(coalesce(bool_or(state = 'closed'), false) or ${isSaidByTwo})`
+
+/** The picture of a person, which has no look of its own: whatever one report says of a file, as SQL over `media`. */
+const isReportedFace = `exists (
+  select 1 from person join closed_file said on said.print = media.print
+   where person.picture_id = media.id and (said.state = 'unclear' or (said.state = 'suspected' and (said.author_id = person.id
+      or exists (select 1 from circle_member member where member.person_id = person.id and member.removed_at is null
+                                                      and member.circle_id = any(said.circle_ids))))))`
 
 /**
  * Whether a picture or film is in something that was closed, or is closed wherever it is, as SQL over `media`. Then nobody opens it, its owner
@@ -28,10 +35,9 @@ export const isClosedForGood = `(coalesce(bool_or(state = 'closed'), false)
  * away from there. Would only the worst ones stay closed for them, they'd know which it was.
  */
 export const isClosedFile = `(media.kind not in ('voice', 'voice_sample') and (
-  exists (select 1 from closed_file where closed_file.print = media.print
-          having ${isClosedForGood}
-            or (bool_or(state = 'unclear') and exists (select 1 from person where picture_id = media.id)))
-  or   ${isClosed('closed.post_id in (select post_id from post_media where media_id = media.id)')}
+  exists (select 1 from closed_file where closed_file.print = media.print having ${isClosedForGood})
+  or ${isReportedFace}
+  or ${isClosed('closed.post_id in (select post_id from post_media where media_id = media.id)')}
   or ${isClosed('closed.letter_id in (select letter_id from letter_media where media_id = media.id)')}
   or ${isClosed('closed.memory_id in (select memory_id from memory_thing where media_id = media.id)')}
   or ${isClosed(`closed.person_id in (

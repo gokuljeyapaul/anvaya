@@ -455,7 +455,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                                        |
 | Helper       | helper_conversation, helper_day                                                                                                       |
-| Safety       | safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case                                         |
+| Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.

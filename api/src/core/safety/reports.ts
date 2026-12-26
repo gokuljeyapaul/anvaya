@@ -61,8 +61,8 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
     const sayingSo = await sayItIsOfAChild(tx, seen, held.shown)
     const kept = sayingSo > 0
     if (kept) {
-      const closed = createClosedFiles(tx)
-      for (const { path } of seen.files) await closed.suspect({ path, thing: seen, by, isSaidByTwo: sayingSo > 1 })
+      const paths = seen.files.map(({ path }) => path)
+      await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo: sayingSo > 1 })
       await keepForThePolice(tx, seen)
       if (!isName(thing)) {
         await tx.query(
