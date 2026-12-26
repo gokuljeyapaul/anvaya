@@ -45,6 +45,10 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Hear, reply, confirm who spoke, delete their own                             | Asker, teller         | Yes             |
 | Give a conversation a title, change it, take it away                         | Asker, teller         | Yes             |
 | Keep a word                                                                  | Member                | Yes             |
+| Add their own side to a story, and see them together                         | Member                | Yes             |
+| Ask further, ask somebody else instead                                       | Asker                 | Yes             |
+| Start a new story from one they heard                                        | Member                | Yes             |
+| Make a side a story of its own                                               | Asker, its teller     | Yes             |
 | Let a kept word go. It stays while anybody else keeps it                     | Whoever kept it       | Yes             |
 | Watch a show, choose its scenes, turn it off                                 | Member, asker, teller | Yes             |
 | **Share**                                                                    |                       |                 |
@@ -80,6 +84,8 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Relationship**                                         | What I call them, and whether I say it's them. Only I see mine. A yes is about one place: when the same account takes another, I am asked again                                                      | Me, for one member                    |
 | **Invitation**                                           | An open place for somebody. A list of them never shows a link or a secret. It ends when whoever invited them stops running the circle or closes their account. Taken back, it isn't emailed any more | The circle                            |
 | **Thread**                                               | One question, the story it got and the replies                                                                                                                                                       | Asker and teller                      |
+| **Gathering**                                            | A question with all that belongs to it: its story, the sides, further questions. Made of threads, and has no owner. Each sees in it only what they may hear                                          | The circle                            |
+| **Side**                                                 | What somebody added to a story without being asked. A thread of its own, with a story and no question                                                                                                | Asker, and whoever told it            |
 | **Turn**                                                 | One thing said in a thread, by voice or in writing                                                                                                                                                   | Whoever said it                       |
 | **Recording**                                            | The voice of a turn. Its sound is never changed                                                                                                                                                      | Whoever spoke                         |
 | **Show**                                                 | Puppets for one story                                                                                                                                                                                | The story                             |
@@ -203,6 +209,11 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | GET    | /threads/{id}                    |                                                    | `seeThread`         |
 | DELETE | /threads/{id}/link               |                                                    | `cancelLink`        |
 | POST   | /threads/{id}/turns              |                                                    | `reply`             |
+| GET    | /threads/{id}/gathering          | The same from each of its threads                  | `seeGathering`      |
+| DELETE | /threads/{id}/gathering          | Only a side can leave                              | `leaveGathering`    |
+| POST   | /threads/{id}/sides              | Sending the same one twice adds one                | `addSide`           |
+| POST   | /threads/{id}/sides/hint         | Keeps nothing                                      | `seeSideHint`       |
+| POST   | /threads/{id}/handover           | Makes a new thread with the same question          | `handOver`          |
 | DELETE | /turns/{id}                      |                                                    | `deleteTurn`        |
 | GET    | /turns/{id}/recording            |                                                    | `play`              |
 | PUT    | /turns/{id}/speaker-confirmation |                                                    | `confirmSpeaker`    |
@@ -300,4 +311,6 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **`/letters/{id}` and `/letters/{id}/copy` are two DELETEs.** The first takes a letter back before it lands, the second clears one's own copy. In one address, a letter that lands a second earlier would be cleared instead of taken back.
 - **No list of media, drafts or recordings.** Each belongs to something that has a list.
 - **`thread` and `turn`** stay as names. A question, a story and a reply are kinds of turn, and share their rules.
+- **A gathering is found through any of its threads**, and has no list. A circle's timeline is that list. Whoever may hear only one thread never sees that there are others.
+- **`/sides/hint` is a POST that makes nothing.** Words nobody has shared don't belong in an address.
 - **Not now:** a child who asks, changing pictures in a post, how people are related. Each has a place here, so none needs a `v2`. How people are related goes into the relationship.

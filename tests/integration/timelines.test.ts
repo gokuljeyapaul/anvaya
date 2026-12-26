@@ -58,7 +58,7 @@ describe('a timeline', () => {
     const asked = await askAppa()
     await appaAnswers(world, asked.linkUrl)
     const story = await storyIn(asked)
-    const [told, question, post] = must(await seeTimeline(arjun)).items
+    const [question, post, ...others] = must(await seeTimeline(arjun)).items
     const home = [{ id: family.id, name: family.name }]
 
     expect(post).toMatchObject({
@@ -70,15 +70,18 @@ describe('a timeline', () => {
       post: { id: postId, text: 'Rain at last' },
       turn: null,
     })
-    expect(question).toMatchObject({ kind: 'question', from: { name: 'Arjun' }, circles: home, post: null })
-    expect(told).toMatchObject({
-      kind: 'story',
-      from: { personId: appaIn(asked.circle), name: 'Raman' },
+    // With its story inside.
+    const from = { personId: appaIn(asked.circle), name: 'Raman' }
+    expect(question).toMatchObject({
+      kind: 'question',
+      from: { name: 'Arjun' },
       circles: home,
       happened: null,
       post: null,
-      turn: { threadId: asked.thread.id, turnId: story.id },
+      turn: { threadId: asked.thread.id, turnId: asked.thread.turns[0]?.id },
+      gathering: { latest: { kind: 'story', turnId: story.id, from } },
     })
+    expect(others).toEqual([])
   })
 
   it('shows a post once, and names only the circles the person looking is in', async () => {
@@ -163,16 +166,14 @@ describe('a timeline', () => {
     must(await arjun('confirmSpeaker', { turnId }))
 
     const appa = await appaJoins(world, asked)
-    const talking = ['The next day', 'Later that day', 'story', 'question']
+    const talking = ['The next day', 'Later that day', 'question']
     expect(await sees(arjun)).toEqual(talking)
     expect(await sees(appa)).toEqual(talking)
     // For her the question is as new as the story it belongs to.
-    expect(await sees(meera.call)).toEqual(['The next day', 'story', 'question', 'Later that day'])
-    const [told, question] = must(await seeTimeline(meera.call, { limit: 3 })).items.slice(1)
-    expect(Date.parse(told?.arrivedAt ?? '') - Date.parse(question?.arrivedAt ?? '')).toBeLessThan(1000)
+    expect(await sees(meera.call)).toEqual(['The next day', 'question', 'Later that day'])
   })
 
-  it('shows a question just before the story that brought it, every time', async () => {
+  it('shows a question and the story that brought it as one, the last one confirmed first', async () => {
     const kamala = await relativeIn(world, family, 'Kamala')
     const threads: string[] = []
     for (let i = 0; i < 6; i += 1) {
@@ -183,9 +184,7 @@ describe('a timeline', () => {
       threads.unshift(threadId)
     }
     const { items } = must(await seeTimeline(meera.call))
-    expect(items.map(({ kind, turn }) => [kind, turn?.threadId])).toEqual(
-      threads.flatMap((id) => ['story', 'question'].map((kind) => [kind, id])),
-    )
+    expect(items.map(({ kind, turn }) => [kind, turn?.threadId])).toEqual(threads.map((id) => ['question', id]))
   })
 
   it('gives someone who joins later what the circle already had, with the dates it had', async () => {
@@ -195,7 +194,7 @@ describe('a timeline', () => {
     must(await arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
     const diya = await relativeIn(world, family, 'Diya')
     expect(must(await seeTimeline(diya.call))).toEqual(must(await seeTimeline(meera.call)))
-    expect(await sees(diya.call)).toHaveLength(3)
+    expect(await sees(diya.call)).toHaveLength(2)
   })
 
   it('loses a story that is deleted', async () => {
@@ -205,7 +204,9 @@ describe('a timeline', () => {
     must(await arjun('confirmSpeaker', { turnId }))
     const appa = await appaJoins(world, asked)
     must(await appa('deleteTurn', { turnId }))
-    for (const call of [arjun, appa, meera.call]) expect(await sees(call)).not.toContain('story')
+    for (const call of [arjun, appa]) {
+      expect(must(await seeTimeline(call)).items).toMatchObject([{ kind: 'question', gathering: { waiting: true } }])
+    }
     // Its question was only for the two of them again.
     expect(await sees(meera.call)).toEqual([])
   })
