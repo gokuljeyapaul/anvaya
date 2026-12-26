@@ -55,11 +55,9 @@ describe('posting', () => {
     flow.choose('cousins' as never)
     flow.happenedIn({ year: 1974, month: 6 })
     await flow.send()
-    expect(inputs('createPost')).toEqual([
-      ...[
-        { text: 'The crows know.', mediaIds: [], happened: { year: 1974, month: 6 }, circleIds: ['home', 'cousins'] },
-      ],
-    ])
+    const written = { text: 'The crows know.', mediaIds: [], happened: { year: 1974, month: 6 } }
+    const sendId = expect.any(String) as string
+    expect(inputs('createPost')).toEqual([{ ...written, circleIds: ['home', 'cousins'], sendId }])
     expect(flow.now()).toMatchObject({ show: 'shared', things: [{ kind: 'post', id: 'p1', check: null }] })
   })
 
@@ -116,6 +114,42 @@ describe('posting', () => {
       { circleId: 'cousins', to: 'everyone', sendAs: 'post' },
     ])
     expect(flow.now()).toMatchObject({ things: [{ kind: 'letter', landsOn: '2026-12-29' }, { kind: 'letter' }] })
+  })
+
+  it('sends just the same again when no answer came, and says so when they changed it meanwhile', async () => {
+    const { flow, backend, now, inputs } = await posting({ createPost: no('offline') })
+    flow.write('Words')
+    await flow.send()
+    await flow.send()
+    const [first, second] = inputs('createPost')
+    expect(first).toHaveProperty('sendId')
+    expect(second).toEqual(first)
+    backend.answers.createPost = no('already_sent')
+    flow.write('Other words')
+    await flow.send()
+    expect(now()).toMatchObject({ trouble: 'already_sent', words: 'Other words' })
+  })
+
+  it('has one id for each letter, the same until that one went, whatever they change meanwhile', async () => {
+    const { flow, backend, inputs } = await posting({ createPost: no('offline'), sendLetter: no('offline') })
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T10:00') })
+    flow.write('Words')
+    flow.choose('cousins' as never)
+    await flow.send()
+    flow.when({ is: 'day', day: '2026-12-29' })
+    await flow.send()
+    vi.setSystemTime(new Date('2026-12-26T10:07'))
+    await flow.send()
+    backend.answers.sendLetter = yes({ id: 'l', deliveries: [] })
+    await flow.send()
+    vi.useRealTimers()
+    const [post] = inputs('createPost') as { sendId: string }[]
+    const letters = inputs('sendLetter') as { circleId: string; sendId: string }[]
+    expect(letters[1]).toEqual(letters[0])
+    expect(letters.map(({ circleId }) => circleId)).toEqual(['home', 'home', 'home', 'cousins'])
+    // The post may have arrived, so the first letter has its id. The second circle gets a letter of its own.
+    expect(letters.slice(0, 3).every(({ sendId }) => sendId === post?.sendId)).toBe(true)
+    expect(letters[3]?.sendId).not.toBe(post?.sendId)
   })
 
   it('goes on with the circles that are left after one was refused', async () => {
