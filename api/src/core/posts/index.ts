@@ -1,5 +1,6 @@
 import type { ChildId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
-import { holdOwnChild } from '../../access/own-child'
+import { whyNotForChild } from '../../access/own-child'
+import type { NotForChild } from '../../access/own-child'
 import { onceOnly } from '../../access/sent-once'
 import type { Sending } from '../../access/sent-once'
 import { peopleWhoSee, tellNew, whileWatched } from '../../access/sight'
@@ -9,6 +10,7 @@ import { orUnusable } from '../letters'
 import type { Letters } from '../letters'
 import type { MediaDoor } from '../media'
 import type { Checking } from '../safety'
+import { isAllowedWhereItIs } from '../sharing'
 import type { Waiting } from '../sharing'
 import { isStillToCome } from './happened'
 import { readPosts } from './reading'
@@ -38,10 +40,15 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
     return (await see(author, changed.id)) ?? 'not_found'
   }
 
-  async function holdToChange(tx: DatabasePort, author: PersonId, postId: PostId) {
+  async function holdToChange(tx: DatabasePort, author: PersonId, { postId, forChildId }: Input<'changePost'>) {
+    const notForChild = await whyNotForChild(tx, author, { forChildId, circleIds: [] })
+    if (notForChild) return notForChild
+    // A memory is held before what is in it, as when it is changed itself.
+    if (forChildId) await memoriesWith(tx, author, postId, 'order by id for update')
     const post = (await hold(tx, postId)) ? await see(author, postId, tx) : null
     if (!post) return 'not_found'
-    return (await isLeftBehind(tx, author, { postId })) ? 'left_circle' : post
+    if (await isLeftBehind(tx, author, { postId })) return 'left_circle'
+    return !forChildId || (await isAllowedWhereItIs(tx, postId, forChildId)) ? post : 'child_not_allowed_here'
   }
 
   /** Its words, its date and whom it is for. What others can see of it then waits as it has to. */
@@ -65,7 +72,8 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
       const { text, happened, circleIds, forChildId } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const create = async (tx: DatabasePort): Promise<Post | Refused> => {
-        if (!(await holdOwnChild(tx, author, { forChildId, circleIds }))) return 'not_found'
+        const notForChild = await whyNotForChild(tx, author, { forChildId, circleIds })
+        if (notForChild) return notForChild
         if (!(await isStillIn(tx, author, circleIds))) return 'invalid_request'
         await mustStillBeHere(tx, author)
         const { mediaIds, textFrom } = await contentsOf(tx, author, input)
@@ -89,14 +97,12 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
      * What isn't sent stays as it is, and so does its place on every timeline. `left_circle` while it is shared with a
      * circle its author is no longer in.
      */
-    async change(author: PersonId, { postId, text, happened, forChildId }: Input<'changePost'>) {
+    async change(author: PersonId, input: Input<'changePost'>) {
+      const { postId, text, happened, forChildId } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const changed = await db.transaction(async (tx) => {
         await holdEveryPlaceOf(tx, author)
-        if (!(await holdOwnChild(tx, author, { forChildId, circleIds: [] }))) return 'not_found'
-        // A memory is held before what is in it, as when it is changed itself.
-        if (forChildId) await memoriesWith(tx, author, postId, 'order by id for update')
-        const before = await holdToChange(tx, author, postId)
+        const before = await holdToChange(tx, author, input)
         if (typeof before === 'string') return before
         const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
         if (wanted.text === null && before.media.length === 0) return 'invalid_request'
@@ -132,7 +138,7 @@ export async function forgetPostsOf(tx: DatabasePort, author: PersonId): Promise
   await tx.query('delete from post where author_id = $1', [author])
 }
 
-type Refused = 'not_found' | 'invalid_request'
+type Refused = NotForChild | 'invalid_request'
 export type Posts = ReturnType<typeof createPosts>
 
 /** So it can't be deleted halfway through. */

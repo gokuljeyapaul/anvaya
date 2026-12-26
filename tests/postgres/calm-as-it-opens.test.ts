@@ -98,6 +98,8 @@ describe('something that opens at the very moment it is taken back', () => {
     const { meera, thread } = await asked()
     const { pool } = database()
     await pool.query(`update turn set opens_at = now() - interval '1 second'`)
+    // That there is a child in the circle was told before.
+    await pool.query('delete from change')
     const servers = [1, 2, 3].map(() => outside.startServer({ shareWaitMinutes: 10 }))
     await Promise.all(servers.map((server) => server.tick()))
     await outside.settle()

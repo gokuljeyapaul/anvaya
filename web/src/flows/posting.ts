@@ -3,7 +3,7 @@ import type { Call, Result } from '../api/client'
 import type { PutFile } from '../recording/outbox'
 import { createAfterSharing } from './after-sharing'
 import { createFilesUp } from './files-up'
-import { childrenFor } from './for-child'
+import { childrenFor, sayYesTo, whereNotAllowed } from './for-child'
 import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
@@ -35,6 +35,8 @@ export interface PostingFlow extends Flow<PostingState> {
   remove: (key: string) => void
   /** One of `children`, or nobody. */
   chooseChild: (childId: ChildId | null) => void
+  /** At `child_not_allowed`: their own yes to those circles, and then it goes. */
+  allowChild: () => Promise<void>
   happenedIn: (happened: Happened | null) => void
   when: (when: When) => void
   /** Has AI write down the recording, or type out the pages. The words come into `words`. */
@@ -146,19 +148,23 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
       return
     }
     player.stop()
-    change(() => ({ sending: true, trouble: null, cityNeeded: [] }))
+    change(() => ({ sending: true, trouble: null, cityNeeded: [], notAllowed: [] }))
     const refused = now.when.is === 'now' ? await post(now) : await letters(now, at ? { at } : 'post')
-    if (refused) stay(refused)
+    if (refused) await stay(refused, now)
     else showShared()
   }
 
-  function stay({ error, people = [] }: Extract<Result<unknown>, { ok: false }>): void {
+  type No = Extract<Result<unknown>, { ok: false }>
+  async function stay({ error, people = [] }: No, { forChild, chosen, me }: Writing): Promise<void> {
+    const isChild = error === 'child_not_allowed_here' && forChild !== null
+    const notAllowed = isChild ? await whereNotAllowed(call, { childId: forChild, me: me.id }, chosen) : []
     // A file may have been cleared meanwhile. AI's reading needs the ones it was made from.
     if (error === 'invalid_request' && !reading.draft()) filesUp.forget()
     change(({ circles }) => {
       const missing = new Map(circles.flatMap(({ members }) => members).map((member) => [member.id, member]))
       return {
         ...{ sending: false, trouble: postTrouble(error), sentTo: gone.flatMap(({ circleIds }) => circleIds) },
+        notAllowed,
         cityNeeded: people.flatMap((id) => missing.get(id) ?? []),
       }
     })
@@ -213,7 +219,7 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
       for (const leave of watching.splice(0)) leave()
     },
     choose(circleId) {
-      change((before) => ({ chosen: chosenAfter(before, circleId), trouble: null }))
+      change((before) => ({ chosen: chosenAfter(before, circleId), trouble: null, notAllowed: [] }))
     },
     write(words) {
       change(() => ({ words }))
@@ -248,7 +254,14 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
       change(({ files }) => ({ files: files.filter((one) => one.key !== key) }))
     },
     chooseChild(forChild) {
-      change(() => ({ forChild }))
+      change(() => ({ forChild, trouble: null, notAllowed: [] }))
+    },
+    async allowChild() {
+      const now = state.now()
+      if (now.show !== 'writing' || now.sending || now.forChild === null) return
+      const said = await sayYesTo(call, now.forChild, now.notAllowed)
+      if (said?.ok) await send()
+      else if (said) change(() => ({ trouble: postTrouble(said.error) }))
     },
     happenedIn(happened) {
       change(() => ({ happened }))

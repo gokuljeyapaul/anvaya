@@ -1,14 +1,58 @@
 import { z } from 'zod'
 import { ChildId, CircleId, TurnId } from './ids'
-import { Name, Timestamp } from './models'
+import { Name, Named, Timestamp } from './models'
 import { Scene } from './story'
 
 export const AgeBand = z.enum(['0-3', '4-6', '7-9', '10-12'])
 export type AgeBand = z.infer<typeof AgeBand>
 
-/** A nickname and an age group, and nothing else about them. Only their own adult ever sees this. */
+/** An id that nothing has, so asking for it finds nothing, as with a circle that has just closed. */
+export const NOWHERE = CircleId.parse('00000000-0000-0000-0000-000000000000')
+
+/**
+ * A nickname and an age group, and nothing else about them. Only their parents ever see this. `circleId` is where the
+ * profile was made, and doesn't say that they are allowed there: `seeChildCircles` does. A second parent may not be in that
+ * one. For them it is another where both they and the child are, or else `NOWHERE`.
+ */
 export const Child = z.object({ id: ChildId, circleId: CircleId, name: Name, ageBand: AgeBand })
 export type Child = z.infer<typeof Child>
+
+/** As everybody in a circle sees a child who is allowed there. A parent who isn't in it themselves isn't named. */
+export const ChildHere = z.object({ id: ChildId, name: Name, parents: z.array(Named) })
+export type ChildHere = z.infer<typeof ChildHere>
+
+/** One circle, as the parents of a child see it. Both see every circle that either has said yes to, by its name. */
+export const ChildCircle = z.object({
+  circleId: CircleId,
+  name: Name,
+  /** Every parent has said yes. */
+  isAllowed: z.boolean(),
+  /** The one who asks has said yes. */
+  saidYes: z.boolean(),
+  /** Whose yes is missing. Never whether they have seen it, or said no. */
+  waitsFor: z.array(Named),
+})
+export type ChildCircle = z.infer<typeof ChildCircle>
+
+export const Parent = Named.extend({
+  /** False for somebody who was asked and hasn't answered. */
+  hasAgreed: z.boolean(),
+})
+export type Parent = z.infer<typeof Parent>
+
+/** Somebody asks to look after a child together. Until the yes, it is all that the one who was asked can see. */
+export const ParentRequest = z.object({
+  childId: ChildId,
+  name: Name,
+  askedBy: Named,
+  /**
+   * Where the child is allowed now. Without a yes to one of them, the child goes from there. But one that an admin has
+   * closed for now waits for their answer, and nothing ends in it. Its name is null for whoever isn't in it: say "a circle
+   * that is closed for now".
+   */
+  circles: z.array(z.object({ circleId: CircleId, name: Name.nullable(), isClosed: z.boolean() })),
+})
+export type ParentRequest = z.infer<typeof ParentRequest>
 
 /** Chosen by the adult, because the question that the story answered was never judged. */
 export const StoryTitle = Name

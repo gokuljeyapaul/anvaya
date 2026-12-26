@@ -31,6 +31,8 @@ export type ChangeTrouble =
   | 'check_needed'
   | 'too_long'
   | 'look_again'
+  /** The child isn't allowed everywhere that this is shared: `useChildCircles`, or for another child. */
+  | 'child_not_allowed'
   | 'failed'
 export type Doing =
   | { is: 'nothing' | 'working' }
@@ -90,6 +92,7 @@ const TROUBLE: Partial<Record<Refused, ChangeTrouble>> = {
   check_needed: 'check_needed',
   too_long_to_share: 'too_long',
   look_again: 'look_again',
+  child_not_allowed_here: 'child_not_allowed',
 }
 
 const made = <T>(result: Result<T>, make: (data: T) => Thing): Result<Thing> =>

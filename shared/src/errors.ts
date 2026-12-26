@@ -50,12 +50,24 @@ export const ERROR_STATUS = {
   way_in_needed: 409,
   // They look after as many children here as one person can.
   children_full: 409,
+  // Not every parent of this child has said yes to this circle. Only a parent ever hears it.
+  child_not_allowed_here: 409,
+  // The circle was made without children, so no child can be named or allowed in it.
+  circle_without_children: 409,
+  // Two people look after this child, or have been asked to. Nobody can be put out, so there is no place.
+  parents_full: 409,
+  // The other parent looks after this child too, so the profile isn't one person's to remove. They can step back.
+  not_only_parent: 409,
+  // Without them, nobody would look after this child. They can remove the profile.
+  last_parent: 409,
   // Others can't hear a story there yet, so there is nothing to add a side to.
   no_story_yet: 409,
   // They have added as many sides here as one person can. Deleting one makes room.
   sides_full: 409,
   // The story was told, or somebody else was asked instead.
   not_waiting: 409,
+  // It was asked for a child who was kept out of that circle since. Nobody else can open it any more, so ask it anew.
+  kept_back: 409,
   // Something else was sent under this id already. Nothing was made or changed.
   already_sent: 409,
   // A recording that is still being cleaned. Asking again in a moment works.

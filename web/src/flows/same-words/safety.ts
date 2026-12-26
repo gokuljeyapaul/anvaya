@@ -21,6 +21,7 @@ const THINGS = {
   person: 'A name or a picture of somebody',
   circle: 'The name of a circle',
   thread: 'A title',
+  tag: 'What somebody is called in a circle',
 } satisfies Record<SafetyThing['kind'], string>
 
 export const safety = {

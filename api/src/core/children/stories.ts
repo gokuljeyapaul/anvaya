@@ -26,7 +26,12 @@ interface Heard {
   isRecognisedStory: boolean
 }
 
-export type ReadForChild = (childId: ChildId, turnId: TurnId) => Promise<GoodStory | 'not_found' | 'not_for_children'>
+/** Each parent has a shelf of their own, because only they can hear what is on it. */
+export interface Shelf {
+  childId: ChildId
+  guardianId: PersonId
+}
+export type ReadForChild = (whose: Shelf, turnId: TurnId) => Promise<GoodStory | 'not_found' | 'not_for_children'>
 
 /** Reads a story as it is now. The only place that says what is good enough for a child, and what comes with it. */
 export function createReadForChild({ db, jobs, theatre }: ChildStoriesNeeds): ReadForChild {
@@ -37,8 +42,8 @@ export function createReadForChild({ db, jobs, theatre }: ChildStoriesNeeds): Re
     return scenes.filter(({ kept }) => kept).map(({ kept: _kept, ...scene }) => scene)
   }
 
-  return async (childId, turnId) => {
-    const heard = await hearFor(db, childId, turnId)
+  return async (whose, turnId) => {
+    const heard = await hearFor(db, whose, turnId)
     if (!heard) return 'not_found'
     const judgement = heard.isRecognisedStory ? await jobs.gentleJudgementOf(db, turnId) : null
     if (!judgement) return 'not_for_children'
@@ -51,19 +56,20 @@ export function createReadForChild({ db, jobs, theatre }: ChildStoriesNeeds): Re
 }
 
 /** Null for anything their adult can't hear, or that was said in another circle. */
-async function hearFor(db: DatabasePort, childId: ChildId, turnId: TurnId): Promise<Heard | null> {
+async function hearFor(db: DatabasePort, { childId, guardianId }: Shelf, turnId: TurnId): Promise<Heard | null> {
   const [heard] = await db.query<Heard>(
-    `select child.guardian_id as "guardianId", coalesce(called.name, teller.name) as "from",
+    `select adult.person_id as "guardianId", coalesce(called.name, teller.name) as "from",
             turn.kind = 'story' and turn.speaker_confirmed_by is not null and turn.audio_path is not null
               as "isRecognisedStory"
        from child
+       join guardian adult on adult.child_id = child.id and adult.person_id = $3 and adult.agreed_at is not null
        join thread on thread.circle_id = child.circle_id
        join turn on turn.thread_id = thread.id
        join person teller on teller.id = turn.author_id
        left join call_name called on called.circle_id = child.circle_id
-        and called.caller_id = child.guardian_id and called.person_id = teller.id
-      where child.id = $1 and turn.id = $2 and ${mayHear('child.guardian_id')}`,
-    [childId, turnId],
+        and called.caller_id = adult.person_id and called.person_id = teller.id
+      where child.id = $1 and turn.id = $2 and ${mayHear('$3')}`,
+    [childId, turnId, guardianId],
   )
   return heard ?? null
 }

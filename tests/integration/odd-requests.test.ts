@@ -77,7 +77,7 @@ it('a name with a character that no database can keep is refused, whoever or wha
     ],
     ['startCircle', { name }],
     ['startCircle', { name: 'Raman family', teller: person }],
-    ['renameCircle', { circleId: circle.id, name }],
+    ['changeCircle', { circleId: circle.id, name }],
     ['invite', { circleId: circle.id, who: { kind: 'new', ...person } }],
     ['changeRelationship', { circleId: circle.id, personId: meera.id, callName: name }],
     ['createChild', { circleId: circle.id, name, ageBand: '4-6', iAmTheirGuardian: true }],

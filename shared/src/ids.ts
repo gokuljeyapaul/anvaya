@@ -10,6 +10,7 @@ export const ThreadId = uuid().brand<'ThreadId'>()
 /** Shared by every thread that belongs to one question. It opens nothing by itself, and says nothing about any of them. */
 export const GatheringId = uuid().brand<'GatheringId'>()
 export const TurnId = uuid().brand<'TurnId'>()
+export const TagId = uuid().brand<'TagId'>()
 export const WordId = uuid().brand<'WordId'>()
 export const InvitationId = uuid().brand<'InvitationId'>()
 export const MediaId = uuid().brand<'MediaId'>()

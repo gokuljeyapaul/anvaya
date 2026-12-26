@@ -3,7 +3,7 @@ import type { DatabasePort } from '../integrations/ports'
 import type { Clock } from './seeing-posts'
 
 /** Whatever others may see is looked at first. Each kind has a column of its own in `safety_check`. */
-export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'thread' | 'invitation'
+export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'thread' | 'tag' | 'invitation'
 
 /** All as SQL: one thing, and who put it there. */
 export interface Checked {
@@ -56,11 +56,15 @@ export const isLookedAtAgain = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at <= now()
             and looked.status in ('checking', 'waiting', 'too_long'))`
 
+/** They blocked whoever something is from, as SQL. */
+export const isBlocked = (author: string, viewer: string) =>
+  `exists (select 1 from block where block.by_id = ${viewer} and block.person_id = ${author})`
+
 /** They reported it, or blocked whoever it is from. Nobody else is told, not even its author. */
 export const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
   exists (select 1 from report join safety_check reported on reported.id = report.check_id
            where reported.${kind}_id = ${id} and report.by_id = ${viewer})
-  or exists (select 1 from block where block.by_id = ${viewer} and block.person_id = ${author}))`
+  or ${isBlocked(author, viewer)})`
 
 /**
  * Whether something is safe to show to somebody, as SQL. The one definition: whoever says who may see a post, a letter,

@@ -20,6 +20,10 @@ export type PostTrouble =
   | 'wrong_day'
   /** It did arrive, as it was before they changed it. Lead them to the circle, where they can correct it. */
   | 'already_sent'
+  /** Not every parent of the child has said yes to that circle: `notAllowed` says whose is missing. */
+  | 'child_not_allowed'
+  /** The circle is one without children. */
+  | 'without_children'
   /** They aren't in that circle any more, or it was sent and deleted since. */
   | 'not_found'
   | 'failed'
@@ -36,5 +40,7 @@ const TROUBLE: Partial<Record<Refused, PostTrouble>> = {
   city_needed: 'city_needed',
   already_sent: 'already_sent',
   not_found: 'not_found',
+  child_not_allowed_here: 'child_not_allowed',
+  circle_without_children: 'without_children',
 }
 export const postTrouble = (error: Refused): PostTrouble => TROUBLE[error] ?? 'failed'

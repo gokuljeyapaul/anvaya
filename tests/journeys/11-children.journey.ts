@@ -10,12 +10,13 @@ import { expectAllRefused, isForAChild } from './support/trying-everything'
 const KUTTIMA = { name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true } as const
 const TITLE = 'The tooth tree'
 
-/** Meera runs the circle too, and has a profile there for her daughter. */
+/** Meera runs the circle too, has a profile there for her daughter, and has said yes to the circle for her. */
 async function kuttimasFamily(all: Journey) {
   const family = await theRamans(all)
   const { arjun, meera, circle } = family
   await arjun.does('changeMember', { circleId: circle.id, personId: meera.id, role: 'core' })
   const child = await meera.does('createChild', { circleId: circle.id, ...KUTTIMA })
+  await meera.does('allowChild', { childId: child.id, circleId: circle.id })
   return { ...family, child }
 }
 
@@ -34,7 +35,7 @@ journey(
     const family = await kuttimasFamily(all)
     const { arjun, meera, ravi, nila, vikram, circle, child } = family
 
-    say('Only Meera sees the profile. Not even Arjun, who runs the circle with her, finds it.')
+    say('Only Meera sees the profile. Not even Arjun, who runs the circle with her, opens it.')
     await onlyTheseSee({ kind: 'child', id: child.id }, [meera])
     expect((await arjun.does('seeCircle', { circleId: circle.id })).members.map(({ name }) => name)).not.toContain(
       'Kuttima',

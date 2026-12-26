@@ -8,7 +8,7 @@ import type { Handlers } from './types'
 
 /** For the adult first, and then the five things that a phone in a child's hand can do. */
 export function createChildrenHandlers(
-  { profiles, shelf, view }: Children,
+  { profiles, parents, shelf, view }: Children,
   timelines: Pick<Timelines, 'postsForChild'>,
   lines: Pick<Lines, 'hangUp'>,
 ): Pick<Handlers, ChildrenEndpoint> {
@@ -22,23 +22,23 @@ export function createChildrenHandlers(
   return {
     seeChildren: async (_input, { caller }) => whole(await profiles.of(caller.personId)),
     createChild: async (input, { caller }) => orRefused(await profiles.create(caller.personId, input)),
-    seeChild: async ({ childId }) => orMissing(await profiles.one(childId)),
-    updateChild: async (input) => orMissing(await profiles.update(input)),
-    removeChild: async ({ childId }) => {
-      await profiles.remove(childId)
+    seeChild: async ({ childId }, { caller }) => orMissing(await profiles.one(caller.personId, childId)),
+    updateChild: async (input, { caller }) => orMissing(await profiles.update(caller.personId, input)),
+    removeChild: async (input, { caller }) => {
+      allow(await parents.remove(caller.personId, input), 'removed')
       return DONE
     },
 
     seeChildPosts: async (input, { caller }) => orInvalid(await timelines.postsForChild(caller.personId, input)),
 
-    previewForChild: async (input) => orRefused(await shelf.preview(input)),
-    seeShelf: async ({ childId }) => whole(await shelf.see(childId)),
-    putOnShelf: async (input) => {
-      allow(await shelf.put(input), 'put')
+    previewForChild: async (input, { caller }) => orRefused(await shelf.preview(caller.personId, input)),
+    seeShelf: async ({ childId }, { caller }) => whole(await shelf.see({ childId, guardianId: caller.personId })),
+    putOnShelf: async (input, { caller }) => {
+      allow(await shelf.put(caller.personId, input), 'put')
       return DONE
     },
-    takeOffShelf: async (input) => {
-      await shelf.takeOff(input)
+    takeOffShelf: async (input, { caller }) => {
+      await shelf.takeOff(caller.personId, input)
       return DONE
     },
 
@@ -49,8 +49,8 @@ export function createChildrenHandlers(
       return seeView(childId)
     },
     seeChildView: (_input, { caller }) => seeView(caller.childId),
-    seeChildStories: async (_input, { caller }) => whole(await shelf.openOnes(caller.childId)),
-    seeChildStory: async ({ turnId }, { caller }) => orRefused(await shelf.open(caller.childId, turnId)),
+    seeChildStories: async (_input, { caller }) => whole(await shelf.openOnes(caller)),
+    seeChildStory: async ({ turnId }, { caller }) => orRefused(await shelf.open(caller, turnId)),
     startLeavingChildView: (_input, { caller }) => view.startLeaving(caller),
     leaveChildView: async (input, { caller, sessionToken, address }) => {
       allow(await view.leave(caller, theirs(sessionToken), input, address), 'left')

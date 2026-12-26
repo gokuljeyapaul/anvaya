@@ -3,18 +3,9 @@ import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
 import { closedForAdmins, isOpenChildCase, isOfItsFiles } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
+import { isName } from '../../access/names'
 import type { DatabasePort } from '../../integrations/ports'
-import {
-  besideOf,
-  closeName,
-  contentOf,
-  createClosedFiles,
-  holdCheck,
-  holdThing,
-  isName,
-  readThing,
-  watched,
-} from '../safety'
+import { besideOf, closeName, contentOf, createClosedFiles, holdCheck, holdThing, readThing, watched } from '../safety'
 import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import { answer } from './answering'

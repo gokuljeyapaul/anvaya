@@ -48,7 +48,12 @@ describe("a circle's timeline", () => {
     await flow.open()
     expect(ids()).toEqual(['a', 'b', 'p1', 'p2'])
     expect(seen()?.timeline.map(({ isNew }) => isNew)).toEqual([true, false, true, false])
-    expect(backend.asked.map(({ name }) => name).toSorted()).toEqual(['seeCircle', 'seeCircleTimeline', 'seeProfile'])
+    expect(backend.asked.map(({ name }) => name).toSorted()).toEqual([
+      'seeCircle',
+      'seeCircleChildren',
+      'seeCircleTimeline',
+      'seeProfile',
+    ])
     flow.close()
   })
 

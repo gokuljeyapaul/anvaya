@@ -54,10 +54,10 @@ export function createChildView({ db, waysIn }: ViewNeeds) {
       // It holds the circle first, so whoever is closing that or the account is waited for, and never the other way round.
       const opened = await db.query(
         `with home as (select id from circle where id = (select circle_id from child where id = $2) for key share),
-              adult as (select person.id from home join person on person.id = $3 for key share of person),
-              theirs as (select child.id, guardian_id from adult join child on child.guardian_id = adult.id
-                          where child.id = $2 for key share of child)
-         insert into child_view (session_hash, guardian_id, child_id) select $1, guardian_id, id from theirs
+              adult as (select person.id from person where id = $3 and (select count(*) from home) >= 0 for key share),
+              theirs as (select child.id, person_id from adult join guardian on person_id = adult.id and agreed_at is not null
+                           join child on child.id = child_id where child.id = $2 for key share of child, guardian)
+         insert into child_view (session_hash, guardian_id, child_id) select $1, person_id, id from theirs
          on conflict (session_hash) do nothing returning 1`,
         [sessionHash, childId, guardianId],
       )

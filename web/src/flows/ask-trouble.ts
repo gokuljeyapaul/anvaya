@@ -18,10 +18,16 @@ export type AskTrouble =
   | 'you_blocked_them'
   /** The story was told meanwhile, or somebody else was asked instead already. */
   | 'not_waiting'
+  /** It was for a child who was kept out of that circle since. It stays theirs alone, so they can only ask it anew. */
+  | 'kept_back'
   /** In one gathering, people can be asked only so often in a day. */
   | 'asked_enough'
   /** It did arrive, as it was before they changed it. Lead them to the circle, where it is. */
   | 'already_sent'
+  /** Not every parent of the child has said yes to that circle: `notAllowed` says whose is missing. */
+  | 'child_not_allowed'
+  /** The circle is one without children. */
+  | 'without_children'
   /** They aren't in that circle any more, or it was sent and deleted since. */
   | 'not_found'
   | 'failed'
@@ -37,8 +43,11 @@ const TROUBLE: Partial<Record<Refused, AskTrouble>> = {
   said_not_them: 'said_not_them',
   you_blocked_them: 'you_blocked_them',
   not_waiting: 'not_waiting',
+  kept_back: 'kept_back',
   already_sent: 'already_sent',
   not_found: 'not_found',
+  child_not_allowed_here: 'child_not_allowed',
+  circle_without_children: 'without_children',
 }
 
 /** Without a private link, there can't be too many of those. */

@@ -1,4 +1,5 @@
 import type { DatabasePort } from '../integrations/ports'
+import { isNameKind } from './names'
 
 /** As SQL over `admin_case`: somebody or a look says that it is about a child, and no admin has answered yet. */
 export const isOpenChildCase = (row = 'admin_case') =>
@@ -17,7 +18,7 @@ export const isOvertaken = `(${isOpenChildCase()} and exists (
  */
 export async function closedForAdmins(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
   const [closed] = await tx.query<{ isForGood: boolean; waits: boolean }>(
-    `select coalesce(bool_or(is_ordered or (kind not in ('person', 'circle', 'thread', 'tag')
+    `select coalesce(bool_or(is_ordered or (not ${isNameKind('kind')}
               and (said_no_at is not null or (${isOpenChildCase()} and said_child <> '{}')))), false) as "isForGood",
             coalesce(bool_or(${isOpenChildCase()}), false) as waits
        from admin_case where thing_id = $1`,
