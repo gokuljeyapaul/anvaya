@@ -1,19 +1,43 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { expect, it } from 'vitest'
+import grey from '../../web-grey/vite.config'
+import web from '../../web/vite.config'
 
-/** Not in Safari before iOS 16, nor in Chrome before 110. Building adds nothing for them, so a page would break there. */
-const TOO_NEW = /\.(?:toSorted|toReversed|toSpliced)\(/
+/** The oldest we work on, as docs/FRONTEND.md says. */
+const OLDEST = ['safari15.4', 'chrome108']
 const PLACES = ['web/src', 'web-grey/src', 'shared/src']
 
+/** Not there yet. Building changes how things are written for older phones, but adds nothing that they lack. */
+const TOO_NEW = [
+  /\.(?:toSorted|toReversed|toSpliced|isWellFormed|toWellFormed)\(/,
+  /\.(?:intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\(/,
+  /\b(?:Object|Map)\.groupBy\b/,
+  /\bArray\.fromAsync\b/,
+  /\bPromise\.(?:withResolvers|try)\b/,
+  /\bAbortSignal\.(?:any|timeout)\b/,
+  /\bURL\.(?:canParse|parse)\b/,
+  /\bIntl\.DurationFormat\b/,
+  // One that looks behind stops the whole app there.
+  /\(\?<[=!]/,
+]
+
 async function filesIn(place: string): Promise<string[]> {
-  const root = new URL(`../../${place}/`, import.meta.url)
-  const names = await readdir(root, { recursive: true }).catch(() => [])
+  const names = await readdir(new URL(`../../${place}/`, import.meta.url), { recursive: true })
   return names.filter((name) => /\.tsx?$/.test(name)).map((name) => `${place}/${name}`)
 }
 
-it('what runs in a browser also runs on phones that are some years old', async () => {
+it('nothing that runs in a browser needs a newer one', async () => {
   const files = (await Promise.all(PLACES.map(filesIn))).flat()
-  expect(files.length).toBeGreaterThan(50)
   const texts = await Promise.all(files.map((file) => readFile(new URL(`../../${file}`, import.meta.url), 'utf8')))
-  expect(files.filter((_file, i) => TOO_NEW.test(texts[i] ?? ''))).toEqual([])
+  const found = files.flatMap((file, i) =>
+    TOO_NEW.filter((one) => one.test(texts[i] ?? '')).map((one) => `${file}: ${one.source}`),
+  )
+  expect(found).toEqual([])
+})
+
+it('each design is built for them', async () => {
+  for (const config of [web, grey]) expect(config).toMatchObject({ build: { target: OLDEST } })
+  const said = await readFile(new URL('../../docs/FRONTEND.md', import.meta.url), 'utf8')
+  expect(said).toContain('iOS 15.4')
+  expect(said).toContain('Chrome 108')
 })
