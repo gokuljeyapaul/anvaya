@@ -111,6 +111,23 @@ describe('understanding it', () => {
     expect(await helperWith(thinks(answer)).helper.understand(said)).toEqual({ want: 'unclear', name: null })
   })
 
+  it('knows what it cannot do from what was not said to it, and does neither', async () => {
+    const answer = (want: string) => helperWith(thinks({ want, name: 'Arjun' })).helper.understand(said)
+    expect(await answer('cannot_do')).toEqual({ want: 'unclear', name: null, isBeyondIt: true })
+    expect(await answer('not_for_helper')).toEqual({ want: 'unclear', name: null })
+  })
+
+  it('takes "null" written as a text for nobody, so she is asked who it is for', async () => {
+    const answer = thinks({ want: 'ask', name: 'null' })
+    expect(await helperWith(answer).helper.understand(said)).toEqual({ want: 'ask', name: null })
+  })
+
+  it('still finds somebody whose name is that very word', async () => {
+    const answer = thinks({ want: 'message', name: 'null' })
+    const found = await helperWith(answer).helper.understand({ ...said, names: ['null'] })
+    expect(found).toEqual({ want: 'message', name: 'null' })
+  })
+
   it('says only that it failed, never what was said', async () => {
     const { helper } = helperWith(() => new Response(said.said, { status: 429 }))
     const failure = await failureOf(helper.understand(said))
