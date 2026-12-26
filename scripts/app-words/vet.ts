@@ -10,7 +10,8 @@ import type { Notes } from './notes'
 import { isYes, MOST_PAISE, rupees, within } from './pay'
 import { asked, batchesOf, idsOf, withText } from './plan'
 
-const AT_ONCE = 40
+/** With more, its thinking could fill the longest answer, which is then cut off and paid for. */
+const AT_ONCE = 22
 interface Pair {
   text: Translated['en']
   to: NonNullable<Translated['to']>

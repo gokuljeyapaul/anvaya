@@ -25,6 +25,10 @@ Written before the first answer was looked at. A change after that is marked wit
 - **A second reader** has to find at least 10 of the 12 mistakes, and may doubt at most 2 of the 12 right ones.
 - **The judge** has to prefer the right one in at least 11 of 12. Otherwise its verdict doesn't count, and we say so.
 
+## The first round of the judge
+
+Fixed on 26 December 2026, before it was asked: 100 pairs drawn with the seed 20261226, which also draws which of the two is shown first. Besides the total, it is counted for three kinds, by the English alone: **with a name or number** (it has curly brackets), **short** (up to 3 words, mostly buttons), and **other sentences**. The kinds are too small for a verdict of their own. We also count how often it prefers the first one shown, because a judge that likes the first place says little.
+
 ## What it can't say
 
 One language, short sentences of one app, one judge that is an AI too and may like what sounds like itself. Only a fluent person can say that the Tamil is good.
