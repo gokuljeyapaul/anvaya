@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, MemoryId } from '../ids'
+import { CircleId, MemoryId, SendId } from '../ids'
 import { Memory, Put } from '../memory'
 import { Timestamp, Title } from '../models'
 import { Happened, MemoryCard, Sharing } from '../timeline'
@@ -27,10 +27,14 @@ export const memories = endpoints({
     path: '/memories',
     summary: 'Gather things under a title',
     tag: 'Memories',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/memories/:memoryId', from: 'id' },
     access: signedIn,
-    input: Words.extend({ circleIds: z.array(CircleId).max(MOST_CIRCLES) }),
+    input: Words.extend({
+      circleIds: z.array(CircleId).max(MOST_CIRCLES),
+      /** The same thing sent again under the same id gives back the first, with 200. */
+      sendId: SendId.optional(),
+    }),
     output: Memory,
   },
   /** Their own, the last one made first. */

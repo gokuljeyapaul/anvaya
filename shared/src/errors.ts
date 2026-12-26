@@ -56,6 +56,8 @@ export const ERROR_STATUS = {
   sides_full: 409,
   // The story was told, or somebody else was asked instead.
   not_waiting: 409,
+  // Something else was sent under this id already. Nothing was made or changed.
+  already_sent: 409,
   // A recording that is still being cleaned. Asking again in a moment works.
   still_working: 409,
   // The family's own file.

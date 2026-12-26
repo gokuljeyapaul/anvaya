@@ -79,7 +79,7 @@ ASK_AGAIN_SECONDS=5
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1
 KEEP_LOST_FILES=1
-# Links and invitations, after they end.
+# Links and invitations, after they end. Also which things a phone has sent, so that none is made twice.
 KEEP_ENDED_LINKS=30
 # Events and AI jobs: once done, and when they failed.
 KEEP_FINISHED_WORK=7
