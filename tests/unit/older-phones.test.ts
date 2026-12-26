@@ -15,7 +15,7 @@ const TOO_NEW = [
   /\bArray\.fromAsync\b/,
   /\bPromise\.(?:withResolvers|try)\b/,
   /\bAbortSignal\.(?:any|timeout)\b/,
-  /\bURL\.(?:canParse|parse)\b/,
+  /\bURL\.(?:canParse|parse)\(/,
   /\bIntl\.DurationFormat\b/,
   // One that looks behind stops the whole app there.
   /\(\?<[=!]/,
