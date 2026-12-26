@@ -1,4 +1,4 @@
-/** @typedef {{ n: number, says: string, from: number, to: number }} Line times are in milliseconds */
+/** @typedef {{ n: number, says: string, from: number, to: number }} Line times are in milliseconds, and only a title has the number 0 */
 
 const LEAST_MS = 2200
 const MOST_MS = 6500
@@ -11,7 +11,8 @@ export const readingTime = (says) =>
 /** The numbered words as a file, which is later read out for the last film. @param {Line[]} lines */
 export function toVtt(lines) {
   const cues = lines.map(
-    ({ n, says, from, to }, i) => `\n${String(i + 1)}\n${clock(from)} --> ${clock(to)}\n${String(n)}. ${safe(says)}\n`,
+    ({ n, says, from, to }, i) =>
+      `\n${String(i + 1)}\n${clock(from)} --> ${clock(to)}\n${n === 0 ? '' : `${String(n)}. `}${safe(says)}\n`,
   )
   return `WEBVTT\n${cues.join('')}`
 }

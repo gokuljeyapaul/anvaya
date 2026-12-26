@@ -1,6 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { callAddress, Contacts, CONTACTS, digitByDigit, helplinesFor, HOME_COUNTRY } from '@anvaya/shared'
+import {
+  callAddress,
+  Contacts,
+  CONTACTS,
+  digitByDigit,
+  everyHelpline,
+  helpFor,
+  helplinesFor,
+  HOME_COUNTRY,
+} from '@anvaya/shared'
 import { describe, expect, it } from 'vitest'
 
 const phonesIn = (country: string | null, forChild = false) =>
@@ -19,6 +28,28 @@ describe('whom somebody can call', () => {
   it('without a country, or in one we know nothing about, there is only the directory', () => {
     expect([phonesIn(null), phonesIn('SG'), phonesIn('toString')]).toEqual([[], [], []])
     expect(CONTACTS.helplineDirectory).toBe('https://findahelpline.com')
+  })
+
+  it('two numbers stand in sight, and the rest is folded away with what each is for', () => {
+    expect(helpFor('IN', false)).toEqual({
+      first: [
+        { id: 'tele_manas', name: 'Tele-MANAS', phones: ['14416'] },
+        { id: 'emergency', name: null, phones: ['112'] },
+      ],
+      more: [
+        { id: 'tele_manas', name: 'Tele-MANAS', phones: ['1800-891-4416'] },
+        { id: 'emergency', name: null, phones: [] },
+      ],
+    })
+    const child = helpFor('IN', true)
+    expect(child.first.flatMap(({ phones }) => phones)).toEqual(['1098', '112'])
+    expect(child.more.flatMap(({ phones }) => phones)).toEqual(['14416', '1800-891-4416'])
+    expect(helpFor(null, false)).toEqual({ first: [], more: [] })
+  })
+
+  it('whoever looks for help themselves finds every number', () => {
+    expect(everyHelpline('IN').flatMap(({ phones }) => phones)).toEqual(['14416', '1800-891-4416', '1098', '112'])
+    expect(everyHelpline(null)).toEqual([])
   })
 
   it('a tap calls the number, and a screen reader says it digit by digit', () => {
