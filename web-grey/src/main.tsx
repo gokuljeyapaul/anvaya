@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { App } from './app'
 import './look/theme.css'
 import './look/kit.css'
+import './look/places.css'
+import './look/voice.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')

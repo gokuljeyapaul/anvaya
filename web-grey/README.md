@@ -8,7 +8,7 @@ npm run dev -w web-grey    # another: http://localhost:5173
 ```
 
 - What it does comes from `web/src/flows`. Here are only looks and words.
-- `src/look/theme.css` has every colour, the font and the corners. A theme is one block of those names. `src/look/kit.css` has the shapes, and names no colour.
+- `src/look/theme.css` has every colour, the font and the corners. A theme is one block of those names. The other files beside it have the shapes, and name no colour.
 - `src/copy/en.ts` has every visible word.
 - `data-step` and `data-needs-backend` are explained in [docs/FRONTEND.md](../docs/FRONTEND.md#the-steps).
 
