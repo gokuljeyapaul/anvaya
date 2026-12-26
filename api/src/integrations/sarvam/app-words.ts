@@ -8,10 +8,12 @@ import type { SarvamNeeds } from './client'
 
 /** With "medium" it thinks first, as for stories, and that counts too. */
 const MOST_WRITING = 16_000
+/** Nobody waits in front of a screen, and an answer that comes too late is paid for too. */
+const MINUTES_5 = 300_000
 
 /** The chat model, not Sarvam Translate, which costs more. */
 export function createAppWords(needs: SarvamNeeds): AppWordsPort {
-  const call = createClient(needs)
+  const call = createClient({ ...needs, longestWaitMs: MINUTES_5 })
   return createAppWordsBy({
     mostPaise: (question) => {
       // A letter can be more than one token, but never more than its bytes.
