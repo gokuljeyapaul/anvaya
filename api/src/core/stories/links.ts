@@ -135,7 +135,7 @@ export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise
       'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
       [threadId],
     )
-    await endFor(tx, holders)
+    endFor(tx, holders)
   })
 }
 
@@ -146,11 +146,16 @@ export async function stopLinksOf(tx: DatabasePort, maker: PersonId, circleId: C
       where thread.asked_by = $1 and thread.circle_id = $2 and used_at is null and cancelled_at is null and expires_at > now()`,
     [maker, circleId],
   )
-  await endFor(tx, holders)
+  endFor(tx, holders)
 }
 
-const endFor = (tx: DatabasePort, holders: { id: PersonId }[]) =>
-  endLinksTo(tx, [...new Set(holders.map(({ id }) => id))], 'all')
+function endFor(tx: DatabasePort, holders: { id: PersonId }[]): void {
+  endLinksTo(
+    tx,
+    holders.map(({ id }) => id),
+    'all',
+  )
+}
 
 /** True for exactly one caller, even when two answers arrive together. Never once it was cancelled. */
 export async function useLink(db: DatabasePort, linkId: string): Promise<boolean> {

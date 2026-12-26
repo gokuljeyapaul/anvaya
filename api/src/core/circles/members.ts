@@ -160,7 +160,7 @@ async function takeFaceFrom(tx: DatabasePort, circleId: CircleId, personId: Pers
     'select path from media join person on person.picture_id = media.id where person.id = $1',
     [personId],
   )
-  await endLinksTo(
+  endLinksTo(
     tx,
     others,
     faces.map(({ path }) => path),

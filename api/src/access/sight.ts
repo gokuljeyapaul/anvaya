@@ -1,25 +1,11 @@
 import type { CircleId, Gone, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
-import { isClosedFile } from './safe'
-import { KINDS } from './sight-kinds'
 import type { Kind } from './sight-kinds'
+import { sightOf, whoSees } from './sight-looking'
+import type { FileOf, Seen, Sees } from './sight-looking'
 
-/** Something whose sight may end or begin. Whether a letter has landed, only the app's own clock says. */
-export type Seen = { kind: Exclude<Kind, 'letter'>; id: string } | { kind: 'letter'; id: string; now: Date }
+export type { Seen } from './sight-looking'
 
-/** Somebody who can see one thing. */
-interface Sees {
-  kind: Kind
-  id: string
-  personId: PersonId
-}
-interface FileOf {
-  kind: Kind
-  id: string
-  path: string
-  /** Nobody may open it, not even its owner, who still sees the thing. */
-  isClosed: boolean
-}
 /** Who may no longer open what. Null means everybody, or everything. */
 interface Lost {
   personId: PersonId | null
@@ -38,13 +24,12 @@ const losses = new WeakMap<DatabasePort, Lost[]>()
  */
 export async function whileWatched<T>(tx: DatabasePort, things: readonly Seen[], change: () => Promise<T>): Promise<T> {
   const all = await withWhatHangsOn(tx, things)
-  const [before, had] = [await whoSees(tx, all, 'soon'), await filesOf(tx, all)]
+  const before = await sightOf(tx, all)
   const outcome = await change()
-  const [after, has] = [await whoSees(tx, all, 'soon'), await filesOf(tx, all)]
-  const gone = without(before, after)
-  await tellGone(tx, gone)
-  await noteLost(tx, lostFiles(gone, had, has))
-  await tellOpened(tx, without(after, before))
+  const after = await sightOf(tx, all)
+  const gone = without(before.sees, after.sees)
+  noteLost(tx, lostFiles(gone, before.files, after.files))
+  await tell(tx, gone, without(after.sees, before.sees))
   return outcome
 }
 
@@ -56,7 +41,7 @@ export async function startAnew(tx: DatabasePort, personIds: readonly PersonId[]
      select id, 'everything' from person where id = any($1::uuid[]) and login_id is not null`,
     [people],
   )
-  await noteLost(
+  noteLost(
     tx,
     people.map((personId) => ({ personId, path: null })),
   )
@@ -72,17 +57,16 @@ export async function tellNew(tx: DatabasePort, personIds: readonly PersonId[]):
 }
 
 /** For whoever may no longer open these files, though they lose nothing else. One that they still may, they ask for again. */
-export async function endLinksTo(tx: DatabasePort, personIds: readonly PersonId[], paths: string[] | 'all') {
-  await noteLost(
+export function endLinksTo(tx: DatabasePort, personIds: readonly PersonId[], paths: string[] | 'all') {
+  noteLost(
     tx,
     personIds.flatMap((personId) => (paths === 'all' ? [null] : paths).map((path) => ({ personId, path }))),
   )
 }
 
-/** Of an account that has closed, after everything else. Which links end was noted before. */
+/** Of an account that has closed, after everything else. The links they held go when the files move. */
 export async function forgetScreensOf(tx: DatabasePort, person: PersonId): Promise<void> {
   await tx.query('delete from change where person_id = $1', [person])
-  await tx.query('delete from file_link where person_id = $1', [person])
 }
 
 /** Everybody who is in one of these circles now. */
@@ -107,12 +91,12 @@ export async function peopleAround(db: DatabasePort, person: string): Promise<Pe
 }
 
 export async function peopleWhoSee(db: DatabasePort, things: readonly Seen[]): Promise<PersonId[]> {
-  return (await whoSees(db, things, 'now')).map(({ personId }) => personId)
+  return (await whoSees(db, things)).map(({ personId }) => personId)
 }
 
 /** Of these, what this person can see now. */
 export async function stillSeen(db: DatabasePort, person: PersonId, things: readonly Seen[]): Promise<Gone[]> {
-  const seen = await whoSees(db, things, 'now', person)
+  const seen = await whoSees(db, things, person)
   return seen.map(({ kind, id }) => ({ kind, id }))
 }
 
@@ -128,6 +112,7 @@ export function movingFilesAfter(db: DatabasePort, move: () => void): DatabasePo
       const outcome = await db.transaction(async (tx) => {
         const done = await work(tx)
         lost = losses.get(tx) ?? []
+        if (lost.length > 0) await endLinks(tx, lost)
         return done
       })
       if (lost.length > 0) {
@@ -150,56 +135,11 @@ function lostFiles(gone: Sees[], had: FileOf[], has: FileOf[]): Lost[] {
   ]
 }
 
-async function filesOf(db: DatabasePort, things: readonly Seen[]): Promise<FileOf[]> {
-  const found: FileOf[] = []
-  for (const kind of new Set(things.map((thing) => thing.kind))) {
-    const { files } = KINDS[kind]
-    if (files === null) continue
-    const ids = things.filter((thing) => thing.kind === kind).map(({ id }) => id)
-    found.push(
-      ...(await db.query<FileOf>(
-        `select '${kind}' as kind, gone.id, file.path,
-                exists (select 1 from media where media.path = file.path and ${isClosedFile}) as "isClosed" from unnest($1::uuid[]) as gone (id)
-           cross join lateral (${files}) as file (path) where file.path is not null`,
-        [ids],
-      )),
-    )
-  }
-  return found
-}
-
 const keyOf = ({ kind, id, personId }: Sees) => `${kind} ${id} ${personId}`
 
 function without(some: Sees[], others: Sees[]): Sees[] {
   const known = new Set(others.map(keyOf))
   return some.filter((one) => !known.has(keyOf(one)))
-}
-
-/** Now, or with what the clock opens in a moment: somebody may see that before the change ends. */
-type When = 'now' | 'soon'
-
-async function whoSees(
-  db: DatabasePort,
-  things: readonly Seen[],
-  when: When,
-  only: PersonId | null = null,
-): Promise<Sees[]> {
-  const found: Sees[] = []
-  for (const kind of new Set(things.map((thing) => thing.kind))) {
-    const { from, people, sees, soon = sees } = KINDS[kind]
-    const some = things.filter((thing) => thing.kind === kind)
-    const now = some.flatMap((thing) => (thing.kind === 'letter' ? [thing.now.toISOString()] : []))[0]
-    found.push(
-      ...(await db.query<Sees>(
-        `select '${kind}' as kind, ${kind}.id, watcher.id as "personId"
-           from ${from} join person watcher on watcher.id in (${people})
-          where ${kind}.id = any($1::uuid[]) 
-            and ($2::uuid is null or watcher.id = $2) and ${when === 'soon' ? soon : sees}`,
-        [some.map(({ id }) => id), only, ...(now === undefined ? [] : [now])],
-      )),
-    )
-  }
-  return found
 }
 
 /** A story takes its question, the replies, what is read aloud of it and its words along. */
@@ -217,38 +157,32 @@ async function withWhatHangsOn(tx: DatabasePort, things: readonly Seen[]): Promi
   return [...things.filter(({ kind }) => kind !== 'turn'), ...more]
 }
 
-async function tellGone(tx: DatabasePort, lost: Sees[]): Promise<void> {
-  if (lost.length === 0) return
+/** In one statement. The minute's own work tells of what only the clock opens: see core/changes. */
+async function tell(tx: DatabasePort, gone: Sees[], opened: Sees[]): Promise<void> {
+  if (gone.length + opened.length === 0) return
+  const told = (kind: 'post' | 'memory') => `
+    update ${kind}_circle set told_at = now()
+     where ${kind}_id in (select id from opened where kind = '${kind}') and told_at is null and shared_at <= now()`
+  const columns = (some: Sees[]) => [
+    some.map(({ personId }) => personId),
+    some.map(({ kind }) => kind),
+    some.map(({ id }) => id),
+  ]
   await tx.query(
-    `insert into change (person_id, what, kind, thing_id)
-     select person_id, 'gone', kind, gone.id from unnest($1::uuid[], $2::text[], $3::uuid[]) as gone (person_id, kind, id)
-       join person on person.id = person_id where login_id is not null`,
-    [lost.map(({ personId }) => personId), lost.map(({ kind }) => kind), lost.map(({ id }) => id)],
+    `with gone as (select * from unnest($1::uuid[], $2::text[], $3::uuid[]) as gone (person_id, kind, id)),
+          opened as (select * from unnest($4::uuid[], $5::text[], $6::uuid[]) as opened (person_id, kind, id)),
+          told_post as (${told('post')}), told_memory as (${told('memory')})
+     insert into change (person_id, what, kind, thing_id)
+       select person_id, 'gone', kind, gone.id from gone join person on person.id = person_id where login_id is not null
+       union all
+       select id, 'new', null, null from person where id in (select person_id from opened) and login_id is not null`,
+    [...columns(gone), ...columns(opened)],
   )
 }
 
-/** The minute's own work tells of what only the clock opens: see core/changes. */
-async function tellOpened(tx: DatabasePort, opened: Sees[]): Promise<void> {
-  if (opened.length === 0) return
-  await tellNew(
-    tx,
-    opened.map(({ personId }) => personId),
-  )
-  for (const kind of ['post', 'memory'] as const) {
-    const ids = opened.filter((one) => one.kind === kind).map(({ id }) => id)
-    if (ids.length === 0) continue
-    await tx.query(
-      `update ${kind}_circle set told_at = now()
-        where ${kind}_id = any($1::uuid[]) and told_at is null and shared_at <= now()`,
-      [ids],
-    )
-  }
-}
-
-async function noteLost(tx: DatabasePort, lost: Lost[]): Promise<void> {
-  if (lost.length === 0) return
-  losses.set(tx, [...(losses.get(tx) ?? []), ...lost])
-  await endLinks(tx, lost)
+/** Ended all at once when the change is done, and in one order, so two changes never wait for each other's files. */
+function noteLost(tx: DatabasePort, lost: Lost[]): void {
+  if (lost.length > 0) losses.set(tx, [...(losses.get(tx) ?? []), ...lost])
 }
 
 /** Every file that one of them holds a link to, and may not open any more this way, has to go somewhere else. */

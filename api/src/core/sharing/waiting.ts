@@ -40,6 +40,11 @@ export function createWaiting({ shareWaitMinutes, now }: Wait) {
       if (shareWaitMinutes === 0) return
       const { kind, id } = thing
       const hasChild = await isForChild(tx, thing, now())
+      const changes = await tx.query(
+        `select 1 from ${kind}_circle where ${kind}_id = $1 and ($2::boolean or shared_at > now()) limit 1`,
+        [id, hasChild],
+      )
+      if (changes.length === 0) return
       await whileWatched(tx, [thing], () =>
         tx.query(
           `update ${kind}_circle set shared_at = ${AFTER_THE_WAIT('$2')}, told_at = null
