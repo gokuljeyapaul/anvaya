@@ -522,7 +522,11 @@ For the ring of circles, each one from `seeCircles` has:
 - At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
 - Make a new one for the next thing.
 
-`usePosting`, `useAsk` and `useStartCircle` do this by themselves. They keep nothing over a reload, neither the words nor the `sendId`. At the trouble `already_sent`, say the sentence above and lead to the circle. For starting one, say that it was started with the name from before, and lead to their circles.
+`usePosting`, `useNewMemory`, `useAsk` and `useStartCircle` do this by themselves. At the trouble `already_sent`, say the sentence above and lead to the circle. For a memory, lead to their timeline. For starting a circle, say that it was started with the name from before, and lead to their circles.
+
+- **They keep nothing over a reload**, neither the words nor the `sendId`, so nobody else who uses that phone finds them. When the page was closed before an answer came, the thing may be in the circle already. So go to the circle first when they come back, not to an empty field.
+- Two tabs are two things, because somebody pressed "Send" in both.
+- The backend forgets a `sendId` after 30 days, and then the same one makes a second thing. Whoever keeps a draft on the phone has to throw it away before that, and when they sign out.
 
 ### Asking, listening and replying
 
@@ -623,7 +627,7 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 
 ### Pictures, videos and voices
 
-`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
+`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: before that, nothing can be made with it, and `createPost` answers `invalid_request`. The backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
 
 ### Timelines and posts
 

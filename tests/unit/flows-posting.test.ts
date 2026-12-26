@@ -25,7 +25,7 @@ async function posting(answers: object = {}, start: object = { circleId: 'home' 
   let uploads = 0
   const backend = scripted({
     ...{ seeProfile: yes(ARJUN), seeCircles: list([HOME, COUSINS]), seeConsents: list([]) },
-    ...{ seeLimits: yes({ messageSeconds: 60, storySeconds: 300 }), finishMedia: yes({}) },
+    ...{ seeLimits: yes({ messageSeconds: 60, storySeconds: 300 }), finishMedia: yes({ status: 'ready' }) },
     ...{ createPost: yes({ id: 'p1' }), seePost: yes({ id: 'p1' }), ...answers },
   })
   const put = vi.fn(() => Promise.resolve(true))

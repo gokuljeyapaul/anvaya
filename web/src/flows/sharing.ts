@@ -1,6 +1,7 @@
 import type { Check, CircleId, Happened, Letter, LetterDraftId, LetterId, MediaId } from '@anvaya/shared'
 import type { MemoryId, Post, PostId, SendId, Wait } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
+import { newId } from './new-id'
 import type { Stopping } from './waiting'
 
 /** Now is a post. On a day, or by slow post, it is a letter to everybody in the circle. */
@@ -109,7 +110,7 @@ export function createSharing(call: Call) {
   }
 }
 
-export const newSendId = () => crypto.randomUUID() as SendId
+export const newSendId = () => newId() as SendId
 
 export const isBeingChecked = ({ check }: Pick<Shared, 'check'>): boolean =>
   check?.status === 'checking' || check?.status === 'waiting'
