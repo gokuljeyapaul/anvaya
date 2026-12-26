@@ -15,7 +15,7 @@ Only what is proven: a request that fails with 5xx, one that the backend doesn't
 
 ## What the film shows, and what it doesn't
 
-- The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film gives that story its English. The voice is a made one.
+- The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film shows its translations as a real one would write them. The voice is a made one.
 - It has no sound. The numbered subtitles are also a file, for a voice later.
 - It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
 - It never stops a merge: `verify` doesn't know about it.

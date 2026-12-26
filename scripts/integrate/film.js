@@ -49,7 +49,8 @@ export async function film(designs, out) {
         const made = await cut(take, { tab, design: design.name, folder: work, out, name })
         await tab.close()
         await writeFile(join(out, `${name}.vtt`), toVtt(made.lines))
-        films.push(made)
+        // Where nothing was there yet, there is nothing to see in the whole film either.
+        if (take.steps.some(({ n }) => n !== take.stoppedAt)) films.push(made)
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)
       }
       done.push(await playDesign(design, { browser, voice, work, note, onTake, until }))

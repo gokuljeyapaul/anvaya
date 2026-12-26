@@ -85,7 +85,7 @@ export async function play(
     // Something that may be missing is only waited for until something after it is there.
     const until = step.optional ? steps.findIndex((other, at) => at > i && !other.optional) : i
     const names = steps.slice(i, until + 1).map(({ name }) => name)
-    const found = await waitFor(tab, names, step.named, patience)
+    const found = await waitFor(tab, names, step.named, patience, pace)
     if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
     if (found && found.name !== step.name) continue
     const { name, says } = found ? step : (steps[until] ?? step)
@@ -142,14 +142,22 @@ function startFilming({ ask }) {
   return ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
 }
 
-/** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience */
-async function waitFor(tab, names, named, patience) {
+/** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience @param {number} pace */
+async function waitFor(tab, names, named, patience, pace) {
   for (const end = Date.now() + patience; ; await sleep(LOOKS_EVERY_MS)) {
     // While a page is changing into the next one, nothing can be asked of it.
     const found = await inPage(tab, findStep, names, named).catch(() => null)
-    if (found || Date.now() > end) return found
+    if (!found && Date.now() < end) continue
+    if (!found) return null
+    // A page that has just come may still move.
+    await sleep(LOOKS_EVERY_MS + SETTLES_MS * pace)
+    const again = await inPage(tab, findStep, names, named).catch(() => null)
+    if (Date.now() > end || (again && isSame(found, again))) return again ?? found
   }
 }
+
+/** @param {any} one @param {any} other */
+const isSame = (one, other) => one.name === other.name && one.x === other.x && one.y === other.y
 
 /** @param {Tab} tab @param {Take} take @param {number} step */
 async function mark(tab, take, step) {
