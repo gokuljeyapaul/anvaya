@@ -5,7 +5,7 @@ import { boundaries } from '../../eslint.boundaries.js'
 
 const eslint = new ESLint({
   overrideConfigFile: true,
-  overrideConfig: [{ files: ['**/*.ts'], languageOptions: { parser: ts.parser } }, ...boundaries],
+  overrideConfig: [{ files: ['**/*.{ts,tsx}'], languageOptions: { parser: ts.parser } }, ...boundaries],
 })
 
 async function allows(filePath: string, imported: string) {
@@ -24,6 +24,9 @@ describe('folder boundaries', () => {
     ['api/src/jobs/index.ts', '../integrations/ports'],
     ['api/src/integrations/sarvam/speech.ts', '../ports'],
     ['web/src/screens/ask/index.ts', '../../api/client'],
+    ['web-grey/src/screens/ask.tsx', '../../../web/src/flows'],
+    ['web-grey/src/copy/en.ts', '../../../web/src/flows/say'],
+    ['web-grey/src/copy/en.ts', '../../../web/src/flows/same-words'],
   ])('%s may import %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(true)
   })
@@ -42,6 +45,8 @@ describe('folder boundaries', () => {
     ['api/src/integrations/sarvam/speech.ts', '../supabase', 'adapters never call each other'],
     ['web/src/main.tsx', '../../api/src/access/can', 'the interface only talks over HTTP'],
     ['web/src/main.tsx', '@supabase/supabase-js', 'the interface never talks to a vendor'],
+    ['web-grey/src/screens/ask.tsx', '../../../web/src/api/client', 'a design has only looks and words'],
+    ['web-grey/src/screens/ask.tsx', '../../../web/src/screens/ask', 'one design never borrows from another'],
   ])('%s may not import %s: %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(false)
   })

@@ -50,6 +50,12 @@ export const admin = byPeople({
     no: 'Not now',
   },
   evidence: 'What was shared',
+  before: {
+    title: 'What it said before',
+    one: 'One answer is for all of it.',
+    open: '“Let it be seen” opens only the newest. What it said before stays closed.',
+    closed: '“Keep it closed” closes all of it.',
+  },
   empty: 'There are no words or files in it.',
   broken: "This file can't be shown.",
   open: 'Let it be seen',
@@ -81,7 +87,7 @@ export const admin = byPeople({
     ask: { account: 'Close their account?', circle: 'Close every circle where it was shared?' },
     means: {
       account:
-        "They can't come in on any phone until it is open again. Links that they sent stop working. What they shared stays where it is.",
+        "They are signed out everywhere and can't come in. Links that they sent stop working. What they shared stays where it is. Once it is open again, they sign in as before.",
       circle:
         'Everybody in it is taken out at once, also those who did nothing wrong. Nobody can see or hear there what the family shared. Nothing is deleted.',
     },

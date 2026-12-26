@@ -1,0 +1,103 @@
+import { expect, it } from 'vitest'
+import { linkTokenIn } from '../support/browser'
+import { joins } from '../support/invitations'
+import { appaIn, arjunStartsACircle, must } from '../support/people'
+import { signsIn } from './support/play'
+import { playsWithTwoPhones } from './support/two-phones'
+
+const played = playsWithTwoPhones('voice')
+const APPA_LOGIN = { email: 'appa@example.com', password: 'filter-coffee-68' }
+/** A copy needs at least three seconds. */
+const talksLonger = () => new Promise((resolve) => setTimeout(resolve, 4500))
+
+it('Appa lends his voice with a clear yes, Arjun has a tale read in it, and Appa takes it back', async () => {
+  const { origin, local, arjun, other: appa, told } = played()
+  const { arjun: call, circle } = await arjunStartsACircle(local)
+  const who = { kind: 'already_here', personId: appaIn(circle) }
+  const invited = must(await call('invite', { circleId: circle.id, who } as never))
+  const appas = local.browser()
+  must(await joins(appas, linkTokenIn(invited.linkUrl ?? ''), APPA_LOGIN))
+  const isOff = (step: string) => appa.tab.run(`document.querySelector('[data-step="${step}"]').disabled`)
+  const lent = async () => must(await appas('seeVoice', {})).voice
+  const text = async () => String(await arjun.tab.run('document.querySelector("main").innerText'))
+
+  await appa.open(`${origin}/`)
+  await appa.types('sign-in.email', APPA_LOGIN.email)
+  await appa.types('sign-in.password', APPA_LOGIN.password)
+  await appa.taps('sign-in.go')
+  await appa.taps('me.open')
+  await appa.taps('voice.open')
+  await appa.sees('voice.record')
+  await told('Appa', 'reads what it is for')
+  await appa.taps('voice.record')
+  await appa.sees('voice.stop')
+  await talksLonger()
+  await told('Appa', 'reads a few lines aloud')
+  await appa.taps('voice.stop')
+  await appa.sees('voice.play-back')
+  await appa.taps('voice.circle')
+  await told('Appa', 'chooses his circle')
+  expect(await appa.tab.run(`document.querySelectorAll('[data-step="voice.promise"]').length`)).toBe(7)
+  await appa.sees('voice.promise')
+  await told('Appa', 'reads what he agrees to')
+  // A recording and a circle are no yes.
+  expect(await isOff('voice.lend')).toBe(true)
+  await appa.taps('voice.agree')
+  await told('Appa', 'says yes to all of it')
+  expect(await lent()).toBeNull()
+  await appa.taps('voice.lend')
+  await appa.sees('voice.lent')
+  expect(await appa.says('voice.lent')).toContain('Raman family')
+  expect((await lent())?.circles).toMatchObject([{ name: 'Raman family' }])
+  await told('Appa', 'has lent his voice')
+
+  await signsIn({ origin, arjun })
+  await arjun.open(`${origin}/circles/${circle.id}`)
+  await arjun.taps('aloud.open')
+  // He took the place that was kept for him, so it could be anybody. Nothing says that a voice was lent.
+  await arjun.sees('aloud.is-them')
+  expect(await arjun.isThere('aloud.lent')).toBe(false)
+  await told('Arjun', 'is asked whether it is really Appa')
+  await arjun.taps('aloud.is-them')
+  await arjun.sees('aloud.lent')
+  expect(await arjun.says('aloud.lent')).toContain('Appa')
+  await arjun.taps('aloud.tale')
+  await arjun.taps('aloud.voice')
+  await told('Arjun', 'chooses a tale and the voice')
+  await arjun.taps('aloud.ask')
+  await arjun.sees('aloud.play')
+  const label = await arjun.says('aloud.made-voice')
+  expect(label).toContain('Made by AI')
+  expect(label).toContain("copy of Appa's voice")
+  expect(label).toContain('Appa never recorded this')
+  await told('Arjun', 'has it, and reads that it is a made voice')
+  await arjun.taps('aloud.play')
+  const isPlaying = () => arjun.tab.run(`document.querySelector('[data-step="aloud.play"]').ariaLabel`)
+  await expect.poll(isPlaying).toBe('Stop')
+  expect(await arjun.isThere('aloud.made-voice')).toBe(true)
+  await expect.poll(isPlaying, { timeout: 10_000 }).toBe('Listen to The squirrel and the bridge')
+  expect(await text()).not.toContain('did not play')
+  await arjun.holds(360, 640)
+  await arjun.needsLetters(24)
+  expect(await arjun.tab.run('document.documentElement.scrollWidth')).toBe(360)
+  await arjun.sees('aloud.made-voice')
+  await told('Arjun', 'needs large letters')
+  await arjun.needsLetters(16)
+  await arjun.holds(390, 844)
+
+  await appa.holds(360, 640)
+  await appa.needsLetters(24)
+  expect(await appa.tab.run('document.documentElement.scrollWidth')).toBe(360)
+  await appa.taps('voice.take-back')
+  await appa.sees('voice.yes-take-back')
+  await told('Appa', 'is told what goes, in large letters')
+  expect(await lent()).not.toBeNull()
+  await appa.taps('voice.yes-take-back')
+  await appa.sees('voice.taken-back')
+  expect(await lent()).toBeNull()
+  await told('Appa', 'has taken it back')
+  // Arjun's page is still open, and nobody told it.
+  await expect.poll(() => arjun.isThere('aloud.reading'), { timeout: 20_000 }).toBe(false)
+  expect(await arjun.isThere('aloud.lent')).toBe(false)
+  await told('Arjun', 'has it no more')
+}, 180_000)

@@ -1,0 +1,47 @@
+/* THE LANGUAGES. The globe, and more room where words are longer than in English. */
+/* The way back and the globe, above the title. Without either, it takes no room. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  align-items: center;
+  margin-block: -12px -10px;
+}
+.top:not(:has(a, button)) {
+  display: none;
+}
+.top > [role='status'] {
+  flex-basis: 100%;
+}
+.globe {
+  position: relative;
+  margin-inline-start: auto;
+}
+.globe > button {
+  min-height: 48px;
+  font-weight: 500;
+}
+.globe > .card {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 3;
+  width: min(300px, 100vw - 48px);
+  max-height: 70dvh;
+  overflow: auto;
+  border: 1.5px solid var(--edge);
+}
+html:not(:lang(en)) .people {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+/* Appa's first page. Very large letters stop growing here, so that what is checked stays in sight. */
+html:not(:lang(en)) .hello h1 {
+  font-size: min(2rem, 8.6vw);
+}
+html:not(:lang(en)) .hello p {
+  font-size: min(1.3rem, 6vw);
+}
+html:not(:lang(en)) .hello p.small {
+  font-size: min(1.0625rem, 4.8vw);
+  line-height: 1.3;
+}

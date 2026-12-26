@@ -190,6 +190,11 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 
 ## 7. Release, then deploy
 
+**First, an owner reads these English sentences.** Nobody has said yes to them yet, and no release checks it. Take each line out once they have:
+
+- Everything about parents, and about where a child may be seen: `web/src/flows/same-words/children.ts`.
+- Why something for a child can't go to a circle, or stays with whoever asked: each `trouble` in `web/src/flows/same-words/agreeing.ts`.
+
 1. On GitHub, open **Actions**, then **Release**, then **Run workflow**, on `main`, and choose **release**. It tests everything and makes `v0.1.0`. Nothing is online yet.
 2. Read the note, which both owners are told of.
 3. Open **Actions**, then **Deploy**, then **Run workflow**, on `main`. Leave the tag empty for the newest release. It makes the tables, checks the connection, puts Anvaya on the internet, asks whether it is well, and lets a made-up family try it once.
