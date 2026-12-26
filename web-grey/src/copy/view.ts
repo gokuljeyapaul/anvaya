@@ -22,6 +22,7 @@ export const view = {
     },
     hello: say('Hello {name}'),
     empty: 'No story yet.',
+    opening: 'It opens by itself in a moment.',
     notOpened: "It didn't open. Try again.",
     play: 'Listen',
     toShelf: 'Back to the stories',

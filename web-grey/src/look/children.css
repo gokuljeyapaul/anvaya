@@ -44,3 +44,14 @@
   width: 48px;
   height: 48px;
 }
+/* A story whose sound is being made ready. It opens by itself. */
+@media (prefers-reduced-motion: no-preference) {
+  .book[aria-busy='true'] svg {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.3;
+  }
+}

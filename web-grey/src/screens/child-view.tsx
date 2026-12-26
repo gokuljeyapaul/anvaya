@@ -57,21 +57,30 @@ function ForGrownUps({ flow }: { flow: Flow }) {
   )
 }
 
-function Shelf({ state: { name, stories, failed }, flow }: { state: At<'shelf'>; flow: Flow }) {
+function Shelf({ state: { name, stories, failed, gettingReady }, flow }: { state: At<'shelf'>; flow: Flow }) {
   const copy = useWords()
   return (
     <Room title={copy.view.hello({ name })}>
       {stories.length === 0 && <p>{copy.view.empty}</p>}
       {stories.map(({ turnId, title, from }) => (
-        <button key={turnId} className="book" onClick={() => void flow.look(turnId)} data-step="view.story">
+        <button
+          key={turnId}
+          className="book"
+          aria-busy={turnId === gettingReady}
+          onClick={() => void flow.look(turnId)}
+          data-step="view.story"
+        >
           <Icon name="play" />
           <span>
             <b>{title}</b>
             <br />
-            {from}
+            {turnId === gettingReady ? copy.view.opening : from}
           </span>
         </button>
       ))}
+      <p role="status" className="unseen">
+        {gettingReady && copy.view.opening}
+      </p>
       <p role="alert">{failed && copy.view.notOpened}</p>
       <ForGrownUps flow={flow} />
     </Room>

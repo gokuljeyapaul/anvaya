@@ -1,4 +1,5 @@
 import type { ChildCirclesTrouble, PlaceIs } from '../child-circles'
+import type { PageTrouble } from '../page'
 import type { RequestTrouble } from '../parent-requests'
 import { byPeople, say } from '../say'
 
@@ -157,6 +158,16 @@ export const children = {
     ),
     allow: byPeople(say('Yes, {name} may be seen here')),
     wrong: byPeople('Something is wrong with what they are called here'),
+    /** For whoever runs the circle. */
+    takeOff: byPeople({
+      open: 'Take it off',
+      title: say('Take off what {name} is called here?'),
+      text: 'It goes at once, for everybody in this circle. They can say anew who they are.',
+      yes: 'Yes, take it off',
+      no: 'No, leave it',
+      done: 'It is taken off.',
+      trouble: { ...COMMON, not_found: "It isn't there any more." } satisfies Record<PageTrouble, string>,
+    }),
     trouble: {
       without_children: byPeople('This is a circle without children.'),
       child_not_allowed: byPeople(

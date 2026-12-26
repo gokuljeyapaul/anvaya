@@ -79,10 +79,11 @@ export const en = withSameWords({
 
   sound: {
     offline: 'No connection, so it could not play. Try again.',
-    still_working: 'The sound is still being made ready. Try again in a moment.',
+    gettingReady: 'The sound is being made ready. It plays by itself in a moment.',
+    still_working: 'It takes longer than usual to make the sound ready. Try again in a moment.',
     tap_again: 'Ready. Tap once more to listen.',
     failed: 'The sound did not play. Please try again.',
-  } satisfies Record<PlayTrouble, string>,
+  } satisfies Record<PlayTrouble | 'gettingReady', string>,
 
   signIn: {
     title: 'Welcome back',
