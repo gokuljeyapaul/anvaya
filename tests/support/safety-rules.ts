@@ -138,7 +138,8 @@ export class Rules {
     this.isWaitedFor = this.looked
     if (!this.disputed.has(this.looked)) this.disputed.set(this.looked, this.isOfTheLook() ? 'look' : 'reports')
     // Then it waits for an admin once more.
-    if (this.childCases.has(this.looked) && this.decided.get(this.looked) !== 'open') this.asks(this.looked)
+    const isOver = this.childCases.has(this.looked) && !this.children.has(this.looked)
+    if (isOver && this.decided.get(this.looked) !== 'open') this.asks(this.looked)
   }
   private readonly isOfTheLook = () => this.looked === 'doubted'
   admin(says: 'open' | 'closed', about: Text): void {
