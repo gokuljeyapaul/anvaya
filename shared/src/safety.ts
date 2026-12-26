@@ -42,6 +42,11 @@ export const Check = z.object({
    * don't say.
    */
   about: SafetyCategory.nullable(),
+  /**
+   * Only when they disputed it, an admin has looked since, and it stays closed. After `twice` nobody looks again unless it
+   * is changed.
+   */
+  answered: z.enum(['once', 'twice']).optional(),
   /** Show them where to find help, kindly, whatever the status. Nobody else is told. */
   help: z.boolean(),
 })

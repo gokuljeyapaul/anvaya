@@ -408,7 +408,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 
 ### 22. Disputes, and the two admins
 
-- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day.
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day. When an admin has looked since and it stays closed, its author reads so.
 - **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
 - **22.3** To everybody else, every address of the admins looks as if it were not there.
 - **22.4** The list says only what is needed to decide, and nothing about whose it is. What may be about a child comes first.
