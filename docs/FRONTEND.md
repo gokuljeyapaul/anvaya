@@ -86,7 +86,13 @@ What became of it is `useThing`:
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
 
-`useHome` also has `envelopes`: letters on their way to them, with who each is from and the day.
+`useHome` also has:
+
+- `envelopes`: letters on their way to them, with who each is from and the day.
+- `circles`, the oldest first, so that each can keep its place. `circlesInOrder(circles)` has the pinned ones first, and then the one where something arrived last.
+- `pin(circleId, pinned)`, which puts one after those that are pinned, or takes it away. How it goes is in `pinning`. At `three_pinned`, say that one has to go first.
+
+At the trouble `too_many_circles`, starting one or joining, say that they are in as many circles as one person can be, and that leaving one makes room.
 
 For the way in:
 
@@ -221,6 +227,7 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
 | `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
 | `thing.translate`                                                     | Having a letter translated                                                                     |
+| `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
 The globe, on any page:

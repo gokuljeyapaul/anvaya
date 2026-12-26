@@ -176,7 +176,12 @@ describe('the player', () => {
   it('is a part that others can use, and may only read', () => {
     const on = inside(player.on)
     expect(Object.keys(on)).toEqual(['workflow_call'])
-    expect(Object.keys(inside(inside(on.workflow_call).inputs)).toSorted()).toEqual(['commit', 'designs', 'patch'])
+    expect(Object.keys(inside(inside(on.workflow_call).inputs)).toSorted()).toEqual([
+      'commit',
+      'designs',
+      'exactly',
+      'patch',
+    ])
     expect(player.permissions).toEqual({ contents: 'read' })
     expect(play().permissions).toBeUndefined()
     expect(words(job('film').uses)).toBe('./.github/workflows/play.yml')
@@ -197,7 +202,8 @@ describe('the player', () => {
     const steps = stepsOf(play())
     const checkout = steps.find(({ uses }) => words(uses).includes('checkout'))
     expect(inside(checkout?.with)).toEqual({
-      ref: '${{ github.event.repository.default_branch }}',
+      // A release is filmed exactly as it is, and a pull request together with main.
+      ref: '${{ inputs.exactly && inputs.commit || github.event.repository.default_branch }}',
       'fetch-depth': '0',
       'persist-credentials': 'false',
     })
