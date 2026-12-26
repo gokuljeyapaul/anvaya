@@ -1,6 +1,6 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
-import { whileWatched } from '../../access/sight'
+import { peopleWhoSee, whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetFiles } from '../media'
 import type { Trash } from '../trash'
@@ -20,7 +20,7 @@ export async function stopLetters(
 
 /**
  * A child is no longer allowed in this circle. What was on its way for them never lands, and its sender keeps it. Whoever
- * has one already keeps that, and no longer reads whom it was for. Gives back who they are.
+ * has one already keeps that, and no longer reads whom it was for. Gives back who can see it.
  */
 export async function stopLettersFor(
   tx: DatabasePort,
@@ -35,11 +35,10 @@ export async function stopLettersFor(
   await stop(tx, 'letter.id = any($2::uuid[])', now, [ids])
   await stopWaiting(tx, 'letter.id = any($1::uuid[])', ids, now)
   await tx.query('update letter set is_nameless = true where id = any($1::uuid[])', [ids])
-  const readers = await tx.query<{ id: PersonId }>(
-    'select distinct person_id as id from letter_delivery where letter_id = any($1::uuid[]) and stopped_at is null',
-    [ids],
+  return peopleWhoSee(
+    tx,
+    ids.map((id) => ({ kind: 'letter', id, now })),
   )
-  return readers.map(({ id }) => id)
 }
 
 /**

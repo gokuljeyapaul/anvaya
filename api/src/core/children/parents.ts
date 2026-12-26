@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, Input, Parent, ParentRequest, PersonId } from '@anvaya/shared'
-import { allowedCircles, isAllowedIn, isParentOf } from '../../access/children-here'
+import { allowedCircles, IS_HEARD, isAllowedIn, isParentOf } from '../../access/children-here'
 import { nameFor } from '../../access/safe'
 import { tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -11,18 +11,6 @@ import { hasRoom } from './profiles'
 
 /** With whoever was asked. */
 const MOST = 2
-
-/**
- * As SQL over `guardian`, for somebody who was asked: whether they hear of it. Not from somebody they blocked, nor once
- * the two are in no circle together, nor from whoever is no parent any more.
- */
-const IS_HEARD = `guardian.agreed_at is null
-  and not exists (select 1 from block where block.by_id = guardian.person_id and block.person_id = guardian.asked_by)
-  and exists (select 1 from guardian asker
-               where asker.child_id = guardian.child_id and asker.person_id = guardian.asked_by and asker.agreed_at is not null)
-  and exists (select 1 from circle_member mine join circle_member theirs on theirs.circle_id = mine.circle_id
-               where mine.person_id = guardian.person_id and theirs.person_id = guardian.asked_by
-                 and mine.removed_at is null and theirs.removed_at is null)`
 
 interface Same {
   childId: ChildId

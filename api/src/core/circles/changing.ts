@@ -1,6 +1,6 @@
 import type { Circle, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { peopleIn, tellNew } from '../../access/sight'
+import { peopleIn, startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { endAllIn } from '../children'
 import type { Checking } from '../safety'
@@ -23,7 +23,11 @@ export function createChangeCircle({ db, now, safety }: ChangingNeeds) {
       [circleId, withoutChildren],
     )
     if (changed.length === 0) return
-    if (withoutChildren) await endAllIn(tx, circleId, now())
+    if (withoutChildren) {
+      await endAllIn(tx, circleId, now())
+      // Always, or it would say that there was something of a child that nobody had heard of.
+      await startAnew(tx, await peopleIn(tx, [circleId]))
+    }
     await tellNew(tx, await peopleIn(tx, [circleId]))
   }
 
