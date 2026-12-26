@@ -28,3 +28,9 @@ Written before the first answer was looked at. A change after that is marked wit
 ## What it can't say
 
 One language, short sentences of one app, one judge that is an AI too and may like what sounds like itself. Only a fluent person can say that the Tamil is good.
+
+## What changed after the first answers
+
+- **26 December 2026, IndicTrans2's curly brackets.** The makers' own sign kept all 12 of 12, a name 11, and leaving them as they are none. So the sign it is, by the rule above. With a name its sentences read better, because it then knows that somebody is a person, but it joins endings to the name.
+- **26 December 2026, the exam is too easy for a second reader.** `deepseek-v4.1-flash` passes it with and without thinking first (12 of 12 found, 1 and 2 right ones doubted). On 162 sentences of the app, it doubted 16 with thinking and 39 without, and many of those 39 doubts were wrong themselves. So it thinks first, although that takes about 50 times as many tokens.
+- **The first model nods.** Shown a doubt, it took 160 of 176 proposals, wrong ones too. That both agree in the end proves little. So all that was changed after a doubt is listed for a person, and for Sarvam.

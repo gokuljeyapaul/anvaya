@@ -12,7 +12,8 @@ import type { Wanted } from './plan'
 
 /** The free service is shared, so this asks little of it. */
 const MOST_REQUESTS = 40
-const AT_ONCE = 40
+/** The second model thinks long, and with more it needs over two minutes. */
+const AT_ONCE = 30
 const FIRST_MODEL = 'gemma4:31b'
 const SECOND_MODEL = 'deepseek-v4.1-flash'
 
@@ -96,6 +97,12 @@ export async function translateFree(job: Job): Promise<boolean> {
       return before && isKept(pair.to, before) ? [{ ...pair, doubts: before.doubts }] : []
     })
     work.keep(good, [...doubted, ...stays])
+    work.change(
+      good.flatMap((pair) => {
+        const before = of(pair)
+        return before && !isKept(pair.to, before) ? [{ ...before, to: pair.to }] : []
+      }),
+    )
   }
 
   async function written(by: AppWordsPort, batch: Wanted[], words: ReturnType<typeof asked>) {
@@ -149,7 +156,7 @@ function modelsFor({ settings, say, send }: Job) {
   const modelIn = (setting: string, usual: string) => [settings[setting], usual].find(Boolean) ?? usual
   return {
     first: createOllamaAppWords({ apiKey, send, model: modelIn('OLLAMA_APP_MODEL', FIRST_MODEL) }),
-    second: createOllamaAppWords({ apiKey, send, model: modelIn('OLLAMA_APP_READER', SECOND_MODEL), effort: 'none' }),
+    second: createOllamaAppWords({ apiKey, send, model: modelIn('OLLAMA_APP_READER', SECOND_MODEL) }),
   }
 }
 
@@ -177,6 +184,7 @@ function hasAgreed(to: Text, before: Again | undefined): boolean {
 function keeper({ folder, sentences, theirs, language, today, say, ...job }: Job) {
   const made = new Map<Wanted, Text>()
   let doubts: Notes['doubts'] = {}
+  const changed: Notes['changed'] = {}
   let file = job.file
   return {
     keep(pairs: Pair[], doubted: (Pair & { doubts: Doubts })[]) {
@@ -196,9 +204,17 @@ function keeper({ folder, sentences, theirs, language, today, say, ...job }: Job
       )
       saveNotes(folder, file, { ...before, doubts: { ...Object.fromEntries(others), ...doubts } })
     },
+    /** It says yes easily, so a person can see what it changed, and why. */
+    change(all: Again[]) {
+      for (const { one, to, said: was, doubts: why } of all)
+        for (const place of to === null ? [] : one.places)
+          changed[place] = { to: to ?? '', was, why: [...why.values()].map((doubt) => doubt.why) }
+      const before = readNotes(folder, language)
+      saveNotes(folder, file, { ...before, changed: { ...before.changed, ...changed } })
+    },
     finish() {
       say(`${String(made.size)} sentences are there, for free. Have a fluent reader check those with "unread".`)
-      sayDoubts(say, readNotes(folder, language).doubts)
+      sayDoubts(say, readNotes(folder, language))
     },
   }
 }

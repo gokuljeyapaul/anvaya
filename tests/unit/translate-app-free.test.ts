@@ -72,6 +72,8 @@ describe('having the app translated for free', () => {
     expect(sent.map(({ model }) => model)).toEqual([FIRST, SECOND, FIRST])
     expect(sent[2]?.sentences).toMatchObject([{ before: { text: 'அனுப்ப', why: 'The ending is wrong', better: SEND } }])
     expect([made().byAi.sentences.go?.to, notes().doubts]).toEqual([SEND, {}])
+    // It nods too easily, so a person can see what it changed and why.
+    expect(notes().changed).toEqual({ go: { to: SEND, was: 'அனுப்ப', why: ['The ending is wrong'] } })
   })
 
   it('keeps what they do not agree on for a person, with both and the reason', async () => {
@@ -89,17 +91,6 @@ describe('having the app translated for free', () => {
     const { sent, send } = both({ second: ({ text = '' }) => doubt(` ${text}`) })
     await translateApp(needs(send))
     expect([sent.length, notes().doubts]).toEqual([2, {}])
-  })
-
-  it('has the reader answer without thinking first, which costs the shared service sixty times less', async () => {
-    const { send } = both()
-    const efforts: unknown[] = []
-    const looking: typeof fetch = (url, init) => {
-      efforts.push((JSON.parse(init?.body as string) as { reasoning_effort?: string }).reasoning_effort)
-      return send(url, init)
-    }
-    await translateApp(needs(looking))
-    expect(efforts).toEqual([undefined, 'none'])
   })
 
   it('has a third wording read once more', async () => {
@@ -142,11 +133,11 @@ describe('having the app translated for free', () => {
     const en = Object.fromEntries(Array.from({ length: 90 }, (_, n) => [`s${String(n)}`, `Send ${String(n)}`]))
     const { sent, send } = both({ first: ({ english }) => english.replace('Send', SEND) })
     expect(await translateApp(needs(send, { en, mostRequests: 6 }))).toBe(0)
-    expect([sent.length, Object.keys(made().byAi.sentences).length]).toEqual([4, 80])
-    expect(said.join('\n')).toMatch(/10 .*another run/u)
+    expect([sent.length, Object.keys(made().byAi.sentences).length]).toEqual([4, 60])
+    expect(said.join('\n')).toMatch(/30 .*another run/u)
     const broken = () => Promise.resolve(new Response('{}', { status: 500 }))
     expect(await translateApp(needs(broken, { en }))).toBe(1)
-    expect(Object.keys(made().byAi.sentences)).toHaveLength(80)
+    expect(Object.keys(made().byAi.sentences)).toHaveLength(60)
   })
 })
 
@@ -195,5 +186,16 @@ describe('Sarvam as the last reader', () => {
     await vetApp({ ...needs(send, yes), onlyDoubtful: true })
     expect(sent.map(({ sentences }) => sentences.map(({ english }) => english))).toEqual([['Send it']])
     expect(notes().doubts).toEqual({})
+  })
+
+  it('counts what was changed after a doubt as doubtful, until it has read it', async () => {
+    rmSync(join(folder, 'languages'), { recursive: true })
+    const first = ({ before }: AskedSentence) => before?.better
+    const { send } = both({ first, second: ({ text }) => (text === STOP ? doubt('நிறுத்துங்கள்') : null) })
+    await translateApp(needs(send))
+    const sarvam = standIn(() => null)
+    await vetApp({ ...needs(sarvam.send, yes), onlyDoubtful: true })
+    expect(sarvam.sent[0]?.sentences.map(({ text }) => text)).toEqual(['நிறுத்துங்கள்'])
+    expect(notes().changed).toEqual({})
   })
 })

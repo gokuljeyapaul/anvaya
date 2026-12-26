@@ -52,7 +52,7 @@ export async function vetApp(needs: Needs & { onlyDoubtful?: boolean }): Promise
     say(`It didn't work: ${String(error)}. It may have been paid for. What came before it is kept.`)
     return 1
   }
-  sayDoubts(say, notes.doubts)
+  sayDoubts(say, notes)
   return 0
 
   async function readAll(): Promise<number> {
@@ -81,6 +81,7 @@ function note(notes: Notes, { text, to, places }: Pair, doubts: Doubt[]): void {
   const others = Object.entries(notes.doubts).filter(([path]) => !places.includes(path))
   const mine = doubts.length > 0 ? places.map((place) => [place, { to, by: SARVAM, doubts }] as const) : []
   notes.doubts = Object.fromEntries([...others, ...mine])
+  notes.changed = Object.fromEntries(Object.entries(notes.changed).filter(([path]) => !places.includes(path)))
 }
 
 /** What is translated as the app is now, and Sarvam hasn't read like that. The same pair is read once for all its places. */
@@ -89,7 +90,7 @@ function toRead({ en, onlyDoubtful }: Needs & { onlyDoubtful?: boolean }, file: 
   for (const { path, text } of sentencesOf(en)) {
     const there = file.byAi.sentences[path]
     if (!there?.to || !isSame(there.en, text) || isVetted(notes.vetted[path], there)) continue
-    if (onlyDoubtful && !notes.doubts[path]) continue
+    if (onlyDoubtful && !notes.doubts[path] && !notes.changed[path]) continue
     const key = JSON.stringify([text, there.to])
     const pair = pairs.get(key) ?? { text, to: there.to, places: [] }
     pairs.set(key, { ...pair, places: [...pair.places, path] })
