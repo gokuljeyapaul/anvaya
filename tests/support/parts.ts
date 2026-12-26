@@ -10,9 +10,10 @@ const LONG: Record<string, number> = {
   'lock-order-circles.test.ts': 232,
   'lock-order-posts.test.ts': 179,
   'lock-order-accounts.test.ts': 171,
-  'lock-order-children.test.ts': 107,
+  'lock-order-children.test.ts': 142,
   'disputes-attacks.test.ts': 92,
   'gatherings-attacked.test.ts': 88,
+  'pairs-for-a-child.test.ts': 87,
   'child-cases-wait-at-once.test.ts': 83,
 }
 const SHORT = 8
