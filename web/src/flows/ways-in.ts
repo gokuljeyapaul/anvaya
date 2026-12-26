@@ -41,6 +41,8 @@ export type WaysInState =
 /** Every `proof` is the password they have now. It isn't used while `provesBy` is `passkey`: then the phone asks them. */
 export interface WaysInFlow extends Flow<WaysInState> {
   open: () => Promise<void>
+  /** They begin a change, or leave one. What was said about the last one goes. */
+  startAgain: () => void
   /** A passkey on this phone. */
   addPasskey: (proof?: string) => Promise<void>
   /** Also ends the recovery code, so offer `newCode` right after it. */
@@ -133,6 +135,9 @@ export function createWaysIn(call: Call, passkeys: Passkeys): WaysInFlow {
     async open() {
       // A code that is on the screen would be gone for good.
       if (state.now().show !== 'recovery_code') await load()
+    },
+    startAgain() {
+      change({ did: null, trouble: null })
     },
     addPasskey: (proof = '') => does(() => proven('add_passkey', proof, putOnThisPhone), 'added_passkey'),
     removePasskey: (passkeyId, proof = '') =>
