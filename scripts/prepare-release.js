@@ -1,11 +1,12 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { ourHyperdrives, stop } from './cloudflare.js'
 
 /**
  * Writes what a release needs and the repository doesn't hold: the settings with the real Hyperdrive in them, and every
- * secret, exactly as it was saved. Prints nothing but what is wrong.
+ * secret, exactly as it was saved. When the teaser is in front, it goes beside the website, which is built before
+ * this. Prints nothing but what is wrong.
  *
  *   node scripts/prepare-release.js <settings file, beside api/wrangler.jsonc> <secrets file>
  */
@@ -22,10 +23,12 @@ const NOTHING_SHARED = '. Without SARVAM_API_KEY nothing could be shared, becaus
 if (missing.length > 0)
   stop(`Not saved: ${missing.join(', ')}${missing.includes('SARVAM_API_KEY') ? NOTHING_SHARED : ''}`)
 if (!['off', 'resend'].includes(EMAIL)) stop('EMAIL must be off or resend.')
+if (!['teaser', 'app'].includes(config.vars.FRONT_PAGE)) stop('FRONT_PAGE must be teaser or app.')
 const [hyperdrive, ...others] = (await ourHyperdrives()) ?? []
 if (hyperdrive === undefined || others.length > 0)
   stop('There must be one Hyperdrive called anvaya. Run "Set up" first.')
 
+if (config.vars.FRONT_PAGE === 'teaser') putTheTeaserInFront()
 writeFileSync(
   settingsFile,
   JSON.stringify({
@@ -37,3 +40,14 @@ writeFileSync(
 )
 const secrets = Object.fromEntries(names.map((name) => [name, process.env[name]]))
 writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 })
+
+/** From its one place, with the rules for the browser that it has there. They are for that page only. */
+function putTheTeaserInFront() {
+  const teaser = join(import.meta.dirname, '../teaser')
+  const website = join(import.meta.dirname, '../api', config.assets.directory)
+  const [everywhere, rules] = [/^\/\*$/m, readFileSync(join(teaser, '_headers'), 'utf8')]
+  if (!everywhere.test(rules)) stop('teaser/_headers has no rules for the page.')
+  mkdirSync(website, { recursive: true })
+  copyFileSync(join(teaser, 'index.html'), join(website, 'teaser.html'))
+  writeFileSync(join(website, '_headers'), rules.replace(everywhere, '/teaser'))
+}

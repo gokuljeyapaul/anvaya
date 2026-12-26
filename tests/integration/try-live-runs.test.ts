@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process'
 import { createServer, request as ask } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { buffer } from 'node:stream/consumers'
 import { fileURLToPath } from 'node:url'
 import { afterAll, expect, it, vi } from 'vitest'
-import { browsersFor, startsLocally } from '../support/local'
+import { browsersFor, startsLocally, watchTerminal } from '../support/local'
 import { freePort } from '../support/terminal'
 
 const SLOW = 60_000
@@ -36,6 +37,7 @@ const STEPS = [
 
 /** One public address, as when it is live: the API at /api, with files beside it. */
 async function opensPublicly(breaks: (what: string) => boolean = () => false) {
+  watchTerminal()
   const port = await freePort()
   const address = `http://127.0.0.1:${String(port)}`
   const local = await start({ DATABASE: 'memory', FILES: 'memory', WEB_ORIGIN: address })
@@ -43,7 +45,7 @@ async function opensPublicly(breaks: (what: string) => boolean = () => false) {
   const secrets = new Set<string>()
 
   const passOn = async (from: IncomingMessage, to: ServerResponse) => {
-    const body = Buffer.concat(await Array.fromAsync(from as AsyncIterable<Buffer>))
+    const body = Buffer.from(await buffer(from))
     const { url = '/', method = 'GET', headers } = from
     const what = `${method} ${url.replace(/^\/api/, '')}`
     asked.push({ what, body: body.length < 5000 ? body.toString() : '' })
@@ -83,7 +85,7 @@ async function opensPublicly(breaks: (what: string) => boolean = () => false) {
     },
     /** Anybody can read what it prints. */
     expectSaidLittle: (said: string) => {
-      for (const line of said.trim().split('\n')) expect(line).toMatch(/^(?:yes|no ) {2}[\w ,’]+, \d+\.\d s$/)
+      for (const line of said.trim().split('\n')) expect(line).toMatch(/^(?:yes|no ) {2}[\w ,’-]+, \d+\.\d s$/)
       for (const { email, password } of accounts()) secrets.add(email).add(password)
       for (const secret of secrets) expect(said).not.toContain(secret)
     },

@@ -4,7 +4,7 @@ How to put Anvaya on the internet for the first time. You need a browser and a p
 
 **Nobody has followed this guide yet.** Everything was tested against stand-ins, never against the real services. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
 
-There is no website to look at yet, only the part behind it. At the end, one address answers `{"ok":true}`.
+There are no screens to look at yet, only the part behind them. At the end, the address shows the teaser, and `/api/health` behind it answers `{"ok":true}`. When screens are chosen, `FRONT_PAGE` in [api/wrangler.jsonc](../api/wrangler.jsonc) goes from `teaser` to `app`, and the next release shows them instead.
 
 Only want a page there for now, that says what is coming? See [Only the teaser](#only-the-teaser).
 
@@ -27,7 +27,7 @@ From now on the page is published again whenever it changes on `main`. To stop t
 | Cloudflare refused the address                 | Remove the DNS record called `anvaya`, and check that the domain is **Active**. Then run it again |
 | Anvaya itself is at the address now            | All is well. Set `TEASER` to `off`                                                                |
 
-**When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
+**When Anvaya itself goes live,** set `TEASER` to `off` before step 7. **Deploy** then takes the address from the teaser by itself, so remove nothing first. If you forget, the teaser still never takes it back. The app shows the same page in front, from then on as it was at the last release. Afterwards you can delete the Worker called `anvaya-teaser` at Cloudflare.
 
 ## Before you begin
 
@@ -201,6 +201,8 @@ Nothing goes live unless every step before it worked. If only the last one fails
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
+Then see whether it all works, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
+
 Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
 
 After this, **Clean up** runs by itself every night at about 3 in the morning in India. It keeps every lost file and fails when there are unusually many: more than 20, or more than one in ten. It removes nothing at all once the database was put back from a backup, because that has forgotten the newest recordings. Find out why first. If they may really go, run it by hand with **clean**, and put the number it names under **lost**. `main` is never deployed by itself: each time, you run **Deploy**.
@@ -325,6 +327,8 @@ To have another person agree each time, make an environment called `start-fresh`
 **Repository variable:** `TEASER`. Left out, the teaser isn't published. `on` turns it on.
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
+
+**Before families come, go back to** `DAILY_LIMIT_INR` 75, `SAFETY_DAILY_LIMIT_INR` 25, `SAFETY_PERSON_DAILY_INR` 5, `DAILY_SHARE_INR` 20 and `NEW_ACCOUNTS_DAILY_MAX` 200. While we only try things they are 10, 5, 2, 5 and 20. With those, one person can share about three spoken things in a day, and a recording can have 3 minutes at most.
 
 Some of those hold down what the AI costs:
 

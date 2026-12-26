@@ -34,8 +34,6 @@ describe('the teaser', () => {
     ;[house, tools] = [await newFolder(), await newFolder()]
     cloudflare = standInCloudflare(await newFolder())
     await copyRepository(house, '')
-    await mkdir(join(house, 'teaser'))
-    await cp(fileURLToPath(new URL('../../teaser/', import.meta.url)), join(house, 'teaser'), { recursive: true })
     for (const name of ['npx', 'curl']) {
       await writeFile(join(tools, name), STAND_IN)
       await chmod(join(tools, name), 0o755)
