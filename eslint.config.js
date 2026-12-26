@@ -34,7 +34,7 @@ export default defineConfig(
       'no-console': 'error',
     },
   },
-  { files: ['web/**/*.{ts,tsx}'], extends: [hooks.configs.flat.recommended] },
+  { files: ['{web,web-grey}/**/*.{ts,tsx}'], extends: [hooks.configs.flat.recommended] },
   {
     files: ['tests/**/*.ts'],
     rules: {

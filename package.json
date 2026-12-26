@@ -5,7 +5,8 @@
   "workspaces": [
     "shared",
     "api",
-    "web"
+    "web",
+    "web-grey"
   ],
   "scripts": {
     "dev:api": "npm run dev -w api",
