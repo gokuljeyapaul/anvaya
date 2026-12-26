@@ -34,7 +34,7 @@ export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesN
       const [heard] = await db.query<Heard>(HEARD, [person, last])
       if (!heard) throw new Error('The database did not say what has changed')
       const next = await seals.write(person, `${String(now().getTime())} ${shortened(heard.seen)}`)
-      const rest = { next, askAgainInSeconds: askAgainSeconds }
+      const rest = { live: false, next, askAgainInSeconds: askAgainSeconds }
       if (last === null || heard.isBehind || heard.startAnew)
         return { startAnew: true, gone: [], hasNew: false, ...rest }
       return { startAnew: false, gone: await reallyGone(person, heard.gone), hasNew: heard.hasNew, ...rest }

@@ -46,6 +46,7 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 48   | Safe to share: the first look at everything, reports, blocks and taking things out of a circle                                                   | 21.1 to 21.19                  |
 | 52   | Asking for one's child, a second elder without an account, a title for a conversation, and certain days of a timeline                            | 5.4, 11.13, 13.11, 17.11       |
 | 60   | Calm sharing: a wait before private things and things for children open, and taking back everywhere at once                                      | 27.1 to 27.15                  |
+| 61   | The live line, so that open screens hear within two seconds                                                                                      | 28.1 to 28.10                  |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward

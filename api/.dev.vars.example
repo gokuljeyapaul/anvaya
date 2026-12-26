@@ -69,6 +69,8 @@ LETTER_DAYS_MAX=10
 SHARE_WAIT_MINUTES=10
 # How often an open screen asks what has changed. 1 or more.
 ASK_AGAIN_SECONDS=5
+# Tells open screens at once when something has changed: memory, or off.
+LIVE=memory
 
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1
