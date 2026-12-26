@@ -1,11 +1,13 @@
 import type { Child, Post } from '@anvaya/shared'
-import { useChildPosts } from '../../../web/src/flows'
+import type { useChildPosts } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { Link } from '../router'
 import { aboutPost } from './timeline'
 
+type PostsOf = ReturnType<typeof useChildPosts>
+
 /** What they shared for this child, and sharing or asking something new. */
-export function ForThisChild({ child: { id, name } }: { child: Child }) {
+export function ForThisChild({ child: { id, name }, posts }: { child: Child; posts: PostsOf }) {
   const copy = useWords()
   return (
     <>
@@ -15,14 +17,13 @@ export function ForThisChild({ child: { id, name } }: { child: Child }) {
       <Link to={`/ask?child=${id}`} className="big quiet" data-step="child.ask">
         {copy.children.ask({ name })}
       </Link>
-      <Posts childId={id} />
+      <Posts posts={posts} />
     </>
   )
 }
 
-function Posts({ childId }: { childId: Child['id'] }) {
+function Posts({ posts: [state, flow] }: { posts: PostsOf }) {
   const copy = useWords()
-  const [state, flow] = useChildPosts(childId)
   if (state.show !== 'ready') return null
   const { posts, more } = state.data
   if (posts.length === 0) return null

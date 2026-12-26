@@ -1,6 +1,6 @@
 import type { ChildId } from '@anvaya/shared'
 import { useState } from 'react'
-import { useChild } from '../../../web/src/flows'
+import { useChild, useChildPosts, useShelf } from '../../../web/src/flows'
 import type { ChildPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
@@ -19,14 +19,19 @@ interface Props {
 /** One child, for the adult who looks after them. */
 export function ChildScreen({ childId }: { childId: ChildId }) {
   const [state, flow] = useChild(childId)
+  const shelf = useShelf(childId)
+  const posts = useChildPosts(childId)
   if (state.show === 'removed') return <Removed name={state.name} />
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
+  // All at once, or a button moves away from under a finger.
+  if (shelf[0].show === 'loading' || posts[0].show === 'loading')
+    return <NotNow show="loading" again={() => undefined} />
   const { child } = state.data
   return (
     <Page title={child.name} back="/children" bar>
       <GiveThePhone child={child} />
-      <ShelfOf child={child} />
-      <ForThisChild child={child} />
+      <ShelfOf child={child} shelf={shelf} />
+      <ForThisChild child={child} posts={posts} />
       <Profile page={state.data} flow={flow} />
       <Remove page={state.data} flow={flow} />
     </Page>

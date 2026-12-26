@@ -1,5 +1,6 @@
 import type { Child, OnShelf, TurnId } from '@anvaya/shared'
-import { useChildren, useShelf } from '../../../web/src/flows'
+import { useChildren } from '../../../web/src/flows'
+import type { useShelf } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { Link } from '../router'
 
@@ -37,9 +38,8 @@ export function OntoAShelf({ storyId }: { storyId: TurnId }) {
 }
 
 /** What this child finds, as their adult sees it. */
-export function ShelfOf({ child }: { child: Child }) {
+export function ShelfOf({ child, shelf: [state, flow] }: { child: Child; shelf: ReturnType<typeof useShelf> }) {
   const copy = useWords()
-  const [state, flow] = useShelf(child.id)
   if (state.show !== 'ready') return null
   const { stories, isBusy, trouble } = state.data
   return (
