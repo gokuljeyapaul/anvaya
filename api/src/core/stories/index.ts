@@ -1,15 +1,17 @@
 import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import { saidNotThem } from '../../access/knowing'
-import { hasBlocked, wasOpened } from '../../access/safe'
+import { hasBlocked } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 import { setConsent } from '../consent'
+import type { PlayLink } from '../links'
 import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import type { Checking } from '../safety'
 import type { Trash } from '../trash'
+import { isFirstHeld } from './held'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { createAsking } from './asking'
@@ -21,14 +23,16 @@ import { cancelLinks, holdTeller, openLink, tellerOf, useLink } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
+import { createOpenings } from './opening'
+import type { OpeningNeeds } from './opening'
 import { createSides } from './sides'
 import { createRenaming } from './title'
 import { confirmSpeaker, findThread, readThread } from './threads'
 import { createTurns } from './turns'
 
-export interface StoriesNeeds extends AskingNeeds {
+export interface StoriesNeeds extends AskingNeeds, OpeningNeeds {
   db: DatabasePort
-  files: FilesPort
+  playLink: PlayLink
   jobs: Jobs
   media: Pick<MediaDoor, 'startRecording' | 'recordings' | 'mayMakeLink'>
   /** Starts work on what has just been saved. Nobody waits for it. */
@@ -38,11 +42,12 @@ export interface StoriesNeeds extends AskingNeeds {
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
+  shareWaitMinutes: number
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
 export function createStories(needs: StoriesNeeds) {
-  const { db, files, jobs, media, trash, forgetUnneeded, background } = needs
+  const { db, playLink, jobs, media, trash, forgetUnneeded, background } = needs
   const { recordings } = media
   const { describe, readAloudOf } = createDescribing(needs)
   const { addTurn, readSaid, mayUse, sentBefore, looked } = createTurns(needs)
@@ -70,6 +75,7 @@ export function createStories(needs: StoriesNeeds) {
 
     confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
+    ...createOpenings(needs),
     rename: createRenaming(needs, describe),
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
@@ -124,22 +130,24 @@ export function createStories(needs: StoriesNeeds) {
       return { ...replied, turn: seen?.turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
-    async deleteTurn(turnId: TurnId): Promise<void> {
-      await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash, forgetUnneeded }))
+    /** `not_found` for a question that has just opened. */
+    async deleteTurn(turnId: TurnId): Promise<'deleted' | 'not_found'> {
+      const done = await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash, forgetUnneeded }))
       background(trash.empty())
+      return done
     },
 
     /** Null when the turn was only written, never spoken. `still_working` for the moment it takes to clean it. */
-    async play(turnId: TurnId): Promise<Output<'play'> | 'still_working' | null> {
+    async play(viewer: PersonId, turnId: TurnId): Promise<Output<'play'> | 'still_working' | null> {
       const [turn] = await db.query<{ path: string | null; isReady: boolean }>(
         `select turn.audio_path as path, ${IS_READY} as "isReady" from turn where turn.id = $1`,
         [turnId],
       )
       if (!turn?.path) return null
-      return turn.isReady ? files.playLink(turn.path) : 'still_working'
+      return turn.isReady ? playLink(db, viewer, turn.path, { kind: 'turn', id: turnId }) : 'still_working'
     },
 
-    seeQuestion: ({ threadId }: LinkCaller) => seeQuestion(db, threadId, readAloudOf, files),
+    seeQuestion: (caller: LinkCaller) => seeQuestion(db, caller, { readAloudOf, playLink }),
 
     /** Null when they or the question have gone, or whoever asked doesn't run the circle any more. */
     startAnswerUpload({ threadId }: LinkCaller, promised: Input<'startAnswerUpload'>) {
@@ -183,21 +191,11 @@ export function createStories(needs: StoriesNeeds) {
   }
 }
 
-/** Whether their own question or story here has never been open to the other. */
-const isFirstHeld = async (tx: DatabasePort, threadId: ThreadId, author: PersonId) =>
-  (
-    await tx.query(
-      `select 1 from turn where thread_id = $1 and author_id = $2 and kind <> 'reply'
-        and not ${wasOpened({ kind: 'turn', id: 'turn.id' })}`,
-      [threadId, author],
-    )
-  ).length > 0
-
 export { readGatherings } from './cards'
-export { forgetStoriesIn, forgetStoriesOf } from './closing'
+export { forgetStoriesIn, forgetStoriesOf, forgetWaitingQuestionsOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
-export { LINKS_DAILY_MAX } from './links'
+export { LINKS_DAILY_MAX, stopLinksOf } from './links'
 export type { LinksMax } from './links'
 
 export type Answered = Refusal | 'saved' | 'recording_missing' | 'link_used'

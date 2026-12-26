@@ -84,6 +84,8 @@ export interface WorldOptions {
   safetyPersonDailyPaise?: number
   /** How long sharing waits for the first look before it answers `checking`. Otherwise long, for a slow machine. */
   safetyWaitMs?: number
+  /** How long what was private, or is for a child, waits. Not at all here, though the live app takes at least a minute. */
+  shareWaitMinutes?: number
   /** How long a message and a story may be. Otherwise an hour, so that other tests needn't care. */
   messageMostSeconds?: number
   storyMostSeconds?: number
@@ -162,6 +164,7 @@ export async function createWorld({
     linkSecret: LINK_SECRET,
     dailySharePaise: dailyLimitPaise,
     safetyWaitMs: 60_000,
+    shareWaitMinutes: 0,
     messageMostSeconds: 3600,
     storyMostSeconds: 3600,
     ...chosen,

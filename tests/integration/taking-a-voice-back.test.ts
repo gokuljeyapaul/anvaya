@@ -61,6 +61,9 @@ describe('taking a voice back while a story is being read in it', () => {
       expect(await seeReading(arjun, id)).toEqual({ ok: false, error: 'not_found' })
       expect(await readingsIn(arjun, circle)).toEqual([])
       expect([...world.files.stored]).toEqual([])
+      // Open screens hear for a day which reading went, and that says nothing else.
+      await hoursPass(world.db, 25, ['change'])
+      await world.tick()
       expect(JSON.stringify(await everything(world))).not.toContain(id)
     },
   )

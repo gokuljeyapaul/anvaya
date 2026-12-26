@@ -19,6 +19,7 @@ const TABLES = [
   ...['voice', 'voice_circle', 'reading', 'reading_job', 'helper_conversation', 'helper_day'],
   ...['session', 'password_reset', 'guess', 'sent_once'],
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key'],
+  ...['change', 'file_link'],
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
   ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'closed_file', 'report', 'block', 'taken_out'],
 ]
@@ -36,11 +37,13 @@ export function createWipe({ db, files, signIn }: WipeNeeds) {
     // What the police may need stays, here too. Only somebody who may decide that can take it out of the database.
     const kept = await db.query<{ path: string }>('select unnest(paths) as path from child_case')
     const keep = new Set(kept.map(({ path }) => path))
-    for (const path of (await listFiles(files)).keys()) {
+    for (const path of (await listFiles(db, files)).keys()) {
       if (keep.has(path)) continue
       await files.remove([path]).catch((error: unknown) => failed.push(error))
     }
     if (failed.length > 0) throw failed[0]
+    // Only now, because it says where the files are.
+    await db.query('delete from file_place where path <> all ($1::text[])', [[...keep]])
   }
 
   /** They stop belonging together at the same moment, so whatever fails after that, it can be run again. */

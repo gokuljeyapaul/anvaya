@@ -72,9 +72,11 @@ export function createSharing(call: Call) {
       const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, sendId, ...(draftId && { draftId }) } as const
       return made(await call('sendLetter', letter), (sent) => ofLetter(sent, [circleId]))
     },
-    /** An older post in one more circle, or in one less. */
-    show: (postId: PostId, circleId: CircleId, shared: boolean) =>
-      shared ? call('sharePost', { postId, circleId }) : call('unsharePost', { postId, circleId }),
+    /** Who would see an older post there, and when. It has to be shown before they say yes. */
+    look: (postId: PostId, circleId: CircleId) => call('seePostSharing', { postId, circleId }),
+    /** In one more circle, with the `mark` of what they were just shown. Or null, for one less. */
+    show: (postId: PostId, circleId: CircleId, mark: string | null) =>
+      mark === null ? call('unsharePost', { postId, circleId }) : call('sharePost', { postId, circleId, mark }),
     async lookAgain(shared: Shared): Promise<Shared> {
       const { circleIds } = shared
       const now =

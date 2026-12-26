@@ -1,4 +1,5 @@
 import type { PersonId, ThreadId } from '@anvaya/shared'
+import { startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { inOrder } from './closed-files'
 
@@ -38,9 +39,14 @@ export async function forgetTitlesOf(tx: DatabasePort, person: PersonId, threadI
 export async function handOverSafety(tx: DatabasePort, before: PersonId, now: PersonId): Promise<void> {
   await tx.query('update safety_check set author_id = $2 where author_id = $1', [before, now])
   await tx.query(`update closed_file set author_id = $2 where ${inOrder('author_id = $1')}`, [before, now])
-  await tx.query(
+  const blockers = await tx.query<{ id: PersonId }>(
     `insert into block (by_id, person_id) select by_id, $2 from block where person_id = $1 and by_id <> $2
-     on conflict do nothing`,
+     on conflict do nothing returning by_id as id`,
     [before, now],
+  )
+  // All else that this account has written is hidden from them from now on.
+  await startAnew(
+    tx,
+    blockers.map(({ id }) => id),
   )
 }

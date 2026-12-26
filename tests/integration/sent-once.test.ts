@@ -50,6 +50,7 @@ describe('the phone lost the answer, and sends it again', () => {
     ['createMemory', () => ({ title: 'Hi', text: null, happened: null, things: [], circleIds: [circle.id] })],
     ['sendLetter', () => ({ circleId: circle.id, to: 'everyone', text: 'Hi', mediaIds: [], sendAs: 'now' })],
     ['ask', () => ({ circleId: circle.id, tellerId: appaIn(circle), question: QUESTION, withoutJoining: true })],
+    ['startCircle', () => ({ name: 'Another' })],
   ])('%s gives back the first with 200, and changes nothing more', async (name, input) => {
     const once = async () => answerTo(world, arjun, name, { ...input(), sendId: ID })
     const first = await once()

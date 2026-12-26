@@ -1,4 +1,4 @@
-import type { PersonId, SendId } from '@anvaya/shared'
+import type { PersonId, SendId, ThreadId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { signedWith } from './secret-token'
 
@@ -8,8 +8,11 @@ export interface Sending {
   begin: (tx: DatabasePort) => Promise<void>
   /** Last in the same transaction, so what was refused leaves nothing behind. */
   keep: (tx: DatabasePort, madeId: string) => Promise<void>
-  /** Always the same, so a private link can be given once more although nobody ever wrote it down. */
-  linkToken: () => Promise<string>
+  /**
+   * Always the same for this question, so its private link can be given once more although nobody ever wrote it down.
+   * Another question never gets it, not even when the id comes again after we forgot it.
+   */
+  linkToken: (threadId: ThreadId) => Promise<string>
 }
 
 /** What came of it, or in words why nothing did. */
@@ -90,7 +93,7 @@ export function createSentOnce({ db, linkSecret }: OnceNeeds) {
           ...[by, sendId, print, madeId],
         ])
       },
-      linkToken: () => signedWith(linkSecret, `sent-link/${by}/${sendId}`),
+      linkToken: (threadId) => signedWith(linkSecret, `sent-link/${by}/${sendId}/${threadId}`),
     }
     const again = async (before: { madeId: Id; print: string }) => {
       if (before.print !== print) return 'already_sent'

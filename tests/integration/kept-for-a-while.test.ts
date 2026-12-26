@@ -226,7 +226,8 @@ describe('things that are kept for a while', () => {
     await uploads(world, nila, jpeg(), JPEG)
     await world.files.lose('nobody/knows')
     // What a day's checks cost goes by itself, because it says who shared. What was looked at is a record.
-    await world.db.query('truncate safety_spending, safety_look')
+    // What open screens have to hear is kept for a day, and goes by itself too.
+    await world.db.query('truncate safety_spending, safety_look, change')
     await daysPass(world, 400)
     const sizes = async () => Object.entries(await everything(world)).map(([name, rows]) => [name, rows.length])
     const before = await sizes()

@@ -12,6 +12,7 @@ export interface ChildStoriesNeeds {
 }
 
 export interface GoodStory {
+  guardianId: PersonId
   /** What the teller is called. */
   from: string
   scenes: Scene[]
@@ -45,7 +46,7 @@ export function createReadForChild({ db, jobs, theatre }: ChildStoriesNeeds): Re
     const { from, guardianId } = heard
     const scenes = await approvedScenes(guardianId, turnId)
     const seen = await hashToken(JSON.stringify([from, judgement.kind, judgement.mood, scenes]))
-    return { from, scenes, seen }
+    return { guardianId, from, scenes, seen }
   }
 }
 

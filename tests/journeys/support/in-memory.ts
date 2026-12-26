@@ -1,6 +1,7 @@
 import { expect } from 'vitest'
 import { API_VERSION } from '@anvaya/shared'
 import { WEB_ORIGIN } from '../../support/api'
+import { WAIT } from '../../support/calm'
 import { clearsAll, daysPass } from '../../support/housekeeping'
 import { minutesPass } from '../../support/letter-drafts'
 import { createWorld } from '../../support/world'
@@ -12,6 +13,8 @@ const SOME = 3
 /** All of Anvaya in memory, with a real database and the made-up AI, post and storage that every other test has. */
 export async function inMemory(): Promise<Place> {
   const world = await createWorld()
+  // The other tests share at once. Here it is as in the live app.
+  world.change({ shareWaitMinutes: WAIT })
   return {
     has: new Set(['time', 'emails', 'planted', 'ai', 'rehearsal']),
     origin: WEB_ORIGIN,

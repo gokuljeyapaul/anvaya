@@ -75,6 +75,7 @@ async function meet(one: Write, other: Write, who: () => Promise<People>): Promi
     const { at, goOn, ends } = await port.stop(() => one(family, { ...server, ...outside }), {
       after,
       onlyHolding: true,
+      onlyLocking: true,
     })
     if (at === null) {
       // Nothing stopped it and nobody was in its way, or a refusal would prove nothing.
@@ -104,8 +105,8 @@ it.each(LOCKING_MOST)(
     }
     expect(stuck).toEqual({})
   },
-  // What is shared is looked at too, so there are twice as many places to stop at.
-  240_000,
+  // What is shared is looked at too, and open screens are told, so there are many more places to stop at.
+  480_000,
 )
 
 it.each(Object.entries(CHANGES))(

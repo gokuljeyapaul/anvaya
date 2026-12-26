@@ -14,7 +14,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor, Refusal } from '../media'
 import type { Describe } from './describing'
 import { holdGathering } from './holding'
-import { createLink, createLinkCount, linkMadeWith, mayUseLink } from './links'
+import { cancelUnused, createLink, createLinkCount, linkMadeWith, mayUseLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { findThread, readThread } from './threads'
 import { createTurns } from './turns'
@@ -74,7 +74,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
   const withoutLink = (threadId: ThreadId) => ({ linkUrl: `${webOrigin}/threads/${threadId}`, expiresAt: null })
   const linkTo = async (tx: DatabasePort, threadId: ThreadId, { tellerId, byLink, sending }: Question) =>
     byLink && (await mayUseLink(tx, tellerId))
-      ? createLink(tx, needs, threadId, tellerId, await sending?.linkToken())
+      ? createLink(tx, needs, threadId, tellerId, await sending?.linkToken(threadId))
       : withoutLink(threadId)
 
   /** Null when the teller isn't someone else in this circle. */
@@ -156,7 +156,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
     async askedBefore(asker: PersonId, threadId: ThreadId, sending: Sending): Promise<Asked | null> {
       const thread = await findThread(db, asker, threadId, describe)
       if (!thread?.turns.some(({ kind }) => kind === 'question')) return null
-      const link = await linkMadeWith(db, needs, threadId, await sending.linkToken())
+      const link = await linkMadeWith(db, needs, threadId, await sending.linkToken(threadId))
       return { thread, ...(link ?? withoutLink(threadId)) }
     },
 
@@ -271,9 +271,3 @@ async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadI
   )
   return held
 }
-
-/** Only the last link to somebody opens. One that brought a story still shows that it arrived. */
-const cancelUnused = (tx: DatabasePort, threadId: ThreadId) =>
-  tx.query('update link set cancelled_at = now() where thread_id = $1 and used_at is null and cancelled_at is null', [
-    threadId,
-  ])

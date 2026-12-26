@@ -1,5 +1,6 @@
-import type { LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
+import type { CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
 import type { SentOnce } from '../access/sent-once'
+import type { Circles } from '../core/circles'
 import type { Letters } from '../core/letters'
 import type { Memories } from '../core/memories'
 import type { Posts } from '../core/posts'
@@ -9,6 +10,7 @@ import { orInvalid, orRefused } from './results'
 import type { Handlers } from './types'
 
 export interface SendingModules {
+  circles: Circles
   letters: Letters
   memories: Memories
   posts: Posts
@@ -16,9 +18,16 @@ export interface SendingModules {
   stories: Stories
 }
 
-/** What somebody sends to their family. Sent twice under the same id, it is still one thing. */
-export function createSendingHandlers({ letters, memories, posts, sentOnce, stories }: SendingModules) {
+/** What somebody sends to their family, and the circle it goes to. Sent twice under the same id, it is still one thing. */
+export function createSendingHandlers({ circles, letters, memories, posts, sentOnce, stories }: SendingModules) {
   return {
+    startCircle: async (input, { caller: { personId: by }, wasThere }) =>
+      orRefused(
+        await sentOnce.send({ by, action: 'circle', input }, wasThere, {
+          make: (sending) => circles.start(by, input, sending),
+          seeAgain: (circleId: CircleId) => circles.find(by, circleId),
+        }),
+      ),
     createPost: async (input, { caller: { personId: by }, wasThere }) =>
       orRefused(
         await sentOnce.send({ by, action: 'post', input }, wasThere, {
