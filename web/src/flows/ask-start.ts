@@ -6,6 +6,8 @@ export interface AskStart {
   personId?: string | undefined
   circleId?: string | undefined
   words?: string | undefined
+  /** They came from the page of this child. */
+  childId?: string | undefined
   /** One more question in a gathering that they began. Give its circle too. */
   gatheringId?: string | undefined
   /** The thread that made them ask. The new question remembers it. Give its circle too. */
