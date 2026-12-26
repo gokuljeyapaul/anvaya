@@ -137,7 +137,7 @@ describe('the other parent', () => {
 describe('being asked to look after a child', () => {
   const request = {
     ...{ childId: 'k', name: 'Kuttima', askedBy: MEERA },
-    circles: [{ circleId: 'family', name: 'The family' }],
+    circles: [{ circleId: 'family', name: 'The family', isClosed: false }],
   }
   const isAsked = async (answers: object = {}) => {
     const backend = scripted({ seeParentRequests: list(request), ...answers })

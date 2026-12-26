@@ -29,8 +29,7 @@ export const CHANGES: Record<string, Write> = {
  * For the tests of the order of locks. They are in several files, so that they run beside each other: together they
  * take most of ten minutes.
  */
-export function meetings() {
-  const database = realDatabase()
+export function meetings(database = realDatabase()) {
   let outside: Outside
   let server: Server
   let port: ReturnType<typeof stoppable>
@@ -66,10 +65,16 @@ export function meetings() {
    * Holds one wherever it has just locked something, and lets the other run until it ends or has to wait. If both then
    * want what the other has, they would wait for ever. So this finds every pair that takes two locks in another order.
    */
-  async function meet(one: Write, other: Write, who: () => Promise<People>): Promise<string[]> {
+  async function meet(
+    one: Write,
+    other: Write,
+    who: () => Promise<People>,
+    prepare: (family: Family) => Promise<unknown> = () => Promise.resolve(),
+  ): Promise<string[]> {
     const stuck: string[] = []
     for (let after = 1; after < MOST_STEPS; after += 1) {
       const family: Family = await aFamily(database().pool, await who())
+      await prepare(family)
       const { at, goOn, ends } = await port.stop(() => one(family, { ...server, ...outside }), {
         after,
         onlyHolding: true,
@@ -102,8 +107,20 @@ export function meetings() {
     return stuck
   }
 
+  /** The same, for one change that isn't in the list, in a family that is made ready for it. */
+  async function meetSome(one: Write, others: string[], prepare: (family: Family) => Promise<unknown>) {
+    const stuck: Record<string, string[]> = {}
+    for (const name of others) {
+      const other = CHANGES[name]
+      if (!other) throw new Error(`There is no ${name}`)
+      const found = await meet(other, one, () => Promise.resolve(people), prepare)
+      if (found.length > 0) stuck[name] = found
+    }
+    return stuck
+  }
+
   /** A new Ravi each time, because his account is gone afterwards. */
   const meetClosing = (one: Write) => meet(one, ({ ravi }) => closeAccount(ravi.call, { password: PASSWORD }), newRavi)
 
-  return { meetAll, meetClosing }
+  return { meetAll, meetSome, meetClosing }
 }
