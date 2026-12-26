@@ -21,7 +21,6 @@ export function createCircleHandlers(
 ) {
   return {
     seeCircles: async (_input, { caller }) => whole(await circles.of(caller.personId)),
-    startCircle: (input, { caller }) => circles.start(caller.personId, input),
     seeCircle: ({ circleId }, { caller }) => {
       circles.noteOpened(circleId)
       return circles.see(caller.personId, circleId)

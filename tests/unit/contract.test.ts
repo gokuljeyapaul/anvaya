@@ -155,6 +155,8 @@ describe('the contract', () => {
       // Here, and for one's own timeline, a day and nobody.
       'seeCircleTimeline.to',
       'seeMember.personId',
+      'seeMemorySharing.circleId',
+      'seePostSharing.circleId',
       'seeTimeline.to',
       'sendLetter.draftId',
       'sendLetter.forChildId',
@@ -163,6 +165,7 @@ describe('the contract', () => {
       'sendLetter.to',
       'shareMemory.circleId',
       'sharePost.circleId',
+      'startCircle.sendId',
       'startLetterDraft.mediaIds',
       'takeBackInvitation.invitationId',
       'takeBackReport.reportId',

@@ -18,6 +18,24 @@ export type Happened = z.infer<typeof Happened>
 /** The calendar repeats every 400 years, and JavaScript misreads the years before 100. */
 const daysIn = (year: number, month: number) => new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate()
 
+/** Something that was shared, and that nobody else can see before then. */
+export const Wait = z.object({ circleId: CircleId, opensAt: Timestamp })
+export type Wait = z.infer<typeof Wait>
+
+/** What sharing something with one circle means. Everything a screen has to say before it is done. */
+export const Sharing = z.object({
+  /** Everybody else who is in this circle now. Whoever joins later sees it too. */
+  people: z.array(Named),
+  /** It is for a child, or something in it is. */
+  hasChild: z.boolean(),
+  isShared: z.boolean(),
+  /** When it opens, or would if it was shared now. Null when that is at once, or was before. */
+  opensAt: Timestamp.nullable(),
+  /** To send back with the yes. It stands for these people, for this child, and for whether it waits. */
+  mark: z.string(),
+})
+export type Sharing = z.infer<typeof Sharing>
+
 export const Post = z.object({
   id: PostId,
   author: Named,
@@ -32,6 +50,8 @@ export const Post = z.object({
   changed: z.boolean(),
   /** Where it is shared. Null for everyone but its author. */
   circles: z.array(CircleId).nullable(),
+  /** Where nobody else can see it yet, and until when it can still be stopped. Left out for everyone but its author. */
+  waits: z.array(Wait).optional(),
   /** Null for everyone but its author: something old may have been shared only now. */
   createdAt: Timestamp.nullable(),
   check: Check.optional(),
@@ -47,6 +67,8 @@ export const MemoryCard = z.object({
   happened: Happened.nullable(),
   /** Where it is shared. Null for everyone but its owner. */
   circles: z.array(CircleId).nullable(),
+  /** Where nobody else can see it yet, and until when it can still be stopped. Left out for everyone but its owner. */
+  waits: z.array(Wait).optional(),
   /** Null for everyone but its owner. */
   createdAt: Timestamp.nullable(),
   check: Check.optional(),

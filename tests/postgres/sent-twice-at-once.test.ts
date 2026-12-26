@@ -1,4 +1,4 @@
-import type { Output } from '@anvaya/shared'
+import type { Circle, Output } from '@anvaya/shared'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import { newPerson, PASSWORD, send, startAlone } from '../support/circles'
@@ -45,25 +45,30 @@ async function family() {
 const asks = (call: Call, circle: { id: string }, tellerId: string, sendId: string) =>
   send<Output<'ask'>>(call, 'ask', { circleId: circle.id, tellerId, question: QUESTION, withoutJoining: true, sendId })
 
-it.each(['post', 'memory', 'letter', 'thread'] as const)('five tries at the same moment make one %s', async (what) => {
-  const { call, circle, showsPicture } = await family()
-  for (let round = 0; round < 5; round += 1) {
-    const sendId = crypto.randomUUID()
-    const mediaId = await showsPicture()
-    const makes = {
-      post: () => createPost(call, { mediaIds: [mediaId], circleIds: [circle.id], sendId }),
-      memory: () => createMemory(call, { title: 'Summer', things: [put('media', mediaId)], sendId }),
-      letter: () => sendLetter(call, circle, { to: 'everyone', mediaIds: [mediaId], ...{ sendId } }),
-      thread: () => asks(call, circle, appaIn(circle), sendId),
+it.each(['post', 'memory', 'letter', 'thread', 'circle'] as const)(
+  'five tries at the same moment make one %s',
+  async (what) => {
+    const { call, circle, showsPicture } = await family()
+    const before = (await countOf(what)) ?? 0
+    for (let round = 0; round < 5; round += 1) {
+      const sendId = crypto.randomUUID()
+      const mediaId = await showsPicture()
+      const makes = {
+        post: () => createPost(call, { mediaIds: [mediaId], circleIds: [circle.id], sendId }),
+        memory: () => createMemory(call, { title: 'Summer', things: [put('media', mediaId)], sendId }),
+        letter: () => sendLetter(call, circle, { to: 'everyone', mediaIds: [mediaId], ...{ sendId } }),
+        thread: () => asks(call, circle, appaIn(circle), sendId),
+        circle: () => send<Circle>(call, 'startCircle', { ...FAMILY, sendId }),
+      }
+      const made = await Promise.all([1, 2, 3, 4, 5].map(() => makes[what]()))
+      const found = made.map((one) => must(one as Result<{ id?: string; linkUrl?: string }>))
+      expect(new Set(found.map(({ id, linkUrl }) => linkUrl ?? id)).size).toBe(1)
+      expect(await countOf(what)).toBe(before + round + 1)
     }
-    const made = await Promise.all([1, 2, 3, 4, 5].map(() => makes[what]()))
-    const found = made.map((one) => must(one as Result<{ id?: string; linkUrl?: string }>))
-    expect(new Set(found.map(({ id, linkUrl }) => linkUrl ?? id)).size).toBe(1)
-    expect(await countOf(what)).toBe(round + 1)
-  }
-  // Only the first of each five counts, and ten a day are fine.
-  if (what === 'thread') expect(await countOf('link')).toBe(5)
-})
+    // Only the first of each five counts, and ten a day are fine.
+    if (what === 'thread') expect(await countOf('link')).toBe(5)
+  },
+)
 
 it('the last private link of the day, asked for twice at once, is there for both', async () => {
   const { call, circle } = await family()

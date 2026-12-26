@@ -1,7 +1,8 @@
 import type { CircleId, Language, PersonId, Reading, ReadingId, TurnId } from '@anvaya/shared'
-import { maySeeReading } from '../../access/seeing-readings'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
-import { READING_PLACE, READING_STATUS } from '../../jobs'
+import { maySeeReading, READING_PLACE } from '../../access/seeing-readings'
+import type { DatabasePort } from '../../integrations/ports'
+import { READING_STATUS } from '../../jobs'
+import type { PlayLink } from '../links'
 import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Shelf } from '../tales'
@@ -20,7 +21,7 @@ interface Row {
 }
 
 interface Needs {
-  files: Pick<FilesPort, 'playLink'>
+  playLink: PlayLink
   shelf: Shelf
 }
 
@@ -44,9 +45,9 @@ function findReadings(db: DatabasePort, viewer: PersonId, which: string, params:
   )
 }
 
-async function open({ files, shelf }: Needs, row: Row): Promise<Reading> {
+async function open(db: DatabasePort, { playLink, shelf }: Needs, viewer: PersonId, row: Row): Promise<Reading> {
   const { id, circleId, taleId, turnId, language, voice, askedBy, status, path } = row
-  const link = status === 'ready' ? await files.playLink(path) : null
+  const link = status === 'ready' ? await playLink(db, viewer, path, { kind: 'reading', id }) : null
   return {
     ...{ id, circleId, language, voice, askedBy, status, madeByAi: true },
     what: turnId === null ? tale(shelf, taleId ?? '', language) : { kind: 'story', turnId },
@@ -66,7 +67,7 @@ export async function readReadings(
   params: unknown[],
 ): Promise<Reading[]> {
   const rows = await findReadings(db, viewer, which, params)
-  return Promise.all(rows.map((row) => open(needs, row)))
+  return Promise.all(rows.map((row) => open(db, needs, viewer, row)))
 }
 
 /** Null when `before` is not a place in a list. */
@@ -86,5 +87,5 @@ export async function pageOf(
     [circleId, from?.at ?? null, from?.id ?? null, limit + 1],
   )
   const { shown, next } = pageFrom(rows, limit)
-  return { items: await Promise.all(shown.map((row) => open(needs, row))), next }
+  return { items: await Promise.all(shown.map((row) => open(db, needs, viewer, row))), next }
 }

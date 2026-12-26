@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, LetterDraftId, PostId, SendId } from '../ids'
-import { Entry, Happened, Post } from '../timeline'
-import { Done, listOf, MediaIds, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
+import { Entry, Happened, Post, Sharing } from '../timeline'
+import { Done, listOf, Mark, MediaIds, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ postId: PostId })
 const InCircle = z.object({ postId: PostId, circleId: CircleId })
@@ -99,6 +99,21 @@ export const timelines = endpoints({
     input: One,
     output: Done,
   },
+  /** Before it is shared with a circle, and after. Asking shares nothing. */
+  seePostSharing: {
+    method: 'GET',
+    path: '/posts/:postId/circles/:circleId',
+    summary: 'See who in a circle a post would reach, and when',
+    tag: 'Timelines',
+    statuses: [200],
+    access: member('change_post', 'post'),
+    input: InCircle,
+    output: Sharing,
+  },
+  /**
+   * For exactly the people that `seePostSharing` showed: `look_again` when that has changed. What nobody else could see
+   * yet, or is for a child, waits before it opens. Sharing it again changes nothing.
+   */
   sharePost: {
     method: 'PUT',
     path: '/posts/:postId/circles/:circleId',
@@ -106,9 +121,10 @@ export const timelines = endpoints({
     tag: 'Timelines',
     statuses: [204],
     access: member('change_post', 'post'),
-    input: InCircle,
+    input: InCircle.extend({ mark: Mark }),
     output: Done,
   },
+  /** Before it has opened, nobody else ever learns of it. After that, it is gone from everywhere at once. */
   unsharePost: {
     method: 'DELETE',
     path: '/posts/:postId/circles/:circleId',

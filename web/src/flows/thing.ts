@@ -1,5 +1,5 @@
 import type { Circle, CircleId, Letter, LetterId, Member, Memory, MemoryId } from '@anvaya/shared'
-import type { Post, PostId, Profile, RequestInput } from '@anvaya/shared'
+import type { Post, PostId, Profile, RequestInput, Sharing } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
@@ -17,7 +17,15 @@ export type Thing =
 
 /** Nothing changed then. `landed`: a letter can't be taken back any more. `left_circle`: take it out of the circles they left. */
 export type ChangeTrouble =
-  'offline' | 'signed_out' | 'landed' | 'left_circle' | 'taken_out' | 'check_needed' | 'too_long' | 'failed'
+  | 'offline'
+  | 'signed_out'
+  | 'landed'
+  | 'left_circle'
+  | 'taken_out'
+  | 'check_needed'
+  | 'too_long'
+  | 'look_again'
+  | 'failed'
 export type Doing = { is: 'nothing' | 'working' | 'taken_away' } | { is: 'refused'; why: ChangeTrouble }
 
 export interface ThingPage {
@@ -38,8 +46,13 @@ export interface ThingFlow extends Flow<PageState<ThingPage>> {
   change: (what: Omit<RequestInput<'changePost'>, 'postId'>) => Promise<boolean>
   /** Deletes their post, takes back a letter that hasn't landed, or removes their own copy of one that has. */
   takeAway: () => Promise<void>
-  /** Their own post, in one more circle or in one less. */
-  share: (circleId: CircleId, shared: boolean) => Promise<void>
+  /** Who would see their own post in one more circle, and when. Show it, and only then ask for their yes. */
+  lookAtSharing: (circleId: CircleId) => Promise<Sharing | null>
+  /**
+   * Their own post, in one more circle with the `mark` of what they said yes to, or in one less with null. After
+   * `look_again` show them anew who would see it.
+   */
+  share: (circleId: CircleId, mark: string | null) => Promise<void>
   /** Asks AI for the letter in the reader's own language. */
   translate: () => Promise<void>
 }
@@ -52,6 +65,7 @@ const TROUBLE: Partial<Record<Refused, ChangeTrouble>> = {
   taken_out: 'taken_out',
   check_needed: 'check_needed',
   too_long_to_share: 'too_long',
+  look_again: 'look_again',
 }
 
 const made = <T>(result: Result<T>, make: (data: T) => Thing): Result<Thing> =>
@@ -135,8 +149,14 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
       const isGone = await does(() => going, 'taken_away')
       if (!isGone && isOpen) await page.open()
     },
-    async share(circleId, shared) {
-      if (which.kind === 'post') await does(() => sharing.show(which.id, circleId, shared), 'nothing')
+    async lookAtSharing(circleId) {
+      if (which.kind !== 'post') return null
+      const seen = await sharing.look(which.id, circleId)
+      if (!seen.ok) doing.set({ is: 'refused', why: TROUBLE[seen.error] ?? 'failed' })
+      return seen.ok ? seen.data : null
+    },
+    async share(circleId, mark) {
+      if (which.kind === 'post') await does(() => sharing.show(which.id, circleId, mark), 'nothing')
     },
     async translate() {
       const seen = page.now()

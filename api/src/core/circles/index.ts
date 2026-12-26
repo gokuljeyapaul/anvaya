@@ -1,5 +1,7 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
@@ -30,8 +32,8 @@ export function createCircles(needs: CirclesNeeds) {
   const { db, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
-      const { circleId, named } = await db.transaction(async (tx) => {
+    async start(starter: PersonId, { name, teller }: Input<'startCircle'>, sending?: Sending): Promise<Circle> {
+      const start = async (tx: DatabasePort) => {
         await mustStillBeHere(tx, starter)
         const circleId = await insertedId<CircleId>(
           tx,
@@ -47,13 +49,16 @@ export function createCircles(needs: CirclesNeeds) {
           named.push({ kind: 'person', id: await makePlace(tx, starter, circleId, teller) })
         }
         for (const which of named) await safety.mark(tx, which, starter)
-        return { circleId, named }
-      })
+        return { id: circleId, named }
+      }
+      const { id, named } = await db.transaction(onceOnly(sending, start))
       await safety.settled(...named)
-      return seeCircle(db, starter, circleId)
+      return seeCircle(db, starter, id)
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
+    /** Null when they aren't in it, or it was closed. */
+    find: (viewer: PersonId, circleId: CircleId) => findCircle(db, viewer, circleId),
     /** Null when they aren't in it. */
     member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 

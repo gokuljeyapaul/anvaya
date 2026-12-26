@@ -122,9 +122,9 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 
 ## Sending again when no answer came
 
-A phone can lose the answer although everything was saved. So `POST /posts`, `/letters`, `/memories` and `/circles/:circleId/threads` take a `sendId`: a UUID that the phone makes up once for each thing somebody sends. It may be left out, and then sending twice makes two, as before.
+A phone can lose the answer although everything was saved. So `POST /posts`, `/letters`, `/memories`, `/circles` and `/circles/:circleId/threads` take a `sendId`: a UUID that the phone makes up once for each thing somebody sends. It may be left out, and then sending twice makes two, as before.
 
-- **The same `sendId` with the same content gives back the first one,** with `200` instead of `201`. Nothing is made, counted, paid for or told to anybody again, and it doesn't matter that its files or its draft are used by now. It comes back as it is today. A question has the same `linkUrl` and `expiresAt` as the first time.
+- **The same `sendId` with the same content gives back the first one,** with `200` instead of `201`. Nothing is made, counted, paid for or told to anybody again, and it doesn't matter that its files or its draft are used by now. It comes back as it is today: one for a child that still waits opens when it would have, one that was unshared stays unshared, and a private link that was cancelled stays dead. A question has the same `linkUrl` and `expiresAt` as the first time.
 - **`404 not_found`** when the first one was deleted or taken back since, or its circle can't be opened any more. It is never made again.
 - **`409 already_sent`** when the same `sendId` comes with other content, or for another kind of thing. Nothing is made or changed.
 - What was refused isn't remembered, so it can be corrected and sent again with the same `sendId`.
@@ -183,7 +183,7 @@ A private link is only for somebody's first story. When they are asked again, `l
 `POST /recordings`, `POST /question/recordings` and `POST /media` each take `contentType` and `bytes`, and answer with an address to `PUT` the file to within an hour.
 
 - Send exactly as many bytes as you said, or the storage refuses them.
-- The address to play or see a file works for 10 minutes. Ask again for each play, and never keep it.
+- The address to play or see a file works for 5 minutes, and ends before that when somebody who has it may no longer open the file. Ask again for each play, and once more when it stops loading. Never keep it.
 - What comes back isn't the same file: hidden details are taken out, and the sound or picture stays as it was.
 
 ## What AI makes of a story

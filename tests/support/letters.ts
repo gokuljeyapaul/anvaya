@@ -45,6 +45,8 @@ export interface Letter {
   /** Where AI got the words, before their writer corrected them. Left out when somebody typed them. */
   textFrom?: 'speech' | 'pages'
   forChild?: ForChild
+  /** For its sender only, while nobody else knows of it. */
+  opensAt?: string
 }
 /** `letter` is null for any other kind. */
 export type LetterEntry = Entry & { letter: Letter | null }

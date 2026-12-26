@@ -67,7 +67,8 @@ For sharing something, `usePosting({ circleId })`, where a circle is only what t
 
 What became of it is `useThing`:
 
-- `change`, `share(circleId, shared)`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, false)` for each circle in it that isn't in `circles` any more.
+- Before their own post goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `share(circleId, null)` takes it out of one.
+- `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
 
@@ -277,7 +278,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 ### Sending once
 
-`createPost`, `sendLetter`, `createMemory` and `ask` take a `sendId`, so that pressing "Send" again never sends a second one.
+`createPost`, `sendLetter`, `createMemory`, `ask` and `startCircle` take a `sendId`, so that pressing "Send" again never sends a second one.
 
 - Make it with `crypto.randomUUID()` when somebody begins to write or record, and keep it beside the draft, also over a reload. Send the same one until an answer comes: at `offline`, `failed`, or after closing the page.
 - Any answer that works is the thing they sent, whether it was new or not. Show it as sent.
@@ -289,7 +290,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
-- `seeThread` gives the story and its replies, and `play` an address for the sound that works for 10 minutes, so ask again for each play. **The original always plays**, whatever happened to the AI.
+- `seeThread` gives the story and its replies, and `play` an address for the sound that works for 5 minutes, so ask again for each play. **The original always plays**, whatever happened to the AI.
 - Until whoever asked says "Yes, that's Appa" with `confirmSpeaker`, only they can hear the story. After it, **the whole circle can**. Say so before they tap. Replies stay between the two.
 - `understanding.status` is `waiting` at first. Ask again every few seconds, and stop once it is anything else. With `daily_limit` it goes on by itself on another day. At `too_long`, say that the recording is kept, and too long to write down. At `unknown_length`, say that it is kept, and can't be written down.
 - When a turn has `readAloud`, show its `text` and play its `url`: it is the question, or something typed, in this person's own language. An elder who has joined needs it as much as Appa with his link. Mark it as made by AI, with the original one tap away.
@@ -395,6 +396,33 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 
 `happened` may be only a year, or a month. Show just what is known.
 
+### Sharing calmly
+
+`seePostSharing` and `seeMemorySharing` give all that a warning needs. Show it before every `sharePost` and `shareMemory`:
+
+> **Share this with Raman family?** Arjun, Meera and Paati will see it. It is about a child. It opens at 10:42, and until then you can stop it. Whoever has seen it can remember it or take a picture of it.
+
+- Send the `mark` back with the yes. For `look_again`, somebody has joined, or the thing has changed: ask for it again and show it once more. Never send the yes again by yourself.
+- When `opensAt` is null, it opens at once. Leave that sentence out, and say so.
+- A post, letter or question for a child waits too, though it was made straight into a circle. Say so beside the button.
+- A thing of one's own with `waits` isn't there for anybody else yet: "Opens at 10:42" with a large "Stop it", which is `unsharePost`, `unshareMemory`, `takeBackLetter` for a letter with `opensAt`, or `deleteTurn` for a question with `opensAt`. Say "Stopped. Nobody saw it." When less than ten seconds are left, say only "Taken back.", since it may just have opened.
+- For a private link to a question for a child, say "It opens at 10:42. Send it after that." Before, it is `link_unusable`, as if there were none.
+- Say before a change that it begins the ten minutes anew. When a post comes to be for a child, their own memories with it in them wait anew too.
+- "Just for me" on something from a circle is `createMemory` with that one thing and no circles. Say that it is gone from there too when its owner takes it back. When nothing is left in it, say "What was here is gone.", and offer to delete it.
+
+### Taking away at once
+
+Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
+
+- Ask every `askAgainInSeconds` while the screen is visible, and at once when it comes back to the front or online. A hidden screen asks nothing.
+- For each thing in `gone`, take it off the screen and out of memory in the same moment, without a word about why. Stop it if it plays, take `src` away from every `audio`, `video` and `img` that showed it, call `load()`, and forget its address. Also when it is inside something else, such as a memory.
+- With `startAnew`, drop everything that others shared, and ask for it again.
+- With `hasNew`, ask again for what the screen shows. Say "Something new", and don't move what somebody is reading.
+- `sign_in_required` means: drop everything, and show signing in.
+- **A file's address can end before its time.** When something stops loading, ask `seeMedia` or `play` once more. Only `not_found` means that it is gone.
+- **Keep nothing private on the phone:** not in storage, not in a service worker, not in the page that "back" brings up again. On `pagehide`, empty the media elements. When `pageshow` says `persisted`, cover everything until `seeChanges` has answered.
+- A phone in a child's hand asks `seeChildStories` every 10 seconds while a story is open, and drops one that is no longer there.
+
 ### Letters
 
 - `sendLetter` goes `now`, by `post`, or `at` a time. By post it takes days, as it really would between the two cities. For `city_needed`, ask where those people live.
@@ -493,7 +521,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
 | `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
-| `createPost`, `sendLetter`, `createMemory`, `ask`                                                                                   | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
+| `createPost`, `sendLetter`, `createMemory`, `ask`, `startCircle`                                                                    | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |
 

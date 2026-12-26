@@ -23,7 +23,7 @@ import {
   takeBackReport,
 } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
-import { createPost, deletePost, seePost, seesIn, writes } from '../support/timelines'
+import { createPost, deletePost, seePost, seesIn, sharePostWith, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 
 /** Little enough to be shared, but not nothing: one report of it as intimate keeps it closed. */
@@ -188,7 +188,7 @@ it('something held or reported answers exactly like something that never was', a
   for (const postId of [held, reported, never]) {
     expect(await seePost(meera.call, postId)).toEqual(NOT_FOUND)
     expect(await report(meera.call, { kind: 'post', id: postId })).toEqual(NOT_FOUND)
-    expect(await send(meera.call, 'sharePost', { postId, circleId: circle.id })).toEqual(NOT_FOUND)
+    expect(await sharePostWith(meera.call, postId, circle, 'made-up')).toEqual(NOT_FOUND)
     const memory = { ...mine, things: [{ kind: 'post', id: postId }] }
     expect(await send(meera.call, 'createMemory', memory)).toEqual({ ok: false, error: 'invalid_request' })
   }

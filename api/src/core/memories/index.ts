@@ -1,11 +1,12 @@
-import type { CircleId, Input, Memory, MemoryId, PersonId } from '@anvaya/shared'
+import type { Input, Memory, MemoryId, PersonId } from '@anvaya/shared'
 import { onceOnly } from '../../access/sent-once'
 import type { Sending } from '../../access/sent-once'
+import { whileWatched } from '../../access/sight'
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillToCome } from '../posts'
-import { isTakenOut } from '../safety'
 import type { Checking } from '../safety'
+import type { Waiting } from '../sharing'
 import { CHANGED_AT, readMemory } from './reading'
 import { filesLeftOut, filesOf, mayPut, putIn } from './things'
 import type { MediaNeeds } from './things'
@@ -17,12 +18,13 @@ export interface MemoriesNeeds {
   media: MediaNeeds
   now: () => Date
   safety: Pick<Checking, 'mark' | 'settled'>
+  waiting: Pick<Waiting, 'shareNew' | 'waitAnew'>
 }
 
 type Refused = 'not_found' | 'invalid_request'
 
-/** What people gather under a title, for themselves and their circles. Owns: memory, memory_circle, memory_thing. */
-export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
+/** What people gather under a title, for themselves and their circles. Owns: memory, memory_thing. */
+export function createMemories({ db, media, now, safety, waiting }: MemoriesNeeds) {
   async function readOwn(tx: DatabasePort, owner: PersonId, memoryId: MemoryId): Promise<Memory> {
     const memory = await readMemory(tx, owner, memoryId, now())
     if (!memory) throw new Error('A memory disappeared while being saved')
@@ -61,7 +63,7 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
         )
         if (!memory) throw new Error('An insert returned no id')
         await putIn(tx, memory.id, things)
-        await shareWith(tx, memory.id, circleIds)
+        await waiting.shareNew(tx, { kind: 'memory', id: memory.id }, circleIds)
         await safety.mark(tx, { kind: 'memory', id: memory.id })
         return readOwn(tx, owner, memory.id)
       }
@@ -90,6 +92,7 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
         const leftOut = await filesLeftOut(tx, media, { owner, memoryId, things })
         if (!leftOut) return 'invalid_request'
 
+        const was = await writtenIn(tx, memoryId)
         await tx.query(
           `update memory set title = $2, text = $3, happened_year = $4, happened_month = $5, happened_day = $6,
                   changed_at = greatest(date_trunc('milliseconds', now()), changed_at + interval '1 millisecond')
@@ -98,6 +101,7 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
         )
         await putIn(tx, memoryId, things)
         for (const id of leftOut) await media.drop(tx, id)
+        if ((await writtenIn(tx, memoryId)) !== was) await waiting.waitAnew(tx, { kind: 'memory', id: memoryId })
         await safety.mark(tx, { kind: 'memory', id: memoryId })
         return readOwn(tx, owner, memoryId)
       })
@@ -111,35 +115,14 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
         if (!(await hold(tx, memoryId))) return false
         await media.hold(tx, await filesOf(tx, memoryId))
         const files = await filesOf(tx, memoryId)
-        await tx.query('delete from memory where id = $1', [memoryId])
+        await whileWatched(tx, [{ kind: 'memory', id: memoryId }], () =>
+          tx.query('delete from memory where id = $1', [memoryId]),
+        )
         for (const id of files) await media.drop(tx, id)
         return true
       })
       media.emptyTrash()
       return removed
-    },
-
-    /** Sharing it again changes nothing, not even when it arrived. */
-    async share(
-      owner: PersonId,
-      { memoryId, circleId }: Input<'shareMemory'>,
-    ): Promise<'shared' | 'taken_out' | Refused> {
-      const which = { kind: 'memory', id: memoryId } as const
-      const shared = await db.transaction(async (tx) => {
-        if (!(await isStillIn(tx, owner, [circleId]))) return 'invalid_request'
-        if (!(await hold(tx, memoryId))) return 'not_found'
-        if (await isTakenOut(tx, which, [circleId])) return 'taken_out'
-        await shareWith(tx, memoryId, [circleId])
-        await safety.mark(tx, which)
-        return 'shared'
-      })
-      if (shared === 'shared') await safety.settled(which)
-      return shared
-    },
-
-    /** Also from a circle its owner has left. */
-    async unshare({ memoryId, circleId }: Input<'unshareMemory'>): Promise<void> {
-      await db.query('delete from memory_circle where memory_id = $1 and circle_id = $2', [memoryId, circleId])
     },
   }
 }
@@ -147,6 +130,18 @@ export function createMemories({ db, media, now, safety }: MemoriesNeeds) {
 /** The title, the text, and the year, month and day it happened. */
 function inColumns({ title, text, happened }: Pick<Memory, 'title' | 'text' | 'happened'>) {
   return [title, text, happened?.year ?? null, happened?.month ?? null, happened?.day ?? null]
+}
+
+/** All that its owner put there, to tell whether it has changed. */
+async function writtenIn(tx: DatabasePort, memoryId: MemoryId): Promise<string> {
+  const rows = await tx.query(
+    `select title, text, happened_year, happened_month, happened_day,
+            (select json_agg(coalesce(post_id, turn_id, letter_id, media_id) order by place)
+               from memory_thing where memory_id = memory.id) as things
+       from memory where id = $1`,
+    [memoryId],
+  )
+  return JSON.stringify(rows)
 }
 
 export type Memories = ReturnType<typeof createMemories>
@@ -163,12 +158,4 @@ async function hold(tx: DatabasePort, memoryId: MemoryId): Promise<{ changedAt: 
     [memoryId],
   )
   return memory ?? null
-}
-
-async function shareWith(tx: DatabasePort, memoryId: MemoryId, circleIds: CircleId[]): Promise<void> {
-  await tx.query(
-    `insert into memory_circle (memory_id, circle_id) select $1, unnest($2::uuid[])
-     on conflict (memory_id, circle_id) do nothing`,
-    [memoryId, circleIds],
-  )
 }

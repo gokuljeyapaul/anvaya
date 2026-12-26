@@ -45,9 +45,13 @@ Each pull request builds on the one before it. From PR 3, each delivers one comp
 | 39   | Children and the kids' puppet show                                                                                                               | 17.1 to 17.6                   |
 | 48   | Safe to share: the first look at everything, reports, blocks and taking things out of a circle                                                   | 21.1 to 21.19                  |
 | 52   | Asking for one's child, a second elder without an account, a title for a conversation, and certain days of a timeline                            | 5.4, 11.13, 13.11, 17.11       |
+| 60   | Calm sharing: a wait before private things and things for children open, and taking back everywhere at once                                      | 27.1 to 27.15                  |
 | Last | Interface                                                                                                                                        | Finishes 3.3, 6.5, 8.1 and 8.2 |
 
 ## Carried forward
+
+**The personal coach** is not in the hackathon version, and nothing shows that it may come.
+It would read only somebody's own private notes, never a circle's, and only after a yes of its own, apart from the one to AI.
 
 Known gaps, each owned by a later pull request.
 
@@ -55,7 +59,7 @@ Known gaps, each owned by a later pull request.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Sarvam calling back has only been tested with a stand-in, because Sarvam refuses an address that isn't live yet                                                                                                                                                                     | The first deployment                                                                                                           |
 | Cloudflare stops work 30 seconds after an answer is sent. A long story takes longer, so the regular catch-up must do that work                                                                                                                                                      | The first deployment                                                                                                           |
-| When the answer is lost and it is sent again, `startCircle`, `addMember`, `invite`, `createChild` and a typed `reply` or `addSide` still make a second one. Each can be taken away by hand. `startLetterDraft` says `invalid_request` instead, so the page has to be uploaded again |
+| When the answer is lost and it is sent again, `addMember`, `invite`, `createChild` and a typed `reply` or `addSide` still make a second one. Each can be taken away by hand. `startLetterDraft` says `invalid_request` instead, so the page has to be uploaded again                |
 | Bulbul speaks 11 languages. Someone who reads another one can't have a question read aloud, and is not told why                                                                                                                                                                     | Interface                                                                                                                      |
 | If starting a transcription times out although Sarvam did start it, it can be paid for twice                                                                                                                                                                                        | The first deployment, once we see how often                                                                                    |
 | If the day's money runs out between translating a question and reading it aloud, that one line is translated again                                                                                                                                                                  | Interface                                                                                                                      |
