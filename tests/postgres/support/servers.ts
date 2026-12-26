@@ -35,6 +35,7 @@ type Limits = Pick<
   | 'helperDailyMax'
   | 'circlePeopleMax'
   | 'circleCoreMax'
+  | 'circlesPerPersonMax'
   | 'tales'
   | 'safetyWaitMs'
   | 'safetyDailyLimitPaise'
