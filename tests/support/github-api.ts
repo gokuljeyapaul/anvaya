@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll } from 'vitest'
 import { sentWith } from './github-knows'
 import type { Known, Moves, Person, Written } from './github-knows'
@@ -30,6 +31,7 @@ export async function standInGitHub() {
   let known: Known
   const asked: Asked[] = []
   let last = 500
+  let [sending, most] = [0, 0]
 
   /** Whether a commit is in the history of another. */
   function isBefore(old: string, now: string): boolean {
@@ -177,7 +179,14 @@ export async function standInGitHub() {
     [
       /^POST \/releases\/9\/assets\?name=([\w.-]+)$/,
       ([name = ''], { bytes }, type) => {
-        const asset = { id: (last += 1), name, type, bytes: Number(bytes) }
+        const asset = { id: (last += 1), name, type, bytes: Number(bytes), state: 'uploaded' }
+        const once = known.failsOnce
+        if (once && name.endsWith(once.name)) {
+          known.failsOnce = null
+          if (once.isHalf) known.assets?.push({ ...asset, state: 'starter' })
+          return [once.status, {}]
+        }
+        if (known.assets?.some((one) => one.name === name)) return [422, { errors: [{ code: 'already_exists' }] }]
         known.assets?.push(asset)
         return [201, asset]
       },
@@ -218,8 +227,13 @@ export async function standInGitHub() {
   }
 
   const server = createServer((request, response) => {
-    void answer(request).then(([status, body]) => {
-      response.writeHead(status, { 'content-type': 'application/json' })
+    const isFile = request.url?.includes('/assets?name=') === true
+    if (isFile) most = Math.max(most, (sending += 1))
+    void answer(request).then(async ([status, body]) => {
+      if (isFile) await sleep(known.slow)
+      if (isFile) sending -= 1
+      const wait = status === 429 ? { 'retry-after': '1' } : {}
+      response.writeHead(status, { 'content-type': 'application/json', ...wait })
       response.end(status === 204 ? undefined : JSON.stringify(body))
     })
   })
@@ -238,8 +252,11 @@ export async function standInGitHub() {
       GITHUB_TOKEN: 'made-up-token',
     },
     asked,
+    /** How many files came at the same time, at most. */
+    atOnce: () => most,
     begin(more: Partial<Known>): Known {
       asked.length = 0
+      most = 0
       known = {
         roles: { arjun: 'admin', meera: 'admin' },
         files: ['web-grey/src/ask.tsx'],
@@ -252,7 +269,7 @@ export async function standInGitHub() {
         issues: [],
         meanwhile: [],
         assets: null,
-        fails: null,
+        ...{ fails: null, failsOnce: null, slow: 0 },
         ...more,
       }
       known.refs = { ...known.refs }

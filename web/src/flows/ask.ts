@@ -12,6 +12,7 @@ import type { Newcomer } from './newcomer'
 import { troubleWith } from './page'
 import { createPlayer } from './player'
 import { createRecorder } from './recorder'
+import { newSendId } from './sharing'
 import { together } from './together'
 import { createUploads } from './upload'
 import type { Used } from './upload'
@@ -22,6 +23,7 @@ type Sent = Extract<AskState, { show: 'sent' }>
 export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): AskFlow {
   const state = hold<AskState>({ show: 'loading' })
   const uploads = createUploads(call, put)
+  const sendId = newSendId()
   const player = createPlayer(sound)
   const after = createAfterAsking(call)
   let secondsAllowed = 0
@@ -101,6 +103,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
         tellerId,
         question,
         withoutJoining: byLink,
+        sendId,
         ...belongsTo(start),
         ...asForChild(forChild),
       })
