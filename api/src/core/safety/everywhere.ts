@@ -26,21 +26,36 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     })
   }
 
+  async function printOf(due: Due): Promise<string | null> {
+    if (due.print !== null) return due.print
+    const print = await looking.printAt(due.path)
+    if (print !== null) await closed.notePrint(due.path, print)
+    return print
+  }
+
+  async function askAbout(print: string, becauseOf: string): Promise<'open' | 'closed' | 'no answer'> {
+    const known = await closed.find(print)
+    if (known?.isClosed) {
+      await closed.setSuspected(print, 'closed')
+      return 'closed'
+    }
+    const seen = known?.isSuspected ? await looking.strictly(print, becauseOf) : null
+    if (seen === null) return 'open'
+    await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
+    if (seen === 'fine') return 'open'
+    return seen === 'no answer' ? seen : 'closed'
+  }
+
   /** False when somebody has to try again. */
   async function settle(due: Due): Promise<boolean> {
-    const print = due.print ?? (await looking.printAt(due.path))
+    const print = await printOf(due)
     // A recording from before there was a list of files, which nobody else has.
     if (print === null) return true
-    if (due.print === null) await closed.notePrint(due.path, print)
     const areAllFound = await looking.findCopies(print)
-    const known = await closed.find(print)
-    if (known?.isClosed) await closed.setSuspected(print, 'closed')
-    const seen = known?.isSuspected && !known.isClosed ? await looking.strictly(print, due.becauseOf) : null
-    if (seen) await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
-    const isOpen = !known?.isClosed && (seen === null || seen === 'fine')
+    const answer = await askAbout(print, due.becauseOf)
     // Nobody is looked at again for a picture of theirs: that is closed by itself.
-    for (const which of await whatHolds(db, print)) await follow(which, isOpen)
-    return areAllFound && seen !== 'no answer'
+    for (const which of await whatHolds(db, print)) await follow(which, answer === 'open')
+    return areAllFound && answer !== 'no answer'
   }
 
   async function follow(which: Which, isOpen: boolean): Promise<void> {
