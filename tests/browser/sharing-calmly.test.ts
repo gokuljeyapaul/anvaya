@@ -41,7 +41,7 @@ it('Arjun is told who will see it, can stop it before it opens, and what he take
   await arjun.taps('thing.circle')
   await arjun.sees('calm.warning')
   const warning = await arjun.says('calm.warning')
-  for (const part of ['Share this with', 'Paati', 'will see it', 'It opens at', 'you can stop it'])
+  for (const part of ['Share this with', 'Paati will see it', 'once they join: Appa', 'It opens at', 'you can stop it'])
     expect(warning).toContain(part)
   await told('Arjun', 'is told who will see it')
   await arjun.taps('calm.not')

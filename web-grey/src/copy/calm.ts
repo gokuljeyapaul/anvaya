@@ -26,6 +26,8 @@ export const calm = {
     share: {
       title: say('Share this with {circle}?'),
       people: say('{names} will see it.'),
+      /** Those without an account. */
+      notYet: say('Not yet in Anvaya, and will see it once they join: {names}.'),
       nobody: 'Nobody else is in it yet. Whoever joins sees it.',
       child: 'It is about a child.',
       later: say('It opens at {time}, and until then you can stop it.'),
@@ -35,9 +37,9 @@ export const calm = {
       no: 'Not now',
     },
     takeOut: {
-      title: say('Take it out of {circle}?'),
+      title: say('Take it back from {circle}?'),
       text: 'It goes for everybody there. What somebody has seen, they have seen.',
-      yes: 'Yes, take it out',
+      yes: 'Yes, take it back',
       no: 'No, leave it',
     },
     gone: { title: "This isn't here any more", text: 'That can happen. There is nothing you need to do.' },
