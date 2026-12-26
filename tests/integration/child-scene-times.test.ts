@@ -72,8 +72,11 @@ it('closes no story that was put on a shelf before there were times', async () =
   expect(must(await seeShelf(meera.call, child.id)).items).toMatchObject([{ turnId: storyId, isOpen: true }])
 })
 
-/** As they were kept, in the same order of their fields. */
-async function approvedScenes(): Promise<object[]> {
-  const { scenes: all } = must(await family.arjun.call('seeShow', { turnId: family.storyId }))
-  return all.map(({ kept: _kept, ...scene }) => scene)
+/** As they are kept, with their fields in that order. */
+async function approvedScenes(): Promise<unknown> {
+  const { rows } = await world.db.query<{ content: unknown }>(
+    `select content from derived where kind = 'scenes' and turn_id = $1`,
+    [family.storyId],
+  )
+  return rows[0]?.content
 }

@@ -124,6 +124,12 @@ export async function writtenDown(db: DatabasePort, turnId: TurnId): Promise<{ t
   return coming.length > 0 ? { text: null } : null
 }
 
+/** When each word is said in the recording. Empty when nothing was written down. */
+export async function wordStartsOf(db: DatabasePort, turnId: TurnId): Promise<number[]> {
+  const { transcript } = await readResults(db, turnId)
+  return transcript?.words.map(({ startMs }) => startMs) ?? []
+}
+
 const withoutReadAloud = ({ read_aloud: _hidden, ...others }: Partial<Results>): Partial<Results> => others
 
 /** Until a word is spelled, it is shown in its own letters. */
