@@ -1,4 +1,3 @@
-import type { CircleId } from '@anvaya/shared'
 import { expect, it } from 'vitest'
 import { createChildCircles } from '../../web/src/flows/child-circles'
 import { createChildren, newChildFrom } from '../../web/src/flows/children'
@@ -84,7 +83,7 @@ it('what the screens stand on works with the backend, from one parent in one cir
   expect(chess).toMatchObject({ name: 'Chess club', is: 'waits_for_me', amIn: false })
   expect(await places.allow(office.id)).toBe(true)
 
-  const tag = createMyTag(meera.call, home as CircleId)
+  const tag = createMyTag(meera.call, home)
   await tag.open()
   expect(seen(tag.now()).children).toMatchObject([{ id: childId, isMine: true, isKnownHere: true }])
   expect(await tag.say({ of: { kind: 'child', id: childId }, what: 'mum' })).toBe(true)
