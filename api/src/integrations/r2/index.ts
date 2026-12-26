@@ -11,6 +11,9 @@ import { allIn, escaped, textIn } from './xml'
 /** The most that R2 removes or lists at once. */
 const MOST_AT_ONCE = 1000
 
+/** A browser asks R2 itself, and would keep the file for as long as it likes. */
+const NOT_KEPT = { 'response-cache-control': 'private, no-store' }
+
 /** One private bucket. Phones send and play files straight from it, by short-lived links. */
 export function createR2Files(needs: R2Needs): FilesPort {
   const bucket = createBucket(needs)
@@ -30,10 +33,10 @@ export function createR2Files(needs: R2Needs): FilesPort {
     async uploadLink({ path, contentType, bytes }) {
       // So a link that is used again can't replace what is already there.
       const headers = { 'content-type': contentType, 'if-none-match': '*', 'content-length': String(bytes) }
-      return Promise.resolve(bucket.link('PUT', safe(path), LINK_LASTS_S.toSend, headers))
+      return Promise.resolve(bucket.link('PUT', safe(path), LINK_LASTS_S.toSend, { headers }))
     },
     async playLink(path) {
-      return Promise.resolve(bucket.link('GET', safe(path), LINK_LASTS_S.toPlay))
+      return Promise.resolve(bucket.link('GET', safe(path), LINK_LASTS_S.toPlay, { query: NOT_KEPT }))
     },
     async read(path, part) {
       const headers: Record<string, string> = part ? { range: `bytes=${String(part.from)}-${String(part.to - 1)}` } : {}
