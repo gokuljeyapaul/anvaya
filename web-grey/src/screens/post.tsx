@@ -9,6 +9,7 @@ import { NotNow, Page } from '../parts/page'
 import { Picker } from '../parts/picker'
 import { ReadForMe } from '../parts/read-for-me'
 import { ForWhom, When } from '../parts/for-whom'
+import { SeeSent, StillSending, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { WhenHappened } from '../parts/when-happened'
@@ -32,6 +33,8 @@ export function PostScreen({ circleId, childId }: From) {
   const copy = useWords()
   const [state, flow] = usePosting({ circleId, childId })
   const back = backTo({ circleId, childId })
+  const isWriting = state.show === 'writing'
+  useLeftWhileSending(isWriting && state.sending, whereItGoes(isWriting ? state.chosen : []))
   if (state.show === 'writing') return <Write state={state} flow={flow} back={back} />
   if (state.show === 'shared') return <SharedScreen state={state} flow={flow} back={back} />
   if (state.show === 'no_circle') {
@@ -46,6 +49,8 @@ export function PostScreen({ circleId, childId }: From) {
   }
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
+
+const whereItGoes = ([first]: string[]) => (first === undefined ? '/' : `/circles/${first}`)
 
 function backTo({ circleId, childId }: From): string {
   if (childId !== undefined) return `/children/${childId}`
@@ -176,6 +181,8 @@ function Send({ state, flow }: Props) {
   return (
     <div className="col end">
       <p role="alert">{trouble && copy.post.trouble[trouble]}</p>
+      {trouble === 'already_sent' && <SeeSent to={whereItGoes(chosen)} />}
+      {sending && <StillSending />}
       <CityNeeded people={cityNeeded} me={state.me.id} />
       {sentTo.length > 0 && <p>{copy.post.sentTo({ names: names(sentTo) })}</p>}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}

@@ -1,7 +1,8 @@
 import type { Check, ChildId, CircleId, Happened, Letter, LetterDraftId, LetterId, MediaId } from '@anvaya/shared'
-import type { MemoryId, Post, PostId, Wait } from '@anvaya/shared'
+import type { MemoryId, Post, PostId, SendId, Wait } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { asForChild } from './for-child'
+import { newId } from './new-id'
 import type { Stopping } from './waiting'
 
 /** Now is a post. On a day, or by slow post, it is a letter to everybody in the circle. */
@@ -12,6 +13,8 @@ export interface Written {
   mediaIds: MediaId[]
   happened: Happened | null
   draftId: LetterDraftId | null
+  /** The same whenever this one thing is sent again. */
+  sendId: SendId
   forChild: ChildId | null
 }
 
@@ -37,8 +40,9 @@ const SOONEST_MS = 60_000
 
 /** In the morning of that day on this phone. Null for a day that is over, or more than a year away. */
 export function morningOf(day: string): string | null {
-  const wait = new Date(`${day}T09:00`).getTime() - Date.now()
-  return wait > SOONEST_MS && wait < YEAR_MS ? new Date(Date.now() + wait).toISOString() : null
+  const morning = new Date(`${day}T09:00`)
+  const wait = morning.getTime() - Date.now()
+  return wait > SOONEST_MS && wait < YEAR_MS ? morning.toISOString() : null
 }
 
 const ofPost = ({ id, check, waits = [] }: Post, circleIds: CircleId[]): Shared => ({
@@ -71,9 +75,9 @@ export function createSharing(call: Call) {
       return made(posted, (post) => ofPost(post, circleIds))
     },
     async letter(written: Written, circleId: CircleId, sendAs: 'post' | { at: string }): Promise<Result<Shared>> {
-      const { text, mediaIds, draftId, forChild } = written
+      const { text, mediaIds, draftId, forChild, sendId } = written
       const more = { ...(draftId && { draftId }), ...asForChild(forChild) }
-      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, ...more } as const
+      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, sendId, ...more } as const
       return made(await call('sendLetter', letter), (sent) => ofLetter(sent, [circleId]))
     },
     /** Who would see it there, and when. It has to be shown before they say yes. */
@@ -109,6 +113,8 @@ export function createSharing(call: Call) {
     },
   }
 }
+
+export const newSendId = () => newId() as SendId
 
 export const isBeingChecked = ({ check }: Pick<Shared, 'check'>): boolean =>
   check?.status === 'checking' || check?.status === 'waiting'

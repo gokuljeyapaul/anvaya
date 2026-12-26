@@ -52,7 +52,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 For a circle's page:
 
 - `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` is only for gatherings. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves. Never show or hint to anybody that it was seen.
 - `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
@@ -542,7 +542,9 @@ For the ring of circles, each one from `seeCircles` has:
 
 - `pinned`, from 1 to 3, or null. The list itself is always oldest first, so put the pinned ones in front by this number.
 - `lastArrivedAt`, when the newest thing on that circle's timeline arrived for this person, or null. It is exactly `arrivedAt` of its first entry in `seeCircleTimeline`, and their own things count too.
-- `hasNew`, when something from there is in `seeNews`. It goes with `markHeard`. Posts, memories and letters move `lastArrivedAt` and never `hasNew`, because nobody says yet that they have seen them.
+- `hasNew`, when something on that circle's timeline has `isNew`. It goes once all of that was heard or opened. A letter to them alone isn't on it, and has `isNew` on their own timeline.
+
+Every entry of a timeline has `isNew`. Call `markSeen` with `{ what: { kind, id } }` once a post, letter or memory was really open on the screen, not when it only went past in a list, and `markHeard` for a conversation, as before. Loading something never marks it. Never show or hint to anybody that somebody has seen something: nobody is told, so there is nothing to show. Nothing from before they came into a circle is new, in `GET /me/news` too. Only what is for them alone waits, such as a question from before they joined.
 
 `pinCircles` takes all of the pinned ones at once, in order. Send the whole list each time, also to take one away. Nobody else is told. For `too_many_circles`, from `startCircle` and `acceptInvitation`, say that they are in as many circles as one person can be, and that leaving one makes room. The invitation stays good.
 
@@ -576,6 +578,12 @@ For the ring of circles, each one from `seeCircles` has:
 - At `already_sent`, what they sent first did arrive, and they changed something afterwards. Say "This was sent already, as it was before you changed it." Show them the first one, where they can correct it. Never make a new `sendId` by yourself.
 - At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
 - Make a new one for the next thing.
+
+`usePosting`, `useNewMemory`, `useAsk` and `useStartCircle` do this by themselves. At the trouble `already_sent`, say the sentence above and lead to the circle. For a memory, lead to their timeline. For starting a circle, say that it was started with the name from before, and lead to their circles.
+
+- **They keep nothing over a reload**, neither the words nor the `sendId`, so nobody else who uses that phone finds them. When the page was closed before an answer came, the thing may be in the circle already. So go to the circle first when they come back, not to an empty field.
+- Two tabs are two things, because somebody pressed "Send" in both.
+- The backend forgets a `sendId` after 30 days, and then the same one makes a second thing. Whoever keeps a draft on the phone has to throw it away before that, and when they sign out.
 
 ### Asking, listening and replying
 
@@ -699,7 +707,7 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 
 ### Pictures, videos and voices
 
-`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
+`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: before that, nothing can be made with it, and `createPost` answers `invalid_request`. The backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
 
 ### Timelines and posts
 
@@ -846,6 +854,8 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | **Circles at home**                                                                                                                 |                                                                      |                                                                                                                                                       |
 | `seeCircles`                                                                                                                        |                                                                      | New for each: `pinned`, `lastArrivedAt` and `hasNew`                                                                                                  |
 | `pinCircles`                                                                                                                        |                                                                      | New: `PUT /me/pinned-circles` with `{ circleIds }`                                                                                                    |
+| `markSeen`                                                                                                                          |                                                                      | New: `PUT /me/seen` with `{ what: { kind, id } }`                                                                                                     |
+| `seeTimeline`, `seeCircleTimeline`                                                                                                  |                                                                      | New for each entry: `isNew`                                                                                                                           |
 | `startCircle`, `acceptInvitation`                                                                                                   |                                                                      | New refusal `too_many_circles`                                                                                                                        |
 | **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
 | `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |

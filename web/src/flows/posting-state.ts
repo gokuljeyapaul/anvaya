@@ -2,6 +2,7 @@ import type { Circle, CircleId, Happened, Member, Profile } from '@anvaya/shared
 import { FILE_TYPES } from './files-up'
 import type { FileToSend } from './files-up'
 import type { ForOne } from './for-child'
+import { newId } from './new-id'
 import type { PageTrouble } from './page'
 import type { PlayerState } from './player'
 import type { PostTrouble } from './post-trouble'
@@ -74,7 +75,7 @@ export const toRead = (now: Writing, what: Readable): FileToSend[] =>
 export function pick(file: File, wanted: 'picture' | 'page'): Picked | null {
   const isFilm = wanted === 'picture' && FILE_TYPES.video.some((type) => type === file.type)
   const kind = isFilm ? 'video' : wanted
-  return FILE_TYPES[kind].some((type) => type === file.type) ? { key: crypto.randomUUID(), kind, file } : null
+  return FILE_TYPES[kind].some((type) => type === file.type) ? { key: newId(), kind, file } : null
 }
 
 /** AI's reading goes into one thing only. So with it, a letter can go to one circle. */

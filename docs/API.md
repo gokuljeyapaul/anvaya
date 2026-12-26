@@ -120,6 +120,8 @@ One person can be in up to 30 circles, which is a setting. After that, `POST /ci
 
 `PUT /me/pinned-circles` takes `circleIds`, up to 3 of their own circles in the order they want, and replaces what was pinned before. An empty list unpins them all. With a circle they aren't in it is `not_found`, and nothing changes. `GET /circles` has `pinned`, `lastArrivedAt` and `hasNew` for each, only for whoever asks.
 
+`PUT /me/seen` takes `what`, as `{ kind, id }` of a post, a letter or a memory that this person has opened. Saying it twice changes nothing, one's own needs none, and for what they can't see it is `not_found`. No answer ever tells anybody else. `isNew` on a timeline and `hasNew` in `GET /circles` go by it, and by `PUT /me/news/:threadId` for what was said. `GET /me/news` has only what was said.
+
 An invitation that was used, replaced or never existed is `link_unusable`. `POST /invitation/membership` is for somebody who already has an account, so it needs their session as well.
 
 A core member sees who is still invited with `GET /circles/:circleId/invitations`, which never shows a link or a secret. `email` is there only for whoever sent that invitation. After `DELETE /circles/:circleId/invitations/:invitationId` the link is `link_unusable`, and an email that hasn't gone yet never goes.

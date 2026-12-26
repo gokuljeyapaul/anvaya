@@ -17,11 +17,14 @@ const HIDDEN = { ok: false, error: 'not_found' }
 let world: World
 let asked: Asked
 let meera: Someone
+let kavya: Someone
 beforeEach(async () => {
   world = await createWorld()
   asked = await appaTellsAStory(world)
-  must(await asked.arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
+  // They are there before the circle can hear it, so it is new to them.
   meera = await relativeIn(world, asked.circle, 'Meera')
+  kavya = await relativeIn(world, asked.circle, 'Kavya')
+  must(await asked.arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
 })
 
 const hears = (call: Call) => hearsThread(call, asked.thread.id)
@@ -47,7 +50,6 @@ it('comes in pages, with each thing once', async () => {
 })
 
 it('is gone once it is heard, for whoever heard it, until there is more', async () => {
-  const kavya = await relativeIn(world, asked.circle, 'Kavya')
   // Also when there is nothing new.
   for (let time = 0; time < 2; time += 1) await hears(meera.call)
   expect(must(await seeNews(meera.call))).toEqual({ items: [], next: null })

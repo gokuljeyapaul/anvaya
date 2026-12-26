@@ -181,6 +181,7 @@ export const en = {
       not_waiting: 'There is a story now, or somebody else was asked instead already.',
       asked_enough: 'That is all that can be asked about this today. You can ask more tomorrow.',
       not_found: "They aren't in this circle any more, or you can't ask them here.",
+      already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Your question is still here.`,
     } satisfies Record<AskTrouble, string>,
   },

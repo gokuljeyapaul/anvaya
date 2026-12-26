@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, expect, it } from 'vitest'
 import { copyRepository, runsScripts } from '../support/terminal'
 import { temporaryFolders } from '../support/temporary'
-import { realDatabase } from './support/database'
+import { oneAtATime, realDatabase } from './support/database'
 import { encrypted } from './support/encrypted'
 
 const SLOW = 90_000
@@ -48,8 +48,11 @@ it(
         where nspname not like 'pg\\_%' and nspname not in ('information_schema', 'public')`,
     )
     for (const { name } of schemas) await pool.query(`drop schema ${name} cascade`)
-    const command = run(house, 'migrate', { DATABASE: 'supabase', DATABASE_URL: url, DATABASE_CA: certificate })
-    expect(await command.ended, command.output()).toBe(0)
+    // Also these change the login that all databases here have in common.
+    await oneAtATime(async () => {
+      const command = run(house, 'migrate', { DATABASE: 'supabase', DATABASE_URL: url, DATABASE_CA: certificate })
+      expect(await command.ended, command.output()).toBe(0)
+    })
     const { rows } = await pool.query(`select 1 from pg_tables where schemaname = 'public' and tablename = 'person'`)
     expect(rows).toHaveLength(1)
   },

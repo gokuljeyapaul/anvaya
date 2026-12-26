@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStartCircle } from '../../../web/src/flows'
 import { useWords } from '../copy'
+import { Link } from '../router'
 import { Field } from './fields'
 
 /** On a home without a circle. */
@@ -14,6 +15,7 @@ export function StartCircle({ done }: { done: () => void }) {
     // Once, when it is there. What `done` is made of may change with every look at the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasStarted])
+  const trouble = state.show === 'form' ? state.trouble : null
   const isBusy = state.show === 'started' || state.sending
   return (
     <form
@@ -34,7 +36,12 @@ export function StartCircle({ done }: { done: () => void }) {
         change={setName}
         step="circle.name"
       />
-      <p role="alert">{state.show === 'form' && state.trouble && copy.start.trouble[state.trouble]}</p>
+      <p role="alert">{trouble && copy.start.trouble[trouble]}</p>
+      {trouble === 'already_sent' && (
+        <Link to="/circles" className="big">
+          {copy.start.seeCircles}
+        </Link>
+      )}
       <button className="big" type="submit" disabled={isBusy} data-step="circle.start">
         {isBusy ? copy.start.going : copy.start.go}
       </button>
