@@ -156,7 +156,10 @@ describe('having the app translated', () => {
     expect(await run({ en: { ...EN, people: '', stop: 'Stop' }, words: { Stop: 'நில்' } })).toBe(0)
     expect(everythingSent()).toEqual(['Stop'])
     expect(translations()).toEqual({ go: 'அனுப்பு', again: 'போ', 'join.title': '{from} அழை', stop: 'நில்' })
-    expect([made().byAi.checked, made().byPeople]).toEqual([null, file.byPeople])
+    // The language stays on offer, and only the new sentence waits for a reader.
+    expect([made().byAi.checked, made().byPeople]).toEqual(['2026-12-26', file.byPeople])
+    const { sentences } = made().byAi
+    expect(Object.keys(sentences).filter((at) => sentences[at]?.unread)).toEqual(['go', 'join.title', 'stop'])
   })
 
   it('leaves a sentence English when its translation is wrong, says why, and asks again next time', async () => {

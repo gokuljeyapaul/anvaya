@@ -32,7 +32,6 @@ interface Source extends Translated {
   isHere: boolean
   isSamePlace: boolean
 }
-const isRead = ({ checked }: LanguageFile['byAi'], { unread }: Translated) => checked !== null || !unread
 
 /** Each place that says the same, with the best first: one that a person read, then the same place, then this design. */
 function sourcesOf({ path, text }: Sentence, own: LanguageFile, others: LanguageFile[]): Source[] {
@@ -41,7 +40,7 @@ function sourcesOf({ path, text }: Sentence, own: LanguageFile, others: Language
       Object.entries(byAi.sentences)
         .filter(([, one]) => one.to !== null && isSame(one.en, text))
         .map(([at, one]): Source => {
-          const mark = isRead(byAi, one) ? {} : { unread: true as const }
+          const mark = one.unread ? { unread: true as const } : {}
           return { en: text, to: one.to, ...mark, isHere: byAi === own.byAi, isSamePlace: at === path }
         }),
     )
@@ -92,16 +91,21 @@ export function withMade(
       return found ? [[path, { en: text, to: found.to, unread: true }]] : []
     }),
   )
-  const isAllRead = Object.values(byAi).every(({ unread }) => !unread)
   const empty = sentences
     .filter((one) => one.isForPeople && saysSomething(one))
     .map(({ path, text }): [string, Translated] => [path, { en: text, to: null }])
   return {
     language: file.language,
-    byAi: { ...file.byAi, checked: isAllRead ? file.byAi.checked : null, sentences: byAi },
+    byAi: { ...file.byAi, sentences: byAi },
     // Whatever people wrote stays, also when the English has changed since. It just isn't shown then.
     byPeople: { ...file.byPeople, sentences: { ...Object.fromEntries(empty), ...file.byPeople.sentences } },
   }
+}
+
+/** Somebody wrote the day after a first reading and left the marks, so that all of it stays English. */
+export function hasOnlyMarks({ byAi: { checked, sentences } }: Pick<LanguageFile, 'byAi'>): boolean {
+  const all = Object.values(sentences)
+  return checked !== null && all.length > 0 && all.every(({ unread }) => unread)
 }
 
 /** What people have to write, or again because the English changed. */

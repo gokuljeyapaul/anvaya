@@ -9,7 +9,7 @@ import { translateFree } from './free'
 import { SARVAM, signed } from './notes'
 import { isYes, MOST_PAISE, rupees, within } from './pay'
 import type { Payer } from './pay'
-import { answered, asked, batchesOf, forgotten, missingFrom, textsOf, withMade } from './plan'
+import { answered, asked, batchesOf, forgotten, hasOnlyMarks, missingFrom, textsOf, withMade } from './plan'
 import type { Wanted } from './plan'
 
 export interface Needs extends Payer {
@@ -44,6 +44,8 @@ export async function translateApp(needs: Needs): Promise<number> {
   if (!language) return 1
   const sentences = sentencesOf(en)
   const file = readFile(folder, language)
+  if (hasOnlyMarks(file))
+    say('`checked` has a day, but all of it stays English: take out "unread" wherever somebody has read a sentence.')
   const theirs = others.filter((one) => isThere(one, language)).map((one) => readFile(one, language))
   for (const { path } of forgotten(sentences)) say(`${path} stays English. Mark it with byPeople().`)
   const wanted = missingFrom(sentences, file, theirs)

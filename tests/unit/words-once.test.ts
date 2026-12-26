@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { summaryOf } from '../../scripts/app-words/delta'
 import { translateApp } from '../../scripts/app-words/main'
-import { missingFrom, withMade } from '../../scripts/app-words/plan'
+import { hasOnlyMarks, missingFrom, withMade } from '../../scripts/app-words/plan'
 import { byPeople, say } from '../../web/src/flows/say'
 import type { Copy } from '../../web/src/flows/say'
 import { sentencesOf } from '../../web/src/flows/words'
@@ -75,21 +75,36 @@ it('asks for no translation of a name by itself', () => {
 describe('what a reader has to read', () => {
   const en = { go: 'Send it now', stop: 'Stop it now' }
 
-  it('is only what came since they were done', () => {
+  it('is only what came since they were done, and their day stays', () => {
     const before = file({ go: read('Send it now', 'அ') }, DAY)
     const { byAi } = withMade(sentencesOf(en), before, [{ en: 'Stop it now', to: 'ஆ' }])
     expect(byAi).toEqual({
-      checked: null,
+      checked: DAY,
       sentences: { go: read('Send it now', 'அ'), stop: unread('Stop it now', 'ஆ') },
     })
   })
 
-  it('is nothing once they write the day, and the marks go by themselves', () => {
-    const done = file({ go: unread('Send it now', 'அ'), stop: unread('Stop it now', 'ஆ') }, DAY)
-    expect(madeOf(en, done)).toEqual({
-      checked: DAY,
-      sentences: { go: read('Send it now', 'அ'), stop: read('Stop it now', 'ஆ') },
-    })
+  it('stays so until somebody takes the mark away', () => {
+    const before = file({ go: read('Send it now', 'அ'), stop: unread('Stop it now', 'ஆ') }, DAY)
+    expect(madeOf(en, before)).toEqual(before.byAi)
+  })
+
+  it('is everything when a day stands beside marks on every sentence, and that is said', async () => {
+    const early = file({ go: unread('Send it now', 'அ') }, DAY)
+    expect([early, file({}, DAY), file({ go: unread('Send it now', 'அ') })].map(hasOnlyMarks)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    const folder = mkdtempSync(join(tmpdir(), 'copy-'))
+    mkdirSync(join(folder, 'languages'))
+    writeFileSync(join(folder, 'languages/ta-IN.json'), JSON.stringify(early))
+    const said: string[] = []
+    const never = () => Promise.reject(new Error('Nobody may be asked'))
+    const needs = { folder, about: {}, today: DAY, language: 'ta-IN', settings: {}, ask: never, send: never }
+    await translateApp({ ...needs, en: { go: 'Send it now' }, say: (line) => said.push(line) })
+    rmSync(folder, { recursive: true })
+    expect(said.join('\n')).toMatch(/all of it stays English.*"unread"/iu)
   })
 
   it('is not what somebody read in the same place of another design', () => {

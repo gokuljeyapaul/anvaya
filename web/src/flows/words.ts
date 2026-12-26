@@ -6,11 +6,11 @@ import type { ByPeople, Copy, Forms, Langs, Message, Value, Words } from './say'
 export interface Translated {
   en: string | Forms
   to: string | Forms | null
-  /** New since a reader was done, so they need not start over. Counts for nothing once `checked` has a day. */
+  /** A machine wrote it, and nobody has read it. Once `checked` has a day, it is English until somebody has. */
   unread?: true
 }
 export interface Part {
-  /** The day a fluent reader checked all of it. Null until then, and again once a machine adds a sentence. */
+  /** The day a fluent reader checked all of it. It stays when a machine adds a sentence, which is then `unread`. */
   checked: string | null
   /** By their place in the copy, such as `join.title`. */
   sentences: Record<string, Translated>
@@ -82,8 +82,10 @@ export function spoken(en: Copy, from: LanguageFile | 'stretched' | null): { wor
 
 function translationOf({ path, text, isForPeople }: Sentence, { byAi, byPeople }: LanguageFile): string | Forms | null {
   if (isForPeople && byPeople.checked === null) return null
-  const found = (isForPeople ? byPeople : byAi).sentences[path]
-  return found && isSame(found.en, text) ? found.to : null
+  const { checked, sentences } = isForPeople ? byPeople : byAi
+  const found = sentences[path]
+  if (!found || (checked !== null && found.unread)) return null
+  return isSame(found.en, text) ? found.to : null
 }
 
 /** Whether people translated and checked everything that no machine may, as it is now. */
