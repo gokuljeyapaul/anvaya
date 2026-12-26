@@ -69,6 +69,30 @@ describe('Deploy, before and after it touches what is live', () => {
         'no run of Release',
       ],
       ['one whose run was about another commit', '', () => runSays({ head_sha: commits().first }), 'no run of Release'],
+      [
+        'one whose run found that it can’t be released',
+        '',
+        () =>
+          runSays({
+            jobs: [
+              { name: 'put together', conclusion: 'failure' },
+              { name: 'release', conclusion: 'skipped' },
+            ],
+          }),
+        'no run of Release',
+      ],
+      [
+        'one whose run only looked, and released nothing',
+        '',
+        () =>
+          runSays({
+            jobs: [
+              { name: 'put together', conclusion: 'success' },
+              { name: 'release', conclusion: 'skipped' },
+            ],
+          }),
+        'no run of Release',
+      ],
       ['a branch', 'main', both, 'no release with that tag'],
       ['a tag that was moved', '', () => ({ ...both(), tags: { 'v0.2.0': commits().first } }), 'Somebody moved it'],
       ['a commit that is not on main', '', () => ({ ...both(), compared: 'diverged' }), 'isn’t on main'],

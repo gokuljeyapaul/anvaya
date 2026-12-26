@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { summaryOf } from '../../scripts/app-words/delta'
+import type { Design } from '../../scripts/app-words/delta'
+import { languagesOf } from '../../scripts/app-words/designs.js'
 import { translateApp } from '../../scripts/app-words/main'
 import { hasOnlyMarks, missingFrom, withMade } from '../../scripts/app-words/plan'
 import { byPeople, say } from '../../web/src/flows/say'
@@ -169,6 +171,26 @@ describe('what a pull request says about the words', () => {
     expect(text).toContain('`agree`')
     expect(text).toContain('Stop &#124; it &lt;now&gt;')
     expect(text).not.toContain('`go`')
+  })
+
+  it('begins with the design that goes online, and says that it does', () => {
+    const [web, grey] = designs
+    const rows = summaryOf(
+      [{ name: 'web-lamp', en, about: {}, files: [other], isOnline: true }, web, grey].toReversed() as Design[],
+    )
+      .split('\n')
+      .filter((line) => line.startsWith('| web'))
+    expect(rows.map((row) => row.split(' | ')[0])).toEqual([
+      '| web-lamp (goes online), Tamil',
+      '| web-grey, Tamil',
+      '| web, Tamil',
+    ])
+  })
+
+  it('counts a design with the languages of the one it is made of, while it has none of its own', () => {
+    expect(languagesOf('web-lamp', (folder) => folder !== 'web-lamp')).toBe('web-grey')
+    expect(languagesOf('web-lamp', () => true)).toBe('web-lamp')
+    expect(languagesOf('web', () => false)).toBe('web')
   })
 
   it('is nothing while no design has another language', () => {

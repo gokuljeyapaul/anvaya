@@ -19,11 +19,29 @@ It works on what `main` was when you pressed. These must go well, or there is no
 - **Every test**, also in Postgres and in a browser.
 - **What people have now goes on working.** No page that is open breaks, by the rules in [API.md](API.md#the-version). Nothing that families made is lost by new migrations. And the release that is live still works with the changed database.
 - **The live test**, when the keys of the testing place are saved. Without them it is left out, and the note says so. When nobody could look whether they are saved, there is no release. With the repository variable `LIVE_TEST` set to `required`, there is no release without it. Set that before families come. **Deploy** refuses such a release then anyway.
+- **The design that goes online** is there and complete. See [which design goes online](#which-design-goes-online).
 - **Help for somebody who isn't well**, as soon as the app has screens. See [the film](#the-film).
 
 A migration that removes something on purpose says so in a line of its own: `-- gone on purpose: table.column`. For a change that breaks open pages there is no way around it. It needs a new version of the API beside the old one.
 
 Then both owners get one message, as an issue called `Release v0.2.0`. How the deployment went is told there too.
+
+## Which design goes online
+
+[online.json](../online.json) says it, and nothing else does. A pull request changes it.
+
+```json
+{ "design": "app", "front": "teaser" }
+```
+
+- `design` is `app`, the design in `web/`, or `lamp`, the one in `web-lamp/`. The grey one never goes online.
+- `front` is what people see at the address itself. With `teaser` the design is behind it, at every other address. With `design` it is right there, and the teaser moves to `/teaser`. Addresses of its films, such as `/#demo-day-1`, still lead to them, because we gave them to others. **To show the lamp to everybody, change both.**
+
+Everything follows from it: what is built (`npm run build:online`), what is filmed and scored, whose helplines are checked, which changes the note calls new on the screen, and what `npm run untranslated` begins with. The rules for the browser are the same for every design. What the page behind a private link says aloud is the same too, because each has it from `web/src/copy/answer-page/`.
+
+**Release** and **Deploy** stop with a plain sentence, before anything is touched, when that design isn't there or can't be built. They stop as well when it would be in front and isn't complete: it needs a title, an icon, and every step of [FRONTEND.md](FRONTEND.md) that a film needs. In front, **Release** also wants every flow played to its end. A pull request that changes `online.json` is red for the same reasons, and it opens the design in a real browser, from the real Worker at its real address.
+
+Going back brings the older design back as well, because each release has its own `online.json`.
 
 ## How sure we are
 
@@ -41,6 +59,8 @@ It deploys only what a run of **Release** made, and touches nothing when:
 - the tag was moved since
 - something else went live since the release was made, because nobody tried the two together. Make a new release
 - Sarvam refuses the key
+- it wasn’t made by a run of **Release** on `main` that found it can be released, whoever says so
+- the design in it isn't there or isn't complete
 - only the failed part of an old run is started again. Choose **Re-run all jobs**
 
 Afterwards it asks three times whether the new version answers, and lets a made-up family try it once. That costs less than half a rupee. When a daily limit stops the family halfway, or Sarvam doesn't answer, the owners are told that it is live but wasn't tried to the end.
@@ -65,10 +85,10 @@ Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forb
 
 ## The film
 
-**Release** plays the app in `web/` with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does. They come a few minutes after the owners were told.
+**Release** plays the design that goes online with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does. They come a few minutes after the owners were told.
 
 Whether somebody who isn't well is shown help is a line of its own in the note, and the first thing it says when not. It counts no points, because it is a must: once the app has screens that can be played, there is no release unless every helpline is seen there and can be tapped. While there are none, it is only named.
 
-A film that can't be made stops no release. The note then says why there is none, and its points are missing. Until the first screens have the step names of [FRONTEND.md](FRONTEND.md), there is none.
+A film that can't be made stops no release while the teaser is in front. The note then says why there is none, and its points are missing. Until the first screens have the step names of [FRONTEND.md](FRONTEND.md), there is none.
 
 The release called `films` is no version of Anvaya. integrate-it keeps the films of open pull requests there, and neither button ever takes it.

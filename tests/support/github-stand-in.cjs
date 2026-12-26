@@ -61,6 +61,10 @@ const ANSWERS = {
     const how = { event: 'workflow_dispatch', head_branch: 'main', head_sha: record.commit }
     return [200, { ...how, path: '.github/workflows/release.yml' }]
   },
+  'GET /actions/runs/*/jobs': ({ runs }, id) => {
+    const went = (name) => ({ name, conclusion: 'success' })
+    return [200, { jobs: runs[id]?.jobs ?? [went('put together'), went('release')] }]
+  },
   'GET /compare/*': ({ compared }) => [200, { status: compared }],
   'GET /releases/assets/*': ({ releases }, id) => {
     const assets = releases.flatMap((release) => release.assets)

@@ -22,6 +22,8 @@ export async function makesHistory(folder: string) {
     await cp(join(ROOT, path), join(folder, path), { recursive: true })
   await symlink(join(ROOT, 'node_modules'), join(folder, 'node_modules'))
   await write('.gitignore', 'node_modules\n')
+  await write('online.json', '{ "design": "app", "front": "teaser" }')
+  await write('web/index.html', '<!doctype html>')
   await write(
     'api/wrangler.jsonc',
     '{\n  // A note\n  "secrets": { "required": ["OLD_KEY"] },\n  "vars": { "MOST": "5", "WEB_ORIGIN": "https://anvaya.dabll.ing" },\n}\n',

@@ -135,6 +135,9 @@ jobs:
           done
           exit "$missing"
       - run: npm ci --ignore-scripts
+      # The design that online.json says, in this release. Before anything is touched, because it may not be complete.
+      - name: Build what goes online
+        run: npm run build:online
       - name: What answers now?
         id: before
         env:
@@ -174,8 +177,6 @@ jobs:
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run migrate
-      - name: Build the website
-        run: npm run build -w web
       - name: Is Hyperdrive safe to use?
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

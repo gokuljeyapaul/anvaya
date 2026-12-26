@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readChoice, whatPeopleSee } from './design.js'
 
 /** What our own history says. Needs all of it, with the tags. @param {string[]} words */
 const git = (...words) => execFileSync('git', words, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trimEnd()
@@ -105,4 +106,14 @@ export function knownLimits() {
     if (!['Not built', 'Not tried', 'Partly'].includes(state)) return []
     return [`${what}: ${state.toLowerCase()}. ${why.replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1')}`.trim()]
   })
+}
+
+/** What people saw with the last release, or null when nobody knows. @param {string | null} last */
+export function designBefore(last) {
+  try {
+    return last === null ? null : whatPeopleSee(readChoice(fileAt('online.json', last)))
+  } catch {
+    // It is from before there was a choice.
+    return null
+  }
 }
