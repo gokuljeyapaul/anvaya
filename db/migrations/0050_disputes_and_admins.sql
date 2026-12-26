@@ -67,6 +67,9 @@ alter table closed_file
   add column said_by uuid[] not null default '{}',
   add column answered uuid[] not null default '{}';
 update closed_file set said_by = array[by_id] where by_id is not null;
+-- The fingerprint of what is looked at with it, but isn't in it. When that changes it is looked at again, and what an
+-- admin decided about the rest still holds.
+alter table safety_check add column beside text not null default '';
 -- What it was before its author disputed it, so that taking the reports back opens it all the same.
 alter table safety_check add column disputed_from text;
 -- What was looked at with it, but isn't in it: what somebody is called. Admins aren't shown that.

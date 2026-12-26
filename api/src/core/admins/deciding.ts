@@ -2,7 +2,7 @@ import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
 import type { DatabasePort } from '../../integrations/ports'
-import { closeName, contentOf, createClosedFiles, holdCheck, holdThing, isName, readThing } from '../safety'
+import { besideOf, closeName, contentOf, createClosedFiles, holdCheck, holdThing, isName, readThing } from '../safety'
 import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
@@ -44,13 +44,15 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
     const now = await contentOf(linkSecret, thing)
     const paths = isName(what) ? [] : thing.files.map(({ path }) => path)
     const isClosed = now === content && (await createClosedFiles(tx).isClosedBesides(paths, thing))
-    const status = isClosed ? 'held' : now === content ? 'fine' : 'checking'
+    // Nor has an admin seen what somebody is called beside it.
+    const beside = await besideOf(linkSecret, thing)
+    const status = isClosed ? 'held' : now === content && beside === '' ? 'fine' : 'checking'
     await tx.query(
-      `update safety_check set status = $2, content = $3, pending = $4::jsonb, attempts = 0, began_at = now(),
+      `update safety_check set status = $2, content = $3, beside = $5, pending = $4::jsonb, attempts = 0, began_at = now(),
               next_try_at = now(), about = case when $2 = 'held' then null else about end,
               opened_at = case when $2 = 'fine' then coalesce(opened_at, now()) else opened_at end
         where id = $1`,
-      [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null],
+      [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null, beside],
     )
     if (status === 'fine') await safety.open(tx, what, check.id)
   }
@@ -81,9 +83,10 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
       held.id,
       decision,
     ])
+    // Closing says nothing against an answer about something else that it said before.
     await tx.query(
       `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
-          and (content = $2 or $4)`,
+          and (content = $2 or ($3 and $4))`,
       [held.what.id, held.content, decision === 'open', looked !== null],
     )
     // First, so that nothing but another reason keeps it closed.

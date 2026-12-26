@@ -1,6 +1,6 @@
 import type { PersonId, SafetyThing } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { contentOf, holdThing, readThing } from './things'
+import { besideOf, contentOf, holdThing, readThing } from './things'
 import type { Thing } from './things'
 
 export interface Held {
@@ -27,11 +27,17 @@ export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Safe
   if (!thing || !seen) return null
   const author = what.kind === 'person' ? what.id : thing.author
   await tx.query(
-    `insert into safety_check (${what.kind}_id, author_id, content, status, opened_at) values ($1, $2, $3, 'fine', now())
+    `insert into safety_check (${what.kind}_id, author_id, content, beside, status, opened_at) values ($1, $2, $3, $5, 'fine', now())
      on conflict (${what.kind}_id) do update set content = excluded.content
        where safety_check.content = '' or (safety_check.status = 'fine' and $4)`,
     // A question never changes, but what was kept of older ones also had in it what somebody is called.
-    [what.id, author, await contentOf(linkSecret, thing), (thing.besides ?? []).length > 0],
+    [
+      what.id,
+      author,
+      await contentOf(linkSecret, thing),
+      (thing.besides ?? []).length > 0,
+      await besideOf(linkSecret, thing),
+    ],
   )
   const [check] = await tx.query<Pick<Held, 'id' | 'status' | 'author' | 'content'>>(
     `select id, case when status = 'disputed' then coalesce(disputed_from, status) else status end as status, author_id as author, content from safety_check where ${what.kind}_id = $1 for update`,

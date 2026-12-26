@@ -1,10 +1,10 @@
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
-import type { TellAdmins } from '../admins'
 import { kindOf, PlainError } from '../plain-error'
-import { keepForThePolice } from './child-case'
-import { isLetThrough, staysClosed, tellOfReports } from './closing'
+import { isLetThrough } from './closing'
+import { createConclude } from './concluding'
+import type { Check, ConcludingNeeds } from './concluding'
 import { lookAtLeft } from './left'
 import { createClosedFiles } from './closed-files'
 import { LONGEST_LOOK, PENDING, takeDue } from './due'
@@ -13,25 +13,19 @@ import { restAfter, whatWentWrong } from './failures'
 import type { Rest } from './failures'
 import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
-import { closeName, createOpening } from './opening'
+import { createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
-import type { Verdict } from './rules'
-import { contentOf, holdThing, readThing, wasOpen } from './things'
+import { besideOf, contentOf, holdThing, readThing, wasOpen } from './things'
 import type { Thing, Which } from './things'
 
-export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
+export interface CheckingNeeds extends LookingNeeds, OpeningNeeds, ConcludingNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
   safetyWaitMs: number
   /** Makes the copies of files that have just arrived. */
   cleanFiles: () => Promise<void>
-  /** Starts work on what was just opened, and clears what it replaced. Nobody waits for it. */
-  wake: () => void
-  tellAdmins: TellAdmins
   background: (work: Promise<void>) => void
   report: (error: unknown) => void
-  /** A story that nobody may see: what AI wrote down of it for this look goes. */
-  forgetWritten: (tx: DatabasePort, turnId: string) => Promise<void>
 }
 
 /** They were here before everything was checked, and have yet to agree to that. */
@@ -44,92 +38,39 @@ const MOST_TRIES = 5
 /** A check that goes on for longer doesn't end by itself any more. */
 const LONGEST_CHECK = '1 day'
 
-interface Check {
-  id: string
-  content: string
-  authorId: PersonId | null
-  /** They may close their account meanwhile. */
-  authorName: string | null
-  attempts: number
-  isEndless: boolean
-  /** Of this look. */
-  from: string
-}
-const CHECK = `id, content, attempts, author_id as "authorId",
+const CHECK = `id, content, beside, attempts, author_id as "authorId",
   (select coalesce(wanted_name, name) from person where id = author_id) as "authorName",
   status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless", clock_timestamp()::text as from`
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
 export function createChecking(needs: CheckingNeeds) {
-  const { db, linkSecret, safetyWaitMs, cleanFiles, forgetWritten, wake, tellAdmins, background, report } = needs
+  const { db, linkSecret, safetyWaitMs, cleanFiles, wake, background, report } = needs
   const looking = createLooking(needs)
   const everywhere = createEverywhere(db, looking, linkSecret)
   const open = createOpening(needs)
-
-  const onceFine = async (tx: DatabasePort, thing: Thing, { content }: Check, { intimate }: Verdict) =>
-    (await staysClosed(tx, thing, content, intimate)) ? 'reported' : 'fine'
-
-  /**
-   * Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. So does a file
-   * of which somebody said more meanwhile.
-   */
-  async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
-    const { isOpen, isTold } = await db.transaction(async (tx) => {
-      await holdThing(tx, thing)
-      const found = { ...thing, author: check.authorId }
-      const paths = thing.files.map(({ path }) => path)
-      // An admin let exactly this through before, and its author has gone back to it.
-      const isLet = await isLetThrough(tx, found, check.content)
-      const isOfAChild = seen.about === 'child_sexual' && !isLet
-      if (isOfAChild) {
-        await keepForThePolice(tx, found, check.authorName)
-        await tellAdmins(tx, { ...found, content: check.content, about: 'child_sexual' }, 'child')
-      }
-      const status = isLet || seen.verdict === 'fine' ? await onceFine(tx, thing, check, seen) : seen.verdict
-      const isReported = status === 'reported'
-      const decided = await tx.query(
-        `update safety_check set status = $3, about = $4, help = $5, pending = null,
-                opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
-          where id = $1 and content = $2 and ${PENDING}
-            and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
-                                              where media.path = any($6::text[]) and said_at >= $7::timestamptz))
-         returning 1`,
-        [check.id, check.content, status, seen.about, seen.help, paths, check.from],
-      )
-      if (decided.length === 0) return { isOpen: false, isTold: isOfAChild }
-      if (status === 'fine') await open(tx, thing, check.id)
-      else if (isReported) {
-        await closeName(tx, found)
-        await tellOfReports(tx, tellAdmins, found, check.content)
-      } else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-      return { isOpen: status === 'fine', isTold: isOfAChild || isReported }
-    })
-    // Only then: each time, whatever AI failed at is tried again, and that only so often.
-    if (isTold) wake()
-    return isOpen
-  }
+  const conclude = createConclude(needs, open)
 
   async function later(check: Check, status: Rest['status'], wait: string, wasPaid = false): Promise<void> {
     await db.query(
       `update safety_check set status = $3, next_try_at = now() + $4::interval * (attempts + 1),
               attempts = attempts + $5::int, began_at = case when $3 = 'checking' then began_at else now() end,
               pending = case when $3 = 'too_long' then null else pending end
-        where id = $1 and content = $2 and ${PENDING}`,
-      [check.id, check.content, status, wait, wasPaid ? 1 : 0],
+        where id = $1 and content = $2 and beside = $6 and ${PENDING}`,
+      [check.id, check.content, status, wait, wasPaid ? 1 : 0, check.beside],
     )
   }
 
   async function noteFailure(thing: Thing, check: Check, error: unknown): Promise<void> {
     const rest = restAfter(error)
     if (rest?.status === 'checking' && check.isEndless) {
-      await decide(thing, check, CANT_BE_OPENED)
+      await conclude(thing, check, CANT_BE_OPENED)
       return
     }
     if (rest) return later(check, rest.status, rest.wait)
     const { wasPaid, isHopeless } = whatWentWrong(error)
     // The original error may quote what was shared.
     if (!wasPaid && !(error instanceof AiFailed)) report(new PlainError(`A check was not finished: ${kindOf(error)}`))
-    if (isHopeless || (wasPaid && check.attempts + 1 >= MOST_TRIES)) await decide(thing, check, CANT_BE_OPENED)
+    if (isHopeless || (wasPaid && check.attempts + 1 >= MOST_TRIES)) await conclude(thing, check, CANT_BE_OPENED)
     else await later(check, 'waiting', '5 minutes', wasPaid)
   }
 
@@ -150,16 +91,32 @@ export function createChecking(needs: CheckingNeeds) {
         return
       }
       await tx.query(
-        `update safety_check set content = $2, pending = $3::jsonb, next_try_at = now()
-          where ${which.kind}_id = $1 and content <> $2 and ${PENDING}`,
-        [which.id, await contentOf(linkSecret, thing), JSON.stringify(thing)],
+        `update safety_check set content = $2, beside = $4, pending = $3::jsonb, next_try_at = now()
+          where ${which.kind}_id = $1 and (content <> $2 or beside <> $4) and ${PENDING}`,
+        [which.id, await contentOf(linkSecret, thing), JSON.stringify(thing), await besideOf(linkSecret, thing)],
       )
     })
   }
 
-  async function hasChanged(which: Which, { content }: Check): Promise<boolean> {
+  async function hasChanged(which: Which, { content, beside }: Check): Promise<boolean> {
     const thing = await readThing(db, which)
-    return !thing || (await contentOf(linkSecret, thing)) !== content
+    if (!thing || (await contentOf(linkSecret, thing)) !== content) return true
+    return (await besideOf(linkSecret, thing)) !== beside
+  }
+
+  const seeAll = (which: Which, thing: Thing) =>
+    looking.at(thing).catch(async (error: unknown) => {
+      if (!(error instanceof NotCleanedYet)) throw error
+      await cleanFiles()
+      return looking.at({ ...thing, files: (await readThing(db, which))?.files ?? [] })
+    })
+
+  /** An admin who let it through never saw what is beside it, so then that counts by itself. */
+  async function lookAtAll(which: Which, thing: Thing, check: Check): Promise<boolean> {
+    const seen = await seeAll(which, thing)
+    const isLetBut = seen.verdict !== 'fine' && check.beside !== '' && (await isLetThrough(db, thing, check.content))
+    if (!isLetBut) return conclude(thing, check, seen)
+    return conclude(thing, check, await looking.at({ ...thing, words: thing.besides ?? [], files: [] }), true)
   }
 
   /** True when others can see it now. */
@@ -176,12 +133,7 @@ export function createChecking(needs: CheckingNeeds) {
       return false
     }
     try {
-      const seen = await looking.at(thing).catch(async (error: unknown) => {
-        if (!(error instanceof NotCleanedYet)) throw error
-        await cleanFiles()
-        return looking.at({ ...thing, files: (await readThing(db, which))?.files ?? [] })
-      })
-      return await decide(thing, check, seen)
+      return await lookAtAll(which, thing, check)
     } catch (error) {
       // Or a file in it was deleted meanwhile, and then this says nothing.
       if (!(await hasChanged(which, check))) await noteFailure(thing, check, error)
@@ -243,18 +195,26 @@ export function createChecking(needs: CheckingNeeds) {
       // It may be somewhere else already, and now come to where it was reported.
       const isReportedHere = await createClosedFiles(tx).isReportedHere(paths, thing)
       const changed = await tx.query(
-        `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
-         values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval)
+        `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at, beside)
+         values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval, $7)
          on conflict (${which.kind}_id) do update
-           set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null,
+           set author_id = excluded.author_id, content = excluded.content, beside = excluded.beside, status = 'checking', about = null,
                pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at,
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
-           where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content
+           where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content or safety_check.beside <> excluded.beside
               or safety_check.status = 'taken_back' or (safety_check.status = 'held' and safety_check.about is null)
               or (safety_check.status = 'fine' and $6))
          returning 1`,
-        [which.id, author, await contentOf(linkSecret, thing), LONGEST_LOOK, JSON.stringify(thing), isReportedHere],
+        [
+          which.id,
+          author,
+          await contentOf(linkSecret, thing),
+          LONGEST_LOOK,
+          JSON.stringify(thing),
+          isReportedHere,
+          await besideOf(linkSecret, thing),
+        ],
       )
       if (changed.length === 0) return
       const missing = await tx.query(

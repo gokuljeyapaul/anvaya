@@ -1,12 +1,17 @@
+import type { Circle, Thread } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Call } from '../../web/src/api/client'
 import { send } from '../support/circles'
 import type { Someone } from '../support/circles'
-import { appaIn, arjunAsksAppa, must } from '../support/people'
+import { seeThread } from '../support/conversations'
+import { appaIn, arjunAsksAppa, arjunStartsACircle, ask, must } from '../support/people'
 import {
   BAD,
   casesOf,
   decide,
   dispute,
+  holdBack,
+  onlyCase,
   picturePost,
   postOf,
   report,
@@ -50,6 +55,54 @@ describe('what the asker calls somebody greets them on a private link', () => {
     await callsHim(`Appa ${BAD}`)
     await callsHim('Daddy')
     expect(await greeting()).toBe('Daddy')
+  })
+})
+
+describe('what somebody is called beside a question that an admin let through', () => {
+  let world: World
+  let arjun: Call
+  let circle: Circle
+  beforeEach(async () => {
+    world = await createWorld()
+    ;({ arjun, circle } = await arjunStartsACircle(world))
+  })
+  const asksAppa = async (text: string) => {
+    const question = { kind: 'text' as const, text }
+    const { thread } = must(
+      await ask(arjun, { circleId: circle.id, tellerId: appaIn(circle), question, withoutJoining: true }),
+    )
+    return thread
+  }
+  const calls = (callName: string) =>
+    send(arjun, 'changeRelationship', { circleId: circle.id, personId: appaIn(circle), callName })
+  const seen = async (thread: Thread) => {
+    await world.tick()
+    await world.settle()
+    return must(await seeThread(arjun, thread)).turns[0]
+  }
+
+  it('keeps it closed while it is unkind, and the admin’s word about the question still stands', async () => {
+    const thread = await asksAppa(WAR)
+    const { first } = await twoAdmins(world)
+    must(await calls(`Appa ${BAD}`))
+    const id = (await seen(thread))?.id ?? ''
+    must(await dispute(arjun, { kind: 'turn', id }))
+    must(await decide(first.call, (await onlyCase(first.call)).id, 'open'))
+    expect(await seen(thread)).toHaveProperty('check')
+
+    must(await calls('Daddy'))
+    expect(await seen(thread)).not.toHaveProperty('check')
+    must(await calls(`Appa ${BAD}`))
+    expect(await seen(thread)).toHaveProperty('check')
+    expect(world.problems).toEqual([])
+  })
+
+  it('is looked at again when it changes during the first look', async () => {
+    const release = holdBack({ world })
+    const thread = await asksAppa('What did you see?')
+    must(await calls(`Appa ${BAD}`))
+    release()
+    expect(await seen(thread)).toMatchObject({ check: { status: 'held' } })
   })
 })
 

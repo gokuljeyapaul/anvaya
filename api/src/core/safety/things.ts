@@ -158,10 +158,14 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
 
 /**
  * Changes with what is in it, and says nothing about that to whoever hasn't our secret. What somebody is called beside it
- * is no part of it: what was said of it, and decided, holds whatever they are called.
+ * is no part of it: what was said of it, and decided, holds whatever they are called. For a look there is `besideOf`.
  */
 export const contentOf = (secret: string, { files, ...said }: Thing) =>
   signedWith(secret, `safety/content/${JSON.stringify([ownWords(said), files.map(({ id, path }) => id ?? path)])}`)
+
+/** The same for what is looked at with it, or empty. */
+export const besideOf = async (secret: string, { besides = [] }: Pick<Thing, 'besides'>) =>
+  besides.length === 0 ? '' : signedWith(secret, `safety/beside/${JSON.stringify(besides)}`)
 
 /** Everything that a file is in, but for people, whose picture is closed by itself. */
 export const whatHolds = (db: DatabasePort, print: string) =>
