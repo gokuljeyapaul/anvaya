@@ -129,7 +129,7 @@ describe('an admin', () => {
     must(await dispute(family.arjun.call, tagOf(await says(BAD))))
     const waits = await onlyCase(first.call)
     expect(waits).toMatchObject({ kind: 'tag', why: 'disputed', mayDecide: true, inYourCircle: false })
-    expect(must(await lookAt(first.call, waits.id))).toEqual({ words: BAD, files: [] })
+    expect(must(await lookAt(first.call, waits.id))).toEqual({ words: BAD, files: [], earlier: [] })
     must(await removeMyTag(family.arjun.call, family.circle))
     expect(await casesOf(first.call)).toEqual([])
     expect(await lookAt(first.call, waits.id)).toEqual(NOT_FOUND)

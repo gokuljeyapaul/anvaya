@@ -18208,6 +18208,9 @@
       "MyTag": {
         "type": "object",
         "properties": {
+          "me": {
+            "$ref": "#/components/schemas/PersonId"
+          },
           "tag": {
             "anyOf": [
               {
@@ -18230,6 +18233,7 @@
           }
         },
         "required": [
+          "me",
           "tag",
           "suggested"
         ]

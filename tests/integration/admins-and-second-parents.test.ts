@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { watches } from '../support/calm'
-import { leaveCircle } from '../support/circles'
+import { PASSWORD, leaveCircle } from '../support/circles'
 import type { Someone } from '../support/circles'
 import {
   allowChild,
@@ -127,6 +127,8 @@ it('an account that is closed for now keeps its yes and its tag, and the other p
   expect(await namesIn(meera, circle)).toEqual([])
   expect(await namesIn(suresh, cousins)).toEqual(['Bujji'])
   must(await openAgain(second.call, caseId, 'account'))
+  // Closing it ended every session.
+  must(await arjun.call('signIn', { email: 'arjun@example.com', password: PASSWORD }))
   expect(await hears()).toMatchObject({ startAnew: true })
   expect(must(await seeParents(arjun.call, child.id)).items).toHaveLength(2)
   expect(await tagSeen(suresh.call, cousins, arjun.id)).toBe('Bujji’s dad')

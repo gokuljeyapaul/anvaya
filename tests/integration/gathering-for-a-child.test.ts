@@ -71,14 +71,12 @@ it('a question for a child who was kept out meanwhile isn’t handed over, neith
   const [never, once] = [await ask(), await ask()]
   must(await handOver(arjun.call, once, meera))
   must(await keepChildOut(arjun.call, child.id, circle))
-  const no = { ok: false, error: 'child_not_allowed_here' }
+  const no = { ok: false, error: 'kept_back' }
   for (const threadId of [never, once]) expect(await handOver(arjun.call, threadId, paati)).toEqual(no)
   expect(JSON.stringify(must(await arjun.call('seeThreads', { circleId: circle.id })))).not.toContain(paati.id)
-  // Without the profile there is no child to keep out, and it is only a question of their own.
+  // Also once the profile has gone. It can be asked anew.
   must(await removeChild(arjun.call, child.id))
-  const { turns } = must(await handOver(arjun.call, never, paati)).thread
-  expect(turns).toHaveLength(1)
-  expect(turns[0]).not.toHaveProperty('forChild')
+  for (const threadId of [never, once]) expect(await handOver(arjun.call, threadId, paati)).toEqual(no)
 })
 
 it('a gathering is found on the days up to which something was added, as it was then', async () => {

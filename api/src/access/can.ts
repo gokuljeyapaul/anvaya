@@ -14,7 +14,7 @@ import {
 import type { Action, ActionsOn, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isParentOf } from './children-here'
-import { isTalking, isTheirOwn, isWaiting, mayHear } from './hearing'
+import { isKeptFrom, isTalking, isTheirOwn, isWaiting, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMedia } from './seeing-media'
 import { maySeeMemory } from './seeing-memories'
@@ -175,8 +175,7 @@ async function mayTakePart({ db }: Asked, personId: PersonId, threadOrTurnId: st
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = $2
       where (thread.id = $1 or thread.id = (select thread_id from turn where id = $1))
         and ${isTalking('$2')} and member.removed_at is null
-        and (thread.asked_by = $2 or not exists (
-          select 1 from turn asked where asked.thread_id = thread.id and ${isWaiting('asked')}))`,
+        and (thread.asked_by = $2 or not ${isKeptFrom('$2')})`,
     [threadOrTurnId, personId],
   )
   return rows.length > 0

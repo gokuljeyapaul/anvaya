@@ -31,12 +31,12 @@ async function madeFor(tx: DatabasePort, children: ChildId[], by: PersonId | nul
 }
 
 /**
- * Who hears of another nickname: the parents, and whoever has it on something that was made for the child. To everybody
+ * Who hears of another nickname: the other parent, and whoever has it on something that was made for the child. To everybody
  * else where the child is allowed it would only say that something about the child has happened. They read it the next time
  * they look.
  */
-export const whoHearsOfName = async (tx: DatabasePort, child: ChildId): Promise<PersonId[]> => [
-  ...(await whoLooksAfter(tx, [child])),
+export const whoHearsOfName = async (tx: DatabasePort, child: ChildId, by: PersonId): Promise<PersonId[]> => [
+  ...(await whoLooksAfter(tx, [child])).filter((id) => id !== by),
   ...(await peopleWhoSee(tx, await madeFor(tx, [child]))),
 ]
 

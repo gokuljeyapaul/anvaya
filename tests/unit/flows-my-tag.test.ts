@@ -15,7 +15,7 @@ const suggested = { id: 't', of: { kind: 'child', id: 'k', name: 'Kuttima' }, wh
 const opened = async (answers: object = {}) => {
   const backend = scripted({
     ...{ seeProfile: yes({ id: 'arjun', name: 'Arjun' }), seeCircle: yes(FAMILY) },
-    ...{ seeMyTag: yes({ tag: null, suggested }), seeCircleChildren: list(), seeChildren: list(KUTTIMA) },
+    ...{ seeMyTag: yes({ me: 'arjun', tag: null, suggested }), seeCircleChildren: list(), seeChildren: list(KUTTIMA) },
     ...answers,
   })
   const flow = createMyTag(backend.call, 'family' as never)
@@ -26,8 +26,11 @@ const opened = async (answers: object = {}) => {
 describe('who somebody is in a circle', () => {
   it('begins with what was suggested, which only their yes makes theirs', async () => {
     const { flow, asked, answers } = await opened({ setMyTag: yes({ tag: suggested, suggested: null }) })
-    expect(flow.now()).toMatchObject({ show: 'ready', data: { tag: null, suggested, others: [{ id: 'appa' }] } })
-    answers.seeMyTag = yes({ tag: suggested, suggested: null })
+    expect(flow.now()).toMatchObject({
+      show: 'ready',
+      data: { me: 'arjun', tag: null, suggested, others: [{ id: 'appa' }] },
+    })
+    answers.seeMyTag = yes({ me: 'arjun', tag: suggested, suggested: null })
     await flow.agree()
     const tag = { of: { kind: 'child', id: 'k' }, what: 'dad' }
     expect(asked).toContainEqual({ name: 'setMyTag', input: { circleId: 'family', tag } })

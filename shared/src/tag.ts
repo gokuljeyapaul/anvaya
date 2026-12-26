@@ -69,5 +69,10 @@ export const MemberTag = z.union([
 export type MemberTag = z.infer<typeof MemberTag>
 
 /** One's own in one circle, and what whoever invited them suggested. Nobody else sees a suggestion. */
-export const MyTag = z.object({ tag: MemberTag.nullable(), suggested: MemberTag.nullable() })
+export const MyTag = z.object({
+  /** Which member of the circle whoever asks is. */
+  me: PersonId,
+  tag: MemberTag.nullable(),
+  suggested: MemberTag.nullable(),
+})
 export type MyTag = z.infer<typeof MyTag>

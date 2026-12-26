@@ -1,4 +1,4 @@
-import { isUnanswered } from './children-here'
+import { isParent, isUnanswered } from './children-here'
 import { isOpenBetween } from './knowing'
 import { isFine, isSafeFor } from './safe'
 import type { Clock } from './seeing-posts'
@@ -24,6 +24,17 @@ export function isTheirOwn(viewer: Viewer): string {
  */
 export const isWaiting = (turn: string, by: Clock = 'now()') =>
   `(${turn}.opens_at is not null and ${turn}.opens_at > ${by})`
+
+/**
+ * Whether the question isn't there for whoever was asked, as SQL over `thread`: it still waits, or it was for a child who
+ * was kept out since or waits for a parent's yes. A parent of that child may still answer. What they told before stays
+ * theirs, and they can go on from there.
+ */
+export const isKeptFrom = (teller: Viewer) => `exists (
+  select 1 from turn asked where asked.thread_id = thread.id and (${isWaiting('asked')}
+    or ((asked.is_kept_back or ${isUnanswered('asked.child_id', 'thread.circle_id')})
+      and not ${isParent('asked.child_id', teller)}
+      and not exists (select 1 from turn told where told.thread_id = thread.id and told.kind = 'story'))))`
 
 /** As SQL over a turn under this name, and `thread`. */
 const isTakenOut = (turn: string) => `exists (
