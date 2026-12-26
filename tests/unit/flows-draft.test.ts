@@ -96,6 +96,24 @@ describe('changing something one has shared', () => {
     expect(draft()).toMatchObject({ text: 'Murukku for six' })
   })
 
+  it('keeps what they type while the change is on its way, and sends it with the next one', async () => {
+    const { backend, flow, draft, sent } = await opened()
+    let arrives: (answer: unknown) => void = () => undefined
+    backend.answers.changePost = new Promise((resolve) => (arrives = resolve))
+    flow.beginChange()
+    flow.write({ text: 'Murukku for six', forChildId: null })
+    const saving = flow.saveChange()
+    flow.write({ text: 'Murukku for seven' })
+    arrives(yes(POST))
+    expect(await saving).toBe(true)
+    expect(draft()).toEqual({ text: 'Murukku for seven', happened: null, forChildId: null })
+    backend.answers.changePost = yes(POST)
+    await flow.saveChange()
+    // That it is for nobody has arrived already.
+    expect(sent()).toEqual({ postId: 'p', text: 'Murukku for seven', happened: null })
+    expect(draft()).toBeNull()
+  })
+
   it('is only for a post of their own', async () => {
     const { flow, draft } = await opened({ seeProfile: who('meera') })
     flow.beginChange()
