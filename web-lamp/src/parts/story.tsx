@@ -27,7 +27,7 @@ export function Story(props: Props) {
   const { part, page, flow, isMain, isRepeated = false } = props
   return (
     <>
-      {!isRepeated && <Question part={part} page={page} flow={flow} />}
+      {!isRepeated && !isAskedAbove(part, isMain) && <Question part={part} page={page} flow={flow} />}
       {part.story && <Told {...props} story={part.story} />}
       {part.replies.length > 0 && (
         <section className="stack">
@@ -51,11 +51,22 @@ export function Story(props: Props) {
   )
 }
 
-function Question({ part: { question }, page: { me, sound, doing }, flow }: Omit<Props, 'isMain'>) {
+/** More than this, and the answer would be below what one sees first. */
+const SHORT = 120
+
+/** The question of an answered story stands in the night, so that the first thing by day is the voice that answers. */
+export const isAskedAbove = ({ question, story }: Part, isMain = true) =>
+  isMain &&
+  story?.hasAudio === true &&
+  question !== null &&
+  !question.check &&
+  question.opensAt === undefined &&
+  (question.text ?? question.readAloud?.text ?? '').length <= SHORT
+
+/** What was asked, and how it sounded. */
+export function Asked({ question, page: { me, sound }, flow }: Pick<Props, 'page' | 'flow'> & { question: Turn }) {
   const copy = useWords()
-  if (!question) return null
-  const { id, hasAudio, text, readAloud, forChild, check, opensAt } = question
-  const what = { kind: 'turn', id } as const
+  const { id, hasAudio, text, readAloud, forChild } = question
   return (
     <>
       <div className="stack tight wide">
@@ -75,10 +86,21 @@ function Question({ part: { question }, page: { me, sound, doing }, flow }: Omit
         {forChild && <p className="soft">{copy.forChild({ name: forChild.name })}</p>}
         <SoundTrouble sound={sound} what={id} />
       </div>
-      <SomethingWrong what={what} by={question.author} me={me} />
+      <SomethingWrong what={{ kind: 'turn', id }} by={question.author} me={me} />
+    </>
+  )
+}
+
+function Question({ part: { question }, page, flow }: Omit<Props, 'isMain'>) {
+  if (!question) return null
+  const { id, forChild, check, opensAt } = question
+  const what = { kind: 'turn', id } as const
+  return (
+    <>
+      <Asked question={question} page={page} flow={flow} />
       <CheckNote check={check} forChild={forChild !== undefined} what={what} again={() => void flow.open()} />
       {opensAt !== undefined && (
-        <Opens at={opensAt} isStopping={doing.is === 'working'} stop={() => void flow.stopQuestion(id)} />
+        <Opens at={opensAt} isStopping={page.doing.is === 'working'} stop={() => void flow.stopQuestion(id)} />
       )}
     </>
   )

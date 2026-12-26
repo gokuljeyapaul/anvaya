@@ -19,11 +19,7 @@
         "language_code": "ta-IN",
         "model": "saaras:v4",
         "mode": "transcribe",
-        "keyterms": [
-          "Arjun",
-          "Appa",
-          "Paati"
-        ],
+        "keyterms": ["Arjun", "Appa", "Paati"],
         "language_hints": null,
         "with_timestamps": false,
         "timestamp_granularity": "word",

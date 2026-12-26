@@ -139,6 +139,10 @@
   align-self: center;
   padding-bottom: 20px;
 }
+.beside > .under {
+  flex: 1 0 100%;
+  padding-bottom: 12px;
+}
 .rise {
   width: calc(100% + 12px);
   margin-bottom: -52px;
@@ -150,6 +154,15 @@
 }
 .rise .craters {
   fill: var(--crater);
+}
+/* The question lies between them and the ground, so they stand on it. */
+.beside:has(> .under) > .rise {
+  flex-basis: max(96px, 30%);
+  margin-bottom: 0;
+}
+.beside:has(> .under) > .stack {
+  align-self: flex-end;
+  padding-bottom: 8px;
 }
 .stars {
   fill: var(--sand);

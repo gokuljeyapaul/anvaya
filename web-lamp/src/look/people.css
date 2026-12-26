@@ -42,13 +42,12 @@
   padding: 2px 12px;
   border-radius: 99px;
 }
-.who .new-one {
+:is(.who, .row-of-people) .spot.new-one {
   place-items: center;
   background: none;
-  border-style: dotted;
-  border-color: var(--sand);
+  border: var(--line) dotted var(--sand);
 }
-.who .new-one svg {
+:is(.who, .row-of-people) .new-one svg {
   width: 40px;
 }
 
@@ -172,7 +171,17 @@
   text-align: start;
 }
 
-/* As many as fit on two lines are shown as big as that. */
+/* One line of them, however many there are. It scrolls to the side. */
+.sky .row-of-people {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-inline: calc(var(--side) * -1);
+  padding-inline: var(--side);
+  scrollbar-width: none;
+}
+.sky .row-of-people li {
+  flex: none;
+}
 .row-of-people.few {
   gap: 14px 6px;
 }

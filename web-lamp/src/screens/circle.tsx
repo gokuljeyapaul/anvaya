@@ -44,7 +44,10 @@ export function CircleScreen({ circleId, opened }: CircleProps) {
       opened={opened}
     >
       <CheckNote check={circle.check} what={{ kind: 'circle', id: circle.id }} again={() => void flow.open()} />
-      <ToDo page={state.data} />
+      <Link to={`/post?circle=${circleId}`} className="press other" data-step="post.open">
+        <Icon name="plus" />
+        {copy.post.open}
+      </Link>
       <section className="stack">
         <h2>{copy.circle.happened}</h2>
         {timeline.length === 0 && <p>{copy.circle.none}</p>}
@@ -66,29 +69,12 @@ export function CircleScreen({ circleId, opened }: CircleProps) {
   )
 }
 
-function ToDo({ page: { me, circle } }: { page: CirclePage }) {
-  const copy = useWords()
-  // Only for comfort. The backend decides who may.
-  const mayInvite = circle.members.some(({ id, role }) => id === me.id && role === 'core')
-  return (
-    <div className="choices">
-      <Link to={`/post?circle=${circle.id}`} className="press other" data-step="post.open">
-        <Icon name="plus" />
-        {copy.post.open}
-      </Link>
-      {mayInvite && (
-        <Link to={`/circles/${circle.id}/invite`} className="word" data-step="invite.open">
-          {copy.invite.open}
-        </Link>
-      )}
-    </div>
-  )
-}
-
 /** Whoever is tapped shows what one can do about their name. */
-function People({ circle: { members }, me }: { circle: Circle; me: string }) {
+function People({ circle: { id: circleId, members }, me }: { circle: Circle; me: string }) {
   const copy = useWords()
   const [chosen, setChosen] = useState<PersonId | null>(null)
+  // Only for comfort. The backend decides who may.
+  const mayInvite = members.some(({ id, role }) => id === me && role === 'core')
   const tapped = members.find(({ id }) => id === chosen)
   return (
     <>
@@ -110,6 +96,16 @@ function People({ circle: { members }, me }: { circle: Circle; me: string }) {
             )}
           </li>
         ))}
+        {mayInvite && (
+          <li>
+            <Link to={`/circles/${circleId}/invite`} data-step="invite.open">
+              <span className="spot new-one">
+                <Icon name="plus" />
+              </span>
+              <b>{copy.invite.open}</b>
+            </Link>
+          </li>
+        )}
       </ul>
       {tapped && (
         <div className="stack tight">

@@ -7,7 +7,7 @@ import type { Said } from '../copy'
 import { StoppedNote, StopTroubleNote } from '../parts/calm'
 import { NotNow, Page } from '../parts/page'
 import { WrongName } from '../parts/something-wrong'
-import { Story } from '../parts/story'
+import { Asked, isAskedAbove, Story } from '../parts/story'
 import { figureFrom } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
 import { StoppedScreen } from './sent'
@@ -42,6 +42,7 @@ function Gathering({ main, added, page, flow, newOne }: AllProps) {
       title={titleOf(main, from, to, copy)}
       back={`/circles/${circleId}`}
       who={figureFrom(members, main.thread.teller)}
+      asked={main.question && isAskedAbove(main) && <Asked question={main.question} page={page} flow={flow} />}
     >
       <div className="stack roomy">
         <WaitsForMe page={page} />

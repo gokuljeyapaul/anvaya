@@ -25,7 +25,7 @@
   .page > :is(.ground, .beyond) {
     grid-area: day;
     margin: 0;
-    padding: clamp(28px, 7svh, 72px) clamp(28px, 5.5vw, 104px) var(--part);
+    padding: clamp(28px, 9svh, 120px) clamp(28px, 5.5vw, 104px) var(--part);
     border-radius: var(--edge) 0 0 var(--edge) / 42% 0 0 58%;
     z-index: 3;
   }
@@ -47,27 +47,45 @@
   }
 
   /* Whoever this is about stands at the bottom of the night, as big as it allows. */
-  .sky > :is(.alone, .beside) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--far);
+  .page > .sky > :is(.alone, .beside) {
+    display: contents;
+  }
+  .page > .sky > :is(.alone, .beside) > * {
+    flex: none;
+    width: 100%;
     max-width: none;
   }
-  .sky > .beside > .stack {
-    flex: none;
-    align-self: stretch;
+  .page > .sky > :is(.alone, .beside) > .stack {
+    margin-block: auto 20px;
     padding: 0;
+    align-self: stretch;
   }
-  .sky .rise,
-  .sky .rise.for-room {
+  .page > .sky > .beside > .under {
+    order: 0;
+    padding-bottom: 20px;
+  }
+  .page:not(.quiet) > .sky .title {
+    font-size: min(17cqi, 5.5rem, 11svh);
+    text-wrap: balance;
+  }
+  .page > .sky .row-of-people {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .sky .row-of-people.few li {
+    width: clamp(68px, 15.4cqi, 100px);
+  }
+  .many .family .puppet {
+    flex-basis: clamp(64px, 14cqi, 104px);
+  }
+  .page > .sky .rise {
     display: block;
-    flex: 1 1 0;
+    order: 1;
+    flex: 0 1 auto;
+    aspect-ratio: 200 / 178;
+    max-height: 52svh;
     min-height: 0;
-    width: 100%;
     margin: 0;
   }
   .page > .sky:has(.globes) {
@@ -75,7 +93,7 @@
   }
   /* Where one talks, the lamp stands in the middle of the day. */
   .page > .ground > .reads:has(> .talk):not(:has(> .ways)) {
-    min-height: calc(100svh - 2 * clamp(28px, 7svh, 72px) - 20px);
+    min-height: calc(100svh - 2 * clamp(28px, 9svh, 120px) - 20px);
     justify-content: center;
     margin-inline: auto;
   }
@@ -180,6 +198,13 @@
   }
 }
 
+/* A tablet is held as near as a phone, and has the room for larger letters. */
+@media (min-width: 45em) and (max-width: 74.99em) and (min-height: 50em) {
+  :root {
+    font-size: 118%;
+  }
+}
+
 /* There is room for the list and for what was opened from it. The list doesn't move. */
 @media (min-width: 75em) {
   .page.of-many {
@@ -204,6 +229,9 @@
     flex: 0 0 min(40%, 250px);
     margin-bottom: -40px;
   }
+  .opened .sky .beside:has(> .under) > .rise {
+    margin-bottom: 0;
+  }
   .opened .sky > .beside {
     flex-direction: row;
     align-items: flex-end;
@@ -215,12 +243,6 @@
   }
   .opened .ground {
     padding-inline-end: calc(var(--side) + var(--edge));
-  }
-  .opened .close {
-    position: absolute;
-    top: 8px;
-    inset-inline-end: calc(var(--edge) + 8px);
-    margin: 0;
   }
   .of-many:has(> .opened) > .ground {
     background: var(--sand);

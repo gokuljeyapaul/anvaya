@@ -59,6 +59,8 @@ interface PageProps {
   corner?: ReactNode
   /** Under the title, still in the night. */
   scene?: ReactNode
+  /** What somebody asked, and on this page it was answered. */
+  asked?: ReactNode
   /** Consent, trouble, and everything that is hard: only words. */
   quiet?: boolean
   /** What stays at the bottom. */
@@ -89,7 +91,7 @@ function WholePage(props: PageProps) {
 }
 
 function Night({ isCovered, ...props }: PageProps & { isCovered: boolean }) {
-  const { title, heading = title, back, who, whoIfRoom, family, corner, scene, quiet, foot } = props
+  const { title, heading = title, back, who, whoIfRoom, family, corner, scene, asked, quiet, foot } = props
   const top = useTitle(title, isCovered)
   if (isCovered) return null
   return (
@@ -104,18 +106,22 @@ function Night({ isCovered, ...props }: PageProps & { isCovered: boolean }) {
         </div>
         {family && <Family figures={family} />}
         {!quiet && !family && <Rise figure={who ?? whoIfRoom} isForRoom={who === undefined} />}
+        {asked && <div className="under">{asked}</div>}
       </div>
     </header>
   )
 }
 
 /** The same thing, opened next to the thread that it hangs on. */
-function Beside({ title, heading = title, back = '/', who, scene, quiet = false, foot, children }: PageProps) {
+function Beside({ title, heading = title, back = '/', who, scene, asked, quiet = false, foot, children }: PageProps) {
   const copy = useWords()
   const top = useTitle(title)
   return (
     <section className={`opened ${quiet ? 'quiet' : ''}`} aria-label={title}>
       <header className="sky night">
+        <LinkBeside to={back} className="back" aria-label={copy.back}>
+          <Icon name="back" />
+        </LinkBeside>
         <div className={who ? 'beside' : 'alone'}>
           <div className="stack">
             <h1 ref={top} tabIndex={-1} className="title">
@@ -124,10 +130,8 @@ function Beside({ title, heading = title, back = '/', who, scene, quiet = false,
             {scene}
           </div>
           {who && <Rise figure={who} />}
+          {asked && <div className="under">{asked}</div>}
         </div>
-        <LinkBeside to={back} className="back close" aria-label={copy.back}>
-          <Icon name="close" />
-        </LinkBeside>
       </header>
       <div className="ground">
         <div className="reads">{children}</div>

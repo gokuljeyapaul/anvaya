@@ -109,6 +109,9 @@ function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: 
   )
 }
 
+/** So few letters can be so large that they fill the page. */
+const SHORT = 180
+
 function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; children: ReactNode }) {
   const copy = useWords()
   return (
@@ -123,9 +126,13 @@ function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; ch
       }
     >
       <Checked thing={letter} what={{ kind: 'letter', id: letter.id }} again={seen.again} />
-      <Said thing={letter} sounds={seen.sounds} />
-      {children}
-      <SomethingWrong what={{ kind: 'letter', id: letter.id }} by={letter.from} me={seen.me} />
+      <div className={`the-letter ${(letter.text?.length ?? 0) > SHORT ? '' : 'is-short'}`}>
+        <Said thing={letter} sounds={seen.sounds} />
+      </div>
+      <div className="letters-end">
+        {children}
+        <SomethingWrong what={{ kind: 'letter', id: letter.id }} by={letter.from} me={seen.me} />
+      </div>
     </Page>
   )
 }

@@ -254,8 +254,9 @@ function ToLetters() {
   if (state.show !== 'ready' || state.data.letters.length === 0) return null
   return (
     <div className="waits">
-      <Link to="/letters" className="word" data-step="letters.open">
-        {copy.letters.open}
+      <Link to="/letters" className="row on" data-step="letters.open">
+        <Phase is="half" />
+        <b>{copy.letters.open}</b>
       </Link>
     </div>
   )

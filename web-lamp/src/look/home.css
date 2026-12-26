@@ -42,7 +42,19 @@
   gap: 12px;
 }
 .waits a {
+  min-height: 48px;
   text-decoration: none;
+}
+/* It leads somewhere, so it says so. */
+.waits a.on::after {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-inline: auto 8px;
+  border: solid var(--light);
+  border-width: 4px 4px 0 0;
+  rotate: 45deg;
 }
 .small-light {
   flex: none;
