@@ -9,6 +9,6 @@ it.each(['acceptInvitation', 'removeMember', 'closeCircle'])(
   async (name) => {
     expect(await meetAll(name)).toEqual({})
   },
-  // What is shared is looked at too, and open screens are told, so there are many more places to stop at.
-  480_000,
+  // What is shared is looked at too, and open screens are told, so there are many places to stop at.
+  240_000,
 )
