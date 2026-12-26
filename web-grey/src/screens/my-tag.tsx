@@ -5,7 +5,7 @@ import type { MyTagPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { NotNow, Page } from '../parts/page'
-import { NO_TAG, TagFields, tagFrom, tagOf } from '../parts/tag'
+import { NO_TAG, TagFields, tagFrom, tagOf, unknownIn } from '../parts/tag'
 import { Link } from '../router'
 
 interface Props {
@@ -75,9 +75,11 @@ function Mine({ page, flow }: Props) {
 }
 
 function Say({ page: { others, children, doing }, flow }: Props) {
-  const copy = useWords()
+  const [{ words: copy, langs }] = useLanguage()
   const [typed, setTyped] = useState(NO_TAG)
   const next = tagFrom(typed)
+  const unknown = unknownIn(typed, children)
+  const isWorking = doing === 'working'
   return (
     <form
       className="col roomy"
@@ -87,9 +89,24 @@ function Say({ page: { others, children, doing }, flow }: Props) {
       }}
     >
       <TagFields tag={typed} change={setTyped} label={copy.tag.what} others={others} named={children} />
-      <button className="big" type="submit" disabled={!next || doing === 'working'} data-step="tag.save">
-        {doing === 'working' ? copy.tag.saving : copy.tag.save}
-      </button>
+      {unknown ? (
+        <div className="card outlined" lang={langs.tag.reads}>
+          <p>{copy.tag.reads({ name: unknown.name })}</p>
+          <button
+            type="button"
+            className="big quiet"
+            disabled={isWorking}
+            onClick={() => void flow.allowChild(unknown.id)}
+            data-step="tag.allow-child"
+          >
+            {copy.tag.allow({ name: unknown.name })}
+          </button>
+        </div>
+      ) : (
+        <button className="big" type="submit" disabled={!next || isWorking} data-step="tag.save">
+          {isWorking ? copy.tag.saving : copy.tag.save}
+        </button>
+      )}
     </form>
   )
 }

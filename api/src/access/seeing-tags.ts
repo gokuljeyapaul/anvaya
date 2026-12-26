@@ -1,5 +1,6 @@
 import type { CircleId, MyTag, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
+import { isUnanswered } from './children-here'
 import { checkFor, isBlocked, isUnwanted, nameFor } from './safe'
 import type { Param } from './viewer'
 
@@ -7,7 +8,7 @@ const whose = (viewer: Param) => `case
   when tag.of_person_id is not null then (
     select jsonb_build_object('kind', 'member', 'id', person.id, 'name', ${nameFor('person', viewer)})
       from person where person.id = tag.of_person_id)
-  when tag.of_child_id is not null then (
+  when tag.of_child_id is not null and not ${isUnanswered('tag.of_child_id', 'tag.circle_id')} then (
     select jsonb_build_object('kind', 'child', 'id', child.id, 'name', child.name) from child where child.id = tag.of_child_id)
   end`
 

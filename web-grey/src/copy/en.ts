@@ -185,6 +185,9 @@ export const en = {
       not_found: "They aren't in this circle any more, or you can't ask them here.",
       already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Your question is still here.`,
+      kept_back: byPeople(
+        'The child is not in that circle any more, so this question stays yours alone. Please ask it anew.',
+      ),
       child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
       without_children: byPeople('This is a circle without children.'),
     } satisfies Record<AskTrouble, unknown>,

@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { allowedCircles, isAllowedIn, KEEPS_PLACE } from '../../access/children-here'
+import { allowedCircles, IS_HEARD, isAllowedIn, KEEPS_PLACE } from '../../access/children-here'
 import { peopleIn, peopleWhoSee, startAnew, tellNew } from '../../access/sight'
 import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -30,9 +30,13 @@ async function madeFor(tx: DatabasePort, children: ChildId[], by: PersonId | nul
   )
 }
 
-/** Whoever has the nickname of a child on their screen. */
-export const readersOf = async (tx: DatabasePort, child: ChildId): Promise<PersonId[]> => [
-  ...(await whoReadsNames(tx, [child])),
+/**
+ * Who hears of another nickname: the parents, and whoever has it on something that was made for the child. To everybody
+ * else where the child is allowed it would only say that something about the child has happened. They read it the next time
+ * they look.
+ */
+export const whoHearsOfName = async (tx: DatabasePort, child: ChildId): Promise<PersonId[]> => [
+  ...(await whoLooksAfter(tx, [child])),
   ...(await peopleWhoSee(tx, await madeFor(tx, [child]))),
 ]
 
@@ -63,11 +67,6 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
   await tx.query('update child_view set child_id = null where child_id = $1 and guardian_id = $2', [childId, person])
   const before = await allowedCircles(tx, childId)
   await tx.query('delete from guardian where child_id = $1 and person_id = $2', [childId, person])
-  await tx.query(
-    `update tag set of_child_id = null
-      where of_child_id = $1 and person_id = $2 and not ${isAllowedIn('$1', 'tag.circle_id')}`,
-    [childId, person],
-  )
   await handOver(tx, childId)
   await endWithoutParents(tx, childId, now)
   // Theirs may have been the only yes that was missing.
@@ -157,16 +156,23 @@ async function forgetWhere(tx: DatabasePort, going: Going, which: string, more: 
   for (const { id } of theirs) if (staying.has(id)) await stepBackFrom(tx, id, going)
 }
 
-/** Whoever has the nickname in a list: the parents, and the circles where the child is allowed or has a tag. */
-async function whoReadsNames(tx: DatabasePort, ids: ChildId[]): Promise<PersonId[]> {
-  const readers = await tx.query<{ id: PersonId }>(
-    `select person_id as id from guardian where child_id = any($1::uuid[])
-     union select member.person_id from circle_member member
-       where member.removed_at is null and member.circle_id in (
-         select circle_id from child_circle here
-          where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')}
-         union select circle_id from tag where of_child_id = any($1::uuid[]))`,
+/** The parents, and whoever was asked and heard of it. */
+const whoLooksAfter = async (tx: DatabasePort, ids: ChildId[]): Promise<PersonId[]> => {
+  const people = await tx.query<{ id: PersonId }>(
+    `select person_id as id from guardian where child_id = any($1::uuid[]) and (agreed_at is not null or (${IS_HEARD}))`,
     [ids],
   )
-  return readers.map(({ id }) => id)
+  return people.map(({ id }) => id)
+}
+
+/** Whoever has the nickname in a list: the parents, and the circles where the child is allowed. */
+async function whoReadsNames(tx: DatabasePort, ids: ChildId[]): Promise<PersonId[]> {
+  const readers = await tx.query<{ id: PersonId }>(
+    `select member.person_id as id from circle_member member
+       where member.removed_at is null and member.circle_id in (
+         select circle_id from child_circle here
+          where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')})`,
+    [ids],
+  )
+  return [...(await whoLooksAfter(tx, ids)), ...readers.map(({ id }) => id)]
 }

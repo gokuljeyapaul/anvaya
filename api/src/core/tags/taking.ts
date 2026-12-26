@@ -17,8 +17,8 @@ export async function takeAway(
   { person, circleId }: { person: PersonId; circleId: CircleId },
   only = 'true',
 ): Promise<boolean> {
-  const [tag] = await tx.query<{ id: string }>(
-    `select id from tag
+  const [tag] = await tx.query<{ id: string; isRead: boolean }>(
+    `select id, (what is not null or words is not null) as "isRead" from tag
       where circle_id = $1 and person_id = $2 and not is_suggestion and not ${IS_EMPTY} and ${only} for update`,
     [circleId, person],
   )
@@ -27,7 +27,8 @@ export async function takeAway(
   const remembered = await tx.query(`select 1 from tag where id = $1 and ${IS_REMEMBERED}`, [tag.id])
   if (remembered.length > 0) await empty(tx, tag.id)
   else await tx.query('delete from tag where id = $1', [tag.id])
-  await startAnew(tx, await peopleIn(tx, [circleId]))
+  // What nobody else could read goes unheard, or they would learn that it was held.
+  await startAnew(tx, tag.isRead ? await peopleIn(tx, [circleId]) : [person])
   return true
 }
 

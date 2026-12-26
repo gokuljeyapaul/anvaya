@@ -1,4 +1,5 @@
-import type { Circle, CircleId, PersonId } from '@anvaya/shared'
+import type { Circle, CircleId, Member, PersonId } from '@anvaya/shared'
+import { useState } from 'react'
 import { useCircle } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
@@ -18,7 +19,7 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const { me, circle, children, timeline, more } = state.data
   return (
     <Page title={circle.name} back="/" bar>
-      <CheckNote check={circle.check} />
+      <CheckNote check={circle.check} what={{ kind: 'circle', id: circle.id }} again={() => void flow.open()} />
       <People circle={circle} me={me.id} />
       <CirclesChildren circle={circle} items={children} me={me.id} />
       <section className="col">
@@ -32,28 +33,45 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
         <Older more={more} show={() => void flow.more()} />
       </section>
       <WrongName kind="circle" id={circle.id} />
-      <WrongTag circle={circle} me={me.id} />
     </Page>
   )
 }
 
 function People({ circle: { id: circleId, members }, me }: { circle: Circle; me: PersonId }) {
   const copy = useWords()
+  const [chosen, setChosen] = useState<PersonId | null>(null)
+  const tapped = members.find(({ id }) => id === chosen)
   // Only for comfort. The backend decides who may.
   const mayInvite = members.some(({ id, role }) => id === me && role === 'core')
   return (
     <section className="col">
       <h2>{copy.circle.people}</h2>
       <ul className="people">
-        {members.map(({ id, name, callName, joined, tag }) => (
-          <li key={id}>
-            <Face name={callName ?? name} size="large" />
-            <b>{callName ?? name}</b>
-            <span className="soft">{id === me ? copy.circle.you : !joined && copy.circle.notJoined}</span>
-            {tag && <span className="soft">{tagOf(tag, copy)}</span>}
+        {members.map((one) => (
+          <li key={one.id}>
+            {one.id === me ? (
+              <Somebody one={one} isMe />
+            ) : (
+              <button
+                aria-expanded={chosen === one.id}
+                onClick={() => {
+                  setChosen(chosen === one.id ? null : one.id)
+                }}
+                data-step="circle.person"
+              >
+                <Somebody one={one} isMe={false} />
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      {tapped && (
+        <div className="card outlined">
+          <b>{tapped.callName ?? tapped.name}</b>
+          {tapped.tag && <WrongTag tag={tapped.tag} />}
+          <WrongName kind="person" id={tapped.id} />
+        </div>
+      )}
       <Link to={`/post?circle=${circleId}`} className="big" data-step="post.open">
         {copy.post.open}
       </Link>
@@ -74,5 +92,17 @@ function People({ circle: { id: circleId, members }, me }: { circle: Circle; me:
         {copy.tag.open}
       </Link>
     </section>
+  )
+}
+
+function Somebody({ one: { name, callName, joined, tag }, isMe }: { one: Member; isMe: boolean }) {
+  const copy = useWords()
+  return (
+    <>
+      <Face name={callName ?? name} size="large" />
+      <b>{callName ?? name}</b>
+      <span className="soft">{isMe ? copy.circle.you : !joined && copy.circle.notJoined}</span>
+      {tag && <span className="soft">{tagOf(tag, copy)}</span>}
+    </>
   )
 }

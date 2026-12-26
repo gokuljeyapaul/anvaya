@@ -2,7 +2,7 @@ import type { ChildId, CircleId, Entry, Input, PersonId } from '@anvaya/shared'
 import { heardSince, mayHear } from '../../access/hearing'
 import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
-import { isOpenIn, maySeePost } from '../../access/seeing-posts'
+import { isOpenIn, isPostOpenIn, maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
 import { named } from '../named'
 import { happened, happenedOn } from '../posts'
@@ -54,7 +54,7 @@ type Maker = 'author_id' | 'owner_id'
 
 /** Whether whoever looks may know that this is shared there. What waits is only for whoever made it. */
 const isKnownIn = (shared: string, table: 'post' | 'memory', maker: Maker) =>
-  `(${table}.${maker} = $1 or ${isOpenIn(shared)})`
+  `(${table}.${maker} = $1 or ${table === 'post' ? isPostOpenIn(shared) : isOpenIn(shared)})`
 const isIn = (circle: string, table: 'post' | 'memory', maker: Maker) => `(${circle} is null or exists (
   select 1 from ${table}_circle at
    where at.${table}_id = ${table}.id and at.circle_id = ${circle} and ${isKnownIn('at', table, maker)}))`

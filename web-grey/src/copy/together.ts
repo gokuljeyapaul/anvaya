@@ -67,6 +67,8 @@ export const together = {
     text: 'You then see the page of this child, and both of you decide.',
     circles: say('Where may others see {name}?'),
     off: say('{name} goes at once from every circle that you leave out.'),
+    closed: 'A circle that is closed for now',
+    waits: 'Nothing changes in a closed circle until it opens again.',
     yes: 'Yes, I look after them too',
     no: 'No',
     refused: 'That is answered.',
@@ -100,7 +102,10 @@ export const together = {
     choose: 'Choose one',
     own: 'In my own words',
     words: 'In a few words',
-    reads: byPeople(say('Everybody in this circle will read the nickname {name}.')),
+    reads: byPeople(
+      say('Nobody here knows the nickname {name} yet. After your yes, everybody in this circle reads it.'),
+    ),
+    allow: byPeople(say('Yes, {name} may be seen here')),
     save: 'Save',
     saving: 'One moment…',
     saved: 'Saved.',
@@ -114,12 +119,14 @@ export const together = {
       ...{ wife: 'Wife', son: 'Son', daughter: 'Daughter', friend: 'Friend', colleague: 'Colleague' },
       other: 'Somebody close',
     } satisfies Record<What, string>,
-    wrong: byPeople('Something is wrong with what somebody is called here'),
+    wrong: byPeople('Something is wrong with what they are called here'),
     trouble: {
       ...COMMON,
       words: 'Please write a few words, at most 40 letters, without a web address.',
       without_children: byPeople('This is a circle without children.'),
-      child_not_allowed: byPeople('That child may not be seen in this circle yet.'),
+      child_not_allowed: byPeople(
+        'That child may not be seen in this circle yet. It needs a yes from everybody who looks after them.',
+      ),
     } satisfies Record<TagTrouble, unknown>,
   },
 }

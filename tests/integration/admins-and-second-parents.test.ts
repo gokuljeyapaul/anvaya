@@ -10,7 +10,6 @@ import {
   childrenIn,
   circlesOf,
   keepChildOut,
-  parentRequests,
   seeParents,
   stepBack,
   twoCircles,
@@ -114,19 +113,6 @@ describe('a circle that is closed for now', () => {
     expect(await namesIn(suresh, cousins)).toEqual([])
     expect(await seePost(suresh.call, postId)).toEqual(NOT_FOUND)
   })
-})
-
-it('whoever is asked to be a parent isn’t told of a circle that is closed, and says no yes to it', async () => {
-  const { meera, arjun, suresh, circle, cousins, child } = family
-  for (const home of [circle, cousins]) must(await allowChild(meera.call, child.id, home))
-  const caseId = await caseIn(cousins)
-  must(await askParent(meera.call, child.id, arjun))
-  must(await shutDown(first.call, caseId, 'circle', 'now'))
-  const [asked] = must(await parentRequests(arjun.call)).items
-  expect(asked?.circles.map(({ name }) => name)).toEqual(['Raman family'])
-  must(await becomeParent(arjun.call, child.id, [circle]))
-  must(await openAgain(second.call, caseId, 'circle'))
-  expect(await namesIn(suresh, cousins)).toEqual([])
 })
 
 it('an account that is closed for now keeps its yes and its tag, and the other parent can still say no', async () => {

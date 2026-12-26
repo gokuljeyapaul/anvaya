@@ -2,7 +2,7 @@ import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { circlesOf, ownWords } from '../safety'
 import type { SharedFile, Which } from '../safety'
-import { parentsOf } from './case'
+import { childrenOf, parentsOf } from './case'
 
 /** Something as it was looked at, which may have changed since. */
 export interface ForAdmins extends Which {
@@ -41,10 +41,10 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
     )
     const [kept] = why === 'child' ? await findChildCase(tx, id, ownWords(said), files) : []
     const [opened] = await tx.query<{ id: string }>(
-      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids)
+      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids, child_ids)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
               coalesce(looked.reporters, '{}'), array(${circlesOf({ kind }, '$2')}), $9::text[],
-              array(${parentsOf('$2::uuid')})
+              array(${parentsOf(childrenOf('$2::uuid'))}), array(${childrenOf('$2::uuid')})
          from (select 1) one left join safety_check looked on looked.thing_id = $2::uuid
        on conflict (thing_id, content) do update
          set version = admin_case.version + 1,
@@ -54,6 +54,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
              child_case_id = coalesce(admin_case.child_case_id, excluded.child_case_id),
              check_id = case when excluded.why not in ${OUTLIVES} then admin_case.check_id end,
              reported_by = admin_case.reported_by || excluded.reported_by,
+             child_ids = admin_case.child_ids || excluded.child_ids,
              author_id = case when excluded.why = 'order' then excluded.author_id else admin_case.author_id end
        returning id`,
       [kind, id, content, author, why, about, kept?.id ?? null, WHYS, files.map((file) => file.kind)],
