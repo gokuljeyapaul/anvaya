@@ -11,7 +11,9 @@ export function StartCircle({ done }: { done: () => void }) {
   const [name, setName] = useKept('circle.name', '')
   const hasStarted = state.show === 'started'
   useEffect(() => {
-    if (hasStarted) done()
+    if (!hasStarted) return
+    setName('')
+    done()
     // Once, when it is there. What `done` is made of may change with every look at the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasStarted])

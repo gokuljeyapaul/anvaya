@@ -1,5 +1,5 @@
 import type { Entry, Happened } from '@anvaya/shared'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useKept, useTimeline, whoHas } from '../../../web/src/flows'
 import type { TimelineItem, TimelinePage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
@@ -40,10 +40,12 @@ function Find({ find }: { find: (search: Search) => void }) {
   const [by, setBy] = useKept<Search['by']>('timeline.by', 'happened')
   const [on, setOn] = useKept<Happened | null>('timeline.on', null)
   const [isOpen, setIsOpen] = useKept('timeline.find', false)
+  const around = useRef<HTMLDetailsElement>(null)
   const [isMissing, setIsMissing] = useState(false)
   return (
     <details
       className="help card outlined"
+      ref={around}
       open={isOpen}
       onToggle={({ currentTarget }) => {
         setIsOpen(currentTarget.open)
@@ -57,7 +59,8 @@ function Find({ find }: { find: (search: Search) => void }) {
           setIsMissing(on === null)
           if (on === null) return
           find({ by, on })
-          setIsOpen(false)
+          // At the element, since what it is by now arrives here only a moment later.
+          if (around.current) around.current.open = false
         }}
       >
         <div role="group" aria-label={copy.time.by} className="chips">

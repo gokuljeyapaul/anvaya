@@ -80,7 +80,11 @@ function Asking({ page: { child, isWorking }, flow, who: { personId, name: who }
       <button
         className="big"
         disabled={isWorking}
-        onClick={() => void flow.askParent(personId)}
+        onClick={() => {
+          void flow.askParent(personId).then((worked) => {
+            if (worked) close()
+          })
+        }}
         data-step="parent.yes-ask"
       >
         {yes({ who })}
