@@ -9,8 +9,11 @@ import type { Need, Place } from './place'
 
 export type Where = Omit<ReturnType<typeof whereTo>, 'rest'>
 
-/** Long enough for the made-up AI to finish, one step after the other. */
-const PATIENCE = { timeout: 20_000, interval: 250 }
+/**
+ * Long enough for the made-up AI to finish, one step after the other. Not as long as a minute: whatever only comes with
+ * the work of the next minute comes too late for a family.
+ */
+const PATIENCE = { timeout: 30_000, interval: 250 }
 
 /** A server that is running somewhere. What it can't give, it says in `has`. */
 export function atAnAddress({ at, origin, emails, isLocal, withAi }: Where): Place {

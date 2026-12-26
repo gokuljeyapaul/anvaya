@@ -35,6 +35,21 @@ export const beginTurn = (db: DatabasePort, run: string) =>
     await tx.query('insert into building.live_test (run) values ($1)', [run])
   })
 
+/** Which journeys a run had no time for. An empty list says that it got through them all. */
+export async function noteLeft(db: DatabasePort, run: string, titles: string[]): Promise<void> {
+  await db.query('alter table building.live_test add column if not exists left_out text[]')
+  await db.query('update building.live_test set left_out = $2::text[] where run = $1', [run, titles])
+}
+
+/** What the last run that could say so had no time for. */
+export async function leftBefore(db: DatabasePort): Promise<string[]> {
+  const [row] = await db.query<{ titles: string[] | null }>(
+    `select to_jsonb(live_test) -> 'left_out' as titles from building.live_test
+      where jsonb_typeof(to_jsonb(live_test) -> 'left_out') = 'array' order by began_at desc limit 1`,
+  )
+  return row?.titles ?? []
+}
+
 export async function refuseWhileBusy(db: DatabasePort, run: string): Promise<void> {
   if (!(await isCounting(db)) || (await db.query(OTHERS, [run])).length === 0) return
   throw new PlainError(

@@ -1,4 +1,4 @@
-import { needed, WrongSetting } from './choices'
+import { needed, settingOr, WrongSetting } from './choices'
 import type { Settings } from './choices'
 import { connectDatabase, connectFiles, connectLogins } from './connect-live'
 import {
@@ -10,7 +10,9 @@ import {
   FAMILIES,
   isNothing,
   keptForThePolice,
+  leftBefore,
   markAs,
+  noteLeft,
   notFor,
   purposeOf,
   refuseUnlessTesting,
@@ -40,6 +42,8 @@ const HOW = `How to use it:
   npm run place -- testing set-up      makes the place for testing ready, and marks it when it is new
   npm run place -- testing show        shows how much is in it
   npm run place -- testing empty       removes all of it
+  npm run place -- testing begin-with  says which journeys the last live test had no time for
+  npm run place -- testing left-out    notes those of this one, from LEFT_OUT
   npm run place -- live mark           notes that this database is the live app's. Refuses a release
                                        without a live test once families are here
   npm run place -- live show           shows how much is there
@@ -54,6 +58,8 @@ const COMMANDS: Record<string, { of: 'testing' | 'production'; work: (needs: Nee
   'testing set-up': { of: 'testing', work: setUp },
   'testing show': { of: 'testing', work: showTesting },
   'testing empty': { of: 'testing', work: emptyTesting },
+  'testing begin-with': { of: 'testing', work: tellLeft },
+  'testing left-out': { of: 'testing', work: keepLeft },
   'live show': { of: 'production', work: showLive },
   'live empty': { of: 'production', work: startFresh },
   'live families': { of: 'production', work: welcome },
@@ -142,6 +148,22 @@ async function emptyTesting(needs: Needs): Promise<void> {
   } finally {
     await endTurn(needs.db, needs.run)
   }
+}
+
+async function tellLeft({ db, run, print }: Needs): Promise<void> {
+  await refuseUnlessTesting(db, run)
+  for (const title of await leftBefore(db)) print(title)
+}
+
+async function keepLeft({ db, run, settings }: Needs): Promise<void> {
+  await refuseUnlessTesting(db, run)
+  // The names of our own journeys, which hold no address.
+  const titles = settingOr(settings, 'LEFT_OUT', '').split('\n')
+  await noteLeft(
+    db,
+    run,
+    titles.filter((title) => /^[^@<>]{1,250}$/.test(title)),
+  )
 }
 
 async function emptyAll(needs: Needs): Promise<void> {

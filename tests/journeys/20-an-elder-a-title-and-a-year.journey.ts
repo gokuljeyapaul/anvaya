@@ -4,7 +4,7 @@ import { journey } from './support/journey'
 
 journey(
   'Paati comes into the circle without an account, and is asked for Kuttima',
-  { rules: ['11.13', '17.11', '27.2'] },
+  { rules: ['11.13', '17.11', '27.2'], needs: ['time'] },
   async (all) => {
     const { say, onlyTheseSee, place, phone } = all
     const { arjun, meera, ravi, nila, vikram, circle } = await theRamans(all)

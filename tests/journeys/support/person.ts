@@ -112,20 +112,28 @@ export async function closesAccount(person: Person): Promise<void> {
 }
 
 /**
- * Whoever runs a circle closes it, and then everybody closes their account. From new phones, whatever became of the old.
+ * Whoever runs a circle closes it, and then everybody closes their account. From new phones, whatever became of the old,
+ * and only once on each: signing in is what Supabase counts.
  * Throws with the name of everybody who is still there.
  */
 export async function goesHome(around: Around, everybody: Person[]): Promise<void> {
   const left = everybody.filter(({ isGone }) => !isGone)
   const stillThere: string[] = []
+  const cameBack = new Map<Person, Person>()
+  const comesBack = async (person: Person) => {
+    const phone = phoneIn(around, person.name)
+    await comesInOn(around, person, phone)
+    const { name, id, login, keys } = person
+    const again = personOn(around, phone, { name, id, login, keys })
+    cameBack.set(person, again)
+    return again
+  }
   const eachTries = async (what: (person: Person) => Promise<void>) => {
     for (const person of left) {
       try {
-        const phone = phoneIn(around, person.name)
-        await comesInOn(around, person, phone)
-        const { name, id, login, keys } = person
-        await what(personOn(around, phone, { name, id, login, keys }))
+        await what(cameBack.get(person) ?? (await comesBack(person)))
       } catch (error) {
+        cameBack.delete(person)
         stillThere.push(`${person.name} (${person.id}): ${String(error)}`)
       }
     }

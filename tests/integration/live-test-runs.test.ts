@@ -1,14 +1,18 @@
 import { spawn } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { bringsNear } from '../support/far-away'
 import { expectFitForAll, opensPlaces } from '../support/places'
 import type { APlace } from '../support/places'
+import { temporaryFolders } from '../support/temporary'
 
 const SLOW = 240_000
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const { PATH = '', HOME = '' } = process.env
+const newFolder = temporaryFolders()
 const open = opensPlaces()
 const bringNear = bringsNear()
 
@@ -28,7 +32,7 @@ describe('a live test', () => {
   })
 
   function live(only: string, more: Record<string, string> = {}) {
-    const env = { PATH, HOME, ...place.settings, ...near, ...more } as Record<string, string>
+    const env = { PATH, HOME, GITHUB_RUN_ID: 'one', ...place.settings, ...near, ...more } as Record<string, string>
     const child = spawn(process.execPath, ['scripts/live-test.js', '-t', only], { cwd: ROOT, env })
     running.add(child)
     let said = ''
@@ -78,8 +82,51 @@ describe('a live test', () => {
       await vi.waitFor(() => {
         expect(place.pooler.open()).toBe(0)
       })
+      // Whoever reads this knows what wasn't tried, and so does the next live test.
+      expect(said()).toMatch(/^LEFT {3}Files of every kind/m)
+      expect(said()).toContain('The next live test begins with those.')
       expect((await place.run(['testing', 'empty'])).code).toBe(0)
       expect(await place.left()).toEqual({ rows: 0, logins: 0, files: 0 })
+      expect((await place.run(['testing', 'begin-with'])).said).toMatch(/^Files of every kind.*$/)
+      expect((await place.run(['testing', 'set-up'], { RUN: 'the next' })).code).toBe(0)
+      expect((await place.run(['testing', 'empty'], { RUN: 'the next' })).code).toBe(0)
+    },
+    SLOW,
+  )
+
+  it(
+    'begins with what the one before had no time for',
+    async () => {
+      // In memory, as the live test runs them, but one after the other.
+      const begun = async (JOURNEYS_FIRST: string) => {
+        const file = join(await newFolder(), 'journeys.json')
+        const options = [
+          '--project',
+          'journeys',
+          '--sequence.concurrent',
+          '--maxConcurrency=1',
+          '--reporter=json',
+          `--outputFile=${file}`,
+        ]
+        const words = ['node_modules/vitest/vitest.mjs', 'run', ...options, '-t', 'opens a circle|closes her account']
+        const child = spawn(process.execPath, words, { cwd: ROOT, env: { PATH, HOME, JOURNEYS_FIRST } })
+        running.add(child)
+        await new Promise((resolve) => child.once('close', resolve))
+        running.delete(child)
+        const { testResults } = JSON.parse(await readFile(file, 'utf8')) as {
+          testResults: { assertionResults: { title: string; status: string; startTime: number }[] }[]
+        }
+        return testResults
+          .flatMap(({ assertionResults }) => assertionResults)
+          .filter(({ status }) => status === 'passed')
+          .toSorted((one, other) => one.startTime - other.startTime)
+          .map(({ title }) => title.slice(0, 12))
+      }
+      expect(await begun('Something else')).toEqual(['Arjun opens ', 'Meera closes'])
+      expect(await begun('nobody knows this\nMeera closes her account (11.3, 19.6)')).toEqual([
+        'Meera closes',
+        'Arjun opens ',
+      ])
     },
     SLOW,
   )

@@ -29,6 +29,8 @@ const AS_IT_IS_HERE = {
   NEW_ACCOUNTS_DAILY_MAX: '200',
 }
 const LONGEST_MS = 22 * 60_000
+/** Nearly all the time goes to waiting for a database that is far away, and journeys never meet each other. */
+const TOGETHER = 4
 const START_MS = 60_000
 const PATIENCE_MS = 10_000
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -44,10 +46,13 @@ for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) process.on(si
 const limit = setTimeout(() => stop('It took too long, so it was stopped.'), LONGEST_MS)
 
 const troubles = new Map()
+/** The journeys that haven't ended. @type {Set<string>} */
+const waiting = new Set()
+const told = new Set()
 const count = { passed: 0, failed: 0, skipped: 0 }
 try {
   const url = await startBackend()
-  const code = isStopped ? 1 : await goThrough(url)
+  const code = isStopped ? 1 : await goThrough(url, await place('begin-with'))
   say(`${count.passed} went well, ${count.failed} did not, ${count.skipped} were left out.`)
   // For Release, which puts it in its note.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `journeys=${count.passed}\n`)
@@ -59,6 +64,9 @@ try {
 clearTimeout(limit)
 if (why) say(why)
 await Promise.all([...running].map(end))
+for (const title of waiting) say(`LEFT   ${title}`)
+if (count.passed + count.failed + waiting.size > 0) await place('left-out', { LEFT_OUT: [...waiting].join('\n') })
+if (waiting.size > 0) say('The next live test begins with those.')
 for (const [what, count] of troubles) say(`The backend noted, ${count} times: ${what}`)
 
 /** @param {NodeJS.ProcessEnv} env */
@@ -101,13 +109,28 @@ function noteTroubles(/** @type {string} */ text) {
   for (const [what] of text.matchAll(ours)) troubles.set(what, (troubles.get(what) ?? 0) + 1)
 }
 
-/** @param {string} url */
-function goThrough(url) {
+/**
+ * What the testing place keeps for the next live test. When that goes wrong, only the order of the journeys changes.
+ * @param {string} what
+ * @param {Record<string, string>} more
+ * @returns {Promise<string>}
+ */
+function place(what, more = {}) {
+  const secrets = Object.fromEntries(FOR_THE_BACKEND.map((name) => [name, process.env[name]]))
+  const asked = start('api/run-place.js', ['testing', what], { ...secrets, ...more }, 'pipe')
+  let said = ''
+  asked.stdout?.setEncoding('utf8').on('data', (text) => (said += text))
+  return new Promise((resolve) => asked.once('close', (code) => resolve(code === 0 ? said : '')))
+}
+
+/** @param {string} url @param {string} first */
+function goThrough(url, first) {
   // Its AI is only a rehearsal, so whatever needs AI costs nothing here.
   const journeys = JSON.stringify(['--at', url, '--with-ai'])
   const options = ['--project', 'journeys', '--maxWorkers=1', '--bail=3', '--reporter=./scripts/says-little.js']
-  const words = ['run', ...options, ...process.argv.slice(2)]
-  const vitest = start('node_modules/vitest/vitest.mjs', words, { JOURNEYS: journeys }, 'ignore')
+  const together = ['--sequence.concurrent', `--maxConcurrency=${TOGETHER}`]
+  const words = ['run', ...options, ...together, ...process.argv.slice(2)]
+  const vitest = start('node_modules/vitest/vitest.mjs', words, { JOURNEYS: journeys, JOURNEYS_FIRST: first }, 'ignore')
   createInterface({ input: /** @type {import('node:stream').Readable} */ (vitest.stdio[3]) }).on('line', tellOne)
   return new Promise((resolve) => vitest.once('close', resolve))
 }
@@ -159,7 +182,15 @@ function signal(child, name) {
 /** What scripts/says-little.js wrote about one journey. */
 function tellOne(/** @type {string} */ line) {
   const { state, title, seconds, where } = JSON.parse(line)
+  if (state === 'waiting') {
+    waiting.add(title)
+    return
+  }
+  // Vitest tells some a second time once it stops because of too many that went wrong.
+  if (told.has(title)) return
+  told.add(title)
+  waiting.delete(title)
   count[/** @type {keyof typeof count} */ (state)] += 1
-  if (state !== 'skipped')
-    say(`${state === 'passed' ? 'well ' : 'WRONG'}  ${title}, ${seconds} s${where && `, ${where}`}`)
+  if (state === 'skipped') where && say(`out    ${title}, ${where}`)
+  else say(`${state === 'passed' ? 'well ' : 'WRONG'}  ${title}, ${seconds} s${where && `, ${where}`}`)
 }
