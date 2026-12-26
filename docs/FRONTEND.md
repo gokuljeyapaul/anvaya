@@ -776,7 +776,7 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 **With the hooks of `web/src/flows` you do nothing for this.** All open flows share one live line, `truePage`. It begins once somebody is signed in, and ends when they sign out, when a child holds the phone, when it is somebody else, and while the page is hidden.
 
 - What is taken back goes by itself: a timeline has it no longer, and a page of its own is `gone`. Show it as it is, without a word of your own about the connection or the line.
-- After a minute without any answer, a flow is `loading` and then `offline`, and back by itself. Somebody's own post or memory stays, since they may be writing in it. **So keep what somebody types or records in a flow, such as `useSide`, `useTell` or the `draft` of `useThing`, and never inside what is shown only at `ready`.**
+- After a minute without any answer, a flow is `loading` and then `offline`, and back by itself. Somebody's own post or memory stays, since they may be writing in it. **So keep what somebody types or records in a flow, such as `useSide`, `useTell` or the `draft` of `useThing`, or in `useKept(name, start)`, which is a `useState` that outlives its page, and never inside what is shown only at `ready`.**
 - Flows that only somebody themselves can change, such as `useProfile`, don't hear of it.
 - A new flow that shows what others shared has `kept`, from `createPage` or `createLooking`. `useFlow` does the rest.
 

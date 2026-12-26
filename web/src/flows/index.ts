@@ -45,6 +45,7 @@ export {
   useHome,
   useInvite,
   useJoin,
+  useKept,
   useGathering,
   useHandOver,
   useLettersOut,
