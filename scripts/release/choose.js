@@ -30,7 +30,11 @@ const goesBack = newer
 summarise(`# Deploying ${version}\n\nHow sure we were: **${score} of 100**.${goesBack}\n\n${release.body}`)
 tell({
   ...{ version, commit, back: back ?? '', 'back-commit': newerCommit, before: before ?? '' },
-  ...{ attempt: setting('GITHUB_RUN_ATTEMPT'), live: tried === 'went well' ? 'went well' : '' },
+  ...{
+    at: new Date().toISOString(),
+    attempt: setting('GITHUB_RUN_ATTEMPT'),
+    live: tried === 'went well' ? 'went well' : '',
+  },
 })
 
 /** @param {import('./releases.js').Release} one */

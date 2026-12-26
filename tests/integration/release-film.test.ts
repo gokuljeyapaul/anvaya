@@ -40,7 +40,15 @@ describe('the film of a release', () => {
     'is kept with the release itself, and its moving pictures are in the note',
     async () => {
       await filmed({ 'result.json': result(FLOWS.map((id) => flow(id, null))), ...PICTURES })
-      const { note, files } = await made()
+      const { note, files, body, changes } = await made()
+      expect(body).toBe(note)
+      // The owners are told before the film, which can take long. Until it is there, nothing leads to it.
+      const [told, film] = ['/issues', '/releases/900/assets'].map((path) =>
+        changes.findLastIndex((one) => one.path === path),
+      )
+      expect(told).toBeLessThan(film ?? -1)
+      const early = changes.slice(0, told).map(({ sent }) => JSON.stringify(sent))
+      expect(early.join()).not.toContain('/releases/download/')
       expect(files).toEqual([...Object.keys(PICTURES), 'release.json'].toSorted())
       expect(note).toContain(`<img src="${AT}app-ask.gif"`)
       expect(note).toContain(`(${AT}app-whole.mp4)`)
@@ -80,6 +88,24 @@ describe('the film of a release', () => {
       expect(note).toMatch(/\| A film of the app \| not tested \|/)
       expect(kept).toEqual(['release.json'])
       expect(score).toBeGreaterThan(0)
+    },
+    SLOW,
+  )
+
+  // Nobody watches that one. It is there to be checked, and by far the most important.
+  it.each<[string, object, string]>([
+    ['is shown', { ...flow('help', null), help: 'lines' }, 'went well'],
+    ['has no helpline', { ...flow('help', null), help: 'words' }, 'partly'],
+    ['is not shown', flow('help', null), '**failed**'],
+    ['couldn’t be tried', flow('help', 2), 'not tested'],
+  ])(
+    'says by itself when help %s, and counts no points for it',
+    async (_what, help, how) => {
+      await filmed({ 'result.json': result([help, ...FLOWS.map((id) => flow(id, null))]) })
+      const { note } = await made()
+      expect(note).toContain(`| Help for somebody who isn’t well | ${how} |`)
+      expect(note).toContain('4 of 4 flows played to the end')
+      expect(note.includes('🛑 **Help isn’t shown')).toBe(how === '**failed**')
     },
     SLOW,
   )

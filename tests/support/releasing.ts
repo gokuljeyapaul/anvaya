@@ -32,7 +32,8 @@ export function releasesHere() {
     merged = await history.merges(7, 'Look @everybody at #1 <b>', {
       'db/migrations/0002_a_title.sql': '-- What they call it.\nalter table person add column title text;\n',
       'api/src/access/x.ts': '',
-      'api/wrangler.jsonc': '{ "secrets": { "required": ["OLD_KEY", "NEW_KEY"] }, "vars": { "MOST": "6" } }',
+      'api/wrangler.jsonc':
+        '{ "secrets": { "required": ["OLD_KEY", "NEW_KEY"] }, "vars": { "MOST": "6", "WEB_ORIGIN": "https://anvaya.dabll.ing" } }',
     })
     wall = await history.merges(8, 'Fix the clock', { 'web/src/clock.ts': '' })
   }, SLOW)
@@ -81,7 +82,7 @@ export function releasesHere() {
     const workflow = await readWorkflow(file)
     const ran = runJob(workflow, inside(inside(workflow.jobs)[name]), asks(more), house, base())
     const { changes, releases } = await github.known()
-    return { ...ran, changes, names: releases.map((one) => one.name) }
+    return { ...ran, changes, releases, names: releases.map((one) => one.name) }
   }
 
   return { release, deployJob, filmed, LAST, history: () => history, commits: () => ({ first, merged, wall }) }

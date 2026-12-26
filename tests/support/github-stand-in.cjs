@@ -18,8 +18,11 @@ globalThis.fetch = (
     if (!['api.github.com', 'uploads.github.com', 'anvaya.dabll.ing'].includes(host)) return others(input, init)
     const state = JSON.parse(readFileSync(file, 'utf8'))
     if (host === 'anvaya.dabll.ing') {
-      if (state.health === null) throw new Error('No answer')
-      return Response.json(state.health)
+      // One answer for all, or a list of them, whose last one stays.
+      const answers = [state.health].flat()
+      if (answers.length > 1) writeFileSync(file, JSON.stringify({ ...state, health: answers.slice(1) }))
+      if (answers[0] === null) throw new Error('No answer')
+      return Response.json(answers[0])
     }
     const { method = 'GET', headers, body } = init
     if (new Headers(headers).get('authorization') !== 'Bearer made-up-github-token')
@@ -28,6 +31,10 @@ globalThis.fetch = (
     const path = pathname.replace(REPOSITORY, '')
     if (method !== 'GET') state.changes.push({ method, path, sent })
     if (state.refusesFilms && path.endsWith('/assets') && sent.bytes) return Response.json({}, { status: 500 })
+    if (state.refusesFiles && path.endsWith('/assets')) {
+      writeFileSync(file, JSON.stringify(state))
+      return Response.json({}, { status: 500 })
+    }
     const [status, answer] = answerTo(state, `${method} ${path}`, sent, searchParams)
     writeFileSync(file, JSON.stringify(state))
     return Response.json(answer, { status })
@@ -81,7 +88,14 @@ const ANSWERS = {
   'POST /releases/*/assets': ({ releases }, id, sent, search) => {
     const number = 9000 + releases.flatMap(({ assets }) => assets).length
     const url = `https://api.github.com${REPOSITORY}/releases/assets/${number}`
-    const asset = { id: number, name: search.get('name'), uploader: BOT, content: sent, url }
+    const asset = {
+      id: number,
+      name: search.get('name'),
+      uploader: BOT,
+      content: sent,
+      url,
+      created_at: new Date().toISOString(),
+    }
     releases.find((one) => String(one.id) === id).assets.push(asset)
     return [201, asset]
   },

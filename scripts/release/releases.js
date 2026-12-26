@@ -5,7 +5,7 @@ import { compareVersions, isVersion, newestOf } from './versions.js'
  * What a deployment needs to know about our releases on GitHub. How it went with one is in files beside
  * it, one for each time, and the last one counts. Its title only shows that, and a person may change it.
  *
- * @typedef {{ name: string, url: string, uploader?: { login: string } | null }} Asset
+ * @typedef {{ name: string, url: string, uploader?: { login: string } | null, created_at?: string }} Asset
  * @typedef {{ id: number, tag_name: string, name: string, draft: boolean, author: { login: string }, assets: Asset[], html_url?: string }} Release
  * @typedef {'live' | 'was live' | 'failed'} State
  */
@@ -19,15 +19,27 @@ export const nameOf = (version, state) => `${version}: ${state}`
 export const stateFile = (run, attempt, state) => `state-${run}-${attempt}-${state.replace(' ', '-')}.json`
 
 /** Null when nobody has tried to deploy it. @param {Pick<Release, 'assets'>} release @returns {State | null} */
-export function stateOf({ assets }) {
-  const [last] = assets
+export const stateOf = (release) => statesOf(release)[0]?.state ?? null
+
+/** Whether another run of Deploy wrote something down since. @param {Release[]} all @param {number} run @param {string} at */
+export const isOvertaken = (all, run, at) =>
+  all.some((one) => statesOf(one).some((state) => state.run !== run && state.at > (Date.parse(at) || 0)))
+
+/**
+ * Each time it was deployed, the last one first. By the time, because an old run can be run again after a newer one.
+ *
+ * @param {Pick<Release, 'assets'>} release
+ */
+function statesOf({ assets }) {
+  return assets
     .filter(({ uploader }) => uploader?.login === MAKER)
-    .flatMap(({ name }) => {
+    .flatMap(({ name, created_at: at = '' }) => {
       const [, run, attempt, state = ''] = FILE.exec(name) ?? []
-      return run === undefined ? [] : [{ run: Number(run), attempt: Number(attempt), state }]
+      if (run === undefined) return []
+      const how = /** @type {State} */ (state.replace('-', ' '))
+      return [{ at: Date.parse(at) || 0, run: Number(run), attempt: Number(attempt), state: how }]
     })
-    .toSorted((a, b) => b.run - a.run || b.attempt - a.attempt)
-  return last ? /** @type {State} */ (last.state.replace('-', ' ')) : null
+    .toSorted((a, b) => b.at - a.at || b.run - a.run || b.attempt - a.attempt)
 }
 
 /** Only what the workflow called Release made and finished. @template {Release} One @param {One[]} all @returns {One[]} */

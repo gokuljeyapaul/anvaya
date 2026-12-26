@@ -26,7 +26,7 @@ describe('what is put back, and what was tried with it', () => {
         health,
       },
     )
-  const said = (changes: unknown[]) => JSON.stringify(changes.at(-1))
+  const said = (changes: unknown[]) => JSON.stringify(changes)
 
   it(
     'a release that was compared with v0.1.0 doesn’t go online over v0.2.0 as if that had been tried',

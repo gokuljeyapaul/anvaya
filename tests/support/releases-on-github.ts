@@ -20,10 +20,12 @@ export interface OnGitHub {
   runs: Record<string, unknown>
   /** How main stands to the commit of a release. */
   compared: string
-  /** What the live address answers. Null is nothing at all. */
+  /** What the live address answers. Null is nothing at all, and a list is one after the other. */
   health: unknown
   /** It takes no pictures and films. */
   refusesFilms: boolean
+  /** It takes no file at all beside a release. */
+  refusesFiles: boolean
   /** Everything that was changed, in order. */
   changes: Change[]
 }
@@ -36,6 +38,7 @@ const NOTHING: OnGitHub = {
   compared: 'ahead',
   health: null,
   refusesFilms: false,
+  refusesFiles: false,
   changes: [],
 }
 
