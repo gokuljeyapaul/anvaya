@@ -35,6 +35,7 @@ Every AI job gets its evals before its feature is built. On a pull request they 
 
 - `npm run test:journeys` runs them in memory, and with `-- --tell` it prints the stories. They are also part of `npm test`.
 - `npm run test:journeys -- --at http://localhost:8787` runs those that can against a server that is running, with made-up families, and closes their accounts afterwards. Add `--emails <file>` when what the server prints goes to that file, and `--with-ai` to allow what may cost money. An address that isn't this machine is refused without `--even-if-live`.
+- **Live test** on GitHub runs the journeys with the real database, files and logins of a place that is only for testing, and leaves nothing there. It is started by hand and never by a pull request. [GOING_LIVE.md](GOING_LIVE.md#a-place-for-testing) says how it is kept apart from families, and what it uses up.
 
 To add a journey:
 

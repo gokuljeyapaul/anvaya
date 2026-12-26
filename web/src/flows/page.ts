@@ -28,14 +28,21 @@ export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number):
   let timer: ReturnType<typeof setTimeout> | undefined
   let latest = 0
 
-  async function open(): Promise<void> {
+  function open(): Promise<void> {
+    if (state.now().show !== 'ready') state.set({ show: 'loading' })
+    return look()
+  }
+
+  async function look(): Promise<void> {
     clearTimeout(timer)
     const mine = (latest += 1)
-    if (state.now().show !== 'ready') state.set({ show: 'loading' })
     const result = await load()
     if (mine !== latest) return
     show(result)
-    if (everyMs !== undefined) timer = setTimeout(() => void open(), everyMs)
+    // Whoever is signed out is typing now, and nothing may take that away.
+    const { show: shown } = state.now()
+    const mayChange = shown !== 'signed_out' && shown !== 'not_found'
+    if (everyMs !== undefined && mayChange) timer = setTimeout(() => void look(), everyMs)
   }
 
   function show(result: Result<T>): void {

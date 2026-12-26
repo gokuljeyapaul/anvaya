@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import { TOOTH_SHOW } from '../../api/src/integrations/fake/ai'
+import { withoutIds } from '../support/without-ids'
 import { appaTells, posts, theRamans, theWaitGoesBy, writes } from './support/doings'
 import type { Told } from './support/doings'
 import { journey } from './support/journey'
@@ -53,7 +54,8 @@ journey(
     const seen = await arjun.does('seePost', { postId: post.id })
     expect(seen).toMatchObject({ author: { name: 'Meera' }, forChild: { name: 'Kuttima' } })
     expect((await arjun.does('seeLetter', { letterId: letter.id })).forChild).toEqual({ name: 'Kuttima' })
-    for (const secret of [KUTTIMA.ageBand, child.id]) expect(JSON.stringify(seen)).not.toContain(secret)
+    expect(JSON.stringify(seen)).not.toContain(child.id)
+    expect(withoutIds(seen)).not.toContain(KUTTIMA.ageBand)
 
     say('She remembers that an older post was for her too. She finds both in one place, and nobody else does.')
     const older = await posts(meera, 'Her first tooth')

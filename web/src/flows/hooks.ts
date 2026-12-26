@@ -9,11 +9,17 @@ import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
 import type { Flow } from './held'
 import { loadCircle, loadHome } from './home'
+import { createInvite } from './invite'
+import { createJoin } from './join'
 import { createListen } from './listen'
 import { createPage } from './page'
+import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createSignIn } from './sign-in'
+import { createSignUp } from './sign-up'
+import { createStartCircle } from './start-circle'
+import { createTell } from './tell'
 
 const BASE_URL = '/api'
 /** An answer from Appa shows by itself, without a notification. */
@@ -42,15 +48,20 @@ function useFlow<S, F extends Screen<S>>(make: () => F & Flow<S>): [S, F] {
   return [state, flow]
 }
 
-export const useSignIn = () => useFlow(() => createSignIn(call))
+export const useSignIn = () => useFlow(() => createSignIn(call, browserPasskeys))
+export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys))
+export const useStartCircle = () => useFlow(() => createStartCircle(call))
+export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) =>
   useFlow(() => createPage(() => loadCircle(call, circleId), NEWS_EVERY_MS))
 export const useAsk = (start?: AskNeeds['start']) =>
   useFlow(() => createAsk({ call, ...phone, ...(start && { start }) }))
 export const useListen = (threadId: ThreadId) => useFlow(() => createListen({ call, threadId, sound: phone.sound }))
+export const useTell = (threadId: ThreadId) =>
+  useFlow(() => createTell({ call, threadId, drafts: createPhoneDrafts(), ...phone }))
 
-/** The secret of the private link that opened this page. Null without one. */
+/** The secret of the private link or invitation that opened this page. Null without one. */
 export function useSecret(): string | null {
   const [secret, setSecret] = useState(() => takeSecret(window))
   useEffect(() => {
@@ -75,3 +86,5 @@ export const useAnswer = (secret: string) =>
       ...phone,
     }),
   )
+export const useJoin = (secret: string) =>
+  useFlow(() => createJoin(createClient({ baseUrl: BASE_URL, invitationToken: secret }), browserPasskeys))

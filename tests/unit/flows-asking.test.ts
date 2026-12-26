@@ -64,6 +64,54 @@ describe('asking', () => {
     expect(ask.now()).toEqual({ show: 'nobody' })
   })
 
+  describe('somebody who isn’t in the circle yet', () => {
+    const PAATI = { name: ' Kamala ', callName: 'Paati', language: 'ta-IN' } as const
+    const paati = member('kamala', { joined: false, callName: 'Paati' })
+    const alone = { ...CIRCLE, members: [CIRCLE.members[0]] }
+    const where = [{ circleId: 'circle', circleName: 'Raman family' }]
+
+    it('is added without an account, and chosen', async () => {
+      const { ask, backend } = await appaChosen({ addMember: yes(paati) })
+      expect(ask.now()).toMatchObject({ addTo: where, adding: { is: 'no' } })
+      await ask.add('circle' as never, PAATI)
+      expect(backend.asked.at(-1)).toEqual({
+        name: 'addMember',
+        input: { circleId: 'circle', name: 'Kamala', callName: 'Paati', language: 'ta-IN' },
+      })
+      const chosen = { personId: 'kamala', name: 'Paati', circleId: 'circle', byLink: true, joined: false }
+      expect(ask.now()).toMatchObject({ people: [{ personId: 'raman' }, chosen], who: chosen, adding: { is: 'no' } })
+    })
+
+    it('can be the first one to ask', async () => {
+      const seeCircles = yes({ items: [alone], next: null })
+      const { call } = scripted({ ...people, seeCircles, addMember: yes(paati) })
+      const ask = createAsk({ call, put: sent, listen: fakeMicrophone().listen, sound: fakeSound })
+      await ask.open()
+      expect(ask.now()).toMatchObject({ show: 'question', people: [], who: null, addTo: where })
+      await ask.add('circle' as never, PAATI)
+      expect(ask.now()).toMatchObject({ who: { name: 'Paati' } })
+    })
+
+    it('can only be added by whoever runs the circle', async () => {
+      const members = [member('arjun', {}), member('raman', { callName: 'Appa' })]
+      const { ask } = await appaChosen({ seeCircles: yes({ items: [{ ...CIRCLE, members }], next: null }) })
+      expect(ask.now()).toMatchObject({ addTo: [] })
+    })
+
+    it.each([
+      ['circle_full', 'circle_full'],
+      ['not_found', 'not_allowed'],
+      ['offline', 'offline'],
+    ])('%s shows as %s, and what was asked stays', async (error, trouble) => {
+      const { ask } = await appaChosen({ addMember: no(error) })
+      ask.write('Why?')
+      await ask.add('circle' as never, PAATI)
+      expect(ask.now()).toMatchObject({ words: 'Why?', who: { name: 'Appa' }, adding: { is: 'refused', trouble } })
+      await ask.add('circle' as never, { ...PAATI, name: ' ' })
+      expect(ask.now()).toMatchObject({ adding: { is: 'refused', trouble: 'name' } })
+    })
+  })
+
   it.each([
     ['offline', 'offline'],
     ['sign_in_required', 'signed_out'],
