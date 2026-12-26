@@ -46,7 +46,7 @@ The second look isn't there yet. Until then "not sure" is remembered as such, an
 - **A report is about what others see then**, not about a new name that still waits.
 - **Nobody is locked in.** Leaving, taking somebody out, and closing a circle or an account always work, whatever was reported. A letter that had come has still come.
 
-Apart from that, what was closed by reports opens again when they are taken back, or when its author changes it, but never what was reported as sexual with a child. An admin can open it too, and later the second look. Nobody is told who reported. In a circle of three they may guess.
+Apart from that, what was closed by reports opens again when they are taken back, or when its author changes it, but never what was reported as sexual with a child, nor anything else about which a child case waits. An admin can open it too, and later the second look. Nobody is told who reported. In a circle of three they may guess.
 
 **Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody. Whoever blocked them no longer sees their picture, nor hears anything in the voice they lent.
 
@@ -78,7 +78,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
 - An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
-- An author who edits what was closed may guess why: something ordinary that people reported can open again after that, and what was reported as sexual with a child never does.
+- An author who edits what was closed may guess why: something ordinary can open again after that, and what may be about a child doesn't until an admin has answered. When a look was wrong about that, its author waits all the same, and a new name isn't shown until then. They can delete it and write something new, which is looked at afresh.
 - It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 

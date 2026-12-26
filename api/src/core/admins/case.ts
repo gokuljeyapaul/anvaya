@@ -1,4 +1,5 @@
 import type { AdminCase, CircleId, PersonId, SafetyCategory } from '@anvaya/shared'
+import { isOvertaken } from '../../access/decided'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from '../safety'
 import { isoTime } from '../time'
@@ -20,6 +21,8 @@ export interface Case {
   /** Its author has shared it, and it isn't open again by itself. What is about a child or an order always is here. */
   isHere: boolean
   isOpenAgain: boolean
+  /** There is a newer child case about the same thing, and that one answers this too. */
+  isOvertaken: boolean
 }
 
 export type NoCase = 'not_found' | 'not_yours_to_decide'
@@ -59,7 +62,7 @@ export const SHOWN = `admin_case.id, admin_case.kind, why, about, reasons, ${iso
               from admin_closure where case_id = admin_case.id), '[]') as closures`
 
 /** As SQL: nobody has decided, and it is still closed as it was. A child case waits whatever became of the thing. */
-export const WAITS = `(not ${isTheirs('$1')} and decision = 'waiting' and (why = 'child' or (${IS_CLOSED} and (why = 'order' or ${IS_SHARED}))))`
+export const WAITS = `(not ${isTheirs('$1')} and not ${isOvertaken} and decision = 'waiting' and (why = 'child' or (${IS_CLOSED} and (why = 'order' or ${IS_SHARED}))))`
 
 /** As SQL: an admin may still read it. What an account or a circle was closed for stays, so that it can be opened again. */
 export const MAY_SEE = `(not ${isTheirs('$1')} and (${IS_HERE} or exists (select 1 from admin_closure where case_id = admin_case.id)))`
@@ -68,7 +71,7 @@ export async function findCase(db: DatabasePort, admin: PersonId, caseId: string
   const [found] = await db.query<Case>(
     `select id, json_build_object('kind', kind, 'id', thing_id) as what, content, author_id as "authorId", circle_ids as "circleIds", why, about, version,
             child_case_id as "childCaseId", ${IS_INVOLVED} as "isInvolved", ${IN_THEIR_CIRCLE} as "inTheirCircle",
-            ${IS_HERE} as "isHere", ${IS_OPEN_AGAIN} as "isOpenAgain"
+            ${IS_HERE} as "isHere", ${IS_OPEN_AGAIN} as "isOpenAgain", ${isOvertaken} as "isOvertaken"
        from admin_case where id = $2 and not ${isTheirs('$1')}`,
     [admin, caseId],
   )

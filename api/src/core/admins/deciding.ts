@@ -1,6 +1,7 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
+import { closedForAChild, isOpenChildCase } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
 import {
@@ -55,18 +56,54 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     // Its author may have said more while it was closed, and nobody has looked at that.
     const now = await contentOf(linkSecret, thing)
     const paths = isName(what) ? [] : thing.files.map(({ path }) => path)
-    const isClosed = now === content && (await createClosedFiles(tx).isClosedBesides(paths, thing))
+    const isClosed = await createClosedFiles(tx).isClosedBesides(paths, thing)
+    const closed = (await closedForAChild(tx, what.id)) ?? (isClosed ? 'held' : 'fine')
     // Nor has an admin seen what somebody is called beside it.
     const beside = await besideOf(linkSecret, thing)
-    const status = isClosed ? 'held' : now === content && beside === '' ? 'fine' : 'checking'
+    const status = now !== content || (closed === 'fine' && beside !== '') ? 'checking' : closed
     await tx.query(
       `update safety_check set status = $2, content = $3, beside = $5, pending = $4::jsonb, attempts = 0, began_at = now(),
-              next_try_at = now(), about = case when $2 = 'held' then null else about end,
+              next_try_at = now(), about = case when $2 in ('held', 'for_admin') then null else about end,
               opened_at = ${ONLY_IF_OPENED}
         where id = $1`,
       [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null, beside],
     )
     if (status === 'fine') await safety.open(tx, what, check.id)
+  }
+
+  /**
+   * Its author has changed what a child case was about, and nobody has looked at the new words. After a yes they are
+   * looked at whoever said so of the old ones, but nothing goes against an order.
+   */
+  async function lookAnew(tx: DatabasePort, what: Which, decision: 'open' | 'closed'): Promise<void> {
+    const thing = await readThing(tx, what)
+    if (!thing || (await closedForAChild(tx, what.id))) return
+    await tx.query(
+      `update safety_check set status = 'checking', about = null, content = $3, beside = $4, pending = $2::jsonb,
+              attempts = 0, began_at = now(), next_try_at = now()
+        where thing_id = $1 and content <> '' and ((status = 'held' and about is null) or (status = 'for_admin' and $5
+          and not exists (select 1 from admin_case where thing_id = $1 and why = 'order' and stands = 'closed')))`,
+      [
+        what.id,
+        JSON.stringify(thing),
+        await contentOf(linkSecret, thing),
+        await besideOf(linkSecret, thing),
+        decision === 'open',
+      ],
+    )
+  }
+
+  /**
+   * One answer is for all that its author made of it. Only the newest words were asked about, so only those can open.
+   * The older ones stay closed, and what is kept of them stays too.
+   */
+  async function closeOlder(tx: DatabasePort, { id, what }: Case): Promise<string[]> {
+    const older = await tx.query<{ content: string }>(
+      `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false, version = version + 1
+        where thing_id = $1 and id <> $2 and ${isOpenChildCase()} returning content`,
+      [what.id, id],
+    )
+    return older.map(({ content }) => content)
   }
 
   /**
@@ -95,15 +132,20 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
       held.id,
       decision,
     ])
+    const older = held.why === 'child' ? await closeOlder(tx, held) : []
     // Closing says nothing against an answer about something else that it said before.
     await tx.query(
       `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
-          and (content = $2 or ($3 and $4))`,
-      [held.what.id, held.content, decision === 'open', looked !== null],
+          and (content = $2 or ($3 and content = any($5)) or ($3 and $4 and not exists (
+                select 1 from admin_case where thing_id = $1 and content = report.content and ${isOpenChildCase()})))`,
+      [held.what.id, held.content, decision === 'open', looked !== null, older],
     )
     // First, so that nothing but another reason keeps it closed.
     await decideCopies(tx, held.id, decision)
-    if (!looked) return true
+    if (!looked) {
+      if (held.why === 'child') await lookAnew(tx, held.what, decision)
+      return true
+    }
     if (decision === 'open') await letThrough(tx, held, looked)
     else await close(tx, held.what, looked.check, held.why === 'child' && looked.check.status === 'fine')
     return true
@@ -121,7 +163,7 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
         const held = await holdCase(tx, admin, caseId)
         if (typeof held === 'string') return held
         if (!held.isHere) return 'not_found'
-        if (held.version !== version) return 'look_again'
+        if (held.version !== version || held.isOvertaken) return 'look_again'
         if (!(await watched(tx, held.what, clock(), () => carryOut(tx, held, decision)))) return 'not_found'
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held, {
           reason: reason ?? null,
