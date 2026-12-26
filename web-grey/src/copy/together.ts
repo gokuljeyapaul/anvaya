@@ -67,6 +67,8 @@ export const together = {
     text: 'You then see the page of this child, and both of you decide.',
     circles: say('Where may others see {name}?'),
     off: say('{name} goes at once from every circle that you leave out.'),
+    closed: 'A circle that is closed for now',
+    waits: 'Nothing changes in a closed circle until it opens again.',
     yes: 'Yes, I look after them too',
     no: 'No',
     refused: 'That is answered.',
