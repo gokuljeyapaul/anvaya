@@ -24,6 +24,7 @@ export {
   useInvite,
   useJoin,
   useGathering,
+  useLettersOut,
   useListen,
   usePosting,
   useSecret,
@@ -53,6 +54,7 @@ export type { RecorderState } from './recorder'
 export { shareLink } from './share'
 export type { Shared } from './share'
 export type { Shared as SharedThing, When } from './sharing'
+export type { LetterOut, LettersOut } from './letters-out'
 export type { ProfileState, ProfileTrouble, Written } from './profile'
 export { isReadyToAdd } from './side'
 export type { SideState, SideTrouble } from './side'
