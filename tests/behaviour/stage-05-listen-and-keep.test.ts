@@ -24,6 +24,7 @@ describe('5. Listen and keep', () => {
 
   it("5.1 Only Arjun can hear the story until he confirms it's Appa.", async () => {
     const asked = await appaTellsAStory(world)
+    await world.settle()
     const story = await storyIn(asked)
     const cousin = await cousinIn(world, asked.circle)
 
