@@ -33,7 +33,7 @@ const SETTLES_MS = 500
  *
  * @param {Tab} tab
  * @param {Flow} flow
- * @param {{ url: string, folder: string, newPhone?: () => Promise<Tab>, pace?: number, waits?: number, onStep?: (n: number) => void }} how `pace` 0 is
+ * @param {{ url: string, folder: string, newPhone?: (whose?: string) => Promise<Tab>, pace?: number, waits?: number, onStep?: (n: number) => void }} how `pace` 0 is
  * without any pause, for tests
  * @returns {Promise<Take>}
  */
@@ -62,8 +62,8 @@ export async function play(
       link: null,
     },
   }
-  /** @type {Tab | undefined} */
-  let another
+  /** @type {Tab[]} */
+  const others = []
   await prepare(tab, take, folder, begun)
   await startFilming(tab)
   onStep(1)
@@ -74,13 +74,14 @@ export async function play(
     const n = take.steps.length + 1
     onStep(n)
     const from = now()
-    if (step.elsewhere && newPhone) {
+    if ((step.elsewhere || step.whose) && newPhone) {
       await tab.ask('Page.stopScreencast')
-      another = await newPhone()
-      tab = another
+      tab = await newPhone(step.whose)
+      others.push(tab)
       await prepare(tab, take, folder, begun)
-      if (!take.link) take.errors.push('No address that this site can open was found, so the other phone began at home')
-      await tab.ask('Page.navigate', { url: take.link ?? url })
+      if (step.elsewhere && !take.link)
+        take.errors.push('No address that this site can open was found, so the other phone began at home')
+      await tab.ask('Page.navigate', { url: (step.elsewhere && take.link) || url })
       await startFilming(tab)
     }
     // Something that may be missing is only waited for until something after it is there.
@@ -116,7 +117,7 @@ export async function play(
   }
   await tab.ask('Page.stopScreencast')
   take.length = now()
-  await another?.close()
+  for (const one of others) await one.close()
   return take
 }
 

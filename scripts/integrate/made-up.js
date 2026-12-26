@@ -9,6 +9,16 @@ export const CIRCLE = { name: 'Raman family', teller: { name: 'Raman', callName:
 /** Another family, which begins in front of the camera. */
 export const MEENA = { name: 'Meena', email: 'meena@example.com', password: 'made-up-for-the-film' }
 export const RAVI = { name: 'Ravi', email: 'ravi@example.com', password: 'made-up-for-the-film' }
+/** Who comes in later, for the stories in more-flows.js. */
+export const APPA = { email: 'appa@example.com', password: 'made-up-for-the-film' }
+export const AMMA = {
+  who: { kind: 'new', name: 'Lakshmi', callName: 'Amma', language: 'ta-IN' },
+  login: { email: 'amma@example.com', password: 'made-up-for-the-film' },
+}
+export const KUTTIMA = { name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true }
+export const WHERE_THEY_MET = 'Where did you two meet?'
+export const HER_STORY = 'At the bus stop, in the rain. He had no umbrella.'
+export const SIDE = 'I had one. I wanted to share hers.'
 export const QUESTION = 'What trouble did I cause when I was small?'
 /**
  * The AI in rehearsal hears the same two lines in everything, and "translates" by writing the language before them. This
