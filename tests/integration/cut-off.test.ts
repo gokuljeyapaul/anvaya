@@ -8,6 +8,8 @@ import { finishMedia, opens, seeMedia, uploads } from '../support/media'
 import { must } from '../support/people'
 import { createWorld } from '../support/world'
 
+/** Asked often, because it happens within a moment, and thirteen times. */
+const OFTEN = { interval: 5 }
 const statusOf = async (call: Call, mediaId: string) => must(await seeMedia(call, mediaId)).status
 
 // Cloudflare ends a run that uses too much time. Nothing after that moment happens: no error, and no tidying up.
@@ -22,7 +24,7 @@ it('a video whose cleaning is always cut off waits, is tried again, is given up 
   }
   const film = await uploads(world, meera, mp4(), { kind: 'video', contentType: 'video/mp4' })
   must(await finishMedia(meera, film))
-  await expect.poll(() => cutOff).toBe(1)
+  await expect.poll(() => cutOff, OFTEN).toBe(1)
   expect(must(await seeMedia(meera, film))).toMatchObject({ status: 'waiting', url: null })
 
   // What was behind it is not held up: the very next minute gets to it.
@@ -42,7 +44,7 @@ it('a video whose cleaning is always cut off waits, is tried again, is given up 
     const before = cutOff
     let isOver = false
     void world.tickAlone().then(() => (isOver = true))
-    await expect.poll(() => isOver || cutOff > before).toBe(true)
+    await expect.poll(() => isOver || cutOff > before, OFTEN).toBe(true)
   }
   // Tried again, but not for ever: every try is paid for with somebody else's minute.
   expect(cutOff).toBeGreaterThan(1)

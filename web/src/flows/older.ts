@@ -1,4 +1,4 @@
-import type { Entry, Output, Profile, ThreadId } from '@anvaya/shared'
+import type { Entry, Output, Profile } from '@anvaya/shared'
 import type { Result } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
@@ -7,7 +7,7 @@ import type { Flow } from './held'
 export interface TimelineItem {
   /** `kind` says what it is. A design shows nothing for a kind it doesn't know. Its `id` is the key: a card moves up. */
   entry: Entry
-  /** Something in this gathering hasn't been heard yet. The backend doesn't keep this for a post, letter or memory. */
+  /** They haven't opened it yet, or something in this gathering hasn't been heard yet. */
   isNew: boolean
 }
 
@@ -21,12 +21,11 @@ export interface TimelineShown {
 }
 
 type Page = Output<'seeTimeline'>
-type News = Output<'seeNews'>
 
 export interface Older extends Pick<Flow<unknown>, 'watch'> {
   now: () => Pick<TimelineShown, 'timeline' | 'more'>
   /** Puts a new first page on top of the older ones they have asked for, and forgets what was taken away. */
-  begin: (first: Page, news: News) => Promise<void>
+  begin: (first: Page) => Promise<void>
   more: () => Promise<void>
   /** For another timeline. What is still on its way is no longer wanted. */
   forget: () => void
@@ -36,7 +35,6 @@ export interface Older extends Pick<Flow<unknown>, 'watch'> {
 export function createOlder(ask: (before: string) => Promise<Result<Page>>): Older {
   let entries: Entry[] = []
   let next: string | null = null
-  let news = new Set<ThreadId>()
   let round = 0
   const more = hold<'idle' | 'loading' | 'failed'>('idle')
 
@@ -82,13 +80,11 @@ export function createOlder(ask: (before: string) => Promise<Result<Page>>): Old
       const waiting = more.now()
       const left = next === null ? 'none' : 'there'
       return {
-        timeline: entries.map((entry) => ({ entry, isNew: isNew(entry, news) })),
+        timeline: entries.map((entry) => ({ entry, isNew: entry.isNew })),
         more: waiting === 'idle' ? left : waiting,
       }
     },
-    async begin(first, fresh) {
-      // A side is new in the gathering of what it was added to.
-      news = new Set(fresh.items.flatMap(({ threadId, sideOf }) => (sideOf ? [threadId, sideOf] : [threadId])))
+    async begin(first) {
       putOnTop(first)
       await lookFurtherBack(first)
     },
@@ -118,10 +114,4 @@ export function createOlder(ask: (before: string) => Promise<Result<Page>>): Old
 function notIn(here: Entry[], some: Entry[]): Entry[] {
   const known = new Set(here.map(({ id }) => id))
   return some.filter(({ id }) => !known.has(id))
-}
-
-function isNew({ turn, gathering }: Entry, news: Set<ThreadId>): boolean {
-  if (!gathering) return false
-  const threads = [turn?.threadId, gathering.latest.threadId, ...gathering.waitingFor.map(({ threadId }) => threadId)]
-  return threads.some((id) => id !== undefined && news.has(id))
 }

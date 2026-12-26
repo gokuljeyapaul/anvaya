@@ -9,9 +9,14 @@ const EMPTY_EVERY_TABLE = `do $$ begin
              from pg_tables where schemaname = 'public');
 end $$`
 
-let shared: Promise<PGlite> | undefined
+/**
+ * Shared within a test file, because starting one is slow. Begun with the file, or its first test would pay for that out
+ * of its own time.
+ */
+let shared = inject('preparedDatabase') ? loadPrepared() : undefined
+await shared
 
-/** An empty Postgres with every migration applied. Shared within a test file, because starting one is slow. */
+/** An empty Postgres with every migration applied. */
 export async function createTestDatabase(): Promise<PGlite> {
   shared ??= loadPrepared()
   const db = await shared

@@ -52,7 +52,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 For a circle's page:
 
 - `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` is only for gatherings. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves. Never show or hint to anybody that it was seen.
 - `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
@@ -662,8 +662,14 @@ They have to be in sight before he can record. The question and the big button c
 - **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
 - Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
-- `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.
-- Closing an account or a circle, orders and the records have no flow yet. They are in the contract.
+- `reasons` says what was found and by whom. The one who decides can add a reason of their own, one of `DecisionReason`, with `decide(…, reason)` and `shut(…, reason)`. It is only written down for the two of them: say so, and never make them give one.
+- **Closing an account or a circle:** `closableFor(one)` says what to offer. Say what it does to the family before they tap, and ask a second time:
+  - An account: they can't come in on any phone, and links that they sent stop. Once it is open again, a phone that was signed in before goes on without signing in. What they shared stays where it is.
+  - A circle, and there may be more than one for the same thing: everybody is taken out at once. Nothing is deleted.
+  - `now` can be undone by either of them, with `openAgain(of)`. `good` can't, once the other admin has asked for the same. Until then `closures` says `waits_for_the_other_admin`, and it is closed for now.
+- **An order:** `beginOrder()`, then `takeOrder(thingAt(address))`. `thingAt` reads the address of what the order names, also the one of the page to report it, `/report?turn=…`. It closes for everybody at once, wherever the same file is. Say that, and ask a second time. `not_possible` means that there is no such thing, or that nobody else ever saw it.
+- **The records:** `seeRecords()` has what both did, the last first. `by` is `me` or the other one. `choose(caseId)` opens what a line is about, which is how something decided long ago is found again. Lines about something of their own aren't there.
+- No name and no words belong into any list. A case about a name shows it after a tap like everything else.
 
 ### Where to find help
 

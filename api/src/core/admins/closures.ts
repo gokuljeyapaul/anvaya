@@ -22,7 +22,7 @@ export interface ClosuresNeeds {
 /** Closing whoever made something, or wherever it was shared. Nothing is deleted, so it can always be undone but for good. */
 export function createClosures({ db, admins, shareWaitMinutes, hangUp }: ClosuresNeeds) {
   return {
-    async shut(admin: PersonId, { caseId, of, for: long }: Input<'shutDown'>): Promise<'shut' | NoCase> {
+    async shut(admin: PersonId, { caseId, of, for: long, reason }: Input<'shutDown'>): Promise<'shut' | NoCase> {
       const shut = await db.transaction<Pick<Case, 'authorId'> | NoCase>(async (tx) => {
         const { held, waits } = await holdAll(tx, admin, caseId)
         if (typeof held === 'string') return held
@@ -35,7 +35,7 @@ export function createClosures({ db, admins, shareWaitMinutes, hangUp }: Closure
         await tx.query('update admin_case set check_id = null where id = $1', [caseId])
         if (long === 'good') await askForGood(tx, admin, caseId, of)
         await (of === 'account' ? shutAccount(tx, held, waits) : shutCircles(tx, held))
-        await writeDown(tx, admin, 'shut', held, { of, forGood: long === 'good' })
+        await writeDown(tx, admin, 'shut', held, { of, forGood: long === 'good', reason: reason ?? null })
         return held
       })
       if (typeof shut === 'string') return shut
