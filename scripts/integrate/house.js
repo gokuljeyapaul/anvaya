@@ -123,9 +123,10 @@ async function moveIn(url, origin, sound) {
  * @param {any} shared
  * @returns {string[]}
  */
-export function helplinesIn({ helplinesFor, HELP_ABROAD }) {
-  const numbers = helplinesFor?.(false).flatMap((/** @type {any} */ { phone, orPhone }) => [phone, orPhone]) ?? []
-  return [...numbers, HELP_ABROAD && new URL(HELP_ABROAD).host].filter(Boolean)
+export function helplinesIn({ helplinesFor, HOME_COUNTRY, CONTACTS }) {
+  if (!HOME_COUNTRY) return []
+  const numbers = helplinesFor(HOME_COUNTRY, false).flatMap((/** @type {any} */ { phones }) => phones)
+  return [...numbers, new URL(CONTACTS.helplineDirectory).host]
 }
 
 /** @param {any} shared @returns {(method: string, path: string) => boolean} */

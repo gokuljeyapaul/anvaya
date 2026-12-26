@@ -1,4 +1,4 @@
-import { callAddress, HELP_ABROAD, helplinesFor } from '@anvaya/shared'
+import { callAddress, CONTACTS, helplinesFor, HOME_COUNTRY } from '@anvaya/shared'
 import type { Circle, Member, Turn } from '@anvaya/shared'
 import { createClient } from '../../../web/src/api/client'
 import type { Result } from '../../../web/src/api/client'
@@ -180,11 +180,10 @@ function writes(circleId: Circle['id'], tellerId: Member['id']): void {
     const opens = (text: string, href: string) => {
       help.append(Object.assign(document.createElement('a'), { textContent: text, href, rel: 'noreferrer' }), ' ')
     }
-    for (const { phone, orPhone } of helplinesFor(false)) {
-      opens(phone, callAddress(phone))
-      if (orPhone) opens(orPhone, callAddress(orPhone))
+    for (const { phones } of helplinesFor(HOME_COUNTRY, false)) {
+      for (const phone of phones) opens(phone, callAddress(phone))
     }
-    opens('Not in India?', HELP_ABROAD)
+    opens('Not in India?', CONTACTS.helplineDirectory)
   })
 }
 
