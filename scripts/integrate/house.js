@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import process from 'node:process'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { runnerImport } from 'vite'
 import { ARJUN, CIRCLE } from './made-up.js'
+import { eventually } from './eventually.js'
 import { familyOf } from './family.js'
 import { visitorOf } from './visitor.js'
 
@@ -80,14 +80,12 @@ async function moveIn({ url, origin, project }, sound) {
     if (!sent.ok) throw new Error(`A recording was refused with ${sent.status}`)
     return audioId
   }
-  return {
+  const home = {
     helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
     /** Arjun's, so that a phone of his can be signed in already. */
     session: arjun.session,
-    /** The others, for the stories that need them. */
-    ...familyOf({ arjun, circle, appaId: appa.id, visitor }),
     /** Asks Appa aloud, and gives back the private link. */
     async asked() {
       const question = { kind: 'audio', audioId: await records('/recordings') }
@@ -98,12 +96,20 @@ async function moveIn({ url, origin, project }, sound) {
     /** Appa answers from his link, and the story is there once it was looked at. @param {string} linkUrl */
     async answered(linkUrl) {
       const secret = new URL(linkUrl).hash.slice(1)
-      const audioId = await records('/question/recordings', secret)
+      let audioId = ''
+      // His link only opens once the question has been looked at.
+      await eventually(PATIENCE_MS, async () => {
+        audioId = await records('/question/recordings', secret)
+        return true
+      })
       await does('PUT', '/question/answer', { audioId, aiAllowed: true }, { [linkHeader]: secret })
       await eventually(PATIENCE_MS, this.hasNews)
     },
     hasNews: async () => (await does('GET', '/me/news')).items.length > 0,
   }
+  const tells = async () => home.answered(await home.asked())
+  /** With the others, for the stories that need them. */
+  return { ...home, ...familyOf({ arjun, circle, appaId: appa.id, visitor, tells }) }
 }
 
 /**
@@ -132,19 +138,6 @@ export function knownIn({ API_VERSION, contract }) {
     const asked = method === 'HEAD' ? 'GET' : method
     return shapes.some((one) => one.method === asked && one.shape.test(address))
   }
-}
-
-/** @param {number} within @param {() => Promise<boolean>} isSo */
-export async function eventually(within, isSo) {
-  let why = 'It took too long'
-  for (const end = Date.now() + within; Date.now() < end; await sleep(200)) {
-    try {
-      if (await isSo()) return
-    } catch (error) {
-      why = /** @type {Error} */ (error).message
-    }
-  }
-  throw new Error(why)
 }
 
 /** @returns {Promise<number>} */

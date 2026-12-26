@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FLOWS } from './flows.js'
-import { KUTTIMA, SIDE, WHERE_THEY_MET } from './made-up.js'
+import { KUTTIMA, SIDE, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
 /** @import { Flow } from './flows.js' */
 
 /**
@@ -93,12 +93,12 @@ export const MORE = [
     on: 'Arjun’s phone, in a small hand',
     steps: [
       { name: 'circle.open', does: 'tap', says: 'Kuttima wants a story before she sleeps' },
-      { name: 'circle.card', does: 'tap', says: 'Arjun knows a good one of Appa’s' },
+      { name: 'circle.card', does: 'tap', named: TOOTH_STORY, says: 'Arjun knows a good one of Appa’s' },
       { name: 'shelf.choose', does: 'tap', says: 'He would like her to have it' },
       { name: 'shelf.child', does: 'tap', named: KUTTIMA.name, optional: true, says: 'It is for Kuttima' },
       { name: 'shelf.title', does: 'write', words: 'The tooth tree', says: 'He gives it a name she will like' },
       { name: 'shelf.look', does: 'tap', says: 'First he looks at it as she will' },
-      { name: 'shelf.play', does: 'tap', stays: 14_000, says: 'He hears all of it before she does' },
+      { name: 'shelf.play', does: 'tap', stays: 3000, says: 'He hears all of it before she does' },
       { name: 'shelf.put', does: 'tap', says: 'It is a kind one. He puts it on her shelf' },
       { name: 'shelf.back', does: 'tap', says: 'Now it is hers' },
       { name: 'child.hand-over', does: 'tap', says: 'He gives her the phone' },
