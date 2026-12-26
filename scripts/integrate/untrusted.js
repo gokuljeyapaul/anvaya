@@ -5,7 +5,7 @@ import { DESIGNS } from './designs.js'
 // What comes from the job that ran the pull request's code could be anything. Only what is checked here is used.
 
 /** @typedef {{ n: number, name: string, says: string }} Step */
-/** @typedef {{ id: string, stoppedAt: number | null, steps: Step[] }} Flow */
+/** @typedef {{ id: string, stoppedAt: number | null, steps: Step[], help?: string }} Flow */
 /** @typedef {{ id: string, flows: Flow[], gaps: Gap[] }} Design */
 
 const RESULT_MAX = 500_000
@@ -69,7 +69,8 @@ function readFlow(flow) {
     isStep(step?.n) ? { n: step.n, name: plain(step.name), says: plain(step.says) } : null,
   )
   const once = steps.filter(({ n }, i) => steps.findIndex((other) => other.n === n) === i)
-  return { id: flow.id, stoppedAt: flow.stoppedAt, steps: once }
+  const help = ['words', 'lines'].includes(flow.help) ? { help: String(flow.help) } : {}
+  return { id: flow.id, stoppedAt: flow.stoppedAt, steps: once, ...help }
 }
 
 /** @param {any} gap @returns {Gap | null} */
