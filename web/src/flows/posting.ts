@@ -10,7 +10,7 @@ import { troubleWith } from './page'
 import { createPlayer } from './player'
 import type { Sound } from './player'
 import { postTrouble } from './post-trouble'
-import { chosenAfter, filesOf, isReadyToPost, oneIfRead, pick, placeOf, toRead } from './posting-state'
+import { chosenAfter, filesOf, isReadyToPost, MOST_FILES, oneIfRead, pick, placeOf, toRead } from './posting-state'
 import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
@@ -54,8 +54,6 @@ export interface PostingNeeds {
   /** `childId`: they came from the page of this child. */
   start?: { circleId?: string | undefined; childId?: string | undefined }
 }
-
-const MOST_FILES = 9
 
 export function createPosting({ call, put, listen, sound, start = {} }: PostingNeeds): PostingFlow {
   const state = hold<PostingState>({ show: 'loading' })

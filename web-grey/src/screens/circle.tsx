@@ -1,9 +1,9 @@
 import type { Circle, CircleId, PersonId } from '@anvaya/shared'
 import { useCircle } from '../../../web/src/flows'
-import type { CirclePage } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { Face } from '../parts/face'
+import { Older } from '../parts/older'
 import { NotNow, Page } from '../parts/page'
 import { TimelineCard } from '../parts/timeline'
 import { Link } from '../router'
@@ -55,25 +55,14 @@ function People({ circle: { id: circleId, members }, me }: { circle: Circle; me:
           {copy.circle.ask}
         </Link>
       )}
+      <Link to={`/circles/${circleId}/aloud`} className="big quiet" data-step="aloud.open">
+        {copy.aloud.open}
+      </Link>
       {mayInvite && (
         <Link to={`/circles/${circleId}/invite`} className="big quiet" data-step="invite.open">
           {copy.invite.open}
         </Link>
       )}
     </section>
-  )
-}
-
-function Older({ more, show }: { more: CirclePage['more']; show: () => void }) {
-  const copy = useWords()
-  if (more === 'none') return null
-  const isLoading = more === 'loading'
-  return (
-    <>
-      <p role="alert">{more === 'failed' && copy.circle.olderFailed}</p>
-      <button className="big quiet" disabled={isLoading} onClick={show} data-step="circle.older">
-        {isLoading ? copy.circle.loadingOlder : copy.circle.older}
-      </button>
-    </>
   )
 }

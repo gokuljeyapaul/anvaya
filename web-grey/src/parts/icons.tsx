@@ -17,6 +17,7 @@ const PATHS = {
     </>
   ),
   page: <path d="M6 3h8l4 4v14H6zM9 11h6M9 15h6" />,
+  lock: <path d="M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z" />,
   globe: (
     <>
       <circle cx="12" cy="12" r="8.5" />

@@ -9,6 +9,9 @@ import type { ReadingState } from './reading'
 import type { RecorderState } from './recorder'
 import type { Shared, When } from './sharing'
 
+/** In one post, letter or memory. */
+export const MOST_FILES = 9
+
 /** What AI can write down or type out. */
 export type Readable = 'voice' | 'page'
 

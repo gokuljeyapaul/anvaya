@@ -7,6 +7,7 @@ import './look/places.css'
 import './look/children.css'
 import './look/show.css'
 import './look/voice.css'
+import './look/lent.css'
 import './look/languages.css'
 
 const root = document.getElementById('root')

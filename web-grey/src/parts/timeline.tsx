@@ -1,4 +1,5 @@
 import type { Circle, Entry, GatheringCard, Letter, Media, Named, PersonId, Post } from '@anvaya/shared'
+import type { ReactNode } from 'react'
 import { nameIn } from '../../../web/src/flows'
 import type { TimelineItem } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
@@ -16,12 +17,21 @@ interface Card {
 }
 interface Seen {
   item: TimelineItem
-  circle: Circle
+  /** For what they call each other. */
+  circle: Pick<Circle, 'members'>
   me: PersonId
+}
+interface CardProps extends Seen {
+  /** Beside it, when that isn't the day it arrived. */
+  when?: string
+  /** Who has it, on somebody's own timeline. */
+  who?: ReactNode
+  /** Nobody else has it. */
+  isPrivate?: boolean
 }
 
 /** One card, beside the day when it arrived. */
-export function TimelineCard(seen: Seen) {
+export function TimelineCard({ when, who, isPrivate = false, ...seen }: CardProps) {
   const [{ words: copy, tag }] = useLanguage()
   const { entry, isNew } = seen.item
   const card = cardOf(seen, copy, tag)
@@ -29,9 +39,9 @@ export function TimelineCard(seen: Seen) {
   const { check, forChild } = checkOf(entry)
   return (
     <li className="entry">
-      <span className="when">{arrived(entry.arrivedAt, copy.dates, tag)}</span>
+      <span className="when">{when ?? arrived(entry.arrivedAt, copy.dates, tag)}</span>
       <div className="col">
-        <Link to={card.to} className="card" data-step="circle.card">
+        <Link to={card.to} className={isPrivate ? 'card outlined' : 'card'} data-step="circle.card">
           <span className="row">
             <Face name={entry.from.name ?? '?'} size="small-face" />
             <span className="grow small soft">
@@ -42,6 +52,7 @@ export function TimelineCard(seen: Seen) {
           </span>
           {card.text && <span className="quote short">{card.text}</span>}
           {card.note && <span className="small soft">{card.note}</span>}
+          {who}
         </Link>
         <CheckNote check={check} forChild={forChild !== undefined} />
       </div>

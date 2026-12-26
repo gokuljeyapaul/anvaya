@@ -30,6 +30,12 @@ export function MeScreen() {
       <Link to="/children" className="big quiet" data-step="children.open">
         {copy.children.open}
       </Link>
+      <Link to="/me/timeline" className="big quiet" data-step="timeline.open">
+        {copy.time.open}
+      </Link>
+      <Link to="/me/voice" className="big quiet" data-step="voice.open">
+        {copy.lend.open}
+      </Link>
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
         {copy.me.waysIn}
       </Link>

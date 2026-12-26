@@ -9,9 +9,11 @@ interface TalkProps {
   sound: PlayerState
   secondsAllowed: number
   /** Which flow this is part of. It begins the names of the steps. */
-  part: 'ask' | 'answer' | 'post' | 'side'
+  part: 'ask' | 'answer' | 'post' | 'side' | 'voice'
   /** What it says before they press. */
   idle?: string
+  /** How long it may be, where minutes don't say it. */
+  limit?: string
   flow: {
     record: () => Promise<void>
     stop: () => Promise<void>
@@ -22,7 +24,7 @@ interface TalkProps {
 }
 
 /** The one big button: press to talk, press to stop, press to hear it. */
-export function Talk({ recorder, sound, secondsAllowed, part, idle, flow }: TalkProps) {
+export function Talk({ recorder, sound, secondsAllowed, part, idle, limit, flow }: TalkProps) {
   const copy = useWords()
   const looks = lookOf(recorder, isOn(sound, 'mine'), flow, copy)
   return (
@@ -43,7 +45,9 @@ export function Talk({ recorder, sound, secondsAllowed, part, idle, flow }: Talk
       )}
       <div role="status">
         <b>{titleOf(recorder, idle ?? copy.recording.idle, copy)}</b>
-        <p className="small soft">{noteOf(recorder, secondsAllowed, copy)}</p>
+        <p className="small soft">
+          {noteOf(recorder, limit ?? copy.recording.upTo({ count: Math.round(secondsAllowed / 60) }), copy)}
+        </p>
       </div>
       {recorder.is === 'recorded' && (
         <>
@@ -74,12 +78,10 @@ function titleOf({ is }: RecorderState, idle: string, copy: Said): string {
   return { empty: idle, no_microphone: idle, asking, recording: listening, recorded }[is]
 }
 
-function noteOf(recorder: RecorderState, secondsAllowed: number, copy: Said): string {
+function noteOf(recorder: RecorderState, limit: string, copy: Said): string {
   switch (recorder.is) {
     case 'empty':
-      return recorder.tooShort
-        ? copy.recording.tooShort
-        : copy.recording.upTo({ count: Math.round(secondsAllowed / 60) })
+      return recorder.tooShort ? copy.recording.tooShort : limit
     case 'recording':
       return copy.recording.listeningNote
     case 'no_microphone':
