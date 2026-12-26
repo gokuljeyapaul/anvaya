@@ -5,14 +5,18 @@ import type { Closable } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import type { AdminCaseProps } from './admin-case'
 
-type ClosingProps = AdminCaseProps & { reason: DecisionReason | undefined }
+interface ClosingProps extends AdminCaseProps {
+  reason: DecisionReason | undefined
+  /** The reason was for this one, and not for the next. */
+  done: () => void
+}
 interface Asked {
   of: Closable
   long: 'now' | 'good'
 }
 
 /** The account or the circles behind a thing. What that does to the family is said before the tap that does it. */
-export function AdminClosing({ state, flow, reason }: ClosingProps) {
+export function AdminClosing({ state, flow, reason, done }: ClosingProps) {
   const [{ words: copy }] = useLanguage()
   const [asked, setAsked] = useState<Asked | null>(null)
   const { one, isWorking } = state
@@ -21,7 +25,11 @@ export function AdminClosing({ state, flow, reason }: ClosingProps) {
     setAsked(null)
   }
   if (asked) {
-    const shut = () => void flow.shut(asked.of, asked.long, reason).then(stop)
+    const shut = () =>
+      void flow.shut(asked.of, asked.long, reason).then(() => {
+        stop()
+        done()
+      })
     return <Sure asked={asked} isWorking={isWorking} yes={shut} no={stop} />
   }
   const isShut = new Set(one.closures.map(({ of }) => of))

@@ -246,7 +246,7 @@ export const safety = {
       forGood: 'Asked to close for good',
       of: { account: 'An account', circle: 'A circle' } satisfies Record<Closable, string>,
       theirCircle: 'It was shared in a circle they are in',
-      see: 'Open it',
+      see: 'Go to it',
     },
     whose: {
       title: 'Whose is it?',

@@ -34,7 +34,14 @@ export function AdminDecide({ state, flow }: AdminCaseProps) {
           </button>
         )}
       </div>
-      <AdminClosing state={state} flow={flow} reason={reason} />
+      <AdminClosing
+        state={state}
+        flow={flow}
+        reason={reason}
+        done={() => {
+          setReason(undefined)
+        }}
+      />
     </>
   )
 }

@@ -79,6 +79,7 @@ it('an admin closes an account and a circle, opens them again, and takes an orde
   expect(await other.says('admin.sure')).toContain('did nothing wrong')
   await other.taps('admin.close-yes')
   await other.sees('admin.circle-closed')
+  expect(await other.tab.run('document.querySelector("[aria-pressed=true]")')).toBeNull()
   await other.taps('admin.open-again')
   await other.sees('admin.close-circle')
 
