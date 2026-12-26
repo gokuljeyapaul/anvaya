@@ -8,6 +8,7 @@ import { createAdmin } from './admin'
 import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
+import { askToShareOf } from './ask-to-share'
 import type { AskNeeds } from './ask-state'
 import { backend, childsPhone } from './backend'
 import { createBlocking } from './blocking'
@@ -48,7 +49,7 @@ import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
 import { createSuggestedIn } from './suggested-in'
 import { createThing } from './thing'
-import type { Which } from './thing'
+import type { ThingFlow, Which } from './thing'
 import { createTimeline } from './timeline'
 import { createWaysIn } from './ways-in'
 
@@ -119,6 +120,8 @@ export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, as
 export const useAloud = (circleId: CircleId) =>
   useFlow(() => createAloud({ call, circleId, sound: phone.sound, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
+/** What has to be asked before something of their own goes to a circle, or comes back from it. */
+export const useAskToShare = (flow: ThingFlow) => useFlow(() => askToShareOf(flow))
 export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
 /** A picture or a film. Give what shows it a `key` with its id. */

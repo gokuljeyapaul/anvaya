@@ -31,6 +31,7 @@ export {
   useAloud,
   useAnswer,
   useAsk,
+  useAskToShare,
   useBlocking,
   useChild,
   useChildCircles,
