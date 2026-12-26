@@ -65,7 +65,7 @@ export interface ThingFlow extends Flow<PageState<ThingPage>> {
   beginChange: () => void
   write: (part: Partial<ChangeDraft>) => void
   forgetChange: () => void
-  /** Says whether it worked. Only then the draft goes. */
+  /** Says whether it worked. Only then the draft goes, but for what they typed meanwhile. */
   saveChange: () => Promise<boolean>
   /** Deletes their post, takes back a letter that hasn't landed, or removes their own copy of one that has. */
   takeAway: () => Promise<void>
@@ -217,9 +217,9 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
     write: drafts.write,
     forgetChange: drafts.forget,
     async saveChange() {
-      const what = drafts.toSend(seenNow())
-      if (!what || !(await change(what))) return false
-      drafts.forget()
+      const sending = drafts.toSend(seenNow())
+      if (!sending || !(await change(sending.what))) return false
+      sending.arrived()
       return true
     },
     async takeAway() {

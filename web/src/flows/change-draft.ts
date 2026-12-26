@@ -18,8 +18,8 @@ interface ChangeDrafts extends Pick<Flow<unknown>, 'watch'> {
   begin: (seen: Seen) => void
   write: (part: Partial<ChangeDraft>) => void
   forget: () => void
-  /** What to send. For whom it is, is left out when it stays as it was. */
-  toSend: (seen: Seen) => Omit<RequestInput<'changePost'>, 'postId'> | null
+  /** What to send, and what to call once it has arrived. For whom it is, is left out when it stays as it was. */
+  toSend: (seen: Seen) => { what: Omit<RequestInput<'changePost'>, 'postId'>; arrived: () => void } | null
 }
 
 const childOf = ({ forChild }: Pick<Post, 'forChild'>) => forChild?.childId ?? null
@@ -31,6 +31,12 @@ export function createChangeDrafts(): ChangeDrafts {
   function mine(seen: Seen) {
     const now = held.now()
     return seen !== null && now?.by === seen.me.id ? now : null
+  }
+
+  /** They may have typed on meanwhile. Then that stays, for the next time. */
+  function arrived(draft: ChangeDraft): void {
+    const now = held.now()
+    if (now) held.set(now.draft === draft ? null : { ...now, wasFor: draft.forChildId })
   }
 
   return {
@@ -52,8 +58,14 @@ export function createChangeDrafts(): ChangeDrafts {
     toSend(seen) {
       const now = mine(seen)
       if (!now) return null
-      const { text, happened, forChildId } = now.draft
-      return { text: text.trim() || null, happened, ...(forChildId !== now.wasFor && { forChildId }) }
+      const { draft, wasFor } = now
+      const { text, happened, forChildId } = draft
+      return {
+        what: { text: text.trim() || null, happened, ...(forChildId !== wasFor && { forChildId }) },
+        arrived() {
+          arrived(draft)
+        },
+      }
     },
   }
 }
