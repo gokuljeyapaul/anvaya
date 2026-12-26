@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -69,6 +69,19 @@ For somebody's own page:
 - `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes at once what AI made of what they said. After a yes, ask once more before that, and say what goes and that their recordings stay. At `left`, go to where people sign in.
 - `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
 - `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
+
+For somebody's own timeline:
+
+- `useTimeline` has everything across their circles, and what they keep for themselves. `find({ by, on })` shows only a year, a month or a day, and `on: null` shows everything again. By `happened` it has only what somebody has dated, in that order. While it is `looking`, or when that `failed`, never say that there is nothing on that day.
+- `whoHas(entry)` tells apart `only_me`, `not_yet`, which they shared and nobody else sees so far, and `shared`. Say it in words on each card. The names of the circles are in `entry.circles`, and there may be none: they left it. Don't say who sees it, since a letter or story may be for one person there.
+- `useNewMemory` keeps a title, words, pictures and `happened`, for themselves alone. `isReadyToKeep(state)` is for the button. At `kept`, go to `/memories/:memoryId`, where `useThing` shares it, once they were shown who would see it.
+
+For a story in somebody's voice:
+
+- `useMyVoice` lends one's own. Show every one of `VOICE_PROMISES` before `agree(true)`, and choose nothing for them, neither the yes nor a circle. It wants a recording made for this, of 3 to 14 seconds. `isReadyToLend(state)` is for the button. Once it is `lent`, other circles need no new recording, but a new yes. Before `takeBack()`, say what it deletes.
+- `useAloud(circleId)` has the `tales` on our shelf, the `voices` lent there, and the `readings`. `ask({ taleId, language, voiceOf })` has one read. With `inStandard`, say that it comes in the standard voice. `play`, `quiet` and `remove` are for each reading, and `remove` only while `mayDelete`.
+- **On each reading, also while it plays, say that AI made it, whose voice it copies, and that it is no recording of them.** It never looks like a story that they told.
+- At `toConfirm`, ask "Is this really Paati?", and give the answer to `isThem`. Only after a yes can her voice be in `voices`. Don't say that she has lent it.
 
 For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
 
@@ -207,6 +220,46 @@ Somebody's own page, at `/me`, and how they sign in, at `/me/ways-in`:
 | `letters.open`, `letters.letter`                  | At `/letters`: from home to the letters that are on their way, and each of them |
 | `ways-in.done`                                    | Seen once it was done                                                           |
 
+Somebody's own timeline, at `/me/timeline`, and a new memory, at `/me/memory`:
+
+| Step                                              | On what                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `timeline.open`                                   | From their own page to it                                                    |
+| `circle.card`, `circle.older`                     | As on the page of a circle                                                   |
+| `timeline.who`                                    | On each card: only they have it, nobody else sees it yet, or where it is     |
+| `timeline.find`                                   | What opens finding a day                                                     |
+| `timeline.by-happened`, `timeline.by-arrived`     | When it happened, or when it reached them                                    |
+| `timeline.year`, `timeline.month`, `timeline.day` | The fields. The last two may stay open, and appear only after the one before |
+| `timeline.go`, `timeline.all`                     | Finding it, and going back to everything                                     |
+| `timeline.found`                                  | Which days they are looking at, once those are there                         |
+| `memory.open`                                     | From the timeline to a new memory                                            |
+| `memory.title`, `memory.words`                    | The fields                                                                   |
+| `memory.year`, `memory.month`, `memory.day`       | When it was. As for finding a day                                            |
+| `memory.keep`                                     | Keeping it. Afterwards comes the page of that memory                         |
+
+Lending one's voice, at `/me/voice`, and stories read aloud, at `/circles/:circleId/aloud`:
+
+| Step                                                   | On what                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `voice.open`                                           | From their own page to it                                    |
+| `voice.record`, `voice.stop`, `voice.play-back`        | As for asking                                                |
+| `voice.circle`                                         | Each circle. None is chosen for them                         |
+| `voice.promise`                                        | Each of the promises, all of them in sight before the yes    |
+| `voice.agree`                                          | Their yes to all of it. It isn't given for them              |
+| `voice.lend`                                           | The button                                                   |
+| `voice.lent`                                           | Seen while it is lent, with where                            |
+| `voice.take-back`, `voice.yes-take-back`, `voice.keep` | Taking it back, once they were told what goes, or leaving it |
+| `voice.taken-back`                                     | Seen afterwards                                              |
+| `aloud.open`                                           | From the page of a circle to it                              |
+| `aloud.is-them`, `aloud.not-them`                      | Whether somebody is really them. Only while that is asked    |
+| `aloud.lent`                                           | Each person who lent their voice here                        |
+| `aloud.tale`                                           | Each tale on the shelf                                       |
+| `aloud.voice`, `aloud.standard`                        | Each voice to choose, and the standard one                   |
+| `aloud.ask`                                            | Having it read                                               |
+| `aloud.reading`                                        | Each reading                                                 |
+| `aloud.made-voice`                                     | On each, that AI made it and whose voice it copies           |
+| `aloud.play`, `aloud.delete`                           | On each, once it is read, and for whoever may delete it      |
+
 Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
 
 | Step                                                                  | On what                                                                                        |
@@ -279,7 +332,7 @@ The name of a field may be on the field itself, or on what is around it.
 | **Arjun changes his mind**, from home                      | `me.open`, `timeline.open`, `memory.open`, `memory.title`, `memory.words`, (`memory.year`), `memory.keep`, which opens the memory. There `thing.circle`, `calm.warning`, `calm.share`, `calm.opens`, `calm.stop`, `calm.stopped`                                   |
 | **Appa lends his voice**, from his home, then from Arjun’s | `me.open`, `voice.open`, `voice.record`, `voice.stop`, `voice.circle`, `voice.promise`, `voice.agree`, `voice.lend`, `voice.lent`. Then `circle.open`, `aloud.open`, (`aloud.is-them`), `aloud.tale`, `aloud.voice`, `aloud.ask`, `aloud.play`, `aloud.made-voice` |
 | **Everybody remembers it differently**, the same way       | `circle.open`, `circle.card`, `gathering.add-side`, (`side.write`), `side.words`, `side.send`, (`side.here`), `side.done`. Then `circle.open`, `circle.card`, `gathering.side`                                                                                     |
-| **For Kuttima**, from Arjun’s home. The names are planned  | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
+| **For Kuttima**, from Arjun’s home                         | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
 
 ### Rules of thumb for a design
 
@@ -479,6 +532,17 @@ For the ring of circles, each one from `seeCircles` has:
 - It stops by itself when he records, plays something else or sends. A `tap_again` is as for any other sound.
 - What he hears has to be what he sees, so take these English sentences from `PAGE_WORDS['en-IN']`. Only names are left out: "to your family" stands for "to Arjun".
 - The sentences, and how to check and record them, are in [TO_CHECK.md](../web/src/copy/answer-page/TO_CHECK.md).
+
+### Sending once
+
+`createPost`, `sendLetter`, `createMemory`, `ask` and `startCircle` take a `sendId`, so that pressing "Send" again never sends a second one.
+
+- Make it with `crypto.randomUUID()` when somebody begins to write or record, and keep it beside the draft, also over a reload. Send the same one until an answer comes: at `offline`, `failed`, or after closing the page.
+- Any answer that works is the thing they sent, whether it was new or not. Show it as sent.
+- Keep the files that are up already, with their ids. Another `mediaId` or `audioId` is other content. Only at `invalid_request` upload them again, and that can keep the `sendId`.
+- At `already_sent`, what they sent first did arrive, and they changed something afterwards. Say "This was sent already, as it was before you changed it." Show them the first one, where they can correct it. Never make a new `sendId` by yourself.
+- At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
+- Make a new one for the next thing.
 
 ### Asking, listening and replying
 
@@ -733,6 +797,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
 | `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
+| `createPost`, `sendLetter`, `createMemory`, `ask`, `startCircle`                                                                    | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |
 

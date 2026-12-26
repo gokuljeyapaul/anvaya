@@ -1,5 +1,7 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
@@ -34,8 +36,9 @@ export function createCircles(needs: CirclesNeeds) {
     async start(
       starter: PersonId,
       { name, teller }: Input<'startCircle'>,
+      sending?: Sending,
     ): Promise<Circle | 'too_many_circles' | 'not_found'> {
-      const started = await db.transaction(async (tx) => {
+      const start = async (tx: DatabasePort) => {
         if (!(await mayBeInOneMore(tx, starter, limits))) return null
         const circleId = await insertedId<CircleId>(
           tx,
@@ -51,18 +54,21 @@ export function createCircles(needs: CirclesNeeds) {
           named.push({ kind: 'person', id: await makePlace(tx, starter, circleId, teller) })
         }
         for (const which of named) await safety.mark(tx, which, starter)
-        return { circleId, named }
-      })
+        return { id: circleId, named }
+      }
+      const started = await db.transaction(onceOnly(sending, start))
       if (!started) return 'too_many_circles'
-      const { circleId, named } = started
+      const { id, named } = started
       await safety.settled(...named)
-      const circle = await findCircle(db, starter, circleId)
+      const circle = await findCircle(db, starter, id)
       // Gone again already: they closed it on another phone, or their account, and then they are signed out.
       if (!circle) await mustStillBeHere(db, starter)
       return circle ?? 'not_found'
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
+    /** Null when they aren't in it, or it was closed. */
+    find: (viewer: PersonId, circleId: CircleId) => findCircle(db, viewer, circleId),
     /** Null when they aren't in it. */
     member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 
