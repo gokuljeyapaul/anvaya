@@ -205,13 +205,31 @@ a.icon {
   background: var(--strong);
   color: var(--on-strong);
 }
-.card.strong .big.quiet {
-  color: inherit;
-  border-color: currentColor;
-}
 .card.outlined {
   background: none;
   border: 1.5px solid var(--line);
+}
+.call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  min-height: 48px;
+  align-content: center;
+  border: 1.5px solid var(--edge);
+  border-radius: 18px;
+  padding: 6px 16px;
+}
+.under {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.close {
+  gap: 8px;
+}
+.call > b {
+  font-size: 1.25rem;
 }
 .chips {
   display: flex;

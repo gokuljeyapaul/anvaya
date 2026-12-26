@@ -18,6 +18,8 @@ export interface Person {
   types: (step: string, text: string) => Promise<void>
   /** What a field holds, a link leads to, or else what it says. */
   reads: (step: string) => Promise<string>
+  /** All of its words, also when it has links in it. */
+  says: (step: string) => Promise<string>
   photo: (file: string) => Promise<void>
   /** Another phone. */
   holds: (width: number, height: number) => Promise<void>
@@ -96,6 +98,10 @@ export async function holdsPhone(tab: Tab): Promise<Person> {
     async reads(step) {
       await waitFor(step)
       return String(await on(READ, step))
+    },
+    async says(step) {
+      await waitFor(step)
+      return String(await on(`(step) => document.querySelector('[data-step="' + step + '"]').innerText`, step))
     },
     holds,
     async needsLetters(pixels) {

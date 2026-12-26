@@ -1,5 +1,6 @@
 import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from '../../../web/src/flows'
 import { begin } from './begin'
+import { help } from './help'
 
 const TRY_AGAIN = 'Try again'
 const FAILED = "That didn't work. Please try again in a moment."
@@ -7,6 +8,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 /** Every visible word of the grey design. Plain words, and never an error code. */
 export const en = {
   ...begin,
+  help,
   back: 'Back',
   loading: 'One moment…',
   tryAgain: TRY_AGAIN,
@@ -22,8 +24,6 @@ export const en = {
     waiting: "We can't check it right now. Others see it as soon as we could.",
     held: "This stays with you. We weren't sure that it is safe to share.",
     too_long: 'It is kept, but too long to share for now.',
-    help: 'If something is hard right now, you are not alone. Please talk to somebody you trust today.',
-    call: (name: string, number: string) => `Call ${name}, ${number}`,
   },
 
   trouble: {

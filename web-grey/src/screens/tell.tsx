@@ -1,4 +1,4 @@
-import type { ThreadId } from '@anvaya/shared'
+import type { Thread, ThreadId } from '@anvaya/shared'
 import { nameIn, useTell } from '../../../web/src/flows'
 import type { TellState } from '../../../web/src/flows'
 import { en } from '../copy/en'
@@ -120,6 +120,8 @@ function Trouble({ trouble, flow }: { trouble: Telling['trouble']; flow: Flow })
   )
 }
 
+const isForChild = ({ turns }: Thread) => turns.some(({ kind, forChild }) => kind === 'question' && forChild)
+
 function Thanks({ state }: { state: Sent }) {
   const { check, thread } = state
   return (
@@ -127,7 +129,7 @@ function Thanks({ state }: { state: Sent }) {
       <p data-step="answer.thanks">
         {check && check.status !== 'fine' ? en.tell.thanks.closed : en.tell.thanks.open(whoAsked(state))}
       </p>
-      <CheckNote check={check} words={en.tell.check} />
+      <CheckNote check={check} words={en.tell.check} forChild={isForChild(thread)} />
       <div className="col end">
         <Link to={`/threads/${thread.id}`} className="big">
           {en.tell.see}

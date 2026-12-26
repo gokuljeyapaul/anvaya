@@ -69,7 +69,7 @@ function TheQuestion({ state: { question, sound }, flow }: { state: Seen; flow: 
         {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
         <SoundTrouble sound={sound} what={id} />
       </div>
-      <CheckNote check={check} words={en.check} />
+      <CheckNote check={check} words={en.check} forChild={forChild !== undefined} />
     </>
   )
 }
@@ -156,10 +156,10 @@ function Captions({ words, atMs }: { words: Words; atMs: number | null }) {
 }
 
 function WhoHearsIt({ state, flow, teller }: { state: Story; flow: Flow; teller: string }) {
-  const { story, mayConfirm } = state
+  const { story, question, mayConfirm } = state
   return (
     <>
-      <CheckNote check={story.check} words={en.tell.check} />
+      <CheckNote check={story.check} words={en.tell.check} forChild={question?.forChild !== undefined} />
       {mayConfirm && <Confirm state={state} flow={flow} teller={teller} />}
       {story.speakerConfirmed && isOpen(story) && <p className="small soft">{en.listen.confirm.done}</p>}
     </>
