@@ -5,9 +5,10 @@ import { useKept, useTimeline, whoHas } from '../../../web/src/flows'
 import type { TimelinePage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { happenedOn } from '../../../web-grey/src/dates'
+import { NeedHelp } from '../parts/help'
 import { Phase } from '../parts/lit'
 import { Older } from '../parts/older'
-import { NotNow, Page } from '../parts/page'
+import { ListNotNow, NotNow, Page } from '../parts/page'
 import { Thread } from '../parts/thread'
 import { WhenHappened } from '../parts/when-happened'
 import { figureOf } from '../puppets/who'
@@ -20,7 +21,16 @@ type Search = TimelinePage['search']
 export function TimelineScreen({ opened }: { opened: { from: string; it: ReactNode } | null }) {
   const copy = useWords()
   const [state, flow] = useTimeline()
-  if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
+  if (state.show !== 'ready') {
+    const isNot = { show: state.show, again: () => void flow.open() }
+    if (!opened) return <NotNow {...isNot} />
+    // The same page as below, so what was opened beside the list goes on.
+    return (
+      <Page title={copy.time.title} opened={opened}>
+        <ListNotNow {...isNot} />
+      </Page>
+    )
+  }
   const { more } = state.data
   return (
     <Page
@@ -36,6 +46,7 @@ export function TimelineScreen({ opened }: { opened: { from: string; it: ReactNo
       <Find find={(search) => void flow.find(search)} />
       <Shown page={state.data} flow={flow} />
       <Older more={more} show={() => void flow.more()} />
+      <NeedHelp />
     </Page>
   )
 }

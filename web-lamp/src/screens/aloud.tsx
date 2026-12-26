@@ -3,6 +3,7 @@ import { nameIn, useAloud } from '../../../web/src/flows'
 import type { AloudPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { ChooseTale } from '../parts/choose-tale'
+import { NeedHelp } from '../parts/help'
 import { ReadAloud } from '../parts/read-aloud'
 import { NotNow, Page } from '../parts/page'
 import { Puppet } from '../puppets/puppet'
@@ -51,6 +52,7 @@ export function AloudScreen({ circleId }: { circleId: CircleId }) {
           ))}
         </ul>
       </section>
+      <NeedHelp />
     </Page>
   )
 }

@@ -4,6 +4,7 @@ import { newChildFrom, useChildren } from '../../../web/src/flows'
 import type { AboutChild, ChildrenPage } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
+import { NeedHelp } from '../parts/help'
 import { NotNow, Page } from '../parts/page'
 import { ParentRequests } from '../parts/parent-requests'
 import { Puppet } from '../puppets/puppet'
@@ -68,6 +69,7 @@ export function ChildrenScreen({ from }: { from: string | undefined }) {
           {copy.children.add}
         </button>
       )}
+      <NeedHelp />
     </Page>
   )
 }

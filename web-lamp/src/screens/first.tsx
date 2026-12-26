@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link } from '../../../web-grey/src/router'
-import { useWords } from '../copy'
+import { useLanguage } from '../copy'
 import { NeedHelp } from '../parts/help'
 import { Lit } from '../parts/lit'
 import { Top, useTitle } from '../parts/page'
@@ -9,7 +9,7 @@ import { OnStage } from '../puppets/puppet'
 
 /** What a stranger finds at our address. The teaser ends at this moon, and somebody has picked up. */
 export function FirstScreen({ done }: { done: () => void }) {
-  const copy = useWords()
+  const [{ words: copy, langs }] = useLanguage()
   const top = useTitle(copy.first.title)
   const signIn = useRef<HTMLHeadingElement>(null)
   return (
@@ -23,7 +23,7 @@ export function FirstScreen({ done }: { done: () => void }) {
           </Lit>
         </div>
         <div className="stack">
-          <h1 ref={top} tabIndex={-1} className="shout">
+          <h1 ref={top} tabIndex={-1} className="shout" lang={langs.first.title}>
             {copy.first.title}
           </h1>
           <p className="large">{copy.signIn.text}</p>
@@ -43,7 +43,9 @@ export function FirstScreen({ done }: { done: () => void }) {
       </header>
       <div className="ground">
         <div className="reads">
-          <p className="large">{copy.first.what}</p>
+          <p className="large" lang={langs.first.what}>
+            {copy.first.what}
+          </p>
           <ol className="steps">
             {copy.sent.steps.map((step) => (
               <li key={step}>{step}</li>

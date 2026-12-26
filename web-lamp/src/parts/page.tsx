@@ -10,6 +10,7 @@ import { Icon } from './icons'
 import { LinkBeside } from './link-beside'
 import { Family, Rise } from './lit'
 import { SignInForm } from './sign-in-form'
+import { isBackIn, useBackIn } from './back-in'
 
 /** The address of a timeline, for the thing that was opened from it and stands beside it. */
 export const BesideContext = createContext<string | null>(null)
@@ -30,9 +31,8 @@ export function Top({ back, corner }: { back?: string | undefined; corner?: Reac
   return (
     <div className="top">
       {back === undefined ? (
-        <Link to="/" className="home-sign">
-          Anvaya
-        </Link>
+        // Not a way home. Appa would lose what he is telling, and somebody else a code that is shown only once.
+        <span className="home-sign">Anvaya</span>
       ) : (
         <Link to={back} className="back" aria-label={copy.back}>
           <Icon name="back" />
@@ -157,9 +157,15 @@ function Gone() {
   )
 }
 
+interface NotNowProps {
+  show: 'loading' | 'gone' | PageTrouble
+  again: () => void
+}
+
 /** While something loads, or when it can't be shown. Whoever is signed out signs in here, and stays where they were going. */
-export function NotNow({ show, again }: { show: 'loading' | 'gone' | PageTrouble; again: () => void }) {
+export function NotNow({ show, again }: NotNowProps) {
   const copy = useWords()
+  useBackIn(show === 'signed_out', again)
   if (show === 'loading') {
     return (
       <Page title={copy.loading} quiet>
@@ -171,7 +177,7 @@ export function NotNow({ show, again }: { show: 'loading' | 'gone' | PageTrouble
     return (
       <Page title={copy.signIn.title}>
         <p>{copy.signIn.text}</p>
-        <SignInForm done={again} />
+        <SignInForm done={isBackIn} />
         <p className="soft">{copy.signIn.newHere}</p>
         <Link to="/sign-up" className="press other" data-step="sign-up.open">
           {copy.signUp.open}
@@ -192,5 +198,30 @@ export function NotNow({ show, again }: { show: 'loading' | 'gone' | PageTrouble
       )}
       <NeedHelp />
     </Page>
+  )
+}
+
+/**
+ * The same for a list, while something that was opened from it stands beside it and has to stay: they may be typing there,
+ * or listening. That one asks whoever is signed out to sign in, so the list only waits for it.
+ */
+export function ListNotNow({ show, again }: NotNowProps) {
+  const [{ words: copy, langs }] = useLanguage()
+  useBackIn(show === 'signed_out', again)
+  if (show === 'signed_out') return null
+  if (show === 'loading') return <p role="status">{copy.loading}</p>
+  const isGone = show === 'gone'
+  const { title, text } = isGone ? copy.calm.gone : copy.trouble[show]
+  return (
+    <>
+      <h2 lang={isGone ? langs.calm.gone.title : undefined}>{title}</h2>
+      <p lang={isGone ? langs.calm.gone.text : undefined}>{text}</p>
+      {(show === 'offline' || show === 'failed') && (
+        <button className="press" onClick={again}>
+          {copy.tryAgain}
+        </button>
+      )}
+      <NeedHelp />
+    </>
   )
 }

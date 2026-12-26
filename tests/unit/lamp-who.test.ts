@@ -1,5 +1,6 @@
+import type { PersonId } from '@anvaya/shared'
 import { expect, it } from 'vitest'
-import { figureOf } from '../../web-lamp/src/puppets/who'
+import { figureFrom, figureOf } from '../../web-lamp/src/puppets/who'
 
 const who = (callName: string | null, id = 'a') => figureOf({ id, callName })
 
@@ -30,4 +31,12 @@ it('never guesses from a word that means different people in different families'
 it('keeps the same figure for the same person', () => {
   expect(new Set([1, 2, 3].map(() => who(null, 'somebody')))).toHaveProperty('size', 1)
   expect(new Set(['a', 'b', 'c', 'd'].map((id) => who(null, id)))).toEqual(new Set(['young', 'wrapped']))
+})
+
+it('never guesses from the name that news says of somebody whom they call nothing', () => {
+  const rao = { personId: 'a' as PersonId, name: 'Papa Rao' }
+  const isNobody = expect.toSatisfy((figure: string) => ['young', 'wrapped'].includes(figure)) as unknown
+  expect(figureFrom([{ id: rao.personId, callName: null }], rao)).toEqual(isNobody)
+  expect(figureFrom([], rao)).toEqual(isNobody)
+  expect(figureFrom([{ id: rao.personId, callName: 'Appa' }], rao)).toBe('father')
 })

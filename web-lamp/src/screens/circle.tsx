@@ -10,7 +10,7 @@ import { CirclesChildren } from '../parts/circles-children'
 import { NeedHelp } from '../parts/help'
 import { Icon } from '../parts/icons'
 import { Older } from '../parts/older'
-import { NotNow, Page } from '../parts/page'
+import { ListNotNow, NotNow, Page } from '../parts/page'
 import { SomebodysTag } from '../parts/somebodys-tag'
 import { WrongName } from '../parts/something-wrong'
 import { tagOf } from '../parts/tag'
@@ -27,7 +27,16 @@ interface CircleProps {
 export function CircleScreen({ circleId, opened }: CircleProps) {
   const copy = useWords()
   const [state, flow] = useCircle(circleId)
-  if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
+  if (state.show !== 'ready') {
+    const isNot = { show: state.show, again: () => void flow.open() }
+    if (!opened) return <NotNow {...isNot} />
+    // The same page as below, so what was opened beside the list goes on.
+    return (
+      <Page title={copy.loading} opened={opened}>
+        <ListNotNow {...isNot} />
+      </Page>
+    )
+  }
   const { me, circle, children, timeline, more, tagOff } = state.data
   const foot = circle.members.length > 1 && (
     <Link to={`/ask?circle=${circleId}`} className="foot">

@@ -42,6 +42,7 @@ function Beginning({ home, again }: { home: Home; again: () => void }) {
     >
       <OpenedAgain at={me.openedAgainAt} />
       <StartCircle done={again} />
+      {home.sentOnTheWay > 0 && <ToLetters />}
       <NeedHelp />
     </Page>
   )

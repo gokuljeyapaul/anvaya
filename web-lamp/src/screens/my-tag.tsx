@@ -3,6 +3,7 @@ import { useKept, useMyTag } from '../../../web/src/flows'
 import type { MyTagPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
+import { NeedHelp } from '../parts/help'
 import { NotNow, Page } from '../parts/page'
 import { NO_TAG, TagFields, tagFrom, tagOf, unknownIn } from '../parts/tag'
 import { figureOf } from '../puppets/who'
@@ -35,6 +36,7 @@ export function MyTagScreen({ circleId }: { circleId: CircleId }) {
       <Link to={`/circles/${circleId}`} className="word" data-step="tag.go">
         {copy.tag.go}
       </Link>
+      <NeedHelp />
     </Page>
   )
 }

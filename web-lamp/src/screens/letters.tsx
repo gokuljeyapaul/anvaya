@@ -4,6 +4,7 @@ import type { LetterOut } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { onDay } from '../../../web-grey/src/dates'
 import { CheckNote } from '../parts/check-note'
+import { NeedHelp } from '../parts/help'
 import { Phase } from '../parts/lit'
 import { NotNow, Page } from '../parts/page'
 import { figureFrom } from '../puppets/who'
@@ -30,6 +31,7 @@ export function LettersScreen() {
           <OnItsWay key={one.letter.id} out={one} members={members} />
         ))}
       </ul>
+      <NeedHelp />
     </Page>
   )
 }

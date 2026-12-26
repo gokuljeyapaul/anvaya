@@ -24,8 +24,8 @@ export function figureOf({ id, callName }: { id: string; callName: string | null
   return ANYBODY[sum % ANYBODY.length] ?? 'young'
 }
 
-/** News says what they call somebody in place of the name, so both are looked at. */
-export function figureFrom(members: Pick<Member, 'id' | 'callName'>[], { personId, name }: Named): Figure {
+/** News says one word for somebody, which is their name when nobody calls them anything. So it is never looked at. */
+export function figureFrom(members: Pick<Member, 'id' | 'callName'>[], { personId }: Pick<Named, 'personId'>): Figure {
   const member = members.find(({ id }) => id === personId)
-  return figureOf({ id: personId, callName: member?.callName ?? name })
+  return figureOf({ id: personId, callName: member?.callName ?? null })
 }
