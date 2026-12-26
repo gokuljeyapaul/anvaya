@@ -41,6 +41,9 @@ export class Rules {
   /** When each child case was asked about. */
   private readonly asked = new Map<Text, number>()
   private clock = 0
+  /** How often its author disputed what, and which of it waits for an answer. */
+  private readonly timesDisputed = new Map<Text, number>()
+  private readonly isAnswerDue = new Set<Text>()
   /** An admin said no to a child case that it was in, so it is closed wherever it is. */
   private isPictureClosed = false
   /** What its author disputed while something else kept it closed too. */
@@ -128,18 +131,35 @@ export class Rules {
     this.looked = this.now
     if (this.now === 'suspected' && !this.decided.has(this.now)) this.waits()
   }
+  /** While a no stands: twice for the same words, and not while they wait for an answer. */
+  mustHearDispute = (): boolean =>
+    this.noes.size > 0 && (this.timesDisputed.get(this.now) ?? 0) < 2 && !this.isAnswerDue.has(this.now)
   disputes(): void {
+    const about = this.noes.size > 0 ? this.now : this.looked
+    this.timesDisputed.set(about, (this.timesDisputed.get(about) ?? 0) + 1)
+    this.isAnswerDue.add(about)
+    // An admin is asked about today's words, because only that can end the no.
+    if (this.noes.size > 0) {
+      this.looked = this.now
+      this.children.delete(this.now)
+      this.waits()
+      return
+    }
     this.isWaitedFor = this.looked
     if (!this.disputed.has(this.looked)) this.disputed.set(this.looked, this.isOfTheLook() ? 'look' : 'reports')
     // Then it waits for an admin once more.
-    if (this.childCases.has(this.looked) && this.decided.get(this.looked) !== 'open') this.asks(this.looked)
+    const isOver = this.childCases.has(this.looked) && !this.children.has(this.looked)
+    if (isOver && this.decided.get(this.looked) !== 'open') this.asks(this.looked)
   }
   private readonly isOfTheLook = () => this.looked === 'doubted'
   admin(says: 'open' | 'closed', about: Text): void {
     const isOfAChild = this.childCases.has(about)
     const older = [...this.children].filter((text) => isOfAChild && this.askedAt(text) < this.askedAt(about))
     for (const text of older) this.decided.set(text, 'closed')
-    for (const text of [about, ...older]) this.children.delete(text)
+    for (const text of [about, ...older]) {
+      this.children.delete(text)
+      this.isAnswerDue.delete(text)
+    }
     if (this.isWaitedFor === about) this.isWaitedFor = null
     this.decided.set(about, says)
     if (isOfAChild) this.isAnsweredOfAChild(says, about)
