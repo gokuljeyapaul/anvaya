@@ -4,7 +4,7 @@ import type { Someone } from '../support/circles'
 import { must } from '../support/people'
 import { casesOf, CHILD, decide, dispute, postOf, safeFamily, seeCase, startAdmin } from '../support/safety'
 import type { SafeFamily } from '../support/safety'
-import { changePost, seePost, writes } from '../support/timelines'
+import { changePost, seePost, unsharePost, writes } from '../support/timelines'
 
 /** SPEC 22.13: what is asked after a no, and who can still get out of it. */
 vi.setConfig({ testTimeout: 90_000, hookTimeout: 60_000 })
@@ -143,4 +143,45 @@ it('an admin sees what it says today, with what it said before beside it, and a 
   // What was wrong before stays so.
   await answers(first, 'closed')
   expect(await isOpen(id)).toBe(false)
+})
+
+it('a yes to the older words alone opens nothing while a dispute about what it says today waits', async () => {
+  const id = await starts(ONE)
+  const one = await lastCase(id)
+  await answers(one, 'open')
+  await changes(id, TWO)
+  const two = await lastCase(id)
+  await answers(two, 'open')
+  await answers(one, 'closed')
+  must(await dispute(family.arjun.call, postOf(id)))
+  await settles()
+  await answers(one, 'open')
+  expect(await isOpen(id)).toBe(false)
+  expect(await waiting()).toEqual([two])
+  await answers(two, 'open')
+  expect(await isOpen(id)).toBe(true)
+})
+
+it('what waited before the no is asked anew by a dispute after it, and a yes opens it', async () => {
+  const id = await starts(ONE)
+  const one = await lastCase(id)
+  await answers(one, 'open')
+  await changes(id, TWO)
+  const two = await lastCase(id)
+  await answers(one, 'closed')
+  must(await dispute(family.arjun.call, postOf(id)))
+  await settles()
+  expect(await waiting()).toEqual([two])
+  await answers(two, 'open')
+  expect(await isOpen(id)).toBe(true)
+})
+
+it('nobody is asked about what is in no circle any more', async () => {
+  const id = await starts(ONE)
+  await answers(await lastCase(id), 'closed')
+  must(await unsharePost(family.arjun.call, id, family.circle))
+  await settles()
+  await dispute(family.arjun.call, postOf(id))
+  await settles()
+  expect(await waiting()).toEqual([])
 })

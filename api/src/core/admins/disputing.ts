@@ -8,8 +8,9 @@ import type { TellAdmins } from './opening'
 const MOST_DISPUTES = 2
 /** What waits only for an admin has a status of its own, and its author gets it out of that by nothing they do. */
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
-/** Nobody looks at these, or somebody is about to. */
-const NOTHING_TO_ASK = ['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine']
+/** Nobody has closed it, or it waits already. What is asked as a child case is kept, so only of what others are to see. */
+const isNothingToAsk = ({ status }: Held, { isShared }: Thing, isOfAChild: boolean) =>
+  ['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(status) || (isOfAChild && !isShared)
 
 interface Held {
   id: string
@@ -36,8 +37,8 @@ export async function disputeOnce(
   )
   const thing = check && (await readThing(tx, what))
   if (!thing) return 'not_found'
-  if (NOTHING_TO_ASK.includes(check.status)) return 'nothing_new'
   const isOfAChild = await isAfterANo(tx, what.id)
+  if (isNothingToAsk(check, thing, isOfAChild)) return 'nothing_new'
   const content = isOfAChild ? await contentOf(linkSecret, thing) : check.content
   // Asked first, so that repeating it doesn't make an admin look again.
   if (!(await mayDispute(tx, what.id, content))) return 'nothing_new'
@@ -69,7 +70,13 @@ async function askOfToday(
     content,
     await besideOf(linkSecret, thing),
   ])
-  return tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
+  const caseId = await tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
+  // An older yes to these words answers nothing any more, and what waited before the no has to be asked after it.
+  await tx.query(
+    `update admin_case set stands = nullif(stands, 'open'), opened_at = clock_timestamp(), version = version + 1 where id = $1`,
+    [caseId],
+  )
+  return caseId
 }
 
 /** Once and once more, and not while an admin hasn't answered the last time. */

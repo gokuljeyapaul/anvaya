@@ -74,8 +74,9 @@ class Walk {
     if (!('check' in must(await seePost(this.on.arjun.call, this.id)))) return false
     const before = await this.disputesSoFar()
     must(await dispute(this.on.arjun.call, postOf(this.id)))
-    // Said so often already, or it waits.
-    if ((await this.disputesSoFar()) === before) return false
+    const isHeard = (await this.disputesSoFar()) !== before
+    if (!isHeard && this.rules.mustHearDispute()) throw new Error('Nobody heard a dispute')
+    if (!isHeard) return false
     this.rules.disputes()
     return true
   }
