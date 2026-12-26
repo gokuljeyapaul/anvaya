@@ -115,16 +115,7 @@ The next flow, "A family begins", opens an account, starts a circle, and invites
 | `join.email`                                                           | Optional. Only when the invitation needs one                                               |
 | `join.password`, `join.go`                                             | The field and the button. Afterwards `home.ask` is there for whoever joined                |
 
-The name of a field may be on the field itself, or on what is around it.
-
-`data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
-
-### Rules of thumb for a design
-
-- **Import the flows** from `web/src/flows` by a relative path. In `web-grey/src/screens/` that is `'../../../web/src/flows'`.
-- **From screen to screen** is the design's own choice. Only `/` and the [addresses below](#addresses-the-backend-already-links-to) are fixed. Whoever goes on to asking takes the person along: `useAsk({ personId, circleId, words })`. From listening, these are `thread.teller.personId`, `thread.circleId` and, for the idea from AI, `nextQuestion`.
-- **One hook can be several screens.** `useAsk` covers asking and what comes after sending, at `state.show === 'sent'`.
-  The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:postId`, `/letters/:letterId`, `/memories/:memoryId` and `/threads/:threadId`:
+The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:postId`, `/letters/:letterId`, `/memories/:memoryId` and `/threads/:threadId`:
 
 | Step           | On what                                                                      |
 | -------------- | ---------------------------------------------------------------------------- |
@@ -134,6 +125,15 @@ The name of a field may be on the field itself, or on what is around it.
 | `thing.play`   | Playing a voice in it, on each                                               |
 | `thing.file`   | A picture or film in it that can be seen, on each                            |
 
+The name of a field may be on the field itself, or on what is around it.
+
+`data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
+
+### Rules of thumb for a design
+
+- **Import the flows** from `web/src/flows` by a relative path. In `web-grey/src/screens/` that is `'../../../web/src/flows'`.
+- **From screen to screen** is the design's own choice. Only `/` and the [addresses below](#addresses-the-backend-already-links-to) are fixed. Whoever goes on to asking takes the person along: `useAsk({ personId, circleId, words })`. From listening, these are `thread.teller.personId`, `thread.circleId` and, for the idea from AI, `nextQuestion`.
+- **One hook can be several screens.** `useAsk` covers asking and what comes after sending, at `state.show === 'sent'`.
 - **Signed out in the middle:** show your own sign-in form, made with `useSignIn`, on the same page. Its button does `await signIn.signIn(email, password)`, and when `signIn.now().show` is `signed_in` then, it calls `flow.open()` for the whole page, or `flow.send()` when only sending was refused. That needs no effect. What they wrote or recorded is still there. Don't go to another address for it.
 - **Every page trouble except `signed_out` and `not_found` has a "Try again"** that calls `flow.open()`.
 - **Without a story,** at `no_story_yet`, no `listen.*` step has to be there. They come with `story`.
