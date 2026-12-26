@@ -9,13 +9,13 @@ const WANTS = {
     'They are not asking the app for anything. They call somebody beside them by name and tell that person to do something in the house, or they only remember or say something. A name in it does not make it a message.',
   cannot_do:
     'They ask the app for something that is not in this list. It has no telephone: to call, ring or talk to somebody now is this, and never a message. To delete, invite, remove, pay or change anything is this too. Never pick the nearest thing instead.',
-  news: 'They ask whether there is anything for them, or whether anybody sent something. A question that starts with "did", "is there" or "any" is this.',
+  news: 'They ask whether there is anything for them, or whether anybody sent something. Asking whether is this, and not yet play.',
   play: 'They tell the app to let them hear or see something that was sent to them.',
   ask: 'They want the app to ask somebody a question about their life or their memories, also when that person is not in "names".',
   message:
     'They want the app to send somebody a message or a letter, or say "tell" and then to whom, also when that person is not in "names".',
   stop: 'They want to end this conversation.',
-  unclear: 'Only a name and nothing else, or anything you are not sure of.',
+  unclear: 'Only a name and nothing else, which then goes in "name", or anything you are not sure of.',
 }
 /** Two kinds of unclear. Asked only whether it was sure, the model nearly always was. */
 const BEYOND_IT = 'cannot_do'
