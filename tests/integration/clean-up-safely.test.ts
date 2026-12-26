@@ -104,8 +104,10 @@ describe('a clean-up', () => {
     }
     expect(await whatTheySee(world, family)).toEqual(before)
     expect(world.problems).toEqual([])
-    for (const kind of MESS) expect(countOf(await world.cleanUp(SHOW), kind), kind).toBe(0)
-  })
+    const left = await world.cleanUp(SHOW)
+    for (const kind of MESS) expect(countOf(left, kind), kind).toBe(0)
+    // A whole family, and twice all that each of them can see.
+  }, 15_000)
 
   it('can be stopped anywhere, and the next one finishes the work', async () => {
     const family = await aFamily(world)
@@ -134,9 +136,8 @@ describe('a clean-up', () => {
     await daysPass(world, 2)
     await clearsAll(world)
     expect(world.files.stored.size).toBe(files)
-    for (const kind of MESS.filter((one) => one !== 'records')) {
-      expect(countOf(await world.cleanUp(SHOW), kind), kind).toBe(0)
-    }
+    const left = await world.cleanUp(SHOW)
+    for (const kind of MESS.filter((one) => one !== 'records')) expect(countOf(left, kind), kind).toBe(0)
     expect(await world.cleanUp()).toMatchObject({ missingFiles: 0 })
     expect(JSON.parse(await whatTheySee(world, family))).toHaveLength((JSON.parse(before) as unknown[]).length)
     expect(world.problems).toEqual([])

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 import { createClosedFiles } from '../../api/src/core/safety/closed-files'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 import { must } from '../support/people'
@@ -18,8 +18,12 @@ async function known({ world }: SafeFamily, id: string) {
   return { path: rows[0]?.path ?? '', closed: createClosedFiles({ query } as DatabasePort) }
 }
 
+let family: SafeFamily
+beforeEach(async () => {
+  family = await safeFamily()
+})
+
 it('“it was fine” opens it again, but only once nothing else says otherwise', async () => {
-  const family = await safeFamily()
   const { world, meera } = family
   const { strangers, ours, theirs } = await sharedTwice(family, GREETING)
   const { path, closed } = await known(family, ours)
@@ -37,7 +41,6 @@ it('“it was fine” opens it again, but only once nothing else says otherwise'
 })
 
 it('an order closes every copy, keeps none of them for the police, and can be lifted', async () => {
-  const family = await safeFamily()
   const { world } = family
   const { strangers, ours, theirs } = await sharedTwice(family, GREETING)
   const { path, closed } = await known(family, ours)
@@ -51,7 +54,6 @@ it('an order closes every copy, keeps none of them for the police, and can be li
 })
 
 it('only what was reported is kept under somebody’s name, not a copy that closes with it', async () => {
-  const family = await safeFamily()
   const { world, arjun, meera } = family
   const { strangers, ours, theirs } = await sharedTwice(family, GREETING)
   const { closed, path } = await known(family, ours)
