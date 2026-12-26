@@ -26,6 +26,8 @@ describe('folder boundaries', () => {
     ['web/src/screens/ask/index.ts', '../../api/client'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/flows'],
     ['web-grey/src/copy/en.ts', '../../../web/src/flows/say'],
+    ['web-lamp/src/screens/ask.tsx', '../../../web/src/flows'],
+    ['web-lamp/src/copy/index.ts', '../../../web-grey/src/copy/en'],
   ])('%s may import %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(true)
   })
@@ -46,6 +48,8 @@ describe('folder boundaries', () => {
     ['web/src/main.tsx', '@supabase/supabase-js', 'the interface never talks to a vendor'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/api/client', 'a design has only looks and words'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/screens/ask', 'one design never borrows from another'],
+    ['web-lamp/src/screens/ask.tsx', '../../../web/src/api/client', 'a design has only looks and words'],
+    ['web-lamp/src/screens/ask.tsx', '../../../web-grey/src/screens/ask', 'it shares words with grey, and no looks'],
   ])('%s may not import %s: %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(false)
   })

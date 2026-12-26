@@ -1,0 +1,146 @@
+/* Home: a landscape at night. */
+.landscape {
+  overflow-x: clip;
+}
+.landscape .stage {
+  padding: 0 var(--side) 28px;
+  text-decoration: none;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.landscape .stage .lit {
+  width: min(100%, 22rem, 42svh);
+  margin-top: -40px;
+}
+.landscape .stage .shout {
+  margin-top: -10px;
+}
+.landscape .quietly {
+  padding: 0 var(--side) 90px;
+  background: var(--plum);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.waits {
+  position: relative;
+  padding: 4px var(--side) 40px;
+  display: grid;
+  gap: 12px;
+}
+.waits a {
+  text-decoration: none;
+}
+.small-light {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--moon);
+  --cut: var(--moon);
+}
+.small-light svg {
+  width: 128px;
+  margin: 2px 0 0 -30px;
+}
+
+.hills {
+  display: grid;
+}
+.hill {
+  position: relative;
+  display: block;
+  margin-top: -56px;
+  padding: 32px var(--side) 64px;
+  border-radius: 40% 60% 0 0 / 40px 52px 0 0;
+  background: var(--far-hill);
+  --cut: var(--far-hill);
+  text-decoration: none;
+}
+.hill:nth-child(even) {
+  border-radius: 66% 34% 0 0 / 52px 34px 0 0;
+}
+.hill:nth-child(3n + 1) {
+  --far-hill: var(--berry);
+  color: var(--paper);
+}
+.hill:nth-child(3n + 2) {
+  --far-hill: var(--red);
+  color: var(--night);
+}
+.hill:nth-child(3n) {
+  --far-hill: var(--ember);
+  color: var(--night);
+}
+.hill:nth-child(3n) .edge {
+  color: var(--moon);
+  --cut: var(--moon);
+}
+.hill .row {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.hill .grow {
+  flex: 1 1 6.5rem;
+}
+.family {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 4px;
+}
+.family .puppet {
+  flex: 0 1 78px;
+  min-width: 0;
+  margin: 0 -5px;
+  overflow: visible;
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 92px;
+  margin-top: -30px;
+  padding: 14px var(--side) 8px;
+  background: var(--light);
+  color: var(--night);
+  box-shadow: 0 -3px 0 var(--night);
+  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+  font: 400 min(2.25rem, 9.5vw) / 1.2 var(--loud);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.foot svg {
+  width: 38px;
+}
+.landscape .foot {
+  margin-top: 0;
+}
+.after-hills {
+  background: var(--plum);
+  padding: 0 var(--side) 40px;
+}
+
+.needs-help {
+  width: 100%;
+}
+.waits:has(+ .hills) {
+  padding-bottom: 92px;
+}
+.hills .last {
+  color: var(--paper);
+}
+/* On a short phone one still sees what to press. */
+@media (max-height: 700px) {
+  .landscape .stage .lit {
+    width: min(100%, 33svh);
+  }
+}

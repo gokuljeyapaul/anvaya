@@ -6,7 +6,8 @@
     "shared",
     "api",
     "web",
-    "web-grey"
+    "web-grey",
+    "web-lamp"
   ],
   "scripts": {
     "dev:api": "npm run dev -w api",

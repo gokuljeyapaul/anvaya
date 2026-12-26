@@ -1,0 +1,140 @@
+/* A line of people, one of whom is in the light. */
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 3px;
+}
+.who > button {
+  flex: 0 0 82px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px 2px 8px;
+  font: 600 1.25rem/1.2 var(--sign);
+  border-radius: 12px;
+}
+.who .spot {
+  display: grid;
+  place-items: end center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: var(--line) solid var(--berry);
+  background: var(--berry);
+  --cut: var(--berry);
+  overflow: hidden;
+  transition: background var(--quick);
+}
+.who .spot .puppet {
+  width: 66px;
+  margin-bottom: -28px;
+}
+.who [aria-pressed='true'] .spot {
+  background: var(--moon);
+  border-color: var(--light);
+  --cut: var(--moon);
+}
+.who [aria-pressed='true'] .name {
+  background: var(--light);
+  color: var(--night);
+}
+.who .name {
+  padding: 2px 12px;
+  border-radius: 99px;
+}
+.who .new-one {
+  place-items: center;
+  background: none;
+  border-style: dotted;
+  border-color: var(--sand);
+}
+.who .new-one svg {
+  width: 40px;
+}
+
+/* The big light that one talks to. */
+.talk {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  width: 100%;
+}
+.talk .around {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 188px;
+}
+.talk .is-listening {
+  min-height: 268px;
+}
+.talk .rings {
+  position: absolute;
+  width: 268px;
+  height: 268px;
+  border-radius: 50%;
+  background: var(--sand);
+  display: grid;
+  place-items: center;
+  animation: breathe var(--breath);
+}
+.talk .rings::before {
+  content: '';
+  width: 218px;
+  height: 218px;
+  border-radius: 50%;
+  background: var(--light);
+}
+.talk .is-listening .light {
+  position: relative;
+  background: var(--red);
+  color: var(--paper);
+}
+.clock {
+  font: 600 2rem/1.1 var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.row-of-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 2px;
+}
+.row-of-people li {
+  width: max(61px, 3.7rem);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  font: 600 1.125rem/1.25 var(--sign);
+}
+.row-of-people a {
+  display: grid;
+  justify-items: center;
+  text-decoration: none;
+}
+.row-of-people .spot {
+  display: grid;
+  place-items: end center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--moon);
+  --cut: var(--moon);
+  overflow: hidden;
+}
+.row-of-people .puppet {
+  width: 54px;
+  margin-bottom: -23px;
+}
+.who .small {
+  font: 400 1.125rem/1.2 var(--read);
+}
