@@ -25,16 +25,12 @@ export async function whyNotNamed(tx: DatabasePort, naming: Naming): Promise<Not
   return (await isIn(tx, id, circleId)) ? null : 'not_found'
 }
 
-async function whyNotChild(
-  tx: DatabasePort,
-  childId: ChildId,
-  { circleId, by, about }: Naming,
-): Promise<NotNamed | null> {
+async function whyNotChild(tx: DatabasePort, childId: ChildId, { circleId, by }: Naming): Promise<NotNamed | null> {
   if (!(await isParentOf(tx, by, childId))) return whyNotOthersChild(tx, { childId, circleId, by })
   if (await isWithoutChildren(tx, circleId)) return 'circle_without_children'
   if (!(await holdChild(tx, by, childId))) return 'not_found'
-  // One's own child is one's own to tell of, but only for oneself.
-  return by === about || (await isAllowedInAll(tx, childId, [circleId])) ? null : 'child_not_allowed_here'
+  // Also of oneself: whoever reads "Kuttima's dad" reads that there is a Kuttima.
+  return (await isAllowedInAll(tx, childId, [circleId])) ? null : 'child_not_allowed_here'
 }
 
 /**

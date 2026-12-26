@@ -67,11 +67,6 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
   await tx.query('update child_view set child_id = null where child_id = $1 and guardian_id = $2', [childId, person])
   const before = await allowedCircles(tx, childId)
   await tx.query('delete from guardian where child_id = $1 and person_id = $2', [childId, person])
-  await tx.query(
-    `update tag set of_child_id = null
-      where of_child_id = $1 and person_id = $2 and not ${isAllowedIn('$1', 'tag.circle_id')}`,
-    [childId, person],
-  )
   await handOver(tx, childId)
   await endWithoutParents(tx, childId, now)
   // Theirs may have been the only yes that was missing.
@@ -170,15 +165,13 @@ const whoLooksAfter = async (tx: DatabasePort, ids: ChildId[]): Promise<PersonId
   return people.map(({ id }) => id)
 }
 
-/** Whoever has the nickname in a list: the parents, and the circles where the child is allowed or has a tag. */
+/** Whoever has the nickname in a list: the parents, and the circles where the child is allowed. */
 async function whoReadsNames(tx: DatabasePort, ids: ChildId[]): Promise<PersonId[]> {
   const readers = await tx.query<{ id: PersonId }>(
     `select member.person_id as id from circle_member member
        where member.removed_at is null and member.circle_id in (
          select circle_id from child_circle here
-          where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')}
-         union select circle_id from tag where of_child_id = any($1::uuid[]) and not is_suggestion)
-     union select person_id from tag where of_child_id = any($1::uuid[]) and is_suggestion`,
+          where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')})`,
     [ids],
   )
   return [...(await whoLooksAfter(tx, ids)), ...readers.map(({ id }) => id)]

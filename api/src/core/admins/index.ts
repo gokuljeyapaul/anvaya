@@ -14,7 +14,6 @@ import { createSessions } from './sessions'
 export { createTellAdmins } from './opening'
 export type { TellAdmins } from './opening'
 export { endingAdminsToo } from './ending'
-export { keepOutOfCases } from './parents'
 
 export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds, Pick<ClosuresNeeds, 'shareWaitMinutes'> {
   /** Without any, everything else works. */

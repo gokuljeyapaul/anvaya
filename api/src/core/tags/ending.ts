@@ -1,5 +1,4 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { isParent } from '../../access/children-here'
 import { peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { endSuggestion, takeAway } from './taking'
@@ -30,18 +29,16 @@ export async function forgetTagsOf(tx: DatabasePort, person: PersonId): Promise<
 }
 
 /**
- * These children aren't in this circle any more, so nobody names them there but their own parents about themselves. In a
- * circle without children, not even they do. Part of `endIn`, which starts everybody's screens anew.
+ * These children aren't in this circle any more, so nobody names them there, and neither do their own parents. Part of `endIn`, which starts everybody's screens anew.
  */
 export async function nameNoChild(
   tx: DatabasePort,
-  { childIds, circleId, isForEveryone }: { childIds: ChildId[]; circleId: CircleId; isForEveryone: boolean },
+  { childIds, circleId }: { childIds: ChildId[]; circleId: CircleId },
 ): Promise<void> {
-  await tx.query(
-    `update tag set of_child_id = null where circle_id = $1 and of_child_id = any($2::uuid[])
-        and ($3::boolean or is_suggestion or not ${isParent('tag.of_child_id', 'tag.person_id')})`,
-    [circleId, childIds, isForEveryone],
-  )
+  await tx.query('update tag set of_child_id = null where circle_id = $1 and of_child_id = any($2::uuid[])', [
+    circleId,
+    childIds,
+  ])
   await tx.query(
     'update invitation set tag_of_child_id = null where circle_id = $1 and tag_of_child_id = any($2::uuid[])',
     [circleId, childIds],

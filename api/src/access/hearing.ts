@@ -1,3 +1,4 @@
+import { isUnanswered } from './children-here'
 import { isOpenBetween } from './knowing'
 import { isFine, isSafeFor } from './safe'
 import type { Clock } from './seeing-posts'
@@ -59,7 +60,8 @@ export function mayHear(viewer: Viewer, by?: Clock): string {
       or (turn.speaker_confirmed_by is not null and not ${isTakenOut('turn')})
       or (turn.kind = 'question' and ${hasOpenStory})
     )
-    and (${isTheirOwn(viewer)} or not (turn.is_kept_back or ${isWaiting('turn', by)}))
+    and (${isTheirOwn(viewer)} or not (turn.is_kept_back or ${isWaiting('turn', by)}
+      or ${isUnanswered('turn.child_id', 'thread.circle_id')}))
     and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }

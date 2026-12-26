@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { isAllowedInAll, KEEPS_PLACE } from '../../access/children-here'
+import { isAllowedInAll, isUnanswered, KEEPS_PLACE } from '../../access/children-here'
 import { peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { stopLettersFor } from '../letters'
@@ -11,21 +11,22 @@ interface Ending {
   childIds: ChildId[]
   circleId: CircleId
   now: Date
-  /** The circle has none any more, so not even a parent names one there. */
-  isForEveryone?: boolean
+  /** Whether others could read that the child is there. If not, only those hear of it who lose something. */
+  wasHere: boolean
 }
 
 /**
  * The one place for a child who isn't allowed in a circle any more. All that was made for them there goes at once. The
  * circle must be held first, and then the children.
  */
-export async function endIn(tx: DatabasePort, { childIds, circleId, now, isForEveryone = false }: Ending) {
+export async function endIn(tx: DatabasePort, { childIds, circleId, now, wasHere }: Ending) {
   // The nickname and the parents stand in lists, which nobody can be told to drop by name.
-  await startAnew(tx, await peopleIn(tx, [circleId]))
+  if (wasHere) await startAnew(tx, await peopleIn(tx, [circleId]))
   await unshareWhatIsFor(tx, childIds, circleId)
-  await startAnew(tx, await stopLettersFor(tx, { childIds, circleId, now }))
+  const readers = await stopLettersFor(tx, { childIds, circleId, now })
+  if (wasHere) await startAnew(tx, readers)
   await keepBackQuestionsFor(tx, childIds, circleId)
-  await nameNoChild(tx, { childIds, circleId, isForEveryone })
+  await nameNoChild(tx, { childIds, circleId })
 }
 
 /** Takes these yeses back, and all that goes with them. */
@@ -35,14 +36,19 @@ export async function takeBackYes(
   of: PersonId | 'all',
 ): Promise<void> {
   const wasAllowed = await isAllowedInAll(tx, childId, [circleId])
+  const waited = await tx.query(`select 1 where ${isUnanswered('$1', '$2')}`, [childId, circleId])
   const whose = of === 'all' ? null : of
   await tx.query(
     'delete from child_circle where child_id = $1 and circle_id = $2 and ($3::uuid is null or person_id = $3)',
     [childId, circleId, whose],
   )
-  if (wasAllowed && !(await isAllowedInAll(tx, childId, [circleId]))) {
-    await endIn(tx, { childIds: [childId], circleId, now })
-  }
+  if (!(wasAllowed || waited.length > 0) || (await isAllowedInAll(tx, childId, [circleId]))) return
+  // Nobody has to answer any more: a no is enough.
+  await tx.query('delete from child_circle where child_id = $1 and circle_id = $2 and not has_answered', [
+    childId,
+    circleId,
+  ])
+  await endIn(tx, { childIds: [childId], circleId, now, wasHere: wasAllowed })
 }
 
 /** Once a parent has gone from somewhere: a child is in no circle without any of them. One that is closed for now waits. */
@@ -74,5 +80,5 @@ export async function endAllIn(tx: DatabasePort, circleId: CircleId, now: Date):
   )
   if (here.length === 0) return
   await tx.query('delete from child_circle where circle_id = $1', [circleId])
-  await endIn(tx, { childIds: here.map(({ id }) => id), circleId, now, isForEveryone: true })
+  await endIn(tx, { childIds: here.map(({ id }) => id), circleId, now, wasHere: true })
 }

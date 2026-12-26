@@ -17,12 +17,13 @@ export function createChildCircles(db: DatabasePort, now: () => Date) {
       db.query<ChildCircle>(
         `select circle.id as "circleId", ${nameFor('circle', '$2')} as name, ${isAllowedIn('$1', 'circle.id')} as "isAllowed",
                 exists (select 1 from child_circle yes
-                         where yes.child_id = $1 and yes.circle_id = circle.id and yes.person_id = $2) as "saidYes",
+                         where yes.child_id = $1 and yes.circle_id = circle.id and yes.person_id = $2
+                           and yes.has_answered) as "saidYes",
                 (select coalesce(json_agg(${named('person')} order by person.name, person.id), '[]')
                    from guardian join person on person.id = guardian.person_id
                   where guardian.child_id = $1 and guardian.agreed_at is not null and not exists (
                     select 1 from child_circle yes where yes.child_id = $1 and yes.circle_id = circle.id
-                                                     and yes.person_id = guardian.person_id)) as "waitsFor"
+                                                     and yes.person_id = guardian.person_id and yes.has_answered)) as "waitsFor"
            from circle where circle.id in (select circle_id from child_circle where child_id = $1) and circle.shut_at is null
           order by circle.created_at, circle.id`,
         [childId, parent],
@@ -56,7 +57,8 @@ export function createChildCircles(db: DatabasePort, now: () => Date) {
           if (refused) return refused
           const wasAllowed = await isAllowedInAll(tx, childId, [circleId])
           await tx.query(
-            'insert into child_circle (child_id, circle_id, person_id) values ($1, $2, $3) on conflict do nothing',
+            `insert into child_circle (child_id, circle_id, person_id) values ($1, $2, $3)
+             on conflict (child_id, circle_id, person_id) do update set has_answered = true`,
             [childId, circleId, parent],
           )
           // While the other parent's yes is missing nobody hears of the first.

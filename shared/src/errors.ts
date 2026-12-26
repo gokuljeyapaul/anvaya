@@ -66,6 +66,8 @@ export const ERROR_STATUS = {
   sides_full: 409,
   // The story was told, or somebody else was asked instead.
   not_waiting: 409,
+  // It was asked for a child who was kept out of that circle since. Nobody else can open it any more, so ask it anew.
+  kept_back: 409,
   // Something else was sent under this id already. Nothing was made or changed.
   already_sent: 409,
   // A recording that is still being cleaned. Asking again in a moment works.

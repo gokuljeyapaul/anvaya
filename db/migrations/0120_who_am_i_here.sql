@@ -55,12 +55,16 @@ create table child_circle (
   child_id uuid not null,
   circle_id uuid not null references circle on delete cascade,
   person_id uuid not null,
+  -- False for somebody who became a parent while an admin had closed the circle, and neither said yes nor no to it. What is
+  -- there for the child is hidden until they do, but nothing of it ends.
+  has_answered boolean not null default true,
   created_at timestamptz not null default now(),
   primary key (child_id, circle_id, person_id),
   foreign key (child_id, person_id) references guardian on delete cascade
 );
 create index on child_circle (circle_id, child_id);
 create index on child_circle (child_id, person_id);
+create index on child_circle (circle_id, child_id) where not has_answered;
 
 alter table circle add column without_children boolean not null default false;
 
@@ -77,6 +81,46 @@ create index on invitation (tag_of_child_id);
 -- longer reads whom it was for. A new yes changes neither.
 alter table turn add column is_kept_back boolean not null default false;
 alter table letter add column is_nameless boolean not null default false;
+
+-- No parent decides as an admin about what was ever made for a child of theirs, whoever it is for by now. So both are
+-- remembered, by their ids alone, and the database sees to it itself. Neither says anything of the child.
+create table was_parent (
+  child_id uuid not null,
+  person_id uuid not null references person on delete cascade,
+  primary key (child_id, person_id)
+);
+create index on was_parent (person_id);
+alter table post add column was_for uuid[] not null default '{}';
+alter table letter add column was_for uuid[] not null default '{}';
+alter table turn add column was_for uuid[] not null default '{}';
+alter table admin_case add column child_ids uuid[] not null default '{}';
+update post set was_for = array[child_id] where child_id is not null;
+update letter set was_for = array[child_id] where child_id is not null;
+update turn set was_for = array[child_id] where child_id is not null;
+
+create function remember_child() returns trigger language plpgsql as $$
+begin
+  if new.child_id is not null and not new.child_id = any(new.was_for) then
+    new.was_for := array_append(new.was_for, new.child_id);
+  end if;
+  return new;
+end $$;
+create trigger post_remembers_child before insert or update of child_id on post
+  for each row execute function remember_child();
+create trigger letter_remembers_child before insert or update of child_id on letter
+  for each row execute function remember_child();
+create trigger turn_remembers_child before insert or update of child_id on turn
+  for each row execute function remember_child();
+
+create function remember_parent() returns trigger language plpgsql as $$
+begin
+  if new.agreed_at is not null then
+    insert into was_parent (child_id, person_id) values (new.child_id, new.person_id) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+create trigger guardian_was_parent after insert or update of agreed_at on guardian
+  for each row execute function remember_parent();
 
 -- Each parent has a shelf of their own for the child, because only they can hear everything on it.
 alter table child_shelf add column put_by uuid references person on delete cascade;
@@ -126,11 +170,12 @@ create index safety_check_thing_id_idx on safety_check (thing_id);
 alter table tag enable row level security;
 alter table guardian enable row level security;
 alter table child_circle enable row level security;
+alter table was_parent enable row level security;
 
 -- The login of the running app, where there is one already.
 do $$ declare ours text; begin
   if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
-  foreach ours in array array['tag', 'guardian', 'child_circle'] loop
+  foreach ours in array array['tag', 'guardian', 'child_circle', 'was_parent'] loop
     execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
     if not exists (select from pg_policies where schemaname = 'public' and tablename = ours and policyname = 'the_app')
       then execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);

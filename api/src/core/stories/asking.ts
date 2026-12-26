@@ -167,11 +167,12 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
     async handOver(
       asker: PersonId,
       { threadId, tellerId, withoutJoining }: Input<'handOver'>,
-    ): Promise<(Asked & { isNew: boolean }) | NotAsked | 'not_waiting' | null> {
+    ): Promise<(Asked & { isNew: boolean }) | NotAsked | 'not_waiting' | 'kept_back' | null> {
       const byLink = await isByLink(tellerId, withoutJoining)
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
       const before = await askedInstead(db, asker, threadId)
       if (!before) return 'not_found'
+      if (before.isKeptBack) return 'kept_back'
       const { circleId, childId: forChildId } = before
       const save = async (tx: DatabasePort) => {
         // As when it was asked. Once the profile has gone, it is for nobody in particular.
@@ -180,6 +181,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
         const childId = notForChild === null ? forChildId : null
         if (!(await stillMay(tx, asker, 'hand_over', { kind: 'thread', id: threadId }))) return 'not_found'
         const first = await holdQuestion(tx, asker, threadId)
+        if (first?.isKeptBack) return 'kept_back'
         if (!first || !mayGoTo(first, tellerId)) return 'not_waiting'
         const question = { asker, tellerId, circleId, withoutJoining, byLink, childId }
         const no = tellerId === first.tellerId ? null : await whyNot(tx, question)
@@ -219,15 +221,19 @@ interface Before {
   circleId: CircleId
   gatheringId: GatheringId
   childId: ChildId | null
+  isKeptBack: boolean
   next: Next | null
 }
+
+/** As SQL over `thread`. Only whoever asked it sees it then, also once the child is allowed again or the profile has gone. */
+const IS_KEPT_BACK = `exists (select 1 from turn where thread_id = thread.id and kind = 'question' and is_kept_back)`
 
 /** Whom else a question was put to, and for which child, before anything is held. */
 async function askedInstead(db: DatabasePort, asker: PersonId, threadId: ThreadId) {
   const [thread] = await db.query<Before>(
     `select circle_id as "circleId", gathering_id as "gatheringId", ${lastAsked('$2')} as next,
             (select child_id from turn where thread_id = thread.id and kind = 'question'
-              order by created_at limit 1) as "childId"
+              order by created_at limit 1) as "childId", ${IS_KEPT_BACK} as "isKeptBack"
        from thread where id = $1`,
     [threadId, asker],
   )
@@ -250,6 +256,7 @@ interface Held {
   said: Said | null
   /** As far as whoever asked may know, so nothing says that a story is held. */
   isTold: boolean
+  isKeptBack: boolean
   next: Next | null
   /** The very first one that was asked, when that isn't this. */
   insteadOf: ThreadId | null
@@ -269,7 +276,7 @@ async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadI
                       then json_build_object('path', audio_path) end)
                from turn where thread_id = thread.id and kind = 'question' order by created_at limit 1) as said,
             exists (select 1 from turn
-                     where turn.thread_id = thread.id and turn.kind = 'story' and ${mayHear('$2')}) as "isTold",
+                     where turn.thread_id = thread.id and turn.kind = 'story' and ${mayHear('$2')}) as "isTold", ${IS_KEPT_BACK} as "isKeptBack",
             ${lastAsked('$2')} as next
        from thread where id = $1`,
     [threadId, asker],

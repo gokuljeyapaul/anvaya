@@ -16,7 +16,16 @@ export const isAllowedIn = (child: string, circle: string) => `(
     select 1 from guardian missing
      where missing.child_id = ${child} and missing.agreed_at is not null and not exists (
        select 1 from child_circle yes
-        where yes.child_id = missing.child_id and yes.person_id = missing.person_id and yes.circle_id = ${circle})))`
+        where yes.child_id = missing.child_id and yes.person_id = missing.person_id and yes.circle_id = ${circle}
+          and yes.has_answered)))`
+
+/**
+ * As SQL: somebody became a parent of this child while an admin had closed the circle, and hasn't answered for it yet.
+ * What was made for the child there is hidden from all but its author, and is there again with their yes.
+ */
+export const isUnanswered = (child: string, circle: string) => `exists (
+  select 1 from child_circle unsaid
+   where unsaid.child_id = ${child} and unsaid.circle_id = ${circle} and not unsaid.has_answered)`
 
 /** Whether a parent of the child is in the circle now, as SQL. Without one, the child isn't there either. */
 export const hasParentIn = (child: string, circle: string) => `exists (

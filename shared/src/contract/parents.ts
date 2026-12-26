@@ -92,7 +92,7 @@ export const parents = endpoints({
     output: listOf(ParentRequest),
   },
 
-  /** With the circles that they say yes to as well. The child goes from every other. */
+  /** With the circles that they say yes to as well. The child goes from every other, but for one that is closed for now. */
   becomeParent: {
     method: 'PUT',
     path: '/children/:childId/parents/me',

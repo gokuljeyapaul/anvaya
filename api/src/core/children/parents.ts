@@ -1,9 +1,8 @@
 import type { ChildId, CircleId, Input, Parent, ParentRequest, PersonId } from '@anvaya/shared'
-import { allowedCircles, IS_HEARD, isAllowedIn, isParentOf } from '../../access/children-here'
+import { allowedCircles, IS_HEARD, isAllowedIn, isParentOf, KEEPS_PLACE } from '../../access/children-here'
 import { nameFor } from '../../access/safe'
 import { tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
-import { keepOutOfCases } from '../admins'
 import { named } from '../named'
 import { takeBackYes } from './ending'
 import { forgetChildren, stepBackFrom } from './forgetting'
@@ -31,10 +30,10 @@ export function createParents(db: DatabasePort, now: () => Date) {
     requestsFor: (person: PersonId): Promise<ParentRequest[]> =>
       db.query<ParentRequest>(
         `select child.id as "childId", child.name, ${named('asker')} as "askedBy",
-                (select coalesce(json_agg(json_build_object('circleId', circle.id, 'name', circle.name)
+                (select coalesce(json_agg(json_build_object('circleId', circle.id, 'isClosed', circle.shut_at is not null,
+                                            'name', case when circle.shut_at is null or ${WAS_THERE} then circle.name end)
                                           order by circle.created_at, circle.id), '[]')
                    from circle where circle.id in (select circle_id from child_circle where child_id = child.id)
-                    and circle.shut_at is null
                     and ${isAllowedIn('child.id', 'circle.id')}) as circles
            from guardian join child on child.id = guardian.child_id join person asker on asker.id = guardian.asked_by
           where guardian.person_id = $1 and ${IS_HEARD} order by guardian.created_at, child.id`,
@@ -97,14 +96,18 @@ export function createParents(db: DatabasePort, now: () => Date) {
             childId,
             person,
           ])
-          await tx.query(
-            'insert into child_circle (child_id, circle_id, person_id) select $1, unnest($2::uuid[]), $3 on conflict do nothing',
-            [childId, allowed, person],
-          )
           const others = allowed.filter((id) => !circleIds.includes(id))
-          for (const circleId of others) await takeBackYes(tx, { childId, circleId, now: now() }, person)
+          const waiting = await closedOf(tx, others)
+          await tx.query(
+            `insert into child_circle (child_id, circle_id, person_id, has_answered)
+             select $1, id, $3, not id = any($4::uuid[]) from unnest($2::uuid[]) as home (id)`,
+            [childId, allowed, person, waiting],
+          )
+          // One that is closed for now ends nothing: what is there waits for their answer.
+          for (const circleId of others.filter((id) => !waiting.includes(id))) {
+            await takeBackYes(tx, { childId, circleId, now: now() }, person)
+          }
           await tellNew(tx, await parentsOf(tx, childId))
-          await keepOutOfCases(tx, person)
           return 'agreed'
         },
       )
@@ -136,6 +139,14 @@ export function createParents(db: DatabasePort, now: () => Date) {
   }
 }
 
+/** As SQL over `circle` and `guardian`: whoever is asked was in it when it closed, so its name is nothing new to them. */
+const WAS_THERE = `exists (select 1 from circle_member place
+  where place.circle_id = circle.id and place.person_id = guardian.person_id and ${KEEPS_PLACE})`
+
+/** Those of them that an admin has closed for now. */
+const closedOf = (tx: DatabasePort, circles: CircleId[]) =>
+  idsOf<CircleId>(tx, 'select id from circle where id = any($1::uuid[]) and shut_at is not null', [circles])
+
 type NotAsked = 'not_found' | 'must_join_first' | 'parents_full'
 const none = () => Promise.resolve([])
 
@@ -162,7 +173,7 @@ async function isAsked(db: DatabasePort, person: PersonId, childId: ChildId): Pr
   return asked.length > 0
 }
 
-const idsOf = async <Id>(tx: DatabasePort, sql: string, params: string[]) =>
+const idsOf = async <Id>(tx: DatabasePort, sql: string, params: (string | string[])[]) =>
   (await tx.query<{ id: Id }>(sql, params)).map(({ id }) => id)
 
 const parentsOf = (tx: DatabasePort, childId: ChildId) =>
