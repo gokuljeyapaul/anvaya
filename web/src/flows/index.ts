@@ -6,13 +6,16 @@ export type { Askable, Place } from './askable'
 export type { AskTrouble } from './ask-trouble'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
+export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
-export type { CirclePage, Home } from './home'
+export type { Home } from './home'
+export type { FileState } from './file'
 export { nameIn } from './home'
 export {
   useAnswer,
   useAsk,
   useCircle,
+  useFile,
   useHome,
   useInvite,
   useJoin,
@@ -20,8 +23,10 @@ export {
   useSecret,
   useSignIn,
   useSignUp,
+  useSounds,
   useStartCircle,
   useTell,
+  useThing,
 } from './hooks'
 export type { InviteState, NotJoined } from './invite'
 export type { JoinState } from './join'
@@ -36,3 +41,4 @@ export type { SignInState, SignInTrouble } from './sign-in'
 export type { SignUpState } from './sign-up'
 export type { StartCircleState } from './start-circle'
 export type { TellState, TellTrouble } from './tell'
+export type { Thing, ThingPage, Which } from './thing'

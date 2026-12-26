@@ -155,24 +155,49 @@ describe('a file', () => {
 
 describe('what was typed', () => {
   const typed = (id: string, kind: string, author = APPA) => ({ id, kind, author, text: 'Words', hasAudio: false })
-  async function looksAt(turns: unknown[], me = ARJUN) {
-    const thread = { id: 't', circleId: 'c', askedBy: { personId: 'arjun' }, teller: APPA, turns }
-    const backend = scripted({ seeProfile: yes(me), seeThread: yes(thread), markHeard: yes({ done: true }) })
-    const flow = createListen({ call: backend.call, threadId: 't' as never, sound: fakeSound })
-    await flow.open()
-    await flow.open()
-    flow.close()
-    return backend.asked.filter(({ name }) => name === 'markHeard').map(({ input }) => input)
-  }
+  const spoken = (id: string, kind: string) => ({ ...typed(id, kind), hasAudio: true })
+  const kavya = { personId: 'kavya', name: 'Kavya' }
 
-  it('is no longer new once it was shown', async () => {
-    const asked = typed('q', 'question', { personId: 'arjun', name: 'Arjun' })
-    expect(await looksAt([asked, typed('s', 'story')])).toEqual([{ threadId: 't', turnId: 's' }])
+  function looksAt(turns: unknown[], unheard: string[], me = ARJUN) {
+    const backend = scripted({
+      ...{ seeProfile: yes(me), markHeard: yes({ done: true }), play: yes({ url: 'https://files.test/r' }) },
+      seeThread: yes({ id: 't', circleId: 'c', askedBy: { personId: 'arjun' }, teller: APPA, turns }),
+      seeNews: list([{ threadId: 'other', turnId: 'x' }, ...unheard.map((turnId) => ({ threadId: 't', turnId }))]),
+    })
+    const sound = fakeSound()
+    const flow = createListen({ call: backend.call, threadId: 't' as never, sound: () => sound })
+    const marked = () => backend.asked.filter(({ name }) => name === 'markHeard').map(({ input }) => input)
+    return { flow, sound, marked }
+  }
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+
+  it('is no longer new once it was shown, also when the story was heard before', async () => {
+    const { flow, marked } = looksAt([spoken('s', 'story'), typed('r', 'reply', kavya)], ['r'])
+    await flow.open()
+    await settle()
+    await flow.open()
+    await settle()
+    expect(marked()).toEqual([{ threadId: 't', turnId: 'r' }])
   })
 
-  it('stays new while there is a voice to hear, or while it is their turn to answer', async () => {
-    expect(await looksAt([{ ...typed('s', 'story'), hasAudio: true }, typed('r', 'reply')])).toEqual([])
-    const kavya = { personId: 'kavya', name: 'Kavya' }
-    expect(await looksAt([typed('q', 'question', kavya)], { id: 'raman', name: 'Raman' })).toEqual([])
+  it('stays new while there is a voice to hear, and not after it', async () => {
+    const { flow, sound, marked } = looksAt([spoken('s', 'story'), spoken('r', 'reply')], ['r'])
+    await flow.open()
+    await settle()
+    expect(marked()).toEqual([])
+    void flow.play('r' as never)
+    await settle()
+    sound.end()
+    await settle()
+    expect(marked()).toEqual([{ threadId: 't', turnId: 'r' }])
+  })
+
+  it('stays new while it is their turn to answer', async () => {
+    const raman = { id: 'raman', name: 'Raman' }
+    const { flow, marked } = looksAt([typed('q', 'question', kavya)], ['q'], raman)
+    await flow.open()
+    await settle()
+    expect(marked()).toEqual([])
+    flow.close()
   })
 })
