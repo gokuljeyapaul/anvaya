@@ -5,8 +5,8 @@ import type { PutFile } from '../recording/outbox'
 
 export interface Uploads {
   /**
-   * Sends a recording and then does something with it. If it was cleared meanwhile, or went out with something whose
-   * answer never reached us, it goes up once more.
+   * Sends a recording and then does something with it. If it was cleared meanwhile, it goes up once
+   * more.
    */
   use: <T>(recording: Recording, ask: (audioId: AudioId) => Promise<Result<T>>) => Promise<Used<T>>
   /** Next time it goes again. */

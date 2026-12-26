@@ -156,6 +156,20 @@ describe('asking', () => {
     expect(ask.now()).toMatchObject({ trouble: 'failed' })
   })
 
+  it('sends just the same again when no answer came', async () => {
+    const { ask, backend } = await recorded({ startUpload: upload, ask: no('offline') })
+    await ask.send()
+    await ask.send()
+    const [first, second] = backend.asked.filter(({ name }) => name === 'ask').map(({ input }) => input)
+    expect(first).toMatchObject({ sendId: expect.any(String) as string, question: { audioId: 'audio-1' } })
+    expect(second).toEqual(first)
+    backend.answers.ask = no('already_sent')
+    ask.recordAgain()
+    ask.write('Something else')
+    await ask.send()
+    expect(ask.now()).toMatchObject({ show: 'question', trouble: 'already_sent' })
+  })
+
   it('sends nothing without a question, and one tap sends once', async () => {
     const { ask, backend } = await appaChosen({ ask: asked() })
     await ask.send()

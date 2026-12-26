@@ -28,7 +28,10 @@ export async function findOrMake() {
   return id
 }
 
-/** @returns {Promise<{ id: number, name: string }[]>} */
+/** Of a file that didn't come completely, GitHub keeps only the name. @param {{ state?: string }} asset */
+export const isWhole = ({ state }) => state !== 'starter'
+
+/** @returns {Promise<{ id: number, name: string, state?: string }[]>} */
 export async function assets() {
   const id = await find()
   return id === null ? [] : all(`/releases/${id}/assets`)
