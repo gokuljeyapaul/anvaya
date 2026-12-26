@@ -88,6 +88,8 @@ describe('integrate-it', () => {
       })
       const told = { action: 'synchronize' }
       expect(Boolean(works(words(job(name).if), told, needs('yes'))), name).toBe(true)
+      // Somebody who works here is told why nothing happens, and that is all.
+      expect(Boolean(works(words(job(name).if), told, needs('write'))), name).toBe(name === 'tell')
       for (const may of ['no', '']) expect(Boolean(works(words(job(name).if), told, needs(may))), name).toBe(false)
     }
   })

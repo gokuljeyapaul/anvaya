@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { designsIn } from '../../scripts/integrate/designs.js'
-import { areOwners, isAskedFor, peopleIn } from '../../scripts/integrate/who-may.js'
+import { areOwners, isAskedFor, peopleIn, standingOf } from '../../scripts/integrate/who-may.js'
 
 const HOME = 'family/anvaya'
 interface Told {
@@ -85,6 +85,20 @@ describe('who may', () => {
     ['it is a bot', { status: 200, body: { permission: 'admin', user: { login: 'meera', type: 'Bot' } } }],
   ])('may not when %s', async (_why, answer) => {
     expect(await areOwners(['meera'], () => Promise.resolve(answer))).toBe(false)
+  })
+
+  it('knows who works here without being an owner, and tells nobody else apart', async () => {
+    const roles: Record<string, string> = { arjun: 'admin', ravi: 'write', nila: 'read', kavya: 'maintain' }
+    const look = (login: string) =>
+      Promise.resolve({ ...admin(login), body: { ...admin(login).body, permission: roles[login] } })
+    expect(await standingOf(['arjun'], look)).toBe('owners')
+    for (const people of [['ravi'], ['arjun', 'ravi'], ['ravi', 'arjun']]) {
+      expect(await standingOf(people, look), people.join()).toBe('write')
+    }
+    // Everybody has to belong here, so that nobody else can make it say anything.
+    for (const people of [['nila'], ['ravi', 'nila'], ['stranger', 'ravi'], ['ravi', 'dependabot[bot]'], []]) {
+      expect(await standingOf(people, look), people.join()).toBe('none')
+    }
   })
 
   it('may not when the question fails, or when there is nobody to ask about', async () => {

@@ -71,7 +71,8 @@ const orElse = (work, otherwise, what) =>
   })
 
 const draft = setting('DRAFT')
-if (setting('FILMS') === 'no') {
+if (setting('MAY') === 'write') await comment((before) => withNote(before, NOTES.write))
+else if (setting('FILMS') === 'no') {
   // Somebody marked it ready. What was said about its films stays.
   if (draft !== 'was') await comment((before) => withNote(before, draft === 'made' ? NOTES.ready : NOTES.no))
 } else {

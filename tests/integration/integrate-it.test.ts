@@ -36,8 +36,8 @@ describe('who may', () => {
     })
 
     it.each([
-      ['somebody with less', {}, { sender: 'ravi' }],
-      ['the work of somebody with less', { user: { login: 'ravi' } }, {}],
+      ['a stranger', {}, { sender: 'stranger' }],
+      ['the work of a stranger', { user: { login: 'stranger' } }, {}],
       ['a fork', { head: { ...head, repo: { full_name: 'stranger/anvaya' } } }, {}],
       ['no label', { labels: [] }, {}],
       ['a closed one', { state: 'closed' }, {}],
@@ -52,17 +52,33 @@ describe('who may', () => {
   })
 
   it.each([
-    ['somebody with less puts the label on', { action: 'labeled', label: 'integrate-it', sender: 'ravi' }],
-    ['somebody with less pushes later', { sender: 'ravi' }],
-    ['somebody with less wrote it', { author: 'ravi' }],
-    ['somebody with less starts an owner’s run again', { again: 'ravi' }],
+    ['puts the label on', { action: 'labeled', label: 'integrate-it', sender: 'ravi' }],
+    ['pushes later', { sender: 'ravi' }],
+    ['wrote it', { author: 'ravi' }],
+    ['starts an owner’s run again', { again: 'ravi' }],
+  ] satisfies [string, Plan][])(
+    'starts nothing, but says why, when somebody who may only write %s',
+    async (_w, plan) => {
+      const known = { roles: { arjun: 'admin', ravi: 'write' } }
+      const { outputs, asked } = await run('may', { ...plan, known })
+      expect(outputs).toEqual({ may: 'write', number: '12' })
+      expect(asked.filter((one) => !one.includes('/collaborators/'))).toEqual([])
+      const { now } = await run('tell', { env: { MAY: 'write' } })
+      expect(now.comments.map(({ body }) => body)).toEqual([expect.stringMatching(/Only owners.*can start/)])
+      expect(now.issues).toEqual([])
+    },
+  )
+
+  it.each([
+    ['somebody who may only read puts the label on', { action: 'labeled', label: 'integrate-it', sender: 'nila' }],
+    ['somebody who may only read wrote it', { author: 'nila', sender: 'ravi' }],
     ['a stranger is behind it', { sender: 'stranger' }],
     ['a bot pushes', { sender: 'dependabot[bot]' }],
     ['it comes from a fork', { from: 'stranger/anvaya' }],
     ['the label is off', { labels: [] }],
     ['GitHub can’t say', { known: { fails: /permission/ } }],
   ] satisfies [string, Plan][])('ends quietly when %s', async (_why, plan) => {
-    const roles = { arjun: 'admin', ravi: 'write', 'dependabot[bot]': 'admin' }
+    const roles = { arjun: 'admin', ravi: 'write', nila: 'read', 'dependabot[bot]': 'admin' }
     const { code, outputs, asked } = await run('may', {
       ...plan,
       known: { roles, ...('known' in plan ? plan.known : {}) },

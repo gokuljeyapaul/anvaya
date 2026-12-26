@@ -2,7 +2,7 @@
 
 For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film. If the branch is older than this workflow, start `integrate-it` by hand in Actions, with the number of the pull request.
 
-1. GitHub is asked whether the author and whoever put the label on, or pushed last, are owners. If not, or if the branch is in a fork, nothing happens and nothing is said.
+1. GitHub is asked whether the author and whoever put the label on, or pushed last, are owners. If not, or if the branch is in a fork, nothing happens. Only somebody with write access is told why.
 2. The pull request becomes a draft. While the label is on it stays one: to make it ready, take the label off first.
 3. The pull request is put together with today's `main`, also when it is meant for another branch. The backend starts in rehearsal with a made-up family. Each flow in `scripts/integrate/flows.js` is played on a phone of 390x844, by its [step names](FRONTEND.md).
 4. The comment says which flows were played to the end, and at which step the others stopped. It has pictures, short GIFs and a link to the film, and is written anew each time.

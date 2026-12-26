@@ -118,7 +118,7 @@ jobs:
   tell:
     name: tell
     needs: [may, draft, film, keep]
-    if: ${{ !cancelled() && needs.may.outputs.may == 'yes' }}
+    if: ${{ !cancelled() && (needs.may.outputs.may == 'yes' || needs.may.outputs.may == 'write') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -146,6 +146,7 @@ jobs:
           DESIGNS: ${{ needs.may.outputs.designs }}
           DRAFT: ${{ needs.draft.outputs.draft }}
           FILMS: ${{ needs.may.outputs.films }}
+          MAY: ${{ needs.may.outputs.may }}
           FILM: ${{ runner.temp }}/film
           GITHUB_TOKEN: ${{ github.token }}
 

@@ -12,6 +12,8 @@ const MOST = 60_000
 
 /** What is said about being a draft. */
 export const NOTES = {
+  write:
+    'Only owners of this repository can start `integrate-it`, for work of their own. Please ask one of them to look at this.',
   made: 'This PR is a draft now, because it has the label `integrate-it`.',
   ready:
     'This PR is a draft again, because it still has the label `integrate-it`. To make it ready, take the label off first.',
