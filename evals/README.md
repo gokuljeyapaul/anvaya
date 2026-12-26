@@ -123,7 +123,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
-**The voice helper** has 41 phrases, 12 for practice and 29 held back, with marks set before anything was asked. Nobody who wrote the instructions wrote the harder phrases. What each one in another language should mean stands beside it in `stories/helper.ts` and `stories/helper-held-back.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+**The voice helper** has 41 phrases, 12 for practice and 29 held back, with marks set before anything was asked. Whoever chose the wording had not read the held-back ones. What each one in another language should mean stands beside it in `stories/helper.ts` and `stories/helper-held-back.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
 
 **Result, 26 December 2026.** The model got two more choices: something the app can't do here, and something not said to the helper. Our code does nothing for either. The wording was chosen in three tries on the practice phrases, then the held-back ones were asked once. All of it cost ₹0.32 before GST.
 
@@ -134,7 +134,7 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 | The group, both together | 64.2%, 9 of 14         | 94.2%, 26 of 29        |      |
 
 - **The two days had different phrases.** The five it got wrong on the 25th had been read, so they became practice. Twenty new ones took their place. The nine phrases in both went from 9 right to 8.
-- **What still goes wrong, all in Tamil:** twice it knew what she wanted but lost the name, in "Play what Arjun sent" and "I want to ask Chitti what they cooked at her wedding". Then nothing says whom she meant. And "My knees hurt a lot today", said to nobody, became a question to somebody.
+- **What still goes wrong, all in Tamil:** twice it knew what she wanted but lost the name, in "Play what Arjun sent" and "I want to ask Chitti what they cooked at her wedding". So it would open the newest thing from anybody, or ask her who the question is for. And "My knees hurt a lot today", said to nobody, became a question to somebody.
 - **The practice mistake left:** it loses the name when a name is all she says. Our own code looks for that name before it asks the model.
 - **Ten phrases of doubt are few.** One more mistake would have been below the mark.
 - **What keeps a mistake safe:** before they record, the helper says what it understood. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
