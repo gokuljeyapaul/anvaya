@@ -1,19 +1,19 @@
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
-import { decidedByAdmin } from '../../access/decided'
+import { isLetThrough } from '../../access/decided'
 import type { TellAdmins } from '../admins'
 import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { staysClosed, tellOfReports } from './closing'
+import { lookAtLeft } from './left'
+import { createEverywhere } from './everywhere'
 import { restAfter, whatWentWrong } from './failures'
 import type { Rest } from './failures'
-import { lookAtLeft } from './left'
 import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
-import { isTooLong, OLD_DAYS_GO } from './money'
-import { createEverywhere } from './everywhere'
+import { OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
@@ -78,13 +78,14 @@ export function createChecking(needs: CheckingNeeds) {
     const isOpen = await db.transaction(async (tx) => {
       await holdThing(tx, thing)
       const found = { ...thing, author: check.authorId }
+      const paths = thing.files.map(({ path }) => path)
       // An admin let exactly this through before, and its author has gone back to it.
-      const isLetThrough = (await decidedByAdmin(tx, thing.id, check.content)) === 'open'
-      if (seen.about === 'child_sexual' && !isLetThrough) {
+      const isLet = await isLetThrough(tx, thing.id, check.content, paths)
+      if (seen.about === 'child_sexual' && !isLet) {
         await keepForThePolice(tx, found, check.authorName)
         await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')
       }
-      const verdict = isLetThrough ? 'fine' : seen.verdict
+      const verdict = isLet ? 'fine' : seen.verdict
       const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
       const status = isReported ? 'reported' : verdict
       const decided = await tx.query(
@@ -94,22 +95,19 @@ export function createChecking(needs: CheckingNeeds) {
             and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
                                               where path = any($6::text[]) and said_at >= $7::timestamptz))
          returning 1`,
-        [check.id, check.content, status, seen.about, seen.help, thing.files.map(({ path }) => path), check.from],
+        [check.id, check.content, status, seen.about, seen.help, paths, check.from],
       )
       if (decided.length === 0) return false
       if (status === 'fine') await open(tx, thing, check.id)
-      else if (isReported) await closeReported(tx, found, check.content)
-      else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
+      else if (isReported) {
+        await closeName(tx, found)
+        await tellOfReports(tx, tellAdmins, found, check.content)
+      } else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
       return status === 'fine'
     })
     // An admin may have to hear of it.
     if (!isOpen) wake()
     return isOpen
-  }
-
-  async function closeReported(tx: DatabasePort, thing: Thing, content: string): Promise<void> {
-    await closeName(tx, thing)
-    await tellOfReports(tx, tellAdmins, thing, content)
   }
 
   async function later(check: Check, status: Rest['status'], wait: string, wasPaid = false): Promise<void> {
@@ -242,9 +240,8 @@ export function createChecking(needs: CheckingNeeds) {
     async mark(tx: DatabasePort, which: Which, by?: PersonId): Promise<void> {
       const thing = await readThing(tx, which)
       if (!thing?.isShared) return
-      // Nobody may lose a story: the phone may hold the only copy. So that is kept, and closed.
-      const isStory = which.kind === 'turn'
-      if (!isStory && thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
+      const { isLongMessage, isTooDear } = looking.lengths
+      if (isTooDear(thing) || (isLongMessage(thing) && !(await wasOpen(tx, which)))) throw new TooLongToShare()
       const author = by ?? thing.author
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
@@ -279,6 +276,10 @@ export function createChecking(needs: CheckingNeeds) {
 }
 
 export type Checking = ReturnType<typeof createChecking>
+
+/** Others have it already, so a shorter limit comes too late for it. */
+const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
 
 /** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
 const takeDue = (db: DatabasePort) =>

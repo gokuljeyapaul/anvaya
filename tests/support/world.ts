@@ -84,6 +84,9 @@ export interface WorldOptions {
   safetyPersonDailyPaise?: number
   /** How long sharing waits for the first look before it answers `checking`. Otherwise long, for a slow machine. */
   safetyWaitMs?: number
+  /** How long a message and a story may be. Otherwise an hour, so that other tests needn't care. */
+  messageMostSeconds?: number
+  storyMostSeconds?: number
   /** What time the backend thinks it is. */
   now?: () => Date
   /** False is HELPER=off. */
@@ -159,6 +162,8 @@ export async function createWorld({
     linkSecret: LINK_SECRET,
     dailySharePaise: dailyLimitPaise,
     safetyWaitMs: 60_000,
+    messageMostSeconds: 3600,
+    storyMostSeconds: 3600,
     ...chosen,
     now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,

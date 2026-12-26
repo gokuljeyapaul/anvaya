@@ -2,6 +2,8 @@ import { signedWith } from '../../access/secret-token'
 import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
 import type { CopiesPort, DatabasePort, FilesPort, Part, SafetyPort, TemporaryPicture } from '../../integrations/ports'
 import { createClosedFiles } from './closed-files'
+import { createLengths } from './lengths'
+import type { MostSeconds } from './lengths'
 import { createLooks } from './looks'
 import type { Begun } from './looks'
 import { createSafetyMoney, FOR_REPORTED, isTooLong, longestMinutes } from './money'
@@ -11,7 +13,7 @@ import type { Verdict } from './rules'
 import { copyOf, withoutPrint } from './things'
 import type { SharedFile, Thing } from './things'
 
-export interface LookingNeeds extends SafetyLimits {
+export interface LookingNeeds extends SafetyLimits, MostSeconds {
   db: DatabasePort
   files: Pick<FilesPort, 'read'>
   safety: SafetyPort
@@ -31,7 +33,7 @@ export class NotWrittenYet extends Error {
   override readonly name = 'NotWrittenYet'
 }
 
-/** Checking it would take more than one person's share of a day. */
+/** It is longer than we allow, or checking it would take more than one person's share of a day. */
 export class TooLongToShare extends Error {
   override readonly name = 'TooLongToShare'
 }
@@ -55,6 +57,7 @@ export function createLooking(needs: LookingNeeds) {
   const money = createSafetyMoney(db, needs)
   const { prices } = safety
   const most = longestMinutes(needs, prices)
+  const lengths = createLengths(needs, most)
 
   const lookAt = (payer: string | null, part: Part) =>
     money.pay(
@@ -161,7 +164,7 @@ export function createLooking(needs: LookingNeeds) {
   }
 
   return {
-    most,
+    lengths,
     printOf,
     /** So many that came before their fingerprint was kept, and are as big. */
     async findCopies(file: SharedFile): Promise<void> {
@@ -172,7 +175,9 @@ export function createLooking(needs: LookingNeeds) {
       const file = await copyOf(db, print)
       return file ? (await lookAtFile(FOR_REPORTED, file, becauseOf)).verdict : 'held'
     },
-    at({ kind, id, author, payer, words, files: shared }: Thing): Promise<Verdict> {
+    async at(thing: Thing): Promise<Verdict> {
+      if (lengths.isLongStory(thing)) throw new TooLongToShare()
+      const { kind, id, author, payer, words, files: shared } = thing
       const pays = payer ?? author
       return untilNotFine([
         ...words.map((text) => () => lookAtWords(pays, text)),

@@ -202,3 +202,23 @@ it('an order closes copies of the same picture too, and undoing it takes away on
     expect((await checkOf(await share('Mangoes'))) !== undefined).toBe(isHeld[at])
   }
 })
+
+it('what an admin let through closes when an order comes about a copy of it later, and opens when that is undone', async () => {
+  const { world, arjun, meera } = family
+  const { first, second } = await twoAdmins(world)
+  const share = async () => {
+    const { postId } = await picturePost(family, 'Mangoes')
+    await world.settle()
+    return postId
+  }
+  const [id, copy] = [await share(), await share()]
+  must(await report(meera.call, postOf(id), 'child_sexual'))
+  must(await decide(first.call, (await onlyCase(first.call)).id, 'open'))
+  await world.settle()
+  const { id: order } = must(await takeOrder(first.call, postOf(copy)))
+  await world.settle()
+  expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
+  must(await decide(second.call, order, 'open'))
+  await world.settle()
+  expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
+})

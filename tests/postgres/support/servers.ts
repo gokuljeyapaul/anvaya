@@ -101,6 +101,8 @@ export function createOutside({ port }: Pick<RealDatabase, 'port'>, signIn: Sign
         safetyDailyLimitPaise: 100_000,
         safetyPersonDailyPaise: 100_000,
         dailySharePaise: limits.dailyLimitPaise ?? 7500,
+        messageMostSeconds: 3600,
+        storyMostSeconds: 3600,
         ...limits,
         webOrigin: WEB_ORIGIN,
         linkSecret: LINK_SECRET,
