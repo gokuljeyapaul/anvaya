@@ -37,15 +37,17 @@ function Landscape({ home, again }: { home: Home; again: () => void }) {
   const figureFor = (who: Named) => figureFrom(members, who)
   return (
     <main className="page night landscape">
-      <header className="sky low">
-        <Top corner={<ToMe home={home} />} />
-        <h1 ref={top} tabIndex={-1}>
-          {hello}
-        </h1>
-      </header>
-      {circles.length === 0 && <StartCircle done={again} />}
-      {first && <OnTheStage news={first} figure={figureFor(first.from)} />}
-      {!first && circles.length > 0 && <Quiet circles={circles} />}
+      <div className="first-look">
+        <header className="sky low">
+          <Top corner={<ToMe home={home} />} />
+          <h1 ref={top} tabIndex={-1}>
+            {hello}
+          </h1>
+        </header>
+        {circles.length === 0 && <StartCircle done={again} />}
+        {first && <OnTheStage news={first} figure={figureFor(first.from)} />}
+        {!first && circles.length > 0 && <Quiet circles={circles} />}
+      </div>
       <Waiting others={others} home={home} figureFor={figureFor} />
       <Hills circles={circles} />
       <div className="after-hills">
@@ -131,7 +133,7 @@ function Quiet({ circles }: { circles: Circle[] }) {
 /** A thin moon, and a lamp that nobody has lit yet. */
 function QuietNight() {
   return (
-    <svg className="lit" viewBox="0 0 360 212" aria-hidden="true">
+    <svg className="lit" viewBox="0 0 360 212" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <path className="moon" d="M268 22a62 62 0 10 34 106a72 72 0 01-34-106z" />
       <Stars />
       <path className="near-hill" d="M-900 214Q180 120 1260 214V216H-900Z" />

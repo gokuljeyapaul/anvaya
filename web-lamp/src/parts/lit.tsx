@@ -39,6 +39,7 @@ export function Lit({ children, label }: { children: ReactNode; label?: string }
     <svg
       className="lit"
       viewBox="0 0 360 330"
+      preserveAspectRatio="xMidYMax meet"
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
       <Stars />

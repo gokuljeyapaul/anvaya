@@ -2,28 +2,38 @@
 .landscape {
   overflow-x: clip;
 }
-.landscape .stage {
-  padding: 0 var(--side) 28px;
-  text-decoration: none;
-  display: grid;
-  justify-items: center;
+/* What one sees before scrolling. The light takes the room that the words and the button leave. */
+.first-look {
+  display: flex;
+  flex-direction: column;
+  min-height: min(100svh - 76px, 44rem);
+}
+.first-look > :is(.stage, .quietly) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+}
+.first-look .heaven {
+  align-self: stretch;
+  flex: 1 1 56px;
+}
+.first-look .lit {
+  position: absolute;
+  inset: -40px 0 0;
+  width: 100%;
+  height: calc(100% + 40px);
+}
+.landscape .stage {
+  padding: 0 var(--side) 20px;
+  text-decoration: none;
   gap: 12px;
-}
-.landscape .stage .lit {
-  width: min(100%, 22rem, 42svh);
-  margin-top: -40px;
-}
-.landscape .stage .shout {
-  margin-top: -10px;
 }
 .landscape .quietly {
   padding: 0 var(--side) 90px;
   background: var(--plum);
-  display: grid;
   gap: 8px;
-  justify-items: center;
-  text-align: center;
 }
 .waits {
   position: relative;
@@ -138,9 +148,22 @@
 .hills .last {
   color: var(--paper);
 }
-/* On a short phone one still sees what to press. */
+/* On a short phone the greeting is smaller, not the button. */
 @media (max-height: 700px) {
-  .landscape .stage .lit {
-    width: min(100%, 33svh);
+  .landscape .sky h1 {
+    font-size: var(--body);
+  }
+  .landscape .top {
+    margin-bottom: 0;
+  }
+  .landscape .sky {
+    padding-top: 6px;
+  }
+  .landscape .stage {
+    gap: 6px;
+    padding-bottom: 52px;
+  }
+  .landscape .quietly {
+    padding-bottom: 76px;
   }
 }

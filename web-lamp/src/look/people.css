@@ -138,3 +138,24 @@
 .who .small {
   font: 400 1.125rem/1.2 var(--read);
 }
+/* On a short phone one sees the time that is left while one talks. */
+@media (max-height: 700px) {
+  .talk .light.lamp {
+    width: 124px;
+    height: 124px;
+  }
+  .talk .around {
+    min-height: 136px;
+  }
+  .talk .is-listening {
+    min-height: 196px;
+  }
+  .talk .rings {
+    width: 196px;
+    height: 196px;
+  }
+  .talk .rings::before {
+    width: 160px;
+    height: 160px;
+  }
+}

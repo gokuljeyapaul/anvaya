@@ -77,7 +77,7 @@
   --large: 1.625rem;
   --name: 1.75rem;
   --title: min(max(2rem, 9.4vw), 3.25rem, 15vw);
-  --shout: min(max(2.9rem, 15.4vw), 5rem, 21vw);
+  --shout: min(max(2.9rem, 15.4vw), 5rem, 21vw, 10svh);
 
   --near: 8px;
   --apart: 16px;
