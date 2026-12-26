@@ -28,6 +28,7 @@ const KINDS = /** @type {const} */ ({ new: 'New', better: 'Better', repaired: 'R
 const RESULTS = /** @type {Record<string, string>} */ ({
   success: 'went well',
   skipped: 'not tested',
+  nothing: 'nothing to compare',
   failure: '**failed**',
   cancelled: '**stopped**',
 })

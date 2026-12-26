@@ -25,7 +25,7 @@ const RISKS = /** @type {[string, RegExp][]} */ ([
   ['what keeps people safe', /^api\/src\/.*\b(?:safety|reports?|blocks?|consent)\b/],
   ['signing in', /^api\/src\/.*\b(?:identity|passkeys?|sign-in|recovery)\b/],
 ])
-const REPAIRED = /^(?:fix|repair|correct|mend)|\b(?:fix(?:ed|es)?|repair(?:ed|s)?|wrong|no longer|broken)\b/i
+const REPAIRED = /^(?:fix|repair|correct|mend)|\b(?:fix(?:ed|es)?|repair(?:ed|s)?|wrong|broken)\b/i
 const FOR_FAMILIES = /^## What a person can do now[ \t]*\r?\n([^]*?)(?=^## |(?![^]))/m
 
 /** @param {Merged} merged @returns {Change} */

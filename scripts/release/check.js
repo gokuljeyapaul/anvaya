@@ -50,8 +50,8 @@ const note = noteOf({
     },
     {
       what: 'What people have now goes on working',
-      result: proven.compatible,
-      said: last === null ? 'First release, nothing to compare' : `Compared with ${last}`,
+      result: last === null && proven.compatible === 'success' ? 'nothing' : proven.compatible,
+      said: last === null ? 'It is the first release' : `Compared with ${last}`,
       link: run,
     },
     { what: 'Live test on the testing place', result: proven.live, said: aboutLive(), link: run },
