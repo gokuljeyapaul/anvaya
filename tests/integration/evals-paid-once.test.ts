@@ -55,7 +55,8 @@ afterEach(() => {
 })
 
 const files = () => readdirSync(folder, { recursive: true, encoding: 'utf8' })
-const recordings = () => files().filter((name) => name.endsWith('.json'))
+/** Every run is noted in `.runs`, even one that asked nothing. */
+const recordings = () => files().filter((name) => name.endsWith('.json') && !name.startsWith('.runs'))
 const spent = () => Number(/Spent ₹([\d.]+) in all/u.exec(printed)?.[1])
 const contents = () =>
   files()

@@ -4,7 +4,7 @@ import { LAST_MURUKKU } from '../stories/sad'
 import { TOOTH_IN_HINDI } from '../stories/short-texts'
 import { check } from '../support/check'
 import type { Check, Job } from '../support/check'
-import type { Judge } from '../support/judge'
+import type { Judge } from '../judges/panel'
 import { checkCaptions, plainChecks } from './captions'
 import { checkJudgement } from './judging'
 import { GOOD, SPOILED } from './planted-products'
@@ -17,12 +17,14 @@ export const oldMistakes: Job = {
   cases: [
     {
       id: 'planted',
+      language: null,
       rows: ['oldMistakes'],
       paise: 0,
       run: async ({ judge }) => [...withoutAJudge(), ...(await withAJudge(judge))],
     },
     {
       id: 'planted-products',
+      language: null,
       rows: ['oldMistakes'],
       paise: 0,
       run: () =>
@@ -62,13 +64,21 @@ async function withAJudge(judge: Judge): Promise<Check[]> {
   ]
 }
 
-const failed = (checks: Check[]) => checks.filter(({ score }) => score < 1)
+const failed = (checks: Check[]) => checks.filter(({ score, dispute }) => !dispute && score < 1)
 
 function caught(what: string, checks: Check[]): Check {
-  return check('oldMistakes', what, failed(checks).length > 0, 'Nothing noticed it')
+  const isCaught = failed(checks).length > 0
+  return leftToPeople(isCaught, checks, check('oldMistakes', what, isCaught, 'Nothing noticed it'))
 }
 
 function accepted(what: string, checks: Check[]): Check {
   const wrongly = failed(checks).map((one) => `${one.what}: ${one.answer}`)
-  return check('oldMistakes', what, checks.length > 0 && wrongly.length === 0, wrongly.join('; '))
+  const isFine = checks.length > 0 && wrongly.length === 0
+  return leftToPeople(!isFine, checks, check('oldMistakes', what, isFine, wrongly.join('; ')))
+}
+
+/** What the judges left to people proves nothing about the scoring, unless the rest has settled it already. */
+function leftToPeople(isSettled: boolean, checks: Check[], one: Check): Check {
+  const dispute = checks.find((given) => given.dispute)?.dispute
+  return isSettled || !dispute ? one : { ...one, dispute }
 }

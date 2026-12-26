@@ -48,8 +48,18 @@ jobs:
       - run: npm run typecheck
       - name: Smoke tests for everything already merged
         run: npm run test:smoke
+      # Only for comparing. Nothing is asked of any AI, and a failure of main's own is not this change's.
+      - name: Main's evals
+        continue-on-error: true
+        run: |
+          git fetch --depth 1 origin main
+          git worktree add --detach ../main FETCH_HEAD
+          cp -a node_modules ../main/
+          cd ../main && npm run evals > main.txt
       - name: "Evals: are the AI's recorded answers any good?"
-        run: npm run evals
+        run: |
+          main=$(find ../main/evals/.runs -name '*.json' 2>/dev/null | head -1 || true)
+          npm run evals -- --summary "$GITHUB_STEP_SUMMARY" ${main:+--against "$main"}
 
   postgres:
     name: postgres
