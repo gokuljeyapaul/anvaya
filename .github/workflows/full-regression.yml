@@ -44,3 +44,10 @@ jobs:
           tests=$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/verify.txt" | sed -nE 's/^ *Tests .*\b([0-9]+) passed.*/\1/p' | head -1)
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
       - run: npm run test:browser
+      # Every night another one. What goes wrong is in the output, step by step.
+      - name: A longer walk through reports, looks and admins
+        if: github.event_name == 'schedule'
+        env:
+          WALKS: 400
+          WALK_SEED: ${{ github.run_number }}
+        run: npx vitest run integration/safety-walk

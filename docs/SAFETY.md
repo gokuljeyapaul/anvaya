@@ -69,7 +69,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - A link to a file that somebody already had ends a few seconds after the file was closed. If storage is down, it can work until it ends by itself, after at most 5 minutes. What they have saved or photographed by then stays with them.
 - One false report can keep a picture closed until whoever reported it takes that back, or its author puts another in its place. One about a child keeps anything closed until an admin decides.
 - It counts a film's length only after hearing it, so one that is far longer than its size says can cost more than what was left of one person's share, once a day.
-- What was reported as sexual with a child is known by its exact file. A copy that was cut or saved anew isn't, nor is a file of more than 12 MB, nor a recording whose teller said yes to AI, because there the words are read.
+- What was reported as sexual with a child is known by its exact file, not by what it shows. Any other file is looked at like something new.
 - All who answer through one person's links have one share of a day together. So one of them can keep the answers of the others closed until the next day.
 - One false report about a child closes that file for its author, and for everybody in that circle, until an admin decides. Everybody else who shares it waits for one more look. If all that is set aside for such looks in a day is used up, they wait until the next day.
 - Two people who agree on it can still close a file for everybody, until an admin opens it.
@@ -78,7 +78,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
 - An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
-- An author who edits what was closed may guess why: something ordinary can open again after that, and what may be about a child doesn't until an admin has answered. When a look was wrong about that, its author waits all the same, and a new name isn't shown until then. They can delete it and write something new, which is looked at afresh.
+- An author who edits what was closed may guess why: something ordinary can open again after that, and what may be about a child doesn't until an admin has answered. When a look was wrong about that, changing the words doesn't help its author: they wait for an admin, and a new name isn't shown until then.
 - It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 
