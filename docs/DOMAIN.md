@@ -49,7 +49,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
-| See who would see it before sharing it, and stop it before it opens          | Owner                 | Not yet         |
+| See who would see it before sharing it, and stop it before it opens          | Owner                 | Yes             |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
 | Gather and share a memory                                                    | Owner                 | Yes             |
 | **Voices and children**                                                      |                       |                 |
@@ -58,7 +58,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Post or send a letter for their child, and see those posts together          | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
-| Hear what an open screen has to take away                                    | Member                | Not yet         |
+| Hear what an open screen has to take away                                    | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
 | **Keep safe**                                                                |                       |                 |
 | Agree that what they share is checked first                                  | Member                | Yes             |
