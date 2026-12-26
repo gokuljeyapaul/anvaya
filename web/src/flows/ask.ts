@@ -1,5 +1,5 @@
 import type { Check, Circle, CircleId, Output, PersonId, RequestInput, ThreadId } from '@anvaya/shared'
-import type { Call, Result } from '../api/client'
+import type { Call } from '../api/client'
 import type { PutFile } from '../recording/outbox'
 import { askTrouble, uploadTrouble } from './ask-trouble'
 import type { AskTrouble } from './ask-trouble'
@@ -13,6 +13,7 @@ import { createRecorder } from './recorder'
 import type { Listen, RecorderState } from './recorder'
 import { together } from './together'
 import { createUploads } from './upload'
+import type { Used } from './upload'
 
 export interface Askable {
   circleId: CircleId
@@ -145,29 +146,16 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     })
   }
 
-  async function ask(asking: Asking, who: Askable, isAgain = false): Promise<void> {
-    const question = await questionIn(asking)
-    if (!question.ok) {
-      change({ sending: false, trouble: uploadTrouble(question.error) })
-      return
-    }
+  async function ask({ recorder: heard, words }: Asking, who: Askable): Promise<void> {
     const { circleId, personId: tellerId, byLink } = who
-    const asked = await call('ask', { circleId, tellerId, question: question.data, withoutJoining: byLink })
-    if (asked.ok) {
-      showSent(who, asked.data)
-      return
-    }
-    // The recording was cleared, or went out with a question whose answer never reached us.
-    const isGone = asked.error === 'invalid_request' && question.data.kind === 'audio'
-    if (isGone) uploads.forget()
-    if (isGone && !isAgain) await ask(asking, who, true)
-    else change({ sending: false, trouble: askTrouble(asked.error) })
-  }
-
-  async function questionIn({ recorder: heard, words }: Asking): Promise<Result<RequestInput<'ask'>['question']>> {
-    if (heard.is !== 'recorded') return { ok: true, data: { kind: 'text', text: words.trim() } }
-    const sent = await uploads.send(heard.recording)
-    return sent.ok ? { ok: true, data: { kind: 'audio', audioId: sent.data } } : sent
+    const send = (question: RequestInput<'ask'>['question']) =>
+      call('ask', { circleId, tellerId, question, withoutJoining: byLink })
+    const asked: Used<Output<'ask'>> =
+      heard.is === 'recorded'
+        ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))
+        : await send({ kind: 'text', text: words.trim() })
+    if (asked.ok) showSent(who, asked.data)
+    else change({ sending: false, trouble: (asked.uploading ? uploadTrouble : askTrouble)(asked.error) })
   }
 
   function showSent(who: Askable, { thread, linkUrl, expiresAt }: Output<'ask'>): void {

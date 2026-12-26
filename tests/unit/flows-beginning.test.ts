@@ -160,7 +160,7 @@ describe('inviting', () => {
     const state = flow.now()
     if (state.show !== 'form') throw new Error(`It shows ${state.show}`)
     expect(state.notJoined).toEqual([{ personId: 'raman', name: 'Appa' }])
-    await flow.inviteToTheirPlace(state.notJoined[0]!)
+    for (const one of state.notJoined) await flow.inviteToTheirPlace(one)
     const who = { kind: 'already_here', personId: 'raman' }
     expect(backend.asked.at(-1)).toEqual({ name: 'invite', input: { circleId: 'circle', who } })
     expect(flow.now()).toMatchObject({ show: 'invited', name: 'Appa' })

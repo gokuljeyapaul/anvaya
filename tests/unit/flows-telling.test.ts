@@ -18,10 +18,11 @@ describe('telling a story from an account', () => {
     readAloud: { text: 'ஏன்?', url: 'https://files.test/read', expiresAt: '2026-12-26T10:00:00Z' },
   }
   const story = { id: 's', kind: 'story', author: { personId: 'raman', name: 'Raman' }, understanding: null }
-  const threadOf = (...turns: object[]) =>
+  const threadOf = (...turns: object[]) => threadFor('raman', ...turns)
+  const threadFor = (personId: string, ...turns: object[]) =>
     yes({
       ...{ id: 'thread', circleId: 'circle', turns },
-      ...{ askedBy: question.author, teller: { personId: 'raman', name: 'Raman' } },
+      ...{ askedBy: question.author, teller: { personId, name: 'Raman' } },
     })
   const all = {
     ...{ seeProfile: yes(RAMAN), seeThread: threadOf(question), seeCircle: yes({ id: 'circle', members: [] }) },
@@ -96,7 +97,7 @@ describe('telling a story from an account', () => {
 
   it('never shows his recording to somebody else on the same phone', async () => {
     const { drafts } = await told()
-    const seeThread = yes({ ...threadOf(question).data, teller: { personId: 'kamala', name: 'Kamala' } })
+    const seeThread = threadFor('kamala', question)
     const { flow } = await opened({ seeProfile: yes({ ...RAMAN, id: 'kamala' }), seeThread }, drafts)
     expect(flow.now()).toMatchObject({ show: 'question', recorder: { is: 'empty' } })
   })
