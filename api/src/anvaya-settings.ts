@@ -1,4 +1,5 @@
 import { NEW_ACCOUNTS_DAILY_MAX, NEW_ACCOUNTS_NETWORK_MAX } from './access/new-accounts'
+import { adminsIn } from './admins'
 import { settingOr, webOriginIn, wholeNumber } from './choices'
 import type { Settings } from './choices'
 import { circleLimitsIn } from './circle-limits'
@@ -22,6 +23,7 @@ export function anvayaSettingsIn(settings: Settings) {
     ...passkeySettingsIn(settings),
     newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),
     newAccountsNetworkMax: wholeNumber(settings, 'NEW_ACCOUNTS_NETWORK_MAX', NEW_ACCOUNTS_NETWORK_MAX, 1),
+    admins: adminsIn(settings),
     ...(settings.VERSION && { version: settings.VERSION }),
     ...(settings.DEPLOYMENT && { deployment: settings.DEPLOYMENT }),
     keep: keepIn(settings),

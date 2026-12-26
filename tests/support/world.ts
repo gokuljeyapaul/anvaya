@@ -59,8 +59,8 @@ export interface World {
   safety: FakeSafety
   /** Smaller copies of pictures, and stills of films. */
   copies: FakeCopies
-  /** Starts again with other settings, as a new release does. */
-  change: (settings: WorldOptions) => void
+  /** Starts again with other settings, as a new release does. `admins` are the ids of people. */
+  change: (settings: WorldOptions & { admins?: string[] }) => void
   email: FakeEmail
   files: Storage
   signIn: FakeSignIn
@@ -171,6 +171,7 @@ export async function createWorld({
     webOrigin: WEB_ORIGIN,
     report: (error: unknown) => problems.push(error),
     dailyLimitPaise,
+    admins: [] as string[],
     background: (work: Promise<void>) => working.push(work),
   }
   const ports = {

@@ -7,13 +7,19 @@ export async function forgetSafetyOf(tx: DatabasePort, person: PersonId): Promis
   await tx.query('delete from block where $1 in (by_id, person_id)', [person])
   await tx.query('update report set by_id = null where by_id = $1', [person])
   await tx.query('delete from safety_check where person_id = $1', [person])
+  await tx.query(
+    `update safety_check set reporters = array_remove(reporters, $1)
+      where id in (select id from safety_check where $1 = any(reporters) order by id for update)`,
+    [person],
+  )
   // The name they gave a circle stays with it.
   await tx.query('update safety_check set author_id = null where author_id = $1 and circle_id is not null', [person])
   await tx.query('delete from safety_spending where person_id = $1', [person])
   // Last, as in a report.
   await tx.query(
-    `update closed_file set by_id = nullif(by_id, $1), author_id = nullif(author_id, $1)
-      where ${inOrder('$1 in (by_id, author_id)')}`,
+    `update closed_file set by_id = nullif(by_id, $1), author_id = nullif(author_id, $1),
+            said_by = array_remove(said_by, $1), answered = array_remove(answered, $1)
+      where ${inOrder('($1 in (by_id, author_id) or $1 = any(said_by || answered))')}`,
     [person],
   )
 }

@@ -202,6 +202,8 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
+3. Open your own accounts in Anvaya. Save their two ids as `ADMINS`, with a comma between them, and run **Deploy** again. You find yours at `/api/v1/me` while you are signed in. Until then, nobody can decide about what is held, and everything else works. Every release sets `ADMINS` at Cloudflare to what is saved on GitHub, and to the word `none` when it isn't saved there. That means that there are no admins. So does anything badly written, and then the release says so in its log, without the value. So to stop being one, take the id away on GitHub and run **Deploy** again. Only then can that account be closed.
+
 **Deploy** has let a made-up family try it. To do that again, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
 
 Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
@@ -327,6 +329,7 @@ To have another person agree each time, make an environment called `start-fresh`
 | `SARVAM_API_KEY`         | Deploy                   | 4         |
 | `LINK_SECRET`            | Deploy                   | 4         |
 | `SARVAM_CALLBACK_TOKEN`  | Deploy                   | 4         |
+| `ADMINS`                 | Deploy, once you know it | 8         |
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 

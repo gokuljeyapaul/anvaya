@@ -2,6 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
+import type { Admins } from '../core/admins'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -20,6 +21,7 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createAdminHandlers } from './admin-handlers'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
@@ -31,6 +33,7 @@ import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  admins: Admins
   children: Children
   circles: Circles
   closing: Closing
@@ -62,6 +65,7 @@ export interface Modules {
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  admins,
   children,
   circles,
   closing,
@@ -97,6 +101,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createAdminHandlers(admins, passkeys.waysIn),
     ...createGatheringHandlers(stories, circles),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
@@ -128,6 +133,7 @@ export function createHandlers({
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
+      if (admins.sessions.isNamed(personId)) throw new AppError('still_an_admin')
       allow(await closing.account(personId), 'closed')
       setSession(null)
       return DONE

@@ -3,16 +3,18 @@ import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
+import { decidedByAdmin } from '../../access/decided'
+import type { TellAdmins } from '../admins'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
 import { createClosedFiles } from './closed-files'
-import { isName, reasonToClose, sayItIsOfAChild } from './closing'
+import { isName, reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
+import { holdCheck } from './held'
+import type { Held } from './held'
 import { closeName } from './opening'
 import type { Opening } from './opening'
-import { contentOf, holdThing, readThing } from './things'
-import type { Thing } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -20,6 +22,9 @@ export interface ReportsNeeds {
   counting: Pick<Counting, 'within'>
   can: Can
   open: Opening
+  tellAdmins: TellAdmins
+  /** Tells an admin, if one has to hear of it. Nobody waits for that. */
+  wake: () => void
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
@@ -36,7 +41,8 @@ const FROM = 'from report join safety_check looked on looked.id = report.check_i
 const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
-export function createReports({ db, linkSecret, counting, can, open, look, settleEverywhere }: ReportsNeeds) {
+export function createReports(needs: ReportsNeeds) {
+  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, settleEverywhere } = needs
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -57,34 +63,76 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
     return found ?? null
   }
 
-  /** Closes it when that is enough. */
-  async function closeIfEnough(tx: DatabasePort, by: PersonId, held: Held): Promise<Closed> {
-    const { id, status, thing, seen } = held
-    const sayingSo = await sayItIsOfAChild(tx, seen, held.shown)
-    const kept = sayingSo > 0
-    if (kept) {
-      const paths = seen.files.map(({ path }) => path)
-      await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo: sayingSo > 1 })
-      await keepForThePolice(tx, seen)
-      if (!isName(thing)) {
-        await tx.query(
-          `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
-            where id = $1`,
-          [id],
-        )
-        return { again: false, kept }
-      }
-    }
-    const why = await reasonToClose(tx, seen, held.shown)
+  /**
+   * Closes it when that is enough. What an admin let through stays, unless somebody says that it is about a child. Each
+   * person closes exactly that so only once: after an admin has looked, they are heard again, and it stays open.
+   */
+  async function closeIfEnough(tx: DatabasePort, by: PersonId, held: Held, category: SafetyCategory): Promise<Closed> {
+    const { id, thing, seen, shown } = held
+    const sayingSo = await sayItIsOfAChild(tx, seen, shown)
+    if (sayingSo.length > 0) await keepForThePolice(tx, seen)
+    const isOfAChild = category === 'child_sexual'
+    if (await staysLetThrough(tx, held, by, isOfAChild)) return { again: false, kept: false }
+    if (sayingSo.length === 0) return { again: await closeForReports(tx, held), kept: false }
+    await suspectFiles(tx, held, isOfAChild ? [by] : sayingSo, sayingSo.length > 1)
+    await (isOfAChild ? tellThatTheySay(tx, held, by) : tellOfReports(tx, tellAdmins, seen, shown))
+    if (isName(thing)) return { again: await closeForReports(tx, held), kept: true }
+    await tx.query(
+      `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
+        where id = $1`,
+      [id],
+    )
+    return { again: false, kept: true }
+  }
+
+  async function staysLetThrough(tx: DatabasePort, held: Held, by: PersonId, isOfAChild: boolean): Promise<boolean> {
+    if ((await decidedByAdmin(tx, held.thing.id, held.shown)) !== 'open') return false
+    if (isOfAChild && !isName(held.thing) && (await closesAnew(tx, held, by))) return false
+    if (isOfAChild) await tellThatTheySay(tx, held, by)
+    // An admin's word stands against it, also once a word beside it was changed.
+    await tx.query('update report set answered = true where check_id = $1 and by_id = $2', [held.id, by])
+    return true
+  }
+
+  /** Because of who says so, whatever anybody else says about it. */
+  async function suspectFiles(tx: DatabasePort, { seen }: Held, [by]: PersonId[], isSaidByTwo: boolean): Promise<void> {
+    const paths = seen.files.map(({ path }) => path)
+    if (by) await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo })
+  }
+
+  /** They haven't said so of exactly this before. Then what an admin decided doesn't stand any more. */
+  async function closesAnew(tx: DatabasePort, { thing, shown }: Held, by: PersonId): Promise<boolean> {
+    const closed = await tx.query(
+      `update admin_case set stands = null where thing_id = $1 and content = $2 and not $3 = any(said_child) returning 1`,
+      [thing.id, shown, by],
+    )
+    return closed.length > 0
+  }
+
+  /** An admin always hears of it, whatever was decided before. */
+  async function tellThatTheySay(tx: DatabasePort, { thing, seen, shown }: Held, by: PersonId): Promise<void> {
+    await tellOfReports(tx, tellAdmins, seen, shown)
+    const [told] = await tx.query<{ id: string; decision: string }>(
+      `update admin_case set said_child = array_append(array_remove(said_child, $3), $3)
+        where thing_id = $1 and content = $2 returning id, decision`,
+      [thing.id, shown, by],
+    )
+    if (told && told.decision !== 'waiting') await tellAdmins.again(tx, told.id)
+  }
+
+  /** True when it has to be looked at again. */
+  async function closeForReports(tx: DatabasePort, held: Held): Promise<boolean> {
+    const { status, thing, seen, shown } = held
+    const why = await reasonToClose(tx, seen, shown)
     // What others see may be another name than the one that waits, and then only that one closes.
     if (why !== null && isName(thing)) await closeName(tx, thing)
-    return { again: why !== null && status === 'fine' && (await closeFor(tx, held, why)), kept }
+    return why !== null && status === 'fine' && (await closeFor(tx, held, why))
   }
 
   async function closeFor(
     tx: DatabasePort,
-    { id, thing }: Pick<Held, 'id' | 'thing'>,
-    why: 'two' | 'intimate' | 'look',
+    { id, thing, seen, shown }: Held,
+    why: NonNullable<Awaited<ReturnType<typeof reasonToClose>>>,
   ): Promise<boolean> {
     const isLook = why === 'look'
     await tx.query(
@@ -93,7 +141,18 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
         where id = $1`,
       [id, isLook ? 'checking' : 'reported', isLook ? JSON.stringify(thing) : null],
     )
+    if (!isLook) await tellOfReports(tx, tellAdmins, seen, shown)
     return isLook
+  }
+
+  /** What only reports had closed, once one was taken back. True when it has to be looked at first. */
+  async function openAgain(tx: DatabasePort, what: SafetyThing, held: Held): Promise<boolean> {
+    const why = await reasonToClose(tx, held.thing, held.content)
+    if (why !== null && why !== 'look') return false
+    if (why === 'look' || held.isBesideNew) return closeFor(tx, held, 'look')
+    await tx.query(`update safety_check set status = 'fine', pending = null where id = $1`, [held.id])
+    await open(tx, what, held.id)
+    return false
   }
 
   function goOn(what: SafetyThing, { again, kept }: Closed): void {
@@ -106,14 +165,15 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
       await tx.query(
-        `insert into report (check_id, by_id, category, content, paths) values ($1, $2, $3, $4, $5)
+        `insert into report (check_id, by_id, category, content, paths, reported_at) values ($1, $2, $3, $4, $5, clock_timestamp())
          on conflict (check_id, by_id) do update
            set category = case when ${rankOf('excluded')} > ${rankOf('report')} then excluded.category else report.category end,
-               content = excluded.content, paths = excluded.paths, reported_at = now()
+               content = excluded.content, paths = excluded.paths, reported_at = excluded.reported_at, answered = false
            where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
         [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
       )
-      return closeIfEnough(tx, by, held)
+      await rememberWhoReported(tx, held, by)
+      return closeIfEnough(tx, by, held, category)
     })
 
   return {
@@ -134,6 +194,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
       )
       if (typeof saved === 'string') return saved
       goOn(input.what, saved)
+      wake()
       const after = await find(by, input.what)
       return after ? after.report : 'not_found'
     },
@@ -168,17 +229,24 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
         // Others could see what was reported, so a second look at it needn't be waited for.
         const isSecondLook = ['checking', 'waiting'].includes(held.status) && gone.content === held.content
         if (held.status !== 'reported' && !isSecondLook) return { again: null }
-        const why = await reasonToClose(tx, held.thing, held.content)
-        if (why === 'look') return { again: (await closeFor(tx, held, why)) ? report : null }
-        if (why !== null) return { again: null }
-        await tx.query(`update safety_check set status = 'fine', pending = null where id = $1`, [held.id])
-        await open(tx, report, held.id)
-        return { again: null }
+        return { again: (await openAgain(tx, report, held)) ? report : null }
       })
       if (taken?.again) void look(taken.again)
       return taken !== null
     },
   }
+}
+
+/** Also in what outlives the thing itself, and also once they take it back: they never decide about it. */
+async function rememberWhoReported(tx: DatabasePort, { id, thing }: Held, by: PersonId): Promise<void> {
+  await tx.query(
+    'update safety_check set reporters = array_append(reporters, $2) where id = $1 and not $2 = any(reporters)',
+    [id, by],
+  )
+  await tx.query(
+    'update admin_case set reported_by = array_append(reported_by, $2) where thing_id = $1 and not $2 = any(reported_by)',
+    [thing.id, by],
+  )
 }
 
 /** As SQL. */
@@ -190,47 +258,6 @@ interface Closed {
   again: boolean
   /** What is kept for the police, and mustn't come back before it was looked at strictly. */
   kept: boolean
-}
-
-interface Held {
-  id: string
-  status: string
-  author: PersonId | null
-  /** What was put there last, and what others see now. They differ while a new name waits. */
-  thing: Thing
-  seen: Thing
-  /** What was looked at, and what others see now. */
-  content: string
-  shown: string
-}
-
-/**
- * Holds a thing and its check. What was here before has no fingerprint, or no check at all. It gets one now, so the next
- * report is about the same.
- */
-export async function holdCheck(tx: DatabasePort, linkSecret: string, what: SafetyThing): Promise<Held | null> {
-  await holdThing(tx, what)
-  const thing = await readThing(tx, what)
-  const seen = await readThing(tx, what, 'shown')
-  if (!thing || !seen) return null
-  const author = what.kind === 'person' ? what.id : thing.author
-  await tx.query(
-    `insert into safety_check (${what.kind}_id, author_id, content, status, opened_at) values ($1, $2, $3, 'fine', now())
-     on conflict (${what.kind}_id) do update set content = excluded.content where safety_check.content = ''`,
-    [what.id, author, await contentOf(linkSecret, thing)],
-  )
-  const [check] = await tx.query<Pick<Held, 'id' | 'status' | 'author' | 'content'>>(
-    `select id, status, author_id as author, content from safety_check where ${what.kind}_id = $1 for update`,
-    [what.id],
-  )
-  if (!check) return null
-  const { author: by } = check
-  return {
-    ...check,
-    thing: { ...thing, author: by },
-    seen: { ...seen, author: by },
-    shown: await contentOf(linkSecret, seen),
-  }
 }
 
 /** One that somebody else gave. */
