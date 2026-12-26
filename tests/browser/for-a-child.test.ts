@@ -23,6 +23,7 @@ it('Arjun shares and asks something for his child, and finds it on the child’s
   await arjun.types('post.words', 'Her first tooth')
   await arjun.sees('post.child')
   expect(await words()).toContain('reads the nickname Kuttima')
+  expect(await arjun.says('post.when-now')).toContain('ten minutes')
   await told('Arjun', 'shares something for his child')
   await arjun.taps('post.send')
   if (await arjun.isThere('post.agree')) await arjun.taps('post.agree')
