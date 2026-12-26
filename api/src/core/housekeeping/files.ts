@@ -1,18 +1,24 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
 import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
 import { IS_A_NEW_SOUND, IS_A_PIECE, READING_PLACE } from '../../jobs'
-import { PAIR } from './pair'
 
 const PAGE = 1000
 
 export type Listing = ReadonlyMap<string, StoredFile>
 
+/** What the storage says of itself, such as which database it belongs to. No family's file. */
+const ABOUT = 'about/'
+
 /** Every file of a family. */
 export async function listFiles(files: Pick<FilesPort, 'list'>): Promise<Listing> {
+  return new Map([...(await everyFile(files))].filter(([path]) => !path.startsWith(ABOUT)))
+}
+
+export async function everyFile(files: Pick<FilesPort, 'list'>): Promise<Listing> {
   const all = new Map<string, StoredFile>()
   const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
   for (let page = await read(); page.length > 0; page = await read(page.at(-1)?.path)) {
-    for (const file of page) if (file.path !== PAIR) all.set(file.path, file)
+    for (const file of page) all.set(file.path, file)
   }
   return all
 }

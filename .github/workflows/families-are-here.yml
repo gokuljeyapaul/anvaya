@@ -1,0 +1,64 @@
+name: Families are here
+
+on:
+  workflow_dispatch:
+    inputs:
+      phrase:
+        description: 'For good: after this, nothing can ever be emptied. Type exactly: families are here'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: start-fresh
+  cancel-in-progress: false
+
+env:
+  DATABASE: supabase
+  FILES: r2
+  SIGN_IN: supabase
+  R2_BUCKET: anvaya
+
+jobs:
+  mark:
+    name: families are here
+    # Before anything can read the live settings.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Note it, for good
+        env:
+          PHRASE: ${{ inputs.phrase }}
+          PLACE: ${{ vars.PLACE || 'production' }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=0
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
+          if [[ "$PLACE" != production || "$R2_BUCKET" != anvaya ]]; then
+            echo "This isn't the environment called production. So nothing was touched."
+            exit 1
+          fi
+          if [ "$PHRASE" != "families are here" ]; then echo "Those aren't the right words."; exit 1; fi
+          npm run place -- live families

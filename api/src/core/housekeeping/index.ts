@@ -11,6 +11,10 @@ import { checkTheyBelongTogether, countCleanUp } from './pair'
 
 export type { Keep, Kind, Line } from './kinds'
 export { createWipe } from './wipe'
+export { countAll, emptyTestingPlace, isNothing, keptForThePolice, refuseUnlessTesting } from './emptying'
+export type { EmptyingNeeds, Left } from './emptying'
+export { FAMILIES, markAs, notFor, purposeOf } from './purpose'
+export { beginTurn, endTurn } from './turns'
 
 export interface HousekeepingNeeds extends ClearingNeeds {
   files: ClearingNeeds['files'] & Pick<FilesPort, 'size' | 'read' | 'write'>

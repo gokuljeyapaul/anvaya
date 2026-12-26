@@ -1,4 +1,5 @@
-import type { AskSupabase } from './service'
+import { createService } from './service'
+import type { AskSupabase, SupabaseNeeds } from './service'
 
 export interface Login {
   id: string
@@ -9,11 +10,23 @@ const NOBODY = ['user_not_found']
 const TAKEN = ['email_exists', 'user_already_exists']
 const PAGE = 1000
 
+export const createSupabaseLogins = (needs: SupabaseNeeds) => createLogins(createService(needs))
+
 /** The logins Supabase keeps for us. It only checks passwords, and never writes to anybody. */
 export function createLogins(ask: AskSupabase) {
   const at = (loginId: string) => `/admin/users/${encodeURIComponent(loginId)}`
   const remove = async (loginId: string) => {
     await ask('DELETE', at(loginId), undefined, NOBODY)
+  }
+  /** Only their numbers: whoever was added by hand at Supabase may have no email. */
+  const listed = async (page: number): Promise<string[]> => {
+    const at = `/admin/users?page=${String(page)}&per_page=${String(PAGE)}`
+    const { users } = (await ask('GET', at)) as { users?: unknown }
+    if (!Array.isArray(users)) throw new Error('Supabase gave no list of logins')
+    return users.map((one: { id?: unknown } | null) => {
+      if (typeof one?.id !== 'string') throw new Error('Supabase gave no login')
+      return one.id
+    })
   }
 
   return {
@@ -37,14 +50,23 @@ export function createLogins(ask: AskSupabase) {
     /** Gives back their email. Null when the login has gone. */
     setPassword: async (loginId: string, password: string) =>
       loginIn(await ask('PUT', at(loginId), { password }, NOBODY))?.email ?? null,
-    async removeAll() {
-      const firstPage = async () => {
-        const { users } = (await ask('GET', `/admin/users?page=1&per_page=${String(PAGE)}`)) as { users?: unknown }
-        if (!Array.isArray(users)) throw new Error('Supabase gave no list of logins')
-        return users.map(loginIn)
+    async count() {
+      const all = new Set<string>()
+      for (let page = 1; ; page += 1) {
+        const before = all.size
+        for (const id of await listed(page)) all.add(id)
+        if (all.size === before) return all.size
       }
-      for (let logins = await firstPage(); logins.length > 0; logins = await firstPage()) {
-        for (const login of logins) if (login) await remove(login.id)
+    },
+    /** Each only once. One that stays although Supabase says it is gone would otherwise be asked about for ever. */
+    async removeAll() {
+      const tried = new Set<string>()
+      const firstPage = async () => (await listed(1)).filter((id) => !tried.has(id))
+      for (let ids = await firstPage(); ids.length > 0; ids = await firstPage()) {
+        for (const id of ids) {
+          tried.add(id)
+          await remove(id)
+        }
       }
     },
   }
