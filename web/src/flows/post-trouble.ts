@@ -18,7 +18,9 @@ export type PostTrouble =
   | 'city_needed'
   /** That day is over, or more than a year away. */
   | 'wrong_day'
-  /** They aren't in that circle any more. */
+  /** It did arrive, as it was before they changed it. Lead them to the circle, where they can correct it. */
+  | 'already_sent'
+  /** They aren't in that circle any more, or it was sent and deleted since. */
   | 'not_found'
   | 'failed'
 
@@ -32,6 +34,7 @@ const TROUBLE: Partial<Record<Refused, PostTrouble>> = {
   too_many_files: 'too_many_files',
   storage_full: 'storage_full',
   city_needed: 'city_needed',
+  already_sent: 'already_sent',
   not_found: 'not_found',
 }
 export const postTrouble = (error: Refused): PostTrouble => TROUBLE[error] ?? 'failed'
