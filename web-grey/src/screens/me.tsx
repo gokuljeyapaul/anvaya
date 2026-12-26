@@ -13,7 +13,7 @@ type Mine = Extract<ProfileState, { show: 'profile' }>
 
 /** Somebody's own page. */
 export function MeScreen() {
-  const copy = useWords()
+  const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useProfile()
   const hasLeft = state.show === 'left'
   useEffect(() => {
@@ -27,7 +27,7 @@ export function MeScreen() {
       <CheckNote check={state.me.check} about="me" />
       <Fields state={state} flow={flow} />
       <AboutAi state={state} flow={flow} />
-      <Link to="/children" className="big quiet" data-step="children.open">
+      <Link to="/children" className="big quiet" lang={langs.children.open} data-step="children.open">
         {copy.children.open}
       </Link>
       <Link to="/me/timeline" className="big quiet" data-step="timeline.open">

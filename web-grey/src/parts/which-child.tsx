@@ -13,7 +13,7 @@ export function WhichChild({ children, forChild, choose, step }: Props) {
   if (children.length === 0) return null
   const chosen = children.find(({ id }) => id === forChild)
   return (
-    <div role="group" aria-label={copy.children.isFor} className="col">
+    <div role="group" aria-label={copy.children.isFor} lang={langs.children.isFor} className="col">
       <h2>{copy.children.isFor}</h2>
       <div className="chips">
         {children.map(({ id, name }) => (

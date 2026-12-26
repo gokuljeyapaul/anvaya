@@ -7,7 +7,7 @@ const lookAt = (childId: Child['id'], turnId: TurnId) => `/children/${childId}/s
 
 /** On a story, for whoever looks after a child here. */
 export function OntoAShelf({ storyId }: { storyId: TurnId }) {
-  const copy = useWords()
+  const [{ words: copy, langs }] = useLanguage()
   const [state] = useChildren()
   if (state.show !== 'ready') return null
   const { children } = state.data
@@ -22,7 +22,9 @@ export function OntoAShelf({ storyId }: { storyId: TurnId }) {
   }
   return (
     <details className="help">
-      <summary data-step="shelf.choose">{copy.shelf.chooseOne}</summary>
+      <summary lang={langs.shelf.chooseOne} data-step="shelf.choose">
+        {copy.shelf.chooseOne}
+      </summary>
       <div className="chips">
         {children.map(({ id, name }) => (
           <Link key={id} to={lookAt(id, storyId)} className="chip" data-step="shelf.child">

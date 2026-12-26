@@ -91,6 +91,7 @@ function Remove({ page: { child, doing, trouble }, flow }: Props) {
         onClick={() => {
           setIsAsking(true)
         }}
+        lang={langs.children.remove}
         data-step="child.remove"
       >
         {copy.children.remove}

@@ -5,7 +5,7 @@ import { byPeople, say } from '../../../web/src/flows/say'
 export const shelf = {
   shelf: {
     choose: say("Put it on {name}'s shelf"),
-    chooseOne: "Put it on a child's shelf",
+    chooseOne: byPeople("Put it on a child's shelf"),
     title: say('A story for {name}'),
     name: 'What should it be called?',
     nameHint: say('{name} finds it under this title.'),

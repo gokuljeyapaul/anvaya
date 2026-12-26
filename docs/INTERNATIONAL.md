@@ -12,7 +12,7 @@ Country, language and time zone are three different things, and none of them say
 
 ## The languages of the app
 
-People choose with the globe. English, Tamil, Hindi, Telugu, Kannada and Malayalam can be offered, and only those that have a file are. **There is no file yet.**
+People choose with the globe. English, Tamil, Hindi, Telugu, Kannada and Malayalam can be offered, and only those that have a file are. The grey design offers one only once `byAi.checked` in its file has a day. `UNCHECKED_LANGUAGES=yes` shows the others too, for a film or a test, and never belongs in what people use. **Tamil has a file in the grey design, and nobody has checked it yet.**
 
 **Ordinary words may be translated by AI,** and the app says so until a fluent reader has checked them. It happens once, ahead of time, and never on a visit. The answers are files in the repository, so people can correct them.
 

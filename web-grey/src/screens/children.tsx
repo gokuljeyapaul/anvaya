@@ -22,11 +22,20 @@ export function ChildrenScreen() {
   }
   if (isAdding) return <Add page={state.data} flow={flow} close={close} />
   return (
-    <Page title={copy.children.title} back="/me" bar>
+    <Page
+      title={copy.children.title}
+      heading={<span lang={langs.children.title}>{copy.children.title}</span>}
+      back="/me"
+      bar
+    >
       <p className="soft" lang={langs.children.text}>
         {copy.children.text}
       </p>
-      {children.length === 0 && <p className="soft">{copy.children.none}</p>}
+      {children.length === 0 && (
+        <p className="soft" lang={langs.children.none}>
+          {copy.children.none}
+        </p>
+      )}
       <ul className="lines">
         {children.map(({ id, name, ageBand }) => (
           <li key={id}>
@@ -38,13 +47,16 @@ export function ChildrenScreen() {
         ))}
       </ul>
       {homes.length === 0 ? (
-        <p className="small soft">{copy.children.noHome}</p>
+        <p className="small soft" lang={langs.children.noHome}>
+          {copy.children.noHome}
+        </p>
       ) : (
         <button
           className="big quiet"
           onClick={() => {
             setIsAdding(true)
           }}
+          lang={langs.children.add}
           data-step="children.new"
         >
           {copy.children.add}
@@ -67,7 +79,7 @@ function Add({ page, flow, close }: { page: ChildrenPage; flow: Flow; close: () 
     })
   }
   return (
-    <Page title={copy.children.add}>
+    <Page title={copy.children.add} heading={<span lang={langs.children.add}>{copy.children.add}</span>}>
       <ChildFields about={about} change={setAbout} send={send}>
         <Where homes={homes} circleId={circleId} choose={setCircleId} />
         <label className="tick">
@@ -84,7 +96,13 @@ function Add({ page, flow, close }: { page: ChildrenPage; flow: Flow; close: () 
           </span>
         </label>
         <ChildTroubleNote why={isGuardian && trouble === 'guardian' ? null : trouble} />
-        <button className="big" type="submit" disabled={doing === 'working'} data-step="child.make">
+        <button
+          className="big"
+          type="submit"
+          disabled={doing === 'working'}
+          lang={langs.children.make}
+          data-step="child.make"
+        >
           {doing === 'working' ? copy.children.making : copy.children.make}
         </button>
         <button type="button" className="plain" onClick={close}>
