@@ -230,3 +230,8 @@
     align-items: start;
   }
 }
+
+/* Nobody plays theatre on a hard day. */
+.page:has(.hard-day) .rise {
+  display: none;
+}

@@ -9,7 +9,7 @@ export function Help({ forChild }: { forChild: boolean }) {
   const [{ words: copy, langs }] = useLanguage()
   const { first, more } = helpFor(HOME_COUNTRY, forChild)
   return (
-    <section className="plainly" lang={langs.help.text} data-step="check.help">
+    <section className="plainly hard-day" lang={langs.help.text} data-step="check.help">
       <p role="status">{copy.help.text}</p>
       {first.length > 0 && (
         <div className="calls">
