@@ -19,6 +19,7 @@ export const dictation: Job = {
     const { id, language, heldBack, says: text } = letter
     return {
       id,
+      language,
       rows: ['dictatedKept', 'dictatedTidy', 'dictatedAdded'],
       heldBack,
       paise: paiseToSay(text) + paiseToDictate(text),

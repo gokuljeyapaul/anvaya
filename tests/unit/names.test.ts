@@ -17,6 +17,8 @@ const CHOOSES: [string, (name: string) => object][] = [
   ['startCircle', (name) => ({ name: 'Raman family', teller: { ...teller, name } })],
   ['startCircle', (name) => ({ name: 'Raman family', teller: { ...teller, callName: name } })],
   ['changeCircle', (name) => ({ circleId: id, name })],
+  ['addMember', (name) => ({ circleId: id, ...teller, name })],
+  ['addMember', (name) => ({ circleId: id, ...teller, callName: name })],
   ['invite', (name) => ({ circleId: id, who: { ...who, name } })],
   ['invite', (name) => ({ circleId: id, who: { ...who, callName: name } })],
   ['changeMember', (name) => ({ circleId: id, personId: id, name })],

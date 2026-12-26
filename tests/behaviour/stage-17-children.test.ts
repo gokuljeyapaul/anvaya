@@ -11,7 +11,8 @@ import {
   previewFor,
   removeChild,
 } from '../support/children'
-import { seeCircles } from '../support/home'
+import { asks, seeThread, tells } from '../support/conversations'
+import { seeCircles, seeNews } from '../support/home'
 import { seeChildren, seeStories, seeStory, seeView, shelves, TITLE, VIEW_OPEN, withAChild } from '../support/children'
 import { openView, tellsAStory } from '../support/children'
 import { membersOf, PASSWORD, relativeIn, send } from '../support/circles'
@@ -19,9 +20,9 @@ import { everything } from '../support/housekeeping'
 import { seeLetter, sendLetter } from '../support/letters'
 import { wav } from '../support/made/wav'
 import { sends } from '../support/media'
-import { must } from '../support/people'
+import { ask, must, QUESTION } from '../support/people'
 import { lendVoice } from '../support/readings'
-import { changePost, createPost, seeChildPosts, seePost, writes } from '../support/timelines'
+import { changePost, createPost, seeChildPosts, seePost, seeTimeline, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { WEBM } from '../support/made/voices'
@@ -142,5 +143,35 @@ describe('17. Children', () => {
     must(await removeChild(meera.call, child.id))
     expect(must(await seePost(arjun.call, id))).toMatchObject({ text: 'Her first tooth', author: { name: 'Meera' } })
     expect(JSON.stringify(await everything(world))).not.toContain('Kuttima')
+  })
+
+  it('17.11 An adult can ask something for their own child. Whoever is asked, and the circle, see that it is for that child, with the adult named as the one who asks.', async () => {
+    const { arjun, meera, circle, child } = await withAChild(world)
+    const kavya = await relativeIn(world, circle, 'Kavya')
+    const { id } = await asks(meera, circle, arjun, 'Why is the sea salty?', child.id)
+    await world.settle()
+    const askedBy = async ({ call }: typeof meera) => {
+      const [question] = must(await seeThread(call, { id })).turns
+      const { items: cards } = must(await call('seeThreads', { circleId: circle.id }))
+      const { items: entries } = must(await seeTimeline(call))
+      const entry = entries.find(({ kind, turn }) => kind === 'question' && turn?.threadId === id)
+      const card = cards.find((one) => one.id === id)
+      expect([question?.author, card?.askedBy, entry?.from]).toEqual(
+        Array(3).fill({ personId: meera.id, name: 'Meera' }),
+      )
+      return [question?.forChild, card?.forChild, entry?.turn?.forChild]
+    }
+    const named = { name: 'Kuttima' }
+    expect(await askedBy(arjun)).toEqual([named, named, named])
+    expect(must(await seeNews(arjun.call)).items).toContainEqual(
+      expect.objectContaining({ threadId: id, forChild: named }),
+    )
+    await tells(arjun, meera, { id })
+    await world.settle()
+    expect(await askedBy(kavya)).toEqual([named, named, named])
+    // Only her own adult gets the id.
+    expect(await askedBy(meera)).toEqual(Array(3).fill({ ...named, childId: child.id }))
+    const input = { circleId: circle.id, tellerId: meera.id, question: QUESTION, withoutJoining: false }
+    expect(await ask(arjun.call, { ...input, forChildId: child.id })).toEqual(NOT_FOUND)
   })
 })

@@ -16,6 +16,8 @@ export interface Understood {
   want: string
   /** One of the names it was given, or null. */
   name: string | null
+  /** It understood, and the helper has no way to do it. */
+  isBeyondIt?: boolean
 }
 export interface HelperPort {
   /** One short thing somebody said. */

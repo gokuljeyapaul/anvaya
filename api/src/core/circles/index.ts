@@ -6,7 +6,7 @@ import { kindOf, PlainError } from '../plain-error'
 import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { createMembers } from './members'
-import { addMember, lockCircle, saveCallName } from './places'
+import { lockCircle, makePlace } from './places'
 import type { CircleLimits } from './places'
 import { findCircle, seeCircle, seeMember } from './see-circle'
 
@@ -44,14 +44,7 @@ export function createCircles(needs: CirclesNeeds) {
           starter,
         ])
         if (teller) {
-          const personId = await insertedId<PersonId>(
-            tx,
-            "insert into person (name, wanted_name, language) values ('?', $1, $2) returning id",
-            [teller.name, teller.language],
-          )
-          await addMember(tx, { circleId, personId, invitedBy: null })
-          await saveCallName(tx, { circleId, callerId: starter, personId, name: teller.callName })
-          named.push({ kind: 'person', id: personId })
+          named.push({ kind: 'person', id: await makePlace(tx, starter, circleId, teller) })
         }
         for (const which of named) await safety.mark(tx, which, starter)
         return { circleId, named }

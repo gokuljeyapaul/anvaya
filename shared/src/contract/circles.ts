@@ -19,12 +19,15 @@ import {
 import { NewTag } from '../tag'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
 
+/** Someone without an account, by their name and by what the person adding them calls them. */
+const Newcomer = z.object({ name: NewName, callName: NewName, language: Language })
+
 /** What whoever invites them would say. Only they see it, and only they can make it theirs. */
 const Suggested = { tag: NewTag.optional() }
 /** Someone already in the circle without a login, such as Appa, or someone new to it. */
 const Invitee = z.union([
   z.object({ kind: z.literal('already_here'), personId: PersonId, ...Suggested }),
-  z.object({ kind: z.literal('new'), name: NewName, callName: NewName, language: Language, ...Suggested }),
+  Newcomer.extend({ kind: z.literal('new'), ...Suggested }),
 ])
 
 const InCircle = z.object({ circleId: CircleId, personId: PersonId })
@@ -52,7 +55,7 @@ export const circles = endpoints({
     access: signedIn,
     input: z.object({
       name: NewName,
-      teller: z.object({ name: NewName, callName: NewName, language: Language }).optional(),
+      teller: Newcomer.optional(),
       withoutChildren: z.boolean().optional(),
     }),
     output: Circle,
@@ -104,6 +107,18 @@ export const circles = endpoints({
     access: member('see_circle', 'circle'),
     input: z.object({ circleId: CircleId }),
     output: listOf(Member),
+  },
+  /** They have no account, and can then be asked by a private link, or invited to take their place. */
+  addMember: {
+    method: 'POST',
+    path: '/circles/:circleId/members',
+    summary: 'Add somebody without an account to a circle',
+    tag: 'Circles',
+    statuses: [201],
+    made: { at: '/circles/:circleId/members/:personId', from: 'id' },
+    access: member('add_member', 'circle'),
+    input: Newcomer.extend({ circleId: CircleId }),
+    output: Member,
   },
   leaveCircle: {
     method: 'DELETE',

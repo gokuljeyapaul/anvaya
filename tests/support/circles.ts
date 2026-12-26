@@ -1,5 +1,5 @@
 import { contract } from '@anvaya/shared'
-import type { Circle, Member, Named, Output, Person, PersonId } from '@anvaya/shared'
+import type { Circle, Member, Named, Output, Person, PersonId, RequestInput } from '@anvaya/shared'
 import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
 import { ARJUN } from './people'
@@ -89,3 +89,7 @@ export async function invitationFor(world: World, name: string): Promise<string>
   if (token === undefined) throw new Error(`${name} was never invited`)
   return token
 }
+
+/** Somebody without an account, in a circle that is there already. */
+export const addMember = (call: Call, circle: Pick<Circle, 'id'>, about: Omit<RequestInput<'addMember'>, 'circleId'>) =>
+  call('addMember', { circleId: circle.id, ...about })

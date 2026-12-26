@@ -37,6 +37,7 @@ export function createCircleHandlers(
       return DONE
     },
 
+    addMember: async (input, { caller }) => orRefused(await circles.add(caller.personId, input)),
     removeMember: async (input, { caller }) => {
       allow(await circles.remove(caller.personId, input), 'removed')
       return DONE

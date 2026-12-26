@@ -46,10 +46,6 @@ export const ParentRequest = z.object({
 })
 export type ParentRequest = z.infer<typeof ParentRequest>
 
-/** Whom an adult made something for. The id is only there for that adult. */
-export const ForChild = z.object({ name: Name, childId: ChildId.optional() })
-export type ForChild = z.infer<typeof ForChild>
-
 /** Chosen by the adult, because the question that the story answered was never judged. */
 export const StoryTitle = Name
 

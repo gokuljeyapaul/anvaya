@@ -1,9 +1,10 @@
 import type { Input, Output, PersonId, ThreadCard, TurnId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
 import { checkFor } from '../../access/safe'
+import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
-import { leaveOutCheck } from '../for-child'
-import type { Unchecked } from '../for-child'
+import { forChild, leaveOutNulls } from '../for-child'
+import type { Found } from '../for-child'
 import { named } from '../named'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -25,12 +26,15 @@ export async function readThreads(
 ): Promise<Output<'seeThreads'> | null> {
   const from = placeIn(before)
   if (from === undefined) return null
-  const rows = await db.query<Unchecked<Omit<ThreadCard, 'readAloud'>> & Place & { questionId: TurnId | null }>(
+  const rows = await db.query<
+    Found<Omit<ThreadCard, 'readAloud' | 'title'>> & Place & { questionId: TurnId | null; title: string | null }
+  >(
     `with card as (
        select thread.id, thread.circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
               ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
               (${heard(`turn.kind = 'question'`, 'turn.id')} limit 1) as "questionId",
-              not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place,
+              (${heard(`turn.kind = 'question'`, forChild('turn', '$2'))} limit 1) as "forChild",
+              ${titleFor('$2')} as title, not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place,
               (select ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} from turn
                 where turn.thread_id = thread.id and turn.kind = 'question' order by turn.created_at limit 1) as check
          from thread
@@ -43,9 +47,10 @@ export async function readThreads(
   )
   const { shown, next } = pageFrom(rows, limit)
   const items: ThreadCard[] = []
-  for (const { questionId, ...card } of shown) {
+  for (const { questionId, title, ...card } of shown) {
     const isForThem = questionId !== null && card.teller.personId === viewer
-    items.push({ ...leaveOutCheck(card), readAloud: isForThem ? await readAloudOf(db, questionId) : null })
+    const readAloud = isForThem ? await readAloudOf(db, questionId) : null
+    items.push({ ...leaveOutNulls(card), ...(title !== null && { title }), readAloud })
   }
   return { items, next }
 }
