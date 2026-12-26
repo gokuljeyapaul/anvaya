@@ -5,12 +5,53 @@ Country, language and time zone are three different things, and none of them say
 | What          | Where it lives                                                                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Country**   | Whom to call is in `shared/src/contacts.json`. Nobody can choose a country for it yet, so everybody sees India's, with "Not in India?" and a directory |
-| **Language**  | Each profile has one. The words are in each design's `src/copy/`, one file for each language                                                           |
+| **Language**  | Each profile has one, for its stories and for the app. The words are in each design's `src/copy/`: English in `en.ts`, others in `languages/`          |
 | **Time zone** | Each profile has one, from the city its owner typed. It decides when a day begins and when a letter lands                                              |
 
 **To add a country,** add it to `contacts.json`, with its emergency number, and for each number where it is from. `checked` stays `null` until a person has opened those pages, and then has the day. A new helpline also needs its words in every copy file that has `help`. No screen changes. Never guess where somebody is.
 
-**To add a language,** a fluent speaker writes or checks its words. Until then it shows the English ones about help, and never a machine's. What the page behind a private link says aloud is apart, in `web/src/copy/answer-page/words.json`: with its own `checked`, and nothing is offered before.
+## The languages of the app
+
+People choose with the globe. English, Tamil, Hindi, Telugu, Kannada and Malayalam can be offered, and only those that have a file are. **There is no file yet.**
+
+**Ordinary words may be translated by AI,** and the app says so until a fluent reader has checked them. It happens once, ahead of time, and never on a visit. The answers are files in the repository, so people can correct them.
+
+**Some words never are.** They stay English until a fluent person has written and checked them, because a wrong word there can hurt somebody:
+
+- help and helplines
+- consent, also "May Anvaya write this down?" with its yes and no
+- what is checked for harm, and what is held
+- privacy, reporting, and what children may do
+
+In `en.ts` they stand inside `byPeople(...)`. The script leaves them out, and the app shows no machine's words in their place. A test also looks for words such as "harm" or "agree" outside of it. It knows only those words, so whoever writes the copy has to think too.
+
+### Having it translated
+
+```sh
+npm run translate-app -- ta-IN            # the words in web/
+npm run translate-app -- ta-IN web-grey   # those of another design
+```
+
+1. It shows each English sentence that is new or has changed, and the most it can cost. It pays only after a typed "yes", at most ₹15 in one run, and never in CI. The key is `SARVAM_API_KEY` in `api/.dev.vars`.
+2. It asks Sarvam's chat model, 20 sentences at once, and keeps each answer as it comes. At the first trouble it stops.
+3. It looks at every answer: what is filled in, the numbers, the letters and the length. What is wrong stays English, and it says why. That a sentence is _good_ it can't say.
+4. Commit `src/copy/languages/ta-IN.json`.
+
+It costs less than Sarvam Translate, and that one can't be told what a word is for. "Open" may be a button, or a shop. For about 16,000 characters of English, one language is ₹31 with Sarvam Translate, and at most ₹11 with the chat model. Neither is with tax. The chat model has an introductory price, so look at docs.sarvam.ai first, and change `chat-prices.ts` when it is another one.
+
+### Checking it
+
+For a fluent reader. The file has the English and the translation of each sentence beside each other.
+
+- `byAi`: correct what is wrong in `to`. When all of it was read, write the day into `checked`. The app then no longer says that AI translated it. When a machine adds a sentence, `checked` goes back to `null`.
+- `byPeople`: write what is `null`. Leave out nothing. Nothing of it is shown before its own `checked` has a day. After that, set it back to `null` yourself if you change something that nobody has read.
+- Leave `{name}` and the like as they are. `one` is for exactly 1, and `other` for the rest.
+
+When the English changes, the old translation no longer counts, and that sentence is English until it is translated again.
+
+What the page behind a private link says **aloud** is apart, in `web/src/copy/answer-page/words.json`. There nothing comes from a machine, and nothing is offered before it is checked.
+
+**To add another language,** add its name to `languages.ts`, its letters to `scripts/app-words/check.ts`, and its respectful "you" to `app-words.ts`. One that is written from right to left has to wait: see below.
 
 ## Contact details
 
@@ -21,11 +62,9 @@ Country, language and time zone are three different things, and none of them say
 
 ## What else stands in the way
 
-Nothing here is built yet.
-
-- **Dates and numbers:** the order, the names of the months, and other digits.
-- **Plurals:** some languages have more than two forms.
-- **Right to left:** Urdu, Sindhi and Kashmiri, so the whole page turns around.
-- **Names:** which comes first, and what a family calls somebody, such as Appa or Paati.
+- **Right to left:** Urdu, Sindhi and Kashmiri, so the whole page turns around. `dir` is set already, but no design was tried with it.
+- **Other digits** and other calendars. Numbers, plurals, lists and days already follow the language.
+- **Names:** which comes first, and what a family calls somebody, such as Appa or Paati. Many languages join an ending to a name, and the app can't. So a sentence has to be built without one.
+- **Emails** are English.
 - **Legal texts:** agreeing, privacy, the age of a child, and whom to tell about abuse differ from country to country.
 - **Languages the AI knows:** Sarvam knows Indian languages and English, and `Language` in the contract has only those.
