@@ -97,9 +97,11 @@ export function createChildCircles(call: Call, childId: ChildId, everyMs?: numbe
     )
     if (!all.ok) return all
     const [me, { items: circles }, child, { items: said }, { items: parents }] = all.data
-    const other = parents.find(({ personId }) => personId !== me.id) ?? null
-    const mayAsk = other ? [] : whoMayBeAsked(me.id, membersOf(circles))
-    return { ok: true, data: { me, child, places: placesOf(me.id, circles, said), other, mayAsk } }
+    const members = membersOf(circles)
+    const called = <T extends Named>(one: T): T => ({ ...one, name: nameIn(members, one) })
+    const other = parents.map(called).find(({ personId }) => personId !== me.id) ?? null
+    const places = placesOf(me.id, circles, said).map((one) => ({ ...one, waitsFor: one.waitsFor.map(called) }))
+    return { ok: true, data: { me, child, places, other, mayAsk: other ? [] : whoMayBeAsked(me.id, members) } }
   }, everyMs)
   const state = madeOf([page, did, steppedBack], (): ChildCirclesState => {
     const name = steppedBack.now()
