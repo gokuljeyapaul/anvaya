@@ -2,6 +2,7 @@ import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from 
 import { begin } from './begin'
 import { circle } from './circle'
 import { help } from './help'
+import { post } from './post'
 
 const TRY_AGAIN = 'Try again'
 const FAILED = "That didn't work. Please try again in a moment."
@@ -10,6 +11,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 export const en = {
   ...begin,
   ...circle,
+  ...post,
   help,
   back: 'Back',
   loading: 'One moment…',

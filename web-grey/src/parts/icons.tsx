@@ -9,6 +9,14 @@ const PATHS = {
     </>
   ),
   pen: <path d="M4 20l1-4L16 5l3 3L8 19z" />,
+  picture: (
+    <>
+      <rect x="3" y="6" width="18" height="14" rx="3" />
+      <path d="M8 6l1.5-2h5L16 6" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  page: <path d="M6 3h8l4 4v14H6zM9 11h6M9 15h6" />,
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   circles: (
     <>

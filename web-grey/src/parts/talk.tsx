@@ -8,7 +8,7 @@ interface TalkProps {
   sound: PlayerState
   secondsAllowed: number
   /** Which flow this is part of. It begins the names of the steps. */
-  part: 'ask' | 'answer'
+  part: 'ask' | 'answer' | 'post'
   /** What it says before they press. */
   idle?: string
   flow: {

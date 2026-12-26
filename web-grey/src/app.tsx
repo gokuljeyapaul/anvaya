@@ -10,6 +10,7 @@ import { CirclesScreen, HomeScreen } from './screens/home'
 import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
 import { ListenScreen } from './screens/listen'
+import { PostScreen } from './screens/post'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
 import { ThingScreen } from './screens/thing'
@@ -27,6 +28,7 @@ export function App() {
     const start = { personId: given('person'), circleId: given('circle'), words: given('words') }
     return <AskScreen key={address} start={start} />
   }
+  if (pathname === '/post') return <PostScreen key={address} circleId={searchParams.get('circle') ?? undefined} />
   return <OneOf pathname={pathname} />
 }
 

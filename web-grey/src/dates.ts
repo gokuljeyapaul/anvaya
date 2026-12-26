@@ -14,6 +14,13 @@ export function arrived(iso: string, words: { today: string; yesterday: string }
   return days < 300 ? shown({ day: 'numeric', month: 'short' }) : shown({ month: 'short', year: 'numeric' })
 }
 
+/** A day to come, such as Tuesday 29 December. */
+export function onDay(day: string): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  const at = new Date(year, month - 1, date)
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(at)
+}
+
 /** When something happened, only as exactly as anybody knows: 1974, June 1974, or 2 June 1974. */
 export function happenedOn({ year, month, day }: Happened): string {
   if (month === undefined) return String(year)

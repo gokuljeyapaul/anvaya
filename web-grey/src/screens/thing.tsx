@@ -1,12 +1,14 @@
 import type { Check, ForChild, Letter, Media, Memory, Named, Post } from '@anvaya/shared'
 import type { ReactNode } from 'react'
-import { nameIn, useSounds, useThing } from '../../../web/src/flows'
-import type { ThingPage, Which } from '../../../web/src/flows'
+import { canTakeBack, nameIn, useSounds, useThing } from '../../../web/src/flows'
+import type { Thing, ThingPage, Which } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { happenedOn } from '../dates'
 import { CheckNote } from '../parts/check-note'
 import { Files } from '../parts/files'
 import type { Sounds } from '../parts/files'
+import { AboutLetter } from '../parts/letter'
+import { MyPost } from '../parts/mine'
 import { NotNow, Page } from '../parts/page'
 import { Link } from '../router'
 
@@ -19,21 +21,42 @@ export function ThingScreen({ which }: { which: Which }) {
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, members, thing } = state.data
   const seen = { me, members, sounds }
+  if (state.data.doing.is === 'taken_away') return <Gone thing={thing} />
   switch (thing.kind) {
     case 'post':
-      return <PostPage post={thing.post} seen={seen} />
+      return (
+        <PostPage post={thing.post} seen={seen}>
+          {thing.post.circles && <MyPost post={thing.post} page={state.data} flow={flow} />}
+        </PostPage>
+      )
     case 'letter':
-      return <LetterPage letter={thing.letter} seen={seen} />
+      return (
+        <LetterPage letter={thing.letter} seen={seen}>
+          <AboutLetter letter={thing.letter} page={state.data} flow={flow} />
+        </LetterPage>
+      )
     case 'memory':
       return <MemoryPage memory={thing.memory} seen={seen} />
   }
+}
+
+function Gone({ thing }: { thing: Thing }) {
+  const isForAll = thing.kind === 'post' || (thing.kind === 'letter' && canTakeBack(thing.letter))
+  return (
+    <Page title={en.mine.gone.title}>
+      <p className="soft">{isForAll ? en.mine.gone.text : en.mine.gone.removed}</p>
+      <Link to="/" className="big end" data-step="thing.gone">
+        {en.sent.done}
+      </Link>
+    </Page>
+  )
 }
 
 /** Null for themselves. */
 const whoIs = ({ me, members }: Seen, who: Named) =>
   who.personId === me.id ? null : (nameIn(members, who) ?? en.somebody)
 
-function PostPage({ post, seen }: { post: Post; seen: Seen }) {
+function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: ReactNode }) {
   const { happened, changed, circles, check, forChild } = post
   return (
     <Page title={whoIs(seen, post.author) ?? en.thing.yours} back={backTo(circles?.[0])}>
@@ -44,11 +67,12 @@ function PostPage({ post, seen }: { post: Post; seen: Seen }) {
       </About>
       <Checked check={check} forChild={forChild} />
       <Said thing={post} sounds={seen.sounds} />
+      {children}
     </Page>
   )
 }
 
-function LetterPage({ letter, seen }: { letter: Letter; seen: Seen }) {
+function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; children: ReactNode }) {
   const { to, check, forChild } = letter
   return (
     <Page title={en.thing.letterFrom(whoIs(seen, letter.from))} back="/">
@@ -57,6 +81,7 @@ function LetterPage({ letter, seen }: { letter: Letter; seen: Seen }) {
       </About>
       <Checked check={check} forChild={forChild} />
       <Said thing={letter} sounds={seen.sounds} />
+      {children}
     </Page>
   )
 }

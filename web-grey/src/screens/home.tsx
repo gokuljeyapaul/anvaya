@@ -1,7 +1,8 @@
 import type { Circle, NewsItem, PersonId } from '@anvaya/shared'
-import { useHome } from '../../../web/src/flows'
+import { nameIn, useHome } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { onDay } from '../dates'
 import { Face, initialOf } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
 import { StartCircle } from '../parts/start-circle'
@@ -21,6 +22,7 @@ export function HomeScreen() {
       {first && <First news={first} />}
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
+      <Envelopes envelopes={state.data.envelopes} circles={circles} />
       {others.length > 0 && (
         <section className="col">
           <h2>{en.home.alsoNew}</h2>
@@ -40,6 +42,28 @@ export function HomeScreen() {
         </section>
       )}
     </Page>
+  )
+}
+
+/** Only who it is from, and when. What is in it stays a surprise. */
+function Envelopes({ envelopes, circles }: Pick<Home, 'envelopes' | 'circles'>) {
+  if (envelopes.length === 0) return null
+  const members = circles.flatMap((circle) => circle.members)
+  return (
+    <section className="col">
+      <h2>{en.envelopes.title}</h2>
+      <ul className="col">
+        {envelopes.map(({ id, from, landsOn, forChild }) => (
+          <li key={id} className="card outlined" data-step="home.envelope">
+            <b>{en.envelopes.from(nameIn(members, from) ?? en.somebody)}</b>
+            <span className="small soft">
+              {en.envelopes.lands(onDay(landsOn))}
+              {forChild && ` · ${en.forChild(forChild.name)}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

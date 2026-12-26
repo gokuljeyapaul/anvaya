@@ -45,8 +45,11 @@ function People({ circle: { id: circleId, members }, me }: { circle: Circle; me:
           </li>
         ))}
       </ul>
+      <Link to={`/post?circle=${circleId}`} className="big" data-step="post.open">
+        {en.post.open}
+      </Link>
       {members.length > 1 && (
-        <Link to={`/ask?circle=${circleId}`} className="big">
+        <Link to={`/ask?circle=${circleId}`} className="big quiet">
           {en.circle.ask}
         </Link>
       )}
