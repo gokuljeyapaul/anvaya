@@ -7,6 +7,7 @@ export type { AskTrouble } from './ask-trouble'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
 export type { AboutChild, ChildPage, ChildrenPage, ChildState, ChildTrouble, NewChild } from './children'
+export type { ChildViewState, HandOver, LeaveTrouble } from './child-view'
 export type { ChildPosts } from './child-posts'
 export type { ForOne } from './for-child'
 export type { CirclePage, TimelineItem } from './circle'
@@ -23,6 +24,8 @@ export {
   useAsk,
   useChild,
   useChildPosts,
+  useChildView,
+  useChildsPhone,
   useChildren,
   useCircle,
   useFile,
@@ -30,6 +33,7 @@ export {
   useInvite,
   useJoin,
   useGathering,
+  useHandOver,
   useLettersOut,
   useListen,
   usePosting,

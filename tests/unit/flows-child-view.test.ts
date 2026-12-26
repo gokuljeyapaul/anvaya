@@ -145,7 +145,7 @@ describe('whose hand the phone is in', () => {
     expect(phone.now()).toBe(true)
     await call('leaveChildView', { proof: { password: 'x' } })
     expect(phone.now()).toBe(false)
-    await call('openChildView', { childId: 'k' as never })
+    await call('openChildView', { childId: 'k' })
     expect(phone.now()).toBe(true)
     await call('seeChildStories', {})
     expect(phone.now()).toBe(false)
