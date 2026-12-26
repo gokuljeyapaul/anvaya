@@ -26,11 +26,11 @@ const cameSince = (kind: 'post' | 'memory', viewer: Param) => `exists (
   select 1 from ${kind}_circle at join circle_member mine on mine.circle_id = at.circle_id
    where at.${kind}_id = ${kind}.id and mine.person_id = ${viewer} and mine.removed_at is null
      and at.shared_at <= now() and at.shared_at > mine.came_at)`
-/** It landed since then. Somebody who left keeps their letters. */
-const landedSince = (viewer: Param) => `exists (
+/** To them alone, however long it waited. Or to everyone, and it landed since then. */
+const landedSince = (viewer: Param) => `(not letter.to_everyone or exists (
   select 1 from letter_delivery came join circle_member mine
       on mine.circle_id = letter.circle_id and mine.person_id = came.person_id
-   where came.letter_id = letter.id and came.person_id = ${viewer} and came.lands_at > mine.came_at)`
+   where came.letter_id = letter.id and came.person_id = ${viewer} and came.lands_at > mine.came_at))`
 
 /** As SQL over the table of its kind, for what they may see. The same wherever they see it. */
 const isNew = (kind: Kind, viewer: Param) => `(${kind}.${MAKER[kind]} <> ${viewer}

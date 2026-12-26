@@ -167,7 +167,7 @@ it('a story from before somebody came isn’t new to them, and what is added to 
   const card = async () => must(await seeCircleTimeline(kamala.call, family)).items[0]
   expect(must(await seeNews(kamala.call)).items).toEqual([])
   expect([(await card())?.isNew, await hasNew(kamala.call, family)]).toEqual([false, false])
-  expect(await hasNew(arjun.call, family), 'who asked').toBe(false)
+  expect(await hasNew(arjun.call, family), 'who asked, and waits for it').toBe(true)
 
   const turn = must(await addSide(meera.call, threadId, 'And it rained'))
   expect(must(await seeNews(kamala.call)).items).toMatchObject([{ kind: 'story', turnId: turn.id }])

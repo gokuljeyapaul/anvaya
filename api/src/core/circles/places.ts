@@ -34,8 +34,8 @@ export async function mayBeInOneMore(tx: DatabasePort, personId: PersonId, limit
 }
 
 /**
- * Someone who comes back is an ordinary member, whatever they were before, and nothing from then is new to them. Only whether they are who they were taken for
- * stays as open as it was.
+ * Someone who comes back is an ordinary member, whatever they were before. What was there until now isn't new to them.
+ * Only whether they are who they were taken for stays as open as it was.
  */
 export async function addMember(
   tx: DatabasePort,

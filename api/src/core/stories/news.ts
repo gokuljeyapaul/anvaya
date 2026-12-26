@@ -10,8 +10,15 @@ import { isoTime } from '../time'
 
 const AT = microseconds('arrived_at')
 
-/** What others have said that $1 hasn't heard yet, as SQL beside `WHEN_AND_HEARD`. */
-export const IS_UNHEARD = `(turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at))`
+/**
+ * What others have said that is new to $1, as SQL beside `WHEN_AND_HEARD`: they haven't heard it, and it came since they
+ * are in the circle. Between them and somebody else it waits for them, however long ago that was. The same rule for
+ * posts, letters and memories is in timelines/new.ts.
+ */
+export const IS_UNHEARD = `(turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at)
+  and ($1 in (thread.asked_by, thread.teller_id) or exists (
+    select 1 from circle_member mine
+     where mine.circle_id = thread.circle_id and mine.person_id = $1 and arrived_at > mine.came_at)))`
 const IS_NEW = `${IS_UNHEARD} and ${mayHear('$1')}`
 export const WHEN_AND_HEARD = `
        cross join lateral (select ${heardSince('$1')} as arrived_at) reached
