@@ -247,3 +247,11 @@
 .rise.for-room {
   display: none;
 }
+
+/* Before the app is there. */
+#root:has(> .coming) {
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  background: var(--night);
+}
