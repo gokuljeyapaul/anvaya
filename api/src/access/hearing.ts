@@ -26,12 +26,17 @@ const isOpenStory = (turn: string) => `(${turn}.speaker_confirmed_by is not null
   and ${isFine({ kind: 'turn', id: `${turn}.id` })})`
 
 /**
- * Whether the whole circle can hear a story in a thread, or a side that was added to it, as SQL over `thread`. Then it
- * may hear the question too, which stays when its story is deleted, and anybody may add a side.
+ * Whether the whole circle can hear a story in a thread, or anything that was added to it, as SQL over `thread`. Then it
+ * may hear the question too, which stays when its story is deleted, and anybody may add a side. A side counts as well
+ * when the one between was closed, or once it became a story of its own. A new question that started there doesn't:
+ * whoever asked it may have heard more than the circle.
  */
 export const hasOpenStory = `exists (
-  select 1 from turn story where ${isOpenStory('story')} and story.thread_id in (
-    select thread.id union all select side.id from thread side where side.side_of = thread.id))`
+  with recursive told as (
+    select thread.id union all
+    select side.id from told join thread side on side.side_of = told.id or (side.started_from = told.id
+      and not exists (select 1 from turn asked where asked.thread_id = side.id and asked.kind = 'question')))
+  select 1 from told join turn story on story.thread_id = told.id where ${isOpenStory('story')})`
 
 /**
  * Who may hear a turn, as SQL over `turn` and `thread`. The one definition: can() and every list use it.

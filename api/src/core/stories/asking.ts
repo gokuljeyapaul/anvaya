@@ -3,12 +3,14 @@ import { isStillCore } from '../../access/core-member'
 import type { Counting } from '../../access/counting'
 import { mayHear } from '../../access/hearing'
 import { saidNotThem } from '../../access/knowing'
+import { lastAsked } from '../../access/reaching'
 import { hasBlocked } from '../../access/safe'
 import { isStillIn } from '../../access/still-in'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor, Refusal } from '../media'
 import type { Describe } from './describing'
+import { holdGathering } from './holding'
 import { createLink, createLinkCount, mayUseLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { findThread, readThread } from './threads'
@@ -96,11 +98,12 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
   /** Null as for `begin`, and for whoever was asked in the first place. */
   async function passOn(tx: DatabasePort, question: Question, { threadId, gatheringId, tellerId, said, next }: Held) {
     if (!said || question.tellerId === tellerId) return null
-    if (next) {
+    if (next?.tellerId === question.tellerId) {
+      if (!(await isStillIn(tx, question.tellerId, [question.circleId]))) return null
       if (question.byLink) await cancelUnused(tx, next.threadId)
       return { ...(await opened(tx, next.threadId, question)), isNew: false }
     }
-    const asked = await begin(tx, question, said, { gatheringId, insteadOf: threadId })
+    const asked = await begin(tx, question, said, { gatheringId, insteadOf: next?.threadId ?? threadId })
     return asked && { ...asked, isNew: true }
   }
 
@@ -150,9 +153,11 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
       }
       const saved = () => db.transaction(save)
       const counted = () => (byLink ? countedLink(asker, saved) : saved())
-      const before = await askedInstead(db, threadId)
+      const before = await askedInstead(db, asker, threadId)
       if (!before) return 'not_found'
-      const asked = await (before.tellerId === tellerId ? counted() : countedHere(asker, before.gatheringId, counted))
+      const asked = await (before.next?.tellerId === tellerId
+        ? counted()
+        : countedHere(asker, before.gatheringId, counted))
       return !asked || typeof asked === 'string' ? asked : lookedAt(asker, asked)
     },
   }
@@ -179,13 +184,19 @@ const hearsThere = async (tx: DatabasePort, viewer: PersonId, circleId: CircleId
   ).length > 0
 
 /** Whom else a question was put to, before anything is held. */
-async function askedInstead(db: DatabasePort, threadId: ThreadId) {
-  const [thread] = await db.query<{ gatheringId: GatheringId; tellerId: PersonId | null }>(
-    `select thread.gathering_id as "gatheringId", next.teller_id as "tellerId"
-       from thread left join thread next on next.instead_of = thread.id where thread.id = $1`,
-    [threadId],
+async function askedInstead(db: DatabasePort, asker: PersonId, threadId: ThreadId) {
+  const [thread] = await db.query<{ gatheringId: GatheringId; next: Next | null }>(
+    `select gathering_id as "gatheringId", ${lastAsked('$2')} as next from thread where id = $1`,
+    [threadId, asker],
   )
   return thread
+}
+
+/** The last one who was asked instead. Nobody else is, while they can answer or once they did. */
+interface Next {
+  threadId: ThreadId
+  tellerId: PersonId
+  isBusy: boolean
 }
 
 interface Held {
@@ -197,16 +208,16 @@ interface Held {
   said: Said | null
   /** As far as whoever asked may know, so nothing says that a story is held. */
   isTold: boolean
-  next: { threadId: ThreadId; tellerId: PersonId } | null
+  next: Next | null
 }
 
-/** Only a question that still waits, and only to one other person. */
+/** Only a question that still waits, and only to one other person at a time. */
 const mayGoTo = ({ said, isTold, next }: Held, tellerId: PersonId) =>
-  said !== null && (next ? next.tellerId === tellerId : !isTold)
+  said !== null && (next?.tellerId === tellerId || !(isTold || next?.isBusy))
 
 /** Until the transaction ends, nobody else hands it over. */
 async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadId): Promise<Held | undefined> {
-  await tx.query('select 1 from thread where id = $1 for no key update', [threadId])
+  await holdGathering(tx, threadId)
   const [held] = await tx.query<Held>(
     `select thread.id as "threadId", circle_id as "circleId", gathering_id as "gatheringId", teller_id as "tellerId",
             (select json_build_object('text', text, 'recording', case when audio_path is not null
@@ -214,8 +225,7 @@ async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadI
                from turn where thread_id = thread.id and kind = 'question' order by created_at limit 1) as said,
             exists (select 1 from turn
                      where turn.thread_id = thread.id and turn.kind = 'story' and ${mayHear('$2')}) as "isTold",
-            (select json_build_object('threadId', next.id, 'tellerId', next.teller_id)
-               from thread next where next.instead_of = thread.id) as next
+            ${lastAsked('$2')} as next
        from thread where id = $1`,
     [threadId, asker],
   )

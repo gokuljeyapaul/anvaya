@@ -1,5 +1,6 @@
 import type { Input, Output, PersonId, ThreadCard, ThreadId, TurnId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { isInVain, isWithSomebodyElse } from '../../access/reaching'
 import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
@@ -21,10 +22,10 @@ const isQuestion = `exists (select 1 from turn where turn.thread_id = thread.id 
 
 /**
  * Whether a question still waits for whoever was asked, as SQL over `thread`: as far as the person looking may know,
- * nobody has told a story, and nobody else was asked instead.
+ * nobody has told a story, whoever was asked can answer, and it isn't with somebody else by now.
  */
 export const isWaiting = `(${isQuestion} and exists (${heard(`turn.kind = 'question'`)})
-  and not exists (${heard(`turn.kind = 'story'`)}) and not exists (select 1 from thread later where later.instead_of = thread.id))`
+  and not exists (${heard(`turn.kind = 'story'`)}) and not ${isInVain} and not ${isWithSomebodyElse('$1')})`
 
 type Row = Unchecked<Omit<ThreadCard, 'readAloud'>>
 
