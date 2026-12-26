@@ -38,7 +38,7 @@ describe('starting afresh where families will be', () => {
   it('shows how much there is, and changes nothing', async () => {
     const { code, said } = await place.run(SHOW)
     expect(code, said).toBe(0)
-    for (const line of [/person +2/, /logins +2/, /files +2/]) expect(said).toMatch(line)
+    for (const line of [/person +2/, /logins +2/, /files +3/]) expect(said).toMatch(line)
     expect(await place.left()).toEqual(before)
   })
 
@@ -86,8 +86,10 @@ describe('starting afresh where families will be', () => {
     await place.run(HERE, { PHRASE: FAMILIES })
     for (const file of place.r2.kept.values()) file.at -= 5 * 24 * 60 * 60 * 1000
     const said: string[] = []
-    expect(await clean(place.settings, ['--confirm'], (text) => said.push(text)), said.join('\n')).toBe(0)
-    expect([...place.r2.kept.keys()].filter((path) => path.startsWith('about/'))).toHaveLength(2)
+    expect(await clean(place.settings, ['--confirm', '--lost', '2'], (text) => said.push(text)), said.join('\n')).toBe(
+      0,
+    )
+    expect([...place.r2.kept.keys()].toSorted()).toEqual(['about/families', 'about/pair'])
   })
 
   it('keeps what the police may need, and says so', async () => {

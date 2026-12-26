@@ -37,9 +37,11 @@ describe('the place for testing', () => {
     expect(code, said).toBe(1)
     expect(said).toMatch(why)
     expect(await place.left()).toEqual(before)
-    expect(place.pooler.queries.slice(asked).filter((sql) => /truncate|delete|drop|insert|create/i.test(sql))).toEqual(
-      [],
-    )
+    expect(
+      place.pooler.queries
+        .slice(asked)
+        .filter((sql) => /^\s*(?:truncate|delete|drop|insert|create|update|alter)\b/i.test(sql)),
+    ).toEqual([])
     return said
   }
 
@@ -280,6 +282,12 @@ describe('the place for testing', () => {
         expect(runs).toBe(3)
         await db.exec(`update building.live_test set began_at = began_at - interval '25 hours'`)
         expect((await place.run(SET_UP, { RUN: 'tomorrow' })).code).toBe(0)
+
+        await db.exec(`insert into building.live_test select 'before', now() - n * interval '15 hours', now()
+          from generate_series(2, 45) n`)
+        const { code, said } = await place.run(SET_UP, { RUN: 'more' })
+        expect(code).toBe(1)
+        expect(said).toMatch(/31 days/)
       },
       SLOW,
     )
