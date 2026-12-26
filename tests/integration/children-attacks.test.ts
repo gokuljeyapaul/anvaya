@@ -54,7 +54,10 @@ describe('a question for a child that was handed over, and kept back when the ch
       const child = must(await createChild(arjun.call, circle))
       const first = must(await asks(arjun.call, circle, appa, 'Who sang?', { forChildId: child.id })).thread.id
       const toMeera = async () => {
-        const { thread } = must(await handOver(arjun.call, first, meera))
+        const asked = await handOver(arjun.call, first, meera)
+        // To hear that it was kept back is fine as well: then Arjun asks anew.
+        if (!asked.ok) return asked.error === 'kept_back'
+        const { thread } = asked.data
         await world.settle()
         return (await seeThread(meera.call, thread)).ok
       }
@@ -65,7 +68,7 @@ describe('a question for a child that was handed over, and kept back when the ch
           ? removeChild(arjun.call, child.id)
           : allowChild(arjun.call, child.id, circle)),
       )
-      // Arjun hears that it was handed over, so she has to have something to answer.
+      // If Arjun hears that it was handed over, she has to have something to answer.
       expect(await toMeera()).toBe(true)
     },
   )
