@@ -14,7 +14,7 @@ import type { Wanted } from './plan'
 const MOST_REQUESTS = 40
 const AT_ONCE = 40
 const FIRST_MODEL = 'gemma4:31b'
-const SECOND_MODEL = 'mistral-large-4'
+const SECOND_MODEL = 'deepseek-v4.1-flash'
 
 type Text = string | Forms
 interface Pair {
