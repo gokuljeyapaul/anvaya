@@ -4,7 +4,9 @@
     "status": 200,
     "answer": {
       "request_id": "20261225_35f5b58e-5134-4bac-a0b3-7e8aeafa2812",
-      "audios": ["SUQz"]
+      "audios": [
+        "SUQz"
+      ]
     }
   },
   {
@@ -36,7 +38,9 @@
             "degraded": null,
             "end_s": 11.233,
             "index": 0,
-            "segment_indices": [0],
+            "segment_indices": [
+              0
+            ],
             "source_end_byte": 144,
             "source_start_byte": 0,
             "start_s": 0,
