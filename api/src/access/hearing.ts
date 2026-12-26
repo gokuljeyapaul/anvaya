@@ -1,3 +1,4 @@
+import { isParent, isUnanswered } from './children-here'
 import { isOpenBetween } from './knowing'
 import { isFine, isSafeFor } from './safe'
 import type { Clock } from './seeing-posts'
@@ -24,6 +25,17 @@ export function isTheirOwn(viewer: Viewer): string {
 export const isWaiting = (turn: string, by: Clock = 'now()') =>
   `(${turn}.opens_at is not null and ${turn}.opens_at > ${by})`
 
+/**
+ * Whether the question isn't there for whoever was asked, as SQL over `thread`: it still waits, or it was for a child who
+ * was kept out since or waits for a parent's yes. A parent of that child may still answer. What they told before stays
+ * theirs, and they can go on from there.
+ */
+export const isKeptFrom = (teller: Viewer, by?: Clock) => `exists (
+  select 1 from turn asked where asked.thread_id = thread.id and (${isWaiting('asked', by)}
+    or ((asked.is_kept_back or ${isUnanswered('asked.child_id', 'thread.circle_id')})
+      and not ${isParent('asked.child_id', teller)}
+      and not exists (select 1 from turn told where told.thread_id = thread.id and told.kind = 'story'))))`
+
 /** As SQL over a turn under this name, and `thread`. */
 const isTakenOut = (turn: string) => `exists (
   select 1 from taken_out join safety_check story_check on story_check.id = taken_out.check_id
@@ -46,7 +58,8 @@ export const hasOpenStory = `exists (
  * Who may hear a turn, as SQL over `turn` and `thread`. The one definition: can() and every list use it.
  * The two people talking hear everything. The rest of the circle hears a story once its speaker is confirmed, unless a
  * core member took it out, and then the question it answers. Nobody hears anything after leaving the circle, or before
- * it was looked at, or while it waits, but for whoever said it.
+ * it was looked at, or while it waits, but for whoever said it. The same goes for a question for a child who may be there
+ * no more, and for what its asker added to it.
  */
 export function mayHear(viewer: Viewer, by?: Clock): string {
   return `(
@@ -58,7 +71,9 @@ export function mayHear(viewer: Viewer, by?: Clock): string {
       or (turn.speaker_confirmed_by is not null and not ${isTakenOut('turn')})
       or (turn.kind = 'question' and ${hasOpenStory})
     )
-    and (turn.author_id = ${viewer} or not ${isWaiting('turn', by)})
+    and (${isTheirOwn(viewer)} or not (turn.is_kept_back or ${isWaiting('turn', by)}
+      or ${isUnanswered('turn.child_id', 'thread.circle_id')}))
+    and (turn.author_id = ${viewer} or not ${isKeptFrom(viewer, by)})
     and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }

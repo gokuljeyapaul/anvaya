@@ -3,6 +3,7 @@ import { createChild, removeChild } from '../support/children'
 import { setRole } from '../support/circles'
 import { renames } from '../support/conversations'
 import { addSide, asks, cardsOf, gatheredFamily, handOver, says, seeGathering } from '../support/gatherings'
+import { keepChildOut } from '../support/parents'
 import { must } from '../support/people'
 import { everyPage, seeCircleTimeline } from '../support/timelines'
 
@@ -61,6 +62,21 @@ it('handed over twice, the question is still for the child', async () => {
   await world.db.query('update circle_member set removed_at = now() where person_id = $1', [meera.id])
   const { turns } = must(await handOver(arjun.call, first, paati)).thread
   expect(turns).toMatchObject([{ text: 'Who sang?', forChild: { name: child.name, childId: child.id } }])
+})
+
+it('a question for a child who was kept out meanwhile isn’t handed over, neither for the child nor without', async () => {
+  const { arjun, meera, appa, paati, circle } = await gatheredFamily()
+  const child = must(await createChild(arjun.call, circle))
+  const ask = async () => must(await asks(arjun.call, circle, appa, 'Who sang?', { forChildId: child.id })).thread.id
+  const [never, once] = [await ask(), await ask()]
+  must(await handOver(arjun.call, once, meera))
+  must(await keepChildOut(arjun.call, child.id, circle))
+  const no = { ok: false, error: 'kept_back' }
+  for (const threadId of [never, once]) expect(await handOver(arjun.call, threadId, paati)).toEqual(no)
+  expect(JSON.stringify(must(await arjun.call('seeThreads', { circleId: circle.id })))).not.toContain(paati.id)
+  // Also once the profile has gone. It can be asked anew.
+  must(await removeChild(arjun.call, child.id))
+  for (const threadId of [never, once]) expect(await handOver(arjun.call, threadId, paati)).toEqual(no)
 })
 
 it('a gathering is found on the days up to which something was added, as it was then', async () => {

@@ -1,5 +1,5 @@
 import { MOST_PINNED } from '@anvaya/shared'
-import type { CircleAtHome, CircleId, Envelope, Member, Named, NewsItem, Profile } from '@anvaya/shared'
+import type { CircleAtHome, CircleId, Envelope, Member, Named, NewsItem, ParentRequest, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import { asList } from './looking'
@@ -16,15 +16,19 @@ export interface Home {
   news: NewsItem[]
   /** Letters to them that haven't landed. Only who each is from, and the day it comes. */
   envelopes: Envelope[]
+  /** Somebody asks them to look after a child together: `useParentRequests`. */
+  parentRequests: ParentRequest[]
   /** How many of their own haven't arrived everywhere. `useLettersOut` lists them. */
   sentOnTheWay: number
 }
 
 export async function loadHome(call: Call): Promise<Result<Home>> {
   const coming = call('seeEnvelopes', {})
+  const asking = call('seeParentRequests', {})
   const all = await together(call('seeProfile', {}), call('seeCircles', {}), call('seeNews', {}))
   if (!all.ok) return all
   const envelopes = await coming
+  const requests = await asking
   const [me, circles, news] = all.data
   return {
     ok: true,
@@ -32,6 +36,7 @@ export async function loadHome(call: Call): Promise<Result<Home>> {
       ...{ me, circles: circles.items, news: news.items },
       envelopes: envelopes.ok ? envelopes.data.items : [],
       sentOnTheWay: envelopes.ok ? (envelopes.data.sentOnTheWay ?? 0) : 0,
+      parentRequests: requests.ok ? requests.data.items : [],
     },
   }
 }

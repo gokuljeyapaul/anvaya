@@ -7,6 +7,13 @@ export const agreeing = {
     checkFirst: byPeople(
       'Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.',
     ),
+    trouble: {
+      kept_back: byPeople(
+        'The child is not in that circle any more, so this question stays yours alone. Please ask it anew.',
+      ),
+      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
+      without_children: byPeople('This is a circle without children.'),
+    },
   },
   sent: {
     once: byPeople('It works once, for a week. Whoever has it can answer, so send it only to them.'),
@@ -126,6 +133,10 @@ export const agreeing = {
     /** Instead of the note of `now`. */
     nowForChild: byPeople('It opens in ten minutes.'),
     agree: byPeople('I agree. Share it'),
+    trouble: {
+      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
+      without_children: byPeople('One of these is a circle without children.'),
+    },
     shared: {
       title: {
         held: byPeople('Only you see it for now'),
@@ -136,6 +147,7 @@ export const agreeing = {
     trouble: {
       look_again: byPeople('Something has changed. Please look once more.'),
       check_needed: byPeople('Share something new once, and agree there first. Then you can change this.'),
+      child_not_allowed: byPeople('That child may not be seen everywhere this is shared yet.'),
     },
     translation: {
       not_allowed: byPeople("Whoever wrote it doesn't want AI to read it."),

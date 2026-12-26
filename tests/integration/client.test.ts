@@ -19,18 +19,24 @@ const allowed = { identify: () => Promise.resolve(asArjun), can: () => Promise.r
 describe('web client', () => {
   it('fills in the path and returns typed data', async () => {
     const call = connect(
-      { seeCircle: ({ circleId }) => Promise.resolve({ id: circleId, name: 'Raman family', members: [] }) },
+      {
+        seeCircle: ({ circleId }) =>
+          Promise.resolve({ id: circleId, name: 'Raman family', members: [], withoutChildren: false }),
+      },
       allowed,
     )
 
     expect(await call('seeCircle', { circleId: IDS.circle })).toEqual({
       ok: true,
-      data: { id: IDS.circle, name: 'Raman family', members: [] },
+      data: { id: IDS.circle, name: 'Raman family', members: [], withoutChildren: false },
     })
   })
 
   it('sends a body', async () => {
-    const call = connect({ startCircle: ({ name }) => Promise.resolve({ id: IDS.circle, name, members: [] }) }, allowed)
+    const call = connect(
+      { startCircle: ({ name }) => Promise.resolve({ id: IDS.circle, name, members: [], withoutChildren: false }) },
+      allowed,
+    )
     const teller = { name: 'Raman', callName: 'Appa', language: 'ta-IN' as const }
 
     expect(await call('startCircle', { name: 'Raman family', teller })).toMatchObject({

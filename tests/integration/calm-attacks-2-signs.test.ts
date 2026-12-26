@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { calmFamily, NOTHING, WAIT, waitIsOver, watches } from '../support/calm'
+import { calmFamily, hearsWhenAnyChildGoes, NOTHING, WAIT, waitIsOver, watches } from '../support/calm'
 import type { CalmFamily } from '../support/calm'
+import { allowChild } from '../support/parents'
 import { removeChild } from '../support/children'
 import { startAlone } from '../support/circles'
 import { minutesPass } from '../support/letter-drafts'
@@ -34,6 +35,7 @@ describe('somebody who sees it in one circle', () => {
   it('hears nothing when a post for a child opens in another one', async () => {
     const { world, arjun, meera, circle, childId } = family
     const cousins = await cousinsToo()
+    must(await allowChild(meera.call, childId, cousins))
     const postId = await writes(meera.call, 'Her song', [circle], { forChildId: childId })
     await waitIsOver(world)
     const hears = await watches(arjun.call)
@@ -105,35 +107,38 @@ describe('what the check holds', () => {
     expect(must(await seeMemory(meera.call, id))).toEqual(before)
   })
 
-  it('tells nobody that a child’s profile has gone, when the only post for the child was held', async () => {
+  it('adds nothing to what is told when a child’s profile goes, when the only post for the child was held', async () => {
     const { world, arjun, meera, circle, childId } = family
     const postId = await writes(meera.call, `Her ${BAD}`, [circle], { forChildId: childId })
     await waitIsOver(world)
     expect(await seePost(arjun.call, postId)).toEqual(NOT_FOUND)
     const hears = await watches(arjun.call)
+    const usual = await hearsWhenAnyChildGoes(family, hears)
     must(await removeChild(meera.call, childId))
-    expect(await hears()).toMatchObject(NOTHING)
+    expect(await hears()).toMatchObject(usual)
   })
 
-  it('tells nobody either when it was a letter', async () => {
+  it('nor when it was a letter', async () => {
     const { world, arjun, meera, circle, childId } = family
     const letter = { to: { personId: arjun.id }, text: `Her ${BAD}`, forChildId: childId } as const
     must(await sendLetter(meera.call, circle, letter))
     await waitIsOver(world)
     const hears = await watches(arjun.call)
+    const usual = await hearsWhenAnyChildGoes(family, hears)
     must(await removeChild(meera.call, childId))
-    expect(await hears()).toMatchObject(NOTHING)
+    expect(await hears()).toMatchObject(usual)
   })
 })
 
-it('a child’s profile that goes while a post still waits tells nobody, and the wait goes on', async () => {
+it('a child’s profile that goes while a post still waits doesn’t tell of the post, and the wait goes on', async () => {
   const { world, arjun, meera, circle, childId } = family
   const hears = await watches(arjun.call)
+  const usual = await hearsWhenAnyChildGoes(family, hears)
   const postId = await writes(meera.call, 'Her song', [circle], { forChildId: childId })
   await minutesPass(world, WAIT - 2)
   must(await removeChild(meera.call, childId))
   await world.tick()
-  expect(await hears()).toMatchObject(NOTHING)
+  expect(await hears()).toMatchObject(usual)
   expect(await seePost(arjun.call, postId)).toEqual(NOT_FOUND)
   expect(await report(arjun.call, { kind: 'post', id: postId })).toEqual(NOT_FOUND)
   await waitIsOver(world)

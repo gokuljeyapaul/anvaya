@@ -31,7 +31,7 @@ export function createCircleHandlers(
       circles.noteOpened(circleId)
       return circles.see(caller.personId, circleId)
     },
-    renameCircle: async (input, { caller }) => orMissing(await circles.rename(caller.personId, input)),
+    changeCircle: async (input, { caller }) => orMissing(await circles.changeCircle(caller.personId, input)),
     closeCircle: async ({ proof, ...input }, { caller, address }) => {
       allow(await waysIn.proveToClose(caller.personId, 'close_circle', proof, address), 'proved')
       allow(await closing.circle(caller.personId, input), 'closed')

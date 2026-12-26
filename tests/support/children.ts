@@ -1,5 +1,5 @@
 import type { Circle, PersonId, Scene, TurnId } from '@anvaya/shared'
-import type { Call } from '../../web/src/api/client'
+import type { Call, Result } from '../../web/src/api/client'
 import { newPerson, relativeIn, send, setRole } from './circles'
 import type { Someone } from './circles'
 import type { List } from './home'
@@ -48,8 +48,15 @@ export const NOT_FOUND = { ok: false, error: 'not_found' }
 export const VIEW_OPEN = { ok: false, error: 'child_view_open' }
 
 export const KAVYA = { name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true }
-export const createChild = (call: Call, { id }: Home, about: object = KAVYA) =>
-  send<Child>(call, 'createChild', { circleId: id, ...about })
+/** Made in a circle, and allowed there at once, as most tests need it. */
+export async function createChild(call: Call, circle: Home, about: object = KAVYA): Promise<Result<Child>> {
+  const made = await send<Child>(call, 'createChild', { circleId: circle.id, ...about })
+  if (made.ok) await letsIn(call, made.data.id, circle)
+  return made
+}
+/** Whatever needs it, and wasn't allowed, will say so itself. */
+export const letsIn = (call: Call, childId: string, { id }: Home) =>
+  send<object>(call, 'allowChild', { childId, circleId: id })
 export const seeChildren = (call: Call) => send<List<Child>>(call, 'seeChildren', {})
 export const updateChild = (call: Call, childId: string, about: object) =>
   send<Child>(call, 'updateChild', { childId, ...about })

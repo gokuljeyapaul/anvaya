@@ -1,8 +1,10 @@
 import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
+import { isUnanswered } from '../../access/children-here'
 import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
 import { isWaiting } from '../../access/hearing'
+import type { NotForChild } from '../../access/own-child'
 import { isFine, isLookedAtAgain, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { endLinksTo } from '../../access/sight'
@@ -40,7 +42,7 @@ const hasPrivateLink = (asked: unknown) =>
   typeof asked === 'object' && asked !== null && 'expiresAt' in asked && asked.expiresAt !== null
 
 /** Why a question isn't there after all. */
-export type NotAsked = 'not_found' | 'said_not_them' | 'you_blocked_them' | 'too_many_tries' | 'storage_full'
+export type NotAsked = NotForChild | 'said_not_them' | 'you_blocked_them' | 'too_many_tries' | 'storage_full'
 
 /** What it greets with may have changed while no link was open, so then the question is looked at again. */
 export async function createLink(
@@ -126,6 +128,7 @@ const GOOD_LINKS = `from link
   join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
   join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
  where link.expires_at > now() and not ${isWaiting('question')}
+   and not ${isUnanswered('question.child_id', 'thread.circle_id')}
    and link.cancelled_at is null and person.shut_at is null and member.removed_at is null
    and (link.used_at is not null
      or (maker.role = 'core' and maker.removed_at is null and asker.shut_at is null and ${FIRST_STORY_STILL_TO_COME}))`
@@ -177,14 +180,15 @@ interface Teller {
   isLinkGood: boolean
 }
 
-export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {
-  await db.transaction(async (tx) => {
-    const holders = await tx.query<{ id: PersonId }>(
-      'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
-      [threadId],
-    )
-    endFor(tx, holders)
-  })
+export const cancelLinks = (db: DatabasePort, threadId: ThreadId): Promise<void> =>
+  db.transaction((tx) => endLinksOf(tx, threadId))
+
+export async function endLinksOf(tx: DatabasePort, threadId: ThreadId): Promise<void> {
+  const holders = await tx.query<{ id: PersonId }>(
+    'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
+    [threadId],
+  )
+  endFor(tx, holders)
 }
 
 /** Only the last link to somebody opens. One that brought a story still shows that it arrived. */

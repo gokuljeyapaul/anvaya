@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { calmFamily, drops, minutesUntil, NOTHING, WAIT, waitIsOver, watches } from '../support/calm'
+import {
+  calmFamily,
+  drops,
+  hearsWhenAnyChildGoes,
+  minutesUntil,
+  NOTHING,
+  WAIT,
+  waitIsOver,
+  watches,
+} from '../support/calm'
 import type { CalmFamily } from '../support/calm'
 import { createChild, removeChild } from '../support/children'
 import { relativeIn } from '../support/circles'
@@ -149,9 +158,10 @@ it('goes on waiting without the nickname when the profile goes', async () => {
   const thread = await asksForHer()
   await world.settle()
   const hears = await watches(arjun.call)
+  const usual = await hearsWhenAnyChildGoes(family, hears)
   must(await removeChild(meera.call, childId))
   expect(await seeThread(arjun.call, thread)).toEqual(NOT_FOUND)
-  expect(await hears()).toMatchObject(NOTHING)
+  expect(await hears()).toMatchObject(usual)
   await waitIsOver(world)
   expect(must(await seeThread(arjun.call, thread)).turns[0]).not.toHaveProperty('forChild')
 })

@@ -11,8 +11,18 @@ export function watched<T>(tx: DatabasePort, { kind, id }: Which, now: Date, cha
   return change()
 }
 
+/** Everybody in the one circle where this is said. */
+async function peopleBeside(tx: DatabasePort, tagId: string): Promise<PersonId[]> {
+  const where = await tx.query<{ id: CircleId }>('select circle_id as id from tag where id = $1', [tagId])
+  return peopleIn(
+    tx,
+    where.map(({ id }) => id),
+  )
+}
+
 /** Everybody who reads this name or title somewhere. */
 export function readersOf(tx: DatabasePort, { kind, id }: Which): Promise<PersonId[]> {
   if (kind === 'thread') return peopleWhoSee(tx, [{ kind, id }])
+  if (kind === 'tag') return peopleBeside(tx, id)
   return kind === 'circle' ? peopleIn(tx, [id as CircleId]) : peopleAround(tx, id)
 }

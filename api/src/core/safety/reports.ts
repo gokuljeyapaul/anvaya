@@ -2,7 +2,9 @@ import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } fro
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { startAnew } from '../../access/sight'
+import { readsWords } from '../../access/seeing-tags'
 import { titleFor } from '../../access/title'
+import { isName } from '../../access/names'
 import type { DatabasePort } from '../../integrations/ports'
 import { decidedByAdmin, closedForAdmins } from '../../access/decided'
 import type { TellAdmins } from '../admins'
@@ -11,7 +13,7 @@ import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
 import { createClosedFiles } from './closed-files'
-import { isName, reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
+import { reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
 import { holdCheck, rememberWhoReported } from './held'
 import type { Held } from './held'
 import { closeName } from './opening'
@@ -54,6 +56,7 @@ export function createReports(needs: ReportsNeeds) {
     if (kind === 'turn') return can(caller, 'hear', { kind, id })
     if (kind === 'circle') return can(caller, 'see_circle', { kind, id })
     if (kind === 'thread') return (await can(caller, 'hear', { kind, id })) && readsTitle(db, personId, id)
+    if (kind === 'tag') return readsWords(db, personId, id)
     return shareACircle(db, personId, id)
   }
 
@@ -169,6 +172,8 @@ export function createReports(needs: ReportsNeeds) {
     db.transaction(async (tx) => {
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
+      // Its words are gone, and what was said of them is about nothing else.
+      if (what.kind === 'tag' && !held.thing.isShared) return 'not_found'
       return watched(tx, what, now(), () => write(tx, by, { held, category }))
     })
 

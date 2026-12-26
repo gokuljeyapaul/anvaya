@@ -64,7 +64,7 @@ describe('the contract', () => {
     ['seeProfile', 'GET', '/me', { who: 'signed_in' }],
     ['updateProfile', 'PUT', '/me', { who: 'signed_in' }],
     ['seeConsents', 'GET', '/me/consents', { who: 'signed_in' }],
-    ['renameCircle', 'PATCH', '/circles/:circleId', { who: 'member', thing: 'circle' }],
+    ['changeCircle', 'PATCH', '/circles/:circleId', { who: 'member', thing: 'circle' }],
     ['seeInvitations', 'GET', '/circles/:circleId/invitations', { who: 'member', thing: 'circle' }],
     [
       'takeBackInvitation',
@@ -116,7 +116,7 @@ describe('the contract', () => {
    * new one is added here by hand, together with a test that somebody else's is refused.
    */
   it('names whatever the router leaves for a handler to check', () => {
-    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'startedFrom']
+    const names = ['to', 'things', 'who', 'what', 'voiceOf', 'said', 'question', 'turn', 'startedFrom', 'tag']
     const left = all.flatMap(([name, { access, input }]) =>
       Object.keys(input.shape)
         .filter((key) => /Ids?$/.test(key) || names.includes(key))
@@ -125,6 +125,7 @@ describe('the contract', () => {
     )
     expect(left.toSorted()).toEqual([
       'addSide.said',
+      'allowChild.circleId',
       'answer.audioId',
       'ask.forChildId',
       'ask.gatheringId',
@@ -134,7 +135,10 @@ describe('the contract', () => {
       'ask.tellerId',
       'askForReading.voiceOf',
       'askForReading.what',
+      'askParent.personId',
       'askWhoItIs.caseId',
+      'becomeParent.childId',
+      'becomeParent.circleIds',
       'block.personId',
       'changeMember.personId',
       'changeMemory.things',
@@ -153,6 +157,7 @@ describe('the contract', () => {
       'endHelper.conversationId',
       'handOver.tellerId',
       'invite.who',
+      'keepChildOut.circleId',
       'lendVoice.circleIds',
       'lendVoice.mediaId',
       'lookAtCase.caseId',
@@ -179,17 +184,21 @@ describe('the contract', () => {
       'sendLetter.mediaIds',
       'sendLetter.sendId',
       'sendLetter.to',
+      'setMyTag.tag',
       'shareMemory.circleId',
       'sharePost.circleId',
       'shutDown.caseId',
       'startCircle.sendId',
       'startLetterDraft.mediaIds',
+      'stepBack.childId',
+      'takeBackAsking.personId',
       'takeBackInvitation.invitationId',
       'takeBackReport.reportId',
       'takeOffShelf.turnId',
       'takeOutMemory.memoryId',
       'takeOutPost.postId',
       'takeOutStory.turnId',
+      'takeOutTag.personId',
       'tellHelper.conversationId',
       'tellHelper.turn',
       'unblock.personId',

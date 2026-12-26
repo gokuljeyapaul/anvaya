@@ -34,8 +34,19 @@ export type NoCase = 'not_found' | 'not_yours_to_decide'
 export const isTheirs = (admin: string) => `(coalesce(admin_case.author_id = ${admin}, false) or exists (
   select 1 from safety_check mine where mine.thing_id = admin_case.thing_id and mine.author_id = ${admin}))`
 
-/** They reported it, whether or not they took that back, or it was made for a child of theirs. */
-const IS_INVOLVED = `($1 = any(admin_case.reported_by || admin_case.guardian_ids) or exists (
+/** As SQL: the mark of every child that something was ever made for, also an answer or a side to what was asked for that child. */
+export const childrenOf = (id: string) => `select unnest(was_for) from post where id = ${id}
+  union select unnest(was_for) from letter where id = ${id}
+  union select unnest(asked.was_for) from turn asked join thread on thread.id = asked.thread_id
+         where gathering_id in (select gathering_id from thread
+                                 where id = ${id} or id = (select thread_id from turn where id = ${id}))`
+
+/** As SQL: whoever is a parent of one of them, or ever was. */
+export const parentsOf = (children: string) => `select person_id from was_parent where child_mark in (${children})`
+
+/** They reported it, whether or not they took that back, or it was ever made for a child who was ever theirs. */
+const IS_INVOLVED = `($1 = any(admin_case.reported_by || admin_case.guardian_ids)
+  or $1 in (${parentsOf(`select unnest(admin_case.child_marks) union ${childrenOf('admin_case.thing_id')}`)}) or exists (
   select 1 from safety_check looked where looked.thing_id = admin_case.thing_id and $1 = any(looked.reporters)))`
 const IS_SHARED = `(admin_case.kind not in ('post', 'memory')
   or exists (select 1 from post_circle where post_id = admin_case.thing_id)

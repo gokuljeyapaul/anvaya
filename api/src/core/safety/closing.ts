@@ -1,13 +1,11 @@
 import type { PersonId } from '@anvaya/shared'
 import { decidedByAdmin, isOfItsFiles } from '../../access/decided'
+import { isName } from '../../access/names'
 import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
 import { createClosedFiles } from './closed-files'
 import { NOT_INTIMATE_UP_TO } from './rules'
-import type { Thing, Which } from './things'
-
-/** One false report would otherwise take somebody's name away in all their circles. */
-export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle' || kind === 'thread'
+import type { Thing } from './things'
 
 /**
  * What was said of it as it is now. What an admin has let through since counts no more.
@@ -26,7 +24,10 @@ async function reportsOf(tx: DatabasePort, { kind, id, files }: Thing, content: 
   return said
 }
 
-/** Who said so, once that is enough: with another report for a name or a picture, or alone for anything else. */
+/**
+ * Who said so, once that is enough: with another report for a name or a picture, or alone for anything else. One false
+ * report would otherwise take somebody's name away in all their circles.
+ */
 export async function sayItIsOfAChild(tx: DatabasePort, thing: Thing, content: string): Promise<PersonId[]> {
   const said = await reportsOf(tx, thing, content)
   return said.people > 1 || !isName(thing) ? said.ofAChild : []

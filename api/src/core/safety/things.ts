@@ -108,10 +108,17 @@ const LOOKED_AT: Record<
     isShared: 'coalesce(thread.wanted_title, thread.title) is not null',
     shown: { words: 'thread.title', files: 'null::json' },
   },
+  tag: {
+    author: 'tag.person_id',
+    words: 'tag.wanted_words',
+    files: 'null::json',
+    isShared: 'tag.wanted_words is not null and not tag.is_suggestion',
+    shown: { words: 'tag.words', files: 'null::json' },
+  },
   invitation: {
     author: 'invitation.invited_by',
     words: `coalesce((select person.name from person where person.id = invitation.person_id), invitation.name),
-      invitation.call_name`,
+      invitation.call_name, invitation.tag_words`,
     files: 'null::json',
   },
 }
@@ -209,6 +216,7 @@ const CIRCLES: Record<CheckedKind, (id: string) => string> = {
   person: (id) => `select circle_id from circle_member where person_id = ${id} and removed_at is null`,
   circle: (id) => `select id from circle where id = ${id}`,
   thread: (id) => `select circle_id from thread where id = ${id}`,
+  tag: (id) => `select circle_id from tag where id = ${id}`,
   invitation: (id) => `select circle_id from invitation where id = ${id}`,
 }
 /** Where it is shared, as SQL. */

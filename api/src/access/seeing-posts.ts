@@ -1,3 +1,4 @@
+import { isUnanswered } from './children-here'
 import { isSafeFor } from './safe'
 import type { Viewer } from './viewer'
 
@@ -14,6 +15,10 @@ export const isOpenIn = (shared: string, by: Clock = 'now()') => `${shared}.shar
 export type Clock = 'now()' | typeof SOON
 export const SOON = `statement_timestamp() + interval '5 seconds'`
 
+/** The same for a post, over a row of `post_circle`. One for a child waits for the yes of every parent as well. */
+export const isPostOpenIn = (shared: string, by?: Clock) => `(${isOpenIn(shared, by)} and not exists (
+  select 1 from post made where made.id = ${shared}.post_id and ${isUnanswered('made.child_id', `${shared}.circle_id`)}))`
+
 /**
  * Who may see a post, as SQL over `post`. The one definition: can() and every list use it.
  * Its author always does. Others do while they are in a circle it has opened in, once it was looked at.
@@ -24,6 +29,6 @@ export function maySeePost(viewer: Viewer, by?: Clock): string {
     union all
     select shared.post_id from post_circle shared
       join circle_member viewer on viewer.circle_id = shared.circle_id
-     where viewer.person_id = ${viewer} and viewer.removed_at is null and ${isOpenIn('shared', by)}
+     where viewer.person_id = ${viewer} and viewer.removed_at is null and ${isPostOpenIn('shared', by)}
   ) and ${isSafeFor({ kind: 'post', id: 'post.id', author: 'post.author_id' }, viewer)})`
 }

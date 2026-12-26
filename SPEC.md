@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, and stages 27 and 28 are about sharing calmly, and taking back at once. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty-six stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, stages 27 and 28 are about sharing calmly, and taking back at once, and stage 30 is about who somebody is in each circle, and children circle by circle. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -261,7 +261,7 @@ Closed means that nobody is told there is such a voice: it isn't offered, and no
 
 Arjun picks two of Appa's stories for his daughter, hands her his phone, and gets it back with everything else still his.
 
-- **17.1** A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.
+- **17.1** A child's profile always belongs to one or two people who each say they are the parent or guardian. A core member makes it. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.
 - **17.2** That adult opens the child's view, which shows only what they put there, one thing at a time, after seeing it as the child will. Only stories judged gentle can be put there.
 - **17.3** A child's voice is never copied. What an adult records for a child is never used as anybody's voice.
 - **17.4** A story in the child's view comes with its puppet show, if one was approved. This is an alpha feature.
@@ -275,12 +275,12 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 
 **In detail**
 
-- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists, until that adult posts or sends something for them. Another parent makes a profile of their own.
+- **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own parents know that the profile exists, until they allow the child in a circle (30.8) or send a letter for them. "The adult" below is each parent for themselves: what one of them posts or puts on the shelf isn't the other's.
 - **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email, and the check of what is shared (21) isn't given them either. What the adult writes themselves is checked as it is, also when they name the child in it.
-- **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in. The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
+- **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in and where the child is allowed (30.8). The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
 - **Asking for a child.** The question is the adult's, with the same rights as over any other, and it waits before anybody else sees it, as in stage 27. The nickname is there only for whoever can see the question, also on a private link, and goes with the profile. The question is checked without it, and a new nickname never closes the question. The voice helper names only the adult. The answer is a story like any other, so it reaches the child's shelf only when the adult looks at it and puts it there.
 - **A child's recording** is a file like any other of the adult's. Turning it into text sends it to Sarvam, as with any draft, and only when the adult asks for it and has allowed AI.
-- **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
+- **When the only adult goes, closed wins.** If they leave the circle where they made it, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. If there is another parent, this one steps back, and the profile stays with the other. Nobody else inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
 - **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
 - **Seeing it first.** The preview is exactly what the child will get: title, teller, sound and scenes. It carries a mark, and only that mark puts the story on the shelf. If anything about it changes later, such as its scenes or its judgement, or if the adult can no longer hear it, the child can't open it until the adult has looked again.
 - **Taking it back.** When whoever told a story deletes it, it is gone from every shelf. The adult can take it off too.
@@ -557,6 +557,49 @@ Meera has the family's timeline open while Arjun takes a post back. It goes from
 - **A child's phone** has no line. It asks `seeChildStories` every 10 seconds, and shows nothing that a circle takes back in the meantime for longer than that.
 - **Settings:** `LIVE` is `cloudflare`, `memory` on one machine, or `off`.
 
+### 30. Who am I here
+
+At the school Arjun is "Meera's dad", and in the family he is "Chotu". His daughter is in the family's circle, and at his office nobody hears that he has one.
+
+- **30.1** In each circle somebody can say who they are there, in their own words or as “whose” and “what”. Everybody in that circle sees it, and nobody in another one.
+- **30.2** Whoever invites somebody can suggest it. Until they have said yes themselves, only they see it, once they are in.
+- **30.3** Only they themselves can change it, or take it away. A core member can take a bad one away, and never put another in its place.
+- **30.4** What somebody calls another stays private, beside what that one says of themselves.
+- **30.5** A tag can name a child only where the child is allowed, also for their own parents. A no of either parent takes the name out of every tag there at once.
+- **30.6** Words are checked before others see them, and two people can close them, like a name. Taking them away and saying the same again changes nothing of that, nor of what an admin decided about them.
+- **30.7** When the one somebody named has gone from the circle, their name goes from it too.
+- **30.8** A child is in no circle at first. Where a parent allows it, everybody sees the nickname and the parents who are there, and the parent can post in the child’s name.
+- **30.9** Where a child isn’t allowed, the server refuses whatever is for them, and nobody but the parents can tell that there is a child.
+- **30.10** A second parent joins only by their own yes. Each can step back, and neither can put the other out or take the profile away from them.
+- **30.11** A child is in a circle only while every parent says yes to it. One no is enough, and the other sees only whose yes is missing.
+- **30.12** When a yes is taken back, all that was made for the child goes from that circle at once, also from open screens. It stays its author’s own, and other circles keep theirs.
+- **30.13** A circle can be without children, from the start or later. Then no child can be allowed or named in it, and what was there for one goes.
+
+- **A circle that an admin has closed for now** (22.10) shows nobody its children, nor their parents its name. Nothing of theirs ends meanwhile, but by a parent’s no, and it is all there again once it is open. Whoever is asked to be a parent meanwhile hears of it too, by its name only if they were in it themselves, and else as a circle that is closed for now. If they say yes to being a parent and nothing about that circle, what is there for the child stays hidden once it opens, and ends only with a no. With their yes it is all there again.
+- **No parent decides as an admin** about what was ever made for a child of theirs, whichever of the two made it, whoever it is for by now, whenever they said yes, and also once they have stepped back. For that alone we remember which adults were ever a parent of the same child, under a mark that isn’t the child’s id. It is all that is left once a profile is removed, and nothing leads from it to the child.
+
+**In detail**
+
+- **A tag** is up to 40 characters of somebody's own, or two parts: whose, and what. Whose is somebody in this circle, a child, or nobody. What is one of 16 words that each screen says in its own language: `mum`, `dad`, `grandmother`, `grandfather`, `aunt`, `uncle`, `brother`, `sister`, `cousin`, `husband`, `wife`, `son`, `daughter`, `friend`, `colleague`, `other`.
+- **The parts are kept as they were said,** so that a family tree can be drawn one day from what people said themselves. Nothing is worked out from them, not even that Meera's husband has a wife, and one circle never reads another's.
+- **A suggestion** is seen by whoever it is about, and by whoever made it. The invitation doesn't show it, because an invitation can be passed on. For somebody who never joins, nothing is shown. Setting or removing one's tag ends the suggestion. A suggestion that names somebody who is gone by then loses that name, too.
+- **Words** are checked before others see them, as a name is, and until then others see the ones before. In two parts there is nothing to check but the names, which have their own check.
+- **Naming a child:** only where the child is allowed. Whoever reads "Kuttima's dad" reads that there is a Kuttima, so that takes the yes of every parent, for the parents themselves too. They hear `child_not_allowed_here`, and allow the child first. Others hear `not_found`, as for a child there is none of. What somebody types in their own words is theirs, and we don't look for names in it.
+- **When somebody leaves,** their tag goes with them, and coming back means saying it again. Their name goes from the tags of others, and so does a child's when the child is no longer allowed there, at once and from everybody's tag. "Kuttima's dad" is then "dad". A new yes doesn't put it back.
+- **Allowed** means that every parent has said yes to that circle. Each says it for themselves, for a circle they are in, or for one that the other parent has said yes to. So both see the names of those circles, also of one that only the other is in. A yes to one circle says nothing about the next.
+- **Where a child is allowed,** everybody in the circle sees the nickname and which parents are there. A parent who isn't in the circle isn't named. The child is still no member.
+- **Who hears that something happened:** only whoever can see it. Open screens of others stay quiet about a new profile, a first yes of two, somebody who is asked, and a new nickname that they have on nothing made for the child.
+- **What is refused:** to a child's own parents we say `child_not_allowed_here`. Everybody else hears what they would hear if there were no such child, and as quickly.
+- **What goes with a yes:** posts for the child are no longer shared with that circle, and stay their author's own. So are questions in the child's name, when there are any. Letters that wait are taken back. One that has landed stays with its reader, without the nickname. All of it goes through the one place of 27, in the same transaction. A new yes brings nothing back. So a question that was kept back can't be handed over to somebody else either: that is refused with `kept_back`, and they ask it anew. Nobody but its asker and the child’s parents can answer such a question, or one that waits for a parent’s yes, nor leave it or add a side to it: they hear `not_found`, as for one that never was. What its asker added to it is hidden with it. Whoever was just recording an answer keeps the recording as their own. A story that was told before stays, and so does what can be said to it.
+- **A second parent** is asked by the first, needs an account, and is somebody they share a circle with. The question names the child and the circles where the child is allowed. A yes says "I am the parent or guardian", and to which of these circles. The child goes from the others at that moment, but for one that is closed for now. There are never more than two, with whoever was asked.
+- **When two parents fall out:** a no wins, everywhere and at once. Neither can put the other out, remove the profile, or see that the other said no, only that a yes is missing. Each can step back, also whoever made the profile, and then the child stays with the other. Whoever is the last can't step back, only remove the profile. What was posted by whoever stepped back stays theirs, without the nickname.
+- **Asked by somebody they have blocked:** the answer is the same as always, and whoever blocked hears nothing.
+- **A shelf each:** what a parent puts there comes from what only they can hear. So each has a shelf of their own for the child, and a phone they hand over shows theirs. The other never learns what is on it.
+- **A circle without children** says so to everybody in it. Only a core member changes it. Making it one takes every yes and all that was made for a child away. Changing it back brings nothing back.
+- **What there was before:** whoever made a profile is its one parent. The child is allowed in those circles where that parent has already shared something for them, and in no other, not even where the profile was made. So nothing that is shared goes, and nobody new learns of a child. A letter alone counts as no yes, because only its readers saw it. Each shelf belongs to whoever made it.
+- **Memories** are no part of it: one can be shared where a child isn't allowed, but what was made for the child in it is left out for everybody else.
+- **What we can't promise:** we can't know whether somebody is a parent. We have their word, and that of the other parent.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -600,7 +643,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 
 | Owner        | Tables                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Circles      | person, circle, circle_member, call_name, invitation, member_confirmation                                                             |
+| Circles      | person, circle, circle_member, call_name, invitation, member_confirmation, tag                                                        |
 | Stories      | thread, turn, link, heard                                                                                                             |
 | Trash        | file_to_delete                                                                                                                        |
 | Media        | media, upload_day                                                                                                                     |
@@ -619,7 +662,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Sending      | sent_once                                                                                                                             |
 | Passkeys     | passkey, passkey_challenge, recovery_code, known_phone                                                                                |
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
-| Children     | child, child_shelf, child_view                                                                                                        |
+| Children     | child, child_shelf, child_view, guardian, child_circle, was_parent                                                                    |
 | Helper       | helper_conversation, helper_day                                                                                                       |
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |

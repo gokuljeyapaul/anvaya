@@ -7,8 +7,12 @@ import { createPage, troubleWith } from './page'
 import type { PageFlow, PageState, PageTrouble, Refused } from './page'
 import { together } from './together'
 
-/** `guardian`: they haven't said that they are the parent or guardian. `full`: they keep 12 already, so one has to go. */
-export type ChildTrouble = 'name' | 'guardian' | 'full' | PageTrouble
+/**
+ * `guardian`: they haven't said that they are the parent or guardian. `full`: they keep 12 already, so one has to go.
+ * `not_allowed_yet`: the profile is there, but the yes to a circle didn't arrive. The child's page can say it again.
+ * `not_only_parent`: there is another parent, so it isn't theirs alone to remove. Offer `stepBack` of `useChildCircles`.
+ */
+export type ChildTrouble = 'name' | 'guardian' | 'full' | 'not_allowed_yet' | 'not_only_parent' | PageTrouble
 
 /** As it is in the fields. Ask for nothing else about a child. */
 export interface AboutChild {
@@ -17,7 +21,13 @@ export interface AboutChild {
   ageBand: AgeBand
 }
 export interface NewChild extends AboutChild {
+  /** One of `homes`, where the profile is made. That alone allows the child nowhere. */
   circleId: CircleId
+  /**
+   * Some of `circles`, where they say yes to the child right away. Say beside it that everybody there will see the
+   * nickname. `newChildFrom` has what to begin with.
+   */
+  allowedIn: readonly CircleId[]
   isGuardian: boolean
 }
 
@@ -25,6 +35,8 @@ export interface ChildrenPage {
   children: Child[]
   /** The circles where they may make a profile. Without any, there is nothing to offer. */
   homes: Pick<Circle, 'id' | 'name'>[]
+  /** All their circles where children can be. */
+  circles: Pick<Circle, 'id' | 'name'>[]
   doing: 'nothing' | 'working'
   trouble: ChildTrouble | null
 }
@@ -50,7 +62,21 @@ export interface ChildFlow extends Flow<ChildState> {
   remove: () => Promise<void>
 }
 
-const whyNot = (error: Refused): ChildTrouble => (error === 'children_full' ? 'full' : troubleWith(error))
+const TROUBLE: Partial<Record<Refused, ChildTrouble>> = { children_full: 'full', not_only_parent: 'not_only_parent' }
+const whyNot = (error: Refused): ChildTrouble => TROUBLE[error] ?? troubleWith(error)
+
+/**
+ * What a new profile begins with. The circle they come from is chosen, or their only one. Otherwise none is, because we
+ * don't know which one they mean. Null when they can't make a profile.
+ */
+export function newChildFrom(
+  { homes, circles }: Pick<ChildrenPage, 'homes' | 'circles'>,
+  from?: string,
+): Pick<NewChild, 'circleId' | 'allowedIn'> | null {
+  const home = homes.find(({ id }) => id === from) ?? homes[0]
+  const meant = circles.length === 1 ? circles : circles.filter(({ id }) => id === from)
+  return home ? { circleId: home.id, allowedIn: meant.map(({ id }) => id) } : null
+}
 
 /** Everybody whom they look after. Nobody else ever sees this. */
 export function createChildren(call: Call): ChildrenFlow {
@@ -60,7 +86,8 @@ export function createChildren(call: Call): ChildrenFlow {
     if (!all.ok) return all
     const [me, { items: circles }, { items: children }] = all.data
     const homes = circles.filter(({ members }) => members.some(({ id, role }) => id === me.id && role === 'core'))
-    return { ok: true, data: { children, homes } }
+    const open = circles.filter(({ withoutChildren }) => !withoutChildren).map(({ id, name }) => ({ id, name }))
+    return { ok: true, data: { children, homes, circles: open } }
   })
   const now = (): PageState<ChildrenPage> => {
     const seen = page.now()
@@ -73,7 +100,7 @@ export function createChildren(call: Call): ChildrenFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
-    async make({ name: typed, ageBand, circleId, isGuardian }) {
+    async make({ name: typed, ageBand, circleId, allowedIn, isGuardian }) {
       if (did.now().doing === 'working') return null
       const name = NewName.safeParse(typed)
       if (!name.success || !isGuardian) {
@@ -82,9 +109,15 @@ export function createChildren(call: Call): ChildrenFlow {
       }
       did.set({ doing: 'working', trouble: null })
       const made = await call('createChild', { name: name.data, ageBand, circleId, iAmTheirGuardian: true })
-      if (made.ok) await page.open()
-      did.set({ doing: 'nothing', trouble: made.ok ? null : whyNot(made.error) })
-      return made.ok ? made.data.id : null
+      if (!made.ok) {
+        did.set({ doing: 'nothing', trouble: whyNot(made.error) })
+        return null
+      }
+      const { id: childId } = made.data
+      const said = await Promise.all(allowedIn.map((one) => call('allowChild', { childId, circleId: one })))
+      await page.open()
+      did.set({ doing: 'nothing', trouble: said.every(({ ok }) => ok) ? null : 'not_allowed_yet' })
+      return childId
     },
   }
 }

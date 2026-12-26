@@ -61,14 +61,17 @@ describe('the full regression, when it runs', () => {
 
   it('says how many went well in each part, and is red when one did not', async () => {
     const some = await runs('tests', { matrix: { shard: '3' } }, said(passed(1877) + ' | 6 todo'))
-    expect([some.code, some.outputs]).toEqual([0, { 'tests-1': '', 'tests-2': '', 'tests-3': '1877', 'tests-4': '' }])
+    expect([some.code, some.outputs]).toEqual([
+      0,
+      { 'tests-1': '', 'tests-2': '', 'tests-3': '1877', 'tests-4': '', 'tests-5': '' },
+    ])
     expect((await runs('tests', { matrix: { shard: '3' } }, said(`1 failed | ${passed(9)}`), 1)).code).not.toBe(0)
   })
 
   const WELL: Record<string, Went> = {
     tests: {
       result: 'success',
-      outputs: { 'tests-1': '1324', 'tests-2': '1427', 'tests-3': '1883', 'tests-4': '1868' },
+      outputs: { 'tests-1': '1324', 'tests-2': '1427', 'tests-3': '1883', 'tests-4': '1868', 'tests-5': '1200' },
     },
     checks: { result: 'success' },
     browser: { result: 'success' },
@@ -79,7 +82,7 @@ describe('the full regression, when it runs', () => {
     const told = inside(inside(inside(inside(on).workflow_call).outputs).tests)
     expect(told.value).toBe('${{ jobs.regression.outputs.tests }}')
     const { ran, code, outputs } = await runs('regression', { needs: WELL })
-    expect([ran, code, outputs]).toEqual([true, 0, { tests: '6502' }])
+    expect([ran, code, outputs]).toEqual([true, 0, { tests: '7702' }])
   })
 
   it.each<[string, Record<string, Went>]>([
@@ -90,7 +93,7 @@ describe('the full regression, when it runs', () => {
       ]),
     ),
     ...['', '0', 'some'].flatMap((count) =>
-      ['1', '2', '3', '4'].map((part): [string, Record<string, Went>] => [
+      ['1', '2', '3', '4', '5'].map((part): [string, Record<string, Went>] => [
         `part ${part} went well, but said "${count}"`,
         { ...WELL, tests: { result: 'success', outputs: { ...WELL.tests?.outputs, [`tests-${part}`]: count } } },
       ]),
