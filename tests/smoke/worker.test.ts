@@ -20,16 +20,18 @@ const website = async (folder: string) => {
 }
 
 /** With the rules it has when it stands alone, while every other address keeps the app's. */
-async function showsTheTeaserInFront(origin: string, visit: (request: Request) => Promise<Response>) {
-  const at = (path: string) => visit(new Request(origin + path))
-  const front = await at('/')
+async function isTheTeaser(front: Response) {
   const isTeaser = (await front.text()) === (await readFile(join(TEASER, 'index.html'), 'utf8'))
   expect([front.status, isTeaser]).toEqual([200, true])
   const alone = await readFile(join(TEASER, '_headers'), 'utf8')
   const rules = [...alone.matchAll(/^ {2}([\w-]+): (.*)$/gm)]
   expect(rules.length).toBeGreaterThan(5)
   for (const [, name = '', value] of rules) expect(front.headers.get(name), name).toBe(value)
+}
 
+async function showsTheTeaserInFront(origin: string, visit: (request: Request) => Promise<Response>) {
+  const at = (path: string) => visit(new Request(origin + path))
+  await isTheTeaser(await at('/'))
   const app = (await at('/answer')).headers.get('content-security-policy')
   expect(app).not.toMatch(/unsafe|github/)
   for (const path of ['/join', '/teaser', '/teaser.html', '/teaser/', '/_headers', '/nothing-here']) {
@@ -99,5 +101,22 @@ it('what we upload really runs there: the website, a new circle, and the work of
   const worker = await cloudflare.getWorker()
   expect(await worker.scheduled({ cron: '* * * * *' })).toMatchObject({ outcome: 'ok' })
   await expect.poll(() => supabase.asked).toContain('DELETE /admin/users/:id')
+  expect(strays).toEqual([])
+}, 90_000)
+
+it('with a design in front, the teaser is only at /teaser, and an address of one of its films leads there', async () => {
+  const { origin, visit, strays } = await upload({ choice: { design: 'app', front: 'design' }, website })
+  const at = (path: string) => visit(new Request(origin + path))
+  await isTheTeaser(await at('/teaser'))
+  const front = await at('/')
+  const page = await front.text()
+  expect(page).toContain('<title>Anvaya</title>')
+  expect(front.headers.get('content-security-policy')).toBe(
+    (await at('/answer')).headers.get('content-security-policy'),
+  )
+  const [, script = ''] = /<script src="(\/[\w-]+\.js)"><\/script>/.exec(page) ?? []
+  const code = await at(script)
+  expect(code.headers.get('content-type')).toContain('javascript')
+  expect(await code.text()).toContain('/teaser')
   expect(strays).toEqual([])
 }, 90_000)

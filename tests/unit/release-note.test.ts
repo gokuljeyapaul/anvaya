@@ -93,6 +93,7 @@ describe('the note', () => {
   it('has everything that somebody should know, in this order', () => {
     const headings = [...note.matchAll(/^## (.*)$/gm)].map(([, one]) => one)
     expect(headings).toEqual([
+      'What people see',
       'What’s new',
       'See it',
       'Everything since v0.1.0',

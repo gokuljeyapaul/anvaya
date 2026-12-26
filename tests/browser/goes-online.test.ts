@@ -45,8 +45,8 @@ it('one of them is what online.json says', () => {
   expect(HERE.map(({ id }) => id)).toContain(chosenDesign().design.id)
 })
 
-/** Whoever isn't signed in is told so with an error. And the teaser asks GitHub what works, which isn't there here. */
-const isAsItShouldBe = (url: string) => url.includes('/api/') || url.endsWith('/docs/FEATURES.md')
+/** Whoever isn't signed in is told so with an error. And the teaser asks GitHub for its films, which aren't there here. */
+const isAsItShouldBe = (url: string) => url.includes('/api/') || url.startsWith('https://raw.githubusercontent.com/')
 
 describe.each(HERE)('$name', ({ id, folder }) => {
   let there: Awaited<ReturnType<typeof upload>>
@@ -150,6 +150,19 @@ describe.each(HERE)('$name', ({ id, folder }) => {
     }
     expect(phone.wrong).toEqual([])
     if (missing.length === 0) expect(await inPage(phone, kindOfIcon)).toMatch(/^image\//)
+  }, 60_000)
+
+  it('still shows the film at the address that was handed in for the hackathon', async () => {
+    const phone = await newPhone(`${there.origin}/#demo-day-1`)
+    const theFilm = () => {
+      const player = document.querySelector('#demo-day-1')
+      const { top = -1 } = player?.getBoundingClientRect() ?? {}
+      return [location.hash, document.querySelector('#demo-play') !== null, top >= 0 && top < innerHeight]
+    }
+    await vi.waitFor(async () => {
+      expect(await inPage(phone, theFilm)).toEqual(['#demo-day-1', true, true])
+    }, PATIENCE)
+    expect(phone.wrong).toEqual([])
   }, 60_000)
 
   it('has a manifest and a service worker only if they work from the root address', async () => {
