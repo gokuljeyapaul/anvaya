@@ -57,6 +57,11 @@ describe('a no at the very moment', () => {
       const { rows } = await database().pool.query('select kind from derived')
       expect(rows, `round ${String(round)}`).toEqual([])
     }
+    // One that was still being written at the no is noted, and goes with the next catch-up.
+    const noted = await database().pool.query<{ path: string }>('select path from file_to_delete')
+    expect(new Set(noted.rows.map(({ path }) => path))).toEqual(outside.files.stored)
+    await server.tick()
+    await server.settle()
     expect([...outside.files.stored]).toEqual([])
   }, 60_000)
 })
