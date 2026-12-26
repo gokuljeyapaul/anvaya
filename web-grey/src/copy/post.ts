@@ -69,6 +69,8 @@ export const post = {
     /** Always more than one. */
     sendToMore: say({ other: 'Share with {count} circles' }),
     sending: 'Sharing… Please leave this page open.',
+    stillSending: 'Pictures and recordings can take a minute or two. It is still going.',
+    seeSent: 'See it there',
     sentTo: say('It has gone to {names} already. Now it goes only to the others.'),
     needMyCity: 'Slow post needs to know your city. You can also share it now, or on a day.',
     needCity: say('Slow post needs to know the city of {names}. You can also share it now, or on a day.'),
@@ -85,7 +87,8 @@ export const post = {
       storage_full: 'There is no more room for your files. Delete one first, or share only words.',
       city_needed: 'One thing is missing.',
       wrong_day: 'Choose a day from tomorrow on, within a year.',
-      not_found: "You aren't in that circle any more. Choose another one.",
+      not_found: "You aren't in that circle any more, or this was shared and deleted since.",
+      already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Everything is still here.`,
     } satisfies Record<PostTrouble, string>,
     shared: {

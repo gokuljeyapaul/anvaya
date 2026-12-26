@@ -1,5 +1,6 @@
 import type { Readable, ReadingState, ReadingTrouble } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
+import { StillSending } from './sending'
 import { SignInForm } from './sign-in-form'
 
 interface ReadForMeProps {
@@ -14,7 +15,12 @@ export function ReadForMe({ reading, way, flow }: ReadForMeProps) {
   switch (reading.is) {
     case 'sending':
     case 'waiting':
-      return <p role="status">{copy.post.reading}</p>
+      return (
+        <>
+          <p role="status">{copy.post.reading}</p>
+          <StillSending />
+        </>
+      )
     case 'ready':
       return (
         <div className="card" role="status">

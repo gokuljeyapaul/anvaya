@@ -52,6 +52,7 @@ export const begin = {
     placeholder: 'Raman family',
     go: 'Start it',
     going: 'Starting…',
+    seeCircles: 'See your circles',
     trouble: {
       name: entry.name,
       offline: OFFLINE,
@@ -59,6 +60,7 @@ export const begin = {
       not_found: FAILED,
       failed: FAILED,
       too_many_circles: entry.too_many_circles,
+      already_sent: 'It was started already, with the name from before.',
     } satisfies Record<StartCircleTrouble, string>,
     onlyYou: say('{circle} has only you in it so far.'),
   },
