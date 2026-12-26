@@ -32,7 +32,7 @@ it('an admin closes an account and a circle, opens them again, and takes an orde
 
   // Nothing happens before it was said what it does.
   await other.taps('admin.close-account')
-  expect(await other.says('admin.sure')).toContain('on any phone')
+  expect(await other.says('admin.sure')).toContain('signed out everywhere')
   await told('Kamala', 'reads what closing an account does')
   await fitsLargeLetters(other)
   await other.taps('admin.close-no')
@@ -57,8 +57,13 @@ it('an admin closes an account and a circle, opens them again, and takes an orde
   await other.taps('admin.open-again')
   await other.sees('admin.close-account')
   await arjun.open(`${origin}/me`)
-  await arjun.open(`${origin}/`)
-  await arjun.sees('home.ask')
+  await arjun.sees('sign-in.email')
+  await signsInWith(arjun, origin, 'arjun@example.com', 'murukku-1996')
+  expect(await arjun.says('home.ways-in')).toContain('Your account is open again')
+  await told('Arjun', 'is asked to look at his ways in')
+  await fitsLargeLetters(arjun)
+  await arjun.taps('home.ways-in')
+  await arjun.sees('ways-in.new-password')
 
   await other.taps('admin.close-circle')
   expect(await other.says('admin.sure')).toContain('did nothing wrong')
