@@ -1,7 +1,7 @@
 import type { Input, PersonId, ThreadId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
-import { holdOwnChild } from '../../access/own-child'
+import { whyNotForChild } from '../../access/own-child'
 import { hasBlocked, wasOpened } from '../../access/safe'
 import { isStillIn } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -13,7 +13,8 @@ export async function whyNotAsk(
   asker: PersonId,
   { circleId, tellerId, withoutJoining, forChildId }: Omit<Input<'ask'>, 'question'>,
 ): Promise<NotAsked | null> {
-  if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
+  const notForChild = await whyNotForChild(tx, asker, { forChildId, circleIds: [circleId] })
+  if (notForChild) return notForChild
   if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
   if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
   if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'

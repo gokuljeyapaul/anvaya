@@ -32,6 +32,7 @@ import { createSafety } from './core/safety'
 import { createStories } from './core/stories'
 import { createSharing, createWaiting } from './core/sharing'
 import { createShelf } from './core/tales'
+import { createTags } from './core/tags'
 import { createTheatre } from './core/theatre'
 import { createTimelines } from './core/timelines'
 import { createTrash } from './core/trash'
@@ -218,6 +219,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const memories = createMemories({ db: database, media, now, safety, waiting })
   const sharing = createSharing({ ...settings, ...forWaiting, db: database, safety })
   const timelines = createTimelines(database, now)
+  const tags = createTags({ db: database, safety })
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const children = createChildren({
@@ -256,6 +258,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       safety,
       sharing,
       stories,
+      tags,
       words,
       theatre,
       voices,

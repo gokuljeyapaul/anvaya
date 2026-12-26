@@ -15,6 +15,7 @@ import type { Readings } from '../core/readings'
 import type { Safety } from '../core/safety'
 import type { SharingDoor } from '../core/sharing'
 import type { Stories } from '../core/stories'
+import type { Tags } from '../core/tags'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
 import type { Voices } from '../core/voices'
@@ -25,6 +26,7 @@ import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
 import { createSafetyHandlers } from './safety-handlers'
+import { createParentsHandlers } from './parents-handlers'
 import { createSharingHandlers } from './sharing-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
@@ -53,6 +55,7 @@ export interface Modules {
   safety: Safety
   sharing: SharingDoor
   stories: Stories
+  tags: Tags
   words: Words
   theatre: Theatre
   voices: Voices
@@ -85,6 +88,7 @@ export function createHandlers({
   safety,
   sharing,
   stories,
+  tags,
   words,
   theatre,
   voices,
@@ -98,6 +102,7 @@ export function createHandlers({
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
     ...createChildrenHandlers(children, timelines),
+    ...createParentsHandlers(children, tags),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
     ...createSharingHandlers({ sharing, changes }),

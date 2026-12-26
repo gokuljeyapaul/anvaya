@@ -6,6 +6,7 @@ import { handOverMedia } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import { handOverSafety } from '../safety'
 import { handOverStories } from '../stories'
+import { handOverTags } from '../tags'
 import type { Trash } from '../trash'
 
 /** Someone who was here without a login turns out to have an account. Everything becomes that account's. */
@@ -30,6 +31,7 @@ export async function replace(
   )
   await handOverCity(tx, before, now)
   await tx.query('update invitation set person_id = $2 where person_id = $1', [before, now])
+  await handOverTags(tx, before, now)
   await tx.query('delete from person where id = $1', [before])
   // The account's own no counts for these stories too. Last, so that whoever was just asking for a reading is waited for.
   if (!(await holdAiConsent(tx, now))) await forgetWhatAiMadeOf(tx, trash, now)

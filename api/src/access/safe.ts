@@ -2,7 +2,7 @@ import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 
 /** Whatever others may see is looked at first. Each kind has a column of its own in `safety_check`. */
-export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'thread' | 'invitation'
+export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'thread' | 'tag' | 'invitation'
 
 /** All as SQL: one thing, and who put it there. */
 export interface Checked {

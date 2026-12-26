@@ -109,10 +109,11 @@ export const seesIn = async (call: Call, circle: Home, paging?: Paging) =>
   wordsOf(must(await seeCircleTimeline(call, circle, paging)))
 
 export async function joins(world: World, circle: Home, { id }: Pick<Someone, 'id'>): Promise<void> {
-  await world.db.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`, [
-    circle.id,
-    id,
-  ])
+  await world.db.query(
+    `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')
+     on conflict (circle_id, person_id) do update set removed_at = null`,
+    [circle.id, id],
+  )
 }
 
 /** Every page until the end, with something happening after each one. */

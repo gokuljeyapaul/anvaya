@@ -25,7 +25,7 @@ const isTakenOut = (turn: string) => `exists (
  * Who may hear a turn, as SQL over `turn` and `thread`. The one definition: can() and every list use it.
  * The two people talking hear everything. The rest of the circle hears a story once its speaker is confirmed,
  * and then the question it answers, unless a core member took it out. Nobody hears anything after leaving the circle, or
- * before it was looked at, but for whoever said it.
+ * before it was looked at, but for whoever said it. The same goes for a question for a child who may be there no more.
  */
 export function mayHear(viewer: Viewer): string {
   return `(
@@ -40,6 +40,7 @@ export function mayHear(viewer: Viewer): string {
             where story.thread_id = thread.id and story.speaker_confirmed_by is not null
               and not ${isTakenOut('story')} and ${isFine({ kind: 'turn', id: 'story.id' })}))
     )
+    and (not turn.is_kept_back or ${isTheirOwn(viewer)})
     and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }

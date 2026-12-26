@@ -2,7 +2,8 @@ import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonI
 import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
 import { hasBlocked, OWN_CITY } from '../../access/safe'
-import { holdOwnChild } from '../../access/own-child'
+import { whyNotForChild } from '../../access/own-child'
+import type { NotForChild } from '../../access/own-child'
 import { whileWatched } from '../../access/sight'
 import { holdCircles, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
@@ -19,7 +20,7 @@ import type { Correspondent, Landing, Landings, LetterTimes } from './when'
 
 export { forgetDraftsOf, forgetOldDrafts, oldDraft, orUnusable } from './drafts'
 export type { Contents } from './drafts'
-export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters } from './leaving'
+export { forgetLettersIn, forgetLettersOf, handOverLetters, stopLetters, stopLettersFor } from './leaving'
 export { readLetters } from './reading'
 export type { LandedLetter } from './reading'
 export type { LetterTimes } from './when'
@@ -36,7 +37,7 @@ export interface LettersNeeds extends LandingNeeds {
   wake: () => void
 }
 
-type Sent = Letter | 'not_found' | 'said_not_them' | 'you_blocked_them' | Exclude<Landings, Landing[]>
+type Sent = Letter | NotForChild | 'said_not_them' | 'you_blocked_them' | Exclude<Landings, Landing[]>
 
 /**
  * Letters, on their way and landed. Only `now` says what time it is here, never the database, but for one
@@ -82,7 +83,8 @@ export function createLetters(needs: LettersNeeds) {
     async send(sender: PersonId, input: Input<'sendLetter'>): Promise<Sent> {
       const { circleId, to, sendAs, forChildId } = input
       const send = async (tx: DatabasePort): Promise<Sent> => {
-        if (!(await holdOwnChild(tx, sender, { forChildId, circleIds: [circleId] }))) return 'not_found'
+        const notForChild = await whyNotForChild(tx, sender, { forChildId, circleIds: [circleId] })
+        if (notForChild) return notForChild
         const people = await holdPeople(tx, circleId)
         const me = people.find(({ id }) => id === sender)
         if (!me) return 'not_found'

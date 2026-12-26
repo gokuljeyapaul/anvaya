@@ -60,13 +60,34 @@ create index on child_circle (child_id, person_id);
 
 alter table circle add column without_children boolean not null default false;
 
+-- What whoever invites somebody suggests. It becomes a tag of its own once they are in, and names only who is still there.
+alter table invitation
+  add column tag_words text check (tag_words <> ''),
+  add column tag_what text,
+  add column tag_of_person_id uuid references person on delete set null,
+  add column tag_of_child_id uuid references child on delete set null;
+create index on invitation (tag_of_person_id);
+create index on invitation (tag_of_child_id);
+
+-- The yes to that circle was taken back. The question is its author's alone from then on, and whoever has the letter no
+-- longer reads whom it was for. A new yes changes neither.
+alter table turn add column is_kept_back boolean not null default false;
+alter table letter add column is_nameless boolean not null default false;
+
 -- Each parent has a shelf of their own for the child, because only they can hear everything on it.
 alter table child_shelf add column put_by uuid references person on delete cascade;
 update child_shelf set put_by = (select guardian_id from child where child.id = child_shelf.child_id);
+alter table child_shelf alter column put_by set not null, drop constraint child_shelf_pkey,
+  add primary key (child_id, put_by, turn_id);
 create index on child_shelf (put_by);
 
--- `child.guardian_id` stays until nothing reads it. A later migration drops it, lets `child.circle_id` be null, and makes
--- `child_shelf.put_by` part of the key. Until then a profile that is made needs its row in `guardian` too.
+-- `guardian_id` is whoever made the profile, and `circle_id` where. When they go and another parent stays, it is that one's
+-- from then on, and is in no circle when that one isn't in this one. So neither goes with a place in a circle any more.
+alter table child
+  drop constraint child_circle_id_guardian_id_fkey,
+  alter column circle_id drop not null,
+  add foreign key (circle_id) references circle on delete set null,
+  add foreign key (guardian_id) references person;
 
 -- What there is already. Whoever made a profile has said that they are the parent. And a circle is allowed only where they
 -- have shared something for the child themselves: its people know the nickname from there. Not where the profile was only

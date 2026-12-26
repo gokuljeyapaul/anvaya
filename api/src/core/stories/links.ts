@@ -3,6 +3,7 @@ import type { LinkCaller } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
 import { isFine, wasOpened } from '../../access/safe'
+import type { NotForChild } from '../../access/own-child'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { endLinksTo } from '../../access/sight'
 import { holdCircles } from '../../access/still-in'
@@ -36,7 +37,7 @@ const hasPrivateLink = (asked: unknown) =>
   typeof asked === 'object' && asked !== null && 'expiresAt' in asked && asked.expiresAt !== null
 
 /** Why a question isn't there after all. */
-export type NotAsked = 'not_found' | 'said_not_them' | 'you_blocked_them' | 'too_many_tries' | 'storage_full'
+export type NotAsked = NotForChild | 'said_not_them' | 'you_blocked_them' | 'too_many_tries' | 'storage_full'
 
 export async function createLink(
   db: DatabasePort,
@@ -129,14 +130,15 @@ interface Teller {
   isLinkGood: boolean
 }
 
-export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {
-  await db.transaction(async (tx) => {
-    const holders = await tx.query<{ id: PersonId }>(
-      'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
-      [threadId],
-    )
-    endFor(tx, holders)
-  })
+export const cancelLinks = (db: DatabasePort, threadId: ThreadId): Promise<void> =>
+  db.transaction((tx) => endLinksOf(tx, threadId))
+
+export async function endLinksOf(tx: DatabasePort, threadId: ThreadId): Promise<void> {
+  const holders = await tx.query<{ id: PersonId }>(
+    'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
+    [threadId],
+  )
+  endFor(tx, holders)
 }
 
 /** Whoever made them leaves the circle, or doesn't run it any more. The links open nothing then, though they still count. */

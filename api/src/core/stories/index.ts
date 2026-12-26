@@ -271,6 +271,7 @@ export function createStories(needs: StoriesNeeds) {
 export { forgetStoriesIn, forgetStoriesOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
+export { keepBackQuestionsFor } from './keeping-back'
 export { LINKS_DAILY_MAX, stopLinksOf } from './links'
 export type { LinksMax } from './links'
 

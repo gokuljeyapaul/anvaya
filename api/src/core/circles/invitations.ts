@@ -8,6 +8,8 @@ import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 import type { Checking } from '../safety'
+import { keepSuggestion, whyNotNamed } from '../tags'
+import type { NotNamed } from '../tags'
 import type { Trash } from '../trash'
 import { addNewcomer, giveLogin, welcome } from './joining'
 import { createJoinWithLogin } from './joining-with-login'
@@ -113,7 +115,9 @@ export function createInvitations(needs: InvitationsNeeds) {
 
     const refused = await db.transaction(async (tx) => {
       await lockCircle(tx, circleId)
-      const refused = await whyNotInvite(tx, inviter, circleId, personId)
+      const refused =
+        (await whyNotInvite(tx, inviter, circleId, personId)) ??
+        (await whyNotNamed(tx, { tag: who.tag, circleId, by: inviter, about: personId }))
       if (refused) return refused
       await tx.query(
         `update invitation set expires_at = now()
@@ -138,6 +142,7 @@ export function createInvitations(needs: InvitationsNeeds) {
           newcomer?.language ?? null,
         ],
       )
+      await keepSuggestion(tx, id, who.tag)
       await safety.mark(tx, { kind: 'invitation', id })
       return null
     })
@@ -259,7 +264,7 @@ interface Invited {
   /** For whoever invited them to pass on, once. Null when an email carries it. */
   linkUrl: string | null
 }
-type Refused = 'not_found' | 'invalid_request' | 'circle_full' | 'too_many_tries'
+type Refused = NotNamed | 'circle_full' | 'too_many_tries'
 export type Invitations = ReturnType<typeof createInvitations>
 
 async function isWaitingToJoin(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {

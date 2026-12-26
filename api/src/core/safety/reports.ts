@@ -2,6 +2,7 @@ import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } fro
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { startAnew } from '../../access/sight'
+import { readsWords } from '../../access/seeing-tags'
 import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
@@ -48,6 +49,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
     if (kind === 'turn') return can(caller, 'hear', { kind, id })
     if (kind === 'circle') return can(caller, 'see_circle', { kind, id })
     if (kind === 'thread') return (await can(caller, 'hear', { kind, id })) && readsTitle(db, personId, id)
+    if (kind === 'tag') return readsWords(db, personId, id)
     return shareACircle(db, personId, id)
   }
 

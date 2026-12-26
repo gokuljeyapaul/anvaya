@@ -1,14 +1,14 @@
 import type { Circle, CircleId, Input, PersonId } from '@anvaya/shared'
-import { isStillCore } from '../../access/core-member'
 import { mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
+import { createChangeCircle } from './changing'
 import { createMembers } from './members'
-import { lockCircle, makePlace } from './places'
+import { makePlace } from './places'
 import type { CircleLimits } from './places'
-import { findCircle, seeCircle, seeMember } from './see-circle'
+import { seeCircle, seeMember } from './see-circle'
 
 export interface CirclesNeeds {
   db: DatabasePort
@@ -30,13 +30,13 @@ export function createCircles(needs: CirclesNeeds) {
   const { db, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
+    async start(starter: PersonId, { name, teller, withoutChildren = false }: Input<'startCircle'>): Promise<Circle> {
       const { circleId, named } = await db.transaction(async (tx) => {
         await mustStillBeHere(tx, starter)
         const circleId = await insertedId<CircleId>(
           tx,
-          "insert into circle (name, wanted_name) values ('?', $1) returning id",
-          [name],
+          "insert into circle (name, wanted_name, without_children) values ('?', $1, $2) returning id",
+          [name, withoutChildren],
         )
         const named: Which[] = [{ kind: 'circle', id: circleId }]
         await tx.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`, [
@@ -57,20 +57,7 @@ export function createCircles(needs: CirclesNeeds) {
     /** Null when they aren't in it. */
     member: (viewer: PersonId, which: { circleId: CircleId; personId: PersonId }) => seeMember(db, viewer, which),
 
-    /** For a core member. Null when they have stopped being one, or it has just been closed. */
-    async rename(actor: PersonId, { circleId, name }: { circleId: CircleId; name: string }): Promise<Circle | null> {
-      const which = { kind: 'circle', id: circleId } as const
-      const isRenamed = await db.transaction(async (tx) => {
-        await lockCircle(tx, circleId)
-        if (!(await isStillCore(tx, actor, circleId))) return false
-        await tx.query('update circle set wanted_name = $2 where id = $1', [circleId, name])
-        await safety.mark(tx, which, actor)
-        return true
-      })
-      if (!isRenamed) return null
-      await safety.settled(which)
-      return findCircle(db, actor, circleId)
-    },
+    changeCircle: createChangeCircle(needs),
 
     /** Noted at most once a day, and never who it was. Nobody waits for it. */
     noteOpened(circleId: CircleId): void {

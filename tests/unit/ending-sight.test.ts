@@ -27,6 +27,7 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/media/recordings.ts': 'A recording is used for the first time.',
   'api/src/core/media/start.ts': 'A file is new.',
   'api/src/core/memories/things.ts': 'Only used by change, and a memory stays in sight whatever is in it.',
+  'api/src/core/children/profiles.ts': 'A profile is new, or the child is called something else.',
   'api/src/core/readings/index.ts': 'A reading is new.',
   'api/src/core/safety/closed-files.ts': 'It notes what was said. What holds the file follows in everywhere.',
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
@@ -34,6 +35,8 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/safety/new-person.ts': 'An account is new.',
   'api/src/core/stories/closing.ts': 'Only used when a circle or an account closes, which starts screens anew first.',
   'api/src/core/stories/index.ts': 'A question or a story is new.',
+  'api/src/core/tags/suggesting.ts':
+    'A suggestion is new, and only its person sees it. A name that is handed over goes on being the same person’s.',
   'api/src/jobs/index.ts': 'AI’s own work on a story is made again. The story stays.',
   'api/src/jobs/letters/made.ts': 'AI’s own work on a letter is made again. The letter stays.',
   'api/src/jobs/readings/queue.ts': 'It notes how far a reading is.',
