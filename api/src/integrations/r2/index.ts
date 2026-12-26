@@ -11,10 +11,10 @@ import { allIn, escaped, textIn } from './xml'
 /** The most that R2 removes or lists at once. */
 const MOST_AT_ONCE = 1000
 
-/** One private bucket. Phones send and play files straight from it, by short-lived links. */
 /** A browser asks R2 itself, and would keep the file for as long as it likes. */
 const NOT_KEPT = { 'response-cache-control': 'private, no-store' }
 
+/** One private bucket. Phones send and play files straight from it, by short-lived links. */
 export function createR2Files(needs: R2Needs): FilesPort {
   const bucket = createBucket(needs)
 
