@@ -38,13 +38,12 @@ export async function deleteTurn(
     [turnId],
   )
   if (opened.length > 0) return 'not_found'
-  await whileWatched(tx, [{ kind: 'turn', id: turnId }], async () => {
+  const left = await whileWatched(tx, [{ kind: 'turn', id: turnId }], async () => {
     await forgetTurn(tx, turnId, needs)
     await moveSidesUp(tx, around)
+    // A question whose asker has closed their account stayed only for this answer.
+    return forgetAbandoned(tx, around, needs)
   })
-
-  // A question whose asker has closed their account stayed only for this answer.
-  const left = await forgetAbandoned(tx, around, needs)
   await needs.forgetUnneeded(tx, left)
   return 'deleted'
 }

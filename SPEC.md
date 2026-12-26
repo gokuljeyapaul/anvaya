@@ -427,7 +427,7 @@ Diya's father asks Appa how the two met. Appa tells, Paati has a funny side to i
 - **Whoever opens a private link** without an account finds only their question. They see no side, and can't add one.
 - **On a timeline** an entry stands where the newest thing in it that this reader may hear arrived, and that is also its day when a timeline is narrowed to some days. A side arrives when it opens, not when it was told. A reply moves it only for the two it is between. Pages go by the order at the moment the first page was read. An entry that came up meanwhile keeps its old place there, and has its new one when the timeline is opened again. In the order of when things happened a question has no date, so it isn't there.
 - **Made a story of its own:** whoever asked, or whoever told that side, can do it. What was added to that side goes along. It is told to nobody as new, and each of the two gatherings links to the other.
-- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. Closing an account takes only what that person told.
+- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. A side that has become a story of its own isn't there any more. Closing an account takes only what that person told.
 - **The hint** gets the question, the story and the new words, each only with the yes to AI of whoever said it, given before they said it. It comes out of the writer's own share of the money. Without a yes, money or an answer there is simply no hint. Neither the words nor the hint is kept.
 
 ### 27. Calm sharing
