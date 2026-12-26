@@ -1,5 +1,3 @@
-import { lstatSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import process from 'node:process'
 import { mainNow, readBackend, verified } from './backend.js'
 import { gapsOf } from './both.js'
@@ -8,32 +6,23 @@ import { designCalled } from './designs.js'
 import { fingerprint } from './gaps.js'
 import { all, must, print, pullNumber, runId, runUrl, setting } from './github.js'
 import { isOurs, olderThan, planIssues } from './issues.js'
+import { resultIn } from './linked.js'
 import { standingStill } from './now.js'
-import { assets, TAG } from './release.js'
-import { assetName, kindOf, readResult } from './untrusted.js'
+import { assets, isWhole, TAG } from './release.js'
+import { assetName, kindOf } from './untrusted.js'
 
 const LABEL = 'needs-backend'
 // Not by the label, because somebody may have taken that off.
 const EVERY_ISSUE = '/issues?state=all'
-const RESULT_MAX = 500_000
 const number = pullNumber()
-
-/** What the other job says that happened, or null. */
-function result() {
-  try {
-    const file = join(setting('FILM'), 'result.json')
-    const { size } = lstatSync(file)
-    return lstatSync(file).isFile() && size <= RESULT_MAX ? readResult(readFileSync(file, 'utf8')) : null
-  } catch {
-    return null
-  }
-}
 
 /** Where the pictures of this run are, by the name they had. */
 async function pictures() {
   const begins = assetName({ number, run: runId() }, '')
   const at = `${setting('GITHUB_SERVER_URL')}/${setting('GITHUB_REPOSITORY')}/releases/download/${TAG}/`
-  const ours = (await assets()).filter(({ name }) => name.startsWith(begins) && kindOf(name.slice(begins.length)))
+  const ours = (await assets())
+    .filter(isWhole)
+    .filter(({ name }) => name.startsWith(begins) && kindOf(name.slice(begins.length)))
   return new Map(ours.map(({ name }) => [name.slice(begins.length), at + name]))
 }
 
@@ -57,7 +46,7 @@ async function openIssue(gap, issue) {
   return Number(older)
 }
 
-/** @param {NonNullable<ReturnType<typeof readResult>>['designs']} designs */
+/** @param {NonNullable<ReturnType<typeof resultIn>>['designs']} designs */
 async function issues(designs) {
   const seen = new Map(
     designs
@@ -112,7 +101,7 @@ async function tell() {
     if (draft !== 'was') await comment(withNote(before, note()))
     return
   }
-  const found = draft === 'no' ? null : result()
+  const found = draft === 'no' ? null : resultIn(setting('FILM'))
   const text = {
     ...{ result: found, commit: setting('COMMIT'), runUrl: runUrl(), note: note() },
     designs: setting('DESIGNS')
