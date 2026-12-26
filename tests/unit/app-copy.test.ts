@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { isForPeopleOnly, wrongWithForms } from '../../scripts/app-words/check'
+import { hasOnlyMarks } from '../../scripts/app-words/plan'
 import { OWN_NAMES } from '../../web/src/flows/languages'
 import type { Copy } from '../../web/src/flows/say'
 import { isComplete, sentencesOf } from '../../web/src/flows/words'
@@ -27,7 +28,11 @@ const formsOf = ({ text }: Sentence) => (typeof text === 'string' ? [text] : Obj
 const Text = z.union([z.string().min(1), z.strictObject({ one: z.string().optional(), other: z.string() })])
 const Part = z.strictObject({
   checked: z.iso.date().nullable(),
-  sentences: z.record(z.string(), z.strictObject({ en: Text, to: Text.nullable() })),
+  by: z.array(z.strictObject({ what: z.enum(['translated', 'read']), by: z.string(), on: z.iso.date() })).optional(),
+  sentences: z.record(
+    z.string(),
+    z.strictObject({ en: Text, to: Text.nullable(), unread: z.literal(true).optional() }),
+  ),
 })
 const File = z.strictObject({ language: z.string(), byAi: Part, byPeople: Part })
 
@@ -108,6 +113,10 @@ describe('the files of each language', () => {
     })
     expect(wrong).toEqual([])
   })
+})
+
+it('no file has a day beside marks on every sentence, which would leave all of it English', () => {
+  expect(files.filter(({ file }) => hasOnlyMarks(file)).map(({ path }) => path)).toEqual([])
 })
 
 describe('the page behind a private link', () => {

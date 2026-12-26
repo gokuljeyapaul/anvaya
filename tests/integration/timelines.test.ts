@@ -193,7 +193,15 @@ describe('a timeline', () => {
     await appaAnswers(world, asked.linkUrl)
     must(await arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
     const diya = await relativeIn(world, family, 'Diya')
-    expect(must(await seeTimeline(diya.call))).toEqual(must(await seeTimeline(meera.call)))
+    const [forDiya, forMeera] = [must(await seeTimeline(diya.call)), must(await seeTimeline(meera.call))]
+    // All the same, but that a post from before she came isn't new to her.
+    const isNew = ({ items }: typeof forDiya) => items.find(({ kind }) => kind === 'post')?.isNew
+    expect([isNew(forDiya), isNew(forMeera)]).toEqual([false, true])
+    const without = ({ items, ...rest }: typeof forDiya) => ({
+      ...rest,
+      items: items.map((one) => ({ ...one, isNew: null })),
+    })
+    expect(without(forDiya)).toEqual(without(forMeera))
     expect(await sees(diya.call)).toHaveLength(2)
   })
 

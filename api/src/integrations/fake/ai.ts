@@ -1,5 +1,6 @@
 import type { Transcript } from '@anvaya/shared'
 import { rehearseHelper } from './helper'
+import { madeUpSound } from './sound'
 import type { AiPorts, Direction } from '../ports'
 
 const CALLBACK_TOKEN = 'callback-secret'
@@ -107,7 +108,7 @@ export function createFakeAi(): FakeAi {
       fetchTranscript: () => looking('fetch', fake.transcript),
     },
     voice: {
-      readAloud: () => answer('read_aloud', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
+      readAloud: () => answer('read_aloud', { audio: madeUpSound(), contentType: 'audio/wav' }),
     },
     spelling: {
       transliterate: ({ text }) => answer('transliterate', `roman(${text})`),
@@ -146,7 +147,7 @@ export function createFakeAi(): FakeAi {
       translate: ({ text, to }) => answer('translate_letter', `[${to}] ${text}`),
     },
     cloneVoice: {
-      readAloud: () => answer('clone_voice', { audio: new ArrayBuffer(8), contentType: 'audio/wav' }),
+      readAloud: () => answer('clone_voice', { audio: madeUpSound(), contentType: 'audio/wav' }),
     },
     helper: rehearseHelper(answer),
   }

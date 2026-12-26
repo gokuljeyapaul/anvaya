@@ -1,26 +1,16 @@
-import type { Circle, CircleId, Entry, Output, Profile, ThreadId } from '@anvaya/shared'
+import type { Circle, CircleId, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
-import { hold, madeOf } from './held'
+import { madeOf } from './held'
 import type { Flow } from './held'
+import { createOlder } from './older'
+import type { TimelineShown } from './older'
 import { createPage } from './page'
 import type { PageState } from './page'
 import { together } from './together'
 
-/** One card on a timeline. A question with all that belongs to it is one, as `entry.gathering`. */
-export interface TimelineItem {
-  /** `kind` says what it is. A design shows nothing for a kind it doesn't know. Its `id` is the key: a card moves up. */
-  entry: Entry
-  /** Something in this gathering hasn't been heard yet. The backend doesn't keep this for a post, letter or memory. */
-  isNew: boolean
-}
-
-export interface CirclePage {
-  me: Profile
+/** The last to arrive comes first. */
+export interface CirclePage extends TimelineShown {
   circle: Circle
-  /** The last to arrive comes first. */
-  timeline: TimelineItem[]
-  /** Whether there is something older. After `failed`, `more()` tries again. */
-  more: 'none' | 'there' | 'loading' | 'failed'
 }
 
 export interface CircleFlow extends Flow<PageState<CirclePage>> {
@@ -35,83 +25,25 @@ interface CircleNeeds {
   everyMs: number
 }
 
-type Page = Output<'seeCircleTimeline'>
-
 export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFlow {
-  let entries: Entry[] = []
-  let next: string | null = null
-  let news = new Set<ThreadId>()
-  const more = hold<'idle' | 'loading' | 'failed'>('idle')
+  const older = createOlder((before) => call('seeCircleTimeline', { circleId, before }))
 
-  async function load(): Promise<Result<Omit<CirclePage, 'more' | 'timeline'>>> {
+  async function load(): Promise<Result<{ me: Profile; circle: Circle }>> {
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
       call('seeNews', { limit: 50 }),
     )
     if (!all.ok) return all
-    const [me, circle, page, fresh] = all.data
-    // A side is new in the gathering of what it was added to.
-    news = new Set(fresh.items.flatMap(({ threadId, sideOf }) => (sideOf ? [threadId, sideOf] : [threadId])))
-    begin(page)
+    const [me, circle, first, news] = all.data
+    await older.begin(first, news)
     return { ok: true, data: { me, circle } }
   }
 
-  /** Puts the first page on top of the older ones they have asked for. */
-  function begin(page: Page): void {
-    // What came up meanwhile says nothing about what is between.
-    const known = new Map(entries.map(({ id, arrivedAt }) => [id, arrivedAt]))
-    const stays = ({ id, arrivedAt }: Entry) => known.has(id) && known.get(id) === arrivedAt
-    const last = page.next === null ? undefined : page.items.findLast(stays)
-    if (!last) {
-      // There is nothing older, or so much is new that something in between may be missing.
-      entries = page.items
-      ;({ next } = page)
-      return
-    }
-    const here = new Set(page.items.map(({ id }) => id))
-    const older = entries.slice(entries.findIndex(({ id }) => id === last.id) + 1)
-    entries = [...page.items, ...older.filter(({ id }) => !here.has(id))]
-  }
-
   const page = createPage(load, everyMs)
+  const state = madeOf([page, older], (): PageState<CirclePage> => {
+    const now = page.now()
+    return now.show === 'ready' ? { show: 'ready', data: { ...now.data, ...older.now() } } : now
+  })
 
-  function now(): PageState<CirclePage> {
-    const state = page.now()
-    if (state.show !== 'ready') return state
-    const waiting = more.now()
-    const left = next === null ? 'none' : 'there'
-    const data: CirclePage = {
-      ...state.data,
-      timeline: entries.map((entry) => ({ entry, isNew: isNew(entry, news) })),
-      more: waiting === 'idle' ? left : waiting,
-    }
-    return { show: 'ready', data }
-  }
-  const state = madeOf([page, more], now)
-
-  return {
-    now: state.now,
-    watch: state.watch,
-    open: page.open,
-    close: page.close,
-    async more() {
-      const before = next
-      if (before === null || more.now() === 'loading') return
-      more.set('loading')
-      const older = await call('seeCircleTimeline', { circleId, before })
-      // The timeline may have begun again meanwhile, and then this page has no place in it.
-      if (older.ok && next === before) {
-        const known = new Set(entries.map(({ id }) => id))
-        entries = [...entries, ...older.data.items.filter(({ id }) => !known.has(id))]
-        ;({ next } = older.data)
-      }
-      more.set(older.ok ? 'idle' : 'failed')
-    },
-  }
-}
-
-function isNew({ turn, gathering }: Entry, news: Set<ThreadId>): boolean {
-  if (!gathering) return false
-  const threads = [turn?.threadId, gathering.latest.threadId, ...gathering.waitingFor.map(({ threadId }) => threadId)]
-  return threads.some((id) => id !== undefined && news.has(id))
+  return { now: state.now, watch: state.watch, open: page.open, close: page.close, more: older.more }
 }

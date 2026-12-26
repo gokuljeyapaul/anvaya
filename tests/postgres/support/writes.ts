@@ -7,6 +7,7 @@ import { createChild, removeChild } from '../../support/children'
 import { invite, leaveCircle, PASSWORD, removeMember, send, setRole } from '../../support/circles'
 import type { Someone } from '../../support/circles'
 import { pinCircles } from '../../support/circles-at-home'
+import { markSeen } from '../../support/seen'
 import { closeCircle } from '../../support/closing'
 import { LINK_SECRET } from '../../support/live'
 import { sendLetter, writeTo } from '../../support/letters'
@@ -45,6 +46,7 @@ export interface Family extends People {
   postId: string
   memoryId: string
   myPostId: string
+  meerasPostId: string
   myMemoryId: string
   mySampleId: string
   /** Ravi's own, in this circle. */
@@ -118,6 +120,9 @@ const MADE = `
   post as (insert into post (author_id, text) values ($2, 'The beach') returning id),
   shared as (insert into post_circle (post_id, circle_id) select post.id, home.id from post, home returning 1),
   my_post as (insert into post (author_id, text) values ($2, 'Only mine') returning id),
+  meeras_post as (insert into post (author_id, text) values ($3, 'The rain') returning id),
+  meeras_shared as (
+    insert into post_circle (post_id, circle_id) select meeras_post.id, home.id from meeras_post, home returning 1),
   memory as (insert into memory (owner_id, title) values ($2, 'The beach') returning id),
   shown as (insert into memory_circle (memory_id, circle_id) select memory.id, home.id from memory, home returning 1),
   my_memory as (insert into memory (owner_id, title) values ($2, 'Only mine') returning id),
@@ -125,12 +130,12 @@ const MADE = `
     insert into media (id, owner_id, kind, content_type, bytes, upload_path, path, status)
     values (gen_random_uuid(), $2, 'voice_sample', 'audio/wav', 10, gen_random_uuid()::text, gen_random_uuid()::text, 'ready') returning id)
   select home.id as "circleId", appa.id as "appaId", asked.id as "threadId", sent.id as "sentId", story.id as "storyId",
-         post.id as "postId", memory.id as "memoryId", my_post.id as "myPostId", my_memory.id as "myMemoryId",
+         post.id as "postId", memory.id as "memoryId", my_post.id as "myPostId", meeras_post.id as "meerasPostId", my_memory.id as "myMemoryId",
          sample.id as "mySampleId", kid.id as "childId",
          open.id as "openId", open.gathering_id as "gatheringId", side.id as "sideId",
          (select id from heard_by_all where thread_id = open.id) as "openStoryId",
          (select id from heard_by_all where thread_id = side.id) as "sideStoryId"
-    from open, side, home, appa, asked, sent, story, post, memory, my_post, my_memory, sample, kid`
+    from open, side, home, appa, asked, sent, story, post, memory, my_post, meeras_post, my_memory, sample, kid`
 
 export type On = Pick<Server, 'browser'> & Pick<Outside, 'files'>
 export type Write = (family: Family, on: On) => Promise<Result<unknown>>
@@ -168,6 +173,7 @@ export const WRITES: Record<string, Write> = {
   lendVoice: ({ ravi, circle, mySampleId }) =>
     send(ravi.call, 'lendVoice', { mediaId: mySampleId, circleIds: [circle.id], understood: [...VOICE_PROMISES] }),
   askForReading: ({ ravi, circle }) => askFor(ravi.call, circle),
+  markSeen: ({ ravi, meerasPostId }) => markSeen(ravi.call, 'post', meerasPostId),
   pinCircles: ({ ravi, circle }) => pinCircles(ravi.call, [circle.id]),
   changeRelationship: ({ ravi, meera, circle }) =>
     send(ravi.call, 'changeRelationship', { circleId: circle.id, personId: meera.id, callName: 'Akka' }),

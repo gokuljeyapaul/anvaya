@@ -1,13 +1,18 @@
-import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
+import type { CircleId, MediaId, SafetyThing, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
+import { asSample } from '../recording/sample'
+import { createAdmin } from './admin'
+import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
 import { backend } from './backend'
+import { createBlocking } from './blocking'
 import { createCircle } from './circle'
+import { createDispute } from './dispute'
 import { createFile } from './file'
 import { createGathering } from './gathering'
 import type { Flow } from './held'
@@ -16,6 +21,8 @@ import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
+import { createMyVoice } from './my-voice'
+import { createNewMemory } from './new-memory'
 import { PAGE_WORDS } from './page-aloud'
 import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
@@ -23,6 +30,7 @@ import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
 import { createProfile } from './profile'
+import { createReport, createReports } from './report'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
@@ -31,6 +39,7 @@ import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
 import { createThing } from './thing'
 import type { Which } from './thing'
+import { createTimeline } from './timeline'
 import { createWaysIn } from './ways-in'
 
 /** An answer from Appa shows by itself, without a notification. */
@@ -64,10 +73,20 @@ export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys)
 export const useLettersOut = () => useFlow(() => createLettersOut(call))
 export const useProfile = () => useFlow(() => createProfile(call))
 export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
+/** "Something is wrong here". Give the screen a `key` with the id. */
+export const useReport = (what: SafetyThing) => useFlow(() => createReport(call, what))
+export const useReports = () => useFlow(() => createReports(call))
+export const useBlocking = () => useFlow(() => createBlocking(call))
+export const useDispute = (what: SafetyThing) => useFlow(() => createDispute(call, what))
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
+export const useTimeline = () => useFlow(() => createTimeline({ call, everyMs: NEWS_EVERY_MS }))
+export const useNewMemory = () => useFlow(() => createNewMemory({ call, put: phone.put }))
+export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, asSample }))
+export const useAloud = (circleId: CircleId) =>
+  useFlow(() => createAloud({ call, circleId, sound: phone.sound, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: { circleId?: string | undefined }) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
@@ -113,3 +132,19 @@ export const useAnswer = (secret: string) =>
   )
 export const useJoin = (secret: string) =>
   useFlow(() => createJoin(backend({ invitationToken: secret }), browserPasskeys))
+/** For the two admins. It forgets everything when the browser puts the page away, also when somebody then goes back to it. */
+export function useAdmin() {
+  const [state, flow] = useFlow(() => createAdmin(call, browserPasskeys))
+  useEffect(() => {
+    const comesBack = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) void flow.open()
+    }
+    window.addEventListener('pagehide', flow.close)
+    window.addEventListener('pageshow', comesBack)
+    return () => {
+      window.removeEventListener('pagehide', flow.close)
+      window.removeEventListener('pageshow', comesBack)
+    }
+  }, [flow])
+  return [state, flow] as const
+}

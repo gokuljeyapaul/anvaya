@@ -81,7 +81,7 @@ LIVE=memory
 # For how many days things are kept before `npm run clean` clears them: a whole number, 1 or more, or never.
 KEEP_UNUSED_UPLOADS=1
 KEEP_LOST_FILES=1
-# Links and invitations, after they end.
+# Links and invitations, after they end. Also which things a phone has sent, so that none is made twice.
 KEEP_ENDED_LINKS=30
 # Events and AI jobs: once done, and when they failed.
 KEEP_FINISHED_WORK=7
@@ -113,3 +113,6 @@ SARVAM_CALLBACK_TOKEN=
 SARVAM_CALLBACK_URL=
 OLLAMA_API_KEY=
 OLLAMA_MODEL=
+# For translating the words of the app itself (npm run translate-app): who translates and who reads it. Empty is the usual.
+OLLAMA_APP_MODEL=
+OLLAMA_APP_READER=

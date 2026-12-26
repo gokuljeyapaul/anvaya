@@ -27,6 +27,7 @@ import {
 import type { Job } from './queue'
 import {
   gentleJudgementOf,
+  wordStartsOf,
   readResults,
   saveResult,
   scenesFor,
@@ -84,6 +85,8 @@ export interface Jobs {
   scenesFor: (db: DatabasePort, turnId: TurnId) => Promise<Scene[] | null>
   /** Null unless it was judged fit for a show, which is also what a child may hear. */
   gentleJudgementOf: (db: DatabasePort, turnId: TurnId) => Promise<Judgement | null>
+  /** When each word is said in the recording. Empty when nothing was written down. */
+  wordStartsOf: (db: DatabasePort, turnId: TurnId) => Promise<number[]>
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
@@ -268,6 +271,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     understandingOf,
     scenesFor,
     gentleJudgementOf,
+    wordStartsOf,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
     soundsLikeItsOwn,

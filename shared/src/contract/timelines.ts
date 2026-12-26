@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { ChildId, CircleId, LetterDraftId, PostId } from '../ids'
-import { Entry, Happened, Post, Sharing } from '../timeline'
+import { ChildId, CircleId, LetterDraftId, PostId, SendId } from '../ids'
+import { Entry, Happened, Post, SeenThing, Sharing } from '../timeline'
 import { Done, listOf, Mark, MediaIds, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ postId: PostId })
@@ -31,7 +31,7 @@ export const timelines = endpoints({
     path: '/posts',
     summary: 'Write a post, for yourself or for circles',
     tag: 'Timelines',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/posts/:postId', from: 'id' },
     access: signedIn,
     input: z
@@ -44,6 +44,8 @@ export const timelines = endpoints({
         draftId: LetterDraftId.optional(),
         /** Their own child, whom they post it for. They stay its writer. */
         forChildId: ChildId.optional(),
+        /** The same thing sent again under the same id gives back the first, with 200. */
+        sendId: SendId.optional(),
       })
       .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Post,
@@ -134,6 +136,17 @@ export const timelines = endpoints({
     output: Done,
   },
 
+  /** They have opened it, so it is no longer new to them. Nobody else is ever told. */
+  markSeen: {
+    method: 'PUT',
+    path: '/me/seen',
+    summary: 'Say that you have opened a post, a letter or a memory',
+    tag: 'Timelines',
+    statuses: [204],
+    access: signedIn,
+    input: z.object({ what: SeenThing }),
+    output: Done,
+  },
   seeTimeline: {
     method: 'GET',
     path: '/me/timeline',

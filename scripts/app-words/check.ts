@@ -1,3 +1,4 @@
+import type { Language } from '@anvaya/shared'
 import type { Forms } from '../../web/src/flows/say'
 
 /**
@@ -25,6 +26,13 @@ const LETTERS: Partial<Record<string, RegExp>> = {
   'ml-IN': /\p{Script_Extensions=Malayalam}/u,
 }
 export const CAN_BE_CHECKED = Object.keys(LETTERS)
+
+/** The language somebody asked for, or undefined after saying which there are. */
+export function languageIn(needs: { language: string | undefined; say: (line: string) => void }): Language | undefined {
+  const found = CAN_BE_CHECKED.find((one) => one === needs.language) as Language | undefined
+  if (!found) needs.say(`Say one of these languages: ${CAN_BE_CHECKED.join(', ')}.`)
+  return found
+}
 export const OUR_NAME = 'Anvaya'
 const STAYS_LATIN = /\b(?:Anvaya|AI)\b/gu
 const PLACE = /\{[^{}]*\}/gu

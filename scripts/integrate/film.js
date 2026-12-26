@@ -9,7 +9,7 @@ import { cut, ffmpeg, joinFilms } from './cut.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { PROJECT } from './house.js'
-import { isMore, moreUntil } from './more-flows.js'
+import { isMore, moreUntil, placeInFilm } from './more-flows.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
 /** @import { Browser } from './browser.js' */
@@ -128,7 +128,7 @@ export async function film(designs, out, against = '') {
       const both = beside && (await playBoth(design, { voice, work, note, until, stop }, beside.folder))
       const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
-      const films = /** @type {Made[]} */ ([])
+      const films = /** @type {(Made & { place: number })[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
         // Nobody is shown half a story that this design needn't have.
         if (isMore(take.id) && take.stoppedAt !== null) return
@@ -143,7 +143,8 @@ export async function film(designs, out, against = '') {
         // Where nothing was there yet, there is nothing to see in the whole film either.
         const isApart = FLOWS.some(({ id, apart }) => id === take.id && apart)
         if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) {
-          films.push(made)
+          films.push({ ...made, place: placeInFilm(take.id) })
+          films.sort((one, other) => one.place - other.place)
           await writeWhole(films, work, join(out, `${design.id}-whole`))
         }
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)

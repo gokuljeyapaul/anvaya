@@ -40,7 +40,7 @@ const inShort = (sql: string | null) => (sql ?? '').replaceAll(/\s+/g, ' ').trim
 
 /** All that a circle holds. Not what a worker makes of it later. */
 const TABLES = `circle circle_member call_name member_confirmation invitation thread link turn kept_word word_keeper
-  show_choice post post_circle memory memory_circle memory_thing letter letter_delivery voice_circle reading child`.split(
+  show_choice post post_circle memory memory_circle memory_thing letter letter_delivery voice_circle reading child seen`.split(
   /\s+/,
 )
 /** What he shared before he was out may still be found fine. Then its place moves, and a name that he gave is read. */

@@ -1,5 +1,6 @@
 import type { CircleId, Input, LetterId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { forgetSentOnce } from '../../access/sent-once'
 import { forgetScreensOf, peopleIn, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetChildrenIn, forgetEveryChildOf } from '../children'
@@ -16,6 +17,7 @@ import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
+import { forgetSeenBy, forgetSeenIn } from '../timelines'
 import type { Trash } from '../trash'
 import { endVoice, forgetVoicesIn } from '../voices'
 import { forgetWordsOf } from '../words'
@@ -100,6 +102,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetSpendingOf(tx, person)
+    await forgetSentOnce(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)
@@ -119,6 +122,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetMediaOf(tx, trash, person)
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
+    await forgetSeenBy(tx, person)
     await forgetMembership(tx, person)
     await forgetScreensOf(tx, person)
     return readers
@@ -157,6 +161,7 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
+  await forgetSeenIn(tx, circleId, null)
   await forgetChildrenIn(tx, circleId)
   await forgetWaitingIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
