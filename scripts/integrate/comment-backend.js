@@ -1,5 +1,6 @@
 import { compare } from './both.js'
 import { FLOWS } from './flows.js'
+import { UNKNOWN } from './untrusted.js'
 /** @import { Played } from './untrusted.js' */
 
 const FILES_MAX = 10
@@ -23,7 +24,7 @@ function listOf(paths) {
 
 /** @param {number} step @param {boolean} fails @param {string} error */
 function howFar(step, fails, error) {
-  if (step === 0) return `🛑 can’t be built${error === '' ? '' : `: ${error}`}`
+  if (step === 0) return `🛑 can’t be built with it${error === UNKNOWN ? '' : `: ${error}`}`
   if (step === Infinity) return fails ? 'to the end, but a request fails' : 'to the end'
   return `stops at step ${String(step)}${fails ? ', and a request fails' : ''}`
 }

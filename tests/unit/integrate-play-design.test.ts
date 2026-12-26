@@ -51,6 +51,8 @@ describe('why screens can’t be built', () => {
       'Error: Cannot find module "mood"',
     )
     expect(firstTrouble('ENOENT: no such file')).toBe('ENOENT: no such file')
-    expect(firstTrouble('')).toBe('It didn’t start')
+    for (const said of ['', 'It can’t be built:\n  Build failed with 1 error:\n\n']) {
+      expect(firstTrouble(said)).toBe('It didn’t start')
+    }
   })
 })

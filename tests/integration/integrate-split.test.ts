@@ -99,3 +99,43 @@ describe('the backend’s part of a pull request', () => {
     expect(now.comments[0]?.body).toContain('played to the end')
   })
 })
+
+describe('the branch when the pull request is closed', () => {
+  const closed = (known: object) => run('clear', { action: 'closed', known: { trees, refs, ...known } })
+  const ours = async () => {
+    const { refs: now, commits } = (await run('split-off', { known: { trees, refs } })).now
+    return { refs: now, commits }
+  }
+
+  it('goes with it', async () => {
+    const { code, said, now } = await closed(await ours())
+    expect(code, said).toBe(0)
+    expect(now.refs).toEqual(refs)
+  })
+
+  it('stays when somebody else has worked there', async () => {
+    const theirs = { sha: 'cccccccccc', message: 'My own idea', parents: [] }
+    const { now } = await closed({ refs: { ...refs, 'backend-of/12': theirs.sha }, commits: [theirs] })
+    expect(now.refs).toHaveProperty(['backend-of/12'])
+  })
+
+  it('stays when a pull request of its own is open, because that would close with it', async () => {
+    const { now } = await closed({ ...(await ours()), openFrom: ['backend-of/12'] })
+    expect(now.refs).toHaveProperty(['backend-of/12'])
+  })
+
+  it('stays while the pull request is open again, and never goes for another one', async () => {
+    const mine = await ours()
+    const pull = { number: 12, state: 'open' }
+    expect((await closed({ ...mine, pull })).now.refs).toHaveProperty(['backend-of/12'])
+    const other = { ...mine.refs, 'backend-of/120': mine.refs['backend-of/12'] ?? '' }
+    expect((await closed({ ...mine, refs: other })).now.refs).toHaveProperty(['backend-of/120'])
+  })
+
+  it('stays when GitHub can’t say, and the films still go', async () => {
+    const assets = [{ id: 1, name: 'pr-12-run-70-1-grey-ask.gif', type: 'image/gif', bytes: 1 }]
+    const { code, now } = await closed({ ...(await ours()), assets, fails: /GET \/pulls\?/ })
+    expect([code, now.assets]).toEqual([1, []])
+    expect(now.refs).toHaveProperty(['backend-of/12'])
+  })
+})

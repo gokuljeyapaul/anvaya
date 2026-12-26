@@ -48,7 +48,12 @@ describe('screens and backend in one pull request', () => {
     const own = played(3, { gaps: [gap] })
     expect(about({ main: played(null), own })).toMatch(/\| to the end \| stops at step 3, and a request fails \|/)
     const broken = { flows: [], gaps: [], error: 'It broke' }
-    expect(about({ main: broken, own })).toMatch(/can’t be built: It broke \| stops at step 3 \|/)
+    expect(about({ main: broken, own })).toMatch(/can’t be built with it: It broke \| stops at step 3 \|/)
+  })
+
+  it('says only that it can’t be built when nobody knows why', () => {
+    const main = { flows: [], gaps: [], error: 'It didn’t start' }
+    expect(about({ main, own: played(null) })).toMatch(/\| 🛑 can’t be built with it \| to the end \|/)
   })
 
   it('doesn’t compare what was only played with one', () => {

@@ -5,6 +5,20 @@ import { isRead, lookAt, split } from './split.js'
 const SHA = /^[0-9a-f]{7,64}$/
 const TEXTS_MAX = 60
 
+/** Where the backend part of a pull request is. @param {number} number */
+export const branchOf = (number) => `heads/backend-of/${number}`
+/** The first line of our commit, by which we know it again. @param {number} number */
+export const firstLine = (number) => `integrate-it: the backend part of #${number}`
+
+/** Who wrote what is in that branch: `nobody`, `us`, or `others`, whose work is never lost. @param {number} number */
+export async function whoseBranch(number) {
+  const { status, body } = await ask('GET', `/git/ref/${branchOf(number)}`)
+  if (status === 404) return 'nobody'
+  if (status !== 200) throw new Error(`GitHub answered ${String(status)} about the branch`)
+  const { message } = await must('GET', `/git/commits/${String(body.object.sha)}`)
+  return String(message).split('\n')[0] === firstLine(number) ? 'us' : 'others'
+}
+
 /** What main is now. */
 export async function mainNow() {
   const { object } = await must('GET', '/git/ref/heads/main')

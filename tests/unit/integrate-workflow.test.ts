@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { BEGINS_WITHIN_MS, BOTH_TAKES_MS, ENDS_AFTER_MS } from '../../scripts/integrate/film.js'
 import { inside, listIn, readWorkflow, stepsOf, textOf, words } from '../support/workflow'
 import type { Settings } from '../support/workflow'
 
@@ -167,10 +168,16 @@ describe('integrate-it', () => {
     expect(groupOf({ action: 'ready_for_review' })).not.toBe(film)
   })
 
-  it('is over after 15 minutes', () => {
+  it('is over in time, and before GitHub ends it', () => {
     const minutes = (one: Settings) => Number(words(one['timeout-minutes']))
-    const all = [...['may', 'draft', 'keep', 'tell'].map((name) => minutes(job(name))), minutes(play())]
-    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(15)
+    const all = ['may', 'draft', 'keep', 'tell'].map((name) => minutes(job(name)))
+    expect(all.reduce((sum, one) => sum + one, 0)).toBeLessThanOrEqual(6)
+    // The player ends by itself long before. Were it to hang, only its step ends, and what it made is still kept.
+    const film = stepsOf(play()).find(({ run }) => words(run).includes('film.js')) ?? {}
+    expect(minutes(play())).toBe(15)
+    const [longest] = [BEGINS_WITHIN_MS + BOTH_TAKES_MS + ENDS_AFTER_MS].map((ms) => ms / 60_000)
+    expect(minutes(film)).toBeGreaterThanOrEqual((longest ?? 0) + 2)
+    expect(minutes(film)).toBeLessThanOrEqual(12)
     // Beside the film.
     expect(minutes(job('split'))).toBeLessThanOrEqual(2)
     expect(minutes(job('clear'))).toBeLessThanOrEqual(5)

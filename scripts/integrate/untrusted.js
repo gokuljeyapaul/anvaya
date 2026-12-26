@@ -9,6 +9,8 @@ import { DESIGNS } from './designs.js'
 /** @typedef {{ flows: Flow[], gaps: Gap[], error: string }} Played with one of two backends */
 /** @typedef {{ id: string, flows: Flow[], gaps: Gap[], both?: { main: Played, own: Played } }} Design */
 
+/** When nobody knows why something couldn't be built or begun. */
+export const UNKNOWN = 'It didn’t start'
 const RESULT_MAX = 500_000
 const WORDS_MAX = 200
 const FLOWS_MAX = 8
@@ -69,7 +71,7 @@ function readPlayed(played) {
   const flows = oneOfEach(listOf(played.flows, 1000, readFlow)).slice(0, FLOWS_MAX)
   const gaps = listOf(played.gaps, 1000, readGap).slice(0, GAPS_MAX)
   // An error without words is still one.
-  return { flows, gaps, error: played.error ? plain(played.error) || 'It didn’t start' : '' }
+  return { flows, gaps, error: played.error ? plain(played.error) || UNKNOWN : '' }
 }
 
 /** @param {any} flow @returns {Flow | null} */

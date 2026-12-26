@@ -26,7 +26,8 @@ jobs:
   play:
     name: play
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    # The player ends by itself after about 7 minutes, and after 10 when it has to play with two backends.
+    timeout-minutes: 15
     # Whatever this code tries, GitHub gives it no cache, neither to read nor to fill.
     cache-mode: none
     steps:
@@ -70,6 +71,8 @@ jobs:
           sudo apt-get update --quiet=2
           sudo apt-get install --quiet=2 --yes --no-install-recommends ffmpeg fonts-inter fonts-noto-core > /dev/null
       - name: Play and film
+        # Should it hang, only this step ends, and what there is goes on to the comment.
+        timeout-minutes: 12
         env:
           DESIGNS: ${{ inputs.designs }}
         run: node scripts/integrate/film.js "$RUNNER_TEMP/film"

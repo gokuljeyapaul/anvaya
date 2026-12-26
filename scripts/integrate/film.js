@@ -12,14 +12,18 @@ import { PROJECT } from './house.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
 /** @import { Browser } from './browser.js' */
+/** @import { PlayedFlow } from './play-design.js' */
 
 const ERRORS_MAX = 100_000
 /** No flow begins after this, so that the workflow has time to keep what there is. */
-const BEGINS_WITHIN_MS = 5 * 60_000
+export const BEGINS_WITHIN_MS = 5 * 60_000
 
 const QUICK_WITHIN_MS = 2 * 60_000
+const QUICK_ENDS_MS = 2.5 * 60_000
 /** With two backends, both are played quickly before the film. */
-const BOTH_TAKES_MS = 30_000
+export const BOTH_TAKES_MS = 3 * 60_000
+/** And the one that is being played then is given up after this, long before GitHub would end it all. */
+export const ENDS_AFTER_MS = 90_000
 /** For the title, when the film shows the backend of the pull request. @type {Record<string, string>} */
 const UNAPPROVED = {
   needed: 'Needs a backend change that isn’t approved yet',
@@ -38,6 +42,7 @@ const print = (text) => void process.stdout.write(`${text}\n`)
  */
 async function playBoth(design, { voice, work, note }, beside) {
   const until = Date.now() + QUICK_WITHIN_MS
+  const stop = AbortSignal.timeout(QUICK_ENDS_MS)
   const quick = async (/** @type {string} */ whose, /** @type {string} */ project) => {
     const browser = await openBrowser(voice)
     const own = join(work, whose)
@@ -49,6 +54,7 @@ async function playBoth(design, { voice, work, note }, beside) {
       work: own,
       project,
       until,
+      stop,
       note: says,
       pace: 0,
     }).finally(() => browser.close())
@@ -75,7 +81,11 @@ export async function film(designs, out, against = '') {
     if (written < ERRORS_MAX) await appendFile(join(out, 'errors.txt'), line)
   }
   const done = /** @type {object[]} */ ([])
-  const save = () => writeFile(join(out, 'result.json'), JSON.stringify({ version: 1, designs: done }, null, 2))
+  /** @param {object} [begun] a design that is still being played */
+  const save = (begun) => {
+    const designs = begun ? [...done, begun] : done
+    return writeFile(join(out, 'result.json'), JSON.stringify({ version: 1, designs }, null, 2))
+  }
   /** @type {Browser | undefined} */
   let browser
   /** @type {Awaited<ReturnType<typeof mainBeside>> | null} */
@@ -88,8 +98,13 @@ export async function film(designs, out, against = '') {
       beside = await mainBeside(against)
       until += BOTH_TAKES_MS
     }
+    const stop = AbortSignal.timeout(until + ENDS_AFTER_MS - Date.now())
     browser = await openBrowser(voice)
     for (const design of designs) {
+      if (Date.now() > until) {
+        await note(`${design.id}: the time was up`)
+        continue
+      }
       const both = beside && (await playBoth(design, { voice, work, note }, beside.folder))
       const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
@@ -110,11 +125,17 @@ export async function film(designs, out, against = '') {
       }
       // One after the other, while the next is played already.
       let making = Promise.resolve()
-      const onTake = async (/** @type {import('./play.js').Take} */ take) => {
-        making = making.then(() => make(take))
-        making.catch(() => {})
+      const flows = /** @type {PlayedFlow[]} */ ([])
+      const onTake = async (/** @type {import('./play.js').Take} */ take, /** @type {PlayedFlow} */ flow) => {
+        flows.push(flow)
+        // Were this to be ended from outside, what there is would still be told.
+        await save({ id: design.id, flows, gaps: [], ...(both && { both }) })
+        // One that can't be made is no reason to lose the others.
+        making = making
+          .then(() => make(take))
+          .catch((/** @type {Error} */ error) => note(`${design.id}-${take.id}: ${error.stack}`))
       }
-      const played = await playDesign(design, { browser, voice, work, project, note, onTake, until })
+      const played = await playDesign(design, { browser, voice, work, project, note, onTake, until, stop })
       done.push({ ...played, ...(both && { both }) })
       await making
       if (films.length > 0) {

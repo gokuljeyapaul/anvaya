@@ -17,6 +17,7 @@ import { openSite } from './site.js'
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
+/** @typedef {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }} PlayedFlow */
 
 const OPENS_MS = 600
 const STORY_WITHIN_MS = 30_000
@@ -27,19 +28,20 @@ const STORY_WITHIN_MS = 30_000
  * @param {{ id: string, name: string, folder: string }} design
  * @param {{
  *   browser: Browser, voice: string, work: string, note: (text: string) => Promise<void>, flows?: Flow[],
- *   project?: string, pace?: number, waits?: number, until?: number, onTake?: (take: Take) => Promise<void>,
- * }} tools `work` is a folder for what is only needed meanwhile, `onTake` makes the film, and
- * after `until` no other flow begins
+ *   project?: string, pace?: number, waits?: number, until?: number, stop?: AbortSignal,
+ *   onTake?: (take: Take, flow: PlayedFlow) => Promise<void>,
+ * }} tools `work` is a folder for what is only needed meanwhile, and `onTake` makes the film. After `until` no other
+ * flow begins, and `stop` ends the one that is being played
  */
 export async function playDesign(
   design,
-  { browser, voice, work, note, flows: all = FLOWS, project = PROJECT, until = Infinity, onTake, ...how },
+  { browser, voice, work, note, flows: all = FLOWS, project = PROJECT, until = Infinity, stop, onTake, ...how },
 ) {
   /** @type {Asked[]} */
   const requests = []
   let [flow, step] = ['', 0]
   const site = await openSite((request) => void requests.push({ ...request, flow, step }))
-  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }[]} */
+  /** @type {PlayedFlow[]} */
   const flows = []
   /** @type {Take['marks']} */
   const marks = []
@@ -54,7 +56,7 @@ export async function playDesign(
     isOpen = true
     let link = null
     for (const one of all) {
-      if (Date.now() > until) {
+      if (Date.now() > until || stop?.aborted) {
         await note(`${design.id}-${one.id}: the time was up`)
         continue
       }
@@ -64,17 +66,23 @@ export async function playDesign(
       const tab = await browser.newPhone()
       if (one.id === 'listen' || one.id === 'help') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
-      const take = await play(tab, one, {
+      const playing = play(tab, one, {
         ...{ ...how, url, folder: work, newPhone: browser.newPhone },
         onStep: (n) => void (step = n),
       })
+      const take = await orStopped(playing, stop)
+      if (take === null) {
+        await note(`${design.id}-${one.id}: the time was up`)
+        continue
+      }
       if (one.id === 'ask') link = take.link ?? link
       const help = one.id === 'help' && (await helpOn(tab, take, house.helplines))
       await tab.close()
-      await onTake?.(take)
       marks.push(...take.marks)
       const steps = take.steps.map(({ n, name, says }) => ({ n, name, says }))
-      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) })
+      const played = { id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) }
+      flows.push(played)
+      await onTake?.(take, played)
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
   } catch (thrown) {
@@ -91,6 +99,24 @@ export async function playDesign(
   await house?.close()
   site.close()
   return { id: design.id, flows, error, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+}
+
+/**
+ * What was played, or null when it was stopped before. Then it may go on for a moment, and nobody listens any more.
+ *
+ * @param {Promise<Take>} playing
+ * @param {AbortSignal | undefined} stop
+ * @returns {Promise<Take | null>}
+ */
+function orStopped(playing, stop) {
+  if (!stop) return playing
+  const stopped = /** @type {Promise<null>} */ (
+    new Promise((resolve) => {
+      stop.addEventListener('abort', () => resolve(null), { once: true })
+    })
+  )
+  playing.catch(() => {})
+  return Promise.race([playing, stopped])
 }
 
 /**
@@ -142,7 +168,7 @@ export function firstTrouble(said) {
   const lines = stripVTControlCharacters(said)
     .split('\n')
     .map((line) => line.trim())
-  const line = lines.find((one) => !AROUND.test(one)) ?? lines.find((one) => one !== '') ?? 'It didn’t start'
+  const line = lines.find((one) => !AROUND.test(one)) ?? 'It didn’t start'
   return line.replaceAll(/(?:\.\.\/)*main-beside-\w+\//g, '').slice(0, 300)
 }
 

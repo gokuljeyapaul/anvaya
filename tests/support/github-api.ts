@@ -21,6 +21,8 @@ export interface Known {
   /** Which files each commit has, by the commit. */
   trees: Record<string, Record<string, string>>
   refs: Record<string, string>
+  /** The branches that open pull requests come from. */
+  openFrom: string[]
   commits: { sha: string; message: string; parents: string[] }[]
   checks: { name: string; conclusion: string | null; html_url: string }[]
   roles: Record<string, string>
@@ -104,6 +106,15 @@ export async function standInGitHub() {
         return sha && known.trees[sha] ? [200, { sha, tree: { sha: `tree-of-${sha}` } }] : [404, {}]
       },
     ],
+    [
+      /^DELETE \/git\/refs\/heads\/(.+)$/,
+      ([name = '']) => {
+        known.refs = Object.fromEntries(Object.entries(known.refs).filter(([one]) => one !== name))
+        return [204, null]
+      },
+    ],
+    // GitHub leaves out the ones from elsewhere only when it is asked with the owner's name.
+    [/^GET \/pulls\?head=family:(.+)$/, ([name = '']) => [200, known.openFrom.filter((one) => one === name)]],
     [/^POST \/git\/trees$/, () => [201, { sha: 'new-tree' }]],
     [
       /^POST \/git\/commits$/,
@@ -210,10 +221,9 @@ export async function standInGitHub() {
     const type = headers['content-type'] ?? ''
     const body = await sentWith(request)
     const { pathname, searchParams } = new URL(url, 'http://localhost')
-    const name = searchParams.get('name')
-    const label = searchParams.get('labels')
-    const more = name === null ? '' : `?name=${name}`
-    const path = pathname.replace(`/repos/${REPOSITORY}`, '') + (label === null ? more : `?labels=${label}`)
+    const key = ['labels', 'name', 'head'].find((one) => searchParams.has(one))
+    const more = key ? `?${key}=${String(searchParams.get(key))}` : ''
+    const path = pathname.replace(`/repos/${REPOSITORY}`, '') + more
     asked.push({ method, path, body })
     if (headers.authorization !== 'Bearer made-up-token') return [401, {}]
     if (known.fails?.test(`${method} ${path}`)) return [500, {}]
@@ -248,7 +258,7 @@ export async function standInGitHub() {
       known = {
         roles: { arjun: 'admin', meera: 'admin' },
         files: ['web-grey/src/ask.tsx'],
-        ...{ trees: {}, refs: { main: 'aaaaaaaaaa' }, commits: [], checks: [] },
+        ...{ trees: {}, refs: { main: 'aaaaaaaaaa' }, commits: [], checks: [], openFrom: [] },
         pushes: [{ after: 'abcdef0123', actor: { login: 'arjun' } }],
         pull: {},
         isDraft: true,
