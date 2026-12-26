@@ -15,7 +15,7 @@ import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
 import type { Listen } from './recorder'
-import { createSharing, morningOf } from './sharing'
+import { createSharing, morningOf, newSendId } from './sharing'
 import type { Shared, When, Written } from './sharing'
 import { together } from './together'
 
@@ -66,6 +66,8 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
   let mayUseAi = false
   let wanted: Readable = 'voice'
   let gone: Shared[] = []
+  /** The same until something went, so what did arrive without an answer never goes twice. */
+  let sendId = newSendId()
   let watching: (() => void)[] = []
 
   const change = (make: (before: Writing) => Partial<Writing>) => {
@@ -183,9 +185,10 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     if (!sent.ok) return sent
     const { words, happened, forChild } = now
     const written = { text: words.trim() || null, mediaIds: sent.data, happened, forChild }
-    const shared = await go({ ...written, draftId: draft?.id ?? null })
+    const shared = await go({ ...written, draftId: draft?.id ?? null, sendId })
     if (!shared.ok) return shared
     gone = [...gone, shared.data]
+    sendId = newSendId()
     return null
   }
 
