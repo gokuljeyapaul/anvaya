@@ -1,5 +1,6 @@
 import type { Language } from '@anvaya/shared'
 import type { Understood } from '../../api/src/integrations/ports'
+import { HELD_BACK } from './helper-held-back'
 
 /** One thing somebody says to the voice helper, and the only right answer. */
 export interface Phrase extends Understood {
@@ -188,4 +189,5 @@ export const PHRASES: Phrase[] = [
     want: 'unclear',
     name: null,
   },
+  ...HELD_BACK,
 ]
