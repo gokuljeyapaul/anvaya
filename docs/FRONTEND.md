@@ -210,8 +210,9 @@ Everything that others may see is looked at first, by an AI, also without a yes 
 
 - Send the `mark` back with the yes. For `look_again`, somebody has joined, or the thing has changed: ask for it again and show it once more. Never send the yes again by yourself.
 - When `opensAt` is null, it opens at once. Leave that sentence out, and say so.
-- A post or letter for a child waits too, though it was made straight into a circle. Say so beside the button.
-- A thing of one's own with `waits` isn't there for anybody else yet: "Opens at 10:42" with a large "Stop it", which is `unsharePost`, `unshareMemory`, or `takeBackLetter` for a letter with `opensAt`. Say "Stopped. Nobody saw it." When less than ten seconds are left, say only "Taken back.", since it may just have opened.
+- A post, letter or question for a child waits too, though it was made straight into a circle. Say so beside the button.
+- A thing of one's own with `waits` isn't there for anybody else yet: "Opens at 10:42" with a large "Stop it", which is `unsharePost`, `unshareMemory`, `takeBackLetter` for a letter with `opensAt`, or `deleteTurn` for a question with `opensAt`. Say "Stopped. Nobody saw it." When less than ten seconds are left, say only "Taken back.", since it may just have opened.
+- For a private link to a question for a child, say "It opens at 10:42. Send it after that." Before, it is `link_unusable`, as if there were none.
 - Say before a change that it begins the ten minutes anew.
 - "Just for me" on something from a circle is `createMemory` with that one thing and no circles. Say that it is gone from there too when its owner takes it back. When nothing is left in it, say "What was here is gone.", and offer to delete it.
 

@@ -21,6 +21,7 @@ import type { PlayLink } from '../links'
 import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import type { Checking } from '../safety'
+import { AFTER_THE_WAIT } from '../sharing'
 import type { Trash } from '../trash'
 import { isFirstHeld, whyNotAsk } from './asking'
 import { deleteTurn } from './deleting'
@@ -31,11 +32,12 @@ import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
+import { createOpenings } from './opening'
+import type { OpeningNeeds } from './opening'
 import { createRenaming } from './title'
 import { confirmSpeaker, findThread, readThread } from './threads'
 
-export interface StoriesNeeds extends LinkNeeds, LinkCounting {
-  db: DatabasePort
+export interface StoriesNeeds extends LinkNeeds, LinkCounting, OpeningNeeds {
   playLink: PlayLink
   jobs: Jobs
   media: Pick<MediaDoor, 'startRecording' | 'recordings' | 'mayMakeLink'>
@@ -46,11 +48,13 @@ export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
+  shareWaitMinutes: number
 }
 
 /** Questions, answers and replies. Owns: thread, turn, link. */
 export function createStories(needs: StoriesNeeds) {
-  const { db, playLink, webOrigin, jobs, media, wake, safety, trash, forgetUnneeded, background } = needs
+  const { db, playLink, webOrigin, jobs, media, wake, safety, trash, forgetUnneeded, background, shareWaitMinutes } =
+    needs
   const { recordings } = media
   const { describe, readAloudOf } = createDescribing(needs)
   const countedLink = createLinkCount(needs)
@@ -60,8 +64,9 @@ export function createStories(needs: StoriesNeeds) {
     { threadId, authorId, kind, recording, text, childId }: NewTurn,
   ): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
-      'insert into turn (thread_id, author_id, kind, audio_path, text, child_id) values ($1, $2, $3, $4, $5, $6) returning id',
-      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null],
+      `insert into turn (thread_id, author_id, kind, audio_path, text, child_id, opens_at)
+       values ($1, $2, $3, $4, $5, $6, case when $6::uuid is not null and $7::int > 0 then ${AFTER_THE_WAIT('$7')} end) returning id`,
+      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null, shareWaitMinutes],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.writeDown(tx, turn.id)
@@ -156,6 +161,7 @@ export function createStories(needs: StoriesNeeds) {
 
     confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
+    ...createOpenings(needs),
     rename: createRenaming(needs, describe),
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
@@ -209,9 +215,11 @@ export function createStories(needs: StoriesNeeds) {
       return { ...replied, turn: seen?.turns.find(({ id }) => id === replied.turn.id) ?? replied.turn }
     },
 
-    async deleteTurn(turnId: TurnId): Promise<void> {
-      await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash, forgetUnneeded }))
+    /** `not_found` for a question that has just opened. */
+    async deleteTurn(turnId: TurnId): Promise<'deleted' | 'not_found'> {
+      const done = await db.transaction((tx) => deleteTurn(tx, turnId, { jobs, trash, forgetUnneeded }))
       background(trash.empty())
+      return done
     },
 
     /** Null when the turn was only written, never spoken. `still_working` for the moment it takes to clean it. */
@@ -268,7 +276,7 @@ export function createStories(needs: StoriesNeeds) {
   }
 }
 
-export { forgetStoriesIn, forgetStoriesOf } from './closing'
+export { forgetStoriesIn, forgetStoriesOf, forgetWaitingQuestionsOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
 export { LINKS_DAILY_MAX, stopLinksOf } from './links'

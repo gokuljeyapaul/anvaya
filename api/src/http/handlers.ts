@@ -228,7 +228,7 @@ export function createHandlers({
       return turn
     },
     deleteTurn: async ({ turnId }) => {
-      await stories.deleteTurn(turnId)
+      allow(await stories.deleteTurn(turnId), 'deleted')
       return DONE
     },
     play: async ({ turnId }, { caller }) => {

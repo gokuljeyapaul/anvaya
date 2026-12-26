@@ -24,7 +24,7 @@ const FOR_CHILD = `exists (
     left join turn on turn.id = memory_thing.turn_id
     left join thread on thread.id = turn.thread_id
     left join letter on letter.id = memory_thing.letter_id
-   where memory.id = $1 and coalesce(post.child_id, letter.child_id) is not null
+   where memory.id = $1 and coalesce(post.child_id, letter.child_id, turn.child_id) is not null
      and ${maySeeThing('memory.owner_id', '$2')})`
 
 export async function isForChild(db: DatabasePort, { kind, id }: Shared, now: Date): Promise<boolean> {

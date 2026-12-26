@@ -14,12 +14,18 @@ interface Maybe {
   textFrom?: TextFrom | null
   check?: Check | null
   waits?: Wait[] | null
+  opensAt?: string | null
 }
 /** As the database gives it. The contract leaves out what isn't there. */
 export type Found<Thing> = Omit<Thing, keyof Maybe> & Maybe
 
-export function leaveOutNulls<Row extends Maybe>({ forChild: child, textFrom, ...row }: Row) {
-  return { ...leaveOutCheck(row), ...(child && { forChild: child }), ...(textFrom && { textFrom }) }
+export function leaveOutNulls<Row extends Maybe>({ forChild: child, textFrom, opensAt, ...row }: Row) {
+  return {
+    ...leaveOutCheck(row),
+    ...(opensAt && { opensAt }),
+    ...(child && { forChild: child }),
+    ...(textFrom && { textFrom }),
+  }
 }
 
 /** The same, when only these may be missing. */

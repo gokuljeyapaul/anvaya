@@ -1,5 +1,6 @@
 import { isOpenBetween } from './knowing'
 import { isFine, isSafeFor } from './safe'
+import type { Clock } from './seeing-posts'
 import type { Viewer } from './viewer'
 
 /**
@@ -16,6 +17,13 @@ export function isTheirOwn(viewer: Viewer): string {
   return `(thread.asked_by = ${viewer} and turn.author_id = ${viewer})`
 }
 
+/**
+ * Whether a question for a child still waits, as SQL over a turn under this name. Then only whoever asked it knows of it.
+ * Only the database's clock says when it is over.
+ */
+export const isWaiting = (turn: string, by: Clock = 'now()') =>
+  `(${turn}.opens_at is not null and ${turn}.opens_at > ${by})`
+
 /** As SQL over a turn under this name, and `thread`. */
 const isTakenOut = (turn: string) => `exists (
   select 1 from taken_out join safety_check story_check on story_check.id = taken_out.check_id
@@ -25,9 +33,9 @@ const isTakenOut = (turn: string) => `exists (
  * Who may hear a turn, as SQL over `turn` and `thread`. The one definition: can() and every list use it.
  * The two people talking hear everything. The rest of the circle hears a story once its speaker is confirmed,
  * and then the question it answers, unless a core member took it out. Nobody hears anything after leaving the circle, or
- * before it was looked at, but for whoever said it.
+ * before it was looked at or while it waits, but for whoever said it.
  */
-export function mayHear(viewer: Viewer): string {
+export function mayHear(viewer: Viewer, by?: Clock): string {
   return `(
     exists (select 1 from circle_member viewer
              where viewer.circle_id = thread.circle_id and viewer.person_id = ${viewer} and viewer.removed_at is null)
@@ -40,6 +48,7 @@ export function mayHear(viewer: Viewer): string {
             where story.thread_id = thread.id and story.speaker_confirmed_by is not null
               and not ${isTakenOut('story')} and ${isFine({ kind: 'turn', id: 'story.id' })}))
     )
+    and (turn.author_id = ${viewer} or not ${isWaiting('turn', by)})
     and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }
@@ -51,7 +60,7 @@ export function mayHear(viewer: Viewer): string {
  */
 export function heardSince(viewer: Viewer): string {
   return `case
-    when ${isTheirOwn(viewer)} or ${isTalking(viewer)} then turn.created_at
+    when ${isTheirOwn(viewer)} or ${isTalking(viewer)} then greatest(turn.created_at, turn.opens_at)
     else coalesce(turn.speaker_confirmed_at, (
       select min(story.speaker_confirmed_at) from turn story where story.thread_id = thread.id
     ) - interval '1 microsecond')

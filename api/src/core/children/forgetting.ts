@@ -18,7 +18,7 @@ export async function forgetChildren(tx: DatabasePort, which: { id: ChildId }[])
      union select watcher.id from turn join thread on thread.id = turn.thread_id
        join circle_member member on member.circle_id = thread.circle_id and member.removed_at is null
        join person watcher on watcher.id = member.person_id
-      where turn.child_id = any($1::uuid[]) and ${mayHear('watcher.id')}`,
+      where turn.child_id = any($1::uuid[]) and ${mayHear('watcher.id', SOON)}`,
     [ids],
   )
   await startAnew(

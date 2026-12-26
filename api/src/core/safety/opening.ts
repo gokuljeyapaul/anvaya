@@ -43,7 +43,8 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
     },
     async turn(tx, id, checkId) {
       const arrived = await tx.query<{ id: TurnId }>(
-        `update turn set created_at = now() where id = $1 and ${arrives('created_at')} returning id`,
+        // What waits goes on waiting. When that is over already, whoever was asked hears of it now.
+        `update turn set created_at = now(), opens_at = case when opens_at > now() then opens_at end where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
       await tx.query(

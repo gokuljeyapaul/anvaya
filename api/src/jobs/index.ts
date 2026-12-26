@@ -40,7 +40,7 @@ import type { DailyLimits } from './spending'
 import { firstStepOf, STEPS, stepsAfterTranscript, turnForAi } from './steps'
 import type { TurnForAi, TurnKind } from './steps'
 
-export { forgetMadeOf } from './results'
+export { forgetMadeOf, soundsOf } from './results'
 export { NoLongerAllowed } from './paid-ai'
 export { DAILY_SHARE_PAISE, DailyLimitReached, forgetSpendingOf } from './spending'
 export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'

@@ -205,10 +205,11 @@ export const stories = endpoints({
     input: z.object({ threadId: ThreadId, said: Said }),
     output: Turn,
   },
+  /** What they told, or a question of theirs that nobody else can see yet. */
   deleteTurn: {
     method: 'DELETE',
     path: '/turns/:turnId',
-    summary: 'Delete something you told',
+    summary: 'Delete something you told, or stop a question that still waits',
     tag: 'Stories',
     statuses: [204],
     access: member('delete', 'turn'),

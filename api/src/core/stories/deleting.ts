@@ -15,7 +15,11 @@ export interface DeletingNeeds extends ClosingNeeds {
 }
 
 /** The turn's row takes everything made from it along. Its files are listed first, so none is left behind. */
-export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: DeletingNeeds): Promise<void> {
+export async function deleteTurn(
+  tx: DatabasePort,
+  turnId: TurnId,
+  needs: DeletingNeeds,
+): Promise<'deleted' | 'not_found'> {
   // Before the thread, as when a circle or an account closes, so the two can't wait for each other.
   const homes = await tx.query<{ id: CircleId }>(
     'select circle_id as id from thread where id = (select thread_id from turn where id = $1)',
@@ -29,6 +33,12 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
     'select id from thread where id = (select thread_id from turn where id = $1) for update',
     [turnId],
   )
+  // One may have opened since can() ran. Then it belongs to its answer.
+  const opened = await tx.query(
+    `select 1 from turn where id = $1 and kind = 'question' and (opens_at is null or opens_at <= clock_timestamp())`,
+    [turnId],
+  )
+  if (opened.length > 0) return 'not_found'
   await whileWatched(tx, [{ kind: 'turn', id: turnId }], () => forgetTurn(tx, turnId, needs))
 
   // A question whose asker has closed their account stayed only for this answer.
@@ -38,6 +48,7 @@ export async function deleteTurn(tx: DatabasePort, turnId: TurnId, needs: Deleti
     needs,
   )
   await needs.forgetUnneeded(tx, left)
+  return 'deleted'
 }
 
 async function forgetTurn(tx: DatabasePort, turnId: TurnId, { jobs, trash }: DeletingNeeds): Promise<void> {

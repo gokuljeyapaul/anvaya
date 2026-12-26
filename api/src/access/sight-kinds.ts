@@ -32,6 +32,9 @@ const orItsEnvelope = (
 ) => `(${maySeeLetter(WATCHER, '$3', by)} or exists (select 1 from letter_delivery coming
   where coming.letter_id = letter.id and coming.person_id = ${WATCHER} and ${isComing('coming', WATCHER, '$3', by)}))`
 
+const hearsSomething = (by?: Clock) =>
+  `exists (select 1 from turn where turn.thread_id = thread.id and ${mayHear(WATCHER, by)})`
+
 /** Everything that an open screen can be told to drop. A new kind doesn't compile until it says who sees it. */
 export const KINDS: Record<Kind, Watched> = {
   post: {
@@ -58,13 +61,15 @@ export const KINDS: Record<Kind, Watched> = {
   thread: {
     from: 'thread',
     people: membersOf('thread.circle_id'),
-    sees: `exists (select 1 from turn where turn.thread_id = thread.id and ${mayHear(WATCHER)})`,
+    sees: hearsSomething(),
+    soon: hearsSomething(SOON),
     files: null,
   },
   turn: {
     from: 'turn join thread on thread.id = turn.thread_id',
     people: membersOf('thread.circle_id'),
     sees: mayHear(WATCHER),
+    soon: mayHear(WATCHER, SOON),
     files: `select audio_path from turn where id = gone.id
       union all select content->>'path' from derived where turn_id = gone.id and kind = 'read_aloud'`,
   },

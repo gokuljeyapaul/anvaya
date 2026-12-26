@@ -2,6 +2,7 @@ import type { CircleId, ThreadId, PersonId } from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
+import { isWaiting } from '../../access/hearing'
 import { isFine, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
 import { endLinksTo } from '../../access/sight'
@@ -67,7 +68,7 @@ export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<
 }
 
 /**
- * Null for a link that is unknown, cancelled or expired, whose question is held, or whose holder has left the circle or needs to sign in. And
+ * Null for a link that is unknown, cancelled or expired, whose question is held or still waits, or whose holder has left the circle or needs to sign in. And
  * while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
  * A used link still opens whatever became of them, so a phone can check that its story arrived.
  */
@@ -80,7 +81,8 @@ export async function openLink(db: DatabasePort, linkSecret: string, token: stri
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
        join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
       where link.token_hash = $1 and link.expires_at > now() and exists (
-          select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question' and ${isFine({ kind: 'turn', id: 'turn.id' })})
+          select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question' and ${isFine({ kind: 'turn', id: 'turn.id' })}
+             and not ${isWaiting('turn')})
         and link.cancelled_at is null and member.removed_at is null
         and (link.used_at is not null
           or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`,

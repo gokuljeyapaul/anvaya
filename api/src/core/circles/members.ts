@@ -8,7 +8,7 @@ import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import type { Checking, Which } from '../safety'
 import { forgetWaitingOf } from '../sharing'
-import { stopLinksOf } from '../stories'
+import { forgetWaitingQuestionsOf, stopLinksOf } from '../stories'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { hasRoom, lockCircle, makePlace, saveCallName, saveConfirmation } from './places'
@@ -136,6 +136,7 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     ])
     await endInvitations(tx, circleId, personId)
     await forgetChildrenOf(tx, personId, circleId)
+    await forgetWaitingQuestionsOf(tx, trash, personId, circleId)
     await forgetWaitingOf(tx, personId, circleId)
     await stopLetters(tx, { circleId, personId, now: now() })
     await endVoiceIn(tx, trash, personId, circleId)
