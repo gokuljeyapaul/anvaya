@@ -44,7 +44,7 @@ export interface ChildCirclesFlow extends Flow<ChildCirclesState> {
   kept: Kept
   /** Say before that everybody there will see the nickname, and which of its parents are there. */
   allow: (circleId: CircleId) => Promise<boolean>
-  /** Say before that what was made for the child goes from there at once, and that a new yes brings nothing back. */
+  /** Say before that people there no longer see the nickname or what was posted for the child, and what stays. */
   keepOut: (circleId: CircleId) => Promise<boolean>
   /** Say before that they can then decide as much as this one, and that nobody can put them out again. */
   askParent: (personId: PersonId) => Promise<boolean>
