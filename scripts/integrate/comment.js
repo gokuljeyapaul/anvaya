@@ -1,7 +1,9 @@
+import { aboutBackend, aboutBoth, losesHelp } from './comment-backend.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { markerOf } from './issues.js'
 /** @import { Gap } from './gaps.js' */
+/** @import { Backend } from './comment-backend.js' */
 /** @import { Design, Flow } from './untrusted.js' */
 
 /** How we find our own comment again. */
@@ -27,19 +29,33 @@ export const NOTES = {
 /** @typedef {{ has: (name: string) => boolean, get: (name: string) => string | undefined }} Pictures */
 
 /**
- * @param {{ result: { designs: Design[], conflict?: boolean } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string }} all
+ * @param {{ result: { designs: Design[], conflict?: boolean } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string, backend?: Backend | null, home?: string, number?: number }} all
  */
-export function commentText({ result, designs, commit, runUrl, pictures, issues, note }) {
+export function commentText({
+  result,
+  designs,
+  commit,
+  runUrl,
+  pictures,
+  issues,
+  note,
+  backend,
+  home = '',
+  number = 0,
+}) {
   const run = /\d+$/.exec(runUrl)?.[0]
   const mark = run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER
-  const first = withoutHelp(result?.designs ?? [], designs)
+  const played = (result?.designs ?? []).filter(({ id }) => designs.includes(id))
+  const first = [...played.filter(({ both }) => losesHelp(both)).map(takenAway), ...withoutHelp(played, designs)]
   const head = [mark, ...first, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
   // Without a draft nothing was started, so there is nothing else to say.
   if (note === NOTES.no) return fit([...head, FOOTER])
+  const besides = backend ? aboutBackend(backend, home, number) : []
   if (designs.length === 0) {
     return fit([
       ...head,
       'This PR touches neither design, so there was nothing to film. It looks in `web-grey/` and in the screens, components and styles of `web/src/`.',
+      ...besides,
       FOOTER,
     ])
   }
@@ -62,11 +78,23 @@ export function commentText({ result, designs, commit, runUrl, pictures, issues,
     'Write "step 4: ..." below to say something about a step, with the name of the flow.',
     `Filmed at ${commit.slice(0, 7)} with a made-up family. Everything the AI does here is rehearsed, and the voices are too. [Everything from this run](${runUrl}) is kept for 7 days.`,
   ]
-  const whole = [...head, ...sections.flatMap(({ short, pictures }) => [...short, ...pictures]), ...aboutIssues(issues)]
+  const whole = [
+    ...head,
+    ...sections.flatMap(({ short, pictures }) => [...short, ...pictures]),
+    ...besides,
+    ...aboutIssues(issues),
+  ]
   const text = [...whole, ...answer, FOOTER].join('\n\n')
   if (text.length <= MOST) return `${text}\n`
   // Rather no pictures of single steps than half of them.
-  return fit([...head, ...sections.flatMap(({ short }) => short), ...aboutIssues(issues), ...answer, FOOTER])
+  return fit([
+    ...head,
+    ...sections.flatMap(({ short }) => short),
+    ...besides,
+    ...aboutIssues(issues),
+    ...answer,
+    FOOTER,
+  ])
 }
 
 /** Which run made it, or 0. A later one has a higher number. @param {string} text */
@@ -81,8 +109,9 @@ function fit(parts) {
 /** @param {string} id @param {Design | undefined} design @param {Pictures} pictures @param {string} runUrl */
 export function aboutDesign(id, design, pictures, runUrl) {
   const title = `### ${designCalled(id)?.name ?? 'Another design'}`
+  const two = design?.both ? [aboutBoth(design.both)] : []
   if (!design || design.flows.length === 0) {
-    return { short: [title, `It couldn’t be filmed. [The run](${runUrl}) says why.`], pictures: [] }
+    return { short: [title, `It couldn’t be filmed. [The run](${runUrl}) says why.`, ...two], pictures: [] }
   }
   if (design.flows.every(hasNoNames)) {
     const missing = [...new Set(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => `\`${name}\``)))]
@@ -100,7 +129,7 @@ export function aboutDesign(id, design, pictures, runUrl) {
   const gifs = design.flows.flatMap((flow) => picture(pictures.get(`${id}-${flow.id}.gif`), titleOf(flow), 240))
   const steps = design.flows.map((flow) => stepsOf(id, flow, pictures)).filter((one) => one !== '')
   return {
-    short: [title, lines.join('\n'), gifs.join(' '), links.join(', ')].filter((one) => one !== ''),
+    short: [title, ...two, lines.join('\n'), gifs.join(' '), links.join(', ')].filter((one) => one !== ''),
     pictures: steps,
   }
 }
@@ -108,6 +137,10 @@ export function aboutDesign(id, design, pictures, runUrl) {
 /** They got as far as sending it, and saw no help. @param {Flow} flow */
 export const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
   id === 'help' && (stoppedAt === null ? !help : steps.some(({ n, name }) => n === stoppedAt && name === 'check.help'))
+
+/** @param {Design} design */
+const takenAway = ({ id }) =>
+  `> 🛑 **The change to the backend takes help away from somebody who isn’t well** (${designCalled(id)?.name ?? id}). With \`main\` the screens show whom to call, and with this PR’s backend they don’t, or not all of it. Please don’t bring it in like this.`
 
 /** What matters most, before everything else. @param {Design[]} all @param {string[]} asked */
 export const withoutHelp = (all, asked) =>

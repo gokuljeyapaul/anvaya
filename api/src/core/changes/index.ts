@@ -2,6 +2,8 @@ import type { Changes, Gone, PersonId } from '@anvaya/shared'
 import { KINDS } from '../../access/sight-kinds'
 import { stillSeen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
+import { A_LETTER_HAS_LANDED } from '../letters'
+import { A_QUESTION_HAS_OPENED } from '../stories'
 import { createSeals } from './seals'
 
 export { createLines } from './lines'
@@ -30,6 +32,15 @@ interface Heard {
   gone: Gone[]
 }
 
+/** What the minute's one look found. */
+export interface Due {
+  /** A letter has landed or a question has opened, and nobody was told yet. */
+  hasToTell: boolean
+  hasToMove: boolean
+  /** An open page has yet to hear that something is new. */
+  hasToRing: boolean
+}
+
 /** What an open screen has to take away, and whether there is anything new. Owns: change. */
 export function createChanges({ db, linkSecret, askAgainSeconds, hasLive, now }: ChangesNeeds) {
   const seals = createSeals(linkSecret)
@@ -49,11 +60,12 @@ export function createChanges({ db, linkSecret, askAgainSeconds, hasLive, now }:
 
     /**
      * Every minute, all in one statement: tells of what the clock has opened meanwhile, and forgets what is old.
-     * Says whether a file has yet to move, and whether somebody has yet to be rung.
+     * Says too whether somebody has yet to be told of a letter or a question, and whether a file has yet to move.
      */
-    async tick(): Promise<{ hasToMove: boolean; hasToRing: boolean }> {
-      const [done] = await db.query<{ hasToMove: boolean; hasToRing: boolean }>(EVERY_MINUTE)
-      return done ?? { hasToMove: false, hasToRing: false }
+    async tick(): Promise<Due> {
+      const [due] = await db.query<Due>(EVERY_MINUTE, [now().toISOString()])
+      if (!due) throw new Error('The database did not say what there is to do')
+      return due
     },
   }
 
@@ -115,7 +127,8 @@ const EVERY_MINUTE = `
          insert into change (person_id, what) select distinct id, 'new' from (${readers('post')} union ${readers('memory')}) reader
          returning 1)
   select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove",
-         exists (select 1 from told) or exists (select 1 from change where rung_at is null) as "hasToRing"`
+         exists (select 1 from told) or exists (select 1 from change where rung_at is null) as "hasToRing",
+         ${A_LETTER_HAS_LANDED} or ${A_QUESTION_HAS_OPENED} as "hasToTell"`
 
 const MOST_WRITTEN = 90
 

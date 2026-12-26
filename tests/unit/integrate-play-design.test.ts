@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { needsStory } from '../../scripts/integrate/play-design.js'
+import { firstTrouble, needsStory } from '../../scripts/integrate/play-design.js'
 
 describe('a story to listen to', () => {
   const houseWith = (...news: boolean[]) => {
@@ -28,5 +28,31 @@ describe('a story to listen to', () => {
     const house = houseWith(true)
     await needsStory(house, [])
     expect(house.asked).not.toHaveBeenCalled()
+  })
+})
+
+describe('why screens can’t be built', () => {
+  it('is said in the one line that says it, and without the folder it was tried in', () => {
+    const said = [
+      'It can’t be built:',
+      '\u001B[31m✗ Build failed in 726ms',
+      'error during build:',
+      '  Build failed with 1 error:',
+      '',
+      '  [MISSING_EXPORT] "MOOD" is not exported by "../main-beside-wY82C0/shared/src/index.ts".',
+      '     ╭─[ ../main-beside-wY82C0/web-grey/src/main.tsx:1:61 ]',
+      '    at build (file:///home/runner/x.js:153:25)',
+    ].join('\n')
+    expect(firstTrouble(said)).toBe('[MISSING_EXPORT] "MOOD" is not exported by "shared/src/index.ts".')
+  })
+
+  it('is said as it came when there is nothing better', () => {
+    expect(firstTrouble('The backend didn’t start: It ended\nError: Cannot find module "mood"\n  at x')).toBe(
+      'Error: Cannot find module "mood"',
+    )
+    expect(firstTrouble('ENOENT: no such file')).toBe('ENOENT: no such file')
+    for (const said of ['', 'It can’t be built:\n  Build failed with 1 error:\n\n']) {
+      expect(firstTrouble(said)).toBe('It didn’t start')
+    }
   })
 })

@@ -26,6 +26,8 @@ export interface Planted {
   checksAgain: () => void
   /** What AI may cost in a day, in paise. */
   allows: (paise: number) => void
+  /** Whose accounts the settings name as admins. */
+  makesAdmins: (ids: string[]) => void
 }
 
 /** An open page's line to us, which only ever says that there is something to ask for. */

@@ -19,6 +19,9 @@ const MOST_AT_ONCE = 100
 const IS_NEW = `told_at is null and ${hasLanded('letter_delivery', '$1')}
   and ${isFine({ kind: 'letter', id: 'letter_delivery.letter_id' })}`
 
+/** For the minute's one look. `$1` is now. */
+export const A_LETTER_HAS_LANDED = `exists (select 1 from letter_delivery where ${IS_NEW})`
+
 /** Nothing waits for this: a letter has landed when the clock says so. It is only for telling people. */
 export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
   /** One that somebody is taking back or stopping right now is left for the next time. */
@@ -43,9 +46,9 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
   }
 
   return {
-    async noteLandings(): Promise<void> {
-      // Every minute asks. So nothing more is asked while nothing has landed.
-      const landed = await db.query(`select 1 from letter_delivery where ${IS_NEW} limit 1`, [now().toISOString()])
+    noteLandings: async (): Promise<void> => {
+      // Whatever wakes us asks. So nothing more is asked while nothing has landed.
+      const landed = await db.query(`select 1 where ${A_LETTER_HAS_LANDED}`, [now().toISOString()])
       if (landed.length === 0) return
       while ((await noteSome()) === MOST_AT_ONCE);
     },

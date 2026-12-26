@@ -43,11 +43,15 @@ export function watching(
     playLink: links.playLink,
     changes,
     lines,
-    /** Asks once, however much there is to do, and only rings or moves files when it has to. */
-    everyMinute: async (): Promise<void> => {
+    /**
+     * Asks once, however much there is to do, and only rings or moves files when it has to. True when somebody has yet to be
+     * told of a letter or a question, or when we couldn't find out.
+     */
+    everyMinute: async (): Promise<boolean> => {
       const due = await changes.tick().catch(report)
       if (due?.hasToRing) await lines.ring('everybody').catch(report)
-      if (due?.hasToMove) await links.move()
+      if (due?.hasToMove) await links.move().catch(report)
+      return due?.hasToTell ?? true
     },
   }
 }

@@ -91,6 +91,9 @@ export async function inMemory(): Promise<Place> {
       allows: (paise) => {
         world.change({ dailyLimitPaise: paise, dailySharePaise: paise })
       },
+      makesAdmins: (admins) => {
+        world.change({ admins })
+      },
     },
     keepsIn: async (file) => {
       await world.settle()

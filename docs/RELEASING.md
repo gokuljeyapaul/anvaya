@@ -19,6 +19,7 @@ It works on what `main` was when you pressed. These must go well, or there is no
 - **Every test**, also in Postgres and in a browser.
 - **What people have now goes on working.** No page that is open breaks, by the rules in [API.md](API.md#the-version). Nothing that families made is lost by new migrations. And the release that is live still works with the changed database.
 - **The live test**, when the keys of the testing place are saved. Without them it is left out, and the note says so. When nobody could look whether they are saved, there is no release. With the repository variable `LIVE_TEST` set to `required`, there is no release without it. Set that before families come. **Deploy** refuses such a release then anyway.
+- **Help for somebody who isn't well**, as soon as the app has screens. See [the film](#the-film).
 
 A migration that removes something on purpose says so in a line of its own: `-- gone on purpose: table.column`. For a change that breaks open pages there is no way around it. It needs a new version of the API beside the old one.
 
@@ -54,7 +55,7 @@ Afterwards it asks three times whether the new version answers, and lets a made-
 
 **Going back later:** run **Deploy** with the older tag. It first tries whether that release works with the database as it is now, and refuses if not. Then the way is forward: repair it, and release again. The note of the newer release says when going back undoes a repair that keeps people safe.
 
-How each deployment went is kept in small files beside the release, called `state-….json`. Leave those. The title only shows it, so you may change that. Leave GitHub's setting for immutable releases off: with it, nothing could be written down there.
+How each deployment went is kept in small files beside the release, called `state-….json`. Leave those, and `release.json` too. If somebody deleted `release.json` of the release that is live, **Release** stops. Then delete that whole release on GitHub, but not its tag, and run **Release** again. It compares with the release before that one, or with nothing, and not with what is live. So look closer than usual, and stay there after deploying. The title only shows it, so you may change that. Leave GitHub's setting for immutable releases off: with it, nothing could be written down there.
 
 After saving a new key, run **Deploy** again with the same release. A changed setting in `api/wrangler.jsonc` needs a new release.
 
@@ -66,7 +67,7 @@ Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forb
 
 **Release** plays the app in `web/` with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does. They come a few minutes after the owners were told.
 
-Whether somebody who isn't well is shown help is a line of its own in the note, and the first thing it says when not. It counts no points and stops no release, unless the owners decide so.
+Whether somebody who isn't well is shown help is a line of its own in the note, and the first thing it says when not. It counts no points, because it is a must: once the app has screens that can be played, there is no release unless every helpline is seen there and can be tapped. While there are none, it is only named.
 
 A film that can't be made stops no release. The note then says why there is none, and its points are missing. Until the first screens have the step names of [FRONTEND.md](FRONTEND.md), there is none.
 

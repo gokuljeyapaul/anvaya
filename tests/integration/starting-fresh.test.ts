@@ -20,7 +20,7 @@ describe('starting afresh where families will be', () => {
     await forgetMark(db)
     place = await open(db, 'production')
     await leavesThings(place)
-    await db.exec('truncate child_case')
+    await db.exec('truncate child_case cascade')
     // Which bucket belongs to this database, as the clean-up of every night notes it.
     const id = crypto.randomUUID()
     await db.query('insert into storage_pair (id) values ($1)', [id])
@@ -100,6 +100,14 @@ describe('starting afresh where families will be', () => {
     expect(code, said).toBe(0)
     expect(said).toMatch(/police/)
     expect([...place.r2.kept.keys()]).toEqual(['police/file'])
+  })
+
+  it('works after an admin has tried things out, and says that what they did stays written down', async () => {
+    await place.db.exec(`insert into admin_record (by_id, did) values (gen_random_uuid(), 'came_in')`)
+    const { code, said } = await place.run(EMPTY, { PHRASE })
+    expect(code, said).toBe(0)
+    expect(said).toMatch(/What admins did stays written down/)
+    expect((await place.db.query('select 1 from admin_record')).rows).toHaveLength(1)
   })
 
   it.each([

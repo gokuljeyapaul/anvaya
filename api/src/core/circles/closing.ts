@@ -64,6 +64,7 @@ export function createClosing(needs: CloseNeeds) {
         const locked = await lockCirclesOf(tx, person)
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
+        if (await runsAShutOne(tx, person)) return 'last_core_member'
 
         await startAnew(tx, await whoKnows(tx, person, locked))
         // First, as when they take it back themselves, so the two can't wait for each other.
@@ -197,6 +198,20 @@ function circlesOf(tx: DatabasePort, person: PersonId): Promise<Mine[]> {
        from circle_member mine where person_id = $1 and removed_at is null order by circle_id`,
     [person],
   )
+}
+
+/** One that an admin closed for now, where others would have nobody to run it once it opens again. */
+async function runsAShutOne(tx: DatabasePort, person: PersonId): Promise<boolean> {
+  const another = `select 1 from circle_member other
+    where other.circle_id = circle.id and other.person_id <> mine.person_id and other.removed_at = circle.shut_at`
+  const found = await tx.query(
+    `select 1 from circle_member mine join circle on circle.id = mine.circle_id and mine.removed_at = circle.shut_at
+      where mine.person_id = $1 and mine.role = 'core' and exists (${another}) and not exists (${another} and other.role = 'core')
+        and not exists (select 1 from admin_closure join admin_case on admin_case.id = case_id
+                         where of = 'circle' and state = 'for_good' and circle.id = any(circle_ids)) limit 1`,
+    [person],
+  )
+  return found.length > 0
 }
 
 /**

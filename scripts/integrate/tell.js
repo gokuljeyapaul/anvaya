@@ -1,6 +1,8 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
+import { mainNow, readBackend, verified } from './backend.js'
+import { gapsOf } from './both.js'
 import { commentText, issueText, madeBy, MARKER, NOTES, seenAgain, withNote } from './comment.js'
 import { designCalled } from './designs.js'
 import { fingerprint } from './gaps.js'
@@ -58,7 +60,9 @@ async function openIssue(gap, issue) {
 /** @param {NonNullable<ReturnType<typeof readResult>>['designs']} designs */
 async function issues(designs) {
   const seen = new Map(
-    designs.toReversed().flatMap(({ id, gaps }) => gaps.map((gap) => [fingerprint(gap), { gap, design: id }])),
+    designs
+      .toReversed()
+      .flatMap((design) => gapsOf(design).map((gap) => [fingerprint(gap), { gap, design: design.id }])),
   )
   if (seen.size === 0) return []
   const gaps = [...seen.values()].map(({ gap }) => gap)
@@ -72,6 +76,14 @@ async function issues(designs) {
     await must('PATCH', `/issues/${Number(one.number)}`, { body: seenAgain(before, body) })
   }
   return plan
+}
+
+/** What it changes besides its screens, as the job that split it saw it. */
+async function backend() {
+  const commit = setting('COMMIT')
+  const { backend: files, ...parts } = await readBackend(setting('MAIN') || (await mainNow()), commit)
+  const all = { files: files.map(({ path }) => path), ...parts, branch: setting('BRANCH') }
+  return { ...all, verified: await verified(commit) }
 }
 
 /** @template T @param {Promise<T>} work @param {T} otherwise @param {string} what */
@@ -107,6 +119,8 @@ async function tell() {
       .split(' ')
       .filter((id) => designCalled(id)),
     pictures: await orElse(pictures(), new Map(), 'No pictures'),
+    backend: draft === 'no' ? null : await orElse(backend(), null, 'Nothing about the backend'),
+    ...{ number, home: `${setting('GITHUB_SERVER_URL')}/${setting('GITHUB_REPOSITORY')}` },
     issues: await orElse(issues(found?.designs ?? []), [], 'No issues'),
   }
   await comment(commentText(text))
