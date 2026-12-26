@@ -169,6 +169,6 @@ it('only the clean-up cleans, none can wipe, and only these know any secret', as
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  // The last one knows the key for a model, and touches nothing that is live.
-  expect(trusted.toSorted()).toEqual([...LIVE, 'integrate-with-ai.yml'].toSorted())
+  // The others know the key for a model, and touch nothing that is live.
+  expect(trusted.toSorted()).toEqual([...LIVE, 'check-ollama-key.yml', 'integrate-with-ai.yml'].toSorted())
 })

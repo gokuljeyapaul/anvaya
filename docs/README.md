@@ -9,6 +9,7 @@ Every coding agent can start from [AGENTS.md](../AGENTS.md). Most read it by the
 | What works today, and what doesn't           | [FEATURES.md](FEATURES.md)                                                   |
 | How to build a screen                        | [FRONTEND.md](FRONTEND.md)                                                   |
 | How a design is filmed with the real backend | [INTEGRATE_IT.md](INTEGRATE_IT.md)                                           |
+| How a model connects a design to the backend | [INTEGRATE_WITH_AI.md](INTEGRATE_WITH_AI.md)                                 |
 | Who does what, with which things, and where  | [DOMAIN.md](DOMAIN.md)                                                       |
 | How the API behaves                          | [API.md](API.md)                                                             |
 | Every request, for Swagger and other tools   | [openapi.json](openapi.json), made from the contract                         |

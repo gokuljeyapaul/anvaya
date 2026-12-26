@@ -63,7 +63,10 @@ export async function askForRemarks({ key, send, diff, rules }) {
  */
 export function readRemarks(text, { diff, rules }) {
   const answer = text.replaceAll('\r\n', '\n')
-  if (!/^=== DONE\s*$/m.test(answer)) return null
+  const count = (/** @type {RegExp} */ mark) => [...answer.matchAll(mark)].length
+  const [begun, ended] = [count(/^=== REMARK\s*$/gm), count(/^=== END\s*$/gm)]
+  // Models forget the last line, so whole remarks are enough. Whether the call itself broke off is known already.
+  if (begun !== ended || (begun === 0 && count(/^=== DONE\s*$/gm) === 0)) return null
   const added = addedIn(diff)
   return [...answer.matchAll(/^=== REMARK\n([^]*?)^=== END\s*$/gm)]
     .map(([, body = '']) => {

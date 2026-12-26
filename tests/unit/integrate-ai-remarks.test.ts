@@ -53,7 +53,13 @@ describe('remarks about the backend part', () => {
           .map((one, i) => one.replace('It logs', `${String(i)} logs`)),
       ),
     ).toHaveLength(5)
-    expect(readRemarks(remark(), { diff: DIFF, rules: RULES })).toBeNull()
+    const cut = `${remark()}\n${remark().replace('=== END', '')}`
+    expect(readRemarks(cut, { diff: DIFF, rules: RULES })).toBeNull()
+    expect(readRemarks('All is well.', { diff: DIFF, rules: RULES })).toBeNull()
+  })
+
+  it('are taken when only the last line is missing, as a model really did', () => {
+    expect(readRemarks(remark(), { diff: DIFF, rules: RULES })).toHaveLength(1)
   })
 
   it('take one call with a limit, and treat the code as nothing but code', async () => {

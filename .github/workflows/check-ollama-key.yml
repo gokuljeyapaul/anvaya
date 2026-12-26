@@ -1,0 +1,48 @@
+name: Check the Ollama key
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: check-ollama-key
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the key
+    # Before anything can read the key.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: staging
+    steps:
+      # Anybody can read what this prints: one line of our own, and nothing of the key or of the answer.
+      - name: Does the key work?
+        env:
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+        run: |
+          if [ -z "$OLLAMA_API_KEY" ]; then
+            echo "The key is missing. Save it as OLLAMA_API_KEY in the environment called staging."
+            exit 1
+          fi
+          if [[ "$OLLAMA_API_KEY" =~ [^A-Za-z0-9._~+/=-] ]]; then
+            echo "This is no key: it has a space, a line end or another sign in it. Copy and save it once more."
+            exit 1
+          fi
+
+          # Asking for the list of models would prove nothing: Ollama doesn't say that it needs a key. A chat does.
+          # The key is typed in, so that it isn't in the list of what runs here.
+          status=$(printf 'header = "Authorization: Bearer %s"\n' "$OLLAMA_API_KEY" |
+            curl --config - --silent --output /dev/null --write-out '%{http_code}' --max-time 60 \
+              --header 'Content-Type: application/json' \
+              --data '{"model":"gpt-oss:20b","messages":[{"role":"user","content":"Say yes."}],"stream":false,"options":{"num_predict":8}}' \
+              https://ollama.com/api/chat 2>/dev/null) || status=none
+
+          case "$status" in
+            200) echo "The key works." ;;
+            401 | 403) echo "Ollama refused the key."; exit 1 ;;
+            429) echo "The key was accepted, but the limit of the plan is reached. Try again later."; exit 1 ;;
+            *) echo "Ollama could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: $status"; exit 1 ;;
+          esac

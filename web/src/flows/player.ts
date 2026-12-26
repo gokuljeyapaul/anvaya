@@ -1,0 +1,115 @@
+import { hold } from './held'
+import type { Flow } from './held'
+import type { Refused } from './page'
+
+/** What we need from an <audio> element. */
+export interface Sound {
+  src: string
+  currentTime: number
+  onended: ((event: Event) => unknown) | null
+  onerror: ((event: Event) => unknown) | null
+  play: () => Promise<void>
+  pause: () => void
+}
+
+/** `still_working`: it is being cleaned, so try again in a moment. `tap_again`: this phone plays only right after a tap. */
+export type PlayTrouble = 'offline' | 'still_working' | 'tap_again' | 'failed'
+
+/** `what` is the name that `play` was given. */
+export type PlayerState =
+  | { is: 'quiet' }
+  | { is: 'loading'; what: string }
+  | { is: 'playing'; what: string; atMs: number }
+  | { is: 'failed'; what: string; why: PlayTrouble }
+
+export type Address = { url: string } | { why: PlayTrouble }
+/** An address, a recording on this phone, or how to ask for an address. Those last for minutes, so ask for each play. */
+export type Source = string | Blob | (() => Promise<Address>)
+export type Played = 'ended' | 'stopped' | 'failed'
+
+export interface Player extends Flow<PlayerState> {
+  /** Only one thing plays at a time. Comes back when it has ended, or something else began. */
+  play: (what: string, source: Source) => Promise<Played>
+  stop: () => void
+}
+
+const WHY: Partial<Record<Refused, PlayTrouble>> = { offline: 'offline', still_working: 'still_working' }
+export const whyNoSound = (error: Refused): PlayTrouble => WHY[error] ?? 'failed'
+
+const LOOK_EVERY_MS = 100
+
+export function createPlayer(newSound: () => Sound): Player {
+  const state = hold<PlayerState>({ is: 'quiet' })
+  let sound: Sound | null = null
+  let finish: ((played: Played, next: PlayerState) => void) | null = null
+  /** Loaded, and waiting for the tap that this phone wants. */
+  let ready: { what: string; url: string } | null = null
+
+  const stop = () => finish?.('stopped', { is: 'quiet' })
+
+  function play(what: string, source: Source): Promise<Played> {
+    stop()
+    // The same one each time: once a phone has let it play, it goes on letting it.
+    const speaker = (sound ??= newSound())
+    let timer: ReturnType<typeof setInterval> | undefined
+    let made: string | null = null
+
+    return new Promise((resolve) => {
+      const end = (played: Played, next: PlayerState) => {
+        if (finish !== end) return
+        finish = null
+        clearInterval(timer)
+        speaker.pause()
+        speaker.onended = speaker.onerror = null
+        if (made) URL.revokeObjectURL(made)
+        state.set(next)
+        resolve(played)
+      }
+      finish = end
+      const fail = (why: PlayTrouble) => {
+        end('failed', { is: 'failed', what, why })
+      }
+
+      const begin = (url: string) => {
+        if (finish !== end) return
+        speaker.src = url
+        speaker.onended = () => {
+          end('ended', { is: 'quiet' })
+        }
+        speaker.onerror = () => {
+          fail('failed')
+        }
+        const look = () => {
+          state.set({ is: 'playing', what, atMs: Math.round(speaker.currentTime * 1000) })
+        }
+        speaker.play().then(
+          () => {
+            if (finish !== end) return
+            look()
+            timer = setInterval(look, LOOK_EVERY_MS)
+          },
+          (error: unknown) => {
+            const wantsTap = error instanceof DOMException && error.name === 'NotAllowedError'
+            if (wantsTap && !made) ready = { what, url }
+            fail(wantsTap ? 'tap_again' : 'failed')
+          },
+        )
+      }
+
+      state.set({ is: 'loading', what })
+      const waiting = ready?.what === what ? ready.url : null
+      ready = null
+      if (waiting) begin(waiting)
+      else if (typeof source === 'string') begin(source)
+      else if (source instanceof Blob) begin((made = URL.createObjectURL(source)))
+      else {
+        void source().then((address) => {
+          if ('url' in address) begin(address.url)
+          else fail(address.why)
+        })
+      }
+    })
+  }
+
+  return { now: state.now, watch: state.watch, play, stop }
+}
