@@ -18,7 +18,7 @@ export async function makesHistory(folder: string) {
   const head = () => git('rev-parse', 'HEAD')
 
   git('init', '--quiet', '--initial-branch=main')
-  for (const path of ['scripts/release', 'tests/journeys/support/left-out.ts', 'package.json'])
+  for (const path of ['scripts/release', 'scripts/integrate', 'tests/journeys/support/left-out.ts', 'package.json'])
     await cp(join(ROOT, path), join(folder, path), { recursive: true })
   await symlink(join(ROOT, 'node_modules'), join(folder, 'node_modules'))
   await write('.gitignore', 'node_modules\n')

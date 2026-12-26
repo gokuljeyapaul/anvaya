@@ -281,6 +281,13 @@ describe('a release', () => {
       expect(words(run)).not.toContain('${{')
   })
 
+  it('films exactly the commit that it tests, with no key near it', () => {
+    expect(job('film').uses).toBe('./.github/workflows/play.yml')
+    expect(job('film').with).toEqual({ commit: '${{ github.sha }}', designs: 'app', exactly: 'true' })
+    expect(job('film').secrets).toBeUndefined()
+    expect(listIn(job('check').needs)).toContain('film')
+  })
+
   it('begins at only checking, never overlaps another, and has an end', () => {
     const { inputs } = inside(inside(workflow.on).workflow_dispatch)
     expect(inside(inputs).what).toMatchObject({ default: 'check only', options: ['check only', 'release'] })

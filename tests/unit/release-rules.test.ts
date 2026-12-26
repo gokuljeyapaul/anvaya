@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../../scripts/release/plain.js'
-import { chooseRelease, nameOf, stateOf } from '../../scripts/release/releases.js'
+import { chooseRelease, liveOf, nameOf, stateOf } from '../../scripts/release/releases.js'
 import type { Release } from '../../scripts/release/releases.js'
 import { scoreOf, WEIGHTS, whatFailed } from '../../scripts/release/score.js'
 import type { Proven } from '../../scripts/release/score.js'
@@ -55,7 +55,7 @@ const EVERYTHING: Proven = {
   compatible: 'success',
   live: 'success',
   isLiveNeeded: false,
-  film: true,
+  film: { played: 4, all: 4 },
   phones: true,
   tamil: true,
   covered: { used: 100, all: 100 },
@@ -74,7 +74,8 @@ describe('how sure we are', () => {
 
   it.each<[string, Partial<Proven>]>([
     ['no live test', { live: 'skipped' }],
-    ['no film', { film: false }],
+    ['no film', { film: { played: 0, all: 4 } }],
+    ['a film that stops halfway', { film: { played: 3, all: 4 } }],
     ['no real phones', { phones: false }],
     ['nobody who speaks Tamil', { tamil: false }],
     ['requests that no journey uses', { covered: { used: 50, all: 100 } }],
@@ -94,7 +95,13 @@ describe('how sure we are', () => {
   })
 
   it('names what was not tested', () => {
-    const { lines } = scoreOf({ ...EVERYTHING, live: 'skipped', film: false, phones: false, tamil: false })
+    const { lines } = scoreOf({
+      ...EVERYTHING,
+      live: 'skipped',
+      film: { played: 0, all: 4 },
+      phones: false,
+      tamil: false,
+    })
     expect(lines.filter(({ why }) => why.startsWith('Not tested'))).toHaveLength(4)
   })
 
@@ -138,6 +145,19 @@ describe('the release that is deployed', () => {
   it('is the newest one, when nobody says which', () => {
     const all = [one('v0.9.0'), one('v0.10.0'), one('v0.2.0', LIVE)]
     expect(chooseRelease(all, '')).toMatchObject({ release: { tag_name: 'v0.10.0' }, back: null })
+  })
+
+  // integrate-it keeps the films of pull requests in a release that the same bot makes.
+  it('never takes the one that keeps films for a release of ours', () => {
+    const films = one('films', 'Films of pull requests')
+    const named = one('films', 'films: live')
+    expect(chooseRelease([films, named, one('v0.1.0')], '')).toMatchObject({
+      release: { tag_name: 'v0.1.0' },
+      back: null,
+    })
+    expect(chooseRelease([films], '')).toHaveProperty('why')
+    expect(chooseRelease([films, one('v0.1.0')], 'films')).toHaveProperty('why')
+    expect(liveOf([named, one('v0.1.0')])).toBeNull()
   })
 
   it('goes back only past one that was deployed, or tried', () => {

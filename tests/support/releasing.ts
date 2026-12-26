@@ -1,3 +1,5 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { beforeAll } from 'vitest'
 import { releaseOf, standInGitHub } from './releases-on-github'
 import type { OnGitHub } from './releases-on-github'
@@ -36,6 +38,13 @@ export function releasesHere() {
   }, SLOW)
 
   const base = () => ({ PATH, HOME, ...github.env })
+  /** What the job that plays the app leaves behind. */
+  const filmed = async (files: Record<string, string | Uint8Array>) => {
+    const folder = join(github.env.RUNNER_TEMP, 'film')
+    await rm(folder, { recursive: true, force: true })
+    await mkdir(folder)
+    for (const [name, content] of Object.entries(files)) await writeFile(join(folder, name), content)
+  }
   const asks = (more: Partial<Asked>): Asked => ({
     event: 'workflow_dispatch',
     secret: () => 'a-made-up-key',
@@ -74,5 +83,5 @@ export function releasesHere() {
     return { ...ran, changes, names: releases.map((one) => one.name) }
   }
 
-  return { release, deployJob, LAST, commits: () => ({ first, merged, wall }) }
+  return { release, deployJob, filmed, LAST, commits: () => ({ first, merged, wall }) }
 }

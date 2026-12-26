@@ -24,9 +24,10 @@ globalThis.fetch = (
     const { method = 'GET', headers, body } = init
     if (new Headers(headers).get('authorization') !== 'Bearer made-up-github-token')
       return Response.json({}, { status: 401 })
-    const sent = body === undefined ? undefined : JSON.parse(body)
+    const sent = body === undefined ? undefined : typeof body === 'string' ? JSON.parse(body) : { bytes: body.length }
     const path = pathname.replace(REPOSITORY, '')
     if (method !== 'GET') state.changes.push({ method, path, sent })
+    if (state.refusesFilms && path.endsWith('/assets') && sent.bytes) return Response.json({}, { status: 500 })
     const [status, answer] = answerTo(state, `${method} ${path}`, sent, searchParams)
     writeFileSync(file, JSON.stringify(state))
     return Response.json(answer, { status })

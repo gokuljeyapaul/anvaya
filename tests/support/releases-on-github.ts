@@ -20,6 +20,8 @@ export interface OnGitHub {
   compared: string
   /** What the live address answers. Null is nothing at all. */
   health: unknown
+  /** It takes no pictures and films. */
+  refusesFilms: boolean
   /** Everything that was changed, in order. */
   changes: Change[]
 }
@@ -30,6 +32,7 @@ const NOTHING: OnGitHub = {
   tags: {},
   compared: 'ahead',
   health: null,
+  refusesFilms: false,
   changes: [],
 }
 

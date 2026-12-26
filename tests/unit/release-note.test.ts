@@ -75,6 +75,7 @@ const told: Told = {
   ],
   contract: { broken: [], added: ['me: a new request, GET /v1/me'] },
   migrations: [{ name: '0099_a_title.sql', about: 'What the two people call it.' }],
+  film: 'There is no film, and this is why.',
   settings: ['New, and has to be saved: MADE_UP_KEY'],
   limits: ['Searching'],
   checks: [
@@ -91,6 +92,7 @@ describe('the note', () => {
     const headings = [...note.matchAll(/^## (.*)$/gm)].map(([, one]) => one)
     expect(headings).toEqual([
       'What’s new',
+      'See it',
       'Everything since v0.1.0',
       'For the screens',
       'For the database',
@@ -110,6 +112,12 @@ describe('the note', () => {
     expect(note).not.toMatch(/@\w/)
     expect(note).not.toMatch(/www\.\w/)
     expect(note).toContain('[#7](https://github.com/a/b/pull/7)')
+  })
+
+  it('names who made each only when that tells anybody something', () => {
+    expect(note).not.toContain('by arjun')
+    const another = { ...told, changes: [...told.changes, change('x', [], { author: 'meera' })] }
+    expect(noteOf(another)).toContain('by arjun')
   })
 
   it('never shows something that was left out as if it went well', () => {
