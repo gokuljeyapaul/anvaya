@@ -2,25 +2,29 @@ import { basename } from 'node:path'
 
 /**
  * Seconds on GitHub of the tests with a real Postgres that take long, on 26 December 2026. The rest take a few each.
- * These try a stop at every place, so they grow with the app.
+ * These try a stop at every place, so they grow with the app. Three run beside each other, and each takes half as long again
+ * as it would with short ones.
  */
 const LONG: Record<string, number> = {
-  'lock-order-circles.test.ts': 365,
-  'lock-order-others.test.ts': 290,
-  'lock-order-children.test.ts': 227,
-  'lock-order-stories.test.ts': 212,
-  'gone-at-once.test.ts': 203,
-  'lock-order-accounts.test.ts': 192,
-  'lock-order-posts.test.ts': 189,
-  'pairs-for-a-child.test.ts': 165,
-  'gatherings-attacked.test.ts': 101,
-  'disputes-attacks.test.ts': 78,
-  'child-cases-wait-at-once.test.ts': 54,
-  'closed-files-at-once.test.ts': 41,
-  'tags-at-once.test.ts': 25,
-  'admins-at-once.test.ts': 23,
+  'gone-at-once.test.ts': 371,
+  'lock-order-circles.test.ts': 347,
+  'lock-order-accounts.test.ts': 333,
+  'lock-order-stories.test.ts': 315,
+  'lock-order-posts.test.ts': 303,
+  'lock-order-children.test.ts': 274,
+  'pairs-for-a-child.test.ts': 235,
+  'lock-order-joining.test.ts': 197,
+  'lock-order-others.test.ts': 197,
+  'lock-order-gatherings.test.ts': 193,
+  'gatherings-attacked.test.ts': 127,
+  'disputes-attacks.test.ts': 117,
+  'lock-order-parents.test.ts': 113,
+  'child-cases-wait-at-once.test.ts': 81,
+  'closed-files-at-once.test.ts': 60,
+  'admins-at-once.test.ts': 35,
+  'tags-at-once.test.ts': 34,
 }
-const SHORT = 4
+const SHORT = 6
 
 export const secondsOf = (path: string) => LONG[basename(path)] ?? SHORT
 

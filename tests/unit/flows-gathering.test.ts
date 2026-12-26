@@ -97,21 +97,23 @@ describe('a question that gathers the family', () => {
     flow.close()
   })
 
-  it.each(['checking', 'held', 'disputed'])(
-    'nobody else can be asked instead while a question is %s',
-    async (status) => {
-      const question = (check: object) => ({ ...further, turns: [turn('q3', 'question', { check })] })
-      const waitingFor = [{ threadId: 't3', teller: appa }]
-      const handing = async (check: object) => {
-        const { flow, seen } = open({ seeGathering: gathering([first, question(check)], { waitingFor }) })
-        await flow.open()
-        flow.close()
-        return seen().parts[1]?.mayHandOver
-      }
-      expect(await handing({ status })).toBe(false)
-      expect(await handing({ status: 'fine' })).toBe(true)
-    },
-  )
+  it.each([
+    ['is checked', { check: { status: 'checking' } }],
+    ['is held', { check: { status: 'held' } }],
+    ['is disputed', { check: { status: 'disputed' } }],
+    ['was kept back because of its child', { isKeptBack: true }],
+  ])('nobody else can be asked instead when a question %s', async (_why, kept) => {
+    const question = (more: object) => ({ ...further, turns: [turn('q3', 'question', more)] })
+    const waitingFor = [{ threadId: 't3', teller: appa }]
+    const handing = async (more: object) => {
+      const { flow, seen } = open({ seeGathering: gathering([first, question(more)], { waitingFor }) })
+      await flow.open()
+      flow.close()
+      return seen().parts[1]?.mayHandOver
+    }
+    expect(await handing(kept)).toBe(false)
+    expect(await handing({ check: { status: 'fine' } })).toBe(true)
+  })
 
   it('marks only what was heard, in the thread where it was told', async () => {
     const seeNews = list([

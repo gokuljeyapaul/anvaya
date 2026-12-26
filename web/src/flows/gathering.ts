@@ -29,7 +29,7 @@ export interface Part {
   mayTell: boolean
   /** Only whoever asked can say "Yes, that's them". Before it nobody else hears the story. */
   mayConfirm: boolean
-  /** Whoever asked can ask somebody else instead, but not while the question is checked or closed: `useAsk({ insteadOf: thread.id })`. */
+  /** Whoever asked can ask somebody else instead, but only while `isKnown(question)`: `useAsk({ insteadOf: thread.id })`. */
   mayHandOver: boolean
   /** A side can become a story of its own, for whoever told it and whoever asked. */
   mayLeave: boolean
@@ -86,6 +86,13 @@ const LOOK_EVERY_MS = 10_000
 
 const isOpen = ({ check }: Turn) => !check || check.status === 'fine'
 
+/**
+ * Whether anybody but whoever asked it can know of a question. Nobody does before it opens, while it is checked or
+ * closed, or once it was kept back because of its child. Then nobody is waited for either.
+ */
+export const isKnown = (question: Turn) =>
+  isOpen(question) && question.opensAt === undefined && question.isKeptBack !== true
+
 function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
   const began = threads.some(({ sideOf, askedBy }) => !sideOf && askedBy.personId === me)
   return threads.map((thread) => {
@@ -98,10 +105,7 @@ function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
       replies: turns.filter(({ kind }) => kind === 'reply'),
       words: story ? wordsOf(story) : { is: 'not_allowed' },
       ...rightsIn(thread, story, isWaiting, { me, began }),
-      // Nothing can be said there before it has opened. One that is closed would be closed to anybody else too.
-      ...((turns.some(({ opensAt }) => opensAt !== undefined) || (question && !isOpen(question))) && {
-        mayHandOver: false,
-      }),
+      ...(question && !isKnown(question) && { mayHandOver: false }),
     }
   })
 }
