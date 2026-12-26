@@ -1,6 +1,8 @@
 # integrate-it: see a design run on the real backend
 
-For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film. If the branch is older than this workflow, start `integrate-it` by hand in Actions, with the number of the pull request. Do the same when it has conflicts with the branch it is meant for: GitHub starts nothing by itself then.
+For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film.
+
+**Nothing happens within a minute?** Then the branch is older than this job, or it has conflicts with the branch it is meant for, and GitHub starts nothing by itself. Push once, or start `integrate-it` by hand: Actions, `integrate-it`, "Run workflow" on `main`, with the number of the pull request.
 
 1. GitHub is asked whether the author and whoever put the label on, pushed last or runs it again are owners. Each job that writes something asks that anew. If not, or if the branch is in a fork, nothing happens. Only somebody with write access is told why.
 2. The pull request becomes a draft. While the label is on it stays one: to make it ready, take the label off first.
