@@ -84,7 +84,7 @@ export const post = {
     } satisfies Record<PostTrouble, string>,
     shared: {
       title: { post: 'Shared', letter: 'On its way', held: 'Only you see it for now' },
-      with: (names: string) => `With ${names}`,
+      with: (names: string) => `For ${names}`,
       lands: (day: string) => `It comes on ${day}.`,
       takeBack: 'You can still open it, and take it back until then.',
       see: 'Open it',
