@@ -8,6 +8,12 @@ import { admin as admins, Done, listOf, none, Paging, Proven } from './parts'
 const OfCase = z.object({ caseId: AdminCaseId })
 const Of = AdminClosure.shape.of
 
+/** Links that end after minutes. */
+const Shown = z.object({
+  words: z.string().nullable(),
+  files: z.array(z.object({ kind: Media.shape.kind, url: z.url(), expiresAt: Timestamp })),
+})
+
 /** For the two people who run Anvaya. They see what waits, and nothing else of any family. */
 export const admin = endpoints({
   /** Anybody who isn't one gets `not_found`, whatever they prove. It leaves their own session as it was. */
@@ -74,9 +80,9 @@ export const admin = endpoints({
     statuses: [200],
     access: admins,
     input: OfCase.extend({ mayShowAChild: z.literal(true).optional() }),
-    output: z.object({
-      words: z.string().nullable(),
-      files: z.array(z.object({ kind: Media.shape.kind, url: z.url(), expiresAt: Timestamp })),
+    output: Shown.extend({
+      /** What its author changed since, the last first and at most 10. Only for a child case: one answer is for all of it. */
+      earlier: z.array(Shown),
     }),
   },
   /** Written down like a look. For any other case there is `not_found`. */

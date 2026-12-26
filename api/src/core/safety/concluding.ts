@@ -1,4 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
+import { closedForAChild } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
@@ -40,12 +41,16 @@ export function createConclude({ db, now, tellAdmins, wake, forgetWritten }: Con
   /** A look is no reason to open what somebody reported. */
   async function statusOf(tx: DatabasePort, thing: Thing, { content }: Check, seen: Verdict, isLet: boolean) {
     if (!isLet && seen.verdict !== 'fine') return seen.verdict
+    const closed = await closedForAChild(tx, thing.id)
+    if (closed) return closed
     return (await staysClosed(tx, thing, content, seen.intimate)) ? 'reported' : 'fine'
   }
 
   async function keepAndTell(tx: DatabasePort, found: Thing, { content, authorName }: Check): Promise<void> {
     await keepForThePolice(tx, found, authorName)
-    await tellAdmins(tx, { ...found, content, about: 'child_sexual' }, 'child')
+    const caseId = await tellAdmins(tx, { ...found, content, about: 'child_sexual' }, 'child')
+    // It is new to whoever let it through before, such as what somebody is called beside it.
+    await tx.query('update admin_case set stands = null where id = $1 and stands = $2', [caseId, 'open'])
   }
 
   /** True when somebody was told that it was reported. */
