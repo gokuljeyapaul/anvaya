@@ -656,7 +656,7 @@ They have to be in sight before he can record. The question and the big button c
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
 - `reasons` says what was found and by whom. The one who decides can add a reason of their own, one of `DecisionReason`, with `decide(…, reason)` and `shut(…, reason)`. It is only written down for the two of them: say so, and never make them give one.
 - **Closing an account or a circle:** `closableFor(one)` says what to offer. Say what it does to the family before they tap, and ask a second time:
-  - An account: they are signed out everywhere and can't come in, and links that they sent stop. What they shared stays where it is.
+  - An account: they can't come in on any phone, and links that they sent stop. Once it is open again, a phone that was signed in before goes on without signing in. What they shared stays where it is.
   - A circle, and there may be more than one for the same thing: everybody is taken out at once. Nothing is deleted.
   - `now` can be undone by either of them, with `openAgain(of)`. `good` can't, once the other admin has asked for the same. Until then `closures` says `waits_for_the_other_admin`, and it is closed for now.
 - **An order:** `beginOrder()`, then `takeOrder(thingAt(address))`. `thingAt` reads the address of what the order names, also the one of the page to report it, `/report?turn=…`. It closes for everybody at once, wherever the same file is. Say that, and ask a second time. `not_possible` means that there is no such thing, or that nobody else ever saw it.
