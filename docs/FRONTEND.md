@@ -241,7 +241,7 @@ Saying that something is wrong, on anything that somebody else shared. What they
 | `reports.open`, `reports.report`                  | From their own page to the list, and each of them                            |
 | `blocking.open`                                   | From their own page to whom they blocked                                     |
 | `blocking.who`                                    | Each person who can be blocked                                               |
-| `blocking.block`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
+| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
 | `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                               |
 | `blocking.done`                                   | Seen once either was done                                                    |
 | `dispute.open`                                    | "Ask somebody to look", on what is held                                      |
