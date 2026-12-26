@@ -8,12 +8,31 @@ export interface ChildsPhone extends Flow<boolean> {
   listenIn: (call: Call) => Call
 }
 
+type Kept = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+const NAME = 'anvaya.a-child-holds-this'
+
+/** Some phones keep nothing, and then only the backend knows. */
+function mayFail<T>(does: () => T, otherwise: T): T {
+  try {
+    return does()
+  } catch {
+    return otherwise
+  }
+}
+
 const THEIRS = new Set<EndpointName>(['seeChildView', 'seeChildStories', 'seeChildStory', 'startLeavingChildView'])
 
-/** While it is true, only the child's view may be shown, whatever the address is. Also after the page is loaded anew. */
-export function createChildsPhone(): ChildsPhone {
-  const state = hold(false)
+/**
+ * While it is true, only the child's view may be shown, whatever the address is. The phone remembers it, because a page
+ * like the one for signing up asks nothing of the backend, which would refuse everything else.
+ */
+export function createChildsPhone(kept: Kept): ChildsPhone {
+  const state = hold(mayFail(() => kept.getItem(NAME) !== null, false))
   const set = (isTheirs: boolean) => {
+    mayFail(() => {
+      if (isTheirs) kept.setItem(NAME, 'yes')
+      else kept.removeItem(NAME)
+    }, undefined)
     if (state.now() !== isTheirs) state.set(isTheirs)
   }
   return {

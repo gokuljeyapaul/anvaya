@@ -17,6 +17,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+function remembers() {
+  const kept = new Map<string, string>()
+  return {
+    getItem: (name: string) => kept.get(name) ?? null,
+    setItem: (name: string, value: string) => void kept.set(name, value),
+    removeItem: (name: string) => void kept.delete(name),
+  }
+}
+
 async function opened(answers: object = {}, passkeys = NO_PASSKEYS) {
   const backend = scripted({
     ...{ seeChildView: yes({ name: 'Kuttima' }), seeChildStories: list('s', 't'), seeChildStory: yes(story()) },
@@ -138,7 +147,7 @@ describe('whose hand the phone is in', () => {
       ...{ seeProfile: no('child_view_open'), leaveChildView: yes({ done: true }) },
       ...{ openChildView: yes({ name: 'Kuttima' }), seeChildStories: no('sign_in_required') },
     })
-    const phone = createChildsPhone()
+    const phone = createChildsPhone(remembers())
     const call = phone.listenIn(backend.call)
     expect(phone.now()).toBe(false)
     await call('seeProfile', {})
@@ -149,6 +158,30 @@ describe('whose hand the phone is in', () => {
     expect(phone.now()).toBe(true)
     await call('seeChildStories', {})
     expect(phone.now()).toBe(false)
+  })
+
+  it('is remembered by the phone, for a page that asks nothing, or without a connection', async () => {
+    const kept = remembers()
+    const backend = scripted({ openChildView: yes({ name: 'Kuttima' }), seeChildView: no('offline') })
+    await createChildsPhone(kept).listenIn(backend.call)('openChildView', { childId: 'k' as never })
+    const loadedAnew = createChildsPhone(kept)
+    expect(loadedAnew.now()).toBe(true)
+    const call = loadedAnew.listenIn(backend.call)
+    await call('seeChildView', {})
+    expect(loadedAnew.now()).toBe(true)
+    backend.answers.seeChildView = no('sign_in_required')
+    await call('seeChildView', {})
+    expect(createChildsPhone(kept).now()).toBe(false)
+  })
+
+  it('works where the phone keeps nothing', async () => {
+    const refuses = () => {
+      throw new Error('This phone keeps nothing')
+    }
+    const phone = createChildsPhone({ getItem: refuses, setItem: refuses, removeItem: refuses })
+    expect(phone.now()).toBe(false)
+    await phone.listenIn(scripted({ seeProfile: no('child_view_open') }).call)('seeProfile', {})
+    expect(phone.now()).toBe(true)
   })
 
   it('needs a way back out before the phone is handed over', async () => {
