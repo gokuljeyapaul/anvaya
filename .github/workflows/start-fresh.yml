@@ -1,0 +1,129 @@
+name: Start fresh
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Show how much is there, or remove everybody and everything
+        type: choice
+        options: [show, empty]
+        default: show
+      phrase:
+        description: To empty it, type exactly what docs/GOING_LIVE.md says
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: start-fresh
+  cancel-in-progress: false
+
+env:
+  DATABASE: supabase
+  FILES: r2
+  SIGN_IN: supabase
+  R2_BUCKET: anvaya
+
+# For the live app, and only before families come. Anybody can read what this prints: kinds, counts and sizes.
+jobs:
+  look:
+    name: look
+    # Before anything can read the live settings.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Show
+        env:
+          WHAT: ${{ inputs.what }}
+          PHRASE: ${{ inputs.phrase }}
+          PLACE: ${{ vars.PLACE || 'production' }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=0
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
+          if [[ "$PLACE" != production || "$R2_BUCKET" != anvaya ]]; then
+            echo "This isn't the environment called production. So nothing was touched."
+            exit 1
+          fi
+          if [[ "$WHAT" = empty && "$PHRASE" != "remove everybody and everything from anvaya" ]]; then
+            echo "Those aren't the right words, so nothing will be removed."
+            exit 1
+          fi
+          npm run place -- live show
+
+  # Knows no secret. Whoever is named as a reviewer of this environment has to agree, once they have seen the numbers.
+  agree:
+    name: agree
+    needs: look
+    if: github.ref == 'refs/heads/main' && inputs.what == 'empty'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: start-fresh
+    steps:
+      - run: echo "Nobody has to agree, or somebody did."
+
+  empty:
+    name: empty
+    needs: agree
+    if: github.ref == 'refs/heads/main' && inputs.what == 'empty'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Remove everybody and everything
+        env:
+          WHAT: ${{ inputs.what }}
+          PHRASE: ${{ inputs.phrase }}
+          PLACE: ${{ vars.PLACE || 'production' }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=0
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called production: $name"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
+          if [[ "$PLACE" != production || "$R2_BUCKET" != anvaya ]]; then
+            echo "This isn't the environment called production. So nothing was touched."
+            exit 1
+          fi
+          if [[ "$WHAT" = empty && "$PHRASE" != "remove everybody and everything from anvaya" ]]; then
+            echo "Those aren't the right words, so nothing will be removed."
+            exit 1
+          fi
+          npm run place -- live empty

@@ -110,6 +110,7 @@ export async function tablesInUse(world: World): Promise<string[]> {
 const AN_ID = /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/i
 const AN_ADDRESS = /\w@\w|:\/\//
 const A_PATH = /[\w-]+\/[\w-]+/
+export const AN_ID_OR_ADDRESS = [AN_ID, AN_ADDRESS]
 
 /** The public may read this, so it names nobody and nothing. */
 export function expectNothingPrivate(shown: string, privately: Iterable<string> = []): void {

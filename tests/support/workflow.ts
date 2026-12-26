@@ -90,3 +90,16 @@ export function runJob(workflow: Settings, job: Settings, asked: Asked, folder: 
   }
   return { ran: true, code, output }
 }
+
+/** Every job, in the order they are written. One runs after another failed only when it says so itself. */
+export function runWorkflow(workflow: Settings, asked: Asked, folder: string, base: Record<string, string>) {
+  const results: Record<string, { ran: boolean; code: number; output: string }> = {}
+  for (const [name, value] of Object.entries(inside(workflow.jobs))) {
+    const job = inside(value)
+    const needs = Array.isArray(job.needs) ? job.needs.map(words) : [words(job.needs)].filter(Boolean)
+    const isHeldUp = needs.some((need) => results[need]?.code !== 0 || !results[need].ran)
+    const mayRun = applies(job.if, asked, isHeldUp) && (!isHeldUp || words(job.if).includes('always'))
+    results[name] = mayRun ? runJob(workflow, job, asked, folder, base) : { ran: false, code: 0, output: '' }
+  }
+  return results
+}
