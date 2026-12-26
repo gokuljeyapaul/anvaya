@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { ChildId, CircleId, LetterDraftId, PostId, SendId } from '../ids'
-import { Entry, Happened, Post, Sharing } from '../timeline'
+import { Entry, Happened, Post, SeenThing, Sharing } from '../timeline'
 import { Done, listOf, Mark, MediaIds, member, MOST_CIRCLES, Only, Paging, signedIn, Text } from './parts'
 
 const One = z.object({ postId: PostId })
@@ -136,6 +136,17 @@ export const timelines = endpoints({
     output: Done,
   },
 
+  /** They have opened it, so it is no longer new to them. Nobody else is ever told. */
+  markSeen: {
+    method: 'PUT',
+    path: '/me/seen',
+    summary: 'Say that you have opened a post, a letter or a memory',
+    tag: 'Timelines',
+    statuses: [204],
+    access: signedIn,
+    input: z.object({ what: SeenThing }),
+    output: Done,
+  },
   seeTimeline: {
     method: 'GET',
     path: '/me/timeline',

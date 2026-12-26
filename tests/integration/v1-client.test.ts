@@ -70,7 +70,7 @@ describe('an app from before', () => {
   const at = '2026-12-30T09:00:00.000Z'
   const from = { personId: IDS.appa, name: 'Raman' }
   const entry = (kind: string, id: string): Entry & Record<string, unknown> => ({
-    ...{ id, kind, from, arrivedAt: at, happened: null, circles: [], private: false },
+    ...{ id, kind, from, arrivedAt: at, happened: null, circles: [], private: false, isNew: false },
     ...{ post: null, letter: null, memory: null, turn: { threadId: IDS.thread, turnId: id } },
   })
   const answering = (body: object) => hearing(() => Response.json(body)).call

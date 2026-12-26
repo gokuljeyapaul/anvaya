@@ -44,6 +44,8 @@ export interface Entry {
   from: { personId: string; name: string }
   circles: { id: string; name: string }[]
   private: boolean
+  /** Somebody else's, and not opened or heard yet by the person looking. */
+  isNew: boolean
   post: Post | null
   turn: { threadId: string; turnId: string; forChild?: ForChild } | null
   /** Only of a question with everything that belongs to it, which is one entry. */

@@ -1,4 +1,4 @@
-import type { Consent, Input, PersonId } from '@anvaya/shared'
+import type { ConsentDoor } from '../consent'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
@@ -68,10 +68,7 @@ export interface Modules {
   words: Words
   theatre: Theatre
   voices: Voices
-  consent: {
-    see: (personId: PersonId) => Promise<Consent[]>
-    choose: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
-  }
+  consent: ConsentDoor
 }
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
@@ -196,6 +193,10 @@ export function createHandlers({
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
     deletePost: async ({ postId }) => {
       if (!(await posts.remove(postId))) throw new AppError('not_found')
+      return DONE
+    },
+    markSeen: async (seen, { caller }) => {
+      allow(await timelines.markSeen(caller.personId, seen), 'seen')
       return DONE
     },
     seeTimeline: async (paging, { caller }) => orInvalid(await timelines.own(caller.personId, paging)),
