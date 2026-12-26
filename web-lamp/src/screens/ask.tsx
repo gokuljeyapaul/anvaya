@@ -1,28 +1,90 @@
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { isReady, useAsk } from '../../../web/src/flows'
 import type { AskState } from '../../../web/src/flows'
+import { Link } from '../../../web-grey/src/router'
 import { useLanguage, useWords } from '../copy'
+import { Add } from '../parts/add-somebody'
 import { Icon } from '../parts/icons'
-import { NotBuilt } from '../parts/not-built'
+import { NotYet } from '../parts/not-yet'
 import { NotNow, Page } from '../parts/page'
+import { SeeSent, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { WhichChild } from '../parts/which-child'
-import { Puppet } from '../puppets/puppet'
+import { Who } from '../parts/whom-to-ask'
 import { figureOf } from '../puppets/who'
+import { SentScreen, StoppedScreen } from './sent'
 
 type Flow = ReturnType<typeof useAsk>[1]
 type Asking = Extract<AskState, { show: 'question' }>
 
 export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useAsk>[0]> }) {
+  const copy = useWords()
   const [state, flow] = useAsk(start)
-  if (state.show === 'question') return <Ask state={state} flow={flow} />
-  if (state.show === 'sent' || state.show === 'stopped' || state.show === 'nobody') return <NotBuilt />
+  const isAsking = state.show === 'question'
+  useLeftWhileSending(isAsking && state.sending, whereItGoes(isAsking ? state.who : null))
+  if (state.show === 'question') return <Question state={state} flow={flow} />
+  if (state.show === 'sent') return <SentScreen state={state} flow={flow} />
+  if (state.show === 'stopped') return <StoppedScreen how={state.how} />
+  if (state.show === 'nobody') {
+    return (
+      <Page title={copy.ask.nobody.title} back="/">
+        <p>{copy.ask.nobody.text}</p>
+        <Link to="/" className="press">
+          {copy.sent.done}
+        </Link>
+      </Page>
+    )
+  }
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
 
-function Ask({ state, flow }: { state: Asking; flow: Flow }) {
+const figureFor = ({ who }: Asking) => (who ? figureOf({ id: who.personId, callName: who.name }) : undefined)
+const whereItGoes = (who: Asking['who']) => (who ? `/circles/${who.circleId}` : '/')
+
+function Question({ state, flow }: { state: Asking; flow: Flow }) {
+  // With nobody there yet, somebody new is all there is to choose.
+  const [isAdding, setIsAdding] = useState(state.people.length === 0)
+  if (isAdding) {
+    const close = () => {
+      setIsAdding(false)
+    }
+    return <Add state={state} flow={flow} close={close} />
+  }
+  const add = () => {
+    setIsAdding(true)
+  }
+  return state.instead ? (
+    <AskInstead state={state} flow={flow} add={add} />
+  ) : (
+    <AskAnew state={state} flow={flow} add={add} />
+  )
+}
+
+interface AskProps {
+  state: Asking
+  flow: Flow
+  add: () => void
+}
+
+/** The same question for somebody else, so there is only whom to choose. */
+function AskInstead({ state, flow, add }: AskProps) {
+  const copy = useWords()
+  return (
+    <Page
+      title={copy.instead.title}
+      back="/"
+      whoIfRoom={figureFor(state)}
+      scene={<Who state={state} flow={flow} add={add} />}
+    >
+      <p className="large">{state.instead?.text ?? copy.listen.spoken}</p>
+      <p>{copy.instead.text}</p>
+      <Send state={state} flow={flow} />
+    </Page>
+  )
+}
+
+function AskAnew({ state, flow, add }: AskProps) {
   const copy = useWords()
   const [isWriting, setIsWriting] = useState(state.words !== '')
   const ways: { isIt: boolean; icon: 'microphone' | 'pen'; name: string; step?: string }[] = [
@@ -30,7 +92,12 @@ function Ask({ state, flow }: { state: Asking; flow: Flow }) {
     { isIt: isWriting, icon: 'pen', name: copy.ask.write, step: 'ask.write' },
   ]
   return (
-    <Page title={copy.ask.title} back="/" scene={<Who state={state} flow={flow} />}>
+    <Page
+      title={copy.ask.title}
+      back="/"
+      whoIfRoom={figureFor(state)}
+      scene={<Who state={state} flow={flow} add={add} />}
+    >
       {isWriting ? <Write state={state} flow={flow} /> : <Talk {...state} part="ask" flow={flow} />}
       <div role="group" aria-label={copy.ask.how} className="choices centred">
         {ways.map(({ isIt, icon, name, step }) => (
@@ -55,13 +122,24 @@ function Ask({ state, flow }: { state: Asking; flow: Flow }) {
   )
 }
 
+/** Sending the same again would only give the same answer. While it waits for somebody else's yes, they can try again. */
+const isStuck = ({ trouble, notAllowed }: Asking) =>
+  trouble === 'check_needed' || trouble === 'already_sent' || notAllowed.some(({ needsMyYes }) => needsMyYes)
+
 function Send({ state, flow }: { state: Asking; flow: Flow }) {
   const copy = useWords()
-  const { who, trouble, sending, recorder } = state
+  const { people, who, trouble, sending, recorder } = state
   return (
-    <div className="stack wide">
-      <Trouble trouble={trouble} flow={flow} />
-      {trouble !== 'check_needed' && (
+    <div className="stack act">
+      <Trouble trouble={trouble} flow={flow} sentTo={whereItGoes(who)} />
+      <NotYet
+        {...state}
+        circleName={() => who?.circleName}
+        callOf={({ personId, name }) => people.find((one) => one.personId === personId)?.name ?? name}
+        allow={flow.allowChild}
+        step="ask.allow-child"
+      />
+      {!isStuck(state) && (
         <button
           className="press"
           disabled={sending || recorder.is === 'recording' || !isReady(state)}
@@ -72,70 +150,6 @@ function Send({ state, flow }: { state: Asking; flow: Flow }) {
         </button>
       )}
     </div>
-  )
-}
-
-/** With more than these, whoever is chosen stands alone. */
-const FEW = 6
-
-/** Everybody one can ask stands in a line. The light goes to whom they choose. */
-function Who({ state: { people, who, addTo }, flow }: { state: Asking; flow: Flow }) {
-  const copy = useWords()
-  const isShort = who !== null && people.length > FEW
-  const areInOneCircle = new Set(people.map(({ circleId }) => circleId)).size === 1
-  return (
-    <div role="group" aria-label={copy.ask.who} className="stack">
-      <p>{copy.ask.who}</p>
-      <div className="who">
-        {(isShort ? [who] : people).map((one) => (
-          <Somebody
-            key={one.circleId + one.personId}
-            isChosen={one === who}
-            name={one.name}
-            under={areInOneCircle ? null : one.circleName}
-            choose={() => {
-              flow.choose(one)
-            }}
-          >
-            <Puppet figure={figureOf({ id: one.personId, callName: one.name })} />
-          </Somebody>
-        ))}
-        {isShort && (
-          <button
-            onClick={() => {
-              flow.choose(null)
-            }}
-          >
-            <span className="name">{copy.ask.somebodyElse}</span>
-          </button>
-        )}
-        {!isShort && addTo.length > 0 && (
-          <button data-step="ask.add">
-            <span className="spot new-one">
-              <Icon name="plus" />
-            </span>
-            <span className="name">{copy.add.open}</span>
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-interface SomebodyProps {
-  isChosen: boolean
-  name: string
-  under: string | null
-  choose: () => void
-  children: ReactNode
-}
-function Somebody({ isChosen, name, under, choose, children }: SomebodyProps) {
-  return (
-    <button aria-pressed={isChosen} onClick={choose} data-step="ask.who">
-      <span className="spot">{children}</span>
-      <span className="name">{name}</span>
-      {under && <span className="small soft">{under}</span>}
-    </button>
   )
 }
 
@@ -159,11 +173,14 @@ function Write({ state: { words, recorder }, flow }: { state: Asking; flow: Flow
   )
 }
 
-function Trouble({ trouble, flow }: { trouble: Asking['trouble']; flow: Flow }) {
+function Trouble({ trouble, flow, sentTo }: { trouble: Asking['trouble']; flow: Flow; sentTo: string }) {
   const [{ words: copy, langs }] = useLanguage()
   return (
     <>
-      <p role="alert">{trouble && copy.ask.trouble[trouble]}</p>
+      <p role="alert" lang={trouble ? langs.ask.trouble[trouble] : undefined}>
+        {trouble && copy.ask.trouble[trouble]}
+      </p>
+      {trouble === 'already_sent' && <SeeSent to={sentTo} />}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' && (
         <>

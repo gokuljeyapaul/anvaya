@@ -55,12 +55,36 @@ export function Lit({ children, label }: { children: ReactNode; label?: string }
   )
 }
 
-/** Half of the light over the edge of the page, and somebody in it who looks at the title. */
-export function Rise({ figure }: { figure: Figure }) {
+/** Half of the light over the edge of the page, and somebody in it who looks at the title. Alone, it waits for somebody. */
+export function Rise({ figure, isForRoom = false }: { figure?: Figure | undefined; isForRoom?: boolean }) {
   return (
-    <svg className="rise" viewBox="0 0 200 178" aria-hidden="true">
+    <svg className={`rise ${isForRoom ? 'for-room' : ''}`} viewBox="0 0 200 178" aria-hidden="true">
       <Moon x={100} y={98} r={96} />
-      <OnStage figure={figure} x={102} y={246} size={208 / CAST[figure].tall} isTurned />
+      {figure && <OnStage figure={figure} x={102} y={246} size={208 / CAST[figure].tall} isTurned />}
+    </svg>
+  )
+}
+
+/** More of them would be too small to know. */
+const MOST = 5
+
+/** Everybody in front of the same light. Only where the night has room for it. */
+export function Family({ figures }: { figures: Figure[] }) {
+  const shown = figures.slice(0, MOST)
+  const apart = Math.min(76, 330 / shown.length)
+  return (
+    <svg className="rise for-room" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <Moon x={200} y={172} r={166} />
+      {shown.map((figure, n) => (
+        <OnStage
+          key={`${figure} ${String(n)}`}
+          figure={figure}
+          x={196 + (n - (shown.length - 1) / 2) * apart}
+          y={312}
+          size={(figure === 'child' ? 0.7 : 1) * (shown.length > 3 ? 0.86 : 1)}
+          isTurned={n >= shown.length / 2 && shown.length > 1}
+        />
+      ))}
     </svg>
   )
 }

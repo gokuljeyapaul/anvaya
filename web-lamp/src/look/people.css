@@ -159,3 +159,31 @@
     height: 160px;
   }
 }
+
+/* On a page to talk on, what comes after stands under the lamp. */
+.reads:has(> .talk) {
+  align-items: center;
+}
+.reads:has(> .talk) > .stack {
+  justify-items: center;
+  text-align: center;
+}
+.reads:has(> .talk) > .stack > .asked {
+  text-align: start;
+}
+
+/* As many as fit on two lines are shown as big as that. */
+.row-of-people.few {
+  gap: 14px 6px;
+}
+.row-of-people.few li {
+  width: max(92px, 5.6rem);
+}
+.row-of-people.few .spot {
+  width: 84px;
+  height: 84px;
+}
+.row-of-people.few .puppet {
+  width: 76px;
+  margin-bottom: -33px;
+}

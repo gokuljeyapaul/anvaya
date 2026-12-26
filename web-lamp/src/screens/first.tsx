@@ -31,7 +31,7 @@ export function FirstScreen({ done }: { done: () => void }) {
             {copy.start.title}
           </Link>
           <button
-            className="press other"
+            className="press other to-sign-in"
             onClick={() => {
               signIn.current?.scrollIntoView()
               signIn.current?.focus({ preventScroll: true })
@@ -42,19 +42,21 @@ export function FirstScreen({ done }: { done: () => void }) {
         </div>
       </header>
       <div className="ground">
-        <p className="large">{copy.first.what}</p>
-        <ol className="steps">
-          {copy.sent.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <section className="stack roomy wide" aria-labelledby="sign-in">
-          <h2 ref={signIn} id="sign-in" tabIndex={-1}>
-            {copy.signIn.title}
-          </h2>
-          <SignInForm done={done} />
-        </section>
-        <NeedHelp />
+        <div className="reads">
+          <p className="large">{copy.first.what}</p>
+          <ol className="steps">
+            {copy.sent.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <section className="stack roomy wide" aria-labelledby="sign-in">
+            <h2 ref={signIn} id="sign-in" tabIndex={-1}>
+              {copy.signIn.title}
+            </h2>
+            <SignInForm done={done} />
+          </section>
+          <NeedHelp />
+        </div>
       </div>
     </main>
   )

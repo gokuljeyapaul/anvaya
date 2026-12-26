@@ -6,10 +6,10 @@ import { useWords } from '../copy'
 import type { Said } from '../copy'
 import { StoppedNote, StopTroubleNote } from '../parts/calm'
 import { NotNow, Page } from '../parts/page'
-import { NotBuilt } from '../parts/not-built'
 import { Story } from '../parts/story'
 import { figureFrom } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
+import { StoppedScreen } from './sent'
 
 type Flow = ReturnType<typeof useGathering>[1]
 interface Props {
@@ -26,7 +26,7 @@ export function GatheringScreen({ threadId, isNew = false }: { threadId: ThreadI
   if (!main) return <NotNow show="not_found" again={() => void flow.open()} />
   // It was the one of this page, so nothing else is left here.
   const isAll = parts.some(({ thread, question }) => thread.id === threadId && question?.opensAt !== undefined)
-  if (doing.is === 'stopped' && isAll) return <NotBuilt />
+  if (doing.is === 'stopped' && isAll) return <StoppedScreen how={doing.how} />
   return <Gathering main={main} added={added} page={state.data} flow={flow} newOne={isNew ? threadId : null} />
 }
 
@@ -42,26 +42,30 @@ function Gathering({ main, added, page, flow, newOne }: AllProps) {
       back={`/circles/${circleId}`}
       who={figureFrom(members, main.thread.teller)}
     >
-      <WaitsForMe page={page} />
-      {main.thread.id === newOne && <Done text={copy.side.done.itsOwn} />}
-      <One part={main} page={page} flow={flow} isMain />
-      {added.map((part) => (
-        <div
-          key={part.thread.id}
-          className="stack side-of"
-          data-step={part.thread.sideOf === undefined ? undefined : 'gathering.side'}
-        >
-          {part.thread.id === newOne && <Done text={copy.side.done.here} />}
-          {main.story && isRepeated(part, parts) && part.isWaiting && !part.question?.opensAt ? (
-            <AlsoWaiting part={part} page={page} />
-          ) : (
-            <One part={part} page={page} flow={flow} isMain={false} isRepeated={isRepeated(part, parts)} />
-          )}
-        </div>
-      ))}
-      <WhatCameOfIt page={page} flow={flow} />
-      <Next main={main} page={page} />
-      <Links page={page} />
+      <div className="stack roomy">
+        <WaitsForMe page={page} />
+        {main.thread.id === newOne && <Done text={copy.side.done.itsOwn} />}
+        <One part={main} page={page} flow={flow} isMain />
+      </div>
+      <div className="stack roomy aside">
+        {added.map((part) => (
+          <div
+            key={part.thread.id}
+            className="stack side-of"
+            data-step={part.thread.sideOf === undefined ? undefined : 'gathering.side'}
+          >
+            {part.thread.id === newOne && <Done text={copy.side.done.here} />}
+            {main.story && isRepeated(part, parts) && part.isWaiting && !part.question?.opensAt ? (
+              <AlsoWaiting part={part} page={page} />
+            ) : (
+              <One part={part} page={page} flow={flow} isMain={false} isRepeated={isRepeated(part, parts)} />
+            )}
+          </div>
+        ))}
+        <WhatCameOfIt page={page} flow={flow} />
+        <Next main={main} page={page} />
+        <Links page={page} />
+      </div>
     </Page>
   )
 }

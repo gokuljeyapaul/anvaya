@@ -6,6 +6,7 @@ import { Puppet } from '../puppets/puppet'
 import { figureFrom } from '../puppets/who'
 import { Opens } from './calm'
 import { CheckNote } from './check-note'
+import { OntoAShelf } from './shelf'
 import { SomethingWrong } from './something-wrong'
 import { PlayButton, SoundTrouble } from './sound'
 
@@ -28,6 +29,14 @@ export function Story(props: Props) {
     <>
       {!isRepeated && <Question part={part} page={page} flow={flow} />}
       {part.story && <Told {...props} story={part.story} />}
+      {part.replies.length > 0 && (
+        <section className="stack">
+          <h2>{copy.listen.replies}</h2>
+          {part.replies.map((reply) => (
+            <Reply key={reply.id} reply={reply} page={page} flow={flow} />
+          ))}
+        </section>
+      )}
       {!isMain && part.mayLeave && (
         <button
           className="word"
@@ -105,6 +114,7 @@ function Told(props: ToldProps) {
       />
       {part.mayConfirm && <Confirm story={story} name={name} page={page} flow={flow} />}
       {isMain && isHeard(story) && <p lang={langs.listen.confirm.done}>{copy.listen.confirm.done}</p>}
+      {story.hasAudio && isHeard(story) && <OntoAShelf storyId={story.id} />}
       <SomethingWrong what={what} by={story.author} me={page.me} />
     </>
   )
@@ -115,7 +125,7 @@ function Teller({ story, part: { thread }, page, flow, isMain, name }: ToldProps
   const copy = useWords()
   const side = thread.teller.personId === page.me.id ? copy.gathering.yourSide : copy.gathering.side({ name })
   return (
-    <div className={isMain ? 'row' : 'row teller'}>
+    <div className={isMain ? 'row hears' : 'row teller'}>
       {story.hasAudio && (
         <PlayButton
           sound={page.sound}
@@ -124,7 +134,7 @@ function Teller({ story, part: { thread }, page, flow, isMain, name }: ToldProps
           play={() => void flow.play(story.id)}
           stop={flow.quiet}
           step="listen.play"
-          {...(!isMain && { look: 'others' as const })}
+          look={isMain ? 'lamp' : 'others'}
         />
       )}
       <span className="grow">
@@ -174,6 +184,35 @@ function Lines({ words, atMs }: { words: Words; atMs: number | null }) {
         ))}
       </ol>
       <p className="small soft">{words.lines.length === 0 ? copy.listen.noWords : copy.listen.byAi}</p>
+    </div>
+  )
+}
+
+function Reply({ reply, page: { me, sound, members }, flow }: { reply: Turn } & Pick<Props, 'page' | 'flow'>) {
+  const copy = useWords()
+  const name = nameIn(members, reply.author) ?? copy.somebody
+  const what = { kind: 'turn', id: reply.id } as const
+  return (
+    <div className="stack tight">
+      <div className="row">
+        <span className="grow">
+          <span className="sign">{name}</span>
+          {reply.text !== null && <p className="large">{reply.text}</p>}
+        </span>
+        {reply.hasAudio && (
+          <PlayButton
+            sound={sound}
+            what={reply.id}
+            label={copy.listen.reply({ name })}
+            play={() => void flow.play(reply.id)}
+            stop={flow.quiet}
+            look="others"
+          />
+        )}
+      </div>
+      <SoundTrouble sound={sound} what={reply.id} />
+      <SomethingWrong what={what} by={reply.author} me={me} />
+      <CheckNote check={reply.check} what={what} again={() => void flow.open()} />
     </div>
   )
 }

@@ -190,8 +190,8 @@ svg {
   border-color: var(--light);
 }
 .light.lamp {
-  width: 168px;
-  height: 168px;
+  width: var(--lamp);
+  height: var(--lamp);
   border-width: 4px;
 }
 .light.lamp svg {

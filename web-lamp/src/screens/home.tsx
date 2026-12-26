@@ -9,7 +9,8 @@ import type { Said } from '../copy'
 import { NeedHelp } from '../parts/help'
 import { Icon } from '../parts/icons'
 import { Lit, Phase, Stars } from '../parts/lit'
-import { NotNow, Top, useTitle } from '../parts/page'
+import { NotNow, Page, Top, useTitle } from '../parts/page'
+import { ParentRequests } from '../parts/parent-requests'
 import { StartCircle } from '../parts/start-circle'
 import { CAST } from '../puppets/cast'
 import type { Figure } from '../puppets/cast'
@@ -22,7 +23,25 @@ export function HomeScreen() {
   const again = () => void flow.open()
   if (state.show === 'signed_out') return <FirstScreen done={again} />
   if (state.show !== 'ready') return <NotNow show={state.show} again={again} />
-  return <Landscape home={state.data} again={again} />
+  const { circles, news, envelopes, parentRequests } = state.data
+  const isEmpty = [circles, news, envelopes, parentRequests].every(({ length }) => length === 0)
+  return isEmpty ? <Beginning home={state.data} again={again} /> : <Landscape home={state.data} again={again} />
+}
+
+/** For somebody who has just come, and belongs nowhere yet. */
+function Beginning({ home, again }: { home: Home; again: () => void }) {
+  const copy = useWords()
+  const { me } = home
+  return (
+    <Page
+      title={copy.home.hello({ name: me.name })}
+      who={figureOf({ id: me.id, callName: null })}
+      corner={<ToMe home={home} />}
+    >
+      <StartCircle done={again} />
+      <NeedHelp />
+    </Page>
+  )
 }
 
 /** One thing on the stage, and behind it the hills with everybody. */
@@ -44,14 +63,25 @@ function Landscape({ home, again }: { home: Home; again: () => void }) {
             {hello}
           </h1>
         </header>
-        {circles.length === 0 && <StartCircle done={again} />}
+        {circles.length === 0 && (
+          <div className="on-paper">
+            <StartCircle done={again} />
+          </div>
+        )}
         {first && <OnTheStage news={first} figure={figureFor(first.from)} />}
         {!first && circles.length > 0 && <Quiet circles={circles} />}
       </div>
-      <Waiting others={others} home={home} figureFor={figureFor} />
-      <Hills circles={circles} />
-      <div className="after-hills">
-        <NeedHelp />
+      <div className="beyond">
+        {home.parentRequests.length > 0 && (
+          <div className="on-paper">
+            <ParentRequests />
+          </div>
+        )}
+        <Waiting others={others} home={home} figureFor={figureFor} />
+        <Hills circles={circles} />
+        <div className="after-hills">
+          <NeedHelp />
+        </div>
       </div>
       <Link to="/ask" className="foot" data-step="home.ask">
         <Icon name="lamp" />

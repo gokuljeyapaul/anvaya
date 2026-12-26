@@ -1,0 +1,226 @@
+/* A tablet, a laptop, and a phone on its side: the night stands on the left and stays, and the day is read on the right. */
+@media (min-width: 45em), (min-width: 35em) and (orientation: landscape) {
+  .page {
+    --side: clamp(24px, 3.4vw, 56px);
+    --edge: 34px;
+    display: grid;
+    grid-template: 'night day' minmax(100svh, auto) / minmax(17rem, 40%) minmax(0, 1fr);
+  }
+  .page > :is(.sky, .first-look) {
+    grid-area: night;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden auto;
+    padding-bottom: 0;
+    margin-inline-end: calc(var(--edge) * -1);
+    padding-inline-end: calc(var(--side) + var(--edge));
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: none;
+  }
+  .page > .has-foot {
+    padding-bottom: 92px;
+  }
+  .page > :is(.ground, .beyond) {
+    grid-area: day;
+    margin: 0;
+    padding: clamp(28px, 7svh, 72px) clamp(28px, 5.5vw, 104px) var(--part);
+    border-radius: var(--edge) 0 0 var(--edge) / 42% 0 0 58%;
+    z-index: 3;
+  }
+  .page .reads {
+    margin-inline: 0;
+    max-width: 44rem;
+  }
+  .page > .foot {
+    grid-area: night;
+    align-self: end;
+    margin: 0 calc(var(--edge) * -1) 0 0;
+    padding-inline-end: calc(var(--side) + var(--edge));
+  }
+  .quiet.page {
+    grid-template-columns: minmax(15rem, 32%) minmax(0, 1fr);
+  }
+  .quiet > .sky .title {
+    font-size: min(2.75rem, 13cqi);
+  }
+
+  /* Whoever this is about stands at the bottom of the night, as big as it allows. */
+  .sky > :is(.alone, .beside) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--far);
+    max-width: none;
+  }
+  .sky > .beside > .stack {
+    flex: none;
+    align-self: stretch;
+    padding: 0;
+  }
+  .sky .rise,
+  .sky .rise.for-room {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .page > .sky:has(.globes) {
+    overflow: visible;
+  }
+  /* Where one talks, the lamp stands in the middle of the day. */
+  .page > .ground > .reads:has(> .talk) {
+    min-height: calc(100svh - 2 * clamp(28px, 7svh, 72px) - 20px);
+    justify-content: center;
+    margin-inline: auto;
+  }
+
+  /* Home: the newest thing on the left, and everybody on their hills on the right. */
+  .page > .first-look {
+    margin: 0;
+    padding: 0 0 92px;
+    background: var(--night);
+  }
+  .first-look > .sky {
+    padding: 12px var(--side) 0;
+  }
+  .first-look > :is(.stage, .quietly) {
+    min-height: 0;
+    padding-bottom: 28px;
+  }
+  .first-look .shout {
+    --shout: min(12cqi, 11svh, 6rem);
+  }
+  .landscape > .beyond {
+    padding: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--night);
+  }
+  .landscape > .foot {
+    margin: 0;
+    padding-inline: var(--side);
+    border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+  }
+  .beyond > .waits:first-child {
+    padding-top: 28px;
+  }
+  .beyond > .hills {
+    flex: 1;
+    grid-auto-rows: 1fr;
+    grid-template-rows: none;
+  }
+  .beyond > .hills:first-child {
+    padding-top: 84px;
+    background: var(--sky);
+  }
+  .beyond .hill {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 36px clamp(28px, 5vw, 80px) 56px;
+  }
+  .beyond .hill > * {
+    max-width: none;
+  }
+  .beyond .family .puppet {
+    flex-basis: clamp(78px, 9vw, 150px);
+  }
+  .beyond .hill.last {
+    padding-block: 28px;
+  }
+  .after-hills {
+    padding-block: 0 20px;
+  }
+
+  /* What one signs in with stands beside it already. */
+  .first .to-sign-in {
+    display: none;
+  }
+  .page > .first {
+    padding: 0 0 24px;
+    overflow: hidden auto;
+  }
+  .first > .heaven {
+    flex: 1 1 180px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding-inline: var(--side) calc(var(--side) + var(--edge));
+  }
+  .first > .heaven .lit {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .first > .stack {
+    margin: 0;
+    padding: 24px calc(var(--side) + var(--edge)) 0 var(--side);
+    max-width: none;
+  }
+  .quiet .rise {
+    display: none;
+  }
+}
+
+/* There is room for the list and for what was opened from it. The list doesn't move. */
+@media (min-width: 75em) {
+  .page.of-many {
+    grid-template-columns: 46% minmax(0, 1fr);
+  }
+  .opened {
+    grid-area: night;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    margin-inline-end: calc(var(--edge) * -1);
+    overflow: hidden auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+  }
+  .opened .sky {
+    padding-bottom: 40px;
+  }
+  .opened .sky .rise {
+    flex: 0 0 min(40%, 250px);
+    margin-bottom: -40px;
+  }
+  .opened .sky > .beside {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .opened .sky > .beside > .stack {
+    flex: 1;
+    align-self: center;
+    padding-bottom: 20px;
+  }
+  .opened .ground {
+    padding-inline-end: calc(var(--side) + var(--edge));
+  }
+  .opened .close {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: calc(var(--edge) + 8px);
+    margin: 0;
+  }
+  .of-many:has(> .opened) > .ground {
+    background: var(--sand);
+  }
+}
+@media (min-width: 100em) {
+  .page > .ground > .reads:has(> .aside) {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--far) var(--part);
+    align-items: start;
+  }
+}

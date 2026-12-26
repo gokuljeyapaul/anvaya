@@ -2,7 +2,7 @@ import type { ChildId } from '@anvaya/shared'
 import type { ForOne } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 
-interface Props extends ForOne {
+interface Props extends Pick<ForOne, 'children' | 'forChild'> {
   choose: (childId: ChildId | null) => void
   step: 'post.child' | 'ask.child'
 }
@@ -31,7 +31,11 @@ export function WhichChild({ children, forChild, choose, step }: Props) {
           </button>
         ))}
       </div>
-      {chosen && <p lang={langs.children.reads}>{copy.children.reads({ name: chosen.name })}</p>}
+      {chosen && (
+        <p className="small soft" lang={langs.children.reads}>
+          {copy.children.reads({ name: chosen.name })}
+        </p>
+      )}
     </div>
   )
 }

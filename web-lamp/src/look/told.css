@@ -150,3 +150,10 @@
   border-radius: 999px;
   text-decoration: none;
 }
+
+.thread [aria-current] .what {
+  justify-self: start;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  background: var(--light);
+}

@@ -1,21 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import type { PageTrouble } from '../../../web/src/flows'
 import { Link } from '../../../web-grey/src/router'
 import { useLanguage, useWords } from '../copy'
 import type { Figure } from '../puppets/cast'
+import { Globe } from './globe'
 import { NeedHelp } from './help'
 import { Icon } from './icons'
-import { Rise } from './lit'
+import { LinkBeside } from './link-beside'
+import { Family, Rise } from './lit'
 import { SignInForm } from './sign-in-form'
 
+/** The address of a timeline, for the thing that was opened from it and stands beside it. */
+export const BesideContext = createContext<string | null>(null)
+
 /** A screen reader then says where they are, as it does for a new page. */
-export function useTitle(title: string): RefObject<HTMLHeadingElement | null> {
+export function useTitle(title: string, isCovered = false): RefObject<HTMLHeadingElement | null> {
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    if (isCovered) return
     document.title = `${title} · Anvaya`
     top.current?.focus({ preventScroll: true })
-  }, [title])
+  }, [title, isCovered])
   return top
 }
 
@@ -32,6 +38,7 @@ export function Top({ back, corner }: { back?: string | undefined; corner?: Reac
           <Icon name="back" />
         </Link>
       )}
+      <Globe />
       {corner}
     </div>
   )
@@ -44,42 +51,89 @@ interface PageProps {
   back?: string
   /** Whom this page is about. They rise beside the title, and are left out where nobody should smile. */
   who?: Figure | undefined
+  /** The same where there is room for a big picture, and nobody on a phone, where they are on the page already. */
+  whoIfRoom?: Figure | undefined
+  /** Everybody whom this page is about, instead of one of them. */
+  family?: Figure[]
+  /** At the top, beside the languages. */
+  corner?: ReactNode
   /** Under the title, still in the night. */
   scene?: ReactNode
-  /** Consent, trouble, and everything that is hard: only words, and the title on paper. */
+  /** Consent, trouble, and everything that is hard: only words. */
   quiet?: boolean
   /** What stays at the bottom. */
   foot?: ReactNode
+  /** What was opened from the list on this page. It stands where the night was. Null while there could be something. */
+  opened?: { from: string; it: ReactNode } | null
   children?: ReactNode
 }
 
-export function Page({ title, heading = title, back, who, scene, quiet = false, foot, children }: PageProps) {
-  const top = useTitle(title)
-  const shown = (
-    <h1 ref={top} tabIndex={-1} className={quiet ? '' : 'title'}>
-      {heading}
-    </h1>
-  )
+export function Page(props: PageProps) {
+  const beside = useContext(BesideContext)
+  return beside === null ? <WholePage {...props} /> : <Beside {...props} back={beside} />
+}
+
+/** The night with the title, and the day where one reads. One above the other, or side by side where there is room. */
+function WholePage(props: PageProps) {
+  const { quiet = false, foot, opened, children } = props
   return (
-    <main className="page">
-      <header className={`sky night ${quiet ? 'quiet' : ''}`}>
-        <Top back={back} />
-        {!quiet && (
-          <div className={who ? 'beside' : 'stack'}>
-            <div className="stack">
-              {shown}
-              {scene}
-            </div>
-            {who && <Rise figure={who} />}
+    <main className={`page ${quiet ? 'quiet' : ''} ${opened === undefined ? '' : 'of-many'}`}>
+      <Night {...props} isCovered={Boolean(opened)} />
+      {opened && <BesideContext value={opened.from}>{opened.it}</BesideContext>}
+      <div className="ground">
+        <div className="reads">{children}</div>
+      </div>
+      {!opened && foot}
+    </main>
+  )
+}
+
+function Night({ isCovered, ...props }: PageProps & { isCovered: boolean }) {
+  const { title, heading = title, back, who, whoIfRoom, family, corner, scene, quiet, foot } = props
+  const top = useTitle(title, isCovered)
+  if (isCovered) return null
+  return (
+    <header className={`sky night ${foot ? 'has-foot' : ''}`}>
+      <Top back={back} corner={corner} />
+      <div className={who ? 'beside' : 'alone'}>
+        <div className="stack">
+          <h1 ref={top} tabIndex={-1} className="title">
+            {heading}
+          </h1>
+          {scene}
+        </div>
+        {family && <Family figures={family} />}
+        {!quiet && !family && <Rise figure={who ?? whoIfRoom} isForRoom={who === undefined} />}
+      </div>
+    </header>
+  )
+}
+
+/** The same thing, opened next to the thread that it hangs on. */
+function Beside({ title, heading = title, back = '/', who, scene, quiet = false, foot, children }: PageProps) {
+  const copy = useWords()
+  const top = useTitle(title)
+  return (
+    <section className={`opened ${quiet ? 'quiet' : ''}`} aria-label={title}>
+      <header className="sky night">
+        <div className={who ? 'beside' : 'alone'}>
+          <div className="stack">
+            <h1 ref={top} tabIndex={-1} className="title">
+              {heading}
+            </h1>
+            {scene}
           </div>
-        )}
+          {who && <Rise figure={who} />}
+        </div>
+        <LinkBeside to={back} className="back close" aria-label={copy.back}>
+          <Icon name="close" />
+        </LinkBeside>
       </header>
-      <div className={`ground ${quiet ? 'quiet' : ''}`}>
-        {quiet && shown}
-        {children}
+      <div className="ground">
+        <div className="reads">{children}</div>
       </div>
       {foot}
-    </main>
+    </section>
   )
 }
 

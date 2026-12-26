@@ -76,18 +76,21 @@
   --body: 1.3125rem;
   --large: 1.625rem;
   --name: 1.75rem;
-  --title: min(max(2rem, 9.4vw), 3.25rem, 15vw);
-  --shout: min(max(2.9rem, 15.4vw), 5rem, 21vw, 10svh);
+  /* In a pane as wide as `100cqi`: big, and never so big that a long word breaks. */
+  --title: min(max(2rem, 10.6cqi), 4rem, 17cqi);
+  --shout: min(max(2.9rem, 17.6cqi), 6.5rem, 24cqi, 12svh);
 
   --near: 8px;
   --apart: 16px;
   --far: 28px;
   --part: 48px;
   --side: clamp(20px, 6vw, 32px);
-  --wide: 36rem;
+  --wide: 40rem;
 
   --line: 3px;
   --press: 60px;
+  /* The one voice of a page. It fills a phone, and leaves room for the words under it. */
+  --lamp: clamp(124px, min(52vw, 29svh), 260px);
   --quick: 160ms ease-out;
   --breath: 2.4s ease-in-out infinite;
 }
