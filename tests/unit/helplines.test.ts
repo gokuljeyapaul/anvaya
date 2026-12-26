@@ -14,7 +14,7 @@ it('for a child, Childline comes first, and nobody else is sent there', () => {
 it('has only the numbers that the owner agreed to, all of them for India', () => {
   const all = HELPLINES.flatMap(({ phone, orPhone }) => (orPhone ? [phone, orPhone] : [phone]))
   expect(all.toSorted()).toEqual(['1098', '112', '14416', '1800-891-4416'])
-  expect(HELPLINES.every(({ country }) => country === 'IN')).toBe(true)
+  expect(new Set(HELPLINES.map(({ country }) => country))).toEqual(new Set(['IN']))
   expect(HELP_ABROAD).toBe('https://findahelpline.com')
 })
 
