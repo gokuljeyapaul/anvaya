@@ -1,5 +1,7 @@
 /** For whoever translates: who reads each part, and when. */
 export const about = {
+  first:
+    'The first page, for somebody who has never heard of Anvaya. Its title is two short sentences. Anvaya calls nobody, so no word for calling by phone.',
   language: 'Beside the globe where people choose the language of the app.',
   answer:
     'For a grandparent who opened a private link on their phone, without an account. The shortest and simplest words.',
@@ -28,6 +30,7 @@ export const about = {
   mine: 'What people can do with something they shared.',
   letters: 'A letter takes days to arrive, as by post. The one who wrote it reads this.',
   envelopes: 'A letter that is still on its way to the reader. They see who it is from, and nothing else.',
+  forgotten: 'For somebody who forgot their password, and gets an email with a link to choose a new one.',
   waysIn: 'How somebody signs in. A passkey is the finger, the face or the code of the phone, instead of a password.',
   recovery: 'A code to write on paper, for the day the phone is lost.',
 }

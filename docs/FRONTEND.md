@@ -167,6 +167,10 @@ The next flow, "A family begins", opens an account, starts a circle, and invites
 | Step                                                                   | On what                                                                                    |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `sign-in.with-password`, `sign-up.with-password`, `join.with-password` | Optional. Choosing the password, where a passkey is offered first                          |
+| `sign-in.forgotten`                                                    | Opens the form for a forgotten password. It is there only while `useForgotten` offers it   |
+| `forgotten.email`, `forgotten.send`, `forgotten.sent`                  | The field, the button, and that an email comes if there is an account                      |
+| `new-password.words`, `new-password.save`                              | At `/reset-password`                                                                       |
+| `new-password.done`, `new-password.unusable`                           | Leads to signing in, once it is chosen, or when the link is no good                        |
 | `sign-up.open`                                                         | Optional. What opens the form for a new account, on `/`                                    |
 | `sign-up.name`, `sign-up.email`, `sign-up.password`                    | The fields                                                                                 |
 | `sign-up.go`                                                           | The button. Afterwards `/` shows home                                                      |
@@ -563,7 +567,7 @@ Before anything that can't be undone, and before a change to a way in, ask for a
 - `addPassword` also replaces a password. Ask for an email only while `seeWaysIn` says there is no password. Every other phone is signed out: say so first. If the answer has a `recoveryCode`, the old one no longer works: show the new one once.
 - "Sign out on my other phones" is `signOutOthers`.
 - Removing a passkey ends the recovery code. Offer a new code straight afterwards. Show `recoveryCodeMadeAt`, so that nobody else's code goes unnoticed.
-- After `finishPasswordReset` everything else is gone: passkeys, recovery code and every session. Send them to sign in, and then offer a passkey again.
+- After `finishPasswordReset` everything else is gone: passkeys, recovery code and every session. Send them to sign in, and then offer a passkey again. `useForgotten` asks for the email, and says `not_offered` while no emails are sent here: then show nothing about it. It never says whether there is an account. `useNewPassword(useSecret())` is for the page behind the link.
 - `password_too_long`: "That password is too long. Please choose a shorter one."
 
 ### Home

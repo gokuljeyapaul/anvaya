@@ -39,6 +39,28 @@ export const begin = {
       too_many_tries: 'Too many new accounts today. Please try again tomorrow.',
     } satisfies Record<EntryTrouble, string>,
   },
+  forgotten: {
+    open: 'Forgotten your password?',
+    text: 'We send you an email with a link to choose a new one.',
+    send: 'Send me the email',
+    sending: 'Sending…',
+    // Never whether there is an account.
+    sent: 'If there is an account with this email, the link is on its way. It works once. Look among the spam too.',
+    trouble: {
+      ...entry,
+      too_many_tries: 'Too many emails were asked for. Please try again tomorrow.',
+    } satisfies Record<EntryTrouble, string>,
+    title: 'Choose a new password',
+    ends: 'You are then signed out on every phone. Your passkeys and your recovery code stop working too.',
+    choose: 'Use this password',
+    choosing: 'One moment…',
+    chosen: { title: 'Your new password works', text: 'Sign in with it now.', go: 'Sign in' },
+    unusable: {
+      title: 'This link no longer works',
+      text: 'It works only once, and not for long. You can ask for a new one where you sign in.',
+      go: 'To signing in',
+    },
+  },
   recovery: {
     title: 'Write this down',
     text: 'If you lose this phone, this code lets you back in. Nobody can show it to you again, not even us.',

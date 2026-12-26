@@ -16,6 +16,11 @@ export const limits = endpoints({
     access: anyone,
     input: none,
     /** The first is for a post, a letter, a question and a reply. The other is for a story told as an answer. */
-    output: z.object({ messageSeconds: Seconds, storySeconds: Seconds }),
+    output: z.object({
+      messageSeconds: Seconds,
+      storySeconds: Seconds,
+      /** Only while emails are sent here. Otherwise nobody can ask for a new password, so a screen never offers it. */
+      newPasswordByEmail: z.literal(true).optional(),
+    }),
   },
 })
