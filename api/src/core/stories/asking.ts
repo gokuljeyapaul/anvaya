@@ -4,7 +4,7 @@ import type { Counting } from '../../access/counting'
 import { mayHear } from '../../access/hearing'
 import { saidNotThem } from '../../access/knowing'
 import { lastAsked } from '../../access/reaching'
-import { holdOwnChild } from '../../access/own-child'
+import { whyNotForChild } from '../../access/own-child'
 import { hasBlocked } from '../../access/safe'
 import { onceOnly } from '../../access/sent-once'
 import type { Sending } from '../../access/sent-once'
@@ -138,7 +138,8 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
       const question = { asker, tellerId, circleId, withoutJoining, byLink, childId: forChildId, sending }
       const save = async (tx: DatabasePort) => {
         // Before anything else is held, as wherever something is made for a child.
-        if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
+        const notForChild = await whyNotForChild(tx, asker, { forChildId, circleIds: [circleId] })
+        if (notForChild) return notForChild
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
         if (gatheringId) await holdWholeGathering(tx, gatheringId)
         if (gatheringId && !(await mayAskFurther(tx, asker, circleId, gatheringId))) return 'not_found'
@@ -174,7 +175,9 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
       const { circleId, childId: forChildId } = before
       const save = async (tx: DatabasePort) => {
         // As when it was asked. Once the profile has gone, it is for nobody in particular.
-        const childId = (await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] })) ? forChildId : null
+        const notForChild = await whyNotForChild(tx, asker, { forChildId, circleIds: [circleId] })
+        if (notForChild === 'child_not_allowed_here') return notForChild
+        const childId = notForChild === null ? forChildId : null
         if (!(await stillMay(tx, asker, 'hand_over', { kind: 'thread', id: threadId }))) return 'not_found'
         const first = await holdQuestion(tx, asker, threadId)
         if (!first || !mayGoTo(first, tellerId)) return 'not_waiting'

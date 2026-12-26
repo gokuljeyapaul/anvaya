@@ -52,8 +52,11 @@ it('a childâ€™s id gets everybody else the same answer as an id that is nobodyâ€
 it('nothing that waits for work, an email or a report says who or how old the child is', async () => {
   const { child } = await handedOver(world)
   await world.tick()
-  const { child: profile = [], child_shelf: shelf = [], child_view: view = [], ...rest } = await everything(world)
-  expect([profile.length, shelf.length, view.length]).toEqual([1, 1, 1])
+  const { child: profile = [], child_shelf: shelf = [], child_view: view = [], ...others } = await everything(world)
+  const { guardian = [], child_circle: allowed = [], ...rest } = others
+  expect([profile.length, shelf.length, view.length, guardian.length]).toEqual([1, 1, 1, 1])
+  // Whose they are and where they may be, by their ids alone.
+  expect(JSON.stringify([guardian, allowed])).not.toContain(child.name)
   const elsewhere = JSON.stringify([rest, world.email.sent, world.problems.map(String)])
   for (const word of [child.id, child.name]) expect(elsewhere).not.toContain(word)
   expect(elsewhere).not.toMatch(/\b4-6\b/)

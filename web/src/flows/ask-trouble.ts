@@ -23,6 +23,10 @@ export type AskTrouble =
   /** It did arrive, as it was before they changed it. Lead them to the circle, where it is. */
   | 'already_sent'
   /** They aren't in that circle any more, or it was sent and deleted since. */
+  /** Not every parent of the child has said yes to that circle: `notAllowed` says whose is missing. */
+  | 'child_not_allowed'
+  /** The circle is one without children. */
+  | 'without_children'
   | 'not_found'
   | 'failed'
 
@@ -39,6 +43,8 @@ const TROUBLE: Partial<Record<Refused, AskTrouble>> = {
   not_waiting: 'not_waiting',
   already_sent: 'already_sent',
   not_found: 'not_found',
+  child_not_allowed_here: 'child_not_allowed',
+  circle_without_children: 'without_children',
 }
 
 /** Without a private link, there can't be too many of those. */

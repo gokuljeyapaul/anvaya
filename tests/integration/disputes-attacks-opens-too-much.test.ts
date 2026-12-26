@@ -125,7 +125,7 @@ it('an order about a person closes the name that others see, also while a new on
 
 it('the same for the name of a circle', async () => {
   const { world, arjun, meera, circle } = family
-  must(await arjun.call('renameCircle', { circleId: circle.id, name: `The Ramans ${DOUBTFUL}` }))
+  must(await arjun.call('changeCircle', { circleId: circle.id, name: `The Ramans ${DOUBTFUL}` }))
   await world.settle()
   must(await takeOrder(first.call, { kind: 'circle', id: circle.id }))
   expect(must(await meera.call('seeCircle', { circleId: circle.id })).name).toBe('?')

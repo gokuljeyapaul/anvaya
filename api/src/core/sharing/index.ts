@@ -15,6 +15,7 @@ export type { Waiting } from './waiting'
 export { forgetWaitingIn, forgetWaitingOf } from './waiting'
 export { goOnWaiting, holdWaitsOf, pauseWaits } from './pausing'
 export { waitsOf } from './reading'
+export { isAllowedWhereItIs, unshareWhatIsFor } from './for-child'
 export { whyNotShared } from './why-not'
 export type { NotShared } from './why-not'
 
@@ -94,5 +95,5 @@ export function createSharing(needs: SharingNeeds) {
   }
 }
 
-type Outcome = 'shared' | 'look_again' | NotShared
+type Outcome = 'shared' | NotShared
 export type SharingDoor = ReturnType<typeof createSharing>

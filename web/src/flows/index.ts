@@ -9,10 +9,12 @@ export type { AskTrouble } from './ask-trouble'
 export type { BlockingFlow, BlockingPage } from './blocking'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
+export type { ChildCirclesPage, ChildCirclesState, ChildCirclesTrouble, ChildPlace, PlaceIs } from './child-circles'
+export { newChildFrom } from './children'
 export type { AboutChild, ChildPage, ChildrenPage, ChildState, ChildTrouble, NewChild } from './children'
 export type { ChildViewState, HandOver, LeaveTrouble } from './child-view'
 export type { ChildPosts } from './child-posts'
-export type { ForOne } from './for-child'
+export type { ForOne, NotAllowedIn } from './for-child'
 export type { CirclePage } from './circle'
 export { mayAskSomebody } from './dispute'
 export type { EntryTrouble } from './entering'
@@ -30,6 +32,7 @@ export {
   useAsk,
   useBlocking,
   useChild,
+  useChildCircles,
   useChildPosts,
   useChildView,
   useChildsPhone,
@@ -45,7 +48,9 @@ export {
   useLettersOut,
   useListen,
   useMyVoice,
+  useMyTag,
   useNewMemory,
+  useParentRequests,
   usePosting,
   usePreview,
   useSecret,
@@ -69,6 +74,7 @@ export type { LanguageFlow, LanguageState, LanguageTrouble } from './language'
 export { speakIn } from './language-hooks'
 export { countryIn } from './languages'
 export type { ListenState, Words } from './listen'
+export type { MyTagPage, NamedChild, TagTrouble } from './my-tag'
 export { isReadyToLend } from './my-voice'
 export type { MyVoice, MyVoiceState, VoiceTrouble } from './my-voice'
 export { isReadyToKeep } from './new-memory'
@@ -76,6 +82,7 @@ export type { NewMemoryState, WritingMemory } from './new-memory'
 export type { Newcomer, NewcomerTrouble } from './newcomer'
 export type { More, TimelineItem, TimelineShown } from './older'
 export type { PageState, PageTrouble } from './page'
+export type { ParentRequestsPage, RequestTrouble } from './parent-requests'
 export { PAGE_WORDS } from './page-aloud'
 export type { PagePart, PageToHear } from './page-aloud'
 export type { PlayerState, PlayTrouble } from './player'

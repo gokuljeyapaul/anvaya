@@ -73,7 +73,7 @@ describe('Kavya ran the circle and Ravi was asked something, and both have left.
     ['set_role', 'circle', ['Arjun']],
     ['set_member_city', 'circle', ['Arjun']],
     ['correct_member', 'circle', ['Arjun']],
-    ['rename_circle', 'circle', ['Arjun']],
+    ['change_circle', 'circle', ['Arjun']],
     ['close_circle', 'circle', ['Arjun']],
     ['add_child', 'circle', ['Arjun']],
     ['cancel_link', 'what Arjun asked Appa', ['Arjun']],

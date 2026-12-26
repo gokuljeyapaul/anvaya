@@ -13,7 +13,17 @@ import { LINK_SECRET } from '../../support/live'
 import { sendLetter, writeTo } from '../../support/letters'
 import { WEBM } from '../../support/made/voices'
 import { changeMemory, createMemory, deleteMemory, put, shareMemory } from '../../support/memories'
+import {
+  allowChild,
+  askParent,
+  becomeParent,
+  keepChildOut,
+  keepOutChildren,
+  stepBack,
+  takeBackAsking,
+} from '../../support/parents'
 import { askFor, takeVoiceBack } from '../../support/readings'
+import { childs, inviteAs, members, removeMyTag, setMyTag, takeOutTag } from '../../support/tags'
 import { changePost, createPost, deletePost, sharePost, unsharePost } from '../../support/timelines'
 import { accepts } from '../../support/invitations'
 import { allFoundFine } from './found-fine'
@@ -49,7 +59,7 @@ export interface Family extends People {
   meerasPostId: string
   myMemoryId: string
   mySampleId: string
-  /** Ravi's own, in this circle. */
+  /** Ravi's own, and allowed in this circle. He has asked Meera to look after the child too, and she hasn't answered. */
   childId: string
   /** Ravi asked Appa for his child, and gave him this link. */
   sentId: ThreadId
@@ -82,6 +92,8 @@ export async function aFamily(pool: Pool, people: People): Promise<Family> {
 
 const MADE = `
   with home as (insert into circle (name) values ('Raman family') returning id),
+  kid as (
+    insert into child (circle_id, name, age_band) select id, 'Kuttima', '4-6' from home returning id),
   appa as (insert into person (name, language) values ('Raman', 'ta-IN') returning id),
   places as (
     insert into circle_member (circle_id, person_id, role)
@@ -99,12 +111,10 @@ const MADE = `
     insert into turn (thread_id, author_id, kind, text, speaker_confirmed_by, speaker_confirmed_at)
     select id, $1::uuid, 'story', 'It was cold', $2::uuid, now() from open
     union all select id, $3::uuid, 'story', 'It was hot', $3::uuid, now() from side returning id, thread_id),
-  kid as (
-    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   questions as (
     insert into turn (thread_id, author_id, kind, text, child_id)
     select id, $3, 'question', 'What was it like?', null::uuid from asked
-    union all select id, $2, 'question', 'What was it like?', null from told
+    union all select told.id, $2, 'question', 'What was it like?', kid.id from told, kid
     union all select id, $2, 'question', 'What was it like?', null from open
     union all select sent.id, $2, 'question', 'What was it like?', kid.id from sent, kid returning id),
   story as (
@@ -117,7 +127,15 @@ const MADE = `
   invited as (
     insert into invitation (circle_id, invited_by, person_id, name, language, token_hash, expires_at)
     select home.id, $1, appa.id, 'Raman', 'ta-IN', $4, now() + interval '7 days' from home, appa returning 1),
-  post as (insert into post (author_id, text) values ($2, 'The beach') returning id),
+  parents as (
+    insert into guardian (child_id, person_id, agreed_at, asked_by)
+    select id, $2, now(), null from kid union all select id, $3, null, $2 from kid returning 1),
+  allowed as (insert into child_circle (child_id, circle_id, person_id) select kid.id, home.id, $2 from kid, home returning 1),
+  tags as (
+    insert into tag (circle_id, person_id, what, of_person_id, of_child_id)
+    select home.id, $2::uuid, 'friend', $3::uuid, null::uuid from home
+    union all select home.id, $3, 'aunt', null, kid.id from home, kid returning 1),
+  post as (insert into post (author_id, text, child_id) select $2, 'The beach', id from kid returning id),
   shared as (insert into post_circle (post_id, circle_id) select post.id, home.id from post, home returning 1),
   my_post as (insert into post (author_id, text) values ($2, 'Only mine') returning id),
   meeras_post as (insert into post (author_id, text) values ($3, 'The rain') returning id),
@@ -177,6 +195,9 @@ export const WRITES: Record<string, Write> = {
   pinCircles: ({ ravi, circle }) => pinCircles(ravi.call, [circle.id]),
   changeRelationship: ({ ravi, meera, circle }) =>
     send(ravi.call, 'changeRelationship', { circleId: circle.id, personId: meera.id, callName: 'Akka' }),
+  setMyTag: ({ ravi, circle }) => setMyTag(ravi.call, circle, { words: 'Chotu' }),
+  setMyTagOfSomebody: ({ ravi, meera, circle }) => setMyTag(ravi.call, circle, members(meera.id, 'brother')),
+  becomeParent: ({ meera, circle, childId }) => becomeParent(meera.call, childId, [circle]),
 }
 
 /** Those of them that only ask, tell or say something about it. */
@@ -193,6 +214,11 @@ export const CORE_WRITES = {
   },
   invite: ({ ravi, circle }) => invite(ravi.call, circle, `Diya-${crypto.randomUUID().slice(0, 8)}`),
   createChild: ({ ravi, circle }) => createChild(ravi.call, circle),
+  setMyTagOfChild: ({ ravi, circle, childId }) => setMyTag(ravi.call, circle, childs(childId)),
+  inviteAsSomebodys: ({ ravi, circle, childId }) =>
+    inviteAs(ravi.call, circle, `Diya-${crypto.randomUUID().slice(0, 8)}`, childs(childId, 'aunt')),
+  allowChild: ({ ravi, circle, childId }) => allowChild(ravi.call, childId, circle),
+  askParent: ({ ravi, meera, childId }) => askParent(ravi.call, childId, meera),
   createPostForChild: ({ ravi, circle, childId }) =>
     createPost(ravi.call, { text: 'Hello', circleIds: [circle.id], forChildId: childId }),
   changePostForChild: ({ ravi, postId, childId }) => changePost(ravi.call, postId, { forChildId: childId }),
@@ -200,7 +226,7 @@ export const CORE_WRITES = {
     sendLetter(ravi.call, circle, { to: { personId: meera.id }, text: 'Hello', forChildId: childId }),
   changeMember: ({ ravi, circle, appaId }) =>
     send(ravi.call, 'changeMember', { circleId: circle.id, personId: appaId, name: 'Raman Iyer' }),
-  renameCircle: ({ ravi, circle }) => send(ravi.call, 'renameCircle', { circleId: circle.id, name: 'Iyer family' }),
+  changeCircle: ({ ravi, circle }) => send(ravi.call, 'changeCircle', { circleId: circle.id, name: 'Iyer family' }),
   answerByLink: async ({ linkUrl }, { browser, files }) => {
     const holder = browser(linkUrl)
     const started = await holder('startAnswerUpload', WEBM)
@@ -217,6 +243,12 @@ export const UNDOINGS: Record<string, Write> = {
   unsharePost: ({ ravi, postId, circle }) => unsharePost(ravi.call, postId, circle),
   deleteMemory: ({ ravi, memoryId }) => deleteMemory(ravi.call, memoryId),
   deleteTurn: ({ meera, storyId }) => meera.call('deleteTurn', { turnId: storyId }),
+  removeMyTag: ({ ravi, circle }) => removeMyTag(ravi.call, circle),
+  takeOutTag: ({ arjun, ravi, circle }) => takeOutTag(arjun.call, circle, ravi.id),
+  keepChildOut: ({ ravi, circle, childId }) => keepChildOut(ravi.call, childId, circle),
+  keepOutChildren: ({ arjun, circle }) => keepOutChildren(arjun.call, circle),
+  takeBackAsking: ({ ravi, meera, childId }) => takeBackAsking(ravi.call, childId, meera),
+  stepBack: ({ meera, childId }) => stepBack(meera.call, childId),
   deleteGatheredStory: ({ arjun, openStoryId }) => arjun.call('deleteTurn', { turnId: openStoryId }),
   deleteSide: ({ meera, sideStoryId }) => meera.call('deleteTurn', { turnId: sideStoryId }),
   leaveGathering: ({ ravi, sideId }) => ravi.call('leaveGathering', { threadId: sideId }),

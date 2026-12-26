@@ -49,7 +49,7 @@ it('what else changes in the family changes nothing that the child sees', async 
   }
   const before = await seen()
 
-  must(await send(arjun.call, 'renameCircle', { circleId: circle.id, name: 'The Ramans' }))
+  must(await send(arjun.call, 'changeCircle', { circleId: circle.id, name: 'The Ramans' }))
   must(await callsHim(arjun.call, 'Thatha'))
   must(await herOther('keepWord', { turnId: storyId, word: 0 }))
   expect(await seen()).toEqual(before)

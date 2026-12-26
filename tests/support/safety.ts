@@ -211,7 +211,7 @@ export const WORDS: Record<string, Way> = {
   },
   'a new name for the circle': {
     share: async ({ arjun, circle }, name) => {
-      must(await arjun.call('renameCircle', { circleId: circle.id, name }))
+      must(await arjun.call('changeCircle', { circleId: circle.id, name }))
       return { kind: 'circle', id: circle.id }
     },
   },

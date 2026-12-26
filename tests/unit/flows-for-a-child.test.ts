@@ -88,6 +88,71 @@ describe('asking for a child', () => {
   })
 })
 
+describe('a circle where the child is not allowed', () => {
+  const meera = { personId: 'meera', name: 'Meera', hasAgreed: true }
+  const notHere = {
+    ...{ createPost: no('child_not_allowed_here'), ask: no('child_not_allowed_here') },
+    ...{ seeChildCircles: list(), seeParents: list({ personId: 'arjun', name: 'Arjun', hasAgreed: true }) },
+    allowChild: yes({ done: true }),
+  }
+  const start = { childId: 'k' }
+
+  it('is said with whose yes is missing, and goes after their own', async () => {
+    const backend = scripted({ ...people, ...notHere })
+    const flow = createPosting({ call: backend.call, ...phone, start })
+    await flow.open()
+    flow.write('Her first tooth')
+    await flow.send()
+    const missing = { circleId: 'home', needsMyYes: true, waitsFor: [] }
+    expect(flow.now()).toMatchObject({ trouble: 'child_not_allowed', notAllowed: [missing], words: 'Her first tooth' })
+    expect(backend.times('allowChild')).toBe(0)
+    backend.answers.createPost = yes({ id: 'p' })
+    await flow.allowChild()
+    expect(backend.asked).toContainEqual({ name: 'allowChild', input: { childId: 'k', circleId: 'home' } })
+    expect(flow.now()).toMatchObject({ show: 'shared' })
+    flow.close()
+  })
+
+  it('waits for the other parent, and their own yes is not asked for twice', async () => {
+    const waiting = { circleId: 'home', name: 'Home', isAllowed: false, saidYes: true, waitsFor: [meera] }
+    const backend = scripted({ ...people, ...notHere, seeChildCircles: list(waiting) })
+    const flow = createAsk({ call: backend.call, ...phone, start })
+    await flow.open()
+    flow.write('What did you play?')
+    await flow.send()
+    const missing = { circleId: 'home', needsMyYes: false, waitsFor: [{ personId: 'meera', name: 'Meera' }] }
+    expect(flow.now()).toMatchObject({ trouble: 'child_not_allowed', notAllowed: [missing] })
+    await flow.allowChild()
+    expect([backend.times('allowChild'), backend.times('ask')]).toEqual([0, 1])
+    flow.chooseChild(null)
+    expect(flow.now()).toMatchObject({ trouble: null, notAllowed: [] })
+  })
+
+  it('never gets a yes that was meant for another one', async () => {
+    const circles = list({ id: 'home', name: 'Home', members }, { id: 'school', name: 'School', members })
+    const backend = scripted({ ...people, ...notHere, seeCircles: circles })
+    const flow = createPosting({ call: backend.call, ...phone, start: { ...start, circleId: 'home' } })
+    await flow.open()
+    flow.write('Her first tooth')
+    await flow.send()
+    flow.choose('school' as never)
+    flow.choose('home' as never)
+    await flow.allowChild()
+    expect(backend.times('allowChild')).toBe(0)
+  })
+
+  it('stays as it is when the yes did not arrive', async () => {
+    const backend = scripted({ ...people, ...notHere, allowChild: no('circle_without_children') })
+    const flow = createPosting({ call: backend.call, ...phone, start })
+    await flow.open()
+    flow.write('Her first tooth')
+    await flow.send()
+    await flow.allowChild()
+    expect(flow.now()).toMatchObject({ show: 'writing', trouble: 'without_children', sending: false })
+    expect(backend.times('createPost')).toBe(1)
+  })
+})
+
 describe('what they shared for one child', () => {
   it('comes a page at a time', async () => {
     const backend = scripted({ seeChildPosts: yes({ items: [{ id: 'new' }], next: 'older' }) })

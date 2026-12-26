@@ -15,7 +15,7 @@ const TABLES = [
   ...['spending', 'spending_share', 'served'],
   ...['letter', 'letter_delivery', 'letter_media', 'letter_draft', 'letter_draft_media', 'letter_made', 'letter_job'],
   ...['memory', 'memory_circle', 'memory_thing'],
-  ...['child', 'child_shelf', 'child_view'],
+  ...['child', 'child_shelf', 'child_view', 'guardian', 'child_circle', 'tag'],
   ...['voice', 'voice_circle', 'reading', 'reading_job', 'helper_conversation', 'helper_day'],
   ...['session', 'password_reset', 'guess', 'sent_once'],
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key', 'seen'],

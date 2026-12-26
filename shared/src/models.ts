@@ -1,8 +1,12 @@
 import { z } from 'zod'
 import { ChildId, CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { canBeKept, Name } from './name'
 import { Check } from './safety'
+import { MemberTag } from './tag'
 import type { ErrorCode } from './errors'
 import { Scene, Transcript } from './story'
+
+export { canBeKept, Name, NewName } from './name'
 
 export const Language = z.enum([
   'as-IN',
@@ -31,15 +35,6 @@ export const Language = z.enum([
 ])
 export type Language = z.infer<typeof Language>
 
-/** A database can't keep this one character. */
-export const canBeKept = (text: string) => !text.includes('\0')
-
-export const Name = z.string().trim().min(1).max(80).refine(canBeKept)
-/**
- * A name somebody chooses now, for a person or a circle. It goes into emails, so it can't lead anywhere or begin a new
- * line. Older ones are still shown as `Name`.
- */
-export const NewName = Name.refine((name) => !/:\/\/|www\.|[\p{Cc}\u2028\u2029]/iu.test(name))
 /** What somebody calls a memory or a conversation. */
 export const Title = z.string().trim().min(1).max(200).refine(canBeKept)
 export const Email = z.email().max(254).toLowerCase()
@@ -124,6 +119,8 @@ export const Member = Person.extend({
    * is private between the two is open, but a copied voice isn't.
    */
   confirmed: z.enum(['invited', 'waiting', 'yes', 'no']).nullable(),
+  /** Who they say they are in this circle. Everybody in it sees the same, and nobody sees it in another one. */
+  tag: MemberTag.nullable(),
 })
 export type Member = z.infer<typeof Member>
 
@@ -151,6 +148,8 @@ export const Circle = z.object({
   id: CircleId,
   name: Name,
   members: z.array(Member),
+  /** No child can be allowed in it. */
+  withoutChildren: z.boolean(),
   /** Of its name, for whoever chose it. Others go on seeing the one from before. */
   check: Check.optional(),
 })

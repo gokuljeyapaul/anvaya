@@ -57,6 +57,8 @@ export interface AskFlow extends Flow<AskState> {
   add: (circleId: CircleId, who: Newcomer) => Promise<void>
   /** One of `children`, or nobody. */
   chooseChild: (childId: ChildId | null) => void
+  /** At `child_not_allowed`: their own yes to that circle, and then it goes. */
+  allowChild: () => Promise<void>
   write: (words: string) => void
   record: () => Promise<void>
   stop: () => Promise<void>
