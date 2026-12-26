@@ -2,16 +2,22 @@ import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { inPage } from './browser.js'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
+import { seesHelp } from './help.js'
 import { eventually, openHouse, PROJECT } from './house.js'
-import { play } from './play.js'
+import { findStep } from './look.js'
+import { play, tap } from './play.js'
 import { openSite } from './site.js'
-/** @import { Browser } from './browser.js' */
+/** @import { Browser, Tab } from './browser.js' */
+/** @import { Helplines } from './house.js' */
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
 
+const OPENS_MS = 600
 const STORY_WITHIN_MS = 30_000
 
 /**
@@ -32,7 +38,7 @@ export async function playDesign(
   const requests = []
   let [flow, step] = ['', 0]
   const site = await openSite((request) => void requests.push({ ...request, flow, step }))
-  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[] }[]} */
+  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }[]} */
   const flows = []
   /** @type {Take['marks']} */
   const marks = []
@@ -52,18 +58,19 @@ export async function playDesign(
       if (one.id === 'answer') link ??= await house.asked()
       if (one.id === 'listen') await needsStory(house, requests)
       const tab = await browser.newPhone()
-      if (one.id === 'listen') await signIn(tab, site.origin, house.session())
+      if (one.id === 'listen' || one.id === 'help') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
       const take = await play(tab, one, {
         ...{ ...how, url, folder: work, newPhone: browser.newPhone },
         onStep: (n) => void (step = n),
       })
       if (one.id === 'ask') link = take.link ?? link
+      const help = one.id === 'help' && (await helpOn(tab, take, house.helplines))
       await tab.close()
       await onTake?.(take)
       marks.push(...take.marks)
       const steps = take.steps.map(({ n, name, says }) => ({ n, name, says }))
-      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps })
+      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) })
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
   } catch (error) {
@@ -81,6 +88,32 @@ export async function playDesign(
 }
 
 /**
+ * What help the last step shows. When it can't be seen, or lacks a line, the flow ends there.
+ *
+ * @param {Tab} tab
+ * @param {Take} take
+ * @param {Helplines} lines
+ * @returns {Promise<string | null>}
+ */
+async function helpOn(tab, take, lines) {
+  if (take.stoppedAt !== null) return null
+  const help = await showsHelp(tab, lines)
+  if (help === null) take.stoppedAt = take.steps.at(-1)?.n ?? 1
+  return help
+}
+
+/** The first ones at once, and the others after a tap on `help.more`. @param {Tab} tab @param {Helplines} lines */
+export async function showsHelp(tab, { first, all }) {
+  const atOnce = await inPage(tab, seesHelp, first)
+  if (atOnce !== 'lines' || (await inPage(tab, seesHelp, all)) === 'lines') return atOnce
+  const more = await inPage(tab, findStep, ['help.more'])
+  if (!more) return null
+  await tap(tab, more)
+  await sleep(OPENS_MS)
+  return inPage(tab, seesHelp, all)
+}
+
+/**
  * There has to be a story to listen to. When Appa has told his in the flow before, it may still be looked at, and his
  * next link wouldn't open any more.
  *
@@ -94,7 +127,7 @@ export async function needsStory(house, requests) {
   else if (!(await house.hasNews())) await house.answered(await house.asked())
 }
 
-/** @param {import('./browser.js').Tab} tab @param {string} url @param {[string, string][]} cookies */
+/** @param {Tab} tab @param {string} url @param {[string, string][]} cookies */
 async function signIn({ ask }, url, cookies) {
   for (const [name, value] of cookies) {
     await ask('Network.setCookie', { url, name, value, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })

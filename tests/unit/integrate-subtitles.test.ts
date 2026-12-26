@@ -57,7 +57,7 @@ it('long waits are cut out of the film, and what comes after moves up', () => {
 describe('the flows', () => {
   // Asked aloud, so nobody types a question. FRONTEND.md has the names.
   it('use the step names that both designs agreed on, with plain words', () => {
-    expect(FLOWS.map(({ id }) => id)).toEqual(['begin', 'ask', 'answer', 'listen'])
+    expect(FLOWS.map(({ id }) => id)).toEqual(['help', 'begin', 'ask', 'answer', 'listen'])
     for (const { id, title, steps } of FLOWS) {
       expect(id).toMatch(/^[a-z]+$/)
       expect(title.length).toBeGreaterThan(5)
@@ -68,6 +68,7 @@ describe('the flows', () => {
       }
     }
     const agreed = {
+      help: 'home.ask ask.who ask.write ask.question ask.send check.help',
       begin:
         'sign-up.open sign-up.with-password sign-up.name sign-up.email sign-up.password sign-up.go circle.name circle.start circle.open invite.open invite.name invite.go invite.link join.with-password join.email join.password join.go home.ask',
       ask: 'sign-in.with-password sign-in.email sign-in.password sign-in.go home.ask ask.who ask.record ask.stop ask.play-back ask.send ask.link',
