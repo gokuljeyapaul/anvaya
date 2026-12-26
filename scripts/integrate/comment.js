@@ -81,7 +81,7 @@ function fit(parts) {
 }
 
 /** @param {string} id @param {Design | undefined} design @param {Pictures} pictures @param {string} runUrl */
-function aboutDesign(id, design, pictures, runUrl) {
+export function aboutDesign(id, design, pictures, runUrl) {
   const title = `### ${designCalled(id)?.name ?? 'Another design'}`
   if (!design || design.flows.length === 0) {
     return { short: [title, `It couldn’t be filmed. [The run](${runUrl}) says why.`], pictures: [] }
@@ -108,7 +108,7 @@ function aboutDesign(id, design, pictures, runUrl) {
 }
 
 /** Whether it stopped before anything was found. @param {Flow} flow */
-const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
+export const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
 /** Ours when we know the flow, and otherwise only its short name. @param {Flow} flow */
 const titleOf = ({ id }) => FLOWS.find((flow) => flow.id === id)?.title ?? id

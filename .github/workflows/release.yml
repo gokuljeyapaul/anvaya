@@ -148,9 +148,18 @@ jobs:
     # It reads only the seven that it names, from the environment staging.
     secrets: inherit
 
+  # With the backend in rehearsal, so it needs no key.
+  film:
+    needs: begin
+    uses: ./.github/workflows/play.yml
+    with:
+      commit: ${{ github.sha }}
+      designs: app
+      exactly: true
+
   check:
     name: put together
-    needs: [begin, regression, compatible, testing-place, live-test]
+    needs: [begin, regression, compatible, testing-place, live-test, film]
     # Also when something failed, to say so.
     if: always() && needs.begin.result == 'success'
     runs-on: ubuntu-latest
@@ -171,12 +180,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      # Without a film there is still a release, and its note says why.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: film
+          path: ${{ runner.temp }}/film
       - name: Can this be released?
         id: check
         env:
           COMMIT: ${{ github.sha }}
           VERSION: ${{ needs.begin.outputs.version }}
           LAST: ${{ needs.begin.outputs.last }}
+          WHAT: ${{ inputs.what }}
+          FILM: ${{ runner.temp }}/film
           REGRESSION: ${{ needs.regression.result }}
           TESTS: ${{ needs.regression.outputs.tests }}
           COMPATIBLE: ${{ needs.compatible.result }}
@@ -194,7 +211,7 @@ jobs:
     needs: [begin, live-test, check]
     if: always() && needs.check.result == 'success' && inputs.what == 'release' && !cancelled()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     # The only job that may write. It is given no key, installs nothing, and reads only the scripts of a release.
     permissions:
       contents: write
@@ -207,15 +224,23 @@ jobs:
             .nvmrc
             package.json
             scripts/release
+            scripts/integrate
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      # Without a film there is still a release, and its note says why.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: film
+          path: ${{ runner.temp }}/film
       - name: Make the tag and the release, and tell the owners
         env:
           COMMIT: ${{ github.sha }}
           VERSION: ${{ needs.begin.outputs.version }}
+          FILM: ${{ runner.temp }}/film
           NOTE: ${{ needs.check.outputs.note }}
           SCORE: ${{ needs.check.outputs.score }}
           LIVE: ${{ needs.live-test.result }}

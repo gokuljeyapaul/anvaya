@@ -14,6 +14,7 @@ import { plain } from './plain.js'
  * @property {Change[]} changes
  * @property {{ broken: string[], added: string[] }} contract
  * @property {{ name: string, about: string }[]} migrations
+ * @property {string} film ours, with its pictures and links
  * @property {string[]} settings
  * @property {string[]} limits
  * @property {Check[]} checks
@@ -27,6 +28,7 @@ const FEW = 3
 const KINDS = /** @type {const} */ ({ new: 'New', better: 'Better', repaired: 'Repaired' })
 const RESULTS = /** @type {Record<string, string>} */ ({
   success: 'went well',
+  partly: 'partly',
   skipped: 'not tested',
   nothing: 'nothing to compare',
   failure: '**failed**',
@@ -39,6 +41,7 @@ export function noteOf(told) {
   return [
     `Commit \`${told.commit}\`, put together by [this run](${told.run}).`,
     part('What’s new', brief(told)),
+    part('See it', told.film),
     part(last ? `Everything since ${last}` : 'Everything so far', everything(told)),
     part('For the screens', forScreens(told.contract, last)),
     part('For the database', forDatabase(migrations, last)),
@@ -85,6 +88,8 @@ function brief({ version, last, changes, migrations, contract }) {
 
 /** @param {Told} told */
 function everything({ changes }) {
+  // One name everywhere tells nobody anything.
+  const isNamed = new Set(changes.map(({ author }) => author)).size > 1
   const lines = []
   let length = 0
   let left = 0
@@ -98,7 +103,7 @@ function everything({ changes }) {
       lines.push(`**${KINDS[kind]}**`)
       const shown = []
       for (const one of these) {
-        const said = changeLine(one)
+        const said = changeLine(one, isNamed)
         if (length + said.length > MOST_FOR_CHANGES) left += 1
         else shown.push(said)
         length += said.length
@@ -110,11 +115,11 @@ function everything({ changes }) {
   return lines.length > 0 ? lines.join('\n\n') : 'Nothing was merged.'
 }
 
-/** @param {Change} change */
-function changeLine({ number, title, author, link, families }) {
+/** @param {Change} change @param {boolean} isNamed */
+function changeLine({ number, title, author, link, families }, isNamed) {
   // The number of a pull request that isn't in this repository would lead somewhere else.
-  const from = link ? `[#${number}](${link}), ` : ''
-  return `- ${plain(title, 200)} (${from}by ${plain(author, 60)})${families ? `\n  ${plain(families, 400)}` : ''}`
+  const from = [link && `[#${number}](${link})`, isNamed && `by ${plain(author, 60)}`].filter(Boolean).join(', ')
+  return `- ${plain(title, 200)}${from ? ` (${from})` : ''}${families ? `\n  ${plain(families, 400)}` : ''}`
 }
 
 /** @param {Told['contract']} contract @param {string | null} last */

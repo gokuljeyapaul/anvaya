@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib'
 import { NEVER_USED } from '../../tests/journeys/support/left-out.ts'
 import { describeChange } from './changes.js'
 import { compareContracts } from './contract.js'
+import { filmOf } from './film.js'
 import { all, ask, setting, stop, summarise, tell } from './github.js'
 import { daysSince, fileAt, knownLimits, mergedSince, migrationsSince, settingsSince } from './history.js'
 import { noteOf } from './note.js'
@@ -15,12 +16,17 @@ const run = `${repository}/actions/runs/${setting('GITHUB_RUN_ID')}`
 const contract = JSON.parse(fileAt('docs/openapi.json'))
 const requests = Object.values(contract.paths).flatMap((methods) => Object.keys(Object(methods))).length
 const changes = await Promise.all(mergedSince(last).map(withItsWords))
+const film = filmOf({
+  folder: setting('FILM'),
+  run,
+  at: setting('WHAT') === 'release' ? `${repository}/releases/download/${version}` : null,
+})
 const proven = {
   regression: setting('REGRESSION'),
   compatible: setting('COMPATIBLE'),
   live: setting('LIVE'),
   isLiveNeeded: setting('LIVE_TEST') === 'required',
-  film: false,
+  film,
   phones: setting('PHONES') === 'true',
   tamil: setting('TAMIL') === 'true',
   covered: { used: requests - Object.keys(NEVER_USED).length, all: requests },
@@ -34,6 +40,7 @@ const failed = whatFailed(proven)
 const score = scoreOf(proven)
 const note = noteOf({
   ...{ version, last, commit, repository, run, changes, score },
+  film: film.text,
   contract:
     last === null
       ? { broken: [], added: [] }
@@ -55,7 +62,7 @@ const note = noteOf({
       link: run,
     },
     { what: 'Live test on the testing place', result: proven.live, said: aboutLive(), link: run },
-    { what: 'A film of the app', result: 'skipped', said: 'Not made yet' },
+    { what: 'A film of the app', ...aboutFilm(), link: run },
     {
       what: 'Real phones, with Safari too',
       result: proven.phones ? 'success' : 'skipped',
@@ -87,6 +94,12 @@ function aboutLive() {
   return setting('MISSING') === ''
     ? 'It was never started'
     : `Not saved in the environment staging: ${setting('MISSING')}`
+}
+
+function aboutFilm() {
+  const { played, all: flows } = film
+  if (played === 0) return { result: 'skipped', said: 'No flow was played to the end' }
+  return { result: played === flows ? 'success' : 'partly', said: `${played} of ${flows} flows to the end` }
 }
 
 /** @param {boolean} isTicked */

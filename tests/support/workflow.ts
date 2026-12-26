@@ -37,6 +37,8 @@ export interface Asked {
   secret: (name: string) => string
   /** The same for a setting that is no secret. */
   variable?: (name: string) => string
+  /** The machine's folder for what is only needed meanwhile. */
+  temp?: string
   /** The commit it runs on. */
   sha?: string
   /** How the jobs before this one went. */
@@ -56,7 +58,17 @@ const allOf = (known: Record<string, { result?: string; outputs?: Record<string,
 /** What GitHub would put in place of `${{ … }}`, for the simple kind we write. */
 function work(
   expression: string,
-  { event, inputs = {}, ref = 'refs/heads/main', secret, variable = () => '', sha = '', needs, steps }: Asked,
+  {
+    event,
+    inputs = {},
+    ref = 'refs/heads/main',
+    secret,
+    variable = () => '',
+    sha = '',
+    temp = '',
+    needs,
+    steps,
+  }: Asked,
   failed = false,
 ) {
   const github = {
@@ -70,6 +82,7 @@ function work(
   const secrets = new Proxy({}, { get: (_all, name) => secret(String(name)) })
   const vars = new Proxy({}, { get: (_all, name) => variable(String(name)) })
   const known = {
+    runner: { temp },
     ...{ github, inputs, secrets, vars, needs: allOf(needs), steps: allOf(steps) },
     ...{ success: () => !failed, failure: () => failed, always: () => true, cancelled: () => false },
   }

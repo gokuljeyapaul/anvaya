@@ -62,10 +62,17 @@ export async function all(path) {
   }
 }
 
-/** Puts a file beside a release. @param {{ upload_url: string }} release @param {string} name @param {string} content */
-export async function attach({ upload_url: address }, name, content) {
+/**
+ * Puts a file beside a release.
+ *
+ * @param {{ upload_url: string }} release
+ * @param {string} name
+ * @param {string | Uint8Array<ArrayBuffer>} content
+ * @param {string} [type]
+ */
+export async function attach({ upload_url: address }, name, content, type = 'application/json') {
   const to = `${address.replace(/\{.*$/, '')}?name=${encodeURIComponent(name)}`
-  const { status } = await send('POST', to, content, 'application/json')
+  const { status } = await send('POST', to, content, type)
   if (status >= 300) throw new Error(`GitHub answered ${status} to a file for the release`)
 }
 
@@ -83,6 +90,7 @@ export async function readAsset({ url }) {
  * @param {string} [accept]
  */
 async function send(method, address, body, type, accept = 'application/vnd.github+json') {
+  const sent = type ? /** @type {string | Uint8Array<ArrayBuffer>} */ (body) : JSON.stringify(body)
   const answer = await fetch(address, {
     method,
     headers: {
@@ -91,7 +99,7 @@ async function send(method, address, body, type, accept = 'application/vnd.githu
       'x-github-api-version': '2022-11-28',
       ...(body !== undefined && { 'content-type': type ?? 'application/json' }),
     },
-    ...(body !== undefined && { body: type ? String(body) : JSON.stringify(body) }),
+    ...(body !== undefined && { body: sent }),
     signal: AbortSignal.timeout(PATIENCE_MS),
   })
   const text = await answer.text()

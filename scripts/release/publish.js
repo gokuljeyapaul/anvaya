@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { gunzipSync } from 'node:zlib'
+import { filmFiles, withoutFilm } from './film-files.js'
 import { ask, attach, must, print, setting, stop, summarise } from './github.js'
 import { OWNERS, RECORD } from './settings.js'
 import { isVersion } from './versions.js'
@@ -27,6 +28,7 @@ const release = await must('POST', '/releases', {
 })
 const record = { version, commit, score: Number(score), live: setting('LIVE') === 'success' ? 'went well' : '' }
 await attach(release, RECORD, JSON.stringify(record))
+if (!(await keepsFilm())) await must('PATCH', `/releases/${release.id}`, { body: withoutFilm(note) })
 const { html_url: address } = await must('PATCH', `/releases/${release.id}`, { draft: false, make_latest: 'false' })
 
 // An issue, because GitHub's documentation promises that whoever is named there is told, and doesn't for a release.
@@ -40,3 +42,16 @@ const { html_url: issue } = await must('POST', '/issues', {
 })
 print(`${version} is released, and not deployed.`)
 summarise(`**[${version}](${address}) is released, and not deployed.** The owners are told [here](${issue}).`)
+
+/** The film belongs to this release, and goes with it. Without it the release is still a good one. */
+async function keepsFilm() {
+  const files = filmFiles(setting('FILM'))
+  try {
+    for (const { name, type, bytes } of files) await attach(release, name, bytes, type)
+    // Its links were written for what the job before saw. When that is gone by now, they lead nowhere.
+    return files.length > 0 || !note.includes('/releases/download/')
+  } catch (error) {
+    print(`The film couldn’t be kept: ${error instanceof Error ? error.message : 'nobody knows why'}`)
+    return false
+  }
+}

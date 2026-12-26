@@ -30,7 +30,7 @@ const OLD_DAYS = 90
  * @property {string} compatible
  * @property {string} live
  * @property {boolean} isLiveNeeded
- * @property {boolean} film played to its end
+ * @property {{ played: number, all: number }} film how many flows of the app were played to the end
  * @property {boolean} phones an owner tried it on real phones, and says so
  * @property {boolean} tamil the same for a fluent speaker
  * @property {{ used: number, all: number }} covered requests that a journey uses
@@ -61,10 +61,7 @@ export function scoreOf(proven) {
       'The live test went well',
       'Save the keys of the testing place, as docs/GOING_LIVE.md says',
     ]),
-    tested('A film of the app, played to its end', WEIGHTS.film, proven.film, [
-      'It went well',
-      'Release can’t make one yet. It comes with the screens',
-    ]),
+    ofFilm(proven.film),
     tested('Real phones, with Safari too', WEIGHTS.phones, proven.phones, [
       'An owner says so',
       'Try it on an iPhone and on an Android phone, and tick it when you run Release',
@@ -93,10 +90,19 @@ function line(what, most, share, why, raise) {
 const tested = (what, most, isTested, [why, raise]) =>
   line(what, most, isTested ? 1 : 0, isTested ? why : 'Not tested', raise)
 
-/** Rounds down: only every request is enough for every point. @param {Proven['covered']} covered */
+/** Rounds down: only everything is enough for every point. @param {number} most @param {number} some @param {number} all */
+const shareOf = (most, some, all) => (all === 0 ? 0 : Math.floor((most * some) / all) / most)
+
+/** @param {Proven['film']} film */
+function ofFilm({ played, all }) {
+  const why = played === 0 ? 'Not tested' : `${played} of ${all} flows played to the end`
+  const raise = 'Build the screens of every flow, with the step names in docs/FRONTEND.md'
+  return line('A film of the app, played to its end', WEIGHTS.film, shareOf(WEIGHTS.film, played, all), why, raise)
+}
+
+/** @param {Proven['covered']} covered */
 function ofRequests({ used, all }) {
-  const share = all === 0 ? 0 : used / all
-  const points = Math.floor(WEIGHTS.covered * share) / WEIGHTS.covered
+  const points = shareOf(WEIGHTS.covered, used, all)
   const raise = 'Add a journey for the others, in tests/journeys'
   return line('Requests that a journey uses', WEIGHTS.covered, points, `${used} of ${all}`, raise)
 }

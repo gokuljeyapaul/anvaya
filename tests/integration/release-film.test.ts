@@ -120,7 +120,11 @@ describe('the film of a release', () => {
       const { changes, note } = await made({ releases: [films, ...LAST().releases] })
       expect(changes[0]?.sent).toMatchObject({ ref: 'refs/tags/v0.2.0' })
       expect(note).toContain('Everything since v0.1.0')
-      expect(changes.filter(({ path }) => path.includes(String(films.id)))).toEqual([])
+      expect(
+        changes.filter(
+          ({ path }) => path.startsWith(`/releases/${String(films.id)}/`) || path === `/releases/${String(films.id)}`,
+        ),
+      ).toEqual([])
     },
     SLOW,
   )

@@ -52,6 +52,10 @@ After saving a new key, run **Deploy** again with the same release. A changed se
 
 Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forbid changing and deleting them. **Deploy** notices a moved tag anyway. This stops it from being moved.
 
-## Not there yet
+## The film
 
-A film, moving pictures and screenshots in the note.
+**Release** plays the app in `web/` with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does.
+
+A film that can't be made stops no release. The note then says why there is none, and its points are missing. Until the first screens have the step names of [FRONTEND.md](FRONTEND.md), there is none.
+
+The release called `films` is no version of Anvaya. integrate-it keeps the films of open pull requests there, and neither button ever takes it.

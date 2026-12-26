@@ -49,6 +49,7 @@ export function releasesHere() {
     event: 'workflow_dispatch',
     secret: () => 'a-made-up-key',
     sha: wall,
+    temp: github.env.RUNNER_TEMP,
     ...more,
     inputs: { what: 'release', version: '', phones: 'false', tamil: 'false', ...more.inputs },
   })
