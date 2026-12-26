@@ -257,7 +257,7 @@ The name of a field may be on the field itself, or on what is around it.
 | **Arjun changes his mind**, from home                      | `me.open`, `timeline.open`, `memory.open`, `memory.title`, `memory.words`, (`memory.year`), `memory.keep`, which opens the memory. There `thing.circle`, `calm.warning`, `calm.share`, `calm.opens`, `calm.stop`, `calm.stopped`                                   |
 | **Appa lends his voice**, from his home, then from Arjun’s | `me.open`, `voice.open`, `voice.record`, `voice.stop`, `voice.circle`, `voice.promise`, `voice.agree`, `voice.lend`, `voice.lent`. Then `circle.open`, `aloud.open`, (`aloud.is-them`), `aloud.tale`, `aloud.voice`, `aloud.ask`, `aloud.play`, `aloud.made-voice` |
 | **Everybody remembers it differently**, the same way       | `circle.open`, `circle.card`, `gathering.add-side`, (`side.write`), `side.words`, `side.send`, (`side.here`), `side.done`. Then `circle.open`, `circle.card`, `gathering.side`                                                                                     |
-| **For Kuttima**, from Arjun’s home. The names are planned  | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
+| **For Kuttima**, from Arjun’s home                         | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
 
 ### Rules of thumb for a design
 

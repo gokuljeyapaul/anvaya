@@ -7,6 +7,7 @@ import { ffmpeg } from '../../scripts/integrate/cut.js'
 import { writeWhole } from '../../scripts/integrate/film.js'
 import type { Made } from '../../scripts/integrate/film.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
+import { TOOTH_STORY } from '../../scripts/integrate/made-up.js'
 import { openHouse } from '../../scripts/integrate/house.js'
 import { findStep, showRing } from '../../scripts/integrate/look.js'
 import { MORE } from '../../scripts/integrate/more-flows.js'
@@ -81,12 +82,17 @@ it('looks for the other stories in what was built, and takes no time over one th
 it('lets the family in that a story needs, each on a phone of their own', async () => {
   const house = await openHouse('http://localhost:5999', voice)
   try {
-    for (const { id } of MORE) await house.comesFirst(id)
+    // Without a film before it, nobody has told a story for the child yet.
+    expect(await house.hasNews()).toBe(false)
+    expect(await house.comesFirst('child')).toEqual({ title: TOOTH_STORY, show: 'approved' })
+    for (const { id } of MORE) if (id !== 'child') await house.comesFirst(id)
     const sessions = await Promise.all(
       ['Arjun', 'Appa', 'Amma'].map(async (name) => new Map(await house.sessionOf(name)).get('__Host-session')),
     )
     expect(sessions).not.toContain(undefined)
     expect(new Set(sessions).size).toBe(3)
+    // Each phone is signed in by itself, so one in a child's hand holds up no other.
+    expect(new Map(await house.sessionOf('Arjun')).get('__Host-session')).not.toBe(sessions[0])
   } finally {
     await house.close()
   }

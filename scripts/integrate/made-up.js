@@ -16,6 +16,8 @@ export const AMMA = {
   login: { email: 'amma@example.com', password: 'made-up-for-the-film' },
 }
 export const KUTTIMA = { name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true }
+/** What Arjun calls the story that Appa told. */
+export const TOOTH_STORY = 'When Appa lost a tooth'
 export const WHERE_THEY_MET = 'Where did you two meet?'
 export const HER_STORY = 'At the bus stop, in the rain. He had no umbrella.'
 export const SIDE = 'I had one. I wanted to share hers.'
