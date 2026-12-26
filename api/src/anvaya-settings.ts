@@ -23,6 +23,7 @@ export function anvayaSettingsIn(settings: Settings) {
     newAccountsDailyMax: wholeNumber(settings, 'NEW_ACCOUNTS_DAILY_MAX', NEW_ACCOUNTS_DAILY_MAX, 1),
     newAccountsNetworkMax: wholeNumber(settings, 'NEW_ACCOUNTS_NETWORK_MAX', NEW_ACCOUNTS_NETWORK_MAX, 1),
     ...(settings.VERSION && { version: settings.VERSION }),
+    ...(settings.DEPLOYMENT && { deployment: settings.DEPLOYMENT }),
     keep: keepIn(settings),
     webOrigin: webOriginIn(settings),
     linkSecret: linkSecretIn(settings),

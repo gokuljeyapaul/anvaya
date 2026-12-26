@@ -25,6 +25,8 @@ globalThis.fetch = async (input, { method = 'GET', headers, body } = {}) => {
   const state = know()
   if (host === 'madeupproject.supabase.co' && pathname === '/auth/v1/settings')
     return supabase(state, new Headers(headers))
+  if (host === 'anvaya.dabll.ing' && state.health !== null) return Response.json(state.health)
+  if (host === 'api.sarvam.ai' && state.sarvamSays !== 0) return Response.json({}, { status: state.sarvamSays })
   if (host !== 'api.cloudflare.com' || path === undefined) throw new Error(`Nobody lives at ${host}`)
   if (state.silent) throw new Error('No answer')
   const allowed = new Headers(headers).get('authorization') === `Bearer ${state.token}` && account === state.account

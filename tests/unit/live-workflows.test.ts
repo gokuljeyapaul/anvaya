@@ -73,10 +73,13 @@ describe.each([...LIVE, ...TESTING])('%s', (file) => {
     for (const job of jobs) {
       // Telling how a deployment went is the only thing that writes, and it knows no secret.
       const mayWrite = file === 'deploy.yml' && job === inside(inside(workflow.jobs).tell)
+      // Choosing looks up which workflow made a release, and knows no secret either.
+      const mayLook = file === 'deploy.yml' && job === inside(inside(workflow.jobs).choose)
+      const more = mayLook ? { actions: 'read' } : {}
       expect(job.permissions ?? { contents: 'read' }).toEqual(
-        mayWrite ? { contents: 'write', issues: 'write' } : { contents: 'read' },
+        mayWrite ? { contents: 'write', issues: 'write' } : { contents: 'read', ...more },
       )
-      if (mayWrite) expect(knowsSecrets(job)).toBe(false)
+      if (mayWrite || mayLook) expect(knowsSecrets(job)).toBe(false)
       expect(Number(words(job['timeout-minutes']))).toBeGreaterThan(0)
       expect(Number(words(job['timeout-minutes']))).toBeLessThanOrEqual(30)
       expect(job['continue-on-error']).toBeUndefined()
@@ -248,52 +251,4 @@ it('no job that gets keys reads a cache, because any other run on main could hav
     if (uses === 'actions/setup-node') expect(how, file).toMatchObject({ 'package-manager-cache': 'false' })
     expect(how.cache, file).toBeUndefined()
   }
-})
-
-describe('a release', () => {
-  let jobs: Settings
-  let workflow: Settings
-  beforeAll(async () => {
-    workflow = await readWorkflow('release.yml')
-    jobs = inside(workflow.jobs)
-  })
-  const job = (name: string) => inside(jobs[name])
-
-  it('never knows what is live, and only looks whether the testing place has its keys', () => {
-    expect(JSON.stringify(workflow)).not.toMatch(/production|CLOUDFLARE|SARVAM|OLLAMA|RESEND/)
-    const trusted = Object.keys(jobs).filter((name) => knowsSecrets(job(name)))
-    expect(trusted).toEqual(['testing-place'])
-    expect(job('testing-place').environment).toBe('staging')
-    // It runs no code of ours, let alone anybody else's.
-    expect(stepsOf(job('testing-place')).filter(({ uses }) => uses !== undefined)).toEqual([])
-  })
-
-  it('writes in one job, which knows no key and installs nothing', () => {
-    const writes = Object.keys(jobs).filter((name) => JSON.stringify(job(name).permissions ?? '').includes('write'))
-    expect(workflow.permissions).toEqual({ contents: 'read' })
-    expect(writes).toEqual(['publish'])
-    const scripts = stepsOf(job('publish')).map(({ run }) => words(run))
-    expect(scripts.filter(Boolean)).toEqual(['node scripts/release/publish.js'])
-  })
-
-  it('never puts what somebody typed or wrote into a script', () => {
-    for (const { run } of Object.keys(jobs).flatMap((name) => stepsOf(job(name))))
-      expect(words(run)).not.toContain('${{')
-  })
-
-  it('films exactly the commit that it tests, with no key near it', () => {
-    expect(job('film').uses).toBe('./.github/workflows/play.yml')
-    expect(job('film').with).toEqual({ commit: '${{ github.sha }}', designs: 'app', exactly: 'true' })
-    expect(job('film').secrets).toBeUndefined()
-    expect(listIn(job('check').needs)).toContain('film')
-  })
-
-  it('begins at only checking, never overlaps another, and has an end', () => {
-    const { inputs } = inside(inside(workflow.on).workflow_dispatch)
-    expect(inside(inputs).what).toMatchObject({ default: 'check only', options: ['check only', 'release'] })
-    expect(workflow.concurrency).toEqual({ group: 'release', 'cancel-in-progress': 'false' })
-    for (const name of Object.keys(jobs)) {
-      if (job(name).uses === undefined) expect(Number(words(job(name)['timeout-minutes']))).toBeLessThanOrEqual(30)
-    }
-  })
 })

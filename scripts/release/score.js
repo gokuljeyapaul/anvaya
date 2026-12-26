@@ -3,8 +3,10 @@
  * they are 100. Whatever must go well is no line of it, because without that there is no release at all.
  */
 export const WEIGHTS = {
-  /** Every test, and the comparison with what is live. */
-  musts: 30,
+  /** Every test. */
+  tests: 20,
+  /** The comparison with what is live. */
+  compatible: 10,
   live: 15,
   film: 10,
   phones: 10,
@@ -29,6 +31,8 @@ const OLD_DAYS = 90
  * @property {string} regression
  * @property {string} compatible
  * @property {string} live
+ * @property {'ready' | 'missing' | 'unknown'} testingPlace whether its keys are saved. Unknown when nobody could look
+ * @property {boolean} isFirst so there was nothing to compare with
  * @property {boolean} isLiveNeeded
  * @property {{ played: number, all: number }} film how many flows of the app were played to the end
  * @property {boolean} phones an owner tried it on real phones, and says so
@@ -44,8 +48,10 @@ const OLD_DAYS = 90
  */
 
 /** Everything that must go well and didn't. @param {Proven} proven @returns {string[]} */
-export function whatFailed({ regression, compatible, live, isLiveNeeded }) {
-  const isFine = live === 'success' || (live === 'skipped' && !isLiveNeeded)
+export function whatFailed({ regression, compatible, live, isLiveNeeded, testingPlace }) {
+  // Without its keys there is no live test. Everything else has to be known.
+  const isLeftOut = live === 'skipped' && testingPlace === 'missing' && !isLiveNeeded
+  const isFine = isLeftOut || (live === 'success' && testingPlace !== 'unknown')
   return [
     ...(regression === 'success' ? [] : ['Every test']),
     ...(compatible === 'success' ? [] : ['What people have now goes on working']),
@@ -56,7 +62,8 @@ export function whatFailed({ regression, compatible, live, isLiveNeeded }) {
 /** @param {Proven} proven @returns {{ total: number, lines: Line[] }} */
 export function scoreOf(proven) {
   const lines = [
-    line('Every test, and what people have now goes on working', WEIGHTS.musts, 1, 'It went well', ''),
+    line('Every test', WEIGHTS.tests, 1, 'It went well', ''),
+    ofComparison(proven.isFirst),
     tested('The real database, storage and sign-in', WEIGHTS.live, proven.live === 'success', [
       'The live test went well',
       'Save the keys of the testing place, as docs/GOING_LIVE.md says',
@@ -99,6 +106,16 @@ function ofFilm({ played, all }) {
   const raise = 'Build the screens of every flow, with the step names in docs/FRONTEND.md'
   return line('A film of the app, played to its end', WEIGHTS.film, shareOf(WEIGHTS.film, played, all), why, raise)
 }
+
+/** @param {boolean} isFirst */
+const ofComparison = (isFirst) =>
+  line(
+    'What people have now goes on working',
+    WEIGHTS.compatible,
+    isFirst ? 0 : 1,
+    isFirst ? 'The first release, so nothing to compare' : 'It went well',
+    'Nothing to do: the next release has this one to compare with',
+  )
 
 /** @param {Proven['covered']} covered */
 function ofRequests({ used, all }) {

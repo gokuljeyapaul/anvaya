@@ -76,13 +76,13 @@ export function releasesHere() {
     tags: { 'v0.1.0': first },
   })
 
-  async function deployJob(name: string, more: Partial<Asked>, known: Partial<OnGitHub>) {
+  async function deployJob(name: string, more: Partial<Asked>, known: Partial<OnGitHub>, file = 'deploy.yml') {
     await github.begin(known)
-    const workflow = await readWorkflow('deploy.yml')
+    const workflow = await readWorkflow(file)
     const ran = runJob(workflow, inside(inside(workflow.jobs)[name]), asks(more), house, base())
     const { changes, releases } = await github.known()
     return { ...ran, changes, names: releases.map((one) => one.name) }
   }
 
-  return { release, deployJob, filmed, LAST, commits: () => ({ first, merged, wall }) }
+  return { release, deployJob, filmed, LAST, history: () => history, commits: () => ({ first, merged, wall }) }
 }

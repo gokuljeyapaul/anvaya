@@ -46,6 +46,14 @@ const ANSWERS = {
   'GET /pulls/*': ({ pulls }, id) => (pulls[id] ? [200, pulls[id]] : [404, {}]),
   'GET /git/ref/tags/*': ({ tags }, id) =>
     tags[id] ? [200, { object: { type: 'commit', sha: tags[id] } }] : [404, {}],
+  'GET /actions/runs/*': ({ releases, runs }, id) => {
+    if (runs[id]) return [200, runs[id]]
+    const records = releases.flatMap(({ assets }) => assets.map(({ content }) => content))
+    const record = records.find((one) => String(one?.run) === id)
+    if (!record) return [404, {}]
+    const how = { event: 'workflow_dispatch', head_branch: 'main', head_sha: record.commit }
+    return [200, { ...how, path: '.github/workflows/release.yml' }]
+  },
   'GET /compare/*': ({ compared }) => [200, { status: compared }],
   'GET /releases/assets/*': ({ releases }, id) => {
     const assets = releases.flatMap((release) => release.assets)
@@ -71,8 +79,9 @@ const ANSWERS = {
     return [201, made]
   },
   'POST /releases/*/assets': ({ releases }, id, sent, search) => {
-    const url = `https://api.github.com${REPOSITORY}/releases/assets/5`
-    const asset = { id: 5, name: search.get('name'), uploader: BOT, content: sent, url }
+    const number = 9000 + releases.flatMap(({ assets }) => assets).length
+    const url = `https://api.github.com${REPOSITORY}/releases/assets/${number}`
+    const asset = { id: number, name: search.get('name'), uploader: BOT, content: sent, url }
     releases.find((one) => String(one.id) === id).assets.push(asset)
     return [201, asset]
   },

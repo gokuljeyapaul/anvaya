@@ -7,8 +7,9 @@ import { runnerImport } from 'vite'
 
 /**
  * Goes through the public address as a made-up family would, and takes its accounts away again, also after a failure.
- * It needs no key. Anybody can read what it prints: steps, times, and yes or no. It ends with 0 only if all went well, and
- * with 2 when it could not go on for a reason that says nothing about Anvaya: a daily limit, or Sarvam doesn't answer.
+ * It needs no key. Anybody can read what it prints: steps, times, and yes or no. It ends with 0 only if all went well.
+ * When it could not go on for a reason that says nothing about Anvaya, it ends with 2 for a daily limit, and with 3 when
+ * nobody looked at the question in time, because Sarvam doesn't answer.
  *
  *   npm run try-live -- <address>
  */
@@ -20,6 +21,7 @@ const ANSWER_MS = 30_000
 const PATIENCE_MS = 5 * 60_000
 const LOOK_AGAIN_MS = 1000
 const GOODBYES = 3
+const NOBODY_LOOKED = 'nobody_looked'
 const LIMITS = ['too_many_tries', 'too_many_files', 'too_long_to_share', 'daily_limit']
 
 const say = (/** @type {string} */ text) => process.stdout.write(`${text}\n`)
@@ -32,14 +34,18 @@ const createClient = module.createClient
 /** Noted before they are opened, so that none is forgotten when an answer gets lost. @type {Login[]} */
 const logins = []
 let isStopped = false
-let isLimited = false
+/** Why it can't go on, as an exit code. */
+let heldUp = 0
+const HELD_UP = /** @type {Record<number, string>} */ ({
+  2: 'A daily limit is reached. So the rest was not tried. Try again tomorrow.',
+  3: 'Nobody looked at the question in time. Sarvam may not answer, or its money may be used up. So the rest was not tried.',
+})
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (isStopped = true))
 
 const wentWell = await isDone(goThrough())
 const isTidy = await isDone(step('The made-up accounts are gone', goodbye, true))
-if (isLimited && isTidy)
-  say('A daily limit is reached, or Sarvam doesn’t answer. So the rest was not tried. Try again tomorrow.')
-process.exitCode = wentWell && isTidy ? 0 : isLimited && isTidy ? 2 : 1
+if (heldUp > 0 && isTidy) say(HELD_UP[heldUp] ?? '')
+process.exitCode = isTidy ? (wentWell ? 0 : heldUp || 1) : 1
 
 async function goThrough() {
   const sound = await readFile(SOUND)
@@ -65,7 +71,7 @@ async function goThrough() {
   await step('The question was looked at', () =>
     until(async () => {
       const { check } = await last('question')
-      return check === undefined || check.status === 'fine' || (check.status === 'waiting' && 'daily_limit')
+      return check === undefined || check.status === 'fine' || (check.status === 'waiting' && NOBODY_LOOKED)
     }),
   )
 
@@ -126,7 +132,8 @@ async function step(what, work, evenIfStopped = false) {
     return got
   } catch (error) {
     // What went wrong could name somebody or hold a link, so it stays here.
-    if (error instanceof Error && LIMITS.includes(error.message)) isLimited = true
+    if (error instanceof Error && LIMITS.includes(error.message)) heldUp = 2
+    if (error instanceof Error && error.message === NOBODY_LOOKED) heldUp = 3
     tell('no ')
     throw error
   }
@@ -215,8 +222,8 @@ async function until(look) {
   while (!isStopped && Date.now() < end) {
     const seen = await look()
     // It may still go on by itself, so this counts only when the time is up.
-    why = seen === 'daily_limit' ? seen : 'It took too long'
-    if (seen && seen !== 'daily_limit') return seen
+    why = seen === NOBODY_LOOKED ? seen : 'It took too long'
+    if (seen && seen !== NOBODY_LOOKED) return seen
     await wait(LOOK_AGAIN_MS)
   }
   throw new Error(why)

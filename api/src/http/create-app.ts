@@ -42,7 +42,8 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'body_too_big') }))
   app.get('/health', async (c) => {
     await services.checkDatabase?.()
-    return c.json({ ok: true, ...(services.version && { version: services.version }) })
+    const { version, deployment } = services
+    return c.json({ ok: true, ...(version && { version }), ...(deployment && { deployment }) })
   })
 
   const add = (name: EndpointName) => {

@@ -39,6 +39,7 @@ jobs:
     outputs:
       version: ${{ steps.begin.outputs.version }}
       last: ${{ steps.begin.outputs.last }}
+      last-commit: ${{ steps.begin.outputs.last-commit }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -78,11 +79,14 @@ jobs:
       - name: The first release has nothing to compare with
         if: needs.begin.outputs.last == ''
         run: echo 'The first release, so nothing to compare with.' | tee -a "$GITHUB_STEP_SUMMARY"
+      # By its commit, because a tag can be moved.
       - name: Get the last release
         if: needs.begin.outputs.last != ''
         env:
-          LAST: ${{ needs.begin.outputs.last }}
-        run: git clone --quiet --depth 1 --branch "$LAST" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" last
+          LAST_COMMIT: ${{ needs.begin.outputs.last-commit }}
+        run: |
+          git clone --quiet --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" last
+          git -C last checkout --quiet "$LAST_COMMIT"
       - name: Install what both need
         if: needs.begin.outputs.last != ''
         run: |
@@ -194,11 +198,13 @@ jobs:
           LAST: ${{ needs.begin.outputs.last }}
           WHAT: ${{ inputs.what }}
           FILM: ${{ runner.temp }}/film
+          LAST_COMMIT: ${{ needs.begin.outputs.last-commit }}
           REGRESSION: ${{ needs.regression.result }}
           TESTS: ${{ needs.regression.outputs.tests }}
           COMPATIBLE: ${{ needs.compatible.result }}
           LIVE: ${{ needs.live-test.result }}
           JOURNEYS: ${{ needs.live-test.outputs.journeys }}
+          TESTING_PLACE: ${{ needs.testing-place.result }}
           MISSING: ${{ needs.testing-place.outputs.missing }}
           LIVE_TEST: ${{ vars.LIVE_TEST }}
           PHONES: ${{ inputs.phones }}
@@ -241,6 +247,7 @@ jobs:
           COMMIT: ${{ github.sha }}
           VERSION: ${{ needs.begin.outputs.version }}
           FILM: ${{ runner.temp }}/film
+          LAST: ${{ needs.begin.outputs.last }}
           NOTE: ${{ needs.check.outputs.note }}
           SCORE: ${{ needs.check.outputs.score }}
           LIVE: ${{ needs.live-test.result }}

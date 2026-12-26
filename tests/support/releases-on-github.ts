@@ -16,6 +16,8 @@ export interface OnGitHub {
   issues: Record<string, unknown>[]
   pulls: Record<string, unknown>
   tags: Record<string, string>
+  /** Runs that aren't what their release says: the run of a release is well when nothing else is said here. */
+  runs: Record<string, unknown>
   /** How main stands to the commit of a release. */
   compared: string
   /** What the live address answers. Null is nothing at all. */
@@ -30,6 +32,7 @@ const NOTHING: OnGitHub = {
   issues: [],
   pulls: {},
   tags: {},
+  runs: {},
   compared: 'ahead',
   health: null,
   refusesFilms: false,
@@ -60,11 +63,18 @@ let id = 0
 /** One that the workflow called Release made. */
 export function releaseOf(version: string, commit: string, more: Record<string, unknown> = {}) {
   id += 1
-  const content = { version, commit, score: 61, live: '' }
-  const url = `https://api.github.com/repos/nishthara/anvaya/releases/assets/${String(id)}`
+  const last = version === 'v0.1.0' ? null : 'v0.1.0'
+  const content = { version, commit, last, run: id, score: 61, live: '' }
+  const api = `https://api.github.com/repos/nishthara/anvaya/releases`
+  const record = { id, name: 'release.json', url: `${api}/assets/${String(id)}`, uploader: BOT, content }
+  // How it went is in a file. The title only shows it.
+  const [, state] = /: (live|was live|failed)/.exec(String(more.name)) ?? []
+  const file = { ...record, id: id + 5000, name: `state-1-1-${state?.replace(' ', '-') ?? ''}.json` }
+  const assets = state ? [record, file] : [record]
   return {
     ...{ id, tag_name: version, name: version, body: 'What is in it', draft: false, prerelease: true, author: BOT },
-    assets: [{ id, name: 'release.json', url, uploader: BOT, content }],
+    ...{ assets, upload_url: `https://uploads.github.com/repos/nishthara/anvaya/releases/${String(id)}/assets{?name}` },
+    html_url: `https://github.com/nishthara/anvaya/releases/tag/${version}`,
     ...more,
   }
 }

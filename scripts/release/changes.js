@@ -1,10 +1,10 @@
 /**
- * What one merged pull request means, by plain rules: its title, its own words, and the files it touched.
+ * What one change means, by plain rules: its title, its own words, and the files it touched.
  *
  * @typedef {[string, string][]} Files what git says happened to each (`A` is a new one), and its name
- * @typedef {{ number: number, title: string, body: string | null, author: string, link: string | null, files: Files }} Merged
+ * @typedef {{ number: number | null, title: string, body: string | null, author: string, link: string | null, files: Files }} Merged
  * @typedef {'new' | 'better' | 'repaired'} Kind
- * @typedef {{ number: number, title: string, author: string, link: string | null, kind: Kind, area: string, families: string, risky: string[] }} Change
+ * @typedef {{ number: number | null, title: string, author: string, link: string | null, kind: Kind, area: string, families: string, risky: string[] }} Change
  */
 
 /** The first one that fits. */
@@ -38,9 +38,13 @@ export function describeChange({ files, body, ...merged }) {
     kind: REPAIRED.test(merged.title) ? 'repaired' : isNew ? 'new' : 'better',
     area,
     families: (FOR_FAMILIES.exec(body ?? '')?.[1] ?? '').trim(),
-    risky: RISKS.filter(([, place]) => names.some((name) => place.test(name))).map(([what]) => what),
+    risky: risksIn(files),
   }
 }
+
+/** What could hurt most, by what was touched. @param {Files} files */
+export const risksIn = (files) =>
+  RISKS.filter(([, place]) => files.some(([, name]) => place.test(name))).map(([what]) => what)
 
 /** Where most of it happened. Tests and words about it count only when there is nothing else. @param {string[]} names */
 function areaOf(names) {

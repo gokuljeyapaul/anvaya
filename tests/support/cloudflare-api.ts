@@ -48,6 +48,10 @@ export interface Known {
   /** Of Supabase's sign-in service, asked in the same script. */
   supabaseKey: string
   supabaseSays: { status: number; body: unknown }
+  /** What the live address says of itself, asked in the same script. Null is nothing at all. */
+  health: unknown
+  /** How Sarvam answers our key, for something that isn't there. */
+  sarvamSays: number
   /** What it says about an error, which must never be repeated. */
   gossip: string
 }
@@ -90,6 +94,8 @@ export const NOTHING_YET: Known = {
   psqlFails: false,
   supabaseKey: '',
   supabaseSays: { status: 200, body: { disable_signup: true, external: { email: true, google: false } } },
+  health: null,
+  sarvamSays: 404,
   gossip: 'gossip: password authentication failed for made-up-gossip',
 }
 

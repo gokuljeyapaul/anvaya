@@ -16,6 +16,7 @@ const FOR_EMAIL = ['RESEND_API_KEY', 'EMAIL_FROM']
 const file = join(import.meta.dirname, '../api/wrangler.jsonc')
 const { config } = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'))
 const EMAIL = process.env.EMAIL || config.vars.EMAIL
+const { VERSION, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt } = process.env
 const names = [...config.secrets.required, ...(EMAIL === 'resend' ? FOR_EMAIL : [])]
 const missing = names.filter((name) => !process.env[name])
 
@@ -35,8 +36,11 @@ writeFileSync(
     ...config,
     hyperdrive: [{ binding: 'HYPERDRIVE', id: hyperdrive.id }],
     secrets: { required: names },
-    // Which release this is, for /api/health. Anybody may know it: the releases are public.
-    vars: { ...config.vars, EMAIL, ...(process.env.VERSION && { VERSION: process.env.VERSION }) },
+    // Which release and which deployment this is, for /api/health. Anybody may know it: both are public.
+    vars: {
+      ...{ ...config.vars, EMAIL, ...(VERSION && { VERSION }) },
+      ...(run && attempt && { DEPLOYMENT: `${run}-${attempt}` }),
+    },
   }),
 )
 const secrets = Object.fromEntries(names.map((name) => [name, process.env[name]]))
