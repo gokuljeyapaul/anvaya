@@ -1,0 +1,74 @@
+name: Empty the test place
+
+on:
+  schedule:
+    - cron: '11 22 * * *' # 3:41 AM in India
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Show how much is there, or remove all of it
+        type: choice
+        options: [show, empty]
+        default: show
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testing-place
+  cancel-in-progress: false
+
+env:
+  DATABASE: supabase
+  FILES: r2
+  SIGN_IN: supabase
+  R2_BUCKET: anvaya-test
+
+# Anybody can read what this prints: kinds, counts, sizes and times, and nothing else.
+jobs:
+  empty:
+    name: empty the test place
+    # Before anything can read a setting.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Show, and empty if that was chosen
+        env:
+          WHAT: ${{ inputs.what }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=0
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called staging: $name"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "So nothing was touched."
+            # Before there is a testing place that is no trouble, so nobody is woken up for it.
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then exit 0; fi
+            exit 1
+          fi
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+            echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
+            exit 1
+          fi
+
+          npm run place -- testing show
+          if [[ "$GITHUB_EVENT_NAME" = schedule || "$WHAT" = empty ]]; then npm run place -- testing empty; fi
