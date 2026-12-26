@@ -271,7 +271,6 @@ export function createHandlers({
       return DONE
     },
     ourWords: async ({ circleId }, { caller }) => whole(await words.ours(caller.personId, circleId)),
-
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
     directShow: async (input, { caller }) => orRefused(orInvalid(await theatre.direct(caller.personId, input))),
 
