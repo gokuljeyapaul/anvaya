@@ -85,6 +85,7 @@ export function chooseAi(settings: Settings, send: typeof fetch = fetch, rehears
       translatePerLine: story.prices.translatePerLine,
       readStory: story.prices.readStory,
       judgeStory: judge.prices.judgeStory,
+      judgeSide: judge.prices.judgeSide,
       dictatePerMinute: dictation.prices.dictatePerMinute,
       readPage: pages.prices.readPage,
       translatePerThousandCharacters: translation.prices.translatePerThousandCharacters,

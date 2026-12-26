@@ -1,5 +1,5 @@
 import { VOICE_PROMISES } from '@anvaya/shared'
-import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import type { CircleId, GatheringId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
 import type { Pool } from 'pg'
 import { hashOfLink } from '../../../api/src/access/secret-token'
 import type { Result } from '../../../web/src/api/client'
@@ -34,6 +34,12 @@ export interface Family extends People {
   threadId: ThreadId
   /** Meera told it to Ravi, and it is written down. */
   storyId: TurnId
+  /** Ravi asked Arjun, whose story the circle can hear, and Meera added a side to it. */
+  openId: ThreadId
+  openStoryId: TurnId
+  gatheringId: GatheringId
+  sideId: ThreadId
+  sideStoryId: TurnId
   /** Ravi's own. Those that are `mine` are in no circle yet. */
   postId: string
   memoryId: string
@@ -42,7 +48,7 @@ export interface Family extends People {
   mySampleId: string
   /** Ravi's own, in this circle. */
   childId: string
-  /** Ravi asked Appa, and gave him this link. */
+  /** Ravi asked Appa for his child, and gave him this link. */
   sentId: ThreadId
   linkUrl: string
   invitationToken: string
@@ -82,11 +88,22 @@ const MADE = `
   asked as (insert into thread (circle_id, asked_by, teller_id) select id, $3, $2 from home returning id),
   told as (insert into thread (circle_id, asked_by, teller_id) select id, $2, $3 from home returning id),
   sent as (insert into thread (circle_id, asked_by, teller_id) select home.id, $2, appa.id from home, appa returning id),
+  open as (insert into thread (circle_id, asked_by, teller_id) select id, $2, $1 from home returning id, gathering_id),
+  side as (
+    insert into thread (circle_id, asked_by, teller_id, gathering_id, side_of, told_under)
+    select home.id, $2, $3, open.gathering_id, open.id, open.id from home, open returning id),
+  heard_by_all as (
+    insert into turn (thread_id, author_id, kind, text, speaker_confirmed_by, speaker_confirmed_at)
+    select id, $1::uuid, 'story', 'It was cold', $2::uuid, now() from open
+    union all select id, $3::uuid, 'story', 'It was hot', $3::uuid, now() from side returning id, thread_id),
+  kid as (
+    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   questions as (
-    insert into turn (thread_id, author_id, kind, text)
-    select id, $3, 'question', 'What was it like?' from asked
-    union all select id, $2, 'question', 'What was it like?' from told
-    union all select id, $2, 'question', 'What was it like?' from sent returning id),
+    insert into turn (thread_id, author_id, kind, text, child_id)
+    select id, $3, 'question', 'What was it like?', null::uuid from asked
+    union all select id, $2, 'question', 'What was it like?', null from told
+    union all select id, $2, 'question', 'What was it like?', null from open
+    union all select sent.id, $2, 'question', 'What was it like?', kid.id from sent, kid returning id),
   story as (
     insert into turn (thread_id, author_id, kind, audio_path)
     select id, $3, 'story', gen_random_uuid()::text from told returning id),
@@ -97,8 +114,6 @@ const MADE = `
   invited as (
     insert into invitation (circle_id, invited_by, person_id, name, language, token_hash, expires_at)
     select home.id, $1, appa.id, 'Raman', 'ta-IN', $4, now() + interval '7 days' from home, appa returning 1),
-  kid as (
-    insert into child (circle_id, guardian_id, name, age_band) select id, $2, 'Kuttima', '4-6' from home returning id),
   post as (insert into post (author_id, text) values ($2, 'The beach') returning id),
   shared as (insert into post_circle (post_id, circle_id) select post.id, home.id from post, home returning 1),
   my_post as (insert into post (author_id, text) values ($2, 'Only mine') returning id),
@@ -110,8 +125,11 @@ const MADE = `
     values (gen_random_uuid(), $2, 'voice_sample', 'audio/wav', 10, gen_random_uuid()::text, gen_random_uuid()::text, 'ready') returning id)
   select home.id as "circleId", appa.id as "appaId", asked.id as "threadId", sent.id as "sentId", story.id as "storyId",
          post.id as "postId", memory.id as "memoryId", my_post.id as "myPostId", my_memory.id as "myMemoryId",
-         sample.id as "mySampleId", kid.id as "childId"
-    from home, appa, asked, sent, story, post, memory, my_post, my_memory, sample, kid`
+         sample.id as "mySampleId", kid.id as "childId",
+         open.id as "openId", open.gathering_id as "gatheringId", side.id as "sideId",
+         (select id from heard_by_all where thread_id = open.id) as "openStoryId",
+         (select id from heard_by_all where thread_id = side.id) as "sideStoryId"
+    from open, side, home, appa, asked, sent, story, post, memory, my_post, my_memory, sample, kid`
 
 export type On = Pick<Server, 'browser'> & Pick<Outside, 'files'>
 export type Write = (family: Family, on: On) => Promise<Result<unknown>>
@@ -121,6 +139,18 @@ const SAID = { kind: 'text', text: 'What was it like?' } as const
 export const WRITES: Record<string, Write> = {
   ask: ({ ravi, meera, circle }) =>
     ravi.call('ask', { circleId: circle.id, tellerId: meera.id, question: SAID, withoutJoining: false }),
+  askFurther: ({ ravi, meera, circle, gatheringId }) => {
+    const asked = { circleId: circle.id, tellerId: meera.id, question: SAID, withoutJoining: false }
+    return ravi.call('ask', { ...asked, gatheringId })
+  },
+  startFrom: ({ ravi, meera, circle, openId }) => {
+    const asked = { circleId: circle.id, tellerId: meera.id, question: SAID, withoutJoining: false }
+    return ravi.call('ask', { ...asked, startedFrom: openId })
+  },
+  handOver: ({ ravi, meera, sentId }) =>
+    ravi.call('handOver', { threadId: sentId, tellerId: meera.id, withoutJoining: false }),
+  addSide: ({ ravi, openId }) => ravi.call('addSide', { threadId: openId, said: SAID }),
+  addSideToSide: ({ ravi, sideId }) => ravi.call('addSide', { threadId: sideId, said: SAID }),
   reply: ({ ravi, threadId }) => ravi.call('reply', { threadId, said: SAID }),
   confirmSpeaker: ({ ravi, storyId }) => ravi.call('confirmSpeaker', { turnId: storyId }),
   keepWord: ({ ravi, storyId }) => ravi.call('keepWord', { turnId: storyId, word: 0 }),
@@ -145,6 +175,10 @@ export const WRITES: Record<string, Write> = {
 export const CORE_WRITES = {
   askWithoutJoining: ({ ravi, appaId, circle }) =>
     ravi.call('ask', { circleId: circle.id, tellerId: appaId, question: SAID, withoutJoining: true }),
+  askForChild: ({ ravi, meera, circle, childId }) => {
+    const asked = { circleId: circle.id, tellerId: meera.id, question: SAID, withoutJoining: false }
+    return send(ravi.call, 'ask', { ...asked, forChildId: childId })
+  },
   invite: ({ ravi, circle }) => invite(ravi.call, circle, `Diya-${crypto.randomUUID().slice(0, 8)}`),
   createChild: ({ ravi, circle }) => createChild(ravi.call, circle),
   createPostForChild: ({ ravi, circle, childId }) =>
@@ -171,6 +205,9 @@ export const UNDOINGS: Record<string, Write> = {
   unsharePost: ({ ravi, postId, circle }) => unsharePost(ravi.call, postId, circle),
   deleteMemory: ({ ravi, memoryId }) => deleteMemory(ravi.call, memoryId),
   deleteTurn: ({ meera, storyId }) => meera.call('deleteTurn', { turnId: storyId }),
+  deleteGatheredStory: ({ arjun, openStoryId }) => arjun.call('deleteTurn', { turnId: openStoryId }),
+  deleteSide: ({ meera, sideStoryId }) => meera.call('deleteTurn', { turnId: sideStoryId }),
+  leaveGathering: ({ ravi, sideId }) => ravi.call('leaveGathering', { threadId: sideId }),
   removeChild: ({ ravi, childId }) => removeChild(ravi.call, childId),
   takeVoiceBack: ({ ravi }) => takeVoiceBack(ravi.call),
   leaveCircle: ({ ravi, circle }) => leaveCircle(ravi.call, circle),

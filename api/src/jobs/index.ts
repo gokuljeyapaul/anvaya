@@ -3,7 +3,7 @@ import { isFine } from '../access/safe'
 import { holdAiConsent } from '../core/consent'
 import type { Trash } from '../core/trash'
 import { AiFailed } from '../integrations/ports'
-import type { AiPorts, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
+import type { AiPorts, Beside, DatabasePort, FilesPort, Judgement } from '../integrations/ports'
 import { createLetterWork } from './letters'
 import { whyNoAi } from './length'
 import { createPaidAi, NoLongerAllowed } from './paid-ai'
@@ -87,6 +87,8 @@ export interface Jobs {
   readAloudOf: (db: DatabasePort, turnId: TurnId) => Promise<ReadAloud | null>
   /** Where the sounds made from these turns are kept. */
   soundsOf: (db: DatabasePort, turnIds: TurnId[]) => Promise<string[]>
+  /** Asked for at once, and paid for by the writer. No when they said no to AI, when there is no money or it fails. */
+  soundsLikeItsOwn: (writer: PersonId, input: Beside) => Promise<boolean>
   /** For somebody talking to the voice helper, who can't wait for a job. Every call pays first. Null when there is none. */
   helperFor: ((person: PersonId) => HelperAi) | null
 }
@@ -94,6 +96,10 @@ export interface Jobs {
 async function addNext(tx: DatabasePort, turnId: TurnId, kind: TurnKind): Promise<void> {
   for (const next of stepsAfterTranscript(kind)) await addJob(tx, turnId, next)
 }
+
+/** Words that somebody added to what they asked themselves are for no single other person, so nobody has them read aloud. */
+const HAS_LISTENER = `(audio_path is not null or not exists (
+  select 1 from thread where thread.id = turn.thread_id and thread.asked_by = thread.teller_id))`
 
 const isOpen = async (tx: DatabasePort, turnId: TurnId) =>
   (await tx.query(`select 1 where ${isFine({ kind: 'turn', id: '$1' })}`, [turnId])).length > 0
@@ -186,6 +192,16 @@ export function createJobs(given: JobsNeeds): Jobs {
     return { ...helper, readAloud }
   }
 
+  const soundsLikeItsOwn = (writer: PersonId, input: Beside) =>
+    aiFor({ pays: writer, allows: writer })
+      .judgeSide(input)
+      .catch((error: unknown) => {
+        const isUsual = error instanceof DailyLimitReached || error instanceof NoLongerAllowed
+        // Only its kind, because it may quote what somebody hasn't even sent.
+        if (!isUsual) report(new Error(`A hint failed: ${error instanceof Error ? error.name : 'unknown'}`))
+        return false
+      })
+
   const tick = async (): Promise<void> => {
     try {
       const round = await startRound(db)
@@ -226,7 +242,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     },
     async begin(tx, turnId) {
       const [turn] = await tx.query<{ kind: TurnKind; audioPath: string | null }>(
-        'select kind, audio_path as "audioPath" from turn where id = $1 and with_ai',
+        `select kind, audio_path as "audioPath" from turn where id = $1 and with_ai and ${HAS_LISTENER}`,
         [turnId],
       )
       if (!turn || !(await turnForAi(tx, turnId))) return
@@ -237,7 +253,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     async beginAgain(tx, author) {
       const told = await tx.query<{ id: TurnId; audioPath: string | null }>(
         `select id, audio_path as "audioPath" from turn
-          where author_id = $1 and with_ai and ${isFine({ kind: 'turn', id: 'turn.id' })} order by created_at, id`,
+          where author_id = $1 and with_ai and ${HAS_LISTENER} and ${isFine({ kind: 'turn', id: 'turn.id' })} order by created_at, id`,
         [author],
       )
       for (const { id, audioPath } of told) await addJob(tx, id, firstStepOf(audioPath))
@@ -254,6 +270,7 @@ export function createJobs(given: JobsNeeds): Jobs {
     gentleJudgementOf,
     readAloudOf: async (from, turnId) => (await readResults(from, turnId)).read_aloud ?? null,
     soundsOf,
+    soundsLikeItsOwn,
     helperFor: ai.helper && helperFor,
   }
 }

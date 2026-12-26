@@ -28,6 +28,7 @@
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run evals && npm run build",
     "record": "RECORD=1 NODE_USE_ENV_PROXY=1 vitest run tests/integration/ai-providers.test.ts",
+    "record-page": "node --env-file-if-exists=api/.dev.vars scripts/record-page.js",
     "evals": "node evals/run.js",
     "evals:free": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-ollama",
     "evals:live": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-sarvam",

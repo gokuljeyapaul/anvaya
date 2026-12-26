@@ -1,4 +1,4 @@
-import type { Circle } from '@anvaya/shared'
+import type { Circle, GatheringCard } from '@anvaya/shared'
 import type { PGlite } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import type { Call, Result } from '../../web/src/api/client'
@@ -46,6 +46,8 @@ export interface Entry {
   private: boolean
   post: Post | null
   turn: { threadId: string; turnId: string; forChild?: ForChild } | null
+  /** Only of a question with everything that belongs to it, which is one entry. */
+  gathering?: GatheringCard
 }
 export interface Page {
   items: Entry[]

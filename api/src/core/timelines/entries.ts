@@ -4,16 +4,23 @@ import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
 import { isOpenIn, maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
-import { forChild } from '../for-child'
 import { named } from '../named'
 import { happened, happenedOn } from '../posts'
 import { isoTime } from '../time'
 
 /** Exactly where an entry is: the day it happened, if that matters, when it arrived, and its id to tell twins apart. */
-export type Place = [happened: number, arrived: string, id: string]
+type Spot = [happened: number, arrived: string, id: string]
+/**
+ * With when the first entry of the first page arrived. A gathering comes up whenever something is added to it, so the
+ * next pages count only what had arrived by then. That way it keeps the place it had, and is neither missed nor there
+ * twice. Places from before there were gatherings don't have it.
+ */
+export type Place = [...Spot, upTo?: string]
 
-export interface EntryRow extends Omit<Entry, 'post' | 'letter' | 'memory'> {
-  place: Place
+export interface EntryRow extends Omit<Entry, 'kind' | 'turn' | 'gathering' | 'post' | 'letter' | 'memory'> {
+  /** What is in a gathering is read by itself, and only for one page. */
+  kind: 'gathering' | 'post' | 'letter' | 'memory'
+  place: Spot
 }
 
 /** Everything, or only one kind. The `own_` ones are those the viewer made, and the `private_` ones what nobody else sees. */
@@ -61,37 +68,47 @@ const EXACTLY = `to_char(arrived_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS
 const LETTERS = `
   select letter.id, 'letter' as kind, case when letter.from_id = $1 then letter.sent_at else (
            select lands_at from letter_delivery where letter_id = letter.id and person_id = $1) end as arrived_at,
-         null::json as happened, null::integer as happened_on, letter.from_id, null::uuid as thread_id,
+         null::json as happened, null::integer as happened_on, letter.from_id,
          case when letter.to_everyone then letter.circle_id end as circle_id
     from letter
    where ${maySeeLetter('$1', '$8')} and ($2::uuid is null or (letter.to_everyone and letter.circle_id = $2))`
 
 const POSTS = `
   select post.id, 'post' as kind, ${arrived('post', 'author_id')} as arrived_at, ${happened('post')} as happened,
-         ${happenedOn('post')} as happened_on, post.author_id as from_id, null::uuid as thread_id, null::uuid as circle_id
+         ${happenedOn('post')} as happened_on, post.author_id as from_id, null::uuid as circle_id
     from post
    where ${maySeePost('$1')}
      and ($2::uuid is null or ${isIn('post', 'author_id')})`
 
 const MEMORIES = `
   select memory.id, 'memory' as kind, ${arrived('memory', 'owner_id')} as arrived_at, ${happened('memory')} as happened,
-         ${happenedOn('memory')} as happened_on, memory.owner_id as from_id, null::uuid as thread_id,
-         null::uuid as circle_id
+         ${happenedOn('memory')} as happened_on, memory.owner_id as from_id, null::uuid as circle_id
     from memory
    where ${maySeeMemory('$1')}
      and ($2::uuid is null or ${isIn('memory', 'owner_id')})`
 
-const TURNS = `
-  select turn.id, turn.kind, ${heardSince('$1')} as arrived_at, null::json as happened, null::integer as happened_on,
-         turn.author_id as from_id, thread.id as thread_id, thread.circle_id
-    from turn join thread on thread.id = turn.thread_id
-   where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)`
+/** A day begins where the person looking lives. */
+const MIDNIGHT = (day: string) =>
+  `(${day})::timestamp at time zone coalesce((select time_zone from person where id = $1), 'UTC')`
+const UP_TO_THAT_DAY = `($11::date is null or arrived_at < ${MIDNIGHT('$11::date + 1')})`
+
+/**
+ * Where the last thing in it that they may hear, up to the last of these days, brought it. Every thread of a gathering
+ * has the same asker and circle.
+ */
+const GATHERINGS = `
+  select gathering_id, 'gathering', max(arrived_at), null::json, null::integer, asked_by, circle_id
+    from (select thread.gathering_id, thread.asked_by, thread.circle_id, ${heardSince('$1')} as arrived_at
+            from turn join thread on thread.id = turn.thread_id
+           where ${mayHear('$1')} and ($2::uuid is null or thread.circle_id = $2)) heard
+   where ($12::timestamptz is null or arrived_at <= $12) and ${UP_TO_THAT_DAY}
+   group by gathering_id, asked_by, circle_id`
 
 const OWN_MEMORIES = `${MEMORIES} and memory.owner_id = $1`
 const OWN_POSTS = `${POSTS} and post.author_id = $1`
 
 const SHOWN = {
-  everything: [POSTS, MEMORIES, TURNS, LETTERS].join(' union all '),
+  everything: [POSTS, MEMORIES, GATHERINGS, LETTERS].join(' union all '),
   letters: LETTERS,
   memories: MEMORIES,
   own_memories: OWN_MEMORIES,
@@ -102,16 +119,13 @@ const SHOWN = {
 }
 
 const AS_NUMBER = (day: string) => `to_char(${day}::date, 'YYYYMMDD')::integer`
-/** A day begins where the person looking lives. */
-const MIDNIGHT = (day: string) =>
-  `(${day})::timestamp at time zone coalesce((select time_zone from person where id = $1), 'UTC')`
 /** June 1974 is 19740600, so it comes before each of its days, and is found by any of them. */
 const IN_THESE_DAYS = `case when $3 = 'happened'
   then ($10::date is null or first >= ${AS_NUMBER('$10')}
         or first in (${AS_NUMBER('$10')} / 100 * 100, ${AS_NUMBER('$10')} / 10000 * 10000))
    and ($11::date is null or first <= ${AS_NUMBER('$11')})
   else ($10::date is null or arrived_at >= ${MIDNIGHT('$10::date')})
-   and ($11::date is null or arrived_at < ${MIDNIGHT('$11::date + 1')}) end`
+   and ${UP_TO_THAT_DAY} end`
 
 /** Which circles the entries on this page are shared with. */
 const SHARED = `
@@ -124,9 +138,10 @@ const SHARED = `
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {
   const { viewer, circleId, childId, order, show, now, after, days, count } = wanted
-  // Not every kind asks for the time or a child, and Postgres refuses a parameter that nothing mentions.
+  const [happenedOnDay, arrivedAt, id, upTo] = after ?? []
+  // Not every kind asks for the time, a child or what had arrived, and Postgres refuses a parameter that nothing mentions.
   return db.query<EntryRow>(
-    `with clock as (select $8::timestamptz, $9::uuid),
+    `with clock as (select $8::timestamptz, $9::uuid, $12::timestamptz),
      entry as (${SHOWN[show]}),
      sorted as (select *, case when $3 = 'happened' then happened_on else 0 end as first from entry),
      page as (
@@ -145,12 +160,21 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
                      or circle.id in (select shared.circle_id from shared where shared.id = page.id))
             ) as circles,
             page.kind in ('post', 'memory') and not exists (select 1 from shared where shared.id = page.id) as private,
-            case when page.thread_id is not null then
-              json_strip_nulls(json_build_object('threadId', page.thread_id, 'turnId', page.id, 'forChild', (
-                select ${forChild('turn', '$1')} from turn where turn.id = page.id))) end as turn,
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,
-    [viewer, circleId, order, ...(after ?? [null, null, null]), count, now.toISOString(), childId ?? null, ...days],
+    [
+      viewer,
+      circleId,
+      order,
+      happenedOnDay ?? null,
+      arrivedAt ?? null,
+      id ?? null,
+      count,
+      now.toISOString(),
+      childId ?? null,
+      ...days,
+      upTo ?? null,
+    ],
   )
 }

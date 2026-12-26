@@ -1,9 +1,9 @@
 import { UnusableAnswer } from '../chat'
-import type { Judgement, JudgePort } from '../ports'
+import type { Beside, Judgement, JudgePort } from '../ports'
 import type { CallSarvam } from './client'
 
 /** How likely a kind, or "gentle", must be before we believe it. Used only after the answer, so never sent. */
-export const SURE = { kind: 0.6, gentle: 0.9 }
+export const SURE = { kind: 0.6, gentle: 0.9, ownStory: 0.8 }
 /** The chances are rounded before we get them, so they may not add up to exactly 1. */
 const ROUNDING = 0.02
 
@@ -34,12 +34,29 @@ const QUESTIONS = {
   },
 }
 
+const SIDES = {
+  belongs: 'It answers, continues, corrects or remembers the same thing, or the people, place or time in it.',
+  own_story: 'It is about something else, and makes sense to somebody who never heard what was said before.',
+}
+const SIDE_QUESTIONS = {
+  side: {
+    type: 'choice',
+    instructions: `"before" is what a family told each other, and "added" is what a relative wants to add to it. Which describes "added"? ${NOT_ORDERS}`,
+    criteria: SIDES,
+  },
+}
+
 /** Sarvam Prism writes nothing. It gives a probability for each option, so we decide how sure is sure enough. */
 export function createJudge(call: CallSarvam): JudgePort {
   return {
     async story({ words }) {
       const state = words.map(({ text }) => text).join(' ')
       return judgementIn(await call('/v2/systemone', { model: 'sarvam-prism', state, questions: QUESTIONS }))
+    },
+    async side({ about, side }: Beside) {
+      const state = JSON.stringify({ before: about, added: side })
+      const answer = await call('/v2/systemone', { model: 'sarvam-prism', state, questions: SIDE_QUESTIONS })
+      return isItsOwn(answer)
     },
   }
 }
@@ -54,6 +71,12 @@ export function judgementIn(response: unknown, sure = SURE): Judgement {
     kind: likely.chances[likely.choice] >= sure.kind ? likely.choice : 'other',
     mood: gentle >= sure.gentle ? 'gentle' : doubt,
   }
+}
+
+/** Only when it is quite sure, because a wrong hint is worse than none. */
+function isItsOwn(response: unknown): boolean {
+  const { answers } = (response ?? {}) as { answers?: { side?: unknown } | null }
+  return chancesIn(answers?.side, SIDES).chances.own_story >= SURE.ownStory
 }
 
 function chancesIn<Option extends string>(

@@ -63,6 +63,8 @@ Every error looks like this, as `application/problem+json` ([RFC 9457](https://w
 
 Go by `code`. `title` is only the usual words for the status. `city_needed` also has `people`, whose city is missing. `still_working` means that a recording is still being cleaned, so ask again in a moment. `children_full` means that this adult already keeps 12 children's profiles, in all their circles together, so one has to be removed first. `left_circle` means that a post or a memory can't change while it is shared with a circle its owner is no longer in. `too_long_to_share` means that checking a recording or film in a post, a letter or a memory would take more than one person's part of a day, so nothing was saved. `check_needed` means that they haven't agreed yet that what they share is checked first, so nothing was shared. `you_blocked_them` and `taken_out` say why something can't go to a person or a circle. `too_many_files` means that this person, or everybody who answers through the links of the same person, has sent as much as one may in a day, and `storage_full` that they keep as much as one may in all, so something has to be deleted first. `not_ready` means that something isn't set up here, and asking again won't help. Nothing else is ever said about what went wrong. The codes, each with its status, are in `shared/src/errors.ts`.
 
+Around a question there are three more. `no_story_yet` means that the circle can't hear a story there so far, so there is nothing to add a side to. `sides_full` means that this person has added 5 sides to one gathering, and deleting one makes room. `not_waiting` means that a question can't be handed over, because its story was told or somebody else, who can still answer, was asked instead.
+
 The checks run in this order, and the first that fails is the answer:
 
 1. Is it too big? `413 body_too_big`
@@ -131,6 +133,14 @@ A core member sees who is still invited with `GET /circles/:circleId/invitations
 `GET /posts` and `GET /memories` have one's own. With `?private=true` they have only what is shared with nobody. `GET /circles/:circleId/threads?waiting=true` has only the questions without a story, as far as the person asking may know. A question is listed for somebody only once they may hear something in it.
 
 A kept word is in `GET /circles/:circleId/words` once, however many people keep it, and `mine` says whether the person asking does. `DELETE /words/:wordId` lets go of it for them alone.
+
+## A question and what gathers around it
+
+`GET /threads/:threadId/gathering` has a question, its story, and what others added, as far as the person asking may hear it. `waitingFor` has whoever was asked and hasn't told a story yet. A side is a thread, and its `sideOf` says which one it belongs to. When they may hear nothing there, `sideOf` is left out.
+
+`POST /circles/:circleId/threads` takes one of two more fields, never both. `gatheringId` asks further in a gathering that this person began. `startedFrom` is the thread that made them ask, and the new one remembers it. For either, what they can't use is `not_found`. In one gathering, asking further and handing over are possible 5 times a day together, and then `too_many_tries`.
+
+On a timeline a gathering is one entry, with the same `id` wherever it stands. `kind`, `from` and `turn` are of the first thing in it that the reader may hear, and `gathering` has the rest. `arrivedAt` is when `latest` reached this reader. While somebody reads on with `next`, the order stays as it was on the first page. An entry that came up meanwhile isn't repeated. Only when something in an entry is deleted or closed meanwhile can it go down and be there again, with the same `id`, so keep entries by `id`. For what is new, begin again without `before`. With `to`, a gathering stands where the last thing up to that day brought it, and `latest` is that.
 
 ## Answering from a link, then joining
 

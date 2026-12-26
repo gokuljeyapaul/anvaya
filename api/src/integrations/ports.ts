@@ -67,6 +67,14 @@ export interface StoryPort {
 /** Decides what kind of story it is, and whether it is gentle enough for a show. */
 export interface JudgePort {
   story(transcript: Transcript): Promise<Judgement>
+  /** Whether what somebody wants to add sounds like a story of its own. */
+  side(input: Beside): Promise<boolean>
+}
+
+/** `about` is the question and the story it would be added to, as far as those who said them allow AI. */
+export interface Beside {
+  about: string[]
+  side: string
 }
 
 /** `memory`, `tale`, `recipe` or `other`, and `gentle`, `sad` or `unsure`. */
@@ -146,6 +154,7 @@ export interface Prices {
   /** One reading of a whole story by the language model. */
   readStory: number
   judgeStory: number
+  judgeSide: number
   dictatePerMinute: number
   readPage: number
   translatePerThousandCharacters: number

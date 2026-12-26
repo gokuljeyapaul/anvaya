@@ -88,10 +88,15 @@ it('comes in the order and with the dates of one’s timeline', async () => {
   }
   for (const turnId of stories.toReversed()) must(await arjun('confirmSpeaker', { turnId }))
 
-  const timeline = must(await seeTimeline(meera.call)).items.map(({ id, arrivedAt }) => [id, arrivedAt])
-  expect(timeline).toHaveLength(6)
+  const timeline = must(await seeTimeline(meera.call)).items.map(({ gathering, arrivedAt }) => [
+    gathering?.latest.turnId,
+    arrivedAt,
+  ])
+  expect(timeline).toHaveLength(3)
   const { items } = must(await seeNews(meera.call))
-  expect(items.map(({ turnId, arrivedAt }) => [turnId, arrivedAt])).toEqual(timeline)
+  expect(items).toHaveLength(6)
+  const told = items.filter(({ kind }) => kind === 'story')
+  expect(told.map(({ turnId, arrivedAt }) => [turnId, arrivedAt])).toEqual(timeline)
   const first = must(await seeNews(meera.call, { limit: 3 }))
   const rest = must(await seeNews(meera.call, { limit: 3, before: first.next ?? '' }))
   expect([...first.items, ...rest.items]).toEqual(items)

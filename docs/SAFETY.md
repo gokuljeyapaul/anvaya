@@ -105,8 +105,10 @@ Try each with a made-up picture before building on it.
 4. **Which help to show** to somebody who writes of hurting themselves. **Answered on 26 December 2026.** The app shows these, all for India, from `shared/src/contacts.json`:
    - **Tele-MANAS, 14416 or 1800-891-4416.** For anybody whose mind is troubled. Free, day and night.
    - **Emergency, 112.** When somebody is in danger now.
-   - **Childline, 1098.** Only for something of a child's, and in a child's profile, where it comes first. Free, day and night.
+   - **Childline, 1098.** For something of a child's, and in a child's profile, where it comes first. Everybody finds it under "Need help?". Free, day and night.
    - **Abroad:** a link to findahelpline.com, and "If you are in danger, call the emergency number where you are." We don't guess where somebody is.
+
+   The owner asked for it to be small. So two numbers are in sight, and "More ways to get help" opens the rest. "Need help?" is always there for everybody, with all of them.
 
    Sources: Press Information Bureau, PRID 2022057 and 1866498, and ncw.gov.in/other-useful-helplines. Nothing is sent or counted about who saw or tapped them. **Still to do before any real family: one of the owners rings 14416 once.**
 

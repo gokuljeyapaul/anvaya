@@ -3,6 +3,7 @@ import { accounts } from './contract/accounts'
 import { changes } from './contract/changes'
 import { children } from './contract/children'
 import { circles } from './contract/circles'
+import { gatherings } from './contract/gatherings'
 import { helper } from './contract/helper'
 import { letters } from './contract/letters'
 import { limits } from './contract/limits'
@@ -20,6 +21,7 @@ export const contract = {
   ...changes,
   ...children,
   ...circles,
+  ...gatherings,
   ...helper,
   ...letters,
   ...limits,

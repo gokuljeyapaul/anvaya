@@ -5,7 +5,12 @@ export const en = {
 
   /** The owner decided these words on 26 December 2026. The numbers are in shared/src/contacts.json. */
   help: {
-    text: "If something is hard right now, you don't have to be alone with it. Here is somebody who listens.",
+    text: "If something is hard right now, you don't have to be alone with it.",
+    /** Opens the rest, which begins with `listens`. */
+    more: 'More ways to get help',
+    listens: 'Here is somebody who listens.',
+    /** The quiet line that is always there, for everybody. */
+    need: 'Need help?',
     emergency: 'Emergency',
     /** By the id of the helpline. */
     about: {

@@ -147,6 +147,16 @@ export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise
   })
 }
 
+/** Only the last link to somebody opens. One that brought a story still shows that it arrived. */
+export async function cancelUnused(tx: DatabasePort, threadId: ThreadId): Promise<void> {
+  const holders = await tx.query<{ id: PersonId }>(
+    `update link set cancelled_at = now() where thread_id = $1 and used_at is null and cancelled_at is null
+     returning person_id as id`,
+    [threadId],
+  )
+  endFor(tx, holders)
+}
+
 /** Whoever made them leaves the circle, or doesn't run it any more. The links open nothing then, though they still count. */
 export async function stopLinksOf(tx: DatabasePort, maker: PersonId, circleId: CircleId): Promise<void> {
   const holders = await tx.query<{ id: PersonId }>(

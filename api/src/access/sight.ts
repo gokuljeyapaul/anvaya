@@ -156,12 +156,17 @@ function without(some: Sees[], others: Sees[]): Sees[] {
   return some.filter((one) => !known.has(keyOf(one)))
 }
 
-/** A story takes its question, the replies, what is read aloud of it and its words along. */
+/**
+ * A story takes its question, the replies, what is read aloud of it and its words along. The question may be in another
+ * thread: whoever hears a side hears the one it was told under.
+ */
 async function withWhatHangsOn(tx: DatabasePort, things: readonly Seen[]): Promise<Seen[]> {
   const turns = things.filter(({ kind }) => kind === 'turn').map(({ id }) => id)
   if (turns.length === 0) return [...things]
   const more = await tx.query<{ kind: 'thread' | 'turn' | 'reading' | 'word'; id: string }>(
-    `with told as (select id, thread_id from turn where thread_id in (select thread_id from turn where id = any($1::uuid[])))
+    `with near as (select thread.* from thread join turn on turn.thread_id = thread.id where turn.id = any($1::uuid[])),
+          told as (select turn.id, thread_id from turn join thread on thread.id = turn.thread_id
+                    where thread.gathering_id in (select gathering_id from near) or thread.id in (select told_under from near))
      select 'turn' as kind, id from told
      union all select distinct 'thread', thread_id from told
      union all select 'reading', id from reading where turn_id in (select id from told)
