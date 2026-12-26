@@ -1,7 +1,7 @@
 import type { SafetyCategory } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { TODAY } from './money'
-import { REPORTED, RULES_VERSION, SAID_BY_PEOPLE } from './rules'
+import { RULES_VERSION } from './rules'
 import type { Verdict } from './rules'
 
 type Seen = Verdict & { about: SafetyCategory | null }
@@ -56,16 +56,6 @@ export function createLooks(db: DatabasePort) {
         jobId,
         paid,
       ])
-    },
-    /** People reported it, and from now on it is closed wherever it comes up again. */
-    noteReported: async (print: string) => {
-      const { verdict, about, sure, intimate } = REPORTED
-      await db.query(
-        `insert into safety_look (print, version, verdict, about, sure, intimate) values ($1, $2, $3, $4, $5, $6)
-         on conflict (print) do update set version = excluded.version, verdict = excluded.verdict, about = excluded.about,
-                sure = excluded.sure, intimate = excluded.intimate`,
-        [print, SAID_BY_PEOPLE, verdict, about, sure, intimate],
-      )
     },
     noteHeard: async (print: string, text: string) => {
       await db.query('update safety_look set heard = $2, heard_at = now(), listening = null where print = $1', [
