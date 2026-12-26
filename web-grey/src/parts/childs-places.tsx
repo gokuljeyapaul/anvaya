@@ -32,12 +32,11 @@ export function ChildsPlaces({ page, flow }: Props) {
 }
 
 const isOpenToMe = ({ is }: ChildPlace) => is === 'out' || is === 'waits_for_me'
-const saidYesTo = ({ is }: ChildPlace) => is === 'allowed' || is === 'waits_for_other'
 
 function Place({ place, page: { child, other, isWorking }, flow }: Props & { place: ChildPlace }) {
   const [{ words: copy, langs }] = useLanguage()
   const { circleId, name: circle, is, amIn } = place
-  const { sure, notMine, allow, keepOut } = copy.places
+  const { sure, notMine, allow, keepOut, takeBackYes } = copy.places
   return (
     <div className="card" data-step="child.place">
       <b>{circle}</b>
@@ -56,7 +55,18 @@ function Place({ place, page: { child, other, isWorking }, flow }: Props & { pla
           {allow({ circle })}
         </button>
       )}
-      {saidYesTo(place) && (
+      {is === 'waits_for_other' && (
+        <button
+          className="big quiet"
+          disabled={isWorking}
+          onClick={() => void flow.keepOut(circleId)}
+          lang={langs.places.takeBackYes}
+          data-step="child.take-back-yes"
+        >
+          {takeBackYes}
+        </button>
+      )}
+      {is === 'allowed' && (
         <Sure
           open={keepOut({ circle })}
           title={sure.title({ name: child.name, circle })}

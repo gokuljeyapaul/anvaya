@@ -9,7 +9,7 @@ export const agreeing = {
     ),
     trouble: {
       kept_back: byPeople(
-        'The child is not in that circle any more, so this question stays yours alone. Please ask it anew.',
+        'Your child is no longer shown in that circle, so this question stays yours alone. Please ask it anew.',
       ),
       child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
       without_children: byPeople('This is a circle without children.'),
