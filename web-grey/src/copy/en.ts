@@ -15,6 +15,7 @@ import { gathering } from './gathering'
 import { help } from './help'
 import { me } from './me'
 import { post } from './post'
+import { safety } from './safety'
 
 const TRY_AGAIN = 'Try again'
 const OFFLINE = 'No connection. Please try again.'
@@ -28,6 +29,7 @@ export const en = {
   ...gathering,
   ...me,
   ...post,
+  ...safety,
   help,
   /** For the globe. Each language has its own name beside this. */
   language: {
@@ -48,14 +50,6 @@ export const en = {
   /** Beside whoever asked, and never in their place. */
   forChild: say('for {name}'),
   bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
-
-  /** Of anything they shared that has no words of its own. */
-  check: byPeople({
-    checking: 'It is being checked. Others see it as soon as that is done.',
-    waiting: "We can't check it right now. Others see it as soon as we could.",
-    held: "This stays with you. We weren't sure that it is safe to share.",
-    too_long: 'It is kept, but too long to share for now.',
-  }),
 
   trouble: {
     offline: {
@@ -205,6 +199,7 @@ export const en = {
       checking: 'It is being checked. The link works as soon as that is done.',
       waiting: "We can't check it right now. The link works as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
+      disputed: "A person will look at it. Until then the link won't work.",
       too_long: 'It is kept, but too long to share.',
     }),
   },
@@ -248,6 +243,10 @@ export const en = {
       text: say('Your story is on its way to {name}. You can close this page.'),
     },
     whoAsked: 'your family',
+    beingChecked: byPeople({
+      title: 'Not just yet',
+      text: 'The question is being checked once more. Please open this link again in a few minutes.',
+    }),
     unusable: {
       title: 'This link is closed',
       text: 'Perhaps you have answered already, or it is more than a week old. Please ask for a new one.',

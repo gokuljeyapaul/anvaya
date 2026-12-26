@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { countriesIn, useProfile } from '../../../web/src/flows'
 import type { ProfileState } from '../../../web/src/flows'
-import { useLanguage, useWords } from '../copy'
+import { useLanguage } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { Choice, Field, LanguageChoice } from '../parts/fields'
 import { MayAi } from '../parts/may-ai'
@@ -13,7 +13,7 @@ type Mine = Extract<ProfileState, { show: 'profile' }>
 
 /** Somebody's own page. */
 export function MeScreen() {
-  const copy = useWords()
+  const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useProfile()
   const hasLeft = state.show === 'left'
   useEffect(() => {
@@ -24,11 +24,22 @@ export function MeScreen() {
   const isBusy = state.doing === 'working'
   return (
     <Page title={copy.me.title} back="/" bar>
-      <CheckNote check={state.me.check} about="me" />
+      <CheckNote
+        check={state.me.check}
+        about="me"
+        what={{ kind: 'person', id: state.me.id }}
+        again={() => void flow.open()}
+      />
       <Fields state={state} flow={flow} />
       <AboutAi state={state} flow={flow} />
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
         {copy.me.waysIn}
+      </Link>
+      <Link to="/me/reports" className="plain" lang={langs.reports.title} data-step="reports.open">
+        {copy.reports.title}
+      </Link>
+      <Link to="/me/blocked" className="plain" lang={langs.blocking.title} data-step="blocking.open">
+        {copy.blocking.title}
       </Link>
       <button className="plain" disabled={isBusy} onClick={() => void flow.signOut()} data-step="me.sign-out">
         {copy.me.signOut}

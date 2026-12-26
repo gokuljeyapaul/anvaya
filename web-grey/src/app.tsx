@@ -1,11 +1,13 @@
 import { CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import type { Which } from '../../web/src/flows'
-import { useLanguage, useWords } from './copy'
-import { Page } from './parts/page'
+import { useLanguage } from './copy'
+import { NothingHere } from './parts/nothing-here'
 import { useAddress } from './router'
+import { AdminScreen } from './screens/admin'
 import { AnswerScreen } from './screens/answer'
 import { AskScreen } from './screens/ask'
+import { BlockingScreen } from './screens/blocking'
 import { CircleScreen } from './screens/circle'
 import { GatheringScreen } from './screens/gathering'
 import { CirclesScreen } from './screens/circles'
@@ -15,6 +17,8 @@ import { JoinScreen } from './screens/join'
 import { LettersScreen } from './screens/letters'
 import { MeScreen } from './screens/me'
 import { PostScreen } from './screens/post'
+import { ReportScreen } from './screens/report'
+import { ReportsScreen } from './screens/reports'
 import { SideScreen } from './screens/side'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
@@ -27,6 +31,9 @@ const PLACES = new Map<string, ReactNode>([
   ['/me', <MeScreen key="/me" />],
   ['/letters', <LettersScreen key="/letters" />],
   ['/me/ways-in', <WaysInScreen key="/me/ways-in" />],
+  ['/me/reports', <ReportsScreen key="/me/reports" />],
+  ['/me/blocked', <BlockingScreen key="/me/blocked" />],
+  ['/admin', <AdminScreen key="/admin" />],
   ['/answer', <AnswerScreen key="/answer" />],
   ['/join', <JoinScreen key="/join" />],
   ['/sign-up', <SignUpScreen key="/sign-up" />],
@@ -48,12 +55,12 @@ export function App() {
     }
     return <AskScreen key={address} start={start} />
   }
+  if (pathname === '/report') return <ReportScreen key={address} asked={searchParams} />
   if (pathname === '/post') return <PostScreen key={address} circleId={searchParams.get('circle') ?? undefined} />
   return <OneOf pathname={pathname} added={searchParams.get('added')} />
 }
 
 function OneOf({ pathname, added }: { pathname: string; added: string | null }) {
-  const copy = useWords()
   const [, place, id = '', then] = pathname.split('/')
   const circleId = CircleId.safeParse(id)
   if (place === 'circles' && circleId.success) {
@@ -68,11 +75,7 @@ function OneOf({ pathname, added }: { pathname: string; added: string | null }) 
   }
   const which = thingAt(place, id)
   if (which) return <ThingScreen key={id} which={which} />
-  return (
-    <Page title={copy.trouble.not_found.title} back="/">
-      <p className="soft">{copy.trouble.not_found.text}</p>
-    </Page>
-  )
+  return <NothingHere />
 }
 
 function thingAt(place: string | undefined, given: string): Which | null {

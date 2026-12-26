@@ -23,6 +23,7 @@ export const me = {
       checking: 'Your name and city are being checked. Until then, others see the ones from before.',
       waiting: "We can't check your name and city right now. Until we could, others see the ones from before.",
       held: "Others go on seeing your name and city from before. We weren't sure that the new ones are safe to show.",
+      disputed: 'A person will look at the new ones. Until then, others see the ones from before.',
       too_long: 'That is too long to show.',
     }),
     ai: byPeople('May AI write down and translate what you say?'),

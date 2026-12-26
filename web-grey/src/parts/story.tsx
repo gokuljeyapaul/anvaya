@@ -5,6 +5,7 @@ import { useLanguage, useWords } from '../copy'
 import { Opens } from './calm'
 import { CheckNote } from './check-note'
 import { Face } from './face'
+import { SomethingWrong } from './something-wrong'
 import { PlayButton, SoundTrouble } from './sound'
 
 type Flow = ReturnType<typeof useGathering>[1]
@@ -48,10 +49,11 @@ export function Story(props: Props) {
   )
 }
 
-function Question({ part: { question }, page: { sound, doing }, flow }: Omit<Props, 'isMain'>) {
+function Question({ part: { question }, page: { me, sound, doing }, flow }: Omit<Props, 'isMain'>) {
   const copy = useWords()
   if (!question) return null
   const { id, hasAudio, text, readAloud, forChild, check, opensAt } = question
+  const what = { kind: 'turn', id } as const
   return (
     <>
       <div className="card">
@@ -72,7 +74,8 @@ function Question({ part: { question }, page: { sound, doing }, flow }: Omit<Pro
         {forChild && <p className="small soft">{copy.forChild({ name: forChild.name })}</p>}
         <SoundTrouble sound={sound} what={id} />
       </div>
-      <CheckNote check={check} forChild={forChild !== undefined} />
+      <SomethingWrong what={what} by={question.author} me={me} />
+      <CheckNote check={check} forChild={forChild !== undefined} what={what} again={() => void flow.open()} />
       {opensAt !== undefined && (
         <Opens at={opensAt} isStopping={doing.is === 'working'} stop={() => void flow.stopQuestion(id)} />
       )}
@@ -100,7 +103,14 @@ function Told(props: ToldProps) {
           <p className="quote">{story.text}</p>
         )}
       </section>
-      <CheckNote check={story.check} about="story" forChild={part.question?.forChild !== undefined} />
+      <SomethingWrong what={{ kind: 'turn', id: story.id }} by={story.author} me={page.me} />
+      <CheckNote
+        check={story.check}
+        about="story"
+        forChild={part.question?.forChild !== undefined}
+        what={{ kind: 'turn', id: story.id }}
+        again={() => void flow.open()}
+      />
       {part.mayConfirm && <Confirm story={story} name={name} page={page} flow={flow} />}
       {isMain && isHeard(story) && (
         <p className="small soft" lang={langs.listen.confirm.done}>
@@ -203,9 +213,10 @@ function Confirm({ story, name, page: { doing }, flow }: ConfirmProps) {
   )
 }
 
-function Reply({ reply, page: { sound, members }, flow }: { reply: Turn } & Pick<Props, 'page' | 'flow'>) {
+function Reply({ reply, page: { me, sound, members }, flow }: { reply: Turn } & Pick<Props, 'page' | 'flow'>) {
   const copy = useWords()
   const name = nameIn(members, reply.author) ?? copy.somebody
+  const what = { kind: 'turn', id: reply.id } as const
   return (
     <div className="card">
       <div className="row">
@@ -225,6 +236,8 @@ function Reply({ reply, page: { sound, members }, flow }: { reply: Turn } & Pick
         )}
       </div>
       <SoundTrouble sound={sound} what={reply.id} />
+      <SomethingWrong what={what} by={reply.author} me={me} />
+      <CheckNote check={reply.check} what={what} again={() => void flow.open()} />
     </div>
   )
 }

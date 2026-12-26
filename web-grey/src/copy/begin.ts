@@ -141,6 +141,7 @@ export const begin = {
       checking: 'It is being checked. They can hear it as soon as that is done.',
       waiting: "We can't check it right now. They can hear it as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share.",
+      disputed: 'A person will look at it. Until then it stays with you.',
       too_long: "Your story is safe with us. It is longer than we can share for now, so your family can't hear it yet.",
     }),
     thanks: { open: say('{name} can hear your story now.'), closed: 'Your story has arrived.' },
