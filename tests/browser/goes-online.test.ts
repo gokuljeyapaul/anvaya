@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LIVE } from '@anvaya/shared'
+import { LIVE, ThreadId } from '@anvaya/shared'
 import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { inPage, openBrowser } from '../../scripts/integrate/browser.js'
@@ -174,13 +174,19 @@ describe.each(HERE)('$name', ({ id, folder }) => {
     if (missing.length > 0) skip(`It isn’t complete: ${missing.join(', and ')}`)
     const { call } = openClient({ send: there.visit, baseUrl: `${there.origin}/api`, origin: there.origin })
     must(await call('signUp', { ...ARJUN, language: 'en-IN' }))
-    must(await call('startCircle', { ...CIRCLE, teller: { ...CIRCLE.teller, language: 'ta-IN' } }))
+    const circle = must(await call('startCircle', { ...CIRCLE, teller: { ...CIRCLE.teller, language: 'ta-IN' } }))
     const how = { url: `${there.origin}/`, folder: work, pace: 0, waits: 20_000 }
     const arjun = await newPhone()
     const asked = await play(arjun, flowCalled('ask'), how)
     expect([asked.stoppedAt, asked.link, arjun.wrong]).toEqual([null, expect.stringContaining('/answer#'), []])
     // It is open by itself, as long as he is there.
     expect(arjun.lines).toContain(101)
+    // The question is looked at before anybody hears it. Until then, his link doesn't open.
+    await vi.waitFor(async () => {
+      const [thread] = must(await call('seeThreads', { circleId: circle.id })).items
+      const { turns } = must(await call('seeThread', { threadId: thread?.id ?? ThreadId.parse('') }))
+      expect(turns.map(({ check }) => check?.status ?? 'fine')).toEqual(['fine'])
+    }, PATIENCE)
     const appa = await newPhone()
     const answered = await play(appa, flowCalled('answer'), { ...how, url: asked.link ?? '' })
     expect([answered.steps.at(-1)?.name, answered.stoppedAt, appa.wrong]).toEqual(['answer.thanks', null, []])

@@ -86,7 +86,10 @@ export function runsAtCloudflare() {
     delete workerOptions.modulesRules
     const passOn = async (request: LocalRequest) => {
       const { method, url, headers } = request
-      const body = method === 'GET' || method === 'HEAD' ? {} : { body: await request.arrayBuffer() }
+      // The stand-ins read words as words, as they get them when nothing is in between.
+      const isJson = headers.get('content-type')?.includes('json') ?? false
+      const sent = isJson ? await request.text() : await request.arrayBuffer()
+      const body = method === 'GET' || method === 'HEAD' ? {} : { body: sent }
       const answer = await outside(url, { method, headers: [...headers], ...body })
       const { status, headers: said } = answer
       return new LocalResponse(await answer.arrayBuffer(), { status, headers: [...said] })

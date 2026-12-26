@@ -4,7 +4,7 @@ How to put Anvaya on the internet for the first time. You need a browser and a p
 
 **Nobody has followed this guide yet.** Everything was tested against stand-ins, never against the real services. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
 
-There are no screens to look at yet, only the part behind them. At the end, the address shows the teaser, and `/api/health` behind it answers `{"ok":true}`. When screens are chosen, `FRONT_PAGE` in [api/wrangler.jsonc](../api/wrangler.jsonc) goes from `teaser` to `app`, and the next release shows them instead.
+There are no screens to look at yet, only the part behind them. At the end, the address shows the teaser, and `/api/health` behind it answers `{"ok":true}`. When screens are chosen, a pull request says so in [online.json](../online.json), and the next release shows them instead: see [which design goes online](RELEASING.md#which-design-goes-online).
 
 Only want a page there for now, that says what is coming? See [Only the teaser](#only-the-teaser).
 
