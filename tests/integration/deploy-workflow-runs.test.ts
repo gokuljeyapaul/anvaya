@@ -142,6 +142,8 @@ describe('releasing', () => {
       ['the new one never answers', { fails: HEALTH }],
       ['something else answers', { health: { ok: true, version: 'v0.1.0' } }],
       ['it is not well', { health: { ok: false, version: 'v0.2.0' } }],
+      // The same release with a new key: only its deployment tells the new one from the old one.
+      ['the same release from before answers', { health: { ok: true, version: 'v0.2.0', deployment: '99-1' } }],
       ['a family could not use it', { fails: FAMILY, code: 1 }],
     ])(
       'is put back when %s',
@@ -155,13 +157,19 @@ describe('releasing', () => {
     )
 
     it(
-      'is left alone when all is well, or only a daily limit is reached, which is said',
+      'is left alone when all is well, or when the family was held up by something else, which is told',
       async () => {
         expect((await release({ known })).answering).toEqual(['made-up-new'])
-        const { code, summary, answering, ran } = await release({ fails: FAMILY, code: 2, known })
-        expect([code, answering]).toEqual([0, ['made-up-new']])
-        expect(summary).toContain('a daily limit is reached')
-        expect(ran.filter(({ what }) => what.includes(FAMILY))).toHaveLength(1)
+        expect((await release({ known })).outputs.tried).toBe('yes')
+        for (const [held, tried, said] of [
+          [2, 'limit', 'a daily limit is reached'],
+          [3, 'nobody looked', 'Sarvam didn’t answer in time'],
+        ] as const) {
+          const { code, summary, answering, ran, outputs } = await release({ fails: FAMILY, code: held, known })
+          expect([code, answering, outputs.tried]).toEqual([0, ['made-up-new'], tried])
+          expect(summary).toContain(said)
+          expect(ran.filter(({ what }) => what.includes(FAMILY))).toHaveLength(1)
+        }
       },
       SLOW,
     )
@@ -172,7 +180,7 @@ describe('releasing', () => {
         const moved = await release({ tagAt: 'd'.repeat(40), known: { answering: ['made-up-old'] } })
         expect(moved.code).not.toBe(0)
         expect([moved.at(MARK), moved.at(MIGRATE), moved.at(DEPLOY)]).toEqual([-1, -1, -1])
-        expect(moved.outputs.begun).toBe('')
+        expect(moved.outputs.begun).toBe('no')
         expect(moved.output).toContain('What was live before still is.')
         expect((await release({ fails: MIGRATE })).outputs.begun).toBe('yes')
       },
@@ -203,9 +211,38 @@ describe('releasing', () => {
   )
 
   it(
-    'tells the Worker which release it is',
+    'tells the Worker which release it is, and which deployment',
     async () => {
-      expect((await release()).one(DEPLOY)?.given.join('\n')).toContain('"VERSION":"v0.2.0"')
+      const given = (await release()).one(DEPLOY)?.given.join('\n')
+      expect(given).toContain('"VERSION":"v0.2.0"')
+      expect(given).toContain('"DEPLOYMENT":"123-1"')
+    },
+    SLOW,
+  )
+
+  it.each<[string, NonNullable<Parameters<typeof release>[0]>, string]>([
+    ['only the failed part is run again, days later', { chosenAt: '2' }, 'Run all jobs again'],
+    [
+      'something else went live since',
+      { before: 'v0.1.0', known: { health: { ok: true, version: 'v0.1.5' } } },
+      'v0.1.5',
+    ],
+    ['Sarvam refuses the key', { known: { sarvamSays: 403 } }, 'Sarvam refused the key'],
+  ])(
+    'touches nothing when %s',
+    async (_what, plan, said) => {
+      const { code, summary, output, at, outputs } = await release(plan)
+      expect(code).not.toBe(0)
+      expect([at(MARK), at(MIGRATE), at(DEPLOY), outputs.begun]).toEqual([-1, -1, -1, 'no'])
+      expect(summary + output).toContain(said)
+    },
+    SLOW,
+  )
+
+  it.each([0, 429, 500])(
+    'does not take it for a wrong key when Sarvam answers %s',
+    async (sarvamSays) => {
+      expect((await release({ known: { sarvamSays } })).code).toBe(0)
     },
     SLOW,
   )

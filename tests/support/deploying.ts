@@ -84,8 +84,10 @@ export function deploysHere() {
     variables = {},
     known = {},
     tagAt = COMMIT,
-    health = { ok: true, version: 'v0.2.0' },
+    health = { ok: true, version: 'v0.2.0', deployment: '123-1' },
     back = '',
+    before = '',
+    chosenAt = '1',
     ...plan
   }: {
     saved?: Record<string, string>
@@ -97,6 +99,9 @@ export function deploysHere() {
     health?: unknown
     /** Set when an older release is put online again. */
     back?: string
+    /** What was live when it was chosen, and at which try of the run that was. */
+    before?: string
+    chosenAt?: string
     /** The exit code of what fails. */
     code?: number
   } = {}) {
@@ -105,7 +110,7 @@ export function deploysHere() {
     await cloudflare.begin({ token: FOR_CLOUDFLARE.CLOUDFLARE_API_TOKEN, hyperdrives: [CONNECTED], ...known })
     const workflow = await readWorkflow('deploy.yml')
     const job = inside(inside(workflow.jobs).deploy)
-    const chosen = { version: 'v0.2.0', commit: COMMIT, back, live: 'went well' }
+    const chosen = { version: 'v0.2.0', commit: COMMIT, back, before, attempt: chosenAt, live: 'went well' }
     const { code, output, outputs, summary } = runJob(
       workflow,
       job,
@@ -116,7 +121,7 @@ export function deploysHere() {
         needs: { choose: { result: 'success', outputs: chosen } },
       },
       house,
-      { PATH: `${tools}${delimiter}${PATH}`, HOME, ...cloudflare.env },
+      { PATH: `${tools}${delimiter}${PATH}`, HOME, GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1', ...cloudflare.env },
     )
     const lines = (await readFile(join(tools, 'ran'), 'utf8').catch(() => '')).split('\n')
     const ran = lines.filter((line) => line !== '').map((line) => JSON.parse(line) as Ran)

@@ -157,6 +157,7 @@ it('says so when a daily limit is reached, which is no fault of Anvaya', async (
   expect(await ended, said()).toBe(2)
   expect(stepsIn(said(), 'no ')).toEqual(['Somebody else gets 404'])
   expect(said()).toContain('A daily limit is reached')
+  expect(said()).not.toContain('Sarvam')
   expect(await place.left()).toBe(0)
 })
 

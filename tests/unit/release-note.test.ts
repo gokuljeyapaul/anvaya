@@ -112,6 +112,15 @@ describe('the note', () => {
     expect(note).toContain('[#7](https://github.com/a/b/pull/7)')
   })
 
+  it('warns that going back would take away what repairs the safety of people', () => {
+    const last = (changes: Told['changes']) => noteOf({ ...told, changes }).split('## Going back')[1]
+    expect(last(told.changes)).not.toContain('Think twice')
+    const repair = change('Fix who sees a letter', [['M', 'api/src/access/can.ts']])
+    expect(last([...told.changes, repair])).toMatch(/Think twice[^]*Fix who sees a letter/)
+    const said = change('A security fix', [['M', 'web/src/x.ts']])
+    expect(last([said])).toContain('Think twice')
+  })
+
   it('never shows something that was left out as if it went well', () => {
     expect(note).toMatch(/\| Live test \| not tested \|/)
   })

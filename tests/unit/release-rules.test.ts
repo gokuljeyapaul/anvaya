@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../../scripts/release/plain.js'
-import { chooseRelease, nameOf, stateOf } from '../../scripts/release/releases.js'
-import type { Release } from '../../scripts/release/releases.js'
+import { chooseRelease, nameOf, stateFile, stateOf } from '../../scripts/release/releases.js'
+import type { Release, State } from '../../scripts/release/releases.js'
 import { scoreOf, WEIGHTS, whatFailed } from '../../scripts/release/score.js'
 import type { Proven } from '../../scripts/release/score.js'
 import { compareVersions, isVersion, newestOf, nextAfter } from '../../scripts/release/versions.js'
@@ -54,6 +54,8 @@ const EVERYTHING: Proven = {
   regression: 'success',
   compatible: 'success',
   live: 'success',
+  testingPlace: 'ready',
+  isFirst: false,
   isLiveNeeded: false,
   film: true,
   phones: true,
@@ -74,6 +76,7 @@ describe('how sure we are', () => {
 
   it.each<[string, Partial<Proven>]>([
     ['no live test', { live: 'skipped' }],
+    ['nothing to compare with', { isFirst: true }],
     ['no film', { film: false }],
     ['no real phones', { phones: false }],
     ['nobody who speaks Tamil', { tamil: false }],
@@ -114,8 +117,12 @@ describe('how sure we are', () => {
     [{ regression: 'cancelled', compatible: 'skipped' }, 2],
     [{ live: 'failure' }, 1],
     [{ live: 'cancelled' }, 1],
-    [{ live: 'skipped' }, 0],
-    [{ live: 'skipped', isLiveNeeded: true }, 1],
+    [{ live: 'skipped', testingPlace: 'missing' }, 0],
+    [{ live: 'skipped', testingPlace: 'missing', isLiveNeeded: true }, 1],
+    // Nobody knows whether there are keys, or there are and it never began.
+    [{ live: 'skipped', testingPlace: 'unknown' }, 1],
+    [{ live: 'skipped' }, 1],
+    [{ testingPlace: 'unknown' }, 1],
     // Whatever GitHub may answer one day that we never heard of.
     [{ regression: '' }, 1],
   ])('is no release at all when a must fails: %j', (less, many) => {
@@ -133,18 +140,23 @@ describe('the release that is deployed', () => {
     assets: [],
     ...more,
   })
-  const LIVE = nameOf('v0.2.0', 'live')
+  const MAKER = { login: 'github-actions[bot]' }
+  /** One that was deployed, or tried. Each time leaves a file, and the last one counts. */
+  const went = (tag: string, ...states: State[]) =>
+    one(tag, tag, {
+      assets: states.map((state, i) => ({ name: stateFile(i + 9, 1, state), url: '', uploader: MAKER })),
+    })
 
   it('is the newest one, when nobody says which', () => {
-    const all = [one('v0.9.0'), one('v0.10.0'), one('v0.2.0', LIVE)]
+    const all = [one('v0.9.0'), one('v0.10.0'), went('v0.2.0', 'live')]
     expect(chooseRelease(all, '')).toMatchObject({ release: { tag_name: 'v0.10.0' }, back: null })
   })
 
   it('goes back only past one that was deployed, or tried', () => {
-    const all = [one('v0.3.0'), one('v0.2.0', LIVE), one('v0.1.0')]
+    const all = [one('v0.3.0'), went('v0.2.0', 'live'), one('v0.1.0')]
     expect(chooseRelease(all, 'v0.1.0')).toMatchObject({ back: 'v0.2.0' })
     expect(chooseRelease(all, 'v0.2.0')).toMatchObject({ back: null })
-    const failed = [one('v0.3.0', nameOf('v0.3.0', 'failed')), one('v0.2.0', LIVE)]
+    const failed = [went('v0.3.0', 'failed'), went('v0.2.0', 'live')]
     expect(chooseRelease(failed, 'v0.2.0')).toMatchObject({ back: 'v0.3.0' })
   })
 
@@ -159,8 +171,11 @@ describe('the release that is deployed', () => {
     expect(why).toMatch(/\w+ \w+/)
   })
 
-  it('says in its name how it went', () => {
-    expect(stateOf(LIVE)).toBe('live')
-    expect(stateOf('v0.2.0')).toBeNull()
+  it('knows how it went from its files, whatever its title says', () => {
+    expect(stateOf(went('v0.2.0', 'live', 'was live', 'failed'))).toBe('failed')
+    expect(stateOf(went('v0.2.0', 'failed', 'live'))).toBe('live')
+    expect(stateOf(one('v0.2.0', nameOf('v0.2.0', 'live')))).toBeNull()
+    const byHand = [{ name: stateFile(1, 1, 'live'), url: '', uploader: { login: 'somebody' } }]
+    expect(stateOf(one('v0.2.0', 'v0.2.0', { assets: byHand }))).toBeNull()
   })
 })

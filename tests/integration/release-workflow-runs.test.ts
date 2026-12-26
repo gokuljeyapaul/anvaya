@@ -32,7 +32,13 @@ describe('Release, when it runs', () => {
         'POST /issues',
       ])
       expect(changes[0]?.sent).toEqual({ ref: 'refs/tags/v0.2.0', sha: commits().wall })
-      expect(changes[2]?.sent).toMatchObject({ version: 'v0.2.0', commit: commits().wall, live: 'went well' })
+      expect(changes[2]?.sent).toMatchObject({
+        version: 'v0.2.0',
+        commit: commits().wall,
+        live: 'went well',
+        last: 'v0.1.0',
+        run: 123,
+      })
       expect(on.releases.at(-1)).toMatchObject({ draft: false, prerelease: true, make_latest: 'false' })
 
       const note = String(changes[1]?.sent.body)
@@ -98,6 +104,16 @@ describe('Release, when it runs', () => {
 
       const needed = await release({ ...without, variable: (name) => (name === 'LIVE_TEST' ? 'required' : '') }, LAST())
       expect([needed.isRed, needed.changes]).toEqual([true, []])
+    },
+    SLOW,
+  )
+
+  it(
+    'refuses to compare with a release whose tag was moved',
+    async () => {
+      const { ran, changes, summary } = await release({}, { ...LAST(), tags: { 'v0.1.0': commits().wall } })
+      expect([ran.begin?.code, changes]).toEqual([1, []])
+      expect(summary).toContain('v0.1.0')
     },
     SLOW,
   )

@@ -73,10 +73,13 @@ describe.each([...LIVE, ...TESTING])('%s', (file) => {
     for (const job of jobs) {
       // Telling how a deployment went is the only thing that writes, and it knows no secret.
       const mayWrite = file === 'deploy.yml' && job === inside(inside(workflow.jobs).tell)
+      // Choosing looks up which workflow made a release, and knows no secret either.
+      const mayLook = file === 'deploy.yml' && job === inside(inside(workflow.jobs).choose)
+      const more = mayLook ? { actions: 'read' } : {}
       expect(job.permissions ?? { contents: 'read' }).toEqual(
-        mayWrite ? { contents: 'write', issues: 'write' } : { contents: 'read' },
+        mayWrite ? { contents: 'write', issues: 'write' } : { contents: 'read', ...more },
       )
-      if (mayWrite) expect(knowsSecrets(job)).toBe(false)
+      if (mayWrite || mayLook) expect(knowsSecrets(job)).toBe(false)
       expect(Number(words(job['timeout-minutes']))).toBeGreaterThan(0)
       expect(Number(words(job['timeout-minutes']))).toBeLessThanOrEqual(30)
       expect(job['continue-on-error']).toBeUndefined()
@@ -274,6 +277,13 @@ describe('a release', () => {
     expect(writes).toEqual(['publish'])
     const scripts = stepsOf(job('publish')).map(({ run }) => words(run))
     expect(scripts.filter(Boolean)).toEqual(['node scripts/release/publish.js'])
+  })
+
+  it('is compared with the commit that was released, wherever the tag is by now', () => {
+    const scripts = stepsOf(job('compatible')).map(({ run }) => words(run))
+    const get = scripts.find((one) => one.includes('git clone'))
+    expect(get).toContain('checkout --quiet "$LAST_COMMIT"')
+    expect(get).not.toContain('"$LAST"')
   })
 
   it('never puts what somebody typed or wrote into a script', () => {
