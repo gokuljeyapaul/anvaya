@@ -45,7 +45,7 @@ export { NoLongerAllowed } from './paid-ai'
 export { DAILY_SHARE_PAISE, DailyLimitReached, forgetSpendingOf } from './spending'
 export { askForTranslation, beginDraft, forgetTranslationsOf, madeForDraft, stopDrafts, translationOf } from './letters'
 export type { LetterSource } from './letters'
-export { beginReading, filesOfReadings, IS_A_PIECE, READING_PLACE, READING_STATUS, wordsOfStory } from './readings'
+export { beginReading, filesOfReadings, IS_A_PIECE, READING_STATUS, wordsOfStory } from './readings'
 export { IS_A_NEW_SOUND } from './steps'
 
 export interface JobsNeeds extends DailyLimits {

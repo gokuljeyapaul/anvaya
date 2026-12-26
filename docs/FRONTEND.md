@@ -219,10 +219,7 @@ Everything that others may see is looked at first, by an AI, also without a yes 
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
 
-- With `live: true`, open the live line: a `WebSocket` to `/api/v1/me/live`, without anything in its address. For each `ring`, ask at once. Send `ping` every 20 seconds, and when no `pong` comes back, close it.
-- While the line is open, ask every 60 seconds anyway. Without it, every `askAgainInSeconds`. Always ask at once when the line opens, and when the screen comes back to the front or online. A hidden screen asks nothing and has no line.
-- When the line closes, connect again after a pause that grows from 1 second to a minute, each a little different, or all phones would come at once. After 4401 ask first. After 4408 don't connect again.
-- **When in doubt, cover.** When neither an answer nor a sign of life on the line has come for 60 seconds, cover what others shared: "No connection. This comes back as soon as there is one." A recording that is playing may come to its end. Uncover only after `seeChanges` has answered. `web/src/changes/keep-up.ts` decides all of this, and has its tests.
+- Ask every `askAgainInSeconds` while the screen is visible, and at once when it comes back to the front or online. A hidden screen asks nothing.
 - For each thing in `gone`, take it off the screen and out of memory in the same moment, without a word about why. Stop it if it plays, take `src` away from every `audio`, `video` and `img` that showed it, call `load()`, and forget its address. Also when it is inside something else, such as a memory.
 - With `startAnew`, drop everything that others shared, and ask for it again.
 - With `hasNew`, ask again for what the screen shows. Say "Something new", and don't move what somebody is reading.

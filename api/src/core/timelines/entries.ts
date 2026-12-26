@@ -2,7 +2,7 @@ import type { ChildId, CircleId, Entry, Input, PersonId } from '@anvaya/shared'
 import { heardSince, mayHear } from '../../access/hearing'
 import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
-import { maySeePost } from '../../access/seeing-posts'
+import { isOpenIn, maySeePost } from '../../access/seeing-posts'
 import type { DatabasePort } from '../../integrations/ports'
 import { forChild } from '../for-child'
 import { named } from '../named'
@@ -39,12 +39,20 @@ interface Wanted {
   count: number
 }
 
-/** Someone's own arrived when they made it. Another's did when it first reached a circle they are in now. */
-const arrived = (table: 'post' | 'memory', maker: 'author_id' | 'owner_id') => `
+type Maker = 'author_id' | 'owner_id'
+
+/** Whether whoever looks may know that this is shared there. What waits is only for whoever made it. */
+const isKnownIn = (shared: string, table: 'post' | 'memory', maker: Maker) =>
+  `(${table}.${maker} = $1 or ${isOpenIn(shared)})`
+const isIn = (table: 'post' | 'memory', maker: Maker) => `exists (
+  select 1 from ${table}_circle at where at.${table}_id = ${table}.id and at.circle_id = $2 and ${isKnownIn('at', table, maker)})`
+
+/** Someone's own arrived when they made it. Another's did when it first opened in a circle they are in now. */
+const arrived = (table: 'post' | 'memory', maker: Maker) => `
   case when $2::uuid is null and ${table}.${maker} = $1 then ${table}.created_at else (
     select min(shared.shared_at) from ${table}_circle shared
       join circle_member mine on mine.circle_id = shared.circle_id and mine.person_id = $1 and mine.removed_at is null
-     where shared.${table}_id = ${table}.id and ($2::uuid is null or shared.circle_id = $2)) end`
+     where shared.${table}_id = ${table}.id and ${isKnownIn('shared', table, maker)} and ($2::uuid is null or shared.circle_id = $2)) end`
 
 /** JavaScript would lose the last three digits, and so skip or repeat entries that arrived together. */
 const EXACTLY = `to_char(arrived_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
@@ -63,7 +71,7 @@ const POSTS = `
          ${happenedOn('post')} as happened_on, post.author_id as from_id, null::uuid as thread_id, null::uuid as circle_id
     from post
    where ${maySeePost('$1')}
-     and ($2::uuid is null or exists (select 1 from post_circle where post_id = post.id and circle_id = $2))`
+     and ($2::uuid is null or ${isIn('post', 'author_id')})`
 
 const MEMORIES = `
   select memory.id, 'memory' as kind, ${arrived('memory', 'owner_id')} as arrived_at, ${happened('memory')} as happened,
@@ -71,7 +79,7 @@ const MEMORIES = `
          null::uuid as circle_id
     from memory
    where ${maySeeMemory('$1')}
-     and ($2::uuid is null or exists (select 1 from memory_circle where memory_id = memory.id and circle_id = $2))`
+     and ($2::uuid is null or ${isIn('memory', 'owner_id')})`
 
 const TURNS = `
   select turn.id, turn.kind, ${heardSince('$1')} as arrived_at, null::json as happened, null::integer as happened_on,
@@ -107,9 +115,11 @@ const IN_THESE_DAYS = `case when $3 = 'happened'
 
 /** Which circles the entries on this page are shared with. */
 const SHARED = `
-  select post_id as id, circle_id from post_circle where post_id in (select id from page)
+  select post.id, circle_id from post_circle at join post on post.id = at.post_id
+   where post.id in (select id from page) and ${isKnownIn('at', 'post', 'author_id')}
   union all
-  select memory_id, circle_id from memory_circle where memory_id in (select id from page)`
+  select memory.id, circle_id from memory_circle at join memory on memory.id = at.memory_id
+   where memory.id in (select id from page) and ${isKnownIn('at', 'memory', 'owner_id')}`
 
 /** The newest first, in one question to the database however many there are. */
 export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<EntryRow[]> {

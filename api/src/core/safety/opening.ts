@@ -1,7 +1,9 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
 import { OWN_CITY } from '../../access/safe'
+import { startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from './things'
+import { readersOf } from './watched'
 
 export interface OpeningNeeds {
   now: () => Date
@@ -19,10 +21,11 @@ export interface OpeningNeeds {
 export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia }: OpeningNeeds) {
   const arrives = (since: string) => `${since} >= (select closed_since from safety_check where id = $2)`
   const inCircles = (table: string) => async (tx: DatabasePort, id: string, checkId: string) => {
-    await tx.query(`update ${table}_circle set shared_at = now() where ${table}_id = $1 and ${arrives('shared_at')}`, [
-      id,
-      checkId,
-    ])
+    // What waits goes on waiting. The check and the wait end in any order, and neither opens anything for the other.
+    await tx.query(
+      `update ${table}_circle set shared_at = greatest(shared_at, now()) where ${table}_id = $1 and ${arrives('shared_at')}`,
+      [id, checkId],
+    )
   }
   const open: Record<Which['kind'], (tx: DatabasePort, id: string, checkId: string) => Promise<void>> = {
     post: inCircles('post'),
@@ -64,9 +67,11 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         [id],
       )
       if (replaced?.picture) await dropMedia(tx, replaced.picture)
+      await tellNew(tx, await readersOf(tx, { kind: 'person', id }))
     },
     async circle(tx, id) {
       await tx.query('update circle set name = coalesce(wanted_name, name), wanted_name = null where id = $1', [id])
+      await tellNew(tx, await readersOf(tx, { kind: 'circle', id }))
     },
     async thread(tx, id, checkId) {
       await tx.query(
@@ -75,6 +80,7 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
           where id = $1 and wanted_title is not null`,
         [id, checkId],
       )
+      await tellNew(tx, await readersOf(tx, { kind: 'thread', id }))
     },
     async invitation(tx, id, checkId) {
       const arrived = await tx.query(
@@ -92,6 +98,8 @@ export type Opening = ReturnType<typeof createOpening>
 
 /** Others read a name, a city and a picture where they stand, so closing them takes all of it away from there. */
 export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+  if (kind !== 'circle' && kind !== 'person' && kind !== 'thread') return
+  await startAnew(tx, await readersOf(tx, { kind, id }))
   if (kind === 'circle') {
     await tx.query(`update circle set wanted_name = coalesce(wanted_name, name), name = '?' where id = $1`, [id])
   }
@@ -112,3 +120,7 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
     [id],
   )
 }
+
+/** Others have it already, so a shorter limit comes too late for it. */
+export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
+  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0

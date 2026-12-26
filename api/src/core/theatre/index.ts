@@ -1,10 +1,12 @@
-import type { Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
+import type { CircleId, Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
 import { isTalking } from '../../access/hearing'
+import { peopleIn, startAnew } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
 
 interface Choice {
+  circleId: CircleId
   tellerId: PersonId
   /** Null for the rest of the circle, and for one of the two to whom this side of it is still closed. */
   viewerIs: 'asker' | 'teller' | null
@@ -57,6 +59,7 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
           [turnId, status, keepScenes, chooser, choice.tellerId],
         )
         if (saved.length === 0 && chooser !== choice.tellerId) return null
+        await takeOffScreens(tx, choice)
         return see(chooser, turnId, tx)
       })
     },
@@ -64,6 +67,11 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
 }
 
 export type Theatre = ReturnType<typeof createTheatre>
+
+/** Of one that everybody could see, there may be less now. */
+async function takeOffScreens(tx: DatabasePort, before: Choice): Promise<void> {
+  if (before.status === 'approved') await startAnew(tx, await peopleIn(tx, [before.circleId]))
+}
 
 /** Before their scenes go. New ones have to be looked at again, but a show that was turned off stays off. */
 export async function forgetApprovedShowsOf(tx: DatabasePort, teller: PersonId): Promise<void> {
@@ -96,7 +104,7 @@ function forAudience({ status, keepScenes }: Choice, scenes: Scene[] | null): Sh
 /** Null for anything but a story. */
 async function readChoice(db: DatabasePort, viewer: PersonId, turnId: TurnId): Promise<Choice | null> {
   const [choice] = await db.query<Choice>(
-    `select thread.teller_id as "tellerId", choice.status,
+    `select thread.circle_id as "circleId", thread.teller_id as "tellerId", choice.status,
             case when not ${isTalking('$2')} then null when thread.asked_by = $2 then 'asker' else 'teller' end as "viewerIs",
             choice.keep_scenes as "keepScenes", choice.chosen_by as "chosenBy"
        from turn

@@ -61,9 +61,10 @@ export function createMedia(needs: MediaNeeds) {
       return media
     },
 
-    async see(mediaId: MediaId): Promise<Output<'seeMedia'>> {
+    async see(viewer: PersonId, mediaId: MediaId): Promise<Output<'seeMedia'>> {
       const media = await read(db, mediaId)
-      const link = media.status === 'ready' ? await files.playLink(media.path) : null
+      const link =
+        media.status === 'ready' ? await needs.playLink(db, viewer, media.path, { kind: 'media', id: mediaId }) : null
       return { ...media, url: link?.url ?? null, expiresAt: link?.expiresAt ?? null }
     },
 

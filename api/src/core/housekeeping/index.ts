@@ -91,7 +91,7 @@ export function createHousekeeping(needs: HousekeepingNeeds) {
      */
     async cleanUp({ confirm, batch = BATCH, lost }: CleanUpInput): Promise<CleanUp> {
       const lines: Line[] = KINDS.map((kind) => ({ kind, count: 0, bytes: 0 }))
-      const listing: Listing | null = await attempt('lostFiles', () => listFiles(files))
+      const listing: Listing | null = await attempt('lostFiles', () => listFiles(db, files))
       if (!(await attempt('storage', () => begin({ confirm, batch, listing, lost })))) return { lines, missingFiles: 0 }
       const missing = listing && (await attempt('missingFiles', () => countMissing(db, files, listing)))
 

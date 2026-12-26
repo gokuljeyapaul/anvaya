@@ -59,8 +59,6 @@
     // Before others see what was private, or is for a child.
     "SHARE_WAIT_MINUTES": "10",
     "ASK_AGAIN_SECONDS": "5",
-    // "cloudflare" or "off". Without it, screens ask every few seconds.
-    "LIVE": "off",
     // How long a post, letter, question or reply may be, and a story told as an answer.
     "MESSAGE_MOST_SECONDS": "60",
     "STORY_MOST_SECONDS": "300",

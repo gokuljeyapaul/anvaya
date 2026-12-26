@@ -8,6 +8,7 @@ import { readLetters } from '../letters'
 import { MEDIA } from '../media'
 import { happened, readPosts } from '../posts'
 import { named } from '../named'
+import { waitsOf } from '../sharing'
 import { isoTime } from '../time'
 
 export const CHANGED_AT = isoTime('memory.changed_at')
@@ -20,6 +21,7 @@ export async function readMemories(db: DatabasePort, viewer: PersonId, memoryIds
     `select memory.id, ${named('owner')} as owner, memory.title, memory.text,
             ${sharedCheck('memory', '$1')} as check, ${happened('memory')} as happened,
             case when memory.owner_id = $1 then ${isoTime('memory.created_at')} end as "createdAt",
+            ${waitsOf('memory', 'memory.owner_id = $1')} as waits,
             case when memory.owner_id = $1 then ${CHANGED_AT} end as "changedAt",
             case when memory.owner_id = $1 then
               (select coalesce(json_agg(circle_id order by shared_at, circle_id), '[]')

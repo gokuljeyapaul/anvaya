@@ -1,5 +1,4 @@
 import type { Safety } from '../core/safety'
-import { AppError } from './app-error'
 import { allow, DONE, orInvalid, orMissing, orRefused, whole } from './results'
 import type { Handlers } from './types'
 
@@ -14,11 +13,7 @@ export function createSafetyHandlers(safety: Safety) {
       return DONE
     },
 
-    report: async ({ what: { kind, id }, category }, { caller }) => {
-      // Nobody has a tag yet.
-      if (kind === 'tag') throw new AppError('not_ready')
-      return orRefused(await reports.report(caller.personId, { what: { kind, id }, category }))
-    },
+    report: async (input, { caller }) => orRefused(await reports.report(caller.personId, input)),
     seeReports: async (paging, { caller }) => orInvalid(await reports.of(caller.personId, paging)),
     takeBackReport: async (input, { caller }) => {
       orMissing((await reports.takeBack(caller.personId, input)) || null)

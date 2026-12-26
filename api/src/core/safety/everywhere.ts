@@ -1,14 +1,18 @@
+import type { PersonId } from '@anvaya/shared'
+import { isClosedFile } from '../../access/safe'
+import { startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClosedFiles } from './closed-files'
 import type { Due } from './closed-files'
 import type { Looking } from './looking'
 import { contentOf, holdThing, readThing, whatHolds } from './things'
 import type { SharedFile, Which } from './things'
+import { readersOf, watched } from './watched'
 
 const OPEN = ['fine', 'reported']
 
 /** Closes a file wherever it is, whoever shared it, and undoes that. */
-export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret: string) {
+export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret: string, now: () => Date) {
   const closed = createClosedFiles(db)
 
   /** Closes it until it was looked at again, unless it is as it should be. Held first: it may just be shared somewhere else. */
@@ -19,12 +23,27 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
       if (!thing) return
       const paths = thing.files.map(({ path }) => path)
       const opens = isOpen && !(await createClosedFiles(tx).isReportedHere(paths, thing))
-      await tx.query(
-        `update safety_check set status = 'checking', about = null, content = $2, pending = $3::jsonb, attempts = 0,
+      const content = await contentOf(linkSecret, thing)
+      await watched(tx, which, now(), () =>
+        tx.query(
+          `update safety_check set status = 'checking', about = null, content = $2, pending = $3::jsonb, attempts = 0,
                 began_at = now(), next_try_at = now(), closed_since = case when status = 'fine' then now() else closed_since end
           where ${which.kind}_id = $1 and status = any($4) and coalesce(about, 'child_sexual') = 'child_sexual'`,
-        [which.id, await contentOf(linkSecret, thing), JSON.stringify(thing), opens ? ['held', 'unsure'] : OPEN],
+          [which.id, content, JSON.stringify(thing), opens ? ['held', 'unsure'] : OPEN],
+        ),
       )
+    })
+  }
+
+  /** A picture of somebody closes by itself, without a check of its own, so nothing else would tell their screens. */
+  async function takeFacesOff(print: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      const faces = await tx.query<{ id: PersonId }>(
+        `select person.id from person join media on media.id = person.picture_id where media.print = $1 and ${isClosedFile}
+          order by person.id`,
+        [print],
+      )
+      for (const { id } of faces) await startAnew(tx, await readersOf(tx, { kind: 'person', id }))
     })
   }
 
@@ -60,6 +79,7 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     const answer = await askAbout(print, due.becauseOf)
     // Nobody is looked at again for a picture of theirs: that is closed by itself.
     for (const which of await whatHolds(db, print)) await follow(which, answer === 'open')
+    await takeFacesOff(print)
     return areAllFound && answer !== 'no answer'
   }
 

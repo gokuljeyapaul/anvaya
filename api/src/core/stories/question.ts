@@ -1,6 +1,7 @@
-import type { ForChild, Language, Output, ThreadId, TurnId } from '@anvaya/shared'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { ForChild, Language, Output, PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
 import { forChild } from '../for-child'
+import type { PlayLink } from '../links'
 import type { ReadAloudOf } from './describing'
 
 /** Recordings from before there was a list of files have no row in it. */
@@ -19,9 +20,8 @@ interface QuestionRow {
 /** What a private link shows, and says aloud. */
 export async function seeQuestion(
   db: DatabasePort,
-  threadId: ThreadId,
-  readAloudOf: ReadAloudOf,
-  files: Pick<FilesPort, 'playLink'>,
+  { threadId, personId }: { threadId: ThreadId; personId: PersonId },
+  { readAloudOf, playLink }: { readAloudOf: ReadAloudOf; playLink: PlayLink },
 ): Promise<Output<'seeQuestion'>> {
   const [question] = await db.query<QuestionRow>(
     `select asker.name as "askedBy", coalesce(called.name, teller.name) as "tellerName", teller.language,
@@ -39,13 +39,14 @@ export async function seeQuestion(
   )
   if (!question) throw new Error('A link has no question')
   const { audioPath, turnId, forChild: child, ...rest } = question
-  const made = await readAloudOf(db, turnId)
+  const made = await readAloudOf(db, turnId, personId)
+  const original = audioPath && (await playLink(db, personId, audioPath, { kind: 'turn', id: turnId }))
   return {
     ...rest,
     ...(child && { forChild: child }),
     threadId,
     question: made?.text ?? rest.question,
     readAloudUrl: made?.url ?? null,
-    originalUrl: audioPath && (await files.playLink(audioPath)).url,
+    originalUrl: original ? original.url : null,
   }
 }

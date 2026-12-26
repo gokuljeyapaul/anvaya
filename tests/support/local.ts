@@ -23,7 +23,6 @@ export interface Local {
   url: () => string
   /** Keeps its cookies through a restart, as a phone would. */
   browser: (linkUrl?: string, origin?: string) => Call
-  cookiesOf: (call: Call) => string
   close: () => Promise<void>
   /** Closes, then starts again with the same settings and folder. */
   restart: () => Promise<void>
@@ -50,7 +49,6 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
     return {
       url: () => current.url,
       browser: browsersFor(() => current.url, settings.WEB_ORIGIN),
-      cookiesOf: (call) => cookies.get(call)?.() ?? '',
       close,
       restart: async () => {
         await close()
@@ -60,7 +58,6 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
   }
 }
 
-const cookies = new WeakMap<Call, () => string>()
 /** Browsers for a server that is already running somewhere on this machine. */
 export function browsersFor(url: () => string, webOrigin = LOCAL_ORIGIN): Local['browser'] {
   return (linkUrl, origin = webOrigin) => {
@@ -68,9 +65,7 @@ export function browsersFor(url: () => string, webOrigin = LOCAL_ORIGIN): Local[
       const { pathname, search } = new URL(request.url)
       return realFetch(new Request(url() + pathname + search, request))
     }
-    const opened = openBrowser({ send, origin, linkUrl })
-    cookies.set(opened.call, opened.cookies)
-    return opened.call
+    return openBrowser({ send, origin, linkUrl }).call
   }
 }
 

@@ -15,8 +15,6 @@ interface WorkerSettings {
   vars?: Record<string, string>
   secrets?: { required?: string[] }
   triggers?: { crons?: string[] }
-  durable_objects?: { bindings?: { name: string; class_name: string }[] }
-  migrations?: { tag: string; new_classes?: string[]; new_sqlite_classes?: string[] }[]
   assets?: { directory?: string; binding?: string; not_found_handling?: string; run_worker_first?: unknown }
   routes?: { pattern: string; custom_domain?: boolean; zone_name?: string }[]
   hyperdrive?: { binding: string }[]
@@ -95,13 +93,4 @@ it('names every secret, so none can be forgotten, and writes none of them down',
 it('Cloudflare keeps our own reports, but not every request: those would hold private links', () => {
   expect(settings.observability?.enabled).toBe(true)
   expect(settings.observability?.logs?.invocation_logs).toBe(false)
-})
-
-/** The free plan knows only objects that keep things with SQLite, and an object without its class stops the release. */
-it('has one object for the live lines of each person, of the kind that the free plan allows', () => {
-  const { durable_objects: objects, migrations = [], vars } = settings
-  expect(objects?.bindings).toEqual([{ name: 'LIVE_LINES', class_name: 'LiveLines' }])
-  expect(migrations.flatMap((one) => one.new_sqlite_classes ?? [])).toEqual(['LiveLines'])
-  expect(migrations.flatMap((one) => one.new_classes ?? [])).toEqual([])
-  expect(vars?.LIVE).toBe('cloudflare')
 })

@@ -35,7 +35,6 @@ export interface Changes {
   startAnew: boolean
   gone: { kind: string; id: string }[]
   hasNew: boolean
-  live: boolean
   next: string
   askAgainInSeconds: number
 }

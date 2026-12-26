@@ -51,8 +51,8 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
+| See who would see it before sharing it, and stop it before it opens          | Owner                 | Yes             |
 | See only certain days of a timeline                                          | Member                | Yes             |
-| See who would see it before sharing it, and stop it before it opens          | Owner                 | Not yet         |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
 | Gather and share a memory                                                    | Owner                 | Yes             |
 | **Voices and children**                                                      |                       |                 |
@@ -62,7 +62,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Ask something for their child                                                | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
-| Hear what an open screen has to take away                                    | Member                | Not yet         |
+| Hear what an open screen has to take away                                    | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
 | **Keep safe**                                                                |                       |                 |
 | Agree that what they share is checked first                                  | Member                | Yes             |
@@ -328,5 +328,4 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **A tag isn't in the relationship.** That is what I call somebody and nobody else sees it. A tag is what they say of themselves to the whole circle. Two rules, so two addresses.
 - **`/children/{id}/parents/me` is refused by its handler.** Whoever was asked is no parent yet, so `look_after` can't say who may.
 - **`/me/changes` isn't a list**, and holds nothing to read. It says what to drop, and that asking again is worth it. So there is one way out for private things, and each time access is checked.
-- **`GET /me/live` isn't in the tables**, because it is no request with an answer. It opens the line that says "ask again".
 - **Keeping something for oneself has no address of its own.** A memory that is shared with nobody does it.

@@ -2,6 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
+import type { ChangesDoor } from '../core/changes'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -12,6 +13,7 @@ import type { Passkeys } from '../core/passkeys'
 import type { Posts } from '../core/posts'
 import type { Readings } from '../core/readings'
 import type { Safety } from '../core/safety'
+import type { SharingDoor } from '../core/sharing'
 import type { Stories } from '../core/stories'
 import type { Theatre } from '../core/theatre'
 import type { Timelines } from '../core/timelines'
@@ -23,12 +25,14 @@ import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
 import { createSafetyHandlers } from './safety-handlers'
+import { createSharingHandlers } from './sharing-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
 import type { RefuseLink } from './results'
 import type { Handlers } from './types'
 
 export interface Modules {
+  changes: ChangesDoor
   children: Children
   circles: Circles
   closing: Closing
@@ -47,6 +51,7 @@ export interface Modules {
   timelines: Timelines
   readings: Readings
   safety: Safety
+  sharing: SharingDoor
   stories: Stories
   words: Words
   theatre: Theatre
@@ -59,6 +64,7 @@ export interface Modules {
 
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
+  changes,
   children,
   circles,
   closing,
@@ -77,6 +83,7 @@ export function createHandlers({
   timelines,
   readings,
   safety,
+  sharing,
   stories,
   words,
   theatre,
@@ -93,6 +100,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createSharingHandlers({ sharing, changes }),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))
@@ -159,18 +167,10 @@ export function createHandlers({
       if (!(await memories.remove(memoryId))) throw new AppError('not_found')
       return DONE
     },
-    shareMemory: async (input, { caller }) => {
-      allow(await memories.share(caller.personId, input), 'shared')
-      return DONE
-    },
-    unshareMemory: async (input) => {
-      await memories.unshare(input)
-      return DONE
-    },
 
     startMedia: async (input, { caller }) => orRefused(await media.start(caller.personId, input)),
     finishMedia: async ({ mediaId }) => orInvalid(await media.finish(mediaId)),
-    seeMedia: ({ mediaId }) => media.see(mediaId),
+    seeMedia: ({ mediaId }, { caller }) => media.see(caller.personId, mediaId),
     deleteMedia: async ({ mediaId }) => {
       allow(await media.remove(mediaId), 'removed')
       return DONE
@@ -182,14 +182,6 @@ export function createHandlers({
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
     deletePost: async ({ postId }) => {
       if (!(await posts.remove(postId))) throw new AppError('not_found')
-      return DONE
-    },
-    sharePost: async (input, { caller }) => {
-      allow(await posts.share(caller.personId, input), 'shared')
-      return DONE
-    },
-    unsharePost: async (input) => {
-      await posts.unshare(input)
       return DONE
     },
     seeTimeline: async (paging, { caller }) => orInvalid(await timelines.own(caller.personId, paging)),
@@ -239,8 +231,8 @@ export function createHandlers({
       await stories.deleteTurn(turnId)
       return DONE
     },
-    play: async ({ turnId }) => {
-      const link = await stories.play(turnId)
+    play: async ({ turnId }, { caller }) => {
+      const link = await stories.play(caller.personId, turnId)
       if (!link) throw new AppError('not_found')
       return orRefused(link)
     },

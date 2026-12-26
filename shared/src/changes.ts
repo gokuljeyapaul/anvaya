@@ -15,8 +15,6 @@ export const Changes = z.object({
   gone: z.array(Gone),
   /** Something new can be seen. A screen finds it by asking as usual. */
   hasNew: z.boolean(),
-  /** There is a live line to open. While it is false, ask every `askAgainInSeconds`. */
-  live: z.boolean(),
   /** To send as `since` the next time. */
   next: z.string(),
   /** How long to wait before asking again while there is no live connection. */

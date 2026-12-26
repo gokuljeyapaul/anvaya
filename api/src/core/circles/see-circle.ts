@@ -7,15 +7,14 @@ import { named } from '../named'
 
 /** The circle as one person sees it: names like "Appa" belong to whoever is looking. */
 export async function findCircle(db: DatabasePort, viewer: PersonId, circleId: CircleId): Promise<Circle | null> {
-  const [circle] = await db.query<Unchecked<Omit<Circle, 'members' | 'withoutChildren'>>>(
+  const [circle] = await db.query<Unchecked<Omit<Circle, 'members'>>>(
     `select id, ${nameFor('circle', '$2')} as name, ${checkFor({ kind: 'circle', id: 'circle.id' }, '$2')} as check
        from circle where id = $1`,
     [circleId, viewer],
   )
   if (!circle) return null
 
-  // Nobody has a tag yet, and no circle is without children.
-  return { ...leaveOutCheck(circle), withoutChildren: false, members: await readMembers(db, viewer, circleId) }
+  return { ...leaveOutCheck(circle), members: await readMembers(db, viewer, circleId) }
 }
 
 /** The same for one of them. Null when they aren't in it. */
@@ -28,13 +27,13 @@ export async function seeMember(
 }
 
 /** Everybody, or only one of them. */
-async function readMembers(
+function readMembers(
   db: DatabasePort,
   viewer: PersonId,
   circleId: CircleId,
   only: PersonId | null = null,
 ): Promise<Member[]> {
-  const members = await db.query<Omit<Member, 'tag'>>(
+  return db.query<Member>(
     `select person.id, ${nameFor('person', '$2')} as name, person.language, person.login_id is not null as joined, ${cityFor('$2')} as city,
             case when ${maySeePictureOf('person.id', '$2')} then person.picture_id end as "pictureId",
             member.role, called.name as "callName", case when host.id is not null then ${named('host')} end as "invitedBy",
@@ -54,7 +53,6 @@ async function readMembers(
       order by member.role <> 'core', person.name, person.id`,
     [circleId, viewer, only],
   )
-  return members.map((member) => ({ ...member, tag: null }))
 }
 
 export async function seeCircle(...which: Parameters<typeof findCircle>): Promise<Circle> {

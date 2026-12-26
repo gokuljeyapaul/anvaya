@@ -4,6 +4,7 @@ import type { Counting } from '../../access/counting'
 import { isStillCore } from '../../access/core-member'
 import { isFine, wasOpened } from '../../access/safe'
 import { hashOfLink, newSecretToken } from '../../access/secret-token'
+import { endLinksTo } from '../../access/sight'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
@@ -129,7 +130,31 @@ interface Teller {
 }
 
 export async function cancelLinks(db: DatabasePort, threadId: ThreadId): Promise<void> {
-  await db.query('update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null', [threadId])
+  await db.transaction(async (tx) => {
+    const holders = await tx.query<{ id: PersonId }>(
+      'update link set cancelled_at = now() where thread_id = $1 and cancelled_at is null returning person_id as id',
+      [threadId],
+    )
+    endFor(tx, holders)
+  })
+}
+
+/** Whoever made them leaves the circle, or doesn't run it any more. The links open nothing then, though they still count. */
+export async function stopLinksOf(tx: DatabasePort, maker: PersonId, circleId: CircleId): Promise<void> {
+  const holders = await tx.query<{ id: PersonId }>(
+    `select link.person_id as id from link join thread on thread.id = link.thread_id
+      where thread.asked_by = $1 and thread.circle_id = $2 and used_at is null and cancelled_at is null and expires_at > now()`,
+    [maker, circleId],
+  )
+  endFor(tx, holders)
+}
+
+function endFor(tx: DatabasePort, holders: { id: PersonId }[]): void {
+  endLinksTo(
+    tx,
+    holders.map(({ id }) => id),
+    'all',
+  )
 }
 
 /** True for exactly one caller, even when two answers arrive together. Never once it was cancelled. */
