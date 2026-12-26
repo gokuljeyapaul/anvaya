@@ -28,20 +28,33 @@ export const peopleIn = (event, others) => [
   ...new Set([event?.pull_request?.user?.login, event?.sender?.login, ...others]),
 ]
 
+/** @typedef {(login: string) => Promise<{ status: number, body: any }>} Look asks GitHub what somebody may do here */
+
 /**
- * Whether each of them is an owner now. Whatever isn't a clear yes is a no.
+ * What all of them are at this moment: `owners`, or `write` when some only work here. Whatever isn't clear is `none`.
  *
  * @param {(string | undefined)[]} people
- * @param {(login: string) => Promise<{ status: number, body: any }>} look asks GitHub what somebody may do here
+ * @param {Look} look
  */
-export async function areOwners(people, look) {
-  if (people.length === 0) return false
+export async function standingOf(people, look) {
+  if (people.length === 0) return 'none'
+  const all = new Set()
   for (const login of people) {
-    if (login === undefined || !LOGIN.test(login)) return false
-    const { status, body } = await look(login).catch(() => ({ status: 0, body: null }))
-    const user = body?.user
-    const isThem = user?.type === 'User' && String(user.login).toLowerCase() === login.toLowerCase()
-    if (status !== 200 || body?.permission !== 'admin' || !isThem) return false
+    all.add(login !== undefined && LOGIN.test(login) ? await oneOf(login, look) : 'none')
+    if (all.has('none')) return 'none'
   }
-  return true
+  return all.has('write') ? 'write' : 'owners'
 }
+
+/** @param {string} login @param {Look} look */
+async function oneOf(login, look) {
+  const { status, body } = await look(login).catch(() => ({ status: 0, body: null }))
+  const user = body?.user
+  const isThem = user?.type === 'User' && String(user.login).toLowerCase() === login.toLowerCase()
+  if (status !== 200 || !isThem) return 'none'
+  if (body.permission === 'admin') return 'owners'
+  return ['write', 'maintain'].includes(body.permission) ? 'write' : 'none'
+}
+
+/** @param {(string | undefined)[]} people @param {Look} look */
+export const areOwners = async (people, look) => (await standingOf(people, look)) === 'owners'

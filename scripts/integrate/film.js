@@ -43,7 +43,7 @@ export async function film(designs, out) {
     browser = await openBrowser(voice)
     for (const design of designs) {
       const films = /** @type {Awaited<ReturnType<typeof cut>>[]} */ ([])
-      const onTake = async (/** @type {import('./play.js').Take} */ take) => {
+      const make = async (/** @type {import('./play.js').Take} */ take) => {
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
         const made = await cut(take, { tab, design: design.name, folder: work, out, name })
@@ -53,7 +53,14 @@ export async function film(designs, out) {
         if (take.steps.some(({ n }) => n !== take.stoppedAt)) films.push(made)
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)
       }
+      // One after the other, while the next is played already.
+      let making = Promise.resolve()
+      const onTake = async (/** @type {import('./play.js').Take} */ take) => {
+        making = making.then(() => make(take))
+        making.catch(() => {})
+      }
       done.push(await playDesign(design, { browser, voice, work, note, onTake, until }))
+      await making
       if (films.length > 0) {
         const all = films.map(({ film }) => film)
         await joinFilms(all, work, join(out, `${design.id}-whole.mp4`))

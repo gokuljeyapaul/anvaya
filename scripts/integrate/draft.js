@@ -1,4 +1,5 @@
 import { ask, askGraphQl, print, pullNumber, say } from './github.js'
+import { standingStill } from './now.js'
 
 const TO_DRAFT = `mutation ($id: ID!) {
   convertPullRequestToDraft(input: { pullRequestId: $id }) { pullRequest { isDraft } }
@@ -6,6 +7,7 @@ const TO_DRAFT = `mutation ($id: ID!) {
 
 /** `was`, `made`, or `no` when GitHub doesn't let us. Then the comment asks for it. */
 async function makeDraft() {
+  if ((await standingStill()) !== 'owners') return 'no'
   // What GitHub told the run may be old by now.
   const { body: pull } = await ask('GET', `/pulls/${pullNumber()}`)
   if (pull?.draft === true) return 'was'

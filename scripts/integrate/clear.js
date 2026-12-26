@@ -1,4 +1,7 @@
-import { event, print } from './github.js'
+import { event, must, print } from './github.js'
 import { takeAway } from './release.js'
 
-print(`${String(await takeAway(Number(event().pull_request.number)))} files are gone.`)
+const number = Number(event().pull_request.number)
+// It may be open again by now, with new films.
+const { state } = await must('GET', `/pulls/${String(number)}`)
+print(state === 'closed' ? `${String(await takeAway(number))} files are gone.` : 'It is open again, so all stays.')

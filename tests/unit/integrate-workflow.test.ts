@@ -88,6 +88,8 @@ describe('integrate-it', () => {
       })
       const told = { action: 'synchronize' }
       expect(Boolean(works(words(job(name).if), told, needs('yes'))), name).toBe(true)
+      // Somebody who works here is told why nothing happens, and that is all.
+      expect(Boolean(works(words(job(name).if), told, needs('write'))), name).toBe(name === 'tell')
       for (const may of ['no', '']) expect(Boolean(works(words(job(name).if), told, needs(may))), name).toBe(false)
     }
   })
@@ -116,9 +118,9 @@ describe('integrate-it', () => {
     expect(job('may').permissions).toEqual({ contents: 'read', 'pull-requests': 'read' })
     expect(job('draft').permissions).toEqual({ contents: 'write', 'pull-requests': 'write' })
     expect(job('film').permissions).toEqual({ contents: 'read' })
-    expect(job('keep').permissions).toEqual({ contents: 'write' })
+    expect(job('keep').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
     expect(job('tell').permissions).toEqual({ contents: 'read', issues: 'write', 'pull-requests': 'write' })
-    expect(job('clear').permissions).toEqual({ contents: 'write' })
+    expect(job('clear').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
   })
 
   it('lets no job with rights see the code of the pull request, or install anything', () => {
@@ -182,7 +184,9 @@ describe('the player', () => {
 
   it('has no cache anywhere, because the deploy with the live keys would read what was put into it', async () => {
     for (const name of ['integrate-it.yml', 'play.yml']) {
-      expect((await textOf(name)).replaceAll('package-manager-cache: false', '')).not.toMatch(/^[^#]*cache/im)
+      expect((await textOf(name)).replaceAll('package-manager-cache: false', '')).not.toMatch(
+        /^[^#]*cache(?!-mode: none$)/im,
+      )
     }
     // Left to itself, setup-node may keep one.
     const node = stepsOf(play()).filter(({ uses }) => words(uses).includes('setup-node'))

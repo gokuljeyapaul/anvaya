@@ -4,13 +4,15 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
-import { openHouse, PROJECT } from './house.js'
+import { eventually, openHouse, PROJECT } from './house.js'
 import { play } from './play.js'
 import { openSite } from './site.js'
 /** @import { Browser } from './browser.js' */
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
+
+const STORY_WITHIN_MS = 30_000
 
 /**
  * Builds a design and plays its flows with the backend in rehearsal, one after the other.
@@ -48,7 +50,7 @@ export async function playDesign(
       }
       flow = one.id
       if (one.id === 'answer') link ??= await house.asked()
-      if (one.id === 'listen' && !(await house.hasNews())) await house.answered(await house.asked())
+      if (one.id === 'listen') await needsStory(house, requests)
       const tab = await browser.newPhone()
       if (one.id === 'listen') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
@@ -76,6 +78,20 @@ export async function playDesign(
   await house?.close()
   site.close()
   return { id: design.id, flows, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+}
+
+/**
+ * There has to be a story to listen to. When Appa has told his in the flow before, it may still be looked at, and his
+ * next link wouldn't open any more.
+ *
+ * @param {Pick<Awaited<ReturnType<typeof openHouse>>, 'hasNews' | 'asked' | 'answered'>} house
+ * @param {Pick<Asked, 'method' | 'path' | 'status'>[]} requests
+ */
+export async function needsStory(house, requests) {
+  const isAnswer = (/** @type {typeof requests[0]} */ { method, path, status }) =>
+    method === 'PUT' && path.startsWith('/v1/question/answer') && status >= 200 && status < 300
+  if (requests.some(isAnswer)) await eventually(STORY_WITHIN_MS, house.hasNews)
+  else if (!(await house.hasNews())) await house.answered(await house.asked())
 }
 
 /** @param {import('./browser.js').Tab} tab @param {string} url @param {[string, string][]} cookies */

@@ -63,12 +63,13 @@ function readDesign(design) {
 
 /** @param {any} flow @returns {Flow | null} */
 function readFlow(flow) {
-  if (!isLike(FLOW, flow?.id)) return null
+  // When it isn't clear where it stopped, it wasn't played. Null has to be said for "to the end".
+  if (!isLike(FLOW, flow?.id) || !(flow.stoppedAt === null || isStep(flow.stoppedAt))) return null
   const steps = listOf(flow.steps, STEPS_MAX, (step) =>
     isStep(step?.n) ? { n: step.n, name: plain(step.name), says: plain(step.says) } : null,
   )
   const once = steps.filter(({ n }, i) => steps.findIndex((other) => other.n === n) === i)
-  return { id: flow.id, stoppedAt: isStep(flow.stoppedAt) ? flow.stoppedAt : null, steps: once }
+  return { id: flow.id, stoppedAt: flow.stoppedAt, steps: once }
 }
 
 /** @param {any} gap @returns {Gap | null} */
