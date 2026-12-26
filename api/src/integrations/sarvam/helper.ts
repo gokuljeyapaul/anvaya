@@ -71,7 +71,9 @@ export function createHelper(call: CallSarvam): HelperPort {
 /** Whatever isn't exactly one of ours counts as not understood. */
 function understoodIn(answer: unknown, names: string[]): Understood {
   try {
-    const { want, name = null } = (answerIn(answer) ?? {}) as { want?: unknown; name?: unknown }
+    const { want, name: written = null } = (answerIn(answer) ?? {}) as { want?: unknown; name?: unknown }
+    // Now and then it writes the word instead of leaving the name out.
+    const name = written === 'null' && !names.includes(written) ? null : written
     if (typeof want !== 'string' || !Object.hasOwn(WANTS, want)) return NOBODY
     if (name === null) return { want, name }
     return typeof name === 'string' && names.includes(name) ? { want, name } : NOBODY
