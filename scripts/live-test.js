@@ -24,10 +24,10 @@ const AS_IT_IS_HERE = {
   EMAIL: 'off',
   AI: 'rehearsal',
   PORT: '0',
-  // The most that one run can ever open, whatever goes wrong.
-  NEW_ACCOUNTS_DAILY_MAX: '120',
+  // All journeys together open about 155. Something that opens them without end is stopped.
+  NEW_ACCOUNTS_DAILY_MAX: '200',
 }
-const LONGEST_MS = 15 * 60_000
+const LONGEST_MS = 22 * 60_000
 const START_MS = 60_000
 const PATIENCE_MS = 10_000
 const root = fileURLToPath(new URL('..', import.meta.url))

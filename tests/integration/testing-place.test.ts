@@ -259,7 +259,7 @@ describe('the place for testing', () => {
       async () => {
         await place.run(SET_UP, { RUN: 'one' })
         await leavesThings(place)
-        await db.exec(`update building.live_test set began_at = began_at - interval '41 minutes'`)
+        await db.exec(`update building.live_test set began_at = began_at - interval '46 minutes'`)
         expect((await place.run(EMPTY, { RUN: 'two' })).code).toBe(0)
         expect(await place.left()).toEqual(NOTHING)
       },
@@ -282,6 +282,7 @@ describe('the place for testing', () => {
         expect(runs).toBe(3)
         await db.exec(`update building.live_test set began_at = began_at - interval '25 hours'`)
         expect((await place.run(SET_UP, { RUN: 'tomorrow' })).code).toBe(0)
+        await place.run(EMPTY, { RUN: 'tomorrow' })
 
         await db.exec(`insert into building.live_test select 'before', now() - n * interval '15 hours', now()
           from generate_series(2, 45) n`)
