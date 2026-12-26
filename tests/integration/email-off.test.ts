@@ -51,6 +51,12 @@ describe('while nobody sends email', () => {
     expect(await invites(world.browser(), circle)).toEqual({ ok: false, error: 'sign_in_required' })
   })
 
+  it('a screen learns before whether a new password can come by email, so it never offers what isn’t there', async () => {
+    const limits = async (world: World) => must(await world.browser()('seeLimits', {}))
+    expect(await limits(await quiet())).not.toHaveProperty('newPasswordByEmail')
+    expect(await limits(await createWorld())).toHaveProperty('newPasswordByEmail', true)
+  })
+
   it('asking for a new password says it can’t be done here, the same for everybody', async () => {
     const world = await quiet()
     await newPerson(world, 'Meera')
