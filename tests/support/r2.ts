@@ -41,6 +41,12 @@ export interface StandInR2 {
   refusals: string[]
 }
 
+/** A link can say itself how long a browser may keep the file. */
+function keptBy(url: URL): Record<string, string> {
+  const asked = url.searchParams.get('response-cache-control')
+  return asked === null ? {} : { 'cache-control': asked }
+}
+
 export type R2Files = FilesPort & { list: (page: { after?: string; limit: number }) => Promise<StoredFile[]> }
 
 export async function filesInR2(r2: Pick<StandInR2, 'send'>, more: Partial<typeof R2> = {}): Promise<R2Files> {
@@ -104,15 +110,16 @@ export function createStandInR2(bucket = R2.bucket): StandInR2 {
         file ? { headers: { ...about(file), 'content-length': String(file.bytes.length) } } : { status: 404 },
       )
     },
-    get: ({ key, headers }) => {
+    get: ({ key, headers, url }) => {
       const file = kept.get(key)
       if (!file) return refuse(404, 'NoSuchKey')
       const range = /^bytes=(\d+)-(\d*)$/.exec(headers.get('range') ?? '')
-      if (!range) return new Response(new Uint8Array(file.bytes), { headers: about(file) })
+      const said = { ...about(file), ...keptBy(url) }
+      if (!range) return new Response(new Uint8Array(file.bytes), { headers: said })
       const from = Number(range[1])
       if (from >= file.bytes.length) return refuse(416, 'InvalidRange')
       const to = range[2] ? Number(range[2]) + 1 : file.bytes.length
-      return new Response(new Uint8Array(file.bytes.subarray(from, to)), { status: 206, headers: about(file) })
+      return new Response(new Uint8Array(file.bytes.subarray(from, to)), { status: 206, headers: said })
     },
     remove: ({ key }) => {
       kept.delete(key)
