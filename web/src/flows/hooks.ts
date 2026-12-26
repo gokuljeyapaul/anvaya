@@ -6,8 +6,9 @@ import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask-state'
-import { backend } from './backend'
+import { backend, childsPhone } from './backend'
 import { createChildPosts } from './child-posts'
+import { createChildView, createHandOver } from './child-view'
 import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createFile } from './file'
@@ -82,6 +83,11 @@ export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPost
 export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))
 export const usePreview = (childId: ChildId, turnId: TurnId) =>
   useFlow(() => createPreview({ call, sound: phone.sound, childId, turnId }))
+/** Whether a child holds this phone. Then show only `useChildView`, whatever the address is. */
+export const useChildsPhone = () => useSyncExternalStore(childsPhone.watch, childsPhone.now)
+export const useChildView = () =>
+  useFlow(() => createChildView({ call, sound: phone.sound, passkeys: browserPasskeys }))
+export const useHandOver = (childId: ChildId) => useFlow(() => createHandOver(call, childId))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))

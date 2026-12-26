@@ -239,22 +239,25 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 
 Children, at `/children`, and one of them at `/children/:childId`:
 
-| Step                                                                 | On what                                                                                                 |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `children.open`                                                      | From one's own page to them                                                                             |
-| `children.child`                                                     | Each child, to their page                                                                               |
-| `children.new`                                                       | Opening the fields for a new one. Optional when they are in sight                                       |
-| `child.name`, `child.age`                                            | The nickname and the age group, also when they are changed                                              |
-| `child.guardian`                                                     | Saying that they are the parent or guardian                                                             |
-| `child.make`                                                         | Making the profile                                                                                      |
-| `child.change`, `child.save`, `child.saved`                          | Changing it, keeping that, and seen once it is kept                                                     |
-| `child.share`, `child.ask`                                           | From a child's page to sharing or asking something for them                                             |
-| `child.post`                                                         | Each thing that they shared for the child, on the child's page                                          |
-| `post.child`, `ask.child`                                            | Each child, when something is shared or asked. Only for whoever looks after one                         |
-| `shelf.choose`, `shelf.child`                                        | On a story, for whoever looks after a child: choose it for them. The second only with several children  |
-| `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back` | A parent gives it a title, looks at what the child would get, hears all of it, and puts it on the shelf |
-| `shelf.again`, `shelf.off`                                           | On the child's page: look at a changed story again, or take one off                                     |
-| `child.remove`, `child.yes-remove`, `child.removed`                  | Removing it, the yes once they know what goes, and what comes after                                     |
+| Step                                                                         | On what                                                                                                 |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `children.open`                                                              | From one's own page to them                                                                             |
+| `children.child`                                                             | Each child, to their page                                                                               |
+| `children.new`                                                               | Opening the fields for a new one. Optional when they are in sight                                       |
+| `child.name`, `child.age`                                                    | The nickname and the age group, also when they are changed                                              |
+| `child.guardian`                                                             | Saying that they are the parent or guardian                                                             |
+| `child.make`                                                                 | Making the profile                                                                                      |
+| `child.change`, `child.save`, `child.saved`                                  | Changing it, keeping that, and seen once it is kept                                                     |
+| `child.share`, `child.ask`                                                   | From a child's page to sharing or asking something for them                                             |
+| `child.post`                                                                 | Each thing that they shared for the child, on the child's page                                          |
+| `post.child`, `ask.child`                                                    | Each child, when something is shared or asked. Only for whoever looks after one                         |
+| `shelf.choose`, `shelf.child`                                                | On a story, for whoever looks after a child: choose it for them. The second only with several children  |
+| `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`         | A parent gives it a title, looks at what the child would get, hears all of it, and puts it on the shelf |
+| `shelf.again`, `shelf.off`                                                   | On the child's page: look at a changed story again, or take one off                                     |
+| `child.hand-over`, `view.open`                                               | A parent gives the phone to the child: what it means first, then doing it                               |
+| `view.story`, `view.play`, `view.back`                                       | The child's own: a story on the shelf, hearing it, back to the shelf                                    |
+| `view.leave`, `view.password`, `view.yes-leave`, `view.passkey`, `view.stay` | The adult takes the phone back with their password or passkey, or it was the child who tapped           |
+| `child.remove`, `child.yes-remove`, `child.removed`                          | Removing it, the yes once they know what goes, and what comes after                                     |
 
 The globe, on any page:
 
@@ -643,6 +646,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
 - `usePosting` and `useAsk` have `children` and `forChild`, and `chooseChild(id)` or `chooseChild(null)`. Start them with `childId` from a child's page, at `/post?child=...` and `/ask?child=...`. Beside the button, say who reads the nickname, and that it waits ten minutes before it opens. `useChildPosts` has what they shared for one child, and `more()`.
 - `usePreview(childId, turnId)` shows exactly what the child gets. `put()` does nothing until the parent has heard all of it, and after `look_again` they hear the new one first. `useShelf(childId)` has what is on the shelf. One that isn't open has changed: offer to look at it again.
+- While `useChildsPhone()` is true, show only `useChildView()`, at every address, also after the page is loaded anew. Every other request answers `child_view_open`. `sceneAt(scenes, atMs, ofMs)` says which puppets belong to what is heard.
 - Writing down a child's recording with `startLetterDraft` sends it to Sarvam. Do it only when the adult asks, and say so. Posting the recording as it is sends it nowhere.
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
