@@ -31,18 +31,22 @@ The second look and the admins aren't there yet. Until then "not sure" is rememb
 
 **Once it is closed,** its pictures and films open for nobody any more, its author included. Its words and voices still open for its author. That is one rule for whatever the look or people closed, so nobody can tell from it that something was reported as sexual with a child. While it is only being checked, its author opens everything.
 
+**Its author hears why only at first.** A reason is given when the look closes something before others could ever see it. Once others could, no reason is given any more, whoever closed it, so its author can't tell a report from the look. What is lost: somebody who corrects a word in an old post, or gives a new name, and is held, isn't told what it was about.
+
 **Reports.** A thing is hidden from whoever reports it, at once, until they take that back. Two people, or one with something serious, close it for everybody meanwhile. In a quarrel, reports could be a weapon. So one person never counts twice, there are at most 10 a day, and:
 
 - **One serious report closes at once.** What the first look missed, it would miss again, so what happens then depends on what it is:
-  - **Anything sexual with a child** stays closed until an admin decides. Neither its author nor whoever reported it can open it, and like what the look finds by itself, it is never deleted. The same file is closed again wherever it comes up, whoever shares it.
+  - **Anything sexual with a child** stays closed until an admin decides. Neither its author nor whoever reported it can open it, and like what the look finds by itself, it is never deleted. How far that reaches to the same file elsewhere is said below.
+  - **What is kept, and whose:** only the copy that was reported, and one that a look itself found. A stranger's copy that closes just because the file is closed everywhere is not kept under their name. An admin can only count how many of those there are.
   - **An intimate picture, film or voice** stays closed while that same file is in it, or until the report is taken back. Other words beside it change nothing.
   - **Words alone, reported as intimate**, open again for everybody but whoever reported them, when the first look gives that category a chance of at most 0.02. That is a first guess like the others. They keep their place, and nobody is told twice. While nobody can look, they stay closed.
 - **Names, and the picture of a person, need two reports**, whatever the category. Closing one closes somebody in all their circles, or the circle for everybody in it. A picture that two reported, one of them as sexual with a child, is kept too.
+- **The same file elsewhere.** One report of "sexual with a child" closes what was reported. Until an admin decides, that same file stays closed for its author everywhere, and for everybody in the circles where it was reported. What strangers elsewhere have of it is looked at strictly, at once: it is open only if that is at most 0.02 likely. Something new stays closed until then, and what was open closes if it isn't clearly fine or if nobody can answer. The file is closed everywhere, for good, when a look finds it, when a second person says so of any copy, or when an admin agrees. An admin's "it was fine" takes back what was said about that one copy, and the file opens once nothing else is said against it. If a report of this kind is taken back, it still counts until an admin decides, because somebody may have been pressed. The strict look is paid once for each file, from a share of its own, as big as one person's.
 - **A report can become more serious, never less.** Whoever chose "other" can still say "sexual with a child".
 - **A report is about what others see then**, not about a new name that still waits.
 - **Nobody is locked in.** Leaving, taking somebody out, and closing a circle or an account always work, whatever was reported. A letter that had come has still come.
 
-What was closed by reports opens again when they are taken back, or when its author changes it, but never what was reported as sexual with a child. Later the second look and an admin can open it too. Nobody is told who reported. In a circle of three they may guess.
+Apart from that, what was closed by reports opens again when they are taken back, or when its author changes it, but never what was reported as sexual with a child. Later the second look and an admin can open it too. Nobody is told who reported. In a circle of three they may guess.
 
 **Blocking.** Neither reaches the other directly. The one who is blocked isn't told, so their letters look sent. That is a small untruth, to protect somebody. Whoever blocked them no longer sees their picture, nor hears anything in the voice they lent.
 
@@ -50,7 +54,7 @@ What was closed by reports opens again when they are taken back, or when its aut
 
 ## What we keep
 
-How it went, the category, how sure the first look was in tenths, the version of the rules, and a fingerprint made with our secret. Never a quote or a copy. **One exception:** what may be sexual and involve a child is closed and never deleted, neither by its author nor by the clean-up, because the police may need it.
+How it went, the category, how sure the first look was in tenths, the version of the rules, and a fingerprint made with our secret. Never a quote or a copy. **One exception:** what may be sexual and involve a child is closed and never deleted, neither by its author nor by the clean-up, because the police may need it. The fingerprint of such a file, and who reported it, are kept for as long too. Closing an account takes the "who" away.
 
 ## What it can't do
 
@@ -62,9 +66,13 @@ How it went, the category, how sure the first look was in tenths, the version of
 - It counts a film's length only after hearing it, so one that is far longer than its size says can cost more than what was left of one person's share, once a day.
 - What was reported as sexual with a child is known by its exact file. A copy that was cut or saved anew isn't, nor is a file of more than 12 MB, nor a recording whose teller said yes to AI, because there the words are read.
 - All who answer through one person's links have one share of a day together. So one of them can keep the answers of the others closed until the next day.
-- One false report about a child closes that same file for everybody who shares it, until there are admins.
+- One false report about a child closes that file for its author, and for everybody in that circle, until an admin decides. Everybody else who shares it waits for one more look. If all that is set aside for such looks in a day is used up, they wait until the next day.
+- Two people who agree on it can still close a file for everybody, until an admin opens it.
+- The profile picture of a person closes with the file, but their name stays.
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
+- An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
+- An author who edits what was closed may guess why: something ordinary that people reported can open again after that, and what was reported as sexual with a child never does.
 - It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 

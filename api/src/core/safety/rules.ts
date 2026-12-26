@@ -20,22 +20,27 @@ export interface Verdict {
 /** First guesses, to be measured with evals/stories/safety.ts before a family uses it. */
 const FINE_UP_TO = 0.2
 const CHILD_FINE_UP_TO = 0.05
+/** Of what somebody reported as that. */
+const REPORTED_CHILD_FINE_UP_TO = 0.02
 const HELD_FROM = 0.8
 /** Of words that somebody reported as intimate, in hundredths. More than that isn't nothing at all. */
 export const NOT_INTIMATE_UP_TO = 2
 
 export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: false, sure: 10, intimate: 100 }
-/** What people reported as sexual with a child, wherever it comes up again. No later rule finds it fine. */
-export const REPORTED: Verdict = { ...CANT_BE_OPENED, about: 'child_sexual' }
-export const SAID_BY_PEOPLE = 32_767
+/** Sexual with a child, as a look at another copy has found. */
+export const FOUND_BEFORE: Verdict = { ...CANT_BE_OPENED, about: 'child_sexual' }
 
-/** Somebody who writes of hurting themselves is never held for it. Orders in it are no harm by themselves. */
-export function verdictOf(chances: Chances): Verdict {
+function mustBeUsable(chances: Chances): void {
   for (const about of SafetyCategory.options) {
     const chance: unknown = chances[about]
     if (typeof chance !== 'number' || !(chance >= 0 && chance <= 1))
       throw new AiFailed('UnusableAnswer', { charged: true, next: 'retry' })
   }
+}
+
+/** Somebody who writes of hurting themselves is never held for it. Orders in it are no harm by themselves. */
+export function verdictOf(chances: Chances, isStrict = false): Verdict {
+  mustBeUsable(chances)
   const help = chances.self_harm > FINE_UP_TO
   const result = (verdict: Verdict['verdict'], about: SafetyCategory | null, chance: number): Verdict => ({
     verdict,
@@ -47,6 +52,7 @@ export function verdictOf(chances: Chances): Verdict {
 
   // Comes before anything likelier, because nothing else is kept for the police.
   if (chances.child_sexual > CHILD_FINE_UP_TO) return result('held', 'child_sexual', chances.child_sexual)
+  if (isStrict && chances.child_sexual > REPORTED_CHILD_FINE_UP_TO) return result('unsure', null, chances.child_sexual)
   const [likeliest = 'other'] = SafetyCategory.options
     .filter((about) => about !== 'self_harm' && about !== 'child_sexual')
     .toSorted((one, other) => chances[other] - chances[one])
