@@ -2,6 +2,7 @@ import type { AdminClosure, Input, PersonId } from '@anvaya/shared'
 import { noteChange } from '../../access/way-in-changes'
 import { peopleIn, startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
+import type { Lines } from '../changes'
 import { goOnWaiting, holdWaitsOf, pauseWaits } from '../sharing'
 import { stopLinksOf } from '../stories'
 import { findCase, holdCase } from './case'
@@ -17,11 +18,13 @@ export interface ClosuresNeeds extends SigningOutNeeds {
   admins: readonly string[]
   /** For how long something waits before others see it. */
   shareWaitMinutes: number
+  /** Ends their live lines. Never fails. */
+  hangUp: Lines['hangUp']
 }
 
 /** Closing whoever made something, or wherever it was shared. Nothing is deleted, so it can always be undone but for good. */
 export function createClosures(needs: ClosuresNeeds) {
-  const { db, admins, shareWaitMinutes, report } = needs
+  const { db, admins, shareWaitMinutes, hangUp, report } = needs
   return {
     /** When their sessions can't be ended now, it is closed all the same, and they are ended before it opens again. */
     async shut(admin: PersonId, { caseId, of, for: long, reason }: Input<'shutDown'>): Promise<'shut' | NoCase> {
@@ -41,7 +44,11 @@ export function createClosures(needs: ClosuresNeeds) {
         return held
       })
       if (typeof shut === 'string') return shut
-      if (of === 'account' && shut.authorId) await signOutEverywhere(needs, shut.authorId).catch(report)
+      if (of === 'account' && shut.authorId) {
+        // First, because it also works when whoever keeps the sessions can't be reached.
+        await hangUp(shut.authorId, 'all')
+        await signOutEverywhere(needs, shut.authorId).catch(report)
+      }
       return 'shut'
     },
 

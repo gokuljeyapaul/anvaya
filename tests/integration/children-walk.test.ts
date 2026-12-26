@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Someone } from '../support/circles'
-import { PLACES, Rules } from '../support/children-rules'
+import { Rules } from '../support/children-rules'
 import type { Where } from '../support/children-rules'
 import { stepsOf, walked } from '../support/children-steps'
 import { numbersFrom } from '../support/numbers'

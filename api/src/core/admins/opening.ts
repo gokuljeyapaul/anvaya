@@ -1,4 +1,5 @@
 import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
+import { isOvertaken } from '../../access/decided'
 import type { DatabasePort } from '../../integrations/ports'
 import { circlesOf, ownWords } from '../safety'
 import type { SharedFile, Which } from '../safety'
@@ -61,6 +62,13 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
     )
     if (!opened) throw new Error('An insert returned no case')
     if (isNews(why, before)) await again(tx, opened.id)
+    // Its author has gone back to what it said before, so that is what an admin is asked about.
+    else if (why === 'child' && before?.decision === 'waiting') {
+      await tx.query(
+        `update admin_case set opened_at = clock_timestamp(), version = version + 1 where id = $1 and ${isOvertaken}`,
+        [opened.id],
+      )
+    }
     return opened.id
   }
   return Object.assign(tell, { again })

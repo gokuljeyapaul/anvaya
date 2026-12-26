@@ -1,4 +1,5 @@
 import type { Contract, EndpointName, Input, Output, PersonId } from '@anvaya/shared'
+import type { Lines } from '../core/changes'
 import type { AdminDoor } from './admin-door'
 import type { Caller, Can, ChildCaller, LinkCaller, MemberCaller } from '../access/can'
 
@@ -48,6 +49,8 @@ export interface Services {
   webOrigin: string
   identify: (request: Request) => Promise<Caller>
   can: Can
+  /** Without them, nobody finds anything there. */
+  lines?: Lines
   /** Who may know that anything is below `/admin`. Without it, nobody. */
   admins?: AdminDoor
   /** Before a new session's cookie is written. Fails when this phone is in a child's hand by now. */

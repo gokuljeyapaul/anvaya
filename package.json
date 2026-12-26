@@ -26,7 +26,6 @@
     "try-live": "node scripts/try-live.js",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
-    "test:changed": "vitest run --changed origin/main --passWithNoTests",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run evals && npm run build",
     "record": "RECORD=1 NODE_USE_ENV_PROXY=1 vitest run tests/integration/ai-providers.test.ts",
     "record-page": "node --env-file-if-exists=api/.dev.vars scripts/record-page.js",

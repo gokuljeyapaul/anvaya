@@ -1,6 +1,7 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
+import { closedForAdmins, isOpenChildCase, isOfItsFiles } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
 import {
@@ -18,6 +19,8 @@ import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
 import type { TellAdmins } from './opening'
+import { createHolds } from './holds'
+import type { Older } from './holds'
 import { writeDown } from './records'
 
 export interface DecidingNeeds {
@@ -40,6 +43,8 @@ const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
 export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
+  const holds = createHolds(safety.everywhere)
+
   /** Null when it says something else by now, or has gone. */
   async function holdLooked(tx: DatabasePort, { what, content }: Case): Promise<Looked | null> {
     const [check] = await tx.query<Looked['check']>(
@@ -55,13 +60,14 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     // Its author may have said more while it was closed, and nobody has looked at that.
     const now = await contentOf(linkSecret, thing)
     const paths = isName(what) ? [] : thing.files.map(({ path }) => path)
-    const isClosed = now === content && (await createClosedFiles(tx).isClosedBesides(paths, thing))
+    const isClosed = await createClosedFiles(tx).isClosedBesides(paths, thing)
+    const closed = (await closedForAdmins(tx, what.id)) ?? (isClosed ? 'held' : 'fine')
     // Nor has an admin seen what somebody is called beside it.
     const beside = await besideOf(linkSecret, thing)
-    const status = isClosed ? 'held' : now === content && beside === '' ? 'fine' : 'checking'
+    const status = now !== content || (closed === 'fine' && beside !== '') ? 'checking' : closed
     await tx.query(
       `update safety_check set status = $2, content = $3, beside = $5, pending = $4::jsonb, attempts = 0, began_at = now(),
-              next_try_at = now(), about = case when $2 = 'held' then null else about end,
+              next_try_at = now(), about = case when $2 in ('held', 'for_admin') then null else about end,
               opened_at = ${ONLY_IF_OPENED}
         where id = $1`,
       [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null, beside],
@@ -70,40 +76,79 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
   }
 
   /**
-   * Copies of what a child case or an order is about open and close with it, wherever they are. The files are those that
-   * it had then: its author may have changed or deleted it since.
+   * Its author has changed what a child case was about, and nobody has looked at the new words. After a yes they are
+   * looked at whoever said so of the old ones, but nothing goes against an order.
    */
-  async function decideCopies(tx: DatabasePort, caseId: string, decision: 'open' | 'closed', now: string[] = []) {
-    const [found] = await tx.query<{ thingId: string; why: AdminCase['why']; paths: string[] }>(
-      `select thing_id as "thingId", why,
-              coalesce((select paths from child_case where id = child_case_id),
-                       array(select path from closed_file where because_of = thing_id and about is null)) as paths
-         from admin_case where id = $1 and why in ('child', 'order')`,
-      [caseId],
+  async function lookAnew(tx: DatabasePort, what: Which, decision: 'open' | 'closed'): Promise<void> {
+    const thing = await readThing(tx, what)
+    if (!thing || (await closedForAdmins(tx, what.id))) return
+    await tx.query(
+      `update safety_check set status = 'checking', about = null, content = $3, beside = $4, pending = $2::jsonb,
+              attempts = 0, began_at = now(), next_try_at = now()
+        where thing_id = $1 and content <> '' and ((status = 'held' and about is null) or (status = 'for_admin' and $5))`,
+      [
+        what.id,
+        JSON.stringify(thing),
+        await contentOf(linkSecret, thing),
+        await besideOf(linkSecret, thing),
+        decision === 'open',
+      ],
     )
-    if (!found) return
-    const paths = [...new Set([...found.paths, ...now])]
-    const about = found.why === 'child' ? 'child_sexual' : null
-    await safety.everywhere[decision === 'open' ? 'open' : 'close'](paths, found.thingId, about, tx)
+  }
+
+  /**
+   * One answer is for all that its author made of it. Only the newest words were asked about, so only those can open.
+   * The older ones stay closed, and what is kept of them stays too.
+   */
+  async function closeOlder(tx: DatabasePort, { id, what }: Case): Promise<Older[]> {
+    return tx.query<Older>(
+      `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false, version = version + 1
+        where thing_id = $1 and id <> $2 and ${isOpenChildCase()} returning content, child_case_id as "childCaseId"`,
+      [what.id, id],
+    )
+  }
+
+  /**
+   * When both are asked about the same words, a yes is first about the child alone. The order holds, and the case goes on
+   * as one about that, until an admin decides it once more.
+   */
+  async function answer(tx: DatabasePort, caseId: string, decision: 'open' | 'closed'): Promise<void> {
+    await tx.query(
+      `update admin_case set is_disputed = false,
+              is_ordered = case when why = 'order' then $2 = 'closed' else is_ordered end,
+              decision = case when why = 'child' and is_ordered then 'closed' else $2 end,
+              stands = case when why = 'child' and is_ordered then 'closed' else $2 end,
+              why = case when why = 'child' and is_ordered and $2 = 'open' then 'order' else why end
+        where id = $1`,
+      [caseId, decision],
+    )
   }
 
   /** False when there is nothing left to decide about. */
   async function carryOut(tx: DatabasePort, held: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const looked = await holdLooked(tx, held)
     if (!looked && !['child', 'order'].includes(held.why)) return false
-    await tx.query(`update admin_case set decision = $2, stands = $2, is_disputed = false where id = $1`, [
-      held.id,
-      decision,
-    ])
+    await answer(tx, held.id, decision)
+    const older = held.why === 'child' ? await closeOlder(tx, held) : []
     // Closing says nothing against an answer about something else that it said before.
     await tx.query(
       `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
-          and (content = $2 or ($3 and $4))`,
-      [held.what.id, held.content, decision === 'open', looked !== null],
+          and (content = $2 or ($3 and content = any($5)) or (${isOfItsFiles('$4')} and $3 and not exists (
+                select 1 from admin_case where thing_id = $1 and content = report.content and ${isOpenChildCase()})))`,
+      [
+        held.what.id,
+        held.content,
+        decision === 'open',
+        looked?.thing.files.map(({ path }) => path) ?? [],
+        older.map(({ content }) => content),
+      ],
     )
     // First, so that nothing but another reason keeps it closed.
-    await decideCopies(tx, held.id, decision)
-    if (!looked) return true
+    await holds.decide(tx, held, decision, older)
+    if (!looked) {
+      await lookAnew(tx, held.what, decision)
+      return true
+    }
     if (decision === 'open') await letThrough(tx, held, looked)
     else await close(tx, held.what, looked.check, held.why === 'child' && looked.check.status === 'fine')
     return true
@@ -121,7 +166,7 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
         const held = await holdCase(tx, admin, caseId)
         if (typeof held === 'string') return held
         if (!held.isHere) return 'not_found'
-        if (held.version !== version) return 'look_again'
+        if (held.version !== version || held.isOvertaken) return 'look_again'
         if (!(await watched(tx, held.what, clock(), () => carryOut(tx, held, decision)))) return 'not_found'
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held, {
           reason: reason ?? null,
@@ -153,10 +198,13 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
             await close(tx, what, checked, true)
             // Also the name that others still see, while a new one waits.
             await closeName(tx, what)
-            await decideCopies(tx, id, 'closed', paths)
+            await holds.takeOrder(tx, id, paths)
           })
+          // What an admin let through as not about a child is from now on only about the order.
           await tx.query(
-            `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false where id = $1`,
+            `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false, is_ordered = true,
+                    why = case when stands = 'open' then 'order' else why end
+              where id = $1`,
             [id],
           )
           await writeDown(tx, admin, 'took_order', held)

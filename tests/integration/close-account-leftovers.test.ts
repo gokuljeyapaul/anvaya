@@ -136,6 +136,8 @@ it('asks the last core member to close the circle first when the others never jo
   const world = await createWorld()
   const { arjun, circle } = await arjunStartsACircle(world)
   expect(circle.members.find(({ id }) => id === appaIn(circle))?.joined).toBe(false)
+  // Open screens are rung after the answer, and that is noted too.
+  await world.settle()
   const before = await everything(world)
   const refused = { ok: false, error: 'last_core_member' }
   expect(await closeAccount(arjun, { password: ARJUN.password })).toEqual(refused)

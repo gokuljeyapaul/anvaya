@@ -215,6 +215,8 @@ async function saveRole(
     personId,
     role,
   ])
+  // Only their own screens show other buttons now.
+  await tellNew(tx, [personId])
   if (role === 'core') return
   await endInvitations(tx, circleId, personId)
   await forgetChildrenOf(tx, circleId, { person: personId, now })

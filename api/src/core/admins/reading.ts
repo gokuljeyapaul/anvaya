@@ -15,7 +15,12 @@ export interface ReadingNeeds extends CopiesNeeds {
   linkSecret: string
 }
 
-type Shown = Pick<SharedFile, 'path' | 'kind'>
+interface Kept {
+  words: string | null
+  files: Pick<SharedFile, 'path' | 'kind'>[]
+}
+/** As many as an admin is shown of what its author changed. All of it is kept. */
+const MOST_EARLIER = 10
 /** What may be about a child comes before everything else, whatever came later. */
 const AT = `(${microseconds('opened_at')} + case why when 'child' then 4000000000000000 else 0 end)`
 
@@ -32,12 +37,7 @@ export function createReading(needs: ReadingNeeds) {
   }
 
   /** Null once its author has said something else, or it has gone. What may involve a child is kept as it was. */
-  async function readWhole({
-    id,
-    what,
-    content,
-    childCaseId,
-  }: Case): Promise<{ words: string | null; files: Shown[] } | null> {
+  async function readWhole({ id, what, content, childCaseId }: Case): Promise<Kept | null> {
     if (childCaseId !== null) return readChildCase(db, id)
     const thing = await readThing(db, what)
     if (!thing || (await contentOf(linkSecret, thing)) !== content) return null
@@ -45,6 +45,15 @@ export function createReading(needs: ReadingNeeds) {
       words: ownWords(thing).join('\n\n') || null,
       files: thing.files.filter(({ status }) => status === 'ready'),
     }
+  }
+
+  async function withLinks({ words, files }: Kept) {
+    const shown = []
+    for (const file of files) {
+      const link = await copyOf(file)
+      if (link) shown.push({ kind: file.kind, ...link })
+    }
+    return { words, files: shown }
   }
 
   return {
@@ -75,12 +84,11 @@ export function createReading(needs: ReadingNeeds) {
       const whole = await readWhole(found)
       if (!whole) return 'not_found'
       await writeDown(db, admin, 'looked', found)
-      const shown = []
-      for (const file of whole.files) {
-        const link = await copyOf(file)
-        if (link) shown.push({ kind: file.kind, ...link })
+      const earlier = []
+      for (const before of found.childCaseId === null ? [] : await readEarlier(db, found)) {
+        earlier.push(await withLinks(before))
       }
-      return { words: whole.words, files: shown }
+      return { ...(await withLinks(whole)), earlier }
     },
 
     /** Null for any other case, as if it weren't there. */
@@ -102,11 +110,21 @@ export function createReading(needs: ReadingNeeds) {
   }
 }
 
+/** As SQL over `child_case` and `admin_case`. */
+const KEPT = `words, coalesce((select json_agg(json_build_object('path', path, 'kind', file_kind) order by place)
+              from unnest(paths, file_kinds) with ordinality as one (path, file_kind, place)), '[]') as files`
+
+const readEarlier = (db: DatabasePort, { id, what }: Case) =>
+  db.query<Kept>(
+    `select ${KEPT} from admin_case join child_case kept on kept.id = child_case_id
+      where admin_case.thing_id = $1 and admin_case.id <> $2 order by opened_at desc limit $3`,
+    [what.id, id, MOST_EARLIER],
+  )
+
 /** Even when the thing itself has gone. */
 async function readChildCase(db: DatabasePort, caseId: string) {
-  const [kept] = await db.query<{ words: string | null; files: Shown[] }>(
-    `select words, coalesce((select json_agg(json_build_object('path', path, 'kind', file_kind) order by place)
-              from unnest(paths, file_kinds) with ordinality as one (path, file_kind, place)), '[]') as files
+  const [kept] = await db.query<Kept>(
+    `select ${KEPT}
        from admin_case join child_case kept on kept.id = child_case_id where admin_case.id = $1`,
     [caseId],
   )

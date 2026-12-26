@@ -1,6 +1,7 @@
 import type { LetterId, PersonId } from '@anvaya/shared'
 import { isFine } from '../../access/safe'
 import { tellNew } from '../../access/sight'
+import { whoSees } from '../../access/sight-looking'
 import { hasLanded, maySeeLetter } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Messages } from '../messages'
@@ -27,19 +28,26 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
   /** One that somebody is taking back or stopping right now is left for the next time. */
   function noteSome(): Promise<number> {
     return db.transaction(async (tx) => {
-      const landed = await tx.query<{ id: string; reader: PersonId }>(
+      const landed = await tx.query<{ id: string; reader: PersonId; letterId: LetterId }>(
         `update letter_delivery set told_at = $1
           where id in (
             select id from letter_delivery
              where ${IS_NEW}
              order by lands_at, id limit $2 for update skip locked)
-         returning id, person_id as reader`,
+         returning id, person_id as reader, letter_id as "letterId"`,
         [now().toISOString(), MOST_AT_ONCE],
       )
       for (const { id } of landed) await noteLanded(tx, id)
+      // Not somebody who has blocked its sender: they would learn that a letter came.
+      const seen = await whoSees(
+        tx,
+        landed.map(({ letterId }) => ({ kind: 'letter', id: letterId })),
+      )
+      const isSeen = (one: { reader: PersonId; letterId: LetterId }) =>
+        seen.some(({ id, personId }) => id === one.letterId && personId === one.reader)
       await tellNew(
         tx,
-        landed.map(({ reader }) => reader),
+        landed.filter(isSeen).map(({ reader }) => reader),
       )
       return landed.length
     })

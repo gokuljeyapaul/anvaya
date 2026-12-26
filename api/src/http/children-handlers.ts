@@ -1,4 +1,5 @@
 import type { ChildId } from '@anvaya/shared'
+import type { Lines } from '../core/changes'
 import type { Children } from '../core/children'
 import type { Timelines } from '../core/timelines'
 import { AppError } from './app-error'
@@ -9,6 +10,7 @@ import type { Handlers } from './types'
 export function createChildrenHandlers(
   { profiles, parents, shelf, view }: Children,
   timelines: Pick<Timelines, 'postsForChild'>,
+  lines: Pick<Lines, 'hangUp'>,
 ): Pick<Handlers, ChildrenEndpoint> {
   async function seeView(childId: ChildId) {
     const seen = await view.see(childId)
@@ -41,7 +43,9 @@ export function createChildrenHandlers(
     },
 
     openChildView: async ({ childId }, { caller, sessionToken }) => {
-      allow(await view.open(caller.personId, childId, theirs(sessionToken)), 'opened')
+      const session = theirs(sessionToken)
+      allow(await view.open(caller.personId, childId, session), 'opened')
+      await lines.hangUp(caller.personId, { session })
       return seeView(childId)
     },
     seeChildView: (_input, { caller }) => seeView(caller.childId),

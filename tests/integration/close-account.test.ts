@@ -120,6 +120,8 @@ describe('closing an account', () => {
     must(await setRole(arjun, circle, meera.id, 'core'))
     // Looking notes who holds a link to a file, so it comes first.
     const sofar = await whatTheySee(world, family)
+    // Open screens are rung after the answer, and that is noted too.
+    await world.settle()
     const before = await everything(world)
     // The family has Meera now, but the cousins would have nobody.
     const refused = { ok: false, error: 'last_core_member' }

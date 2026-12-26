@@ -181,7 +181,7 @@ it('22.6 looking shows that one thing and nothing around it', async () => {
   await disputedPost(family)
   const { id } = await onlyCase(call)
   const seen = must(await lookAt(call, id))
-  expect(seen).toEqual({ words: WAR, files: [] })
+  expect(seen).toEqual({ words: WAR, files: [], earlier: [] })
 
   const { postId } = await picturePost(family, DOUBTFUL)
   await world.settle()

@@ -142,10 +142,11 @@ describe('the place for testing', () => {
     it.each([
       ['PLACE', 'production', /PLACE/],
       ['PLACE', '', /PLACE/],
-      ['R2_BUCKET', 'anvaya', /anvaya-test/],
-      ['R2_BUCKET', 'anvaya-test-old', /anvaya-test/],
-      ['R2_BUCKET', 'families-test', /anvaya-test/],
-      ['R2_BUCKET', 'Anvaya-Test', /anvaya-test/],
+      ['R2_BUCKET', 'anvaya', /anvaya-staging/],
+      ['R2_BUCKET', 'anvaya-test', /anvaya-staging/],
+      ['R2_BUCKET', 'anvaya-staging-old', /anvaya-staging/],
+      ['R2_BUCKET', 'families-staging', /anvaya-staging/],
+      ['R2_BUCKET', 'Anvaya-Staging', /anvaya-staging/],
       ['R2_BUCKET', '', /R2_BUCKET/],
       ['SUPABASE_URL', 'https://anotherproject.supabase.co', /same project/],
       ['SUPABASE_URL', 'https://madeupproject.supabase.co.example.com', /same project/],
@@ -261,7 +262,7 @@ describe('the place for testing', () => {
       place.r2.answers.set('list', () => new Response('raman@example.com madeupproject', { status: 500 }))
       expect((await place.run(SHOW)).code).toBe(1)
       expect((await place.run(SHOW, { DATABASE_URL: 'madeupproject' })).code).toBe(1)
-      expect(TEST_BUCKET.endsWith('-test')).toBe(true)
+      expect(TEST_BUCKET.endsWith('-staging')).toBe(true)
       expect(await rowsIn(db)).toBeGreaterThan(0)
     },
     SLOW,

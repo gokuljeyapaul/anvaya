@@ -3,7 +3,7 @@ import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
 import type { SentOnce } from '../access/sent-once'
-import type { ChangesDoor } from '../core/changes'
+import type { ChangesDoor, Lines } from '../core/changes'
 import type { Admins } from '../core/admins'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
@@ -41,6 +41,7 @@ import type { Handlers } from './types'
 
 export interface Modules {
   changes: ChangesDoor
+  lines: Lines
   admins: Admins
   children: Children
   circles: Circles
@@ -74,6 +75,7 @@ export interface Modules {
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
   changes,
+  lines,
   admins,
   children,
   circles,
@@ -110,7 +112,7 @@ export function createHandlers({
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
     ...createCircleHandlers({ circles, home, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
-    ...createChildrenHandlers(children, timelines),
+    ...createChildrenHandlers(children, timelines, lines),
     ...createParentsHandlers(children, tags),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
@@ -150,6 +152,7 @@ export function createHandlers({
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
       if (admins.sessions.isNamed(personId)) throw new AppError('still_an_admin')
       allow(await closing.account(personId), 'closed')
+      await lines.hangUp(personId, 'all')
       setSession(null)
       return DONE
     },
@@ -268,7 +271,6 @@ export function createHandlers({
       return DONE
     },
     ourWords: async ({ circleId }, { caller }) => whole(await words.ours(caller.personId, circleId)),
-
     seeShow: ({ turnId }, { caller }) => theatre.see(caller.personId, turnId),
     directShow: async (input, { caller }) => orRefused(orInvalid(await theatre.direct(caller.personId, input))),
 

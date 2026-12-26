@@ -4,6 +4,7 @@ import { must } from '../support/people'
 import {
   admin,
   casesOf,
+  CHILD,
   decide,
   dispute,
   disputedPost,
@@ -24,7 +25,7 @@ import {
   startAdmin,
   twoAdmins,
 } from '../support/safety'
-import { seesIn, writes } from '../support/timelines'
+import { changePost, seePost, seesIn, writes } from '../support/timelines'
 import type { SafeFamily } from '../support/safety'
 
 let family: SafeFamily
@@ -116,4 +117,17 @@ it('22.12 an admin gets a short message that something waits, and without any ad
   const said = `${message?.subject ?? ''} ${message?.text ?? ''}`
   expect(said).not.toMatch(/arjun|raman|threat|post|jackfruit|something else/i)
   expect(await found(meera.call, circle)).not.toContain('jackfruit')
+})
+
+it('22.13 while a child case waits, nothing else opens what it is about', async () => {
+  const { world, arjun, meera, appa, circle } = family
+  const lakshmi = await admin(world)
+  const id = await writes(arjun.call, `At the river ${CHILD}`, [circle])
+  await world.settle()
+  must(await changePost(arjun.call, id, { text: 'Mangoes' }))
+  await world.settle()
+  expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
+  must(await decide(lakshmi.call, (await onlyCase(lakshmi.call)).id, 'closed'))
+  await world.settle()
+  expect(must(await seePost(appa.call, id)).text).toBe('Mangoes')
 })
