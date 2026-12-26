@@ -163,7 +163,7 @@ describe('whose hand the phone is in', () => {
   it('is remembered by the phone, for a page that asks nothing, or without a connection', async () => {
     const kept = remembers()
     const backend = scripted({ openChildView: yes({ name: 'Kuttima' }), seeChildView: no('offline') })
-    await createChildsPhone(kept).listenIn(backend.call)('openChildView', { childId: 'k' as never })
+    await createChildsPhone(kept).listenIn(backend.call)('openChildView', { childId: 'k' })
     const loadedAnew = createChildsPhone(kept)
     expect(loadedAnew.now()).toBe(true)
     const call = loadedAnew.listenIn(backend.call)
