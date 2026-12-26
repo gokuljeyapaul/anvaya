@@ -93,7 +93,7 @@ export function endsQuietly(pool: Pool): () => Promise<void> {
  * Migrations also change the app's login, which all databases of a server have in common, and Postgres refuses to change
  * that twice at once. The lock is in the database that every file starts from.
  */
-async function oneAtATime(work: () => Promise<void>): Promise<void> {
+export async function oneAtATime(work: () => Promise<void>): Promise<void> {
   const server = new Pool({ connectionString: serverIn(process.env).href, max: 1 })
   try {
     // Held by the connection, so it ends with it whatever happens.

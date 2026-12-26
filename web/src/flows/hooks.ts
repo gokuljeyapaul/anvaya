@@ -1,4 +1,4 @@
-import type { CircleId, MediaId, SafetyThing, ThreadId } from '@anvaya/shared'
+import type { ChildId, CircleId, MediaId, SafetyThing, ThreadId, TurnId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
@@ -8,9 +8,12 @@ import { createAdmin } from './admin'
 import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
-import type { AskNeeds } from './ask'
-import { backend } from './backend'
+import type { AskNeeds } from './ask-state'
+import { backend, childsPhone } from './backend'
 import { createBlocking } from './blocking'
+import { createChildPosts } from './child-posts'
+import { createChildView, createHandOver } from './child-view'
+import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createDispute } from './dispute'
 import { createFile } from './file'
@@ -29,8 +32,11 @@ import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
+import type { PostingNeeds } from './posting'
+import { createPreview } from './preview'
 import { createProfile } from './profile'
 import { createReport, createReports } from './report'
+import { createShelf } from './shelf'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
@@ -82,13 +88,27 @@ export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
+/** The children they look after, and making a profile. Nobody else sees them. */
+export const useChildren = () => useFlow(() => createChildren(call))
+export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
+/** What they shared for one child. */
+export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
+/** The stories a child finds, as their adult sees them. */
+export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))
+export const usePreview = (childId: ChildId, turnId: TurnId) =>
+  useFlow(() => createPreview({ call, sound: phone.sound, childId, turnId }))
+/** Whether a child holds this phone. Then show only `useChildView`, whatever the address is. */
+export const useChildsPhone = () => useSyncExternalStore(childsPhone.watch, childsPhone.now)
+export const useChildView = () =>
+  useFlow(() => createChildView({ call, sound: phone.sound, passkeys: browserPasskeys }))
+export const useHandOver = (childId: ChildId) => useFlow(() => createHandOver(call, childId))
 export const useTimeline = () => useFlow(() => createTimeline({ call, everyMs: NEWS_EVERY_MS }))
 export const useNewMemory = () => useFlow(() => createNewMemory({ call, put: phone.put }))
 export const useMyVoice = () => useFlow(() => createMyVoice({ call, ...phone, asSample }))
 export const useAloud = (circleId: CircleId) =>
   useFlow(() => createAloud({ call, circleId, sound: phone.sound, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
-export const usePosting = (start?: { circleId?: string | undefined }) =>
+export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
 /** A picture or a film. Give what shows it a `key` with its id. */
 export const useFile = (mediaId: MediaId) => useFlow(() => createFile(call, mediaId))

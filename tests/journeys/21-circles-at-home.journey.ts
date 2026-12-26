@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { appaTells, invites, lastIn, theRamans } from './support/doings'
+import { appaTells, invites, lastIn, posts, theRamans } from './support/doings'
 import { journey } from './support/journey'
 import type { Person } from './support/person'
 
@@ -45,5 +45,33 @@ journey(
     await meera.does('changeMember', { circleId: cousins.id, personId: kamala.id, role: 'core' })
     await meera.does('leaveCircle', { circleId: cousins.id })
     expect(await pinsOf(meera)).toEqual([[circle.name, 1]])
+  },
+)
+
+journey(
+  'Arjun posts about the rain, and it is new for Meera until she has opened it',
+  { rules: ['8.11', '8.12', '11.15'] },
+  async (all) => {
+    const { say } = all
+    const { arjun, meera, nila, circle } = await theRamans(all)
+    const post = await posts(arjun, 'Rain, at last', [circle])
+    const what = { kind: 'post', id: post.id } as const
+    const isLit = async (person: Person) =>
+      (await person.does('seeCircles')).items.find(({ id }) => id === circle.id)?.hasNew
+    const isNew = async (person: Person) =>
+      (await person.does('seeCircleTimeline', { circleId: circle.id })).items.find(({ kind }) => kind === 'post')?.isNew
+
+    say('It lights up the family for Meera, and not for Arjun, whose own it is.')
+    expect([await isLit(meera), await isNew(meera)]).toEqual([true, true])
+    expect([await isLit(arjun), await isNew(arjun)]).toEqual([false, false])
+
+    say('Nila can’t see it, so she can’t have opened it either.')
+    await nila.cannot('markSeen', { what })
+
+    say('Meera opens it. Arjun sees his post just as before.')
+    const before = await arjun.does('seePost', { postId: post.id })
+    await meera.does('markSeen', { what })
+    expect([await isLit(meera), await isNew(meera)]).toEqual([false, false])
+    expect(await arjun.does('seePost', { postId: post.id })).toEqual(before)
   },
 )

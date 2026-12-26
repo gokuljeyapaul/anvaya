@@ -24,10 +24,11 @@ export async function hearsThread(call: Call, threadId: string): Promise<void> {
   must(await markHeard(call, threadId, turns.at(-1)?.id ?? ''))
 }
 
-/** As if everything said so far had been said, and confirmed, this long ago. */
+/** As if everything said so far had been said, and confirmed, this long ago, to whoever was there already. */
 export const daysPass = ({ db }: Pick<World, 'db'>, days: number) =>
   db.query(
-    `update turn set created_at = created_at - $1 * interval '1 day',
+    `with came as (update circle_member set came_at = came_at - $1 * interval '1 day')
+     update turn set created_at = created_at - $1 * interval '1 day',
             speaker_confirmed_at = speaker_confirmed_at - $1 * interval '1 day'`,
     [days],
   )

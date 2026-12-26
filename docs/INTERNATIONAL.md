@@ -30,22 +30,32 @@ In `en.ts` they stand inside `byPeople(...)`. The script leaves them out, and th
 ### Having it translated
 
 ```sh
-npm run translate-app -- ta-IN            # the words in web/
+npm run translate-app -- ta-IN            # the words in web/, by two free AIs
 npm run translate-app -- ta-IN web-grey   # those of another design
+npm run vet-app -- ta-IN --only-doubtful  # Sarvam reads what is in doubt. It costs money
+npm run translate-app -- ta-IN --sarvam   # Sarvam translates it. It costs money
 ```
 
-1. It shows each English sentence that is new or has changed, and the most it can cost. It pays only after a typed "yes", at most ₹15 in one run, and never in CI. The key is `SARVAM_API_KEY` in `api/.dev.vars`.
-2. It asks Sarvam's chat model, 20 sentences at once, and keeps each answer as it comes. At the first trouble it stops.
-3. It looks at every answer: what is filled in, the numbers, the letters and the length. What is wrong stays English, and it says why. That a sentence is _good_ it can't say.
-4. Commit `src/copy/languages/ta-IN.json`.
+1. **One free AI translates** (`gemma4:31b` on Ollama's cloud), 30 sentences at once, and only what is new or has changed. The key is `OLLAMA_API_KEY` in `api/.dev.vars`, and the models are `OLLAMA_APP_MODEL` and `OLLAMA_APP_READER`. One run asks at most 40 times, because others share the service.
+2. **Our own check** looks at every answer: what is filled in, the numbers, the letters and the length. What is wrong twice stays English, and it says why. That a sentence is _good_ it can't say.
+3. **Another free AI reads each pair** (`deepseek-v4.1-flash`), and says what is wrong, why, and what would be better. Then the first one looks at those again.
+4. **What a person should look at first** is in `src/copy/reading/ta-IN.json`: under `doubts`, where the two don't agree, and under `changed`, what the first one changed after a doubt. It says yes too easily, so that they agree proves little.
+5. **Sarvam can read it last**, each pair once: all of it, or with `--only-doubtful` what is under those two. It changes nothing. What it finds right leaves the list. It says the most it can cost, pays only after a typed "yes" and at most ₹15 in one run.
+6. Commit both files. `by` says which kind of AI did what, and when.
 
-It costs less than Sarvam Translate, and that one can't be told what a word is for. "Open" may be a button, or a shop. For about 16,000 characters of English, one language is ₹31 with Sarvam Translate, and at most ₹11 with the chat model. Neither is with tax. The chat model has an introductory price, so look at docs.sarvam.ai first, and change `chat-prices.ts` when it is another one.
+None of it runs in CI. Only the public words of the app go to the free ones, never anything that a family said. How we chose the two, and how they compare with others, is in [`evals/app-words`](../evals/app-words/README.md).
+
+**Nothing is paid for twice.** A translation is kept beside its English, and only what is new or has changed is asked for. What another design says already is taken from its file, first from where a person has read it. A single word such as "Open" is taken only from the same place in the other design, because elsewhere it can mean something else. What a design has itself is never replaced. Each pull request says in its summary, on the page of its `checks`, how much is new, how much went, what it would cost at most, and what a reader has to read. `npm run untranslated` says the same at home. It asks nobody, and never turns a check red.
+
+Sarvam's chat model costs less than Sarvam Translate, and that one can't be told what a word is for. "Open" may be a button, or a shop. For about 16,000 characters of English, one language is ₹31 with Sarvam Translate, and at most ₹11 with the chat model. Neither is with tax. The chat model has an introductory price, so look at docs.sarvam.ai first, and change `chat-prices.ts` when it is another one.
 
 ### Checking it
 
 For a fluent reader. The file has the English and the translation of each sentence beside each other.
 
-- `byAi`: correct what is wrong in `to`. When all of it was read, write the day into `checked`. The app then no longer says that AI translated it. When a machine adds a sentence, `checked` goes back to `null`.
+- `byAi`: correct what is wrong in `to`, and take out `"unread": true` wherever you have read a sentence. You can stop and go on whenever you like.
+- **The first time,** write the day into `checked` when all of it was read. From then on the language can be offered, and the app no longer says that AI translated it. **The marks have to go with it:** whatever still has `unread` beside a day stays English. If every sentence still has it, the tests and `translate-app` say so.
+- **Later,** the day stays. When a machine adds a sentence, only that one has `unread`, and people see it in English until you have read it.
 - `byPeople`: write what is `null`. Leave out nothing. Nothing of it is shown before its own `checked` has a day. After that, set it back to `null` yourself if you change something that nobody has read.
 - Leave `{name}` and the like as they are. `one` is for exactly 1, and `other` for the rest.
 
@@ -53,7 +63,7 @@ When the English changes, the old translation no longer counts, and that sentenc
 
 What the page behind a private link says **aloud** is apart, in `web/src/copy/answer-page/words.json`. There nothing comes from a machine, and nothing is offered before it is checked.
 
-**To add another language,** add its name to `languages.ts`, its letters to `scripts/app-words/check.ts`, and its respectful "you" to `app-words.ts`. One that is written from right to left has to wait: see below.
+**To add another language,** add its name to `languages.ts`, its letters to `scripts/app-words/check.ts`, and its respectful "you" to `app-words-instructions.ts`. One that is written from right to left has to wait: see below.
 
 ## Contact details
 

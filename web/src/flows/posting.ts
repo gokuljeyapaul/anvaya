@@ -1,8 +1,9 @@
-import type { CircleId, Happened } from '@anvaya/shared'
+import type { ChildId, CircleId, Happened } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import type { PutFile } from '../recording/outbox'
 import { createAfterSharing } from './after-sharing'
 import { createFilesUp } from './files-up'
+import { childrenFor } from './for-child'
 import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
@@ -14,7 +15,7 @@ import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
 import type { Listen } from './recorder'
-import { createSharing, morningOf } from './sharing'
+import { createSharing, morningOf, newSendId } from './sharing'
 import type { Shared, When, Written } from './sharing'
 import { together } from './together'
 
@@ -32,6 +33,8 @@ export interface PostingFlow extends Flow<PostingState> {
   /** `page` is something handwritten, that AI may type out. */
   add: (files: Iterable<File>, kind: 'picture' | 'page') => void
   remove: (key: string) => void
+  /** One of `children`, or nobody. */
+  chooseChild: (childId: ChildId | null) => void
   happenedIn: (happened: Happened | null) => void
   when: (when: When) => void
   /** Has AI write down the recording, or type out the pages. The words come into `words`. */
@@ -48,7 +51,8 @@ export interface PostingNeeds {
   put: PutFile
   listen: Listen
   sound: () => Sound
-  start?: { circleId?: string | undefined }
+  /** `childId`: they came from the page of this child. */
+  start?: { circleId?: string | undefined; childId?: string | undefined }
 }
 
 export function createPosting({ call, put, listen, sound, start = {} }: PostingNeeds): PostingFlow {
@@ -62,6 +66,8 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
   let mayUseAi = false
   let wanted: Readable = 'voice'
   let gone: Shared[] = []
+  /** The same until something went, so what did arrive without an answer never goes twice. */
+  let sendId = newSendId()
   let watching: (() => void)[] = []
 
   const change = (make: (before: Writing) => Partial<Writing>) => {
@@ -109,12 +115,13 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     state.set({ show: 'loading' })
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircles', {}), call('seeLimits', {}), call('seeConsents', {})],
+      childrenFor(call, start.childId),
     )
     if (!all.ok) {
       state.set({ show: troubleWith(all.error) })
       return
     }
-    const [me, { items: circles }, limits, consents] = all.data
+    const [me, { items: circles }, limits, consents, forOne] = all.data
     secondsAllowed = limits.messageSeconds
     mayUseAi = consents.items.some(({ kind, granted }) => kind === 'ai_processing' && granted)
     if (circles.length === 0) {
@@ -125,6 +132,7 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     state.set({
       ...{ show: 'writing', me, circles, chosen: only ? [only.id] : [], words: '', files: [], happened: null },
       ...{ recorder: recorder.now(), secondsAllowed, when: { is: 'now' }, reading: { is: 'none' } },
+      ...forOne,
       ...{ sending: false, trouble: null, cityNeeded: [], sentTo: [], sound: player.now() },
     })
   }
@@ -175,10 +183,12 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     // Its pages come with the reading.
     const sent = await filesUp.send(filesOf(now, draft?.from === 'pages'), into)
     if (!sent.ok) return sent
-    const { words, happened } = now
-    const shared = await go({ text: words.trim() || null, mediaIds: sent.data, happened, draftId: draft?.id ?? null })
+    const { words, happened, forChild } = now
+    const written = { text: words.trim() || null, mediaIds: sent.data, happened, forChild }
+    const shared = await go({ ...written, draftId: draft?.id ?? null, sendId })
     if (!shared.ok) return shared
     gone = [...gone, shared.data]
+    sendId = newSendId()
     return null
   }
 
@@ -236,6 +246,9 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
       const now = state.now()
       if (now.show === 'writing' && now.files.some((one) => one.key === key && one.kind === 'page')) reading.forget()
       change(({ files }) => ({ files: files.filter((one) => one.key !== key) }))
+    },
+    chooseChild(forChild) {
+      change(() => ({ forChild }))
     },
     happenedIn(happened) {
       change(() => ({ happened }))
