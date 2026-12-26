@@ -30,6 +30,7 @@ export function createSides(needs: TurnsNeeds & { db: DatabasePort }, describe: 
         await holdGathering(tx, threadId)
         const [to] = await tx.query<Beside>(
           `select circle_id as "circleId", asked_by as "askedBy", gathering_id as "gatheringId",
+                  coalesce(told_under, id) as "toldUnder",
                   ${hasOpenStory} as "isOpen" from thread where id = $1`,
           [threadId],
         )
@@ -40,9 +41,10 @@ export function createSides(needs: TurnsNeeds & { db: DatabasePort }, describe: 
         if ((await countSides(tx, teller, to.gatheringId)) >= SIDES_MAX) return 'sides_full'
         if (!(await mayUse(tx, content))) return null
         const [side] = await tx.query<{ id: ThreadId }>(
-          `insert into thread (circle_id, asked_by, teller_id, gathering_id, side_of) values ($1, $2, $3, $4, $5)
+          `insert into thread (circle_id, asked_by, teller_id, gathering_id, side_of, told_under)
+           values ($1, $2, $3, $4, $5, $6)
            returning id`,
-          [to.circleId, to.askedBy, teller, to.gatheringId, threadId],
+          [to.circleId, to.askedBy, teller, to.gatheringId, threadId, to.toldUnder],
         )
         if (!side) throw new Error('An insert returned no id')
         const turn = { threadId: side.id, authorId: teller, kind: 'story', isConfirmed: true, ...content } as const
@@ -61,6 +63,7 @@ interface Beside {
   circleId: CircleId
   askedBy: PersonId
   gatheringId: GatheringId
+  toldUnder: ThreadId
   isOpen: boolean
 }
 

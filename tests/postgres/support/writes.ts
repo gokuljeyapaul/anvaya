@@ -90,8 +90,8 @@ const MADE = `
   sent as (insert into thread (circle_id, asked_by, teller_id) select home.id, $2, appa.id from home, appa returning id),
   open as (insert into thread (circle_id, asked_by, teller_id) select id, $2, $1 from home returning id, gathering_id),
   side as (
-    insert into thread (circle_id, asked_by, teller_id, gathering_id, side_of)
-    select home.id, $2, $3, open.gathering_id, open.id from home, open returning id),
+    insert into thread (circle_id, asked_by, teller_id, gathering_id, side_of, told_under)
+    select home.id, $2, $3, open.gathering_id, open.id, open.id from home, open returning id),
   heard_by_all as (
     insert into turn (thread_id, author_id, kind, text, speaker_confirmed_by, speaker_confirmed_at)
     select id, $1::uuid, 'story', 'It was cold', $2::uuid, now() from open

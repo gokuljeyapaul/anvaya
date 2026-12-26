@@ -73,9 +73,11 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
   async function begin(tx: DatabasePort, question: Question, said: Said, place: Place): Promise<Asked | null> {
     const { asker, tellerId, circleId } = question
     const [thread] = await tx.query<{ id: ThreadId }>(
-      `insert into thread (circle_id, asked_by, teller_id, gathering_id, started_from, instead_of)
-       select circle_id, $2, person_id, coalesce($4::uuid, gen_random_uuid()), $5, $6 from circle_member
-        where circle_id = $1 and person_id = $3 and person_id <> $2 and removed_at is null
+      `insert into thread (circle_id, asked_by, teller_id, gathering_id, started_from, instead_of, instead_number)
+       select circle_id, $2, person_id, coalesce($4::uuid, gen_random_uuid()), $5, $6::uuid,
+              case when $6::uuid is not null then
+                (select coalesce(max(instead_number), 0) + 1 from thread where instead_of = $6::uuid) end
+         from circle_member where circle_id = $1 and person_id = $3 and person_id <> $2 and removed_at is null
        returning id`,
       [circleId, asker, tellerId, place.gatheringId ?? null, place.startedFrom ?? null, place.insteadOf ?? null],
     )
@@ -96,14 +98,18 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
   }
 
   /** Null as for `begin`, and for whoever was asked in the first place. */
-  async function passOn(tx: DatabasePort, question: Question, { threadId, gatheringId, tellerId, said, next }: Held) {
+  async function passOn(
+    tx: DatabasePort,
+    question: Question,
+    { threadId, gatheringId, tellerId, said, next, insteadOf }: Held,
+  ) {
     if (!said || question.tellerId === tellerId) return null
     if (next?.tellerId === question.tellerId) {
       if (!(await isStillIn(tx, question.tellerId, [question.circleId]))) return null
       if (question.byLink) await cancelUnused(tx, next.threadId)
       return { ...(await opened(tx, next.threadId, question)), isNew: false }
     }
-    const asked = await begin(tx, question, said, { gatheringId, insteadOf: next?.threadId ?? threadId })
+    const asked = await begin(tx, question, said, { gatheringId, insteadOf: insteadOf ?? threadId })
     return asked && { ...asked, isNew: true }
   }
 
@@ -209,6 +215,8 @@ interface Held {
   /** As far as whoever asked may know, so nothing says that a story is held. */
   isTold: boolean
   next: Next | null
+  /** The very first one that was asked, when that isn't this. */
+  insteadOf: ThreadId | null
 }
 
 /** Only a question that still waits, and only to one other person at a time. */
@@ -220,6 +228,7 @@ async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadI
   await holdGathering(tx, threadId)
   const [held] = await tx.query<Held>(
     `select thread.id as "threadId", circle_id as "circleId", gathering_id as "gatheringId", teller_id as "tellerId",
+            instead_of as "insteadOf",
             (select json_build_object('text', text, 'recording', case when audio_path is not null
                       then json_build_object('path', audio_path) end)
                from turn where thread_id = thread.id and kind = 'question' order by created_at limit 1) as said,
