@@ -6,7 +6,8 @@ import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import { wordsOf } from './listen'
 import type { Words } from './listen'
-import { createPage, troubleWith } from './page'
+import type { Kept } from './looking'
+import { createPage, quietWithout, troubleWith } from './page'
 import type { PageState } from './page'
 import { createPlayer, voiceOf } from './player'
 import type { PlayerState, Sound } from './player'
@@ -70,6 +71,7 @@ export interface GatheringFlow extends Flow<PageState<GatheringPage>> {
   leave: (threadId: ThreadId) => Promise<void>
   /** Their own question, while it has an `opensAt`: before anybody else learns of it. */
   stopQuestion: (turnId: TurnId) => Promise<void>
+  kept: Kept
 }
 
 interface GatheringNeeds {
@@ -161,12 +163,7 @@ export function createGathering({ call, threadId, sound }: GatheringNeeds): Gath
     return { show: 'ready', data: { ...state.data, sound: player.now(), doing: doing.now() } }
   }
   const state = madeOf([page, player, doing], now)
-  /** What is gone can't be heard any more, also when it is playing. */
-  page.watch(() => {
-    const [seen, heard] = [page.now(), player.now()]
-    if (heard.is === 'quiet' || seen.show === 'loading') return
-    if (seen.show !== 'ready' || !partWith(seen.data.parts, heard.what)) player.forget()
-  })
+  quietWithout(page, player, ({ parts }, what) => partWith(parts, what) !== undefined)
 
   async function does(what: () => Promise<Result<unknown>>): Promise<void> {
     if (doing.now().is === 'working') return
@@ -178,8 +175,7 @@ export function createGathering({ call, threadId, sound }: GatheringNeeds): Gath
   }
 
   return {
-    now: state.now,
-    watch: state.watch,
+    ...{ now: state.now, watch: state.watch, kept: page.kept },
     open() {
       isClosed = false
       return page.open()

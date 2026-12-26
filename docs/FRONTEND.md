@@ -761,7 +761,14 @@ Show the time once, such as "Opens at 10:42", and never let it tick. The flows l
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
 
-`createKeepUp` in `web/src/changes/keep-up.ts` does all of this, with `connectLine` beside it as its `connect`. A screen only says how to drop, look, cover and uncover, and calls `wake` and `rest`. What it does:
+**With the hooks of `web/src/flows` you do nothing for this.** All open flows share one live line, `truePage`. It begins once somebody is signed in, and ends when they sign out, when a child holds the phone, when it is somebody else, and while the page is hidden.
+
+- What is taken back goes by itself: a timeline has it no longer, and a page of its own is `gone`. Show it as it is, without a word of your own about the connection or the line.
+- After a minute without any answer, a flow is `loading` and then `offline`, and back by itself. Somebody's own post or memory stays, since they may be writing in it. **So keep what somebody types or records in a flow of its own, such as `useSide` or `useTell`, and never inside what is shown only at `ready`.**
+- Flows that only somebody themselves can change, such as `useProfile`, don't hear of it.
+- A new flow that shows what others shared has `kept`, from `createPage` or `createLooking`. `useFlow` does the rest.
+
+`createTruePage` in `web/src/changes/true-page.ts` stands on `createKeepUp` and `connectLine` beside it. For whoever builds without the hooks, this is what they do:
 
 - With `live: true`, open the live line: a `WebSocket` to `/api/v1/me/live`, without anything in its address. For each `ring`, ask at once. Send `ping` every 20 seconds, and when no `pong` comes back, close it.
 - While the line is open, ask every 60 seconds anyway. Without it, every `askAgainInSeconds`. Always ask at once when the line opens, and when the screen comes back to the front or online. A hidden screen asks nothing and has no line.

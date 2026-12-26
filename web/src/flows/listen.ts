@@ -5,6 +5,8 @@ import type { Caption } from './captions'
 import { createHeard } from './heard'
 import { hold } from './held'
 import type { Flow } from './held'
+import { createLooking } from './looking'
+import type { Kept } from './looking'
 import { troubleWith } from './page'
 import type { PageTrouble } from './page'
 import { createPlayer, voiceOf } from './player'
@@ -61,6 +63,7 @@ export interface ListenFlow extends Flow<ListenState> {
   confirm: () => Promise<void>
   /** Their own question, while it has an `opensAt`: before anybody else learns of it. */
   stopQuestion: () => Promise<void>
+  kept: Kept
 }
 
 const WORDS_EVERY_MS = 3000
@@ -78,41 +81,50 @@ export function createListen({
   const state = hold<ListenState>({ show: 'loading' })
   const player = createPlayer(sound)
   let members: Member[] = []
-  let timer: ReturnType<typeof setTimeout> | undefined
   let stopWatching: (() => void) | null = null
-  let latest = 0
   let wasShown = false
   const heard = createHeard(call)
 
   async function open(): Promise<void> {
-    clearTimeout(timer)
     if (state.now().show === 'stopped') return
     stopWatching ??= player.watch(() => {
       const before = state.now()
       if (before.show === 'story' || before.show === 'no_story_yet') state.set({ ...before, sound: player.now() })
     })
-    const mine = (latest += 1)
-    const isShowing = 'thread' in state.now()
-    if (!isShowing) state.set({ show: 'loading' })
+    if (!('thread' in state.now())) state.set({ show: 'loading' })
+    await looking.now()
+  }
+
+  async function ask(isLatest: () => boolean): Promise<boolean> {
     const seen = await together(call('seeProfile', {}), call('seeThread', { threadId }))
-    if (mine !== latest) return
+    if (!isLatest()) return seen.ok
     if (seen.ok) {
       const [me, thread] = seen.data
       // Nothing waits for names: without them, everybody has their own.
       const circle = await call('seeCircle', { circleId: thread.circleId })
-      if (mine !== latest) return
+      if (!isLatest()) return true
       if (circle.ok) ({ members } = circle.data)
       show(me.id, thread)
       void heard.look(me.id, [thread])
-    } else refused(troubleWith(seen.error), isShowing)
-    const wait = waitFor(state.now())
-    if (wait !== null) timer = setTimeout(() => void open(), wait)
+    } else refused(troubleWith(seen.error))
+    return seen.ok
   }
 
+  const looking = createLooking({
+    ask,
+    wait: () => waitFor(state.now()),
+    isOver: () => ['signed_out', 'not_found', 'gone', 'stopped'].includes(state.now().show),
+    isShown: () => 'thread' in state.now(),
+    hide() {
+      state.set({ show: 'loading' })
+    },
+  })
+
   /** What they are looking at is better than nothing, unless it isn't theirs any more. */
-  function refused(trouble: PageTrouble, isShowing: boolean): void {
-    if (isShowing && trouble !== 'signed_out' && trouble !== 'not_found') return
-    player.forget()
+  function refused(trouble: PageTrouble): void {
+    const isOver = trouble === 'signed_out' || trouble === 'not_found'
+    if ('thread' in state.now() && !isOver && looking.mayStay()) return
+    if (isOver || looking.isLess()) player.forget()
     state.set({ show: trouble === 'not_found' && wasShown ? 'gone' : trouble })
   }
 
@@ -142,12 +154,10 @@ export function createListen({
   }
 
   return {
-    now: state.now,
-    watch: state.watch,
+    ...{ now: state.now, watch: state.watch, kept: looking.kept },
     open,
     close() {
-      latest += 1
-      clearTimeout(timer)
+      looking.stop()
       player.stop()
       stopWatching?.()
       stopWatching = null
@@ -164,8 +174,7 @@ export function createListen({
       state.set({ ...before, stopping: { is: 'working' } })
       const done = await stopTurn(call, before.question)
       if (done.is === 'stopped') {
-        latest += 1
-        clearTimeout(timer)
+        looking.stop()
         state.set({ show: 'stopped', how: done.how })
         return
       }
@@ -196,7 +205,7 @@ export function wordsOf({ understanding }: Turn): Words {
 }
 
 /** What isn't there yet is asked for again, and whether what they see is still there. */
-function waitFor(state: ListenState): number | null {
-  if (!('thread' in state)) return null
+function waitFor(state: ListenState): number | undefined {
+  if (!('thread' in state)) return undefined
   return state.show === 'story' && state.words.is === 'waiting' ? WORDS_EVERY_MS : LOOK_EVERY_MS
 }
