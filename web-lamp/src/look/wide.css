@@ -108,6 +108,9 @@
     padding: 0 0 92px;
     background: var(--night);
   }
+  .first-look > :is(.sky, .on-paper) {
+    flex: none;
+  }
   .first-look > .stage {
     container-type: inline-size;
   }
@@ -130,7 +133,7 @@
   }
   /* Two short sentences, each on a line of its own. */
   .first .shout {
-    --shout: min(16.5cqi, 11svh, 6rem);
+    --shout: min(12cqi, 11svh, 6rem);
   }
   .landscape > .beyond {
     padding: 0;

@@ -10,6 +10,7 @@ import { NeedHelp } from '../parts/help'
 import { Icon } from '../parts/icons'
 import { Lit, Phase, Stars } from '../parts/lit'
 import { NotNow, Page, Top, useTitle } from '../parts/page'
+import { OpenedAgain } from '../parts/opened-again'
 import { ParentRequests } from '../parts/parent-requests'
 import { StartCircle } from '../parts/start-circle'
 import { CAST } from '../puppets/cast'
@@ -39,6 +40,7 @@ function Beginning({ home, again }: { home: Home; again: () => void }) {
       corner={<ToMe home={home} />}
       foot={<Ask />}
     >
+      <OpenedAgain at={me.openedAgainAt} />
       <StartCircle done={again} />
       <NeedHelp />
     </Page>
@@ -64,6 +66,11 @@ function Landscape({ home, again }: { home: Home; again: () => void }) {
             {hello}
           </h1>
         </header>
+        {me.openedAgainAt && (
+          <div className="on-paper">
+            <OpenedAgain at={me.openedAgainAt} />
+          </div>
+        )}
         {circles.length === 0 && (
           <div className="on-paper">
             <StartCircle done={again} />

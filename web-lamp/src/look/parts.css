@@ -213,6 +213,11 @@ video.seen {
 .plainly + .also {
   border-top: 0;
 }
+/* Older than what stands above it. */
+.was-before {
+  padding-inline-start: 16px;
+  border-inline-start: var(--line) solid var(--plum);
+}
 /* One line between two of them is enough. */
 .plainly + .plainly {
   border-top: 0;
@@ -223,9 +228,23 @@ video.seen {
   color: var(--soft);
 }
 .on-paper {
-  padding: 8px var(--side) 28px;
+  position: relative;
+  z-index: 1;
+  padding: 20px var(--side) 28px;
   background: var(--paper);
   color: var(--night);
+}
+
+/* This matters more than a picture, and there is no room for both. */
+.first-look:has(.opened-again) > .stage > .heaven {
+  display: none;
+}
+.opened-again {
+  padding: 16px;
+  border: var(--line) solid var(--night);
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
 }
 
 /* Closed it is as wide as its words, so that a tap anywhere on it opens it. */
