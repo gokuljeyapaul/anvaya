@@ -76,8 +76,8 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
   }
 
   /**
-   * Its author has changed what a child case was about, and nobody has looked at the new words. After a yes they are
-   * looked at whoever said so of the old ones, but nothing goes against an order.
+   * Its author has changed what a case was about, and nobody has looked at the new words. After a yes they are looked
+   * at, whoever said something of the old ones, but nothing goes against an order or a no about a child.
    */
   async function lookAnew(tx: DatabasePort, what: Which, decision: 'open' | 'closed'): Promise<void> {
     const thing = await readThing(tx, what)
@@ -150,7 +150,7 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
       return true
     }
     if (decision === 'open') await letThrough(tx, held, looked)
-    else await close(tx, held.what, looked.check, held.why === 'child' && looked.check.status === 'fine')
+    else await close(tx, held.what, looked.check, held.why === 'child' && !isName(held.what))
     return true
   }
 

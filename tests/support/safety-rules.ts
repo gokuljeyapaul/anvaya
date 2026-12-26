@@ -36,6 +36,8 @@ export class Rules {
   private readonly saidChild = new Set<string>()
   /** Somebody said that it is about a child, so no look comes to anything until an admin says that it isn't. */
   private isForAdmins = false
+  /** An admin's last answer about a child was no. Only a yes to that takes it back. */
+  private wasNo = false
   /** An admin said no to a child case that it was in, so it is closed wherever it is. */
   private isPictureClosed = false
   /** What its author disputed while something else kept it closed too. */
@@ -68,7 +70,7 @@ export class Rules {
   /** Why nobody else may see it. */
   mustStayClosed(): string | null {
     if (this.children.size > 0) return 'an admin has to answer whether it is about a child'
-    if (this.isForAdmins) return 'an admin agreed that it is about a child'
+    if (this.isForAdmins || this.wasNo) return 'an admin agreed that it is about a child'
     if (this.isPictureClosed) return 'an admin closed its picture'
     const decided = this.decided.get(this.now)
     if (decided) return decided === 'closed' ? 'an admin closed it' : null
@@ -86,9 +88,6 @@ export class Rules {
     if ([...this.said.values()].some(({ isPerhaps }) => isPerhaps)) return 'its picture was reported'
     return null
   }
-
-  /** What an admin decides about next. */
-  isAskedAbout = (): Text => [...this.children].at(-1) ?? this.looked
 
   reports(who: Who, as: SafetyCategory): void {
     const before = this.said.get(who)
@@ -119,6 +118,8 @@ export class Rules {
     if (this.isForAdmins) return
     this.looked = this.now
     if (this.now === 'suspected' && !this.decided.has(this.now)) this.waits()
+    // That look opens nothing, and it is the last one.
+    this.isForAdmins = this.wasNo
   }
   disputes(): void {
     this.isWaitedFor = this.looked
@@ -132,14 +133,15 @@ export class Rules {
     for (const text of older) this.decided.set(text, 'closed')
     this.children.clear()
     if (this.isWaitedFor === about) this.isWaitedFor = null
-    const wasOpen = this.decided.get(about) === 'open'
     this.decided.set(about, says)
-    if (this.childCases.has(about)) this.isPictureClosed = this.hasPicture && says === 'closed'
-    if (says === 'closed') this.saysNo(about, wasOpen)
+    if (this.childCases.has(about)) {
+      this.isPictureClosed = this.hasPicture && says === 'closed'
+      this.wasNo = says === 'closed'
+    }
+    if (says === 'closed') this.saysNo(about)
     else this.saysYes([about, ...older])
   }
-  private saysNo(about: Text, wasOpen: boolean): void {
-    this.isForAdmins ||= wasOpen && this.childCases.has(about)
+  private saysNo(about: Text): void {
     for (const said of this.said.values()) if (said.text === about) said.isAnswered = false
   }
   private saysYes(to: Text[]): void {
@@ -149,7 +151,7 @@ export class Rules {
       if (!said.isAnswered && isOfThePicture && !to.includes(said.text)) said.isPerhaps = true
       said.isAnswered ||= to.includes(said.text) || isOfThePicture
     }
-    this.isForAdmins = false
+    this.isForAdmins = this.wasNo
     this.isLookedAt()
   }
 }

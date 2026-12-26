@@ -1,5 +1,5 @@
 import type { SafetyCategory } from '@anvaya/shared'
-import { relativeIn } from './circles'
+import { relativeIn, send } from './circles'
 import type { Someone } from './circles'
 import { jpeg } from './made/jpeg'
 import { sends } from './media'
@@ -75,9 +75,12 @@ class Walk {
   }
   private async admin(says: 'open' | 'closed') {
     const { call } = this.on.lakshmi
-    const about = this.rules.isAskedAbout()
     const found = await this.caseNow()
-    if (!found || !(await seeCase(call, found.id)).ok || !(await decide(call, found.id, says)).ok) return false
+    if (!found) return false
+    const looked = await send<{ words: string }>(call, 'lookAtCase', { caseId: found.id, mayShowAChild: true })
+    if (!looked.ok || !(await seeCase(call, found.id)).ok || !(await decide(call, found.id, says)).ok) return false
+    const about = (Object.keys(TEXTS) as Text[]).find((text) => TEXTS[text] === looked.data.words)
+    if (!about) throw new Error('A case about nothing that was said')
     this.rules.admin(says, about)
     return true
   }

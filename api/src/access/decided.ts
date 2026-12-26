@@ -9,19 +9,27 @@ export const isOvertaken = `(${isOpenChildCase()} and exists (
   select 1 from admin_case newer where newer.thing_id = admin_case.thing_id and ${isOpenChildCase('newer')}
     and (newer.opened_at, newer.id) > (admin_case.opened_at, admin_case.id)))`
 
+/** As SQL, over the cases about one thing: the last answer about a child was no. A name isn't gone for good, though. */
+const isLastNo = (thing: string) => `coalesce((
+  select kind not in ('person', 'circle', 'thread') and why = 'child' and stands = 'closed' from admin_case
+   where thing_id = ${thing} and (why = 'child' or child_case_id is not null) order by opened_at desc, id desc limit 1), false)`
+
 /**
- * While a child case about this thing waits, or an order about it stands, whatever it said then, nothing opens it: no
- * look, no report that is taken back, no other words, and no answer to another case. Whoever writes 'fine' asks this
- * first, and writes what it answers instead. The database asks again and refuses. With 'for_admin' other words change
- * nothing later either, because of the order, or because somebody said so. A name would then be gone for good.
+ * While a child case about this thing waits, once an admin has said no to one, or while an order stands, whatever it said
+ * then, nothing opens it: no look, no report that is taken back, no other words, and no answer to another case. Whoever
+ * writes 'fine' asks this first, and writes what it answers instead. The database asks again and refuses. With
+ * 'for_admin' other words change nothing later either. A name would then be gone for good, unless there is an order.
  */
 export async function closedForAdmins(tx: DatabasePort, thingId: string): Promise<'held' | 'for_admin' | null> {
-  const [waits] = await tx.query<{ status: 'held' | 'for_admin' }>(
-    `select case when is_ordered or not (said_child = '{}' or kind in ('person', 'circle', 'thread')) then 'for_admin' else 'held' end as status
-       from admin_case where thing_id = $1 and (is_ordered or ${isOpenChildCase()}) order by status limit 1`,
+  const [closed] = await tx.query<{ isForGood: boolean; waits: boolean }>(
+    `select ${isLastNo('$1::uuid')} or coalesce(bool_or(is_ordered
+              or (${isOpenChildCase()} and said_child <> '{}' and kind not in ('person', 'circle', 'thread'))), false) as "isForGood",
+            coalesce(bool_or(${isOpenChildCase()}), false) as waits
+       from admin_case where thing_id = $1`,
     [thingId],
   )
-  return waits?.status ?? null
+  if (closed?.isForGood) return 'for_admin'
+  return closed?.waits ? 'held' : null
 }
 
 /**
