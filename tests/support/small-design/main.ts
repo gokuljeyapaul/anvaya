@@ -1,4 +1,4 @@
-import type { Turn } from '@anvaya/shared'
+import type { Circle, Member, Turn } from '@anvaya/shared'
 import { createClient } from '../../../web/src/api/client'
 import type { Result } from '../../../web/src/api/client'
 import { startRecording } from '../../../web/src/recording/microphone'
@@ -167,6 +167,18 @@ async function home(): Promise<void> {
   )
 }
 
+function writes(circleId: Circle['id'], tellerId: Member['id']): void {
+  page('Ask Appa')
+  const question = field('ask.question', 'What would you like to know?')
+  add('button', 'ask.send', 'Send it', async () => {
+    const sent = { kind: 'text', text: question.value } as const
+    const { thread } = must(await call('ask', { circleId, tellerId, question: sent, withoutJoining: true }))
+    page('Your question is on its way')
+    if (thread.turns[0]?.check?.help)
+      add('p', 'check.help', 'You are not alone. Please talk to somebody you trust today')
+  })
+}
+
 async function asks(): Promise<void> {
   const [circle] = must(await call('seeCircles', {})).items
   const teller = circle?.members.find(({ joined }) => !joined)
@@ -174,6 +186,9 @@ async function asks(): Promise<void> {
   page('Whom do you want to ask?')
   add('button', 'ask.who', 'Appa', () => {
     page('Ask Appa')
+    add('button', 'ask.write', 'Write it', () => {
+      writes(circle.id, teller.id)
+    })
     records('ask', ({ audio, contentType }) => {
       add('button', 'ask.send', 'Send it', async () => {
         const { audioId, uploadUrl } = must(await call('startUpload', { contentType, bytes: audio.size }))
