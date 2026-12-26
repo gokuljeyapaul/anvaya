@@ -57,11 +57,16 @@ function WaitsForMe({ page: { waitsForMe, parts, members } }: Pick<Props, 'page'
 }
 
 function One({ part, page, flow, isMain }: Props & { part: Part; isMain: boolean }) {
-  const { thread, isWaiting, mayHandOver } = part
+  const { thread, isWaiting, mayHandOver, mayTell } = part
   const isMine = page.waitsForMe?.threadId === thread.id
   return (
     <>
       <Story part={part} page={page} flow={flow} isMain={isMain} />
+      {mayTell && !isMine && (
+        <Link to={`/threads/${thread.id}/tell`} className="big quiet" data-step="listen.tell">
+          {en.gathering.tellToo}
+        </Link>
+      )}
       {isWaiting && !isMine && (
         <div className="card outlined" data-step="gathering.waiting-for">
           <h2>{en.gathering.waitingFor(nameIn(page.members, thread.teller) ?? en.somebody)}</h2>

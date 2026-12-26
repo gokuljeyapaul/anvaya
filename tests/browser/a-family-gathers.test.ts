@@ -8,7 +8,7 @@ import { playsWithTwoPhones } from './support/two-phones'
 
 const played = playsWithTwoPhones('gathering')
 
-/** The local stand-in never gives a hint, so this page gets one the next time it asks. */
+/** The local stand-in never gives a hint, so Arjun's pages get one. */
 const GETS_A_HINT = `(() => {
   const real = window.fetch
   window.fetch = (...what) => {
@@ -61,10 +61,16 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
   await told('Arjun', 'chooses somebody else')
   await arjun.taps('ask.send')
   await expect
-    .poll(async () => must(await call('seeGathering', { threadId: thread.id })).waitingFor.length, { timeout: 10_000 })
-    .toBe(2)
+    .poll(async () => must(await call('seeGathering', { threadId: thread.id })).waitingFor[0]?.teller.name, {
+      timeout: 10_000,
+    })
+    .toBe('Lakshmi')
+  await paati.open(`${origin}/threads/${thread.id}`)
+  await paati.sees('listen.tell')
+  expect(await paati.isThere('gathering.waits')).toBe(false)
 
   const story = await says(kamala.call, thread.id, 'At the bus stop, in the rain. He had no umbrella.')
+  await arjun.tab.ask('Page.addScriptToEvaluateOnNewDocument', { source: GETS_A_HINT })
   await arjun.open(`${origin}/threads/${thread.id}`)
   await arjun.taps('listen.yes-its-them')
   await arjun.sees('gathering.add-side')
@@ -75,7 +81,6 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
   await told('Arjun', 'can say his side')
   await arjun.taps('side.write')
   await arjun.types('side.words', 'I still have that umbrella.')
-  await arjun.tab.run(GETS_A_HINT)
   await arjun.taps('side.send')
   await arjun.sees('side.its-own')
   await told('Arjun', 'gets a hint')

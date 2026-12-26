@@ -9,6 +9,7 @@ export const gathering = {
     waitsText: 'They would love to hear it from you.',
     waitingFor: (name: string) => `Waiting for ${name}`,
     waitingText: 'It shows here by itself as soon as there is a story.',
+    tellToo: 'You can still tell it too',
     somebodyElse: 'Ask somebody else',
     side: (name: string) => `${name} added a side`,
     yourSide: 'You added a side',
