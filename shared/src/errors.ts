@@ -18,6 +18,8 @@ export const ERROR_STATUS = {
   method_not_allowed: 405,
   // The circle has to change first, then the same request can work.
   circle_full: 409,
+  // They are in as many circles as one person can be. Leaving one makes room.
+  too_many_circles: 409,
   core_full: 409,
   last_core_member: 409,
   must_join_first: 409,

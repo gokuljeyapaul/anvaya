@@ -11,11 +11,24 @@ import {
   startAlone,
   updateProfile,
 } from '../support/circles'
-import { appaIn, appaJoins, appaTellsAStory, arjunStartsACircle, ask, must, QUESTION, storyIn } from '../support/people'
+import {
+  ARJUN,
+  appaIn,
+  appaJoins,
+  appaTellsAStory,
+  arjunStartsACircle,
+  ask,
+  must,
+  QUESTION,
+  storyIn,
+} from '../support/people'
 import { createWorld } from '../support/world'
 import type { World, WorldOptions } from '../support/world'
 import { accepts } from '../support/invitations'
-import { atHome } from '../support/home'
+import { circlesOf, pinCircles } from '../support/circles-at-home'
+import { atHome, hearsThread } from '../support/home'
+import { BAD } from '../support/safety'
+import { seeCircleTimeline, writes } from '../support/timelines'
 
 const HIDDEN = { ok: false, error: 'not_found' }
 const refusedAs = (error: string) => ({ ok: false, error })
@@ -145,5 +158,59 @@ describe('11. Circles and profiles', () => {
     const appa = await appaJoins(world, { ...mustJoin, arjun, circle })
     const said = { kind: 'text', text: 'You swallowed a tooth.' } as const
     expect(must(await appa('reply', { threadId: mustJoin.thread.id, said })).kind).toBe('story')
+  })
+
+  it('11.14 Somebody can pin up to 3 of their circles, in an order of their own. It is the same on every phone, and nobody else sees it.', async () => {
+    const { arjun, circle } = await arjunStartsACircle(world)
+    const meera = await relativeIn(world, circle, 'Meera')
+    const others = []
+    for (const name of ['Cousins', 'Berlin', 'School']) others.push(must(await startAlone(arjun, name)))
+    const [cousins, berlin, school] = others.map(({ id }) => id)
+    must(await pinCircles(arjun, [berlin, circle.id, cousins]))
+    const pins = async (call = arjun) => (await circlesOf(call)).map(({ name, pinned }) => [name, pinned])
+    const now = [
+      ['Raman family', 2],
+      ['Cousins', 3],
+      ['Berlin', 1],
+      ['School', null],
+    ]
+    expect(await pins()).toEqual(now)
+    const otherPhone = world.browser()
+    must(await otherPhone('signIn', { email: ARJUN.email, password: ARJUN.password }))
+    expect(await pins(otherPhone)).toEqual(now)
+    expect(await pins(meera.call)).toEqual([['Raman family', null]])
+    expect(await pinCircles(arjun, [berlin, circle.id, cousins, school])).toEqual(refusedAs('invalid_request'))
+    expect(await pins()).toEqual(now)
+  })
+
+  it('11.15 For each of their circles they are told when something last arrived there, and whether something there is new for them. What they can’t see changes neither, not even the time.', async () => {
+    const asked = await appaTellsAStory(world)
+    const { arjun, circle } = asked
+    const meera = await relativeIn(world, circle, 'Meera')
+    const seen = async () => (await circlesOf(meera.call))[0]
+    expect(await seen()).toMatchObject({ lastArrivedAt: null, hasNew: false })
+    await writes(arjun, `Words ${BAD}`, [circle])
+    expect(await seen()).toMatchObject({ lastArrivedAt: null, hasNew: false })
+    must(await arjun('confirmSpeaker', { turnId: (await storyIn(asked)).id }))
+    const [newest] = must(await seeCircleTimeline(meera.call, circle)).items
+    expect(await seen()).toMatchObject({ lastArrivedAt: newest?.arrivedAt, hasNew: true })
+    await hearsThread(meera.call, asked.thread.id)
+    expect(await seen()).toMatchObject({ lastArrivedAt: newest?.arrivedAt, hasNew: false })
+  })
+
+  it('11.16 One person can be in up to 30 circles, which is a setting. After that they can’t start or join another, and are told why. An invitation stays good until they have left one.', async () => {
+    await open({ circlesPerPersonMax: 2 })
+    const { arjun, circle } = await arjunStartsACircle(world)
+    const meera = await relativeIn(world, circle, 'Meera')
+    must(await startAlone(meera.call, 'Hers'))
+    const cousins = must(await startAlone(arjun, 'Cousins'))
+    must(await invite(arjun, cousins, 'Meera'))
+    const token = await invitationFor(world, 'Meera')
+    const refused = refusedAs('too_many_circles')
+    expect([await startAlone(meera.call, 'Another'), await accepts(meera.call, token)]).toEqual([refused, refused])
+    expect(await circlesOf(meera.call)).toHaveLength(2)
+    must(await leaveCircle(meera.call, circle))
+    must(await accepts(meera.call, token))
+    expect((await circlesOf(meera.call)).map(({ name }) => name)).toEqual(['Hers', 'Cousins'])
   })
 })

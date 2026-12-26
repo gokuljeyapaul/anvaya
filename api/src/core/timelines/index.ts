@@ -120,6 +120,8 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
   }
 }
 
+export { lastArrivedIn } from './entries'
+
 /** What an entry is about has the same id as the entry. */
 const byId = <One extends { id: string }>(all: One[]) => new Map(all.map((one) => [one.id as EntryId, one]))
 

@@ -1,0 +1,109 @@
+import { afterEach, beforeAll, beforeEach } from 'vitest'
+import type { Result } from '../../../web/src/api/client'
+import { newPerson, PASSWORD, startAlone } from '../../support/circles'
+import { changePost } from '../../support/timelines'
+import { closeAccount } from '../../support/closing'
+import { must } from '../../support/people'
+import { TALES } from '../../support/readings'
+import { realDatabase } from './database'
+import { createOutside } from './servers'
+import type { Outside, Server } from './servers'
+import { endsAlone, stoppable } from './stopping'
+import { aFamily, CORE_WRITES, JOINING, UNDOINGS, WRITES } from './writes'
+import type { Family, People, Write } from './writes'
+
+const MOST_STEPS = 90
+
+/** Two of these are done at once. Those that wait for each other are ended by Postgres, which the server reports. */
+export const CHANGES: Record<string, Write> = {
+  ...WRITES,
+  ...CORE_WRITES,
+  ...UNDOINGS,
+  ...JOINING,
+  startCircle: ({ ravi }) => startAlone(ravi.call, 'Another'),
+  // Of the post that `sharePost` shares.
+  changeSamePost: ({ ravi, myPostId }) => changePost(ravi.call, myPostId, { text: 'Changed' }),
+}
+
+/**
+ * For the tests of the order of locks. They are in several files, so that they run beside each other: together they
+ * take most of ten minutes.
+ */
+export function meetings() {
+  const database = realDatabase()
+  let outside: Outside
+  let server: Server
+  let port: ReturnType<typeof stoppable>
+  let people: People
+  let accounts = 0
+
+  beforeAll(async () => {
+    port = stoppable(database().port)
+    outside = createOutside({ port })
+    // Everybody here is in one circle after another, for each place to stop at.
+    server = outside.startServer({ tales: TALES, circlesPerPersonMax: 10_000, newAccountsDailyMax: 10_000 })
+    people = {
+      arjun: await newPerson(server, 'Arjun'),
+      ravi: await newPerson(server, 'Ravi'),
+      meera: await newPerson(server, 'Meera'),
+      diya: await newPerson(server, 'Diya'),
+    }
+    // Their names are still being looked at, and the tables are emptied next.
+    await outside.settle()
+  })
+  beforeEach(() => database().pool.query('truncate circle, post, memory, letter cascade'))
+  afterEach(async () => {
+    await outside.settle()
+    outside.problems.length = 0
+  })
+
+  async function newRavi(): Promise<People> {
+    accounts += 1
+    return { ...people, ravi: await newPerson(server, `Ravi${String(accounts)}`) }
+  }
+
+  /**
+   * Holds one wherever it has just locked something, and lets the other run until it ends or has to wait. If both then
+   * want what the other has, they would wait for ever. So this finds every pair that takes two locks in another order.
+   */
+  async function meet(one: Write, other: Write, who: () => Promise<People>): Promise<string[]> {
+    const stuck: string[] = []
+    for (let after = 1; after < MOST_STEPS; after += 1) {
+      const family: Family = await aFamily(database().pool, await who())
+      const { at, goOn, ends } = await port.stop(() => one(family, { ...server, ...outside }), {
+        after,
+        onlyHolding: true,
+      })
+      if (at === null) {
+        // Nothing stopped it and nobody was in its way, or a refusal would prove nothing.
+        must(await ends)
+        return stuck
+      }
+      const second = other(family, { ...server, ...outside })
+      await endsAlone(database(), second)
+      goOn()
+      const results: Result<unknown>[] = await Promise.all([ends, second])
+      await outside.settle()
+      const why = outside.problems.splice(0).map(String)
+      if (why.length > 0 || results.some((result) => !result.ok && result.error === 'internal')) {
+        stuck.push(`${why.join(', ')} after: ${at.replaceAll(/\s+/g, ' ').trim().slice(0, 90)}`)
+      }
+    }
+    throw new Error('It never ends')
+  }
+
+  /** Lets this one meet each of the others. Gives back where they got stuck. */
+  async function meetAll(name: string, others: Record<string, Write> = CHANGES) {
+    const stuck: Record<string, string[]> = {}
+    for (const [other, change] of Object.entries(others)) {
+      const found = await meet(change, CHANGES[name] ?? change, () => Promise.resolve(people))
+      if (found.length > 0) stuck[other] = found
+    }
+    return stuck
+  }
+
+  /** A new Ravi each time, because his account is gone afterwards. */
+  const meetClosing = (one: Write) => meet(one, ({ ravi }) => closeAccount(ravi.call, { password: PASSWORD }), newRavi)
+
+  return { meetAll, meetClosing }
+}
