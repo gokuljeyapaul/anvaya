@@ -83,6 +83,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      # Chrome is there already. The same as in play.yml, because some of these tests make films too.
+      - name: Get what films are made with
+        run: |
+          sudo apt-get update --quiet=2
+          sudo apt-get install --quiet=2 --yes --no-install-recommends ffmpeg fonts-inter fonts-noto-core > /dev/null
       - run: npm run test:browser
 
   # What Release asks how many tests went well. It answers only when every part did, and said so.

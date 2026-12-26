@@ -43,7 +43,13 @@ describe('the full regression, when it runs', () => {
     const others = (scripts.verify ?? '').split(' && ').filter((command) => command !== 'npm test')
     expect(others.length).toBeGreaterThan(3)
     expect(await commandsOf('checks')).toEqual(others)
-    expect(await commandsOf('browser')).toEqual(['npm run test:browser'])
+    // Some of them film, with what the machine that films gets first.
+    const [film = {}] = Object.values(inside((await readWorkflow('play.yml')).jobs)).map(inside)
+    const gets = stepsOf(film)
+      .map(({ run }) => words(run))
+      .filter((run) => run.includes('apt-get'))
+    expect(gets.join()).toContain('ffmpeg')
+    expect(await commandsOf('browser')).toEqual([...gets, 'npm run test:browser'])
 
     const parts = await partsIn('full-regression.yml')
     expect(parts).toEqual(await partsIn('pull-request.yml'))
