@@ -45,6 +45,8 @@ export interface Asked {
   needs?: Record<string, Went>
   /** What the steps before this one said. */
   steps?: Record<string, { outputs: Record<string, string> }>
+  /** Which one of several of the same job this is. */
+  matrix?: Record<string, string>
 }
 export interface Went {
   result: 'success' | 'failure' | 'cancelled' | 'skipped'
@@ -68,6 +70,7 @@ function work(
     temp = '',
     needs,
     steps,
+    matrix = {},
   }: Asked,
   failed = false,
 ) {
@@ -83,7 +86,7 @@ function work(
   const vars = new Proxy({}, { get: (_all, name) => variable(String(name)) })
   const known = {
     runner: { temp },
-    ...{ github, inputs, secrets, vars, needs: allOf(needs), steps: allOf(steps) },
+    ...{ github, inputs, matrix, secrets, vars, needs: allOf(needs), steps: allOf(steps) },
     ...{ success: () => !failed, failure: () => failed, always: () => true, cancelled: () => false },
   }
   // A name with a hyphen in it would be a sum here.

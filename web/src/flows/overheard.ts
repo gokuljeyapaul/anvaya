@@ -15,12 +15,15 @@ export interface Overheard {
   listenIn: (call: Call) => Call
   /** `asked` is when it was asked for, as `moment` counts. */
   watch: (heard: (whose: Whose, asked: number) => void) => void
+  /** They have opened or heard something, so it isn't new any more. */
+  watchSeen: (heard: () => void) => void
   moment: () => number
 }
 
 /** So that no screen has to tell the language who signed in or out. */
 export function createOverheard(): Overheard {
   const watching = new Set<(whose: Whose, asked: number) => void>()
+  const watchingSeen = new Set<() => void>()
   let count = 0
   const moment = () => (count += 1)
   const tell = (whose: Whose, asked: number) => {
@@ -34,14 +37,20 @@ export function createOverheard(): Overheard {
       const result = await call(name, input)
       const whose = result.ok ? WHO[name]?.(result.data) : undefined
       if (whose) tell(whose, asked)
+      if (result.ok && MARKS.has(name)) for (const heard of watchingSeen) heard()
       return result
     },
     watch(heard) {
       watching.add(heard)
     },
+    watchSeen(heard) {
+      watchingSeen.add(heard)
+    },
     moment,
   }
 }
+
+const MARKS = new Set<EndpointName>(['markSeen', 'markHeard'])
 
 const person = ({ id, language }: Person, isNew: boolean): Whose => ({ who: 'person', id, language, isNew })
 

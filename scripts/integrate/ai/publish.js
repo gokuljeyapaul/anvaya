@@ -1,5 +1,6 @@
+import './falls.js'
 import process from 'node:process'
-import { all, must, print, runUrl, setting } from '../github.js'
+import { all, must, print, runUrl, Said, setting } from '../github.js'
 import { isOurs } from '../issues.js'
 import { placeFor } from './branches.js'
 import { bestRound, commentFor, MARKER } from './comment.js'
@@ -9,6 +10,7 @@ import { openRepository } from './git.js'
 import { askNow } from './now.js'
 import { problemsWith } from './rules.js'
 import { settings } from './settings.js'
+import { paidSoFar } from './turns.js'
 /** @import { State } from './round.js' */
 
 // Knows neither the key nor anything it would have to run. It never writes to the branch of the pull request.
@@ -21,7 +23,7 @@ function prepare(last) {
   const repository = openRepository(setting('GITHUB_WORKSPACE'))
   repository.fetch(setting('MAIN'), head)
   const together = repository.together(setting('MAIN'), head)
-  if (together === null) throw new Error('It can’t be put together with main any more')
+  if (together === null) throw new Said('It can’t be put together with main any more')
   const { files, folders, others } = findDesign(repository, together, setting('DESIGN'))
   const now = { state: last, tried: last.usable ? triedIn(last, files, plays[last.round - 1] ?? '') : null }
   const best = bestRound([...last.before, now])
@@ -69,7 +71,9 @@ async function tell() {
 
   const state = last ? { ...last, number, sha: head } : null
   const repository = setting('GITHUB_REPOSITORY')
-  const body = commentFor({ repository, ...done, last: state, backend: remarksLeft() })
+  // Without it there is a comment all the same.
+  const paid = settings.provider === 'tokenFactory' ? await paidSoFar().catch(() => null) : null
+  const body = commentFor({ repository, ...done, last: state, backend: remarksLeft(), paid })
   const path = `/issues/${String(number)}/comments`
   const ours = (await all(path)).find((one) => isOurs(one) && String(one.body).startsWith(MARKER))
   if (ours) await must('PATCH', `/issues/comments/${String(Number(ours.id))}`, { body })

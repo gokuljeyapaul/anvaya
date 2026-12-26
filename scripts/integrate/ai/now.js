@@ -1,4 +1,4 @@
-import { all, ask, event, must, setting } from '../github.js'
+import { all, ask, event, must, Said, setting } from '../github.js'
 import { doneIn } from './branches.js'
 import { mayIntegrate } from './may.js'
 import { turnsToday, yesterday } from './turns.js'
@@ -10,7 +10,7 @@ async function whoPushed(pull, sha) {
   const branch = encodeURIComponent(`refs/heads/${String(pull.head.ref)}`)
   const { status, body: pushes } = await ask('GET', `/activity?ref=${branch}&per_page=100`)
   // Said in words, because without this right nothing here ever starts.
-  if (status !== 200) throw new Error(`GitHub answered ${String(status)} when asked who pushed`)
+  if (status !== 200) throw new Said(`GitHub answered ${String(status)} when asked who pushed`)
   return pushes.find((/** @type {any} */ { after }) => after === sha)?.actor?.login
 }
 

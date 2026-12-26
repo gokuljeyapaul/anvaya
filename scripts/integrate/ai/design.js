@@ -1,3 +1,4 @@
+import { Said } from '../github.js'
 import { settings } from './settings.js'
 
 const CODE = /\.(?:tsx?|css)$/
@@ -12,7 +13,7 @@ const CODE = /\.(?:tsx?|css)$/
  */
 export function findDesign(repository, sha, name) {
   const folders = Object.entries(settings.designs).find(([id]) => id === name)?.[1]
-  if (!folders) throw new Error('There is no such design')
+  if (!folders) throw new Said('There is no such design')
   const all = repository.list(sha, folders)
   const code = all.filter(
     ({ path, isFile, bytes }) => isFile && CODE.test(path) && bytes <= settings.size.promptLetters,

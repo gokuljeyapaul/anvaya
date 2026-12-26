@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { chooseAsker } from '../../scripts/integrate/ai/asker'
 import { askForRemarks, readRemarks } from '../../scripts/integrate/ai/remarks'
 import { settings } from '../../scripts/integrate/ai/settings'
 import { standInOllama } from '../support/stand-in-ollama'
 
+const asker = (send: typeof fetch) => {
+  const one = chooseAsker({ keys: { tokenFactory: '', ollama: 'a-key' }, send, spent: null })
+  if (!one) throw new Error('Nobody to ask')
+  return one
+}
 const FILE = 'api/src/core/stories/ask.ts'
 const DIFF = `diff --git a/${FILE} b/${FILE}
 index 111..222 100644
@@ -64,8 +70,8 @@ describe('remarks about the backend part', () => {
 
   it('take one call with a limit, and treat the code as nothing but code', async () => {
     const ollama = standInOllama(`${remark()}\n=== DONE`)
-    const answer = await askForRemarks({ key: 'a-key', send: ollama.send, diff: DIFF, rules: RULES })
-    expect(answer).toMatchObject({ remarks: [{ line: 12 }], isWhole: true, call: { model: settings.model } })
+    const answer = await askForRemarks({ asker: asker(ollama.send), diff: DIFF, rules: RULES })
+    expect(answer).toMatchObject({ remarks: [{ line: 12 }], isWhole: true, call: { model: settings.ollama.model } })
     expect(ollama.asked).toMatchObject([{ body: { options: { num_predict: settings.remarks.tokens } } }])
     const [system = '', user = ''] = ollama.asked[0]?.body.messages.map(({ content }) => content) ?? []
     expect(system).not.toContain('approved by the owners')
@@ -77,12 +83,12 @@ describe('remarks about the backend part', () => {
 
   it('ask nobody else when it fails, and say when only a part was read', async () => {
     const broken = standInOllama(new Error('No line'))
-    expect(await askForRemarks({ key: '', send: broken.send, diff: DIFF, rules: RULES })).toMatchObject({
+    expect(await askForRemarks({ asker: asker(broken.send), diff: DIFF, rules: RULES })).toMatchObject({
       remarks: null,
     })
     expect(broken.asked).toHaveLength(1)
     const long = standInOllama('=== DONE')
     const diff = DIFF + '+x\n'.repeat(settings.remarks.letters)
-    expect(await askForRemarks({ key: '', send: long.send, diff, rules: RULES })).toMatchObject({ isWhole: false })
+    expect(await askForRemarks({ asker: asker(long.send), diff, rules: RULES })).toMatchObject({ isWhole: false })
   })
 })

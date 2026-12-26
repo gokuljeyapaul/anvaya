@@ -3,11 +3,11 @@ import { createKeepUp } from './keep-up'
 import type { KeepUp, KeepUpNeeds } from './keep-up'
 import type { Call } from '../api/client'
 import type { ChildsPhone } from '../flows/childs-phone'
-import type { Kept } from '../flows/looking'
+import type { Kept, KeptList } from '../flows/looking'
 import type { Overheard } from '../flows/overheard'
 
 /** A flow may need only some of it. Not all of them play, or show something of their own. */
-export type Joining = Pick<Kept, 'look'> & Partial<Kept>
+export type Joining = Pick<Kept, 'look'> & Partial<KeptList>
 
 interface TruePageNeeds {
   call: Call
@@ -18,6 +18,8 @@ interface TruePageNeeds {
 export interface TruePage {
   /** While it is open. Gives back how to leave. */
   join: (flow: Joining) => () => void
+  /** Something was opened or heard, so every open list asks what is still new. Also without a line. */
+  seen: () => void
   /** Whether anybody can see the page. Say it again when the phone is online again. */
   inFront: (is: boolean) => void
 }
@@ -109,6 +111,9 @@ export function createTruePage({ call, overheard, childsPhone, connect = connect
       flows.add(flow)
       flow.rings?.(areRung)
       return () => flows.delete(flow)
+    },
+    seen() {
+      for (const flow of flows) flow.seen?.()
     },
     inFront(is) {
       isInFront = is

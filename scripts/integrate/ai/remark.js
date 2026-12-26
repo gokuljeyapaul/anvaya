@@ -1,16 +1,20 @@
+import './falls.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { print, say, setting } from '../github.js'
+import { askerHere } from './asker-here.js'
 import { openRepository } from './git.js'
+import { recordOf } from './money.js'
 import { askForRemarks } from './remarks.js'
 import { settings } from './settings.js'
 
-// It has the key, so like ask.js it only reads, and runs nothing of the pull request.
-const key = setting('OLLAMA_API_KEY').trim()
+// It has the keys, so like ask.js it only reads, and runs nothing of the pull request.
+const asker = askerHere()
 const [main, head] = [setting('MAIN'), setting('HEAD')]
 
 async function remark() {
-  if (key === '') return 'No key for Ollama is saved, so nobody reads the backend part.'
+  if (!asker) return 'No key for a model is saved, so nobody reads the backend part.'
+  if (asker.note) print(asker.note)
   const repository = openRepository(setting('GITHUB_WORKSPACE'))
   repository.fetch(main, head)
   const together = repository.together(main, head)
@@ -23,13 +27,17 @@ async function remark() {
     const text = repository.read(main, path)
     return [{ path, text: part ? (text.split(/^(?=## )/m).find((one) => one.startsWith(part)) ?? '') : text }]
   })
-  const answer = await askForRemarks({ key, send: fetch, diff, rules })
+  const answer = await askForRemarks({ asker, diff, rules })
   mkdirSync(join(setting('WORK'), 'remarks'), { recursive: true })
   writeFileSync(join(setting('WORK'), 'remarks', 'remarks.json'), JSON.stringify(answer))
   say({ remarks: 'yes' })
   return answer.remarks
     ? `${String(answer.remarks.length)} remarks about the backend part.`
-    : 'The answer could not be used.'
+    : `The answer could not be used. ${answer.why}`.trim()
 }
 
-print(await remark())
+try {
+  print(await remark())
+} finally {
+  print(recordOf(asker?.paid() ?? 0))
+}
