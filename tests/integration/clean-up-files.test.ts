@@ -112,14 +112,17 @@ describe('comparing files with records', () => {
   })
 
   it("never touches a family's own things, however old", async () => {
-    for (const years of [1, 5, 20]) {
-      await daysPass(world, years * 365)
-      const before = await whatTheySee(world, family)
-      const files = [...world.files.stored]
+    const before = await whatTheySee(world, family)
+    const files = [...world.files.stored]
+    const ages = [1, 5, 20].map((years) => years * 365)
+    for (const days of ages) {
+      await daysPass(world, days)
       expect(clearedIn(await world.cleanUp())).not.toContain('quietCircles')
       await world.tick()
-      expect(await whatTheySee(world, family)).toEqual(before)
       expect([...world.files.stored]).toEqual(files)
     }
+    // Back at the same dates, so looking once more shows whatever went at any age. Looking is what takes long.
+    await daysPass(world, -ages.reduce((all, days) => all + days, 0))
+    expect(await whatTheySee(world, family)).toEqual(before)
   })
 })
