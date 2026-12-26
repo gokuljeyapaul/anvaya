@@ -89,6 +89,27 @@ it('what one takes back goes from the open page of another, and what is new come
   }, 2000)
 })
 
+it('it goes from the older pages that somebody has looked at too, and those before and after it stay', async () => {
+  const all = await appaLooks()
+  const { arjun, circle, id, flows, shows } = all
+  for (let i = 1; i <= 45; i += 1) await writes(arjun, `Number ${String(i)}`, [circle])
+  await flows.circle.open()
+  while (!shows()) await flows.circle.more()
+  const count = () => {
+    const now = flows.circle.now()
+    return now.show === 'ready' ? now.data.timeline.length : 0
+  }
+  expect(count()).toBeGreaterThanOrEqual(46)
+  const before = count()
+  await vi.waitFor(() => {
+    expect(isOpen(all)).toBe(1)
+  }, 5000)
+  must(await deletePost(arjun, id))
+  await vi.waitFor(() => {
+    expect([shows(), count()]).toEqual([false, before - 1])
+  }, 5000)
+})
+
 it('signing out ends it, and no other begins', async () => {
   const all = await appaLooks()
   await vi.waitFor(() => {
