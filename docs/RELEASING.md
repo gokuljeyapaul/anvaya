@@ -35,7 +35,7 @@ Then both owners get one message, as an issue called `Release v0.2.0`. How the d
 ```
 
 - `design` is `app`, the design in `web/`, or `lamp`, the one in `web-lamp/`. The grey one never goes online.
-- `front` is what people see at the address itself. With `teaser` the design is behind it, at every other address. With `design` it is right there, and the teaser is gone. **To show the lamp to everybody, change both.**
+- `front` is what people see at the address itself. With `teaser` the design is behind it, at every other address. With `design` it is right there, and the teaser moves to `/teaser`. Addresses of its films, such as `/#demo-day-1`, still lead to them, because we gave them to others. **To show the lamp to everybody, change both.**
 
 Everything follows from it: what is built (`npm run build:online`), what is filmed and scored, whose helplines are checked, which changes the note calls new on the screen, and what `npm run untranslated` begins with. The rules for the browser are the same for every design. What the page behind a private link says aloud is the same too, because each has it from `web/src/copy/answer-page/`.
 

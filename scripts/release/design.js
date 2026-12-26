@@ -45,5 +45,5 @@ export function chosenDesign(root = ROOT) {
 /** For the note of a release. @param {Choice} choice */
 export const whatPeopleSee = ({ design: { name }, isInFront }) =>
   isInFront
-    ? `${name}, right at the front page. The teaser is gone.`
+    ? `${name}, right at the front page. The teaser is only at /teaser, with its films.`
     : `The teaser is in front. ${name} is behind it, at every other address.`
