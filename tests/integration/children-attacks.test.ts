@@ -46,30 +46,43 @@ describe('no parent decides as an admin about what was made for their child, whe
   })
 })
 
+it('nor about what was for the child only before there was a case, or before they said yes', async () => {
+  const { world, meera, arjun, circle, child } = await twoCircles()
+  const { first } = await twoAdmins(world)
+  must(await allowChild(meera.call, child.id, circle))
+  const postId = await writes(meera.call, WAR, [circle], { forChildId: child.id })
+  await world.settle()
+  must(await changePost(meera.call, postId, { forChildId: null }))
+  must(await dispute(meera.call, postOf(postId)))
+  world.change({ admins: [first.id, arjun.id] })
+  must(await startAdmin(arjun.call))
+  expect(await onlyCase(arjun.call)).toMatchObject({ mayDecide: true })
+  must(await askParent(meera.call, child.id, arjun))
+  must(await becomeParent(arjun.call, child.id, [circle]))
+  must(await stepBack(arjun.call, child.id))
+  const { id, mayDecide } = await onlyCase(arjun.call)
+  expect(mayDecide).toBe(false)
+  expect(await decide(arjun.call, id, 'open')).toEqual({ ok: false, error: 'not_yours_to_decide' })
+})
+
 describe('a question for a child that was handed over, and kept back when the child was kept out', () => {
-  it.each(['the child is allowed again', 'the profile has gone'])(
-    'reaches them when it is handed over again once %s',
+  it.each(['the child is allowed again', 'the profile has gone', 'neither'])(
+    'is refused, and never handed over to where nobody can open it, once %s',
     async (what) => {
       const { world, arjun, meera, appa, circle } = await gatheredFamily()
       const child = must(await createChild(arjun.call, circle))
       const first = must(await asks(arjun.call, circle, appa, 'Who sang?', { forChildId: child.id })).thread.id
-      const toMeera = async () => {
-        const asked = await handOver(arjun.call, first, meera)
-        // To hear that it was kept back is fine as well: then Arjun asks anew.
-        if (!asked.ok) return asked.error === 'kept_back'
-        const { thread } = asked.data
-        await world.settle()
-        return (await seeThread(meera.call, thread)).ok
-      }
-      expect(await toMeera()).toBe(true)
+      const { thread } = must(await handOver(arjun.call, first, meera))
+      await world.settle()
+      expect((await seeThread(meera.call, thread)).ok).toBe(true)
       must(await keepChildOut(arjun.call, child.id, circle))
-      must(
-        await (what === 'the profile has gone'
-          ? removeChild(arjun.call, child.id)
-          : allowChild(arjun.call, child.id, circle)),
-      )
-      // If Arjun hears that it was handed over, she has to have something to answer.
-      expect(await toMeera()).toBe(true)
+      if (what === 'the profile has gone') must(await removeChild(arjun.call, child.id))
+      if (what === 'the child is allowed again') must(await allowChild(arjun.call, child.id, circle))
+      const threads = async () => (await world.db.query('select 1 from thread')).rows.length
+      const before = await threads()
+      expect(await handOver(arjun.call, first, meera)).toEqual({ ok: false, error: 'kept_back' })
+      expect((await seeThread(meera.call, thread)).ok).toBe(false)
+      expect(await threads()).toBe(before)
     },
   )
 })

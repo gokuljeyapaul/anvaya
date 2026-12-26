@@ -616,6 +616,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "openedAgainAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": [
@@ -18443,12 +18446,23 @@
                   "$ref": "#/components/schemas/CircleId"
                 },
                 "name": {
-                  "$ref": "#/components/schemas/StoryTitle"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StoryTitle"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "isClosed": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "circleId",
-                "name"
+                "name",
+                "isClosed"
               ]
             }
           }
@@ -18670,6 +18684,9 @@
           },
           "check": {
             "$ref": "#/components/schemas/Check"
+          },
+          "openedAgainAt": {
+            "$ref": "#/components/schemas/Timestamp"
           }
         },
         "required": [
@@ -20028,6 +20045,7 @@
                     "no_story_yet",
                     "sides_full",
                     "not_waiting",
+                    "kept_back",
                     "already_sent",
                     "still_working"
                   ]

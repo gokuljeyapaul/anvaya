@@ -91,7 +91,7 @@ it('30.10 A second parent joins only by their own yes. Each can step back, and n
       childId: child.id,
       name: 'Bujji',
       askedBy: { personId: meera.id, name: 'Meera' },
-      circles: [{ circleId: circle.id, name: circle.name }],
+      circles: [{ circleId: circle.id, name: circle.name, isClosed: false }],
     },
   ])
   expect(await askParent(meera.call, child.id, appa)).toEqual(refused('parents_full'))

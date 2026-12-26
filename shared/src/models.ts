@@ -98,6 +98,11 @@ export const Profile = Person.extend({
   pictureId: MediaId.nullable(),
   /** Of their name and picture. Others go on seeing the ones from before. */
   check: Check.optional(),
+  /**
+   * An admin had closed their account, and opened it again in the last 30 days. Everybody was signed out. Ask them to look
+   * at their ways in, because somebody else may have added one. Only they read this.
+   */
+  openedAgainAt: Timestamp.optional(),
 })
 export type Profile = z.infer<typeof Profile>
 
