@@ -53,6 +53,10 @@ h1:focus {
   font-size: var(--large);
   line-height: 1.35;
 }
+/* Whatever somebody wrote, also one word that is wider than the phone. */
+.written {
+  overflow-wrap: anywhere;
+}
 ul,
 ol {
   list-style: none;
