@@ -13,7 +13,7 @@ import { DESIGNS } from './designs.js'
 export const UNKNOWN = 'It didn’t start'
 const RESULT_MAX = 500_000
 const WORDS_MAX = 200
-const FLOWS_MAX = 8
+const FLOWS_MAX = 12
 const STEPS_MAX = 30
 const GAPS_MAX = 50
 const MB = 1024 * 1024
