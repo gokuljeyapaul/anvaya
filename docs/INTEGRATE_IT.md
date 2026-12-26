@@ -1,11 +1,15 @@
 # integrate-it: see a design run on the real backend
 
-For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film. If the branch is older than this workflow, start `integrate-it` by hand in Actions, with the number of the pull request. Do the same when it has conflicts with the branch it is meant for: GitHub starts nothing by itself then.
+For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film.
+
+**Nothing happens within a minute?** Then the branch is older than this job, or it has conflicts with the branch it is meant for, and GitHub starts nothing by itself. Push once, or start `integrate-it` by hand: Actions, `integrate-it`, "Run workflow" on `main`, with the number of the pull request.
 
 1. GitHub is asked whether the author and whoever put the label on, pushed last or runs it again are owners. Each job that writes something asks that anew. If not, or if the branch is in a fork, nothing happens. Only somebody with write access is told why.
 2. The pull request becomes a draft. While the label is on it stays one: to make it ready, take the label off first.
 3. The pull request is put together with today's `main`, also when it is meant for another branch. The backend starts in rehearsal with a made-up family. Each flow in `scripts/integrate/flows.js` is played on a phone of 390x844, by its [step names](FRONTEND.md).
 4. The comment says which flows were played to the end, and at which step the others stopped. It has pictures, short GIFs and a link to the film, and is written anew each time.
+
+**Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show whom to call, to be read and tapped: the numbers `helpFor` puts first at once, and the others and the link for abroad after one tap on `help.more` at most. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
 
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
 

@@ -44,6 +44,16 @@ const onTimelines = (isIt: (entry: Entry) => boolean): Way[] => [
   async (phone) =>
     inACircle(phone, async (circleId) => has(await phone.tries('seeCircleTimeline', { circleId, ...ALL }), isIt)),
 ]
+/** A timeline names one thing of each gathering, and opening it shows the rest. */
+async function inAGathering(phone: Phone, timeline: Result<Output<'seeTimeline'>>, turnId: string): Promise<boolean> {
+  if (!opened(timeline) || !timeline.ok) return false
+  for (const { turn } of timeline.data.items) {
+    if (!turn) continue
+    const all = await phone.tries('seeGathering', { threadId: turn.threadId })
+    if (all.ok && all.data.threads.some(({ turns }) => turns.some(({ id }) => id === turnId))) return true
+  }
+  return false
+}
 const byId = (id: string) => (one: { id: string }) => one.id === id
 /** The same for a kind of thing, which only has to say where it stands on a timeline. */
 const timelined = (idIn: (entry: Entry) => string | undefined): Way[] => {
@@ -76,7 +86,13 @@ const WAYS = {
   /** A question, a story or a reply. */
   turn: {
     address: async (phone: Phone, turnId: string) => opened(await phone.tries('seeShow', { turnId })),
-    lists: timelined(({ turn }) => turn?.turnId),
+    lists: [
+      async (phone: Phone, id: string) => inAGathering(phone, await phone.tries('seeTimeline', ALL), id),
+      async (phone: Phone, id: string) =>
+        inACircle(phone, async (circleId) =>
+          inAGathering(phone, await phone.tries('seeCircleTimeline', { circleId, ...ALL }), id),
+        ),
+    ],
   },
   thread: {
     address: async (phone: Phone, threadId: string) => opened(await phone.tries('seeThread', { threadId })),

@@ -40,6 +40,7 @@ export interface PaidAi extends StoryPort {
   readAloud: VoicePort['readAloud']
   transliterate: SpellingPort['transliterate']
   judge: JudgePort['story']
+  judgeSide: JudgePort['side']
   startTidying: (input: Sound & { bytes: number; language: Language }) => Started
   /** Free, like everything that only looks or deletes. */
   fetchLetter: DictationPort['fetchLetter']
@@ -110,6 +111,7 @@ function paidAi(ai: AiPorts, spending: Spending, mayStill: () => Promise<boolean
     readAloud: (input) => pay(forText(input.text, prices.readAloudPerThousandCharacters), () => voice.readAloud(input)),
     suggest: (input) => pay(prices.readStory, () => story.suggest(input)),
     judge: (transcript) => pay(prices.judgeStory, () => judge.story(transcript)),
+    judgeSide: (input) => pay(prices.judgeSide, () => judge.side(input)),
     direct: (transcript) => pay(prices.readStory, () => story.direct(transcript)),
     startTidying: ({ open, seconds, ...input }) =>
       pay(minutesToPay(seconds) * prices.dictatePerMinute, async () =>

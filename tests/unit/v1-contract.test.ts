@@ -39,7 +39,7 @@ describe('version 1', () => {
 const ONE_OF_A_KIND = new Set(
   `me news question answer voice timeline invitation membership copy link recording show relationship
    speaker-confirmation password current passkey completion closure ways-in helper
-   agreement`.split(/\s+/),
+   agreement gathering hint handover`.split(/\s+/),
 )
 const VERBS = new Set(
   `see get read list find fetch create add make new build update change set edit save delete remove destroy
@@ -99,6 +99,9 @@ describe('every request, now and later', () => {
   const PARTS = [
     'seeChildStory.scenes',
     'seeCircle.members',
+    'seeGathering.ledTo',
+    'seeGathering.threads',
+    'seeGathering.waitingFor',
     'seeLetter.deliveries',
     'seeLetter.media',
     'seeLetterDraft.doubtful',

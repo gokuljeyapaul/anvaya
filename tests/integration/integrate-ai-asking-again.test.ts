@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { settings } from '../../scripts/integrate/ai/settings'
@@ -71,6 +71,39 @@ describe('asked again by each job', () => {
     }
     known()['/pulls/12'] = pull({ head: { sha: 'f'.repeat(40), ref: 'design', repo: { full_name: HOME } } })
     expect((await run('still')).outputs).toBe('go=no\n')
+  })
+
+  describe('after a film', () => {
+    const plays = async (stopped: Record<string, number | null>, more: object = {}) => {
+      const steps = [{ n: 1, name: 'ask.send', says: 'x' }]
+      const flows = Object.entries(stopped).map(([id, stoppedAt]) => ({ id, stoppedAt, steps }))
+      await mkdir(join(at.work, 'film'), { recursive: true })
+      const result = { version: 1, designs: [{ id: 'grey', flows, gaps: [] }], ...more }
+      await writeFile(join(at.work, 'film/result.json'), JSON.stringify(result))
+    }
+    // BARE draws only these two, so the others may stop.
+    const all = { help: null, ask: null, begin: 1, answer: 1, listen: 1 }
+
+    it('asks nobody to connect what plays already, but still has the backend part read', async () => {
+      await plays(all)
+      const { outputs, said } = await run('begin')
+      expect([outputs, said]).toEqual(['go=no\n', expect.stringContaining('Everything plays already.')])
+      known()['/pulls/12/files'] = [{ filename: ASK }, { filename: 'api/src/a.ts' }]
+      const { outputs: both } = await run('begin')
+      expect(both).toMatch(/^go=yes$[^]*^backend=yes$/m)
+      expect(both).not.toContain('connect=')
+    })
+
+    it.each<[string, () => Promise<void>]>([
+      ['a flow stopped', () => plays({ ...all, ask: 1 })],
+      ['a flow that is drawn was not played', () => plays({ help: null })],
+      ['nothing was played', () => plays({})],
+      ['only another design was played', () => plays({}, { designs: [{ id: 'app', flows: [], gaps: [] }] })],
+      ['there is no film to read', () => Promise.resolve()],
+    ])('asks when %s', async (_what, film) => {
+      await film()
+      expect((await run('begin')).outputs).toMatch(/^go=yes$[^]*^connect=yes$/m)
+    })
   })
 
   it('counts no job that only looked, and none of another day', async () => {

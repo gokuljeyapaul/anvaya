@@ -51,11 +51,30 @@ export type LineToCall = Pick<z.infer<typeof Line>, 'phones'> & { id: string; na
  * `forChild` is true for something of a child's, and in a child's profile.
  */
 export function helplinesFor(country: string | null, forChild: boolean): LineToCall[] {
+  return linesIn(country, forChild ? ['children', 'anyone'] : ['anyone'])
+}
+
+/** For whoever looks for help by themselves, whoever they are. */
+export const everyHelpline = (country: string | null): LineToCall[] => linesIn(country, ['anyone', 'children'])
+
+/**
+ * For the small card. `first` stays in sight, with one number each: the first helpline, and the emergency number.
+ * `more` is folded away. A line without a number there has it in sight already, and only says what it is for.
+ */
+export function helpFor(country: string | null, forChild: boolean): { first: LineToCall[]; more: LineToCall[] } {
+  const lines = helplinesFor(country, forChild).map(({ id, name, phones }) => ({ id, name, phones }))
+  const isFirst = (line: LineToCall) => line === lines[0] || line === lines.at(-1)
+  return {
+    first: lines.filter(isFirst).map((line) => ({ ...line, phones: line.phones.slice(0, 1) })),
+    more: lines.map((line) => (isFirst(line) ? { ...line, phones: line.phones.slice(1) } : line)),
+  }
+}
+
+function linesIn(country: string | null, forWhom: ('anyone' | 'children')[]): LineToCall[] {
   const here = new Map(Object.entries(CONTACTS.countries)).get(country ?? '')
   if (!here) return []
-  const forWhom = (who: 'anyone' | 'children') => here.helplines.filter((line) => line.for === who)
-  const emergency = { ...here.emergency, id: 'emergency', name: null }
-  return [...(forChild ? forWhom('children') : []), ...forWhom('anyone'), emergency]
+  const helplines = forWhom.flatMap((who) => here.helplines.filter((line) => line.for === who))
+  return [...helplines, { ...here.emergency, id: 'emergency', name: null }]
 }
 
 export const callAddress = (phone: string): string => `tel:${phone.replaceAll('-', '')}`

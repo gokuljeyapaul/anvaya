@@ -36,18 +36,42 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 ## Flows: the work behind a screen
 
-`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering and listening except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
+`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
 5. A flow keeps what it was made with. Give the screen a `key` when it shows another thread, circle or link.
 6. `state.recorder` says how the recording is going, with the time left. It stops by itself, and a refused question keeps it.
-7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
+7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, `page`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
 8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. He can play it in every state where `mine` isn't null.
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
+
+For a circle's page:
+
+- `useCircle` gives `timeline`, the last to arrive first. A conversation is one card, where something was last said in it, with its question in `talk`. Show nothing for an `entry.kind` you don't know: gatherings will come as one more kind. Rather than numbered pages there is `more()`, while `more` isn't `none`.
+- `isNew` is only for conversations. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `useListen` says by itself what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
+- `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
+
+For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
+
+- One screen can have it all: words, a recording, up to nine pictures or films with `add(files, 'picture')`, and paper with `add(files, 'page')`. They go together. Show what is in it, also what isn't on the part they look at. `FILE_TYPES` is for `accept`.
+- `when` is `now`, a `day`, or `slow_post`. Now makes one post for all `chosen` circles. The other two make a letter for each circle, which its people see as an envelope until it lands. `happened` counts only for a post.
+- `read('voice')` and `read('page')` have AI write down the recording or type out the paper, only when they ask. At `may_we`, ask for their yes and call `allowAi()`. The words come into `words`: ask them to check, show what is `doubtful`, and keep the paper beside it.
+- `isReadyToPost(state)` is for the button. Every trouble leaves everything as it was. At `check_needed`, say what is checked and call `agree()`. At `city_needed`, name those in `cityNeeded`. Those in `sentTo` have their letter already, and `send()` goes on with the others.
+- At `shared`, look at each `check`, first at its `help`. While it is `checking`, `waiting`, `held` or `too_long`, nobody else sees the thing, so don't say that it is shared.
+- What goes to a circle goes through `web/src/flows/sharing.ts` and nowhere else.
+
+What became of it is `useThing`:
+
+- `change`, `share(circleId, shared)`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, false)` for each circle in it that isn't in `circles` any more.
+- `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
+- `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
+
+`useHome` also has `envelopes`: letters on their way to them, with who each is from and the day.
 
 For the way in:
 
@@ -75,6 +99,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
 | `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
 | `answer.what-is-checked`                           | The words about the check, in sight before he can record                                                |
+| `answer.hear-page`                                 | Optional. "Hear this page", only where `pageToHear` gives something                                     |
 | `answer.question`                                  | The question, seen while it plays                                                                       |
 | `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                           |
 | `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before      |
@@ -87,6 +112,9 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `listen.words`                                     | The captions, or why there are none                                                                     |
 | `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once                |
 | `check.help`                                       | Where to find help, wherever a `check` with `help: true` is shown, also when its status is `fine`       |
+| `help.call`                                        | Each button in that card that calls, at once in sight                                                   |
+| `help.more`                                        | What opens the rest of that card                                                                        |
+| `help.need`                                        | "Need help?", which is always there and opens every number                                              |
 | `listen.ask-next`                                  | Asking the same person something more                                                                   |
 
 The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. An optional one may be missing.
@@ -107,6 +135,39 @@ The next flow, "A family begins", opens an account, starts a circle, and invites
 | `recovery.code`, `recovery.written-down`                               | After a new passkey: the code, and "I have written it down"                                |
 | `join.email`                                                           | Optional. Only when the invitation needs one                                               |
 | `join.password`, `join.go`                                             | The field and the button. Afterwards `home.ask` is there for whoever joined                |
+
+The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:postId`, `/letters/:letterId`, `/memories/:memoryId` and `/threads/:threadId`:
+
+| Step           | On what                                                                      |
+| -------------- | ---------------------------------------------------------------------------- |
+| `circle.card`  | What opens one thing on the timeline, on each of them                        |
+| `circle.older` | What shows what came before. Only while there is something                   |
+| `thing.words`  | The words of a post or letter, on its own page. Left out when there are none |
+| `thing.play`   | Playing a voice in it, on each                                               |
+| `thing.file`   | A picture or film in it that can be seen, on each                            |
+
+Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
+
+| Step                                                                  | On what                                                                                        |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `post.open`                                                           | "Share something", on the page of a circle                                                     |
+| `post.way-say`, `post.way-write`, `post.way-picture`, `post.way-page` | The ways. Optional when all of them are in sight                                               |
+| `post.record`, `post.stop`, `post.play-back`                          | As for asking                                                                                  |
+| `post.words`                                                          | The field                                                                                      |
+| `post.choose-picture`, `post.choose-page`                             | The fields for files, which may be out of sight. The first one takes films too                 |
+| `post.file`                                                           | Each file that was chosen                                                                      |
+| `post.read`, `post.allow-ai`                                          | Having AI write it down or type it out, and saying yes to AI                                   |
+| `post.circle`                                                         | Each circle, when there are several                                                            |
+| `post.when-now`, `post.when-slow`, `post.when-day`, `post.day`        | When, and the field for the day                                                                |
+| `post.happened`, `post.year`                                          | Optional. Opening the date when it happened, and its year                                      |
+| `post.send`, `post.agree`                                             | Sharing it, and agreeing to the check first                                                    |
+| `post.done`                                                           | Each thing that was made, afterwards. A tap opens it                                           |
+| `thing.change`, `thing.new-words`, `thing.save`                       | Changing a post: the button, the field, and keeping it                                         |
+| `thing.circle`                                                        | Each circle, for sharing it there or taking it back                                            |
+| `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
+| `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
+| `thing.translate`                                                     | Having a letter translated                                                                     |
+| `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
 The name of a field may be on the field itself, or on what is around it.
 
@@ -205,6 +266,15 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 [API.md](API.md#answering-from-a-link-then-joining) has what to do when he joins first and sends afterwards.
 
+**He can hear the page itself.** What it always says is recorded once for each language, by AI, and served with the page. So it needs no yes to AI, and no visit costs anything.
+
+- `flow.pageToHear(part)` gives `{ language, hear, byAi }`, or null. At null, show no button. That is so until a fluent reader has checked his language, and while he records. Never read him English instead.
+- Show one big button with `hear` on it and `byAi` beside it, both with `lang={language}`. It calls `void flow.hearPage(part)`, and `flow.quiet` while `state.sound.what` is `page`. Keep the round button for the question the largest.
+- `part` is `open` on the first page, or `see` for a question without any sound, `talk` before he records, `ask_ai` once he has, and `thanks` at the end.
+- It stops by itself when he records, plays something else or sends. A `tap_again` is as for any other sound.
+- What he hears has to be what he sees, so take these English sentences from `PAGE_WORDS['en-IN']`. Only names are left out: "to your family" stands for "to Arjun".
+- The sentences, and how to check and record them, are in [TO_CHECK.md](../web/src/copy/answer-page/TO_CHECK.md).
+
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
@@ -218,6 +288,14 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - `renameThread` gives a conversation a title, or takes it away with `null`. Only the two who talk get a `changedAt` in `seeThread`: send it just as it was given, and for `look_again` load the conversation once more. A new title may have a `check` for whoever gave it, and the others read the one before until then.
 - `ask` takes `forChildId` as well. Say before that whoever hears the question will see the nickname, and show `forChild` as on a post.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
+
+#### A question gathers the family
+
+- **One card** for each question, from an entry's `gathering`: the question, who told it, how many `sides`, and `latest` for "Paati added her side". Use the entry's `id` as its key, because the card moves up when something new arrives. Tapping it opens `seeGathering`.
+- **"Meera is waiting for you"** when `waitingFor` has the person looking, with `askedBy` of that thread. Show it on the card and above everything inside, however much others have added. For whoever asked it says "Waiting for Appa", with "Ask somebody else" beside it: `handOver`.
+- **"Add your side"** under a story: `addSide`, by voice or in writing. The whole circle hears it, so say so, and keep it apart from replying, which stays between two. Hide it before the circle can hear a story. Before a written one goes, `seeSideHint` can say that it sounds like a story of its own. Then offer both, and never stand in the way. Without a hint, just send it.
+- **"Start a new story"**: `ask` with `startedFrom`. Show "Started from …" and what it led to only when `startedFrom` and `ledTo` have something. `leaveGathering` makes a side a story of its own, for whoever told it or asked.
+- **"Ask one more thing"**, for whoever asked: `ask` with `gatheringId`. Each question waits by itself.
 
 ### Looking after a circle
 
@@ -264,16 +342,29 @@ They have to be in sight before he can record. The question and the big button c
 
 The owner decided the numbers and the words on 26 December 2026. The numbers are data, in `shared/src/contacts.json`. **Never write a number, a contact address or a link to a helpline into a design:** a test looks for them. [INTERNATIONAL.md](INTERNATIONAL.md) says how to add a country.
 
-- `helplinesFor(HOME_COUNTRY, forChild)` gives them in the order to show: Tele-MANAS, then the emergency number. Childline comes first when it is about something of a child's (`forChild`), or in a child's profile, and is left out otherwise.
-- Each has an `id`, a `name` and its `phones`. Show all of them. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
+It is shown in two places:
+
+1. **A small card, `check.help`,** wherever `check.help` is true. `helpFor(HOME_COUNTRY, forChild)` says what goes where.
+   - Always in sight: the first sentence, and beneath it in one row the two buttons that call, from `first`. They are Tele-MANAS and the emergency number, or Childline and the emergency number for something of a child's (`forChild`) and in a child's profile. Each is a `help.call`.
+   - Then the line "More ways to get help", `help.more`. It is closed at first and opens the rest: `more`, with what each is for, and "Not in India?". Take `<details>`, or a `<button>` with `aria-expanded`, so that it works with a keyboard and a screen reader. A line in `more` without `phones` has its number in sight already.
+   - Closed, it takes at most about a quarter of a phone of 360 by 640. With large letters the two buttons may stand beneath each other.
+2. **A quiet line, `help.need`,** "Need help?", always there for everybody, in the profile, the menu or at the end of a page, also for whoever is signed out. It opens the same with every number, from `everyHelpline(HOME_COUNTRY)`. Nothing sets it off.
+
+For both:
+
+- Each line has an `id`, a `name` and its `phones`. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
 - `name` is null for the emergency number, because that is another word in each language. What each one is for is in your copy file too, under its `id`.
 - Never guess where somebody is. Beneath the numbers comes "Not in India?" with a link to `CONTACTS.helplineDirectory`. Open it with `rel="noreferrer"`. For a country that has none, only that link is shown.
-- They come with the app, so they are there without a connection. Send nothing and count nothing about who saw or tapped them.
+- They come with the app, so they are there without a connection. Send nothing and count nothing about who saw, opened or tapped them. So open them in place and not at an address of their own, because a page that is loaded again asks our server for its address.
 - No diagnosis, no alarm, no red. Nothing has to be tapped away before they can go on.
 
 These are the words, also in `web/src/copy/en.ts`. Another language shows them in English until a fluent reader has checked its own, and never a machine's:
 
-> If something is hard right now, you don't have to be alone with it. Here is somebody who listens.
+> If something is hard right now, you don't have to be alone with it.
+>
+> _More ways to get help_
+>
+> Here is somebody who listens.
 >
 > **Tele-MANAS:** Free, day and night. You can talk about anything that weighs on you.
 > **Emergency:** When somebody is in danger now.
@@ -385,6 +476,11 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | Choosing a name, for anybody or a circle                                                                                            | Any text                                                             | No web address and no new line: `invalid_request`                                                                                                     |
 | `invite`                                                                                                                            |                                                                      | Can be `too_many_tries`, after 30 in a day                                                                                                            |
 | `join`                                                                                                                              |                                                                      | Can be `wrong_credentials` or `too_many_tries`, exactly as `signIn`                                                                                   |
+| **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
+| `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
+| `seeThread`, `seeNews`                                                                                                              |                                                                      | New, and left out unless it is a side: `sideOf`                                                                                                       |
+| `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
+| `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |

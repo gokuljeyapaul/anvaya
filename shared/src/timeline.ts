@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { GatheringCard } from './gathering'
 import { CircleId, EntryId, MemoryId, PostId, ThreadId, TurnId } from './ids'
 import { Letter, TextFrom } from './letter'
 import { ForChild, Media, Name, Named, Timestamp } from './models'
@@ -67,7 +68,12 @@ export const Entry = z.object({
   post: Post.nullable(),
   letter: Letter.nullable(),
   memory: MemoryCard.nullable(),
-  /** `forChild` is for a question that somebody asked for a child of theirs. */
+  /**
+   * Of a gathering, the first thing in it that the person looking may hear. `kind` and `from` are of that too.
+   * `forChild` is for a question that somebody asked for a child of theirs.
+   */
   turn: z.object({ threadId: ThreadId, turnId: TurnId, forChild: ForChild.optional() }).nullable(),
+  /** A question with everything that belongs to it is one entry. Left out for anything else. */
+  gathering: GatheringCard.optional(),
 })
 export type Entry = z.infer<typeof Entry>

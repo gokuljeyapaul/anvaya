@@ -5,6 +5,7 @@ import process from 'node:process'
 import { openBrowser } from './browser.js'
 import { cut, ffmpeg, joinFilms } from './cut.js'
 import { designCalled } from './designs.js'
+import { FLOWS } from './flows.js'
 import { PROJECT } from './house.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
@@ -50,7 +51,8 @@ export async function film(designs, out) {
         await tab.close()
         await writeFile(join(out, `${name}.vtt`), toVtt(made.lines))
         // Where nothing was there yet, there is nothing to see in the whole film either.
-        if (take.steps.some(({ n }) => n !== take.stoppedAt)) films.push(made)
+        const isApart = FLOWS.some(({ id, apart }) => id === take.id && apart)
+        if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) films.push(made)
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)
       }
       // One after the other, while the next is played already.

@@ -71,6 +71,9 @@ export function createListen({
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopWatching: (() => void) | null = null
   let latest = 0
+  const played = new Set<TurnId>()
+  /** The last turn when nothing here was new any more. */
+  let readUpTo: TurnId | null = null
 
   async function open(): Promise<void> {
     clearTimeout(timer)
@@ -90,6 +93,7 @@ export function createListen({
       if (mine !== latest) return
       if (circle.ok) ({ members } = circle.data)
       show(me.id, thread)
+      void markRead(me.id, thread)
     } else refused(troubleWith(seen.error), isShowing)
     const wait = waitFor(state.now())
     if (wait !== null) timer = setTimeout(() => void open(), wait)
@@ -98,6 +102,23 @@ export function createListen({
   /** What they are looking at is better than nothing, unless it isn't theirs any more. */
   function refused(trouble: PageTrouble, isShowing: boolean): void {
     if (!isShowing || trouble === 'signed_out' || trouble === 'not_found') state.set({ show: trouble })
+  }
+
+  /** What was typed is seen when it is shown, and what was spoken when it has played to its end. */
+  async function markRead(me: PersonId, { turns, teller }: Thread): Promise<void> {
+    const last = turns.at(-1)
+    // A question to them stays new until they have answered it.
+    const isTheirTurn = teller.personId === me && !turns.some(({ kind }) => kind === 'story')
+    if (!last || isTheirTurn || last.id === readUpTo) return
+    const news = await call('seeNews', { limit: 50 })
+    if (!news.ok) return
+    const unheard = news.data.items.filter((item) => item.threadId === threadId)
+    const needsPlaying = (id: TurnId) => !played.has(id) && turns.find((turn) => turn.id === id)?.hasAudio !== false
+    if (unheard.some(({ turnId }) => needsPlaying(turnId))) return
+    readUpTo = last.id
+    // The first is the last to have reached them.
+    const [newest] = unheard
+    if (newest) await call('markHeard', { threadId, turnId: newest.turnId })
   }
 
   function show(me: PersonId, thread: Thread): void {
@@ -129,12 +150,17 @@ export function createListen({
       stopWatching = null
     },
     async play(turnId) {
-      const played = await player.play(turnId, async () => {
+      const how = await player.play(turnId, async () => {
         const address = await call('play', { turnId })
         return address.ok ? { url: address.data.url } : { why: whyNoSound(address.error) }
       })
       const now = state.now()
-      if (played !== 'ended' || now.show !== 'story' || now.story.id !== turnId) return
+      if (how !== 'ended' || !('thread' in now)) return
+      played.add(turnId)
+      if (now.show !== 'story' || now.story.id !== turnId) {
+        await markRead(now.me, now.thread)
+        return
+      }
       const last = now.thread.turns.at(-1) ?? now.story
       await call('markHeard', { threadId, turnId: last.id })
     },
