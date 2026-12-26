@@ -184,10 +184,11 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     },
   })
   /** What was just let through may be a letter to tell somebody about, or a story to work on. Events come before jobs, because a job may need what they make. */
-  async function work(): Promise<void> {
+  async function work(hasToTell = () => Promise.resolve(true)): Promise<void> {
     await safety.tick()
-    await letters.noteLandings().catch(settings.report)
-    await stories.noteOpenings().catch(settings.report)
+    if (await hasToTell()) {
+      for (const tell of [letters.noteLandings, stories.noteOpenings]) await tell().catch(settings.report)
+    }
     await events.tick()
     await jobs.tick()
   }
@@ -277,8 +278,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   )
   addCallbacks(app, ai.speech, jobs)
   const tick = async () => {
-    await work()
-    await everyMinute()
+    await work(everyMinute)
     await media.clearLateUploads().catch(settings.report)
     await helper.clearEnded().catch(settings.report)
     await trash.empty()

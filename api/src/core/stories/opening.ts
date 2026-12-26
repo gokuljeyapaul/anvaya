@@ -11,6 +11,8 @@ export interface OpeningNeeds {
 
 const MOST_AT_ONCE = 100
 const HAS_OPENED = `turn.opens_at <= now() and ${isFine({ kind: 'turn', id: 'turn.id' })}`
+/** For the minute's one look. */
+export const A_QUESTION_HAS_OPENED = `exists (select 1 from turn where ${HAS_OPENED})`
 
 /**
  * Nothing waits for this: a question for a child is there when the clock says so. It is only for telling people, and so
@@ -46,9 +48,9 @@ export function createOpenings({ db, noteLeft }: OpeningNeeds) {
     })
 
   return {
-    async noteOpenings(): Promise<void> {
-      // Every minute asks. So nothing more is asked while nothing has opened.
-      if ((await db.query(`select 1 from turn where ${HAS_OPENED} limit 1`)).length === 0) return
+    noteOpenings: async (): Promise<void> => {
+      // Whatever wakes us asks. So nothing more is asked while nothing has opened.
+      if ((await db.query(`select 1 where ${A_QUESTION_HAS_OPENED}`)).length === 0) return
       while ((await noteSome()) === MOST_AT_ONCE);
     },
   }
