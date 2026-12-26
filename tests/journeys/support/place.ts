@@ -30,6 +30,15 @@ export interface Planted {
   makesAdmins: (ids: string[]) => void
 }
 
+/** An open page's line to us, which only ever says that there is something to ask for. */
+export interface PageLine {
+  /** Nothing when it was opened. Otherwise the status of the refusal, or 0 where a browser wouldn't learn it. */
+  refused: number | null
+  /** All that came over it. */
+  heard: () => string[]
+  isOpen: () => boolean
+}
+
 /** Everything around the API: the network, private storage, the post, the clock and the AI. */
 export interface Place {
   has: ReadonlySet<Need>
@@ -37,6 +46,8 @@ export interface Place {
   origin: string
   /** Asks the API. `home` is the internet connection somebody uses. */
   ask: (request: Request, home: string) => Promise<Response>
+  /** Opens the live line of a page on this website, with the cookies of a phone. */
+  line: (cookies: string, home: string, origin?: string) => Promise<PageLine>
   /** What a phone does with an address to send a file to. */
   put: (url: string, file: Bytes, contentType: string) => Promise<void>
   /** What a phone does with an address to play or see one. Null when there is nothing. */

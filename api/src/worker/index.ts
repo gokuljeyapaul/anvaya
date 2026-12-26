@@ -1,4 +1,5 @@
 import { errorBody, ERROR_CONTENT_TYPE } from '@anvaya/shared'
+import { isOpenLine } from '../integrations/cloudflare'
 import { pageAt } from './front-page'
 import { careful, howLongToKeep, policyIn } from './headers'
 import { report } from './log'
@@ -22,6 +23,7 @@ export async function answer(request: Request, env: Env, run: Run): Promise<Resp
     const ours = policyIn(settings)
     if (isUnder(API, url.pathname)) {
       const said = await withAnvaya(env, run, async ({ app }) => app.fetch(withoutPrefix(request, url)))
+      if (isOpenLine(said)) return said
       return careful(said, { 'content-security-policy': ours, 'cache-control': 'no-store' })
     }
     const { page, policy } = await pageAt(request, url, settings, env.ASSETS)

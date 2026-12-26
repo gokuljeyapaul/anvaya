@@ -11,7 +11,7 @@ export default defineConfig({
     strictPort: true,
     // One address for the page, the API and the files, as when it is live. The session cookie depends on it.
     proxy: {
-      '/api': { target: LOCAL_API, rewrite: (path) => path.replace(/^\/api/, '') },
+      '/api': { target: LOCAL_API, ws: true, rewrite: (path) => path.replace(/^\/api/, '') },
       '/files': LOCAL_API,
     },
   },

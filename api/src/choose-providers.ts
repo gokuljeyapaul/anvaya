@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import type { Ports } from './anvaya'
 import { chooseAi } from './choose-ai'
 import { chooseSafety } from './choose-safety'
-import { readChoices, safetyChoice, settingOr, webOriginIn, WrongSetting } from './choices'
+import { liveChoice, readChoices, safetyChoice, settingOr, webOriginIn, WrongSetting } from './choices'
 import type { Settings } from './choices'
 import { connectCopies, connectDatabase, connectEmail, connectFiles, connectSignIn } from './connect-live'
 import { sendResetWith } from './reset-email'
@@ -11,13 +11,14 @@ import { createFakeAi, createFakeCopies } from './integrations/fake'
 import {
   createFolderShelf,
   createLocalFiles,
+  createLocalLive,
   createMemoryShelf,
   createPrintedEmail,
   createRehearsalSignIn,
   openDatabase,
   takeFolder,
 } from './integrations/local'
-import type { LocalFiles } from './integrations/local'
+import type { LocalFiles, LocalLive } from './integrations/local'
 import type { DatabasePort, EmailPort, FilesPort } from './integrations/ports'
 
 const PROJECT = fileURLToPath(new URL('../../', import.meta.url))
@@ -32,6 +33,7 @@ interface Storage {
 }
 
 export interface Providers extends Ports, Storage {
+  live: LocalLive | null
   /** The rehearsal speech service's next "finished" message, or null when nothing is waiting. */
   nextCallback: () => Request | null
   close: () => Promise<void>
@@ -50,6 +52,7 @@ type Opened = (() => Promise<void>)[]
 export async function chooseProviders(settings: Settings, send: typeof fetch = fetch): Promise<Providers> {
   const chosen = readChoices(settings)
   refuseHalves(chosen)
+  const hasLive = hasLiveHere(settings)
   const rehearsal = createFakeAi()
   const ai = chooseAi(settings, send, rehearsal)
   const email = EMAILS[chosen.email](settings, send)
@@ -73,7 +76,8 @@ export async function chooseProviders(settings: Settings, send: typeof fetch = f
     const { files } = storage
     const safety = chooseSafety(settings, send, files)
     const copies = safetyChoice(settings) === 'rehearsal' ? createFakeCopies(files) : connectCopies(files)
-    return { ...storage, signIn, email, ai, safety, copies, nextCallback: rehearsal.nextCallback, close }
+    const live = hasLive ? createLocalLive() : null
+    return { ...storage, signIn, email, ai, safety, copies, live, nextCallback: rehearsal.nextCallback, close }
   } catch (error) {
     await close()
     throw error
@@ -101,6 +105,13 @@ function connectStorage(settings: Settings, send: typeof fetch, opened: Opened):
   const { database, close } = connectDatabase(settings)
   opened.push(close)
   return { database, files, followLink: null, folder: null }
+}
+
+function hasLiveHere(settings: Settings): boolean {
+  const chosen = liveChoice(settings)
+  if (chosen === 'cloudflare')
+    throw new WrongSetting('LIVE', chosen, 'works only in the Worker. Here it is memory, or off.')
+  return chosen !== 'off'
 }
 
 /** The database and the files remember together, or not at all. */
