@@ -5,3 +5,7 @@ evals/recorded/
 evals/.asked/
 evals/.runs/
 docs/openapi.json
+
+# Written by npm run translate-app and vet-app
+**/src/copy/languages/
+**/src/copy/reading/
