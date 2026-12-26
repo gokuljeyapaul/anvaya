@@ -44,6 +44,7 @@ describe('answering', () => {
     ['offline', 'offline'],
     ['link_unusable', 'link_unusable'],
     ['sign_in_required', 'link_unusable'],
+    ['still_working', 'being_checked'],
     ['internal', 'failed'],
   ])('a question that answers %s shows as %s', async (error, show) => {
     const flow = phoneOf({ ...all, seeQuestion: no(error) }).open()
@@ -126,6 +127,21 @@ describe('answering', () => {
     expect(again.now()).toMatchObject({ show: 'sent' })
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it.each(['startAnswerUpload', 'answer'])(
+    'keeps his story, and sends it by itself, when the question is just being looked at again (%s)',
+    async (request) => {
+      const { backend, open } = phoneOf({ ...all, [request]: no('still_working') })
+      const flow = open()
+      await told(flow)
+      flow.allowAi(true)
+      await flow.send()
+      expect(flow.now()).toMatchObject({ show: 'kept', mine: VOICE })
+      Object.assign(backend.answers, all)
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(flow.now()).toMatchObject({ show: 'sent' })
+    },
+  )
 
   it('still plays him his own recording when the link was cancelled meanwhile', async () => {
     const { open } = phoneOf({ ...all, startAnswerUpload: no('link_unusable') })
