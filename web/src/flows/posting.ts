@@ -9,7 +9,7 @@ import { createPlayer } from './player'
 import type { Sound } from './player'
 import { postTrouble } from './post-trouble'
 import { chosenAfter, filesOf, isReadyToPost, oneIfRead, pick, placeOf, toRead } from './posting-state'
-import type { PostingState, Writing } from './posting-state'
+import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
 import type { Listen } from './recorder'
@@ -34,7 +34,7 @@ export interface PostingFlow extends Flow<PostingState> {
   happenedIn: (happened: Happened | null) => void
   when: (when: When) => void
   /** Has AI write down the recording, or type out the pages. The words come into `words`. */
-  read: () => Promise<void>
+  read: (what: Readable) => Promise<void>
   allowAi: () => Promise<void>
   send: () => Promise<void>
   agree: () => Promise<void>
@@ -59,6 +59,7 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
   let secondsAllowed = 0
   const recorder = createRecorder(() => secondsAllowed, listen)
   let mayUseAi = false
+  let wanted: Readable = 'voice'
   let gone: Shared[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let watching: (() => void)[] = []
@@ -249,7 +250,10 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     when(when) {
       change((before) => oneIfRead({ ...before, when, trouble: null }))
     },
-    read: () => begin(),
+    read(what) {
+      wanted = what
+      return begin()
+    },
     async allowAi() {
       const said = await call('setConsent', { kind: 'ai_processing', granted: true })
       mayUseAi = said.ok
@@ -266,6 +270,6 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
 
   async function begin(): Promise<void> {
     const now = state.now()
-    if (now.show === 'writing') await reading.begin(toRead(now), mayUseAi)
+    if (now.show === 'writing') await reading.begin(toRead(now, wanted), mayUseAi)
   }
 }

@@ -144,7 +144,7 @@ describe('having it written down', () => {
   it('asks before AI does it, and puts what it read where the writer can correct it', async () => {
     const { flow, backend, now, inputs } = await posting({ setConsent: yes({ done: true }) })
     flow.add([picture()], 'page')
-    await flow.read()
+    await flow.read('page')
     expect(now().reading).toEqual({ is: 'may_we' })
     backend.answers.startLetterDraft = draft('waiting')
     backend.answers.seeLetterDraft = draft('ready', { text: 'The cows know.', doubtful: ['crows'] })
@@ -158,6 +158,18 @@ describe('having it written down', () => {
     expect(inputs('createPost')).toMatchObject([{ text: 'The crows know.', mediaIds: [], draftId: 'd' }])
   })
 
+  it('reads what they asked for, when there is a recording and a page', async () => {
+    const granted = list([{ kind: 'ai_processing', granted: true }])
+    const { flow, inputs } = await posting({ startLetterDraft: draft('failed'), seeConsents: granted })
+    await flow.record()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flow.stop()
+    flow.add([picture()], 'page')
+    await flow.read('page')
+    await flow.read('voice')
+    expect(inputs('startMedia').map((input) => (input as { kind: string }).kind)).toEqual(['page', 'voice'])
+  })
+
   it('goes to one circle only when it arrives later, because there is only one reading', async () => {
     const { flow, now } = await posting({
       startLetterDraft: draft('failed'),
@@ -165,7 +177,7 @@ describe('having it written down', () => {
     })
     flow.choose('cousins' as never)
     flow.add([picture()], 'page')
-    await flow.read()
+    await flow.read('page')
     expect(now().reading).toEqual({ is: 'failed', why: 'failed' })
     flow.when({ is: 'slow_post' })
     expect(now().chosen).toEqual(['home'])
