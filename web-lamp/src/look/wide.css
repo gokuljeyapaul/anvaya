@@ -60,6 +60,10 @@
     padding: 0;
     align-self: stretch;
   }
+  /* Nobody stands there on a quiet page, so its title starts as high as what is read. */
+  .quiet.page > .sky > .alone > .stack {
+    margin-block: 8px auto;
+  }
   .page > .sky > .beside > .under {
     order: 0;
     padding-bottom: 20px;
@@ -202,6 +206,16 @@
 @media (min-width: 45em) and (max-width: 74.99em) and (min-height: 50em) {
   :root {
     font-size: 118%;
+  }
+}
+
+/* It was opened beside its list, and then the screen was turned or made smaller. */
+@media (max-width: 74.99em) {
+  .page.of-many:has(> .opened) {
+    display: block;
+  }
+  .of-many:has(> .opened) > .ground {
+    display: none;
   }
 }
 

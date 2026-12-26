@@ -38,11 +38,15 @@ it('on a laptop, the lamp design keeps the timeline beside what was opened from 
   await expect.poll(() => arjun.isThere('circle.card'), { timeout: 10_000 }).toBe(false)
   await arjun.sees('thing.words')
 
-  // On a phone there is one page at a time.
+  // On a phone there is one page at a time. Whoever turns a tablet keeps the page, and what was typed or said there.
   await arjun.open(`${origin}/circles/${circle.id}`)
   await arjun.taps('circle.card')
   await arjun.sees('thing.words')
+  await arjun.tab.run(`document.querySelector('[data-step="thing.words"]').wasHereBefore = true`)
   await arjun.holds(390, 844)
-  await expect.poll(() => arjun.isThere('circle.card')).toBe(false)
-  expect(await arjun.isThere('thing.words')).toBe(true)
+  const height = (step: string) =>
+    arjun.tab.run(`document.querySelector('[data-step="${step}"]')?.getBoundingClientRect().height ?? 0`)
+  await expect.poll(() => height('circle.card')).toBe(0)
+  expect(await height('thing.words')).toBeGreaterThan(0)
+  expect(await arjun.tab.run(`document.querySelector('[data-step="thing.words"]').wasHereBefore`)).toBe(true)
 }, 180_000)
