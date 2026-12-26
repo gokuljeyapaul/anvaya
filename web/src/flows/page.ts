@@ -24,8 +24,11 @@ export interface PageFlow<T> extends Flow<PageState<T>> {
   close: () => void
 }
 
-/** Loads something to show. With `everyMs`, it looks again by itself, sooner if what is shown says so. */
-export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number | ((data: T) => number)): PageFlow<T> {
+/** Loads something to show. With `everyMs`, it looks again by itself, or as what is shown says: sooner, or not at all. */
+export function createPage<T>(
+  load: () => Promise<Result<T>>,
+  everyMs?: number | ((data: T) => number | undefined),
+): PageFlow<T> {
   const state = hold<PageState<T>>({ show: 'loading' })
   let timer: ReturnType<typeof setTimeout> | undefined
   let latest = 0
