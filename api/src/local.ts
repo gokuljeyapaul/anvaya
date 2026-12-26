@@ -1,5 +1,6 @@
-import type { Server } from 'node:http'
+import type { IncomingMessage, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import type { Duplex } from 'node:stream'
 import { createAdaptorServer } from '@hono/node-server'
 import { createAnvaya } from './anvaya'
 import { aiChoice, settingOr } from './choices'
@@ -7,6 +8,7 @@ import type { Settings } from './choices'
 import { anvayaSettingsIn } from './anvaya-settings'
 import { chooseProviders } from './choose-providers'
 import type { Providers } from './choose-providers'
+import type { LocalLive } from './integrations/local'
 import { askedAt, FILES_AT } from './integrations/local'
 
 /** Only this machine can reach it. */
@@ -47,6 +49,7 @@ export async function startLocal(settings: Settings): Promise<{ url: string; clo
   }
 
   const server = createAdaptorServer({ fetch: answer, overrideGlobalObjects: false }) as Server
+  if (providers.live) answerKnocks(server, providers.live, async (request) => app.fetch(request))
   try {
     await listen(server, Number(settingOr(settings, 'PORT', '8787')))
   } catch (error) {
@@ -69,11 +72,33 @@ export async function startLocal(settings: Settings): Promise<{ url: string; clo
     url,
     async close() {
       clearInterval(timer)
+      providers.live?.close()
       await stop(server)
       while (working.size > 0) await Promise.all(working)
       await providers.close()
     },
   }
+}
+
+/** A browser that wants a WebSocket. It is asked for like anything else, and who may not have one gets our usual refusal. */
+function answerKnocks(server: Server, live: LocalLive, answer: (request: Request) => Promise<Response>): void {
+  const knocks = async (message: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const { url = '/', headers, rawHeaders } = message
+    const pairs = rawHeaders.flatMap((name, i): [string, string][] =>
+      i % 2 === 0 ? [[name, rawHeaders[i + 1] ?? '']] : [],
+    )
+    const request = new Request(new URL(url, `http://${headers.host ?? HOST}`), { headers: pairs })
+    live.expect(request, { message, socket, head })
+    const said = await answer(request)
+    if (!said.ok) socket.end(`HTTP/1.1 ${String(said.status)} Refused\r\nconnection: close\r\n\r\n${await said.text()}`)
+  }
+  server.on('upgrade', (message, socket, head) => {
+    socket.on('error', () => socket.destroy())
+    knocks(message, socket, head).catch((error: unknown) => {
+      report(error)
+      socket.destroy()
+    })
+  })
 }
 
 /** The server's own kind of request can't be copied, which Hono does to check how long a body is. */

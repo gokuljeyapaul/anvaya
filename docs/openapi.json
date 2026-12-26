@@ -65,7 +65,9 @@
       "post": {
         "operationId": "signUp",
         "summary": "Open an account with an email and a password",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -87,7 +89,12 @@
                     "$ref": "#/components/schemas/Language"
                   }
                 },
-                "required": ["name", "email", "password", "language"]
+                "required": [
+                  "name",
+                  "email",
+                  "password",
+                  "language"
+                ]
               }
             }
           }
@@ -149,7 +156,9 @@
       "post": {
         "operationId": "signIn",
         "summary": "Sign in with an email and a password",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -165,7 +174,10 @@
                     "$ref": "#/components/schemas/TypedPassword"
                   }
                 },
-                "required": ["email", "password"]
+                "required": [
+                  "email",
+                  "password"
+                ]
               }
             }
           }
@@ -225,7 +237,9 @@
       "delete": {
         "operationId": "signOutOthers",
         "summary": "Sign out on every other phone",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -281,7 +295,9 @@
       "delete": {
         "operationId": "signOut",
         "summary": "Sign out on this phone",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -337,7 +353,9 @@
       "post": {
         "operationId": "requestPasswordReset",
         "summary": "Ask for an email with a link to a new password",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -350,7 +368,9 @@
                     "$ref": "#/components/schemas/Email"
                   }
                 },
-                "required": ["email"]
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -405,7 +425,9 @@
       "post": {
         "operationId": "finishPasswordReset",
         "summary": "Choose a new password with the link from that email",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -423,7 +445,10 @@
                     "$ref": "#/components/schemas/Password"
                   }
                 },
-                "required": ["token", "password"]
+                "required": [
+                  "token",
+                  "password"
+                ]
               }
             }
           }
@@ -478,7 +503,9 @@
       "get": {
         "operationId": "seeProfile",
         "summary": "See your own profile",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -539,7 +566,9 @@
       "put": {
         "operationId": "updateProfile",
         "summary": "Change your own profile",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -592,7 +621,13 @@
                     "$ref": "#/components/schemas/Timestamp"
                   }
                 },
-                "required": ["name", "language", "city", "timeZone", "pictureId"]
+                "required": [
+                  "name",
+                  "language",
+                  "city",
+                  "timeZone",
+                  "pictureId"
+                ]
               }
             }
           }
@@ -654,7 +689,9 @@
       "post": {
         "operationId": "closeAccount",
         "summary": "Close your account, and delete what is yours",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -676,7 +713,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -685,12 +724,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -745,7 +788,9 @@
       "get": {
         "operationId": "seeConsents",
         "summary": "See what you said yes or no to, and when",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -766,10 +811,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -820,7 +871,9 @@
       "put": {
         "operationId": "setConsent",
         "summary": "Allow AI for what you say and write, or stop allowing it",
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "security": [
           {
             "session": []
@@ -833,7 +886,9 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["ai_processing"]
+              "enum": [
+                "ai_processing"
+              ]
             }
           }
         ],
@@ -848,7 +903,9 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["granted"]
+                "required": [
+                  "granted"
+                ]
               }
             }
           }
@@ -903,7 +960,9 @@
       "get": {
         "operationId": "seeChanges",
         "summary": "See what an open screen has to take away, and whether there is anything new",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -977,7 +1036,9 @@
       "get": {
         "operationId": "seeChildren",
         "summary": "See the children you look after",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -998,10 +1059,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -1050,7 +1117,9 @@
       "post": {
         "operationId": "createChild",
         "summary": "Make a profile for your own child",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1077,7 +1146,12 @@
                     "const": true
                   }
                 },
-                "required": ["name", "ageBand", "circleId", "iAmTheirGuardian"]
+                "required": [
+                  "name",
+                  "ageBand",
+                  "circleId",
+                  "iAmTheirGuardian"
+                ]
               }
             }
           }
@@ -1147,7 +1221,9 @@
       "get": {
         "operationId": "seeChild",
         "summary": "See the profile of a child you look after",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1218,7 +1294,9 @@
       "put": {
         "operationId": "updateChild",
         "summary": "Change a child's nickname or age group",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1248,7 +1326,10 @@
                     "$ref": "#/components/schemas/AgeBand"
                   }
                 },
-                "required": ["name", "ageBand"]
+                "required": [
+                  "name",
+                  "ageBand"
+                ]
               }
             }
           }
@@ -1308,7 +1389,9 @@
       "delete": {
         "operationId": "removeChild",
         "summary": "Remove a child's profile, and everything kept for them",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1374,7 +1457,9 @@
       "get": {
         "operationId": "seeChildPosts",
         "summary": "See the posts you made for a child",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1426,10 +1511,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -1480,7 +1571,9 @@
       "post": {
         "operationId": "previewForChild",
         "summary": "See a story exactly as the child will get it",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1510,7 +1603,10 @@
                     "$ref": "#/components/schemas/StoryTitle"
                   }
                 },
-                "required": ["turnId", "title"]
+                "required": [
+                  "turnId",
+                  "title"
+                ]
               }
             }
           }
@@ -1530,7 +1626,10 @@
                       "type": "string"
                     }
                   },
-                  "required": ["story", "mark"]
+                  "required": [
+                    "story",
+                    "mark"
+                  ]
                 }
               }
             }
@@ -1581,7 +1680,9 @@
       "get": {
         "operationId": "seeShelf",
         "summary": "See the stories you chose for a child",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1612,10 +1713,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -1666,7 +1773,9 @@
       "put": {
         "operationId": "putOnShelf",
         "summary": "Put a story you have just seen on a child's shelf",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1706,7 +1815,10 @@
                     "maxLength": 200
                   }
                 },
-                "required": ["title", "mark"]
+                "required": [
+                  "title",
+                  "mark"
+                ]
               }
             }
           }
@@ -1759,7 +1871,9 @@
       "delete": {
         "operationId": "takeOffShelf",
         "summary": "Take a story off a child's shelf",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1833,7 +1947,9 @@
       "post": {
         "operationId": "openChildView",
         "summary": "Hand this phone to a child, who can then do nothing else with it",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1850,7 +1966,9 @@
                     "$ref": "#/components/schemas/ChildId"
                   }
                 },
-                "required": ["childId"]
+                "required": [
+                  "childId"
+                ]
               }
             }
           }
@@ -1875,7 +1993,9 @@
                       "$ref": "#/components/schemas/StoryTitle"
                     }
                   },
-                  "required": ["name"]
+                  "required": [
+                    "name"
+                  ]
                 }
               }
             }
@@ -1926,7 +2046,9 @@
       "get": {
         "operationId": "seeChildView",
         "summary": "See whose phone this is, while a child holds it",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -1944,7 +2066,9 @@
                       "$ref": "#/components/schemas/StoryTitle"
                     }
                   },
-                  "required": ["name"]
+                  "required": [
+                    "name"
+                  ]
                 }
               }
             }
@@ -1995,7 +2119,9 @@
       "get": {
         "operationId": "seeChildStories",
         "summary": "See the child's shelf, on the phone in their hand",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2016,10 +2142,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -2070,7 +2202,9 @@
       "get": {
         "operationId": "seeChildStory",
         "summary": "Get one story from the child's shelf, with its puppet show",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2143,7 +2277,9 @@
       "post": {
         "operationId": "startLeavingChildView",
         "summary": "Get what a phone signs to leave the child's view",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2161,7 +2297,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -2212,7 +2350,9 @@
       "post": {
         "operationId": "leaveChildView",
         "summary": "Leave the child's view with the adult's password or passkey",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2234,7 +2374,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -2243,12 +2385,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -2303,7 +2449,9 @@
       "get": {
         "operationId": "seeChildCircles",
         "summary": "See in which circles a child is allowed, and whose yes is missing",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2334,10 +2482,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -2388,7 +2542,9 @@
       "put": {
         "operationId": "allowChild",
         "summary": "Say yes to a child being in a circle",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2460,7 +2616,9 @@
       "delete": {
         "operationId": "keepChildOut",
         "summary": "Take a child out of a circle",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2534,7 +2692,9 @@
       "get": {
         "operationId": "seeParents",
         "summary": "See who looks after a child",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2565,10 +2725,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -2619,7 +2785,9 @@
       "put": {
         "operationId": "askParent",
         "summary": "Ask somebody to look after a child with you",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2691,7 +2859,9 @@
       "delete": {
         "operationId": "takeBackAsking",
         "summary": "Stop asking somebody to look after a child with you",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2765,7 +2935,9 @@
       "get": {
         "operationId": "seeParentRequests",
         "summary": "See who asks you to look after a child with them",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2786,10 +2958,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -2840,7 +3018,9 @@
       "put": {
         "operationId": "becomeParent",
         "summary": "Say yes to looking after a child",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2875,7 +3055,10 @@
                     }
                   }
                 },
-                "required": ["iAmTheirGuardian", "circleIds"]
+                "required": [
+                  "iAmTheirGuardian",
+                  "circleIds"
+                ]
               }
             }
           }
@@ -2928,7 +3111,9 @@
       "delete": {
         "operationId": "stepBack",
         "summary": "Say no to looking after a child, or stop",
-        "tags": ["Children"],
+        "tags": [
+          "Children"
+        ],
         "security": [
           {
             "session": []
@@ -2994,7 +3179,9 @@
       "get": {
         "operationId": "seeCircles",
         "summary": "See your circles, and who is in them",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3015,10 +3202,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -3067,7 +3260,9 @@
       "post": {
         "operationId": "startCircle",
         "summary": "Start a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3096,7 +3291,11 @@
                         "$ref": "#/components/schemas/Language"
                       }
                     },
-                    "required": ["name", "callName", "language"]
+                    "required": [
+                      "name",
+                      "callName",
+                      "language"
+                    ]
                   },
                   "withoutChildren": {
                     "type": "boolean"
@@ -3105,7 +3304,9 @@
                     "$ref": "#/components/schemas/SendId"
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3185,7 +3386,9 @@
       "put": {
         "operationId": "pinCircles",
         "summary": "Choose which of your circles come first",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3206,7 +3409,9 @@
                     }
                   }
                 },
-                "required": ["circleIds"]
+                "required": [
+                  "circleIds"
+                ]
               }
             }
           }
@@ -3261,7 +3466,9 @@
       "get": {
         "operationId": "seeCircle",
         "summary": "See a circle and who is in it",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3332,7 +3539,9 @@
       "patch": {
         "operationId": "changeCircle",
         "summary": "Rename a circle, or keep children out of it",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3423,7 +3632,9 @@
       "post": {
         "operationId": "closeCircle",
         "summary": "Close a circle for everyone, and delete what is in it",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3455,7 +3666,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -3464,7 +3677,9 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   },
@@ -3473,7 +3688,10 @@
                     "maxLength": 80
                   }
                 },
-                "required": ["proof", "name"]
+                "required": [
+                  "proof",
+                  "name"
+                ]
               }
             }
           }
@@ -3528,7 +3746,9 @@
       "get": {
         "operationId": "seeMembers",
         "summary": "See who is in a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3559,10 +3779,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -3611,7 +3837,9 @@
       "post": {
         "operationId": "addMember",
         "summary": "Add somebody without an account to a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3644,7 +3872,11 @@
                     "$ref": "#/components/schemas/Language"
                   }
                 },
-                "required": ["name", "callName", "language"]
+                "required": [
+                  "name",
+                  "callName",
+                  "language"
+                ]
               }
             }
           }
@@ -3714,7 +3946,9 @@
       "delete": {
         "operationId": "leaveCircle",
         "summary": "Leave a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3780,7 +4014,9 @@
       "get": {
         "operationId": "seeMember",
         "summary": "See one person in a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3859,7 +4095,9 @@
       "patch": {
         "operationId": "changeMember",
         "summary": "Choose a core member, or correct what is known of somebody who hasn't joined",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -3979,7 +4217,9 @@
       "delete": {
         "operationId": "removeMember",
         "summary": "Take somebody out of a circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -4053,7 +4293,9 @@
       "patch": {
         "operationId": "changeRelationship",
         "summary": "Say \"Yes, that's them\", or what you call somebody",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -4159,7 +4401,9 @@
       "get": {
         "operationId": "seeInvitations",
         "summary": "See who is invited to a circle",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "session": []
@@ -4190,10 +4434,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -4242,7 +4492,9 @@
       "post": {
         "operationId": "invite",
         "summary": "Invite somebody to a circle",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "session": []
@@ -4284,7 +4536,10 @@
                             "$ref": "#/components/schemas/NewTag"
                           }
                         },
-                        "required": ["kind", "personId"]
+                        "required": [
+                          "kind",
+                          "personId"
+                        ]
                       },
                       {
                         "type": "object",
@@ -4306,12 +4561,19 @@
                             "$ref": "#/components/schemas/NewTag"
                           }
                         },
-                        "required": ["name", "callName", "language", "kind"]
+                        "required": [
+                          "name",
+                          "callName",
+                          "language",
+                          "kind"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["who"]
+                "required": [
+                  "who"
+                ]
               }
             }
           }
@@ -4340,7 +4602,10 @@
                       ]
                     }
                   },
-                  "required": ["done", "linkUrl"]
+                  "required": [
+                    "done",
+                    "linkUrl"
+                  ]
                 }
               }
             }
@@ -4391,7 +4656,9 @@
       "delete": {
         "operationId": "takeBackInvitation",
         "summary": "Take an invitation back",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "session": []
@@ -4465,7 +4732,9 @@
       "get": {
         "operationId": "seeInvitation",
         "summary": "See who invites, and to which circle",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "invitation": []
@@ -4495,7 +4764,13 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["invitedBy", "circleName", "name", "expiresAt", "needsEmail"]
+                  "required": [
+                    "invitedBy",
+                    "circleName",
+                    "name",
+                    "expiresAt",
+                    "needsEmail"
+                  ]
                 }
               }
             }
@@ -4544,7 +4819,9 @@
       "delete": {
         "operationId": "declineInvitation",
         "summary": "Say no to an invitation",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "invitation": []
@@ -4600,7 +4877,9 @@
       "post": {
         "operationId": "join",
         "summary": "Join from an invitation, with a new account and a password",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "invitation": []
@@ -4620,7 +4899,9 @@
                     "$ref": "#/components/schemas/Email"
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -4682,7 +4963,9 @@
       "post": {
         "operationId": "acceptInvitation",
         "summary": "Join from an invitation, with the account you have",
-        "tags": ["Invitations"],
+        "tags": [
+          "Invitations"
+        ],
         "security": [
           {
             "session": [],
@@ -4739,7 +5022,9 @@
       "get": {
         "operationId": "seeMyTag",
         "summary": "See who you are in this circle, and what was suggested",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -4810,7 +5095,9 @@
       "put": {
         "operationId": "setMyTag",
         "summary": "Say who you are in this circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -4837,7 +5124,9 @@
                     "$ref": "#/components/schemas/NewTag"
                   }
                 },
-                "required": ["tag"]
+                "required": [
+                  "tag"
+                ]
               }
             }
           }
@@ -4897,7 +5186,9 @@
       "delete": {
         "operationId": "removeMyTag",
         "summary": "Say nothing any more about who you are in this circle",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -4963,7 +5254,9 @@
       "delete": {
         "operationId": "takeOutTag",
         "summary": "Take a bad tag off somebody",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -5037,7 +5330,9 @@
       "get": {
         "operationId": "seeCircleChildren",
         "summary": "See the children who are here with their parents",
-        "tags": ["Circles"],
+        "tags": [
+          "Circles"
+        ],
         "security": [
           {
             "session": []
@@ -5068,10 +5363,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -5122,7 +5423,9 @@
       "get": {
         "operationId": "seeGathering",
         "summary": "See a question with its story, and what others added to it",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -5193,7 +5496,9 @@
       "delete": {
         "operationId": "leaveGathering",
         "summary": "Make a side a story of its own",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -5259,7 +5564,9 @@
       "post": {
         "operationId": "addSide",
         "summary": "Add your own side to a story, spoken or written",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -5297,7 +5604,10 @@
                             "maxLength": 1000
                           }
                         },
-                        "required": ["kind", "text"]
+                        "required": [
+                          "kind",
+                          "text"
+                        ]
                       },
                       {
                         "type": "object",
@@ -5310,12 +5620,17 @@
                             "$ref": "#/components/schemas/AudioId"
                           }
                         },
-                        "required": ["kind", "audioId"]
+                        "required": [
+                          "kind",
+                          "audioId"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["said"]
+                "required": [
+                  "said"
+                ]
               }
             }
           }
@@ -5395,7 +5710,9 @@
       "post": {
         "operationId": "seeSideHint",
         "summary": "Ask whether some words sound like a story of their own",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -5424,7 +5741,9 @@
                     "maxLength": 1000
                   }
                 },
-                "required": ["text"]
+                "required": [
+                  "text"
+                ]
               }
             }
           }
@@ -5441,7 +5760,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["soundsLikeItsOwn"]
+                  "required": [
+                    "soundsLikeItsOwn"
+                  ]
                 }
               }
             }
@@ -5492,7 +5813,9 @@
       "post": {
         "operationId": "handOver",
         "summary": "Ask somebody else the same question instead",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -5522,7 +5845,10 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["tellerId", "withoutJoining"]
+                "required": [
+                  "tellerId",
+                  "withoutJoining"
+                ]
               }
             }
           }
@@ -5553,7 +5879,11 @@
                       ]
                     }
                   },
-                  "required": ["thread", "linkUrl", "expiresAt"]
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -5591,7 +5921,11 @@
                       ]
                     }
                   },
-                  "required": ["thread", "linkUrl", "expiresAt"]
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -5642,7 +5976,9 @@
       "get": {
         "operationId": "seeHelper",
         "summary": "See whether there is a voice helper for you",
-        "tags": ["Voice helper"],
+        "tags": [
+          "Voice helper"
+        ],
         "security": [
           {
             "session": []
@@ -5660,7 +5996,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["isThere"]
+                  "required": [
+                    "isThere"
+                  ]
                 }
               }
             }
@@ -5711,7 +6049,9 @@
       "post": {
         "operationId": "startHelper",
         "summary": "Start talking with the voice helper",
-        "tags": ["Voice helper"],
+        "tags": [
+          "Voice helper"
+        ],
         "security": [
           {
             "session": []
@@ -5729,11 +6069,20 @@
                       "type": "string"
                     },
                     "speech": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "wants": {
                       "type": "string",
-                      "enum": ["words", "recording", "choice", "yes", "nothing"]
+                      "enum": [
+                        "words",
+                        "recording",
+                        "choice",
+                        "yes",
+                        "nothing"
+                      ]
                     },
                     "choices": {
                       "type": "array",
@@ -5750,7 +6099,11 @@
                             "$ref": "#/components/schemas/StoryTitle"
                           }
                         },
-                        "required": ["personId", "name", "circleName"]
+                        "required": [
+                          "personId",
+                          "name",
+                          "circleName"
+                        ]
                       }
                     },
                     "pending": {
@@ -5763,13 +6116,20 @@
                             },
                             "kind": {
                               "type": "string",
-                              "enum": ["question", "letter"]
+                              "enum": [
+                                "question",
+                                "letter"
+                              ]
                             },
                             "to": {
                               "$ref": "#/components/schemas/StoryTitle"
                             }
                           },
-                          "required": ["id", "kind", "to"]
+                          "required": [
+                            "id",
+                            "kind",
+                            "to"
+                          ]
                         },
                         {
                           "type": "null"
@@ -5860,7 +6220,9 @@
       "post": {
         "operationId": "tellHelper",
         "summary": "Tell the voice helper something, or answer it",
-        "tags": ["Voice helper"],
+        "tags": [
+          "Voice helper"
+        ],
         "security": [
           {
             "session": []
@@ -5887,7 +6249,9 @@
                     "$ref": "#/components/schemas/HelperTurn"
                   }
                 },
-                "required": ["turn"]
+                "required": [
+                  "turn"
+                ]
               }
             }
           }
@@ -5949,7 +6313,9 @@
       "delete": {
         "operationId": "endHelper",
         "summary": "Stop talking with the voice helper",
-        "tags": ["Voice helper"],
+        "tags": [
+          "Voice helper"
+        ],
         "security": [
           {
             "session": []
@@ -6015,7 +6381,9 @@
       "post": {
         "operationId": "sendLetter",
         "summary": "Send a letter to one person, or to everyone in a circle",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6044,7 +6412,9 @@
                             "$ref": "#/components/schemas/PersonId"
                           }
                         },
-                        "required": ["personId"]
+                        "required": [
+                          "personId"
+                        ]
                       }
                     ]
                   },
@@ -6083,7 +6453,9 @@
                             "$ref": "#/components/schemas/Timestamp"
                           }
                         },
-                        "required": ["at"]
+                        "required": [
+                          "at"
+                        ]
                       }
                     ]
                   },
@@ -6097,7 +6469,13 @@
                     "$ref": "#/components/schemas/SendId"
                   }
                 },
-                "required": ["circleId", "to", "text", "mediaIds", "sendAs"]
+                "required": [
+                  "circleId",
+                  "to",
+                  "text",
+                  "mediaIds",
+                  "sendAs"
+                ]
               }
             }
           }
@@ -6175,7 +6553,9 @@
       "get": {
         "operationId": "seeLetters",
         "summary": "See your letters, sent and received",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6219,10 +6599,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -6273,7 +6659,9 @@
       "get": {
         "operationId": "seeEnvelopes",
         "summary": "See which letters are on their way to you",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6294,10 +6682,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -6348,7 +6742,9 @@
       "get": {
         "operationId": "seeLetter",
         "summary": "See one letter",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6419,7 +6815,9 @@
       "delete": {
         "operationId": "takeBackLetter",
         "summary": "Take a letter back before it lands",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6485,7 +6883,9 @@
       "delete": {
         "operationId": "removeLetter",
         "summary": "Remove your own copy of a letter",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6551,7 +6951,9 @@
       "put": {
         "operationId": "readLetterIn",
         "summary": "Ask for a letter in another language",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6640,7 +7042,9 @@
       "get": {
         "operationId": "seeLetterIn",
         "summary": "See how a letter in another language is going, and what it says",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6721,7 +7125,9 @@
       "post": {
         "operationId": "startLetterDraft",
         "summary": "Turn a recording or handwritten pages into text for a letter",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6746,7 +7152,9 @@
                     "$ref": "#/components/schemas/Language"
                   }
                 },
-                "required": ["mediaIds"]
+                "required": [
+                  "mediaIds"
+                ]
               }
             }
           }
@@ -6826,7 +7234,9 @@
       "get": {
         "operationId": "seeLetterDraft",
         "summary": "See how a draft is going, and what it says",
-        "tags": ["Letters"],
+        "tags": [
+          "Letters"
+        ],
         "security": [
           {
             "session": []
@@ -6899,7 +7309,9 @@
       "get": {
         "operationId": "seeLimits",
         "summary": "See how long a recording or film may be",
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "security": [],
         "responses": {
           "200": {
@@ -6920,7 +7332,10 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["messageSeconds", "storySeconds"]
+                  "required": [
+                    "messageSeconds",
+                    "storySeconds"
+                  ]
                 }
               }
             }
@@ -6971,7 +7386,9 @@
       "post": {
         "operationId": "startMedia",
         "summary": "Get an address to send a file to",
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "security": [
           {
             "session": []
@@ -6997,7 +7414,11 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["kind", "contentType", "bytes"]
+                "required": [
+                  "kind",
+                  "contentType",
+                  "bytes"
+                ]
               }
             }
           }
@@ -7029,7 +7450,11 @@
                       "$ref": "#/components/schemas/Timestamp"
                     }
                   },
-                  "required": ["mediaId", "uploadUrl", "expiresAt"]
+                  "required": [
+                    "mediaId",
+                    "uploadUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -7080,7 +7505,9 @@
       "patch": {
         "operationId": "finishMedia",
         "summary": "Say that a file has been sent",
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "security": [
           {
             "session": []
@@ -7108,7 +7535,9 @@
                     "const": "sent"
                   }
                 },
-                "required": ["status"]
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -7168,7 +7597,9 @@
       "get": {
         "operationId": "seeMedia",
         "summary": "See how a file is doing, and get a short-lived link to it",
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "security": [
           {
             "session": []
@@ -7208,7 +7639,11 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["waiting", "ready", "refused"]
+                      "enum": [
+                        "waiting",
+                        "ready",
+                        "refused"
+                      ]
                     },
                     "url": {
                       "anyOf": [
@@ -7232,7 +7667,15 @@
                       ]
                     }
                   },
-                  "required": ["id", "kind", "contentType", "bytes", "status", "url", "expiresAt"]
+                  "required": [
+                    "id",
+                    "kind",
+                    "contentType",
+                    "bytes",
+                    "status",
+                    "url",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -7281,7 +7724,9 @@
       "delete": {
         "operationId": "deleteMedia",
         "summary": "Delete one of your files",
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "security": [
           {
             "session": []
@@ -7347,7 +7792,9 @@
       "post": {
         "operationId": "createMemory",
         "summary": "Gather things under a title",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7402,7 +7849,13 @@
                     "$ref": "#/components/schemas/SendId"
                   }
                 },
-                "required": ["title", "text", "happened", "things", "circleIds"]
+                "required": [
+                  "title",
+                  "text",
+                  "happened",
+                  "things",
+                  "circleIds"
+                ]
               }
             }
           }
@@ -7480,7 +7933,9 @@
       "get": {
         "operationId": "seeMemories",
         "summary": "See your own memories, or only those nobody else sees",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7519,7 +7974,10 @@
                 },
                 {
                   "type": "string",
-                  "enum": ["true", "false"]
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
                 }
               ]
             }
@@ -7540,10 +7998,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -7594,7 +8058,9 @@
       "get": {
         "operationId": "seeMemory",
         "summary": "See one memory, with what you may see in it",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7665,7 +8131,9 @@
       "put": {
         "operationId": "changeMemory",
         "summary": "Change everything in a memory at once",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7723,7 +8191,13 @@
                     "$ref": "#/components/schemas/Timestamp"
                   }
                 },
-                "required": ["title", "text", "happened", "things", "changedAt"]
+                "required": [
+                  "title",
+                  "text",
+                  "happened",
+                  "things",
+                  "changedAt"
+                ]
               }
             }
           }
@@ -7783,7 +8257,9 @@
       "delete": {
         "operationId": "deleteMemory",
         "summary": "Delete a memory",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7849,7 +8325,9 @@
       "get": {
         "operationId": "seeMemorySharing",
         "summary": "See who in a circle a memory would reach, and when",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7928,7 +8406,9 @@
       "put": {
         "operationId": "shareMemory",
         "summary": "Share a memory with a circle",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -7965,7 +8445,9 @@
                     "maxLength": 200
                   }
                 },
-                "required": ["mark"]
+                "required": [
+                  "mark"
+                ]
               }
             }
           }
@@ -8018,7 +8500,9 @@
       "delete": {
         "operationId": "unshareMemory",
         "summary": "Stop sharing a memory with a circle",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -8092,7 +8576,9 @@
       "get": {
         "operationId": "seeCircleMemories",
         "summary": "See the memories shared with a circle",
-        "tags": ["Memories"],
+        "tags": [
+          "Memories"
+        ],
         "security": [
           {
             "session": []
@@ -8144,10 +8630,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -8198,7 +8690,9 @@
       "post": {
         "operationId": "startPasskeyAccount",
         "summary": "Get what a phone signs to open an account with a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -8214,7 +8708,10 @@
                     "$ref": "#/components/schemas/Language"
                   }
                 },
-                "required": ["name", "language"]
+                "required": [
+                  "name",
+                  "language"
+                ]
               }
             }
           }
@@ -8231,7 +8728,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -8282,7 +8781,9 @@
       "post": {
         "operationId": "finishPasskeyAccount",
         "summary": "Open an account with a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -8304,7 +8805,12 @@
                     "$ref": "#/components/schemas/NewPasskey"
                   }
                 },
-                "required": ["name", "language", "passkeyName", "passkey"]
+                "required": [
+                  "name",
+                  "language",
+                  "passkeyName",
+                  "passkey"
+                ]
               }
             }
           }
@@ -8366,7 +8872,9 @@
       "post": {
         "operationId": "startPasskeySignIn",
         "summary": "Get what a phone signs to sign in with a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "responses": {
           "200": {
@@ -8380,7 +8888,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -8431,7 +8941,9 @@
       "post": {
         "operationId": "finishPasskeySignIn",
         "summary": "Sign in with a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -8444,7 +8956,9 @@
                     "$ref": "#/components/schemas/UsedPasskey"
                   }
                 },
-                "required": ["passkey"]
+                "required": [
+                  "passkey"
+                ]
               }
             }
           }
@@ -8506,7 +9020,9 @@
       "post": {
         "operationId": "startPasskeyJoin",
         "summary": "Get what a phone signs to join with a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "invitation": []
@@ -8524,7 +9040,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -8575,7 +9093,9 @@
       "post": {
         "operationId": "finishPasskeyJoin",
         "summary": "Join from an invitation, with a new account and a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "invitation": []
@@ -8595,7 +9115,10 @@
                     "$ref": "#/components/schemas/NewPasskey"
                   }
                 },
-                "required": ["passkeyName", "passkey"]
+                "required": [
+                  "passkeyName",
+                  "passkey"
+                ]
               }
             }
           }
@@ -8657,7 +9180,9 @@
       "post": {
         "operationId": "startRecovery",
         "summary": "Get what a phone signs to come back with a recovery code",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -8672,7 +9197,9 @@
                     "maxLength": 100
                   }
                 },
-                "required": ["code"]
+                "required": [
+                  "code"
+                ]
               }
             }
           }
@@ -8689,7 +9216,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -8740,7 +9269,9 @@
       "post": {
         "operationId": "finishRecovery",
         "summary": "Come back with a recovery code, and a passkey on this phone",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -8761,7 +9292,11 @@
                     "maxLength": 100
                   }
                 },
-                "required": ["passkeyName", "passkey", "code"]
+                "required": [
+                  "passkeyName",
+                  "passkey",
+                  "code"
+                ]
               }
             }
           }
@@ -8823,7 +9358,9 @@
       "post": {
         "operationId": "startProof",
         "summary": "Get what a phone signs before a way in is changed, or an account or a circle closed",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -8840,7 +9377,9 @@
                     "$ref": "#/components/schemas/Change"
                   }
                 },
-                "required": ["for"]
+                "required": [
+                  "for"
+                ]
               }
             }
           }
@@ -8857,7 +9396,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -8908,7 +9449,9 @@
       "get": {
         "operationId": "seeWaysIn",
         "summary": "See your own ways to sign in",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -8945,7 +9488,12 @@
                       ]
                     }
                   },
-                  "required": ["passkeys", "hasPassword", "hasRecoveryCode", "recoveryCodeMadeAt"]
+                  "required": [
+                    "passkeys",
+                    "hasPassword",
+                    "hasRecoveryCode",
+                    "recoveryCodeMadeAt"
+                  ]
                 }
               }
             }
@@ -8996,7 +9544,9 @@
       "post": {
         "operationId": "startPasskey",
         "summary": "Get what a phone signs to add a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -9018,7 +9568,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9027,12 +9579,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -9049,7 +9605,9 @@
                       "$ref": "#/components/schemas/PasskeyOptions"
                     }
                   },
-                  "required": ["options"]
+                  "required": [
+                    "options"
+                  ]
                 }
               }
             }
@@ -9100,7 +9658,9 @@
       "post": {
         "operationId": "finishPasskey",
         "summary": "Add a passkey",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -9120,7 +9680,10 @@
                     "$ref": "#/components/schemas/NewPasskey"
                   }
                 },
-                "required": ["passkeyName", "passkey"]
+                "required": [
+                  "passkeyName",
+                  "passkey"
+                ]
               }
             }
           }
@@ -9182,7 +9745,9 @@
       "post": {
         "operationId": "removePasskey",
         "summary": "Remove one of your passkeys",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -9214,7 +9779,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9223,12 +9790,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -9283,7 +9854,9 @@
       "put": {
         "operationId": "addPassword",
         "summary": "Add an email and a password, or replace the password",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -9311,7 +9884,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9320,7 +9895,9 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9331,12 +9908,17 @@
                             "maxLength": 100
                           }
                         },
-                        "required": ["recoveryCode"]
+                        "required": [
+                          "recoveryCode"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["password", "proof"]
+                "required": [
+                  "password",
+                  "proof"
+                ]
               }
             }
           }
@@ -9350,10 +9932,15 @@
                   "type": "object",
                   "properties": {
                     "recoveryCode": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["recoveryCode"]
+                  "required": [
+                    "recoveryCode"
+                  ]
                 }
               }
             }
@@ -9404,7 +9991,9 @@
       "post": {
         "operationId": "newRecoveryCode",
         "summary": "Get a new recovery code in place of the last one",
-        "tags": ["Passkeys"],
+        "tags": [
+          "Passkeys"
+        ],
         "security": [
           {
             "session": []
@@ -9426,7 +10015,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9435,12 +10026,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -9457,7 +10052,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["recoveryCode"]
+                  "required": [
+                    "recoveryCode"
+                  ]
                 }
               }
             }
@@ -9508,7 +10105,9 @@
       "post": {
         "operationId": "startAdmin",
         "summary": "Prove who you are, to be an admin for 15 minutes",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "session": []
@@ -9530,7 +10129,9 @@
                             "$ref": "#/components/schemas/TypedPassword"
                           }
                         },
-                        "required": ["password"]
+                        "required": [
+                          "password"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9539,12 +10140,16 @@
                             "$ref": "#/components/schemas/UsedPasskey"
                           }
                         },
-                        "required": ["passkey"]
+                        "required": [
+                          "passkey"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["proof"]
+                "required": [
+                  "proof"
+                ]
               }
             }
           }
@@ -9599,7 +10204,9 @@
       "delete": {
         "operationId": "endAdmin",
         "summary": "Stop being an admin",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -9655,7 +10262,9 @@
       "get": {
         "operationId": "seeCases",
         "summary": "See what waits for an admin, without what it holds",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -9699,10 +10308,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -9751,7 +10366,9 @@
       "post": {
         "operationId": "takeOrder",
         "summary": "Close something at once because the authorities ordered it",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -9768,7 +10385,9 @@
                     "$ref": "#/components/schemas/SafetyThing"
                   }
                 },
-                "required": ["order"]
+                "required": [
+                  "order"
+                ]
               }
             }
           }
@@ -9838,7 +10457,9 @@
       "get": {
         "operationId": "seeCase",
         "summary": "See one case, without what it holds",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -9911,7 +10532,9 @@
       "post": {
         "operationId": "lookAtCase",
         "summary": "Look at the one thing a case is about. Every look is written down",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -9952,7 +10575,10 @@
                   "type": "object",
                   "properties": {
                     "words": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "files": {
                       "type": "array",
@@ -9970,11 +10596,60 @@
                             "$ref": "#/components/schemas/Timestamp"
                           }
                         },
-                        "required": ["kind", "url", "expiresAt"]
+                        "required": [
+                          "kind",
+                          "url",
+                          "expiresAt"
+                        ]
+                      }
+                    },
+                    "earlier": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "words": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "$ref": "#/components/schemas/MediaKind"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "expiresAt": {
+                                  "$ref": "#/components/schemas/Timestamp"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "url",
+                                "expiresAt"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "words",
+                          "files"
+                        ]
                       }
                     }
                   },
-                  "required": ["words", "files"]
+                  "required": [
+                    "words",
+                    "files",
+                    "earlier"
+                  ]
                 }
               }
             }
@@ -10025,7 +10700,9 @@
       "post": {
         "operationId": "askWhoItIs",
         "summary": "Ask whose it is, only for a child case or an order, with a reason",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -10050,10 +10727,16 @@
                 "properties": {
                   "because": {
                     "type": "string",
-                    "enum": ["police_report", "court_order", "child_in_danger"]
+                    "enum": [
+                      "police_report",
+                      "court_order",
+                      "child_in_danger"
+                    ]
                   }
                 },
-                "required": ["because"]
+                "required": [
+                  "because"
+                ]
               }
             }
           }
@@ -10081,14 +10764,24 @@
                             "$ref": "#/components/schemas/StoryTitle"
                           },
                           "email": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
-                        "required": ["as", "personId", "name", "email"]
+                        "required": [
+                          "as",
+                          "personId",
+                          "name",
+                          "email"
+                        ]
                       }
                     }
                   },
-                  "required": ["people"]
+                  "required": [
+                    "people"
+                  ]
                 }
               }
             }
@@ -10139,7 +10832,9 @@
       "put": {
         "operationId": "decideCase",
         "summary": "Let it be seen, or keep it closed. Deciding again undoes it",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -10164,7 +10859,10 @@
                 "properties": {
                   "decision": {
                     "type": "string",
-                    "enum": ["open", "closed"]
+                    "enum": [
+                      "open",
+                      "closed"
+                    ]
                   },
                   "version": {
                     "type": "integer",
@@ -10175,7 +10873,10 @@
                     "$ref": "#/components/schemas/DecisionReason"
                   }
                 },
-                "required": ["decision", "version"]
+                "required": [
+                  "decision",
+                  "version"
+                ]
               }
             }
           }
@@ -10230,7 +10931,9 @@
       "put": {
         "operationId": "shutDown",
         "summary": "Close the account or the circle that a case is about",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -10251,7 +10954,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["account", "circle"]
+              "enum": [
+                "account",
+                "circle"
+              ]
             }
           }
         ],
@@ -10264,13 +10970,18 @@
                 "properties": {
                   "for": {
                     "type": "string",
-                    "enum": ["now", "good"]
+                    "enum": [
+                      "now",
+                      "good"
+                    ]
                   },
                   "reason": {
                     "$ref": "#/components/schemas/DecisionReason"
                   }
                 },
-                "required": ["for"]
+                "required": [
+                  "for"
+                ]
               }
             }
           }
@@ -10323,7 +11034,9 @@
       "delete": {
         "operationId": "openAgain",
         "summary": "Undo closing an account or a circle for now",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -10344,7 +11057,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["account", "circle"]
+              "enum": [
+                "account",
+                "circle"
+              ]
             }
           }
         ],
@@ -10398,7 +11114,9 @@
       "get": {
         "operationId": "seeRecords",
         "summary": "See everything admins did",
-        "tags": ["Admins"],
+        "tags": [
+          "Admins"
+        ],
         "security": [
           {
             "adminSession": []
@@ -10442,10 +11160,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -10496,7 +11220,9 @@
       "get": {
         "operationId": "seeAgreement",
         "summary": "See whether you agreed that what you share is checked first",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10557,7 +11283,9 @@
       "put": {
         "operationId": "agree",
         "summary": "Agree that what you share is checked first",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10613,7 +11341,9 @@
       "post": {
         "operationId": "dispute",
         "summary": "Dispute that something of yours is held. An admin will then see that one thing",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10634,7 +11364,10 @@
                     "const": true
                   }
                 },
-                "required": ["what", "letsAnAdminSeeIt"]
+                "required": [
+                  "what",
+                  "letsAnAdminSeeIt"
+                ]
               }
             }
           }
@@ -10689,7 +11422,9 @@
       "post": {
         "operationId": "report",
         "summary": "Report something you received. It is hidden from you at once",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10709,7 +11444,10 @@
                     "$ref": "#/components/schemas/SafetyCategory"
                   }
                 },
-                "required": ["what", "category"]
+                "required": [
+                  "what",
+                  "category"
+                ]
               }
             }
           }
@@ -10769,7 +11507,9 @@
       "get": {
         "operationId": "seeReports",
         "summary": "See what you reported",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10813,10 +11553,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -10867,7 +11613,9 @@
       "delete": {
         "operationId": "takeBackReport",
         "summary": "Take a report back, and see the thing again if others can",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10933,7 +11681,9 @@
       "get": {
         "operationId": "seeBlocked",
         "summary": "See whom you blocked",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -10954,10 +11704,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -11008,7 +11764,9 @@
       "put": {
         "operationId": "block",
         "summary": "Block somebody from one of your circles. They are not told",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -11072,7 +11830,9 @@
       "delete": {
         "operationId": "unblock",
         "summary": "Stop blocking somebody",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -11138,7 +11898,9 @@
       "delete": {
         "operationId": "takeOutPost",
         "summary": "Take a post out of a circle you run. Its author keeps it",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -11212,7 +11974,9 @@
       "delete": {
         "operationId": "takeOutMemory",
         "summary": "Take a memory out of a circle you run. Its owner keeps it",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -11286,7 +12050,9 @@
       "delete": {
         "operationId": "takeOutStory",
         "summary": "Take a story out of a circle you run. Asker and teller keep it",
-        "tags": ["Safety"],
+        "tags": [
+          "Safety"
+        ],
         "security": [
           {
             "session": []
@@ -11360,7 +12126,9 @@
       "post": {
         "operationId": "startUpload",
         "summary": "Get an address to send a recording to",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -11382,7 +12150,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["contentType", "bytes"]
+                "required": [
+                  "contentType",
+                  "bytes"
+                ]
               }
             }
           }
@@ -11406,7 +12177,11 @@
                       "$ref": "#/components/schemas/Timestamp"
                     }
                   },
-                  "required": ["audioId", "uploadUrl", "expiresAt"]
+                  "required": [
+                    "audioId",
+                    "uploadUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -11457,7 +12232,9 @@
       "post": {
         "operationId": "ask",
         "summary": "Ask somebody in a circle a question",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -11498,7 +12275,10 @@
                             "maxLength": 1000
                           }
                         },
-                        "required": ["kind", "text"]
+                        "required": [
+                          "kind",
+                          "text"
+                        ]
                       },
                       {
                         "type": "object",
@@ -11511,7 +12291,10 @@
                             "$ref": "#/components/schemas/AudioId"
                           }
                         },
-                        "required": ["kind", "audioId"]
+                        "required": [
+                          "kind",
+                          "audioId"
+                        ]
                       }
                     ]
                   },
@@ -11531,7 +12314,11 @@
                     "$ref": "#/components/schemas/SendId"
                   }
                 },
-                "required": ["tellerId", "question", "withoutJoining"]
+                "required": [
+                  "tellerId",
+                  "question",
+                  "withoutJoining"
+                ]
               }
             }
           }
@@ -11562,7 +12349,11 @@
                       ]
                     }
                   },
-                  "required": ["thread", "linkUrl", "expiresAt"]
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -11600,7 +12391,11 @@
                       ]
                     }
                   },
-                  "required": ["thread", "linkUrl", "expiresAt"]
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -11649,7 +12444,9 @@
       "get": {
         "operationId": "seeThreads",
         "summary": "See the questions of a circle, or only those that wait for a story",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -11696,7 +12493,10 @@
                 },
                 {
                   "type": "string",
-                  "enum": ["true", "false"]
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
                 }
               ]
             }
@@ -11717,10 +12517,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -11771,7 +12577,9 @@
       "delete": {
         "operationId": "cancelLink",
         "summary": "Cancel the private link to a question",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -11837,7 +12645,9 @@
       "get": {
         "operationId": "seeQuestion",
         "summary": "See the question behind a private link",
-        "tags": ["Private link"],
+        "tags": [
+          "Private link"
+        ],
         "security": [
           {
             "privateLink": []
@@ -11867,7 +12677,10 @@
                       "$ref": "#/components/schemas/Language"
                     },
                     "question": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "readAloudUrl": {
                       "anyOf": [
@@ -11951,7 +12764,9 @@
       "post": {
         "operationId": "startAnswerUpload",
         "summary": "Get an address to send the answer to",
-        "tags": ["Private link"],
+        "tags": [
+          "Private link"
+        ],
         "security": [
           {
             "privateLink": []
@@ -11973,7 +12788,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["contentType", "bytes"]
+                "required": [
+                  "contentType",
+                  "bytes"
+                ]
               }
             }
           }
@@ -11997,7 +12815,11 @@
                       "$ref": "#/components/schemas/Timestamp"
                     }
                   },
-                  "required": ["audioId", "uploadUrl", "expiresAt"]
+                  "required": [
+                    "audioId",
+                    "uploadUrl",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -12048,7 +12870,9 @@
       "put": {
         "operationId": "answer",
         "summary": "Answer the question behind a private link",
-        "tags": ["Private link"],
+        "tags": [
+          "Private link"
+        ],
         "security": [
           {
             "privateLink": []
@@ -12068,7 +12892,10 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["audioId", "aiAllowed"]
+                "required": [
+                  "audioId",
+                  "aiAllowed"
+                ]
               }
             }
           }
@@ -12123,7 +12950,9 @@
       "get": {
         "operationId": "seeThread",
         "summary": "See a question, its story and the replies",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12194,7 +13023,9 @@
       "patch": {
         "operationId": "renameThread",
         "summary": "Give a conversation a title, or take it away",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12231,7 +13062,10 @@
                     "$ref": "#/components/schemas/Timestamp"
                   }
                 },
-                "required": ["title", "changedAt"]
+                "required": [
+                  "title",
+                  "changedAt"
+                ]
               }
             }
           }
@@ -12293,7 +13127,9 @@
       "get": {
         "operationId": "seeNews",
         "summary": "See what you haven't heard yet",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12337,10 +13173,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -12391,7 +13233,9 @@
       "put": {
         "operationId": "markHeard",
         "summary": "Say how far you have heard a thread",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12418,7 +13262,9 @@
                     "$ref": "#/components/schemas/TurnId"
                   }
                 },
-                "required": ["turnId"]
+                "required": [
+                  "turnId"
+                ]
               }
             }
           }
@@ -12473,7 +13319,9 @@
       "get": {
         "operationId": "play",
         "summary": "Get a short-lived link to a recording",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12505,7 +13353,10 @@
                       "$ref": "#/components/schemas/Timestamp"
                     }
                   },
-                  "required": ["url", "expiresAt"]
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ]
                 }
               }
             }
@@ -12556,7 +13407,9 @@
       "put": {
         "operationId": "confirmSpeaker",
         "summary": "Say that a story was really told by them",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12629,7 +13482,9 @@
       "post": {
         "operationId": "reply",
         "summary": "Tell a story or reply, spoken or written",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12667,7 +13522,10 @@
                             "maxLength": 1000
                           }
                         },
-                        "required": ["kind", "text"]
+                        "required": [
+                          "kind",
+                          "text"
+                        ]
                       },
                       {
                         "type": "object",
@@ -12680,12 +13538,17 @@
                             "$ref": "#/components/schemas/AudioId"
                           }
                         },
-                        "required": ["kind", "audioId"]
+                        "required": [
+                          "kind",
+                          "audioId"
+                        ]
                       }
                     ]
                   }
                 },
-                "required": ["said"]
+                "required": [
+                  "said"
+                ]
               }
             }
           }
@@ -12757,7 +13620,9 @@
       "delete": {
         "operationId": "deleteTurn",
         "summary": "Delete something you told, or stop a question that still waits",
-        "tags": ["Stories"],
+        "tags": [
+          "Stories"
+        ],
         "security": [
           {
             "session": []
@@ -12823,7 +13688,9 @@
       "post": {
         "operationId": "keepWord",
         "summary": "Keep a word from a story",
-        "tags": ["Words and shows"],
+        "tags": [
+          "Words and shows"
+        ],
         "security": [
           {
             "session": []
@@ -12852,7 +13719,9 @@
                     "maximum": 2147483647
                   }
                 },
-                "required": ["word"]
+                "required": [
+                  "word"
+                ]
               }
             }
           }
@@ -12924,7 +13793,9 @@
       "delete": {
         "operationId": "letWordGo",
         "summary": "Stop keeping a word",
-        "tags": ["Words and shows"],
+        "tags": [
+          "Words and shows"
+        ],
         "security": [
           {
             "session": []
@@ -12990,7 +13861,9 @@
       "get": {
         "operationId": "ourWords",
         "summary": "See every word a circle has kept",
-        "tags": ["Words and shows"],
+        "tags": [
+          "Words and shows"
+        ],
         "security": [
           {
             "session": []
@@ -13021,10 +13894,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -13075,7 +13954,9 @@
       "get": {
         "operationId": "seeShow",
         "summary": "See the shadow show made from a story",
-        "tags": ["Words and shows"],
+        "tags": [
+          "Words and shows"
+        ],
         "security": [
           {
             "session": []
@@ -13146,7 +14027,9 @@
       "put": {
         "operationId": "directShow",
         "summary": "Choose the scenes of a show, or turn it off",
-        "tags": ["Words and shows"],
+        "tags": [
+          "Words and shows"
+        ],
         "security": [
           {
             "session": []
@@ -13171,7 +14054,10 @@
                 "properties": {
                   "status": {
                     "type": "string",
-                    "enum": ["approved", "off"]
+                    "enum": [
+                      "approved",
+                      "off"
+                    ]
                   },
                   "keepScenes": {
                     "maxItems": 50,
@@ -13183,7 +14069,10 @@
                     }
                   }
                 },
-                "required": ["status", "keepScenes"]
+                "required": [
+                  "status",
+                  "keepScenes"
+                ]
               }
             }
           }
@@ -13245,7 +14134,9 @@
       "post": {
         "operationId": "createPost",
         "summary": "Write a post, for yourself or for circles",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13303,7 +14194,12 @@
                     "$ref": "#/components/schemas/SendId"
                   }
                 },
-                "required": ["text", "mediaIds", "happened", "circleIds"]
+                "required": [
+                  "text",
+                  "mediaIds",
+                  "happened",
+                  "circleIds"
+                ]
               }
             }
           }
@@ -13381,7 +14277,9 @@
       "get": {
         "operationId": "seePosts",
         "summary": "See your own posts, or only those nobody else sees",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13420,7 +14318,10 @@
                 },
                 {
                   "type": "string",
-                  "enum": ["true", "false"]
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
                 }
               ]
             }
@@ -13441,10 +14342,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -13495,7 +14402,9 @@
       "get": {
         "operationId": "seePost",
         "summary": "See one post",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13566,7 +14475,9 @@
       "patch": {
         "operationId": "changePost",
         "summary": "Correct the words of a post, when it happened, or which child it is for",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13680,7 +14591,9 @@
       "delete": {
         "operationId": "deletePost",
         "summary": "Delete a post",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13746,7 +14659,9 @@
       "get": {
         "operationId": "seePostSharing",
         "summary": "See who in a circle a post would reach, and when",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13825,7 +14740,9 @@
       "put": {
         "operationId": "sharePost",
         "summary": "Share a post with a circle",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13862,7 +14779,9 @@
                     "maxLength": 200
                   }
                 },
-                "required": ["mark"]
+                "required": [
+                  "mark"
+                ]
               }
             }
           }
@@ -13915,7 +14834,9 @@
       "delete": {
         "operationId": "unsharePost",
         "summary": "Stop sharing a post with a circle",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -13989,7 +14910,9 @@
       "put": {
         "operationId": "markSeen",
         "summary": "Say that you have opened a post, a letter or a memory",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -14006,7 +14929,9 @@
                     "$ref": "#/components/schemas/SeenThing"
                   }
                 },
-                "required": ["what"]
+                "required": [
+                  "what"
+                ]
               }
             }
           }
@@ -14061,7 +14986,9 @@
       "get": {
         "operationId": "seeTimeline",
         "summary": "See your own timeline",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -14096,7 +15023,10 @@
             "schema": {
               "default": "arrived",
               "type": "string",
-              "enum": ["arrived", "happened"]
+              "enum": [
+                "arrived",
+                "happened"
+              ]
             }
           },
           {
@@ -14135,10 +15065,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -14189,7 +15125,9 @@
       "get": {
         "operationId": "seeCircleTimeline",
         "summary": "See the timeline of a circle",
-        "tags": ["Timelines"],
+        "tags": [
+          "Timelines"
+        ],
         "security": [
           {
             "session": []
@@ -14232,7 +15170,10 @@
             "schema": {
               "default": "arrived",
               "type": "string",
-              "enum": ["arrived", "happened"]
+              "enum": [
+                "arrived",
+                "happened"
+              ]
             }
           },
           {
@@ -14271,10 +15212,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -14325,7 +15272,9 @@
       "get": {
         "operationId": "seeVoice",
         "summary": "See whether you have lent your voice, and where",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14350,7 +15299,9 @@
                       ]
                     }
                   },
-                  "required": ["voice"]
+                  "required": [
+                    "voice"
+                  ]
                 }
               }
             }
@@ -14399,7 +15350,9 @@
       "put": {
         "operationId": "lendVoice",
         "summary": "Lend your voice to circles you choose",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14439,7 +15392,11 @@
                     }
                   }
                 },
-                "required": ["mediaId", "circleIds", "understood"]
+                "required": [
+                  "mediaId",
+                  "circleIds",
+                  "understood"
+                ]
               }
             }
           }
@@ -14456,7 +15413,9 @@
                       "$ref": "#/components/schemas/LentVoice"
                     }
                   },
-                  "required": ["voice"]
+                  "required": [
+                    "voice"
+                  ]
                 }
               }
             }
@@ -14505,7 +15464,9 @@
       "delete": {
         "operationId": "takeVoiceBack",
         "summary": "Take your voice back, and delete everything read in it",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14561,7 +15522,9 @@
       "get": {
         "operationId": "seeVoices",
         "summary": "See whose voice may be asked for in a circle",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14592,10 +15555,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -14646,7 +15615,9 @@
       "get": {
         "operationId": "seeTales",
         "summary": "See the tales on our shelf",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14667,10 +15638,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -14721,7 +15698,9 @@
       "post": {
         "operationId": "askForReading",
         "summary": "Have a tale or a story read aloud for a circle",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14761,7 +15740,11 @@
                     ]
                   }
                 },
-                "required": ["what", "language", "voiceOf"]
+                "required": [
+                  "what",
+                  "language",
+                  "voiceOf"
+                ]
               }
             }
           }
@@ -14839,7 +15822,9 @@
       "get": {
         "operationId": "seeReadings",
         "summary": "See what has been read aloud for a circle",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -14891,10 +15876,16 @@
                       }
                     },
                     "next": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"]
+                  "required": [
+                    "items",
+                    "next"
+                  ]
                 }
               }
             }
@@ -14945,7 +15936,9 @@
       "get": {
         "operationId": "seeReading",
         "summary": "See how a reading is going, and get a short-lived link to it",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -15016,7 +16009,9 @@
       "delete": {
         "operationId": "deleteReading",
         "summary": "Delete a reading",
-        "tags": ["Voices"],
+        "tags": [
+          "Voices"
+        ],
         "security": [
           {
             "session": []
@@ -15089,11 +16084,26 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["post", "letter", "memory", "turn", "person", "circle", "thread", "tag", "invitation"]
+            "enum": [
+              "post",
+              "letter",
+              "memory",
+              "turn",
+              "person",
+              "circle",
+              "thread",
+              "tag",
+              "invitation"
+            ]
           },
           "why": {
             "type": "string",
-            "enum": ["disputed", "child", "reported", "order"]
+            "enum": [
+              "disputed",
+              "child",
+              "reported",
+              "order"
+            ]
           },
           "about": {
             "anyOf": [
@@ -15118,7 +16128,11 @@
           },
           "decision": {
             "type": "string",
-            "enum": ["waiting", "open", "closed"]
+            "enum": [
+              "waiting",
+              "open",
+              "closed"
+            ]
           },
           "version": {
             "type": "integer",
@@ -15172,14 +16186,24 @@
         "properties": {
           "of": {
             "type": "string",
-            "enum": ["account", "circle"]
+            "enum": [
+              "account",
+              "circle"
+            ]
           },
           "state": {
             "type": "string",
-            "enum": ["for_now", "waits_for_the_other_admin", "for_good"]
+            "enum": [
+              "for_now",
+              "waits_for_the_other_admin",
+              "for_good"
+            ]
           }
         },
-        "required": ["of", "state"]
+        "required": [
+          "of",
+          "state"
+        ]
       },
       "AdminRecord": {
         "type": "object",
@@ -15224,7 +16248,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["police_report", "court_order", "child_in_danger"]
+                "enum": [
+                  "police_report",
+                  "court_order",
+                  "child_in_danger"
+                ]
               },
               {
                 "type": "null"
@@ -15238,7 +16266,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["account", "circle"]
+                "enum": [
+                  "account",
+                  "circle"
+                ]
               },
               {
                 "type": "null"
@@ -15256,14 +16287,33 @@
             ]
           },
           "forGood": {
-            "type": ["boolean", "null"]
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
-        "required": ["id", "at", "by", "did", "caseId", "because", "inTheirCircle", "of", "reason", "forGood"]
+        "required": [
+          "id",
+          "at",
+          "by",
+          "did",
+          "caseId",
+          "because",
+          "inTheirCircle",
+          "of",
+          "reason",
+          "forGood"
+        ]
       },
       "AgeBand": {
         "type": "string",
-        "enum": ["0-3", "4-6", "7-9", "10-12"]
+        "enum": [
+          "0-3",
+          "4-6",
+          "7-9",
+          "10-12"
+        ]
       },
       "Agreement": {
         "type": "object",
@@ -15281,11 +16331,19 @@
             ]
           }
         },
-        "required": ["agreedAt"]
+        "required": [
+          "agreedAt"
+        ]
       },
       "AudioContentType": {
         "type": "string",
-        "enum": ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"]
+        "enum": [
+          "audio/webm",
+          "audio/mp4",
+          "audio/ogg",
+          "audio/mpeg",
+          "audio/wav"
+        ]
       },
       "AudioId": {
         "type": "string",
@@ -15319,6 +16377,9 @@
           "hasNew": {
             "type": "boolean"
           },
+          "live": {
+            "type": "boolean"
+          },
           "next": {
             "type": "string"
           },
@@ -15328,14 +16389,28 @@
             "maximum": 9007199254740991
           }
         },
-        "required": ["startAnew", "gone", "hasNew", "next", "askAgainInSeconds"]
+        "required": [
+          "startAnew",
+          "gone",
+          "hasNew",
+          "live",
+          "next",
+          "askAgainInSeconds"
+        ]
       },
       "Check": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["checking", "waiting", "too_long", "held", "disputed", "fine"]
+            "enum": [
+              "checking",
+              "waiting",
+              "too_long",
+              "held",
+              "disputed",
+              "fine"
+            ]
           },
           "about": {
             "anyOf": [
@@ -15349,13 +16424,20 @@
           },
           "answered": {
             "type": "string",
-            "enum": ["once", "twice"]
+            "enum": [
+              "once",
+              "twice"
+            ]
           },
           "help": {
             "type": "boolean"
           }
         },
-        "required": ["status", "about", "help"]
+        "required": [
+          "status",
+          "about",
+          "help"
+        ]
       },
       "Child": {
         "type": "object",
@@ -15373,7 +16455,12 @@
             "$ref": "#/components/schemas/AgeBand"
           }
         },
-        "required": ["id", "circleId", "name", "ageBand"]
+        "required": [
+          "id",
+          "circleId",
+          "name",
+          "ageBand"
+        ]
       },
       "ChildCircle": {
         "type": "object",
@@ -15397,7 +16484,13 @@
             }
           }
         },
-        "required": ["circleId", "name", "isAllowed", "saidYes", "waitsFor"]
+        "required": [
+          "circleId",
+          "name",
+          "isAllowed",
+          "saidYes",
+          "waitsFor"
+        ]
       },
       "ChildHere": {
         "type": "object",
@@ -15415,7 +16508,11 @@
             }
           }
         },
-        "required": ["id", "name", "parents"]
+        "required": [
+          "id",
+          "name",
+          "parents"
+        ]
       },
       "ChildId": {
         "type": "string",
@@ -15443,7 +16540,13 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["home", "school", "village_street", "temple", "riverbank"]
+                "enum": [
+                  "home",
+                  "school",
+                  "village_street",
+                  "temple",
+                  "riverbank"
+                ]
               },
               {
                 "type": "null"
@@ -15455,7 +16558,13 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["child", "father", "mother", "grandmother", "grandfather"]
+              "enum": [
+                "child",
+                "father",
+                "mother",
+                "grandmother",
+                "grandfather"
+              ]
             }
           },
           "objects": {
@@ -15463,18 +16572,41 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["murukku", "tooth", "tree", "lamp", "bicycle", "letter", "cow", "tortoise", "hare", "rain"]
+              "enum": [
+                "murukku",
+                "tooth",
+                "tree",
+                "lamp",
+                "bicycle",
+                "letter",
+                "cow",
+                "tortoise",
+                "hare",
+                "rain"
+              ]
             }
           },
           "action": {
             "type": "string",
-            "enum": ["enter", "talk", "eat", "laugh", "cry", "surprise", "grow", "vanish"]
+            "enum": [
+              "enter",
+              "talk",
+              "eat",
+              "laugh",
+              "cry",
+              "surprise",
+              "grow",
+              "vanish"
+            ]
           },
           "imagined": {
             "type": "boolean"
           },
           "missingWord": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "startMs": {
             "type": "integer",
@@ -15482,7 +16614,17 @@
             "maximum": 9007199254740991
           }
         },
-        "required": ["fromWord", "toWord", "quote", "place", "people", "objects", "action", "imagined", "missingWord"]
+        "required": [
+          "fromWord",
+          "toWord",
+          "quote",
+          "place",
+          "people",
+          "objects",
+          "action",
+          "imagined",
+          "missingWord"
+        ]
       },
       "ChildStory": {
         "type": "object",
@@ -15510,7 +16652,14 @@
             }
           }
         },
-        "required": ["turnId", "title", "from", "url", "expiresAt", "scenes"]
+        "required": [
+          "turnId",
+          "title",
+          "from",
+          "url",
+          "expiresAt",
+          "scenes"
+        ]
       },
       "ChildStoryCard": {
         "type": "object",
@@ -15525,7 +16674,11 @@
             "type": "string"
           }
         },
-        "required": ["turnId", "title", "from"]
+        "required": [
+          "turnId",
+          "title",
+          "from"
+        ]
       },
       "Circle": {
         "type": "object",
@@ -15549,7 +16702,12 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "name", "members", "withoutChildren"]
+        "required": [
+          "id",
+          "name",
+          "members",
+          "withoutChildren"
+        ]
       },
       "CircleAtHome": {
         "type": "object",
@@ -15598,7 +16756,15 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "name", "members", "withoutChildren", "pinned", "lastArrivedAt", "hasNew"]
+        "required": [
+          "id",
+          "name",
+          "members",
+          "withoutChildren",
+          "pinned",
+          "lastArrivedAt",
+          "hasNew"
+        ]
       },
       "CircleId": {
         "type": "string",
@@ -15616,14 +16782,20 @@
             "pattern": "^[A-Z]{2}$"
           }
         },
-        "required": ["name", "country"]
+        "required": [
+          "name",
+          "country"
+        ]
       },
       "Consent": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["ai_processing", "voice_cloning"]
+            "enum": [
+              "ai_processing",
+              "voice_cloning"
+            ]
           },
           "granted": {
             "type": "boolean"
@@ -15632,11 +16804,22 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["kind", "granted", "changedAt"]
+        "required": [
+          "kind",
+          "granted",
+          "changedAt"
+        ]
       },
       "DecisionReason": {
         "type": "string",
-        "enum": ["harmless", "does_harm", "without_a_yes", "about_a_child", "the_law", "not_sure"]
+        "enum": [
+          "harmless",
+          "does_harm",
+          "without_a_yes",
+          "about_a_child",
+          "the_law",
+          "not_sure"
+        ]
       },
       "Delivery": {
         "type": "object",
@@ -15646,7 +16829,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["on_its_way", "waits_for_you", "landed", "not_delivered"]
+            "enum": [
+              "on_its_way",
+              "waits_for_you",
+              "landed",
+              "not_delivered"
+            ]
           },
           "landsAt": {
             "$ref": "#/components/schemas/Timestamp"
@@ -15657,7 +16845,12 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           }
         },
-        "required": ["person", "status", "landsAt", "landsOn"]
+        "required": [
+          "person",
+          "status",
+          "landsAt",
+          "landsOn"
+        ]
       },
       "Email": {
         "type": "string",
@@ -15675,7 +16868,10 @@
             "type": "string"
           }
         },
-        "required": ["person", "recoveryCode"]
+        "required": [
+          "person",
+          "recoveryCode"
+        ]
       },
       "Entry": {
         "type": "object",
@@ -15685,7 +16881,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["post", "question", "story", "reply", "letter", "memory"]
+            "enum": [
+              "post",
+              "question",
+              "story",
+              "reply",
+              "letter",
+              "memory"
+            ]
           },
           "arrivedAt": {
             "$ref": "#/components/schemas/Timestamp"
@@ -15715,7 +16918,10 @@
                   "$ref": "#/components/schemas/StoryTitle"
                 }
               },
-              "required": ["id", "name"]
+              "required": [
+                "id",
+                "name"
+              ]
             }
           },
           "private": {
@@ -15769,7 +16975,10 @@
                     "$ref": "#/components/schemas/ForChild"
                   }
                 },
-                "required": ["threadId", "turnId"]
+                "required": [
+                  "threadId",
+                  "turnId"
+                ]
               },
               {
                 "type": "null"
@@ -15822,7 +17031,12 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           }
         },
-        "required": ["id", "from", "onItsWay", "landsOn"]
+        "required": [
+          "id",
+          "from",
+          "onItsWay",
+          "landsOn"
+        ]
       },
       "ForChild": {
         "type": "object",
@@ -15834,7 +17048,9 @@
             "$ref": "#/components/schemas/ChildId"
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "Gathering": {
         "type": "object",
@@ -15874,7 +17090,14 @@
             }
           }
         },
-        "required": ["id", "circleId", "threads", "waitingFor", "startedFrom", "ledTo"]
+        "required": [
+          "id",
+          "circleId",
+          "threads",
+          "waitingFor",
+          "startedFrom",
+          "ledTo"
+        ]
       },
       "GatheringCard": {
         "type": "object",
@@ -15895,7 +17118,10 @@
             "type": "string"
           },
           "question": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "forChild": {
             "$ref": "#/components/schemas/ForChild"
@@ -15931,13 +17157,22 @@
               },
               "kind": {
                 "type": "string",
-                "enum": ["question", "story", "reply"]
+                "enum": [
+                  "question",
+                  "story",
+                  "reply"
+                ]
               },
               "from": {
                 "$ref": "#/components/schemas/Named"
               }
             },
-            "required": ["threadId", "turnId", "kind", "from"]
+            "required": [
+              "threadId",
+              "turnId",
+              "kind",
+              "from"
+            ]
           }
         },
         "required": [
@@ -15963,7 +17198,16 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["post", "memory", "letter", "thread", "turn", "reading", "word", "circle"]
+            "enum": [
+              "post",
+              "memory",
+              "letter",
+              "thread",
+              "turn",
+              "reading",
+              "word",
+              "circle"
+            ]
           },
           "id": {
             "type": "string",
@@ -15971,7 +17215,10 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
-        "required": ["kind", "id"]
+        "required": [
+          "kind",
+          "id"
+        ]
       },
       "Happened": {
         "type": "object",
@@ -15992,7 +17239,9 @@
             "maximum": 31
           }
         },
-        "required": ["year"]
+        "required": [
+          "year"
+        ]
       },
       "HelperConversationId": {
         "type": "string",
@@ -16022,14 +17271,22 @@
                 ]
               }
             },
-            "required": ["kind", "id", "from"]
+            "required": [
+              "kind",
+              "id",
+              "from"
+            ]
           },
           {
             "type": "object",
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": ["question", "story", "reply"]
+                "enum": [
+                  "question",
+                  "story",
+                  "reply"
+                ]
               },
               "id": {
                 "$ref": "#/components/schemas/TurnId"
@@ -16045,7 +17302,11 @@
                 ]
               }
             },
-            "required": ["kind", "id", "from"]
+            "required": [
+              "kind",
+              "id",
+              "from"
+            ]
           }
         ]
       },
@@ -16056,11 +17317,20 @@
             "type": "string"
           },
           "speech": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "wants": {
             "type": "string",
-            "enum": ["words", "recording", "choice", "yes", "nothing"]
+            "enum": [
+              "words",
+              "recording",
+              "choice",
+              "yes",
+              "nothing"
+            ]
           },
           "choices": {
             "type": "array",
@@ -16077,7 +17347,11 @@
                   "$ref": "#/components/schemas/StoryTitle"
                 }
               },
-              "required": ["personId", "name", "circleName"]
+              "required": [
+                "personId",
+                "name",
+                "circleName"
+              ]
             }
           },
           "pending": {
@@ -16090,13 +17364,20 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": ["question", "letter"]
+                    "enum": [
+                      "question",
+                      "letter"
+                    ]
                   },
                   "to": {
                     "$ref": "#/components/schemas/StoryTitle"
                   }
                 },
-                "required": ["id", "kind", "to"]
+                "required": [
+                  "id",
+                  "kind",
+                  "to"
+                ]
               },
               {
                 "type": "null"
@@ -16120,7 +17401,15 @@
             ]
           }
         },
-        "required": ["says", "speech", "wants", "choices", "pending", "news", "open"]
+        "required": [
+          "says",
+          "speech",
+          "wants",
+          "choices",
+          "pending",
+          "news",
+          "open"
+        ]
       },
       "HelperTurn": {
         "oneOf": [
@@ -16145,7 +17434,11 @@
                 ]
               }
             },
-            "required": ["kind", "audioId", "pendingId"]
+            "required": [
+              "kind",
+              "audioId",
+              "pendingId"
+            ]
           },
           {
             "type": "object",
@@ -16158,7 +17451,10 @@
                 "$ref": "#/components/schemas/AudioId"
               }
             },
-            "required": ["kind", "audioId"]
+            "required": [
+              "kind",
+              "audioId"
+            ]
           },
           {
             "type": "object",
@@ -16171,7 +17467,10 @@
                 "$ref": "#/components/schemas/PersonId"
               }
             },
-            "required": ["kind", "personId"]
+            "required": [
+              "kind",
+              "personId"
+            ]
           },
           {
             "type": "object",
@@ -16187,7 +17486,11 @@
                 "type": "boolean"
               }
             },
-            "required": ["kind", "pendingId", "yes"]
+            "required": [
+              "kind",
+              "pendingId",
+              "yes"
+            ]
           }
         ]
       },
@@ -16219,10 +17522,19 @@
             "$ref": "#/components/schemas/Timestamp"
           },
           "email": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["id", "name", "invitedBy", "expiresAt", "email"]
+        "required": [
+          "id",
+          "name",
+          "invitedBy",
+          "expiresAt",
+          "email"
+        ]
       },
       "KeptWord": {
         "type": "object",
@@ -16237,7 +17549,10 @@
             "type": "string"
           },
           "meaning": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "startMs": {
             "type": "integer",
@@ -16253,7 +17568,15 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "turnId", "text", "meaning", "startMs", "endMs", "mine"]
+        "required": [
+          "id",
+          "turnId",
+          "text",
+          "meaning",
+          "startMs",
+          "endMs",
+          "mine"
+        ]
       },
       "Language": {
         "type": "string",
@@ -16301,14 +17624,21 @@
                   "$ref": "#/components/schemas/StoryTitle"
                 }
               },
-              "required": ["id", "name"]
+              "required": [
+                "id",
+                "name"
+              ]
             }
           },
           "agreedAt": {
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["mediaId", "circles", "agreedAt"]
+        "required": [
+          "mediaId",
+          "circles",
+          "agreedAt"
+        ]
       },
       "Letter": {
         "type": "object",
@@ -16333,7 +17663,10 @@
             ]
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "textFrom": {
             "$ref": "#/components/schemas/TextFrom"
@@ -16367,7 +17700,15 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "from", "to", "text", "media", "sentAt", "deliveries"]
+        "required": [
+          "id",
+          "from",
+          "to",
+          "text",
+          "media",
+          "sentAt",
+          "deliveries"
+        ]
       },
       "LetterDraft": {
         "type": "object",
@@ -16377,10 +17718,20 @@
           },
           "status": {
             "type": "string",
-            "enum": ["waiting", "ready", "failed", "daily_limit", "too_long", "unknown_length"]
+            "enum": [
+              "waiting",
+              "ready",
+              "failed",
+              "daily_limit",
+              "too_long",
+              "unknown_length"
+            ]
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "doubtful": {
             "type": "array",
@@ -16395,7 +17746,13 @@
             }
           }
         },
-        "required": ["id", "status", "text", "doubtful", "media"]
+        "required": [
+          "id",
+          "status",
+          "text",
+          "doubtful",
+          "media"
+        ]
       },
       "LetterDraftId": {
         "type": "string",
@@ -16415,13 +17772,25 @@
           },
           "status": {
             "type": "string",
-            "enum": ["waiting", "ready", "failed", "daily_limit"]
+            "enum": [
+              "waiting",
+              "ready",
+              "failed",
+              "daily_limit"
+            ]
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["language", "status", "text"]
+        "required": [
+          "language",
+          "status",
+          "text"
+        ]
       },
       "Media": {
         "type": "object",
@@ -16442,10 +17811,20 @@
           },
           "status": {
             "type": "string",
-            "enum": ["waiting", "ready", "refused"]
+            "enum": [
+              "waiting",
+              "ready",
+              "refused"
+            ]
           }
         },
-        "required": ["id", "kind", "contentType", "bytes", "status"]
+        "required": [
+          "id",
+          "kind",
+          "contentType",
+          "bytes",
+          "status"
+        ]
       },
       "MediaId": {
         "type": "string",
@@ -16454,7 +17833,13 @@
       },
       "MediaKind": {
         "type": "string",
-        "enum": ["voice", "picture", "video", "page", "voice_sample"]
+        "enum": [
+          "voice",
+          "picture",
+          "video",
+          "page",
+          "voice_sample"
+        ]
       },
       "Member": {
         "type": "object",
@@ -16518,7 +17903,12 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["invited", "waiting", "yes", "no"]
+                "enum": [
+                  "invited",
+                  "waiting",
+                  "yes",
+                  "no"
+                ]
               },
               {
                 "type": "null"
@@ -16565,7 +17955,10 @@
                 "$ref": "#/components/schemas/Check"
               }
             },
-            "required": ["id", "words"]
+            "required": [
+              "id",
+              "words"
+            ]
           },
           {
             "type": "object",
@@ -16598,7 +17991,11 @@
                             ]
                           }
                         },
-                        "required": ["kind", "id", "name"]
+                        "required": [
+                          "kind",
+                          "id",
+                          "name"
+                        ]
                       },
                       {
                         "type": "object",
@@ -16614,7 +18011,11 @@
                             "$ref": "#/components/schemas/StoryTitle"
                           }
                         },
-                        "required": ["kind", "id", "name"]
+                        "required": [
+                          "kind",
+                          "id",
+                          "name"
+                        ]
                       }
                     ]
                   },
@@ -16627,7 +18028,11 @@
                 "$ref": "#/components/schemas/What"
               }
             },
-            "required": ["id", "of", "what"]
+            "required": [
+              "id",
+              "of",
+              "what"
+            ]
           }
         ]
       },
@@ -16644,7 +18049,10 @@
             "type": "string"
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "happened": {
             "anyOf": [
@@ -16734,7 +18142,10 @@
             "type": "string"
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "happened": {
             "anyOf": [
@@ -16779,7 +18190,15 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "owner", "title", "text", "happened", "circles", "createdAt"]
+        "required": [
+          "id",
+          "owner",
+          "title",
+          "text",
+          "happened",
+          "circles",
+          "createdAt"
+        ]
       },
       "MemoryId": {
         "type": "string",
@@ -16810,7 +18229,10 @@
             ]
           }
         },
-        "required": ["tag", "suggested"]
+        "required": [
+          "tag",
+          "suggested"
+        ]
       },
       "Named": {
         "type": "object",
@@ -16829,7 +18251,10 @@
             ]
           }
         },
-        "required": ["personId", "name"]
+        "required": [
+          "personId",
+          "name"
+        ]
       },
       "NewName": {
         "$ref": "#/components/schemas/StoryTitle"
@@ -16869,10 +18294,18 @@
                 "pattern": "^[\\w-]+$"
               }
             },
-            "required": ["clientDataJSON", "attestationObject"]
+            "required": [
+              "clientDataJSON",
+              "attestationObject"
+            ]
           }
         },
-        "required": ["id", "rawId", "type", "response"]
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ]
       },
       "NewTag": {
         "anyOf": [
@@ -16886,7 +18319,9 @@
                 "$ref": "#/components/schemas/NewName"
               }
             },
-            "required": ["words"]
+            "required": [
+              "words"
+            ]
           },
           {
             "type": "object",
@@ -16906,7 +18341,10 @@
                             "$ref": "#/components/schemas/PersonId"
                           }
                         },
-                        "required": ["kind", "id"]
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
                       },
                       {
                         "type": "object",
@@ -16919,7 +18357,10 @@
                             "$ref": "#/components/schemas/ChildId"
                           }
                         },
-                        "required": ["kind", "id"]
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
                       }
                     ]
                   },
@@ -16932,7 +18373,10 @@
                 "$ref": "#/components/schemas/What"
               }
             },
-            "required": ["of", "what"]
+            "required": [
+              "of",
+              "what"
+            ]
           }
         ]
       },
@@ -16941,7 +18385,11 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["question", "story", "reply"]
+            "enum": [
+              "question",
+              "story",
+              "reply"
+            ]
           },
           "circleId": {
             "$ref": "#/components/schemas/CircleId"
@@ -16968,7 +18416,15 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["kind", "circleId", "circleName", "threadId", "turnId", "from", "arrivedAt"]
+        "required": [
+          "kind",
+          "circleId",
+          "circleName",
+          "threadId",
+          "turnId",
+          "from",
+          "arrivedAt"
+        ]
       },
       "OnShelf": {
         "type": "object",
@@ -16983,7 +18439,11 @@
             "type": "boolean"
           }
         },
-        "required": ["turnId", "title", "isOpen"]
+        "required": [
+          "turnId",
+          "title",
+          "isOpen"
+        ]
       },
       "Parent": {
         "type": "object",
@@ -17005,7 +18465,11 @@
             "type": "boolean"
           }
         },
-        "required": ["personId", "name", "hasAgreed"]
+        "required": [
+          "personId",
+          "name",
+          "hasAgreed"
+        ]
       },
       "ParentRequest": {
         "type": "object",
@@ -17041,11 +18505,20 @@
                   "type": "boolean"
                 }
               },
-              "required": ["circleId", "name", "isClosed"]
+              "required": [
+                "circleId",
+                "name",
+                "isClosed"
+              ]
             }
           }
         },
-        "required": ["childId", "name", "askedBy", "circles"]
+        "required": [
+          "childId",
+          "name",
+          "askedBy",
+          "circles"
+        ]
       },
       "Passkey": {
         "type": "object",
@@ -17060,7 +18533,11 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["id", "name", "addedAt"]
+        "required": [
+          "id",
+          "name",
+          "addedAt"
+        ]
       },
       "PasskeyId": {
         "type": "string",
@@ -17074,7 +18551,9 @@
             "type": "string"
           }
         },
-        "required": ["challenge"],
+        "required": [
+          "challenge"
+        ],
         "additionalProperties": {}
       },
       "Password": {
@@ -17103,7 +18582,12 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "name", "language", "joined"]
+        "required": [
+          "id",
+          "name",
+          "language",
+          "joined"
+        ]
       },
       "PersonId": {
         "type": "string",
@@ -17123,7 +18607,10 @@
             "$ref": "#/components/schemas/ForChild"
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "textFrom": {
             "$ref": "#/components/schemas/TextFrom"
@@ -17180,7 +18667,16 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "author", "text", "media", "happened", "changed", "circles", "createdAt"]
+        "required": [
+          "id",
+          "author",
+          "text",
+          "media",
+          "happened",
+          "changed",
+          "circles",
+          "createdAt"
+        ]
       },
       "PostId": {
         "type": "string",
@@ -17239,7 +18735,15 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["id", "name", "language", "joined", "city", "timeZone", "pictureId"]
+        "required": [
+          "id",
+          "name",
+          "language",
+          "joined",
+          "city",
+          "timeZone",
+          "pictureId"
+        ]
       },
       "Put": {
         "oneOf": [
@@ -17254,7 +18758,10 @@
                 "$ref": "#/components/schemas/PostId"
               }
             },
-            "required": ["kind", "id"]
+            "required": [
+              "kind",
+              "id"
+            ]
           },
           {
             "type": "object",
@@ -17267,7 +18774,10 @@
                 "$ref": "#/components/schemas/TurnId"
               }
             },
-            "required": ["kind", "id"]
+            "required": [
+              "kind",
+              "id"
+            ]
           },
           {
             "type": "object",
@@ -17280,7 +18790,10 @@
                 "$ref": "#/components/schemas/LetterId"
               }
             },
-            "required": ["kind", "id"]
+            "required": [
+              "kind",
+              "id"
+            ]
           },
           {
             "type": "object",
@@ -17293,7 +18806,10 @@
                 "$ref": "#/components/schemas/MediaId"
               }
             },
-            "required": ["kind", "id"]
+            "required": [
+              "kind",
+              "id"
+            ]
           }
         ]
       },
@@ -17311,7 +18827,11 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["text", "url", "expiresAt"]
+        "required": [
+          "text",
+          "url",
+          "expiresAt"
+        ]
       },
       "Reading": {
         "type": "object",
@@ -17338,7 +18858,10 @@
                     "type": "string"
                   }
                 },
-                "required": ["kind", "taleId"]
+                "required": [
+                  "kind",
+                  "taleId"
+                ]
               },
               {
                 "type": "object",
@@ -17351,7 +18874,10 @@
                     "$ref": "#/components/schemas/TurnId"
                   }
                 },
-                "required": ["kind", "turnId"]
+                "required": [
+                  "kind",
+                  "turnId"
+                ]
               }
             ]
           },
@@ -17368,7 +18894,9 @@
                     "const": "standard"
                   }
                 },
-                "required": ["kind"]
+                "required": [
+                  "kind"
+                ]
               },
               {
                 "type": "object",
@@ -17381,7 +18909,10 @@
                     "$ref": "#/components/schemas/Named"
                   }
                 },
-                "required": ["kind", "person"]
+                "required": [
+                  "kind",
+                  "person"
+                ]
               }
             ]
           },
@@ -17401,7 +18932,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["waiting", "ready", "failed", "daily_limit"]
+            "enum": [
+              "waiting",
+              "ready",
+              "failed",
+              "daily_limit"
+            ]
           },
           "url": {
             "anyOf": [
@@ -17425,7 +18961,18 @@
             ]
           }
         },
-        "required": ["id", "circleId", "what", "language", "voice", "madeByAi", "askedBy", "status", "url", "expiresAt"]
+        "required": [
+          "id",
+          "circleId",
+          "what",
+          "language",
+          "voice",
+          "madeByAi",
+          "askedBy",
+          "status",
+          "url",
+          "expiresAt"
+        ]
       },
       "ReadingId": {
         "type": "string",
@@ -17447,7 +18994,11 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
-        "required": ["id", "what", "reportedAt"]
+        "required": [
+          "id",
+          "what",
+          "reportedAt"
+        ]
       },
       "ReportId": {
         "type": "string",
@@ -17456,11 +19007,23 @@
       },
       "Role": {
         "type": "string",
-        "enum": ["core", "member"]
+        "enum": [
+          "core",
+          "member"
+        ]
       },
       "SafetyCategory": {
         "type": "string",
-        "enum": ["sexual", "child_sexual", "intimate", "violence", "threats", "self_harm", "fraud", "other"]
+        "enum": [
+          "sexual",
+          "child_sexual",
+          "intimate",
+          "violence",
+          "threats",
+          "self_harm",
+          "fraud",
+          "other"
+        ]
       },
       "SafetyReason": {
         "type": "string",
@@ -17482,7 +19045,16 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["post", "letter", "memory", "turn", "person", "circle", "thread", "tag"]
+            "enum": [
+              "post",
+              "letter",
+              "memory",
+              "turn",
+              "person",
+              "circle",
+              "thread",
+              "tag"
+            ]
           },
           "id": {
             "type": "string",
@@ -17490,14 +19062,21 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
-        "required": ["kind", "id"]
+        "required": [
+          "kind",
+          "id"
+        ]
       },
       "SeenThing": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["post", "letter", "memory"]
+            "enum": [
+              "post",
+              "letter",
+              "memory"
+            ]
           },
           "id": {
             "type": "string",
@@ -17505,7 +19084,10 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
-        "required": ["kind", "id"]
+        "required": [
+          "kind",
+          "id"
+        ]
       },
       "SendId": {
         "type": "string",
@@ -17541,14 +19123,26 @@
             "type": "string"
           }
         },
-        "required": ["people", "hasChild", "isShared", "opensAt", "mark"]
+        "required": [
+          "people",
+          "hasChild",
+          "isShared",
+          "opensAt",
+          "mark"
+        ]
       },
       "Show": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["not_offered", "waiting", "preview", "approved", "off"]
+            "enum": [
+              "not_offered",
+              "waiting",
+              "preview",
+              "approved",
+              "off"
+            ]
           },
           "scenes": {
             "type": "array",
@@ -17573,7 +19167,13 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "enum": ["home", "school", "village_street", "temple", "riverbank"]
+                      "enum": [
+                        "home",
+                        "school",
+                        "village_street",
+                        "temple",
+                        "riverbank"
+                      ]
                     },
                     {
                       "type": "null"
@@ -17585,7 +19185,13 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": ["child", "father", "mother", "grandmother", "grandfather"]
+                    "enum": [
+                      "child",
+                      "father",
+                      "mother",
+                      "grandmother",
+                      "grandfather"
+                    ]
                   }
                 },
                 "objects": {
@@ -17593,18 +19199,41 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": ["murukku", "tooth", "tree", "lamp", "bicycle", "letter", "cow", "tortoise", "hare", "rain"]
+                    "enum": [
+                      "murukku",
+                      "tooth",
+                      "tree",
+                      "lamp",
+                      "bicycle",
+                      "letter",
+                      "cow",
+                      "tortoise",
+                      "hare",
+                      "rain"
+                    ]
                   }
                 },
                 "action": {
                   "type": "string",
-                  "enum": ["enter", "talk", "eat", "laugh", "cry", "surprise", "grow", "vanish"]
+                  "enum": [
+                    "enter",
+                    "talk",
+                    "eat",
+                    "laugh",
+                    "cry",
+                    "surprise",
+                    "grow",
+                    "vanish"
+                  ]
                 },
                 "imagined": {
                   "type": "boolean"
                 },
                 "missingWord": {
-                  "type": ["string", "null"]
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "kept": {
                   "type": "boolean"
@@ -17625,7 +19254,10 @@
             }
           }
         },
-        "required": ["status", "scenes"]
+        "required": [
+          "status",
+          "scenes"
+        ]
       },
       "StoryTitle": {
         "type": "string",
@@ -17655,22 +19287,36 @@
                   "type": "string"
                 }
               },
-              "required": ["language", "title"]
+              "required": [
+                "language",
+                "title"
+              ]
             }
           }
         },
-        "required": ["id", "languages"]
+        "required": [
+          "id",
+          "languages"
+        ]
       },
       "TextFrom": {
         "type": "string",
-        "enum": ["speech", "pages"]
+        "enum": [
+          "speech",
+          "pages"
+        ]
       },
       "Thing": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["post", "turn", "letter", "media"]
+            "enum": [
+              "post",
+              "turn",
+              "letter",
+              "media"
+            ]
           },
           "id": {
             "type": "string",
@@ -17699,7 +19345,10 @@
                     "$ref": "#/components/schemas/TurnId"
                   }
                 },
-                "required": ["threadId", "turnId"]
+                "required": [
+                  "threadId",
+                  "turnId"
+                ]
               },
               {
                 "type": "null"
@@ -17727,7 +19376,14 @@
             ]
           }
         },
-        "required": ["kind", "id", "post", "turn", "letter", "media"]
+        "required": [
+          "kind",
+          "id",
+          "post",
+          "turn",
+          "letter",
+          "media"
+        ]
       },
       "Thread": {
         "type": "object",
@@ -17763,7 +19419,13 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "circleId", "askedBy", "teller", "turns"]
+        "required": [
+          "id",
+          "circleId",
+          "askedBy",
+          "teller",
+          "turns"
+        ]
       },
       "ThreadCard": {
         "type": "object",
@@ -17787,7 +19449,10 @@
             "type": "string"
           },
           "question": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "forChild": {
             "$ref": "#/components/schemas/ForChild"
@@ -17812,7 +19477,16 @@
             "$ref": "#/components/schemas/Check"
           }
         },
-        "required": ["id", "circleId", "askedBy", "teller", "askedAt", "question", "readAloud", "waiting"]
+        "required": [
+          "id",
+          "circleId",
+          "askedBy",
+          "teller",
+          "askedAt",
+          "question",
+          "readAloud",
+          "waiting"
+        ]
       },
       "ThreadId": {
         "type": "string",
@@ -17847,7 +19521,10 @@
                 "maxLength": 100
               }
             },
-            "required": ["kind", "taleId"]
+            "required": [
+              "kind",
+              "taleId"
+            ]
           },
           {
             "type": "object",
@@ -17860,7 +19537,10 @@
                 "$ref": "#/components/schemas/TurnId"
               }
             },
-            "required": ["kind", "turnId"]
+            "required": [
+              "kind",
+              "turnId"
+            ]
           }
         ]
       },
@@ -17877,7 +19557,10 @@
             }
           }
         },
-        "required": ["language", "words"]
+        "required": [
+          "language",
+          "words"
+        ]
       },
       "Turn": {
         "type": "object",
@@ -17893,13 +19576,20 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["question", "story", "reply"]
+            "enum": [
+              "question",
+              "story",
+              "reply"
+            ]
           },
           "forChild": {
             "$ref": "#/components/schemas/ForChild"
           },
           "text": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "hasAudio": {
             "type": "boolean"
@@ -17965,7 +19655,14 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["waiting", "ready", "failed", "daily_limit", "too_long", "unknown_length"]
+            "enum": [
+              "waiting",
+              "ready",
+              "failed",
+              "daily_limit",
+              "too_long",
+              "unknown_length"
+            ]
           },
           "transcript": {
             "anyOf": [
@@ -17996,7 +19693,11 @@
                   "type": "string"
                 }
               },
-              "required": ["fromWord", "toWord", "text"]
+              "required": [
+                "fromWord",
+                "toWord",
+                "text"
+              ]
             }
           },
           "wordsWorthKeeping": {
@@ -18016,14 +19717,27 @@
                   "type": "string"
                 }
               },
-              "required": ["word", "meaning", "spelling"]
+              "required": [
+                "word",
+                "meaning",
+                "spelling"
+              ]
             }
           },
           "nextQuestion": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["status", "transcript", "translation", "wordsWorthKeeping", "nextQuestion"]
+        "required": [
+          "status",
+          "transcript",
+          "translation",
+          "wordsWorthKeeping",
+          "nextQuestion"
+        ]
       },
       "UsedPasskey": {
         "type": "object",
@@ -18066,10 +19780,19 @@
                 "pattern": "^[\\w-]+$"
               }
             },
-            "required": ["clientDataJSON", "authenticatorData", "signature"]
+            "required": [
+              "clientDataJSON",
+              "authenticatorData",
+              "signature"
+            ]
           }
         },
-        "required": ["id", "rawId", "type", "response"]
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ]
       },
       "Wait": {
         "type": "object",
@@ -18081,7 +19804,10 @@
             "$ref": "#/components/schemas/Timestamp"
           }
         },
-        "required": ["circleId", "opensAt"]
+        "required": [
+          "circleId",
+          "opensAt"
+        ]
       },
       "WaitingFor": {
         "type": "object",
@@ -18093,7 +19819,10 @@
             "$ref": "#/components/schemas/Named"
           }
         },
-        "required": ["threadId", "teller"]
+        "required": [
+          "threadId",
+          "teller"
+        ]
       },
       "What": {
         "type": "string",
@@ -18133,7 +19862,11 @@
             "maximum": 9007199254740991
           }
         },
-        "required": ["text", "startMs", "endMs"]
+        "required": [
+          "text",
+          "startMs",
+          "endMs"
+        ]
       },
       "WordId": {
         "type": "string",
@@ -18160,10 +19893,18 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["invalid_request", "password_too_long"]
+                  "enum": [
+                    "invalid_request",
+                    "password_too_long"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18186,10 +19927,18 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["sign_in_required", "wrong_credentials"]
+                  "enum": [
+                    "sign_in_required",
+                    "wrong_credentials"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18212,10 +19961,19 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["wrong_origin", "ai_not_allowed", "child_view_open"]
+                  "enum": [
+                    "wrong_origin",
+                    "ai_not_allowed",
+                    "child_view_open"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18238,10 +19996,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["not_found"]
+                  "enum": [
+                    "not_found"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18264,10 +20029,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["method_not_allowed"]
+                  "enum": [
+                    "method_not_allowed"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18333,7 +20105,12 @@
                   "description": "Whose city is needed, for `city_needed`."
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18356,10 +20133,20 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["file_too_big", "too_long_to_share", "storage_full", "body_too_big"]
+                  "enum": [
+                    "file_too_big",
+                    "too_long_to_share",
+                    "storage_full",
+                    "body_too_big"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18382,10 +20169,18 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["file_type_refused", "json_needed"]
+                  "enum": [
+                    "file_type_refused",
+                    "json_needed"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18408,10 +20203,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["link_unusable"]
+                  "enum": [
+                    "link_unusable"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18434,10 +20236,18 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["too_many_tries", "too_many_files"]
+                  "enum": [
+                    "too_many_tries",
+                    "too_many_files"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18460,10 +20270,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["internal"]
+                  "enum": [
+                    "internal"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18486,10 +20303,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["not_ready"]
+                  "enum": [
+                    "not_ready"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }
@@ -18512,10 +20336,17 @@
                 },
                 "code": {
                   "type": "string",
-                  "enum": ["helper_unavailable"]
+                  "enum": [
+                    "helper_unavailable"
+                  ]
                 }
               },
-              "required": ["type", "title", "status", "code"]
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ]
             }
           }
         }

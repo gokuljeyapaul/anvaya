@@ -13,7 +13,7 @@ import { createStandInSupabase, SUPABASE, SUPABASE_SETTINGS } from './supabase'
 import type { StandInSupabase } from './supabase'
 import { outsideWith } from './worker'
 
-export const TEST_BUCKET = 'anvaya-test'
+export const TEST_BUCKET = 'anvaya-staging'
 export const PHRASE = 'remove everybody and everything from anvaya'
 export const FAMILIES = 'families are here'
 

@@ -3,9 +3,16 @@ import type { Anvaya, Ports } from '../anvaya'
 import { anvayaSettingsIn } from '../anvaya-settings'
 import { chooseSafety } from '../choose-safety'
 import { chooseAi } from '../choose-ai'
-import { needed, readChoices } from '../choices'
+import { liveChoice, needed, readChoices, WrongSetting } from '../choices'
 import type { Settings } from '../choices'
-import { connectCopies, connectEmail, connectFiles, connectHyperdrive, connectSignIn } from '../connect-live'
+import {
+  connectCopies,
+  connectEmail,
+  connectFiles,
+  connectHyperdrive,
+  connectLive,
+  connectSignIn,
+} from '../connect-live'
 import type { DatabasePort } from '../integrations/ports'
 import { sendResetWith } from '../reset-email'
 import { report } from './log'
@@ -50,6 +57,8 @@ function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: Databa
     sendReset: sendResetWith(email),
   })
   const files = connectFiles(settings, send)
+  const live = liveChoice(settings)
+  if (live === 'memory') throw new WrongSetting('LIVE', live, 'forgets who is there between two runs of the Worker.')
   return {
     database,
     signIn,
@@ -59,5 +68,6 @@ function livePorts(settings: Settings & { WEB_ORIGIN: string }, database: Databa
     copies: connectCopies(files, { images: env.IMAGES, media: env.MEDIA }),
     ai: chooseAi(settings, send),
     email,
+    live: live === 'off' ? null : connectLive(env.LIVE_LINES),
   }
 }

@@ -417,6 +417,18 @@ export const forLinks: Language[] = []
 
 - Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
 - `byPeople` is for help, consent and the yes to AI with its answers, the check for harm and what is held, privacy, reporting, and what children may do. It takes one sentence or a whole group. A test looks for forgotten ones, but only by a few words.
+- What has to say the same in every design stands in [`web/src/flows/same-words`](../web/src/flows/same-words/index.ts): help, consent, privacy, children, reporting, and what the two admins read. So nobody has to check it once more for each design. Put your own words around it, and they come together in one tree: `words.children.open` is yours or the same one, wherever it is written. It throws when a design writes one of them itself.
+
+  ```ts
+  import { withSameWords } from '../../../web/src/flows/same-words'
+  import { say } from '../../../web/src/flows/say'
+
+  export const en = withSameWords({ ask: { title: 'What would you like to ask?' } })
+  // en.ask.title is yours, and en.ask.agree is "I agree. Send it", as everywhere.
+  ```
+
+  Change one of them only when its meaning has been decided anew, because it changes in all designs, and its translations have to be checked again.
+
 - A name can be filled in, and never a word such as "post" or "letter": give each its own sentence.
 
 **2. Connect it once,** in `src/copy/index.ts`. A design in `web-grey/` takes `speakIn` from `'../../../web/src/flows'`:
@@ -645,7 +657,7 @@ They have to be in sight before he can record. The question and the big button c
 - Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
   - `checking`: "Being checked. It appears by itself." Ask again after a few seconds.
   - `waiting`: "We can't check it right now. It appears as soon as we could."
-  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Without it, never guess, and never say that somebody may have reported it. Then say, always and in the same words: "If you change it, we look again, but sometimes a person has to look first." Never say that changing it will open it. Offer to change it, to `dispute` it ("Ask a person to look"), or to take it back and share something new.
+  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Without it, never guess, and never say that somebody may have reported it. Then say, always and in the same words: "If you change it, we look again, but sometimes a person has to look first." Never say that changing it will open it. Offer to change it, to `dispute` it ("Ask a person to look"), or to take it back.
 - **`help: true`: show [where to find help](#where-to-find-help), warmly, whatever the status.** Only they are told.
 - **Recordings are short at first: 1 minute for a post, a letter, a question or a reply, and 5 minutes for a story told as an answer.** That will grow, so never write these numbers down in the app. `seeLimits` has both as `messageSeconds` and `storySeconds`, and needs no account, so the page behind a private link can ask too. Show the time left, and stop by yourself when it is up. The first `reply` of the person who was asked is their story, and has the longer time. All their others are replies.
 - `too_long_to_share` is for a recording or film that is longer all the same, by more than 2 seconds. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. A memory can hold more, up to 9 minutes for each recording or film. A post for oneself isn't measured until it is shared.
@@ -760,7 +772,12 @@ Show the time once, such as "Opens at 10:42", and never let it tick. The flows l
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
 
-- Ask every `askAgainInSeconds` while the screen is visible, and at once when it comes back to the front or online. A hidden screen asks nothing.
+`createKeepUp` in `web/src/changes/keep-up.ts` does all of this, with `connectLine` beside it as its `connect`. A screen only says how to drop, look, cover and uncover, and calls `wake` and `rest`. What it does:
+
+- With `live: true`, open the live line: a `WebSocket` to `/api/v1/me/live`, without anything in its address. For each `ring`, ask at once. Send `ping` every 20 seconds, and when no `pong` comes back, close it.
+- While the line is open, ask every 60 seconds anyway. Without it, every `askAgainInSeconds`. Always ask at once when the line opens, and when the screen comes back to the front or online. A hidden screen asks nothing and has no line.
+- When the line closes, connect again after a pause that grows from 1 second to a minute, each a little different, or all phones would come at once. After 4401 ask first. After 4408 don't connect again.
+- **When in doubt, cover.** When neither an answer nor a sign of life on the line has come for 60 seconds, cover what others shared: "No connection. This comes back as soon as there is one." A recording that is playing may come to its end. Uncover only after `seeChanges` has answered.
 - For each thing in `gone`, take it off the screen and out of memory in the same moment, without a word about why. Stop it if it plays, take `src` away from every `audio`, `video` and `img` that showed it, call `load()`, and forget its address. Also when it is inside something else, such as a memory.
 - With `startAnew`, drop everything that others shared, and ask for it again.
 - With `hasNew`, ask again for what the screen shows. Say "Something new", and don't move what somebody is reading.

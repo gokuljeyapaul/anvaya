@@ -61,11 +61,14 @@ export function createClosedFiles(db: DatabasePort) {
       return found.length > 0
     },
 
-    /** Whether one of these files is closed because of something else, for everybody or where this is. */
+    /**
+     * Whether one of these files is closed because of something else, for everybody or where this is. Or because of this,
+     * once that is sure: a yes about a child has taken that back already, and no other yes does.
+     */
     async isClosedBesides(paths: string[], thing: Suspicion['thing']): Promise<boolean> {
       const found = await db.query(
         `select 1 from media join closed_file said on said.print = media.print or said.path = media.path
-          where media.path = any($2::text[]) and because_of <> $1::uuid
+          where media.path = any($2::text[]) and (because_of <> $1::uuid or state = 'closed')
           having bool_or(state in ('closed', 'unclear')
                          or (state = 'suspected' and (author_id = $3 or circle_ids && array(${circlesOf(thing)}))))
               or count(distinct by_id) filter (where state = 'suspected') > 1`,

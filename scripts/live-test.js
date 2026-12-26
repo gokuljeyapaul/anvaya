@@ -65,7 +65,7 @@ for (const [what, count] of troubles) say(`The backend noted, ${count} times: ${
 function refuseAnywhereElse(env) {
   const wrong = [
     env.PLACE !== 'testing' && 'PLACE must be testing.',
-    env.R2_BUCKET !== 'anvaya-test' && 'R2_BUCKET must be exactly anvaya-test.',
+    env.R2_BUCKET !== 'anvaya-staging' && 'R2_BUCKET must be exactly anvaya-staging.',
     env.AI && env.AI !== 'rehearsal' && 'AI must be rehearsal.',
     ...NEVER.map((name) => env[name] && `${name} must not be here.`),
   ].filter(Boolean)

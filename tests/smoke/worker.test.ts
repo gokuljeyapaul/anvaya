@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LINE_CLOSED, LIVE } from '@anvaya/shared'
 import { convertV4MiniflareOptions, Miniflare, Response as LocalResponse } from 'miniflare'
 import type { Request as LocalRequest } from 'miniflare'
 import { afterAll, expect, it, vi } from 'vitest'
@@ -104,7 +105,8 @@ async function runsAtCloudflare() {
     const { method, url, headers } = request
     const body = method === 'GET' || method === 'HEAD' ? {} : { body: await request.arrayBuffer() }
     const answer = await cloudflare.dispatchFetch(url, { method, headers: [...headers], ...body })
-    return new Response(await answer.arrayBuffer(), {
+    // An answer without a body can't be made with an empty one.
+    return new Response(answer.status === 204 ? null : await answer.arrayBuffer(), {
       status: answer.status,
       // As a list, because an object keeps only one of two cookies.
       headers: [...answer.headers],
@@ -133,8 +135,37 @@ async function showsTheTeaserInFront(origin: string, visit: (request: Request) =
   }
 }
 
+/** Over a real WebSocket, held by the real kind of object. */
+async function hasALiveLine({ cloudflare, origin, visit }: Awaited<ReturnType<typeof runsAtCloudflare>>) {
+  const { call: arjun, cookies } = openBrowser({ send: visit, baseUrl: `${origin}/api`, origin })
+  must(await arjun('signIn', { email: ARJUN.email, password: ARJUN.password }))
+  const [circle] = must(await atHome(arjun)).circles
+  const connects = (from: string) =>
+    cloudflare.dispatchFetch(`${origin}/api/v1${LIVE.path}`, {
+      headers: { upgrade: 'websocket', origin: from, cookie: cookies() },
+    })
+  expect((await connects('https://example.com')).status).toBe(403)
+  const { status, webSocket: line } = await connects(origin)
+  expect(status).toBe(101)
+  if (!line) throw new Error('There is no line')
+  const heard: unknown[] = []
+  const closed: number[] = []
+  line.addEventListener('message', ({ data }) => heard.push(data))
+  line.addEventListener('close', ({ code }) => closed.push(code))
+  line.accept()
+  line.send(LIVE.ping)
+  await expect.poll(() => heard).toEqual([LIVE.pong])
+  const post = { text: null, mediaIds: [], happened: null, circleIds: [circle?.id ?? ''] }
+  const { id } = must(await arjun('createPost', { ...post, text: 'Our news' }))
+  must(await arjun('deletePost', { postId: id }))
+  await expect.poll(() => heard, { timeout: 5000 }).toContain(LIVE.ring)
+  must(await arjun('signOut', {}))
+  await expect.poll(() => closed, { timeout: 5000 }).toEqual([LINE_CLOSED.signedOut])
+}
+
 it('what we upload really runs there: the website, a new circle, and the work of every minute', async () => {
-  const { cloudflare, origin, visit, pooler, supabase, strays } = await runsAtCloudflare()
+  const there = await runsAtCloudflare()
+  const { cloudflare, origin, visit, pooler, supabase, strays } = there
   const page = await visit(new Request(`${origin}/answer`))
   expect([page.status, await page.text()]).toEqual([200, PAGE])
   expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
@@ -153,6 +184,8 @@ it('what we upload really runs there: the website, a new circle, and the work of
   const { arjun, circle } = await arjunStartsACircle({ browser })
   expect(must(await atHome(arjun)).circles.map(({ id }) => id)).toEqual([circle.id])
   must(await browser()('signIn', { email: ARJUN.email, password: ARJUN.password }))
+
+  await hasALiveLine(there)
 
   // The check of a passkey is a package of its own, so it has to be seen working there.
   const { phone } = await passkeyPerson({ browser }, 'Kamala', { origin })
