@@ -31,21 +31,23 @@ async function clearBranch() {
   print('The branch with its backend part is gone.')
 }
 
-// It may be open again by now, with new films.
-const { state, merged_at: mergedAt } = await must('GET', `/pulls/${String(number)}`)
-if (state === 'closed') {
-  if (typeof mergedAt === 'string') {
-    await keepWhole(number, mergedAt).catch((/** @type {Error} */ error) => {
-      print(error.message)
-      process.exitCode = 1
-    })
-  }
+/** @param {string | null} mergedAt */
+async function clearFilms(mergedAt) {
+  // First, because without a word on it the film would go too.
+  if (mergedAt) await keepWhole(number, mergedAt)
   // Those of others whose time is over go at the same time, so that nothing has to run every night for it.
   const isOld = (/** @type {import('./release.js').Asset} */ asset) =>
     isOver(asset) || (asset.name.startsWith(allOf(number)) && !isKept(asset))
   print(`${String(await takeAway(isOld))} files are gone.`)
-  await clearBranch().catch((/** @type {Error} */ error) => {
-    print(error.message)
-    process.exitCode = 1
-  })
+}
+
+// It may be open again by now, with new films.
+const { state, merged_at: mergedAt } = await must('GET', `/pulls/${String(number)}`)
+if (state === 'closed') {
+  for (const clears of [() => clearFilms(mergedAt), clearBranch]) {
+    await clears().catch((/** @type {Error} */ error) => {
+      print(error.message)
+      process.exitCode = 1
+    })
+  }
 } else print('It is open again, so all stays.')

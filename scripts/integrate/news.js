@@ -38,7 +38,12 @@ export function nextLast(played, commit, last) {
   const fresh = played.filter(({ flows, tour }) => flows.length + tour.length > 0).map(comeOf)
   if (fresh.length === 0) return last
   const older = (last?.designs ?? []).filter(({ id }) => !fresh.some((one) => one.id === id))
-  const kept = fresh.map((one) => ({ ...one, flows: { ...find(last, one.id)?.flows, ...one.flows } }))
+  const kept = fresh.map((one) => {
+    const was = find(last, one.id)
+    const isCut = played.some((design) => design.id === one.id && design.isCut)
+    const pages = isCut ? [...new Set([...(was?.pages ?? []), ...one.pages])] : one.pages
+    return { ...one, pages, flows: { ...was?.flows, ...one.flows } }
+  })
   return { commit: commit.slice(0, 7), designs: [...older, ...kept] }
 }
 
@@ -108,7 +113,7 @@ export function aboutNews(design, last) {
       '🛑 Broke: ',
       named(is.troubled.filter((page) => was.pages.includes(page) && !was.troubled.includes(page))),
     ),
-    ...says('▫️ Not seen any more: ', named(was.pages.filter((page) => !is.pages.includes(page)))),
+    ...says('▫️ Not seen any more: ', named(design.isCut ? [] : was.pages.filter((page) => !is.pages.includes(page)))),
   ]
   const since = `Since the last run, at ${last.commit}`
   return [lines.length === 0 ? `${since}, nothing changed.` : `**${since}:**\n\n${lines.join('\n')}`]

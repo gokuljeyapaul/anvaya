@@ -24,6 +24,7 @@ import { TRIES, tries } from './tries.js'
  *   at: (flow: string, step: number) => void, onPart: (take: Take, part: Toured) => Promise<void>, note: (text: string) => Promise<void>,
  *   stop?: AbortSignal,
  * }} where
+ * @returns {Promise<boolean>} whether something was left out, because the time was up
  */
 export async function tour({
   code,
@@ -43,11 +44,15 @@ export async function tour({
   stop,
 }) {
   const isPlayed = (/** @type {string} */ id) => flows.some((flow) => flow.id === id && flow.stoppedAt === null)
+  let isCut = false
   /** @param {string} id @param {(guide: Guide) => Promise<unknown>} goes @param {string} [whose] */
   async function films(id, goes, whose) {
     const part = PARTS.find((one) => one.id === id)
     if (!part) return
-    if (isOver()) return note(`${id}: the time was up`)
+    if (isOver()) {
+      isCut = true
+      return note(`${id}: the time was up`)
+    }
     at(id, 1)
     const tab = await phoneOf(whose)
     const one = await guide(tab, part, { folder, pace, requests, onStep: (n) => at(id, n) })
@@ -60,7 +65,10 @@ export async function tour({
   }
   /** @param {Page[]} pages @param {Guide} guide */
   async function opensAll(pages, { opens }) {
-    for (const { path } of pages) if (!isOver()) await opens(`${origin}${path}`)
+    for (const { path } of pages) {
+      if (isOver()) isCut = true
+      else await opens(`${origin}${path}`)
+    }
   }
 
   at('tour', 1)
@@ -96,4 +104,5 @@ export async function tour({
     })
   }
   if (pages.member.length > 0) await films('tourmember', (guide) => opensAll(pages.member, guide), 'Arjun')
+  return isCut
 }

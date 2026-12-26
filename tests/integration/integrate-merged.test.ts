@@ -50,6 +50,11 @@ describe('the films of a pull request that is over', () => {
     expect(again.now.comments[0]?.body.match(/> Merged/g)).toHaveLength(1)
   })
 
+  it('all stay when GitHub doesn’t let us write on them, and the job is red', async () => {
+    const done = await closed(now(), OURS, { fails: /^PATCH/ })
+    expect([done.code, left(done)]).toEqual([1, [1, 2, 3]])
+  })
+
   it('go when their time is over, with the next one that is closed, and not a day before', async () => {
     const assets = [
       asset(4, 'pr-3-run-1-1-grey-whole.mp4', 'Kept until 2020-01-01'),

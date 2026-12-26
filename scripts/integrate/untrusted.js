@@ -11,7 +11,7 @@ import { PARTS, TROUBLES } from './tour/parts.js'
 /** @typedef {{ flows: Flow[], gaps: Gap[], error: string }} Played with one of two backends */
 /** @typedef {{ n: number, page: string, says: string, trouble: string }} Stop `page` is empty when it was something else */
 /** @typedef {{ id: string, steps: Stop[] }} Part */
-/** @typedef {{ id: string, flows: Flow[], gaps: Gap[], tour: Part[], pages: string[], both?: { main: Played, own: Played } }} Design */
+/** @typedef {{ id: string, flows: Flow[], gaps: Gap[], tour: Part[], pages: string[], isCut: boolean, both?: { main: Played, own: Played } }} Design */
 
 /** When nobody knows why something couldn't be built or begun. */
 export const UNKNOWN = 'It didn’t start'
@@ -71,7 +71,7 @@ function readDesign(design) {
   const [main, own] = [design.both?.main, design.both?.own]
   const both = main && own ? { both: { main: readPlayed(main), own: readPlayed(own) } } : {}
   const tour = oneOfEach(listOf(design.tour, PARTS.length, readPart))
-  return { id: design.id, flows, gaps, tour, pages: listOfRoutes(design.pages), ...both }
+  return { id: design.id, flows, gaps, tour, pages: listOfRoutes(design.pages), isCut: design.isCut === true, ...both }
 }
 
 /** @param {any} played @returns {Played} */

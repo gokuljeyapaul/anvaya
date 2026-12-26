@@ -63,6 +63,8 @@ export async function playDesign(
   const flows = []
   /** @type {Toured[]} */
   const toured = []
+  /** Then a page that is missing may still be there. */
+  let isCut = true
   /** What the flows have shown. @type {Set<string>} */
   const been = new Set()
   /** @type {Take['marks']} */
@@ -122,7 +124,7 @@ export async function playDesign(
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
     if (onTour) {
-      await tour({
+      isCut = await tour({
         ...{
           code,
           link,
@@ -163,6 +165,7 @@ export async function playDesign(
     flows,
     tour: toured,
     pages: [...been],
+    isCut,
     error,
     gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }),
   }

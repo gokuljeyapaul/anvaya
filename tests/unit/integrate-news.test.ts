@@ -41,6 +41,13 @@ describe('what a push added', () => {
     expect(text).toContain('🛑 Broke: `/circle`')
   })
 
+  it('says nothing about a page that the time wasn’t enough for, and remembers it', () => {
+    const { designs, ...rest } = played(2, [page(1, '/circle')])
+    const cut = comment({ ...rest, designs: designs.map((one) => ({ ...one, isCut: true })) }, first)
+    expect(cut).not.toContain('Not seen any more')
+    expect(lastIn(cut)?.designs[0]?.pages).toEqual(['/circle', '/show', '/old'])
+  })
+
   it('says when there is nothing new', () => {
     const same = played(2, [page(1, '/circle'), page(2, '/show', LITTLE), page(3, '/old')])
     expect(comment(same, first)).toContain('Since the last run, at abcdef0, nothing changed.')

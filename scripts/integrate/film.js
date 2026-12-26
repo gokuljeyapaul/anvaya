@@ -98,6 +98,8 @@ export async function film(designs, out, against = '') {
   let until = Date.now() + BEGINS_WITHIN_MS
   let written = 0
   const note = async (/** @type {string} */ text) => {
+    // The comment says that the run says why.
+    if (text.endsWith('the time was up')) print(text)
     const line = `${text.slice(0, ERRORS_MAX - written)}\n`
     written += line.length
     if (written < ERRORS_MAX) await appendFile(join(out, 'errors.txt'), line)
@@ -159,7 +161,7 @@ export async function film(designs, out, against = '') {
       const tour = /** @type {Toured[]} */ ([])
       const keep = async (/** @type {import('./play.js').Take} */ take) => {
         // Were this to be ended from outside, what there is would still be told.
-        await save({ id: design.id, flows, tour, gaps: [], ...(both && { both }) })
+        await save({ id: design.id, flows, tour, isCut: true, gaps: [], ...(both && { both }) })
         // One that can't be made is no reason to lose the others.
         making = making
           .then(() => make(take))
