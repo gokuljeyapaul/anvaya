@@ -213,6 +213,11 @@ video.seen {
 .plainly + .also {
   border-top: 0;
 }
+/* One line between two of them is enough. */
+.plainly + .plainly {
+  border-top: 0;
+  padding-top: 0;
+}
 /* Asked before anything else on a dark page. */
 .night .on-paper .soft {
   color: var(--soft);
