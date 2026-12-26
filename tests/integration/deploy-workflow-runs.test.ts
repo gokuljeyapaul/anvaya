@@ -5,20 +5,21 @@ import { CONNECTED, deploysHere, FOR_EMAIL, HEALTH, SAVED, SLOW, TO_THE_WORKER }
 describe('releasing', () => {
   const release = deploysHere()
   const MIGRATE = 'npm run migrate'
+  const BUILD = 'npm run build:online'
   const DEPLOY = 'wrangler deploy'
   const MARK = 'npm run place -- live mark'
   const TAG = 'git ls-remote'
   const FAMILY = 'npm run try-live'
 
   it(
-    'looks at the tag, changes the tables, looks at Hyperdrive, deploys, and then tries the live address, in that order',
+    'builds what goes online, looks at the tag, changes the tables, looks at Hyperdrive, deploys, and then tries the live address, in that order',
     async () => {
       const { code, output, looked, at, one } = await release()
       expect(code, output).toBe(0)
       expect(looked).toBeGreaterThan(0)
       // The release was tested when it was made.
       expect(at('npm run verify')).toBe(-1)
-      const order = [TAG, MARK, MIGRATE, 'npm run build', DEPLOY, HEALTH, FAMILY].map(at)
+      const order = [BUILD, TAG, MARK, MIGRATE, DEPLOY, HEALTH, FAMILY].map(at)
       expect(Math.min(...order), order.join()).toBeGreaterThanOrEqual(0)
       expect(order).toEqual(order.toSorted((a, b) => a - b))
       // An answer that says something went wrong must count as wrong.
@@ -34,7 +35,7 @@ describe('releasing', () => {
       const has = (part: string) => Object.keys(SAVED).filter((name) => (one(part)?.env[name] ?? '') !== '')
       expect(has(TAG)).toEqual([])
       expect(has(FAMILY)).toEqual([])
-      expect(has('npm run build')).toEqual([])
+      expect(has(BUILD)).toEqual([])
       expect(has(MIGRATE).toSorted()).toEqual(['DATABASE_CA', 'DATABASE_URL'])
       expect(has(MARK).toSorted()).toEqual(['DATABASE_CA', 'DATABASE_URL'])
       expect(has(HEALTH)).toEqual([])
@@ -73,6 +74,8 @@ describe('releasing', () => {
   )
 
   it.each([
+    // The chosen design isn't there or isn't complete.
+    [BUILD, [TAG, MARK, MIGRATE, DEPLOY, HEALTH]],
     [TAG, [MARK, MIGRATE, DEPLOY, HEALTH]],
     // The database for testing was saved here by mistake.
     [MARK, [MIGRATE, DEPLOY, HEALTH]],

@@ -1,3 +1,4 @@
+import { chosenDesign } from './design.js'
 import { all, print, setting, stop, summarise, tell } from './github.js'
 import { allTags, changedSince, commitOf } from './history.js'
 import { liveNow } from './live.js'
@@ -8,6 +9,7 @@ import { compareVersions, isVersion, newestOf, nextAfter } from './versions.js'
 /** Decides which commit this is about, which release it is compared with, and which number it gets. */
 const [commit, asked, isRelease] = [setting('COMMIT'), setting('VERSION').trim(), setting('WHAT') === 'release']
 
+const { design } = chosen()
 const releases = await all('/releases')
 const ours = oursOf(releases)
 // What people use is what must go on working. Before anything is live, the newest release has to do.
@@ -32,4 +34,12 @@ print(`${version}, ${compared}, at ${commit}`)
 summarise(
   `# ${version}\n\nCommit \`${commit}\`, ${compared}. ${isRelease ? '' : '**Only checked: nothing is released.**'}`,
 )
-tell({ version, last: last ?? '', 'last-commit': lastCommit ?? '' })
+tell({ version, last: last ?? '', 'last-commit': lastCommit ?? '', design: design.id })
+
+function chosen() {
+  try {
+    return chosenDesign()
+  } catch (error) {
+    stop(/** @type {Error} */ (error).message)
+  }
+}

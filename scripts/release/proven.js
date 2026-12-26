@@ -22,15 +22,37 @@ export async function recordOf({ tag_name: version, assets }) {
   return { record }
 }
 
-/** Whether a run of the workflow Release was about this commit of main. @param {{ run: number, commit: string }} record */
+/**
+ * Whether a run of the workflow Release was about this commit of main, found that it can be released, and released. Any
+ * workflow of ours that may write could make a release, and name a run that went wrong.
+ *
+ * @param {{ run: number, commit: string }} record
+ */
 export async function isFromRelease({ run, commit }) {
   const { status, body } = await ask('GET', `/actions/runs/${Number(run)}`)
-  return (
+  const isOurs =
     status === 200 &&
     // GitHub may add the branch to it, as in release.yml@main.
     String(body.path).split('@')[0] === WORKFLOW &&
     body.event === 'workflow_dispatch' &&
     body.head_branch === 'main' &&
     body.head_sha === commit
-  )
+  if (!isOurs) return false
+  const jobs = await jobsOf(run)
+  const has = (/** @type {string} */ job, /** @type {(how: string | null) => boolean} */ went) =>
+    jobs.some(({ name, conclusion }) => name === job && went(conclusion))
+  // The job that releases can still be busy with the film.
+  return has('put together', (how) => how === 'success') && has('release', (how) => how !== 'skipped')
+}
+
+/** Of every try, because the owners may run one again later. @param {number} run */
+async function jobsOf(run) {
+  /** @type {{ name: string, conclusion: string | null }[]} */
+  const found = []
+  for (let page = 1; ; page += 1) {
+    const { status, body } = await ask('GET', `/actions/runs/${Number(run)}/jobs?filter=all&per_page=100&page=${page}`)
+    if (status !== 200) return []
+    found.push(...body.jobs)
+    if (body.jobs.length < 100) return found
+  }
 }

@@ -51,6 +51,9 @@ jobs:
       - run: npm run typecheck
       - name: Smoke tests for everything already merged
         run: npm run test:smoke
+      # Whichever may be chosen in online.json: from the real Worker, at its real address. Chrome is there already.
+      - name: Do the designs that may go online work there?
+        run: npm run test:browser -- goes-online
       # Only for comparing. Nothing is asked of any AI, and a failure of main's own is not this change's.
       - name: Main's evals
         continue-on-error: true

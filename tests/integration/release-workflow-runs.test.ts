@@ -81,6 +81,7 @@ describe('Release, when it runs', () => {
     ['the tests', { needs: { regression: { result: 'failure' } } }, 'success'],
     ['the tests, stopped by somebody', { needs: { regression: { result: 'cancelled' } } }, 'success'],
     ['the comparison', {}, 'failure'],
+    ['the design that goes online', { needs: { design: { result: 'failure' } } }, 'success'],
     ['the live test', { needs: { 'live-test': { result: 'failure' } } }, 'success'],
   ])(
     'releases nothing, and is red, when this fails: %s',

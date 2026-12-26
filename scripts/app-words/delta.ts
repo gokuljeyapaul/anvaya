@@ -10,6 +10,8 @@ export interface Design {
   about: Record<string, string>
   /** One for each language it has. */
   files: LanguageFile[]
+  /** Whether it is the one that online.json says. */
+  isOnline?: boolean
 }
 
 /** Only for its price. It has no key, and asks nobody. */
@@ -19,7 +21,8 @@ const MOST_SHOWN = 50
 
 /** For a pull request: what a change to the screens leaves to translate and to read. Empty while there is no file. */
 export function summaryOf(designs: Design[]): string {
-  const all = designs.flatMap((design) => design.files.map((file) => deltaOf(design, file, designs)))
+  const sorted = designs.toSorted((a, b) => Number(b.isOnline ?? false) - Number(a.isOnline ?? false))
+  const all = sorted.flatMap((design) => design.files.map((file) => deltaOf(design, file, designs)))
   if (all.length === 0) return ''
   return [
     '### The words of the app in other languages',
@@ -34,7 +37,7 @@ export function summaryOf(designs: Design[]): string {
   ].join('\n')
 }
 
-function deltaOf({ name, en, about, files }: Design, file: LanguageFile, designs: Design[]) {
+function deltaOf({ name, en, about, files, isOnline }: Design, file: LanguageFile, designs: Design[]) {
   const sentences = sentencesOf(en)
   const others = designs.flatMap((one) => (one.files === files ? [] : one.files.filter(isIn(file.language))))
   const wanted = missingFrom(sentences, file, others)
@@ -48,7 +51,7 @@ function deltaOf({ name, en, about, files }: Design, file: LanguageFile, designs
   const now = withMade(sentences, file, []).byAi.sentences
   const toRead = sentences.filter(({ path }) => now[path]?.unread)
   const toWrite = forPeopleToWrite(sentences, file)
-  const title = `${name}, ${inEnglish.of(file.language.split('-')[0] ?? '') ?? file.language}`
+  const title = `${name}${isOnline ? ' (goes online)' : ''}, ${inEnglish.of(file.language.split('-')[0] ?? '') ?? file.language}`
   const price = `₹${(paise / 100).toFixed(2)}`
   return {
     row: [title, wanted.length, free, gone, price, toRead.length, toWrite.length].map(String),
