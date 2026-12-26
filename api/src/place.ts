@@ -147,6 +147,9 @@ async function showLive(needs: Needs): Promise<void> {
   needs.print(tableOf(await countAll(needs)))
 }
 
+/** For the police, and what nobody can delete. */
+const STAYS = new Set(['child_case', 'admin_record'])
+
 async function startFresh(needs: Needs): Promise<void> {
   const { db, files, print } = needs
   refuseOtherWords(needs, TO_EMPTY)
@@ -159,7 +162,8 @@ async function startFresh(needs: Needs): Promise<void> {
   const kept = await keptForThePolice(needs)
   if (kept.cases > 0) print(`Kept, because the police may need it: ${String(kept.cases)}`)
   const { rows, ...left } = await countAll(needs)
-  prove({ ...left, rows: rows.filter(({ table }) => table !== 'child_case'), files: left.files - kept.files }, print)
+  if (rows.some(({ table }) => table === 'admin_record')) print('What admins did stays written down.')
+  prove({ ...left, rows: rows.filter(({ table }) => !STAYS.has(table)), files: left.files - kept.files }, print)
 }
 
 async function welcome(needs: Needs): Promise<void> {
