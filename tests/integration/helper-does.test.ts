@@ -171,3 +171,18 @@ it('the letter she sent is an ordinary one that she can see', async () => {
   must(await seeLetter(family.paati.call, letter?.id ?? ''))
   expect(world.problems).toEqual([])
 })
+
+it.each([
+  ['en-IN', "I can't do that here."],
+  ['ta-IN', 'அதை என்னால் இங்கே செய்ய முடியாது.'],
+])('asked for what it has no way to do, it says so in %s, and forgets what she had begun', async (language, words) => {
+  await world.db.query('update person set language = $2 where id = $1', [family.paati.id, language])
+  const talking = await talk()
+  await talking.says('Send a message')
+  world.helper.answers = () => ({ want: 'unclear', name: null, isBeyondIt: true })
+  const told = await talking.says('Delete my letters')
+  expect(told).toMatchObject({ wants: 'words', pending: null, open: null })
+  expect(told.says).toContain(words)
+  world.helper.answers = () => ({ want: 'unclear', name: 'Arjun' })
+  expect(await talking.says('Arjun')).toMatchObject({ wants: 'words' })
+})
