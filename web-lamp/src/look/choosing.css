@@ -1,0 +1,98 @@
+/* One of a few that need a sentence. Whichever is chosen has the light. */
+.option {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 72px;
+  align-content: center;
+  padding: 14px 16px 14px 64px;
+  border: var(--line) solid var(--night);
+  border-radius: 6px;
+  text-align: start;
+}
+.option > b,
+.option .row > b {
+  font: 600 1.375rem/1.25 var(--sign);
+}
+.option::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 21px;
+  width: 30px;
+  height: 30px;
+  border: var(--line) solid var(--night);
+  border-radius: 50%;
+}
+.option:is([aria-pressed='true'], [aria-checked='true']) {
+  background: var(--white);
+  outline: var(--line) solid var(--night);
+}
+.option:is([aria-pressed='true'], [aria-checked='true'])::before {
+  background: var(--light);
+  box-shadow: inset 0 0 0 4px var(--white);
+}
+.option:disabled {
+  color: var(--soft);
+  border-color: var(--soft);
+}
+.option .tick {
+  display: none;
+}
+
+/* Four ways to put something in. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: var(--line) solid var(--night);
+}
+.ways button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+  min-height: 88px;
+  padding: 10px 2px 12px;
+  font: 600 1.125rem/1.2 var(--sign);
+  border-radius: 40px 40px 0 0;
+}
+.ways svg {
+  width: 34px;
+}
+.ways [aria-pressed='true'] {
+  background: var(--night);
+  color: var(--light);
+}
+.ways .dot {
+  position: absolute;
+  top: 10px;
+  right: calc(50% - 32px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ember);
+  border: 2px solid var(--night);
+}
+.take {
+  position: relative;
+  cursor: pointer;
+}
+.take:focus-within {
+  outline: 4px solid var(--berry);
+  outline-offset: 4px;
+}
+.picked {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--apart);
+  width: 100%;
+}
+.picked :is(img, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--night);
+}

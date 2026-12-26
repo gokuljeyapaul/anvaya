@@ -1,0 +1,301 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  color: var(--night);
+  font: 400 var(--body) / 1.45 var(--read);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+.sign {
+  font: 600 var(--name) / 1.2 var(--sign);
+  text-wrap: balance;
+}
+h1:focus {
+  outline: none;
+}
+.shout {
+  text-wrap: balance;
+  font: 400 var(--shout) / 1.06 var(--loud);
+  text-transform: uppercase;
+}
+.title {
+  text-wrap: balance;
+  font: 400 var(--title) / 1.12 var(--loud);
+  text-transform: uppercase;
+}
+:lang(ta) :is(.shout, .title),
+:lang(hi) :is(.shout, .title),
+:lang(te) :is(.shout, .title) {
+  font-weight: 800;
+  line-height: 1.3;
+}
+.small {
+  font-size: var(--small);
+}
+.soft {
+  color: var(--soft);
+}
+.night .soft {
+  color: var(--sand);
+}
+.large {
+  font-size: var(--large);
+  line-height: 1.35;
+}
+/* Whatever somebody wrote, also one word that is wider than the phone. */
+.written {
+  overflow-wrap: anywhere;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+svg {
+  display: block;
+  fill: currentColor;
+}
+:focus-visible {
+  outline: 4px solid var(--berry);
+  outline-offset: 4px;
+}
+.night :focus-visible {
+  outline-color: var(--paper);
+}
+
+.stack {
+  display: grid;
+  gap: var(--apart);
+  justify-items: start;
+}
+.stack.roomy {
+  gap: var(--far);
+}
+.stack.tight {
+  gap: 4px;
+}
+.stack > :is(form, section, ol, ul, .stack, .wide) {
+  width: 100%;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--apart);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+[role='alert']:empty,
+[role='status']:empty {
+  display: none;
+}
+
+/* What is pressed. The light is the one thing to do next, and everything else is only drawn. */
+.press {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: var(--press);
+  padding: 10px 28px;
+  border: var(--line) solid var(--night);
+  border-radius: 999px;
+  background: var(--light);
+  color: var(--night);
+  font: 600 1.375rem/1.2 var(--sign);
+  text-align: center;
+  text-decoration: none;
+  transition: background var(--quick);
+}
+.press.other {
+  background: none;
+}
+.press:active {
+  background: var(--moon);
+}
+.press:disabled {
+  background: none;
+  border-color: var(--soft);
+  color: var(--soft);
+  cursor: default;
+}
+.press svg {
+  width: 28px;
+  flex: none;
+}
+.night .press {
+  border-color: var(--light);
+}
+.night .press.other {
+  color: var(--paper);
+}
+.night .press.other:active {
+  color: var(--night);
+}
+.word {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 500;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* A round light. A voice is in it. */
+.light {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: var(--line) solid var(--night);
+  background: var(--light);
+  color: var(--night);
+  transition: background var(--quick);
+}
+.light svg {
+  width: 50%;
+}
+.light.others {
+  background: var(--other-light);
+}
+.night .light {
+  border-color: var(--light);
+}
+.light.lamp {
+  width: var(--lamp);
+  height: var(--lamp);
+  border-width: 4px;
+}
+.light.lamp svg {
+  width: 44%;
+}
+.light:active {
+  background: var(--moon);
+}
+/* A finger leaves no hover behind. */
+@media (hover: hover) {
+  .press:hover,
+  .light:hover {
+    background: var(--moon);
+  }
+  .night .press.other:hover {
+    color: var(--night);
+  }
+}
+
+/* Something to fill in. */
+.field {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: var(--line) solid var(--night);
+  border-radius: 6px;
+  background: var(--white);
+}
+textarea.field {
+  min-height: 8.5em;
+  resize: vertical;
+}
+.asked {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.asked > span:first-child {
+  font: 600 1.375rem/1.3 var(--sign);
+}
+
+/* One of a few. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 22px;
+  border: var(--line) solid var(--night);
+  border-radius: 999px;
+  font: 600 1.3125rem/1.2 var(--sign);
+}
+.choice svg {
+  width: 26px;
+}
+.choice[aria-pressed='true'] {
+  background: var(--night);
+  color: var(--paper);
+}
+
+/* What has to be understood: no picture, no colour that shouts, and no other way out than its own words. */
+.plainly {
+  display: grid;
+  gap: var(--apart);
+  justify-items: start;
+  width: 100%;
+  padding: 24px 0;
+  border-block: var(--line) solid var(--night);
+}
+
+.fold > summary {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.choices.centred {
+  justify-content: center;
+}
+select.field {
+  line-height: 1.3;
+  height: calc(1.3em + 36px);
+}

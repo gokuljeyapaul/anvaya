@@ -1,0 +1,184 @@
+/* Home: a landscape at night. */
+.landscape {
+  overflow-x: clip;
+}
+/* What one sees before scrolling. The light takes the room that the words and the button leave. */
+.first-look {
+  display: flex;
+  flex-direction: column;
+  min-height: min(100svh - 76px, 44rem);
+}
+.first-look > :is(.stage, .quietly) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.first-look .heaven {
+  align-self: stretch;
+  flex: 1 1 56px;
+}
+.first-look .lit {
+  position: absolute;
+  inset: -40px 0 0;
+  width: 100%;
+  height: calc(100% + 40px);
+}
+.landscape .stage {
+  padding: 0 var(--side) 20px;
+  text-decoration: none;
+  gap: 12px;
+}
+.landscape .quietly {
+  padding: 0 var(--side) 90px;
+  background: var(--plum);
+  gap: 8px;
+}
+.waits {
+  position: relative;
+  padding: 4px var(--side) 40px;
+  display: grid;
+  gap: 12px;
+}
+.waits a {
+  min-height: 48px;
+  text-decoration: none;
+}
+/* It leads somewhere, so it says so. */
+.waits a.on::after {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-inline: auto 8px;
+  border: solid var(--light);
+  border-width: 4px 4px 0 0;
+  rotate: 45deg;
+}
+.small-light {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--moon);
+  --cut: var(--moon);
+}
+.small-light svg {
+  width: 128px;
+  margin: 2px 0 0 -30px;
+}
+.small-light .child {
+  margin-top: -68px;
+}
+
+.hills {
+  display: grid;
+}
+.hill {
+  position: relative;
+  display: block;
+  margin-top: -56px;
+  padding: 32px var(--side) 64px;
+  border-radius: 40% 60% 0 0 / 40px 52px 0 0;
+  background: var(--far-hill);
+  --cut: var(--far-hill);
+  text-decoration: none;
+}
+.hill:nth-child(even) {
+  border-radius: 66% 34% 0 0 / 52px 34px 0 0;
+}
+.hill:nth-child(3n + 1) {
+  --far-hill: var(--berry);
+  color: var(--paper);
+}
+.hill:nth-child(3n + 2) {
+  --far-hill: var(--red);
+  color: var(--night);
+}
+.hill:nth-child(3n) {
+  --far-hill: var(--ember);
+  color: var(--night);
+}
+.hill:nth-child(3n) .edge {
+  color: var(--moon);
+  --cut: var(--moon);
+}
+.hill .row {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.hill .grow {
+  flex: 1 1 6.5rem;
+}
+.family {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 4px;
+}
+.family .puppet {
+  flex: 0 1 78px;
+  min-width: 0;
+  margin: 0 -5px;
+  overflow: visible;
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 92px;
+  margin-top: -30px;
+  padding: 14px var(--side) calc(8px + env(safe-area-inset-bottom));
+  background: var(--light);
+  color: var(--night);
+  box-shadow: 0 -3px 0 var(--night);
+  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+  font: 400 min(2.25rem, 9.5vw) / 1.2 var(--loud);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.foot svg {
+  width: 38px;
+}
+.landscape .foot {
+  margin-top: 0;
+}
+.after-hills {
+  background: var(--plum);
+  padding: 0 var(--side) 40px;
+}
+
+.needs-help {
+  width: 100%;
+}
+.waits:has(+ .hills) {
+  padding-bottom: 92px;
+}
+.hills .last {
+  color: var(--paper);
+}
+/* On a short phone the greeting is smaller, not the button. */
+@media (max-height: 700px) {
+  .landscape .sky h1 {
+    font-size: var(--body);
+  }
+  .landscape .top {
+    margin-bottom: 0;
+  }
+  .landscape .sky {
+    padding-top: 6px;
+  }
+  .landscape .stage {
+    gap: 6px;
+    padding-bottom: 52px;
+  }
+  .landscape .quietly {
+    padding-bottom: 76px;
+  }
+}

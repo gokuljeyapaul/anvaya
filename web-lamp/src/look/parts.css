@@ -1,0 +1,254 @@
+/* Only for a screen reader. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The languages, on every page in the same corner. */
+.globe-place {
+  position: relative;
+  color: var(--paper);
+}
+.globe > button {
+  min-height: 48px;
+  gap: 8px;
+  font: 600 1.1875rem/1.2 var(--sign);
+}
+.globe > button svg {
+  width: 26px;
+}
+.globes {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 0;
+  top: 56px;
+  width: min(19rem, 80vw);
+  max-height: 72svh;
+  overflow: auto;
+  padding: 20px;
+  background: var(--paper);
+  color: var(--night);
+  border: var(--line) solid var(--light);
+}
+.globes .choice {
+  width: 100%;
+}
+.globes .choice[aria-busy='true'] {
+  background: var(--sand);
+}
+.globes .soft {
+  color: var(--soft);
+}
+/* What is open may stand over the edge of the night. */
+.sky:has(.globes) {
+  z-index: 6;
+}
+
+/* What is done with a page, at its end. */
+.stack.act {
+  gap: var(--apart);
+}
+.act > .press {
+  max-width: 100%;
+}
+.also {
+  display: grid;
+  justify-items: start;
+  padding-top: var(--apart);
+  border-top: var(--line) dotted var(--berry);
+}
+
+/* One of a few that are the same kind. Room and a line keep them apart, not a box. */
+.item {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 18px 0;
+  border-top: var(--line) solid var(--sand);
+  text-decoration: none;
+  list-style: none;
+}
+.lines > li {
+  padding: 16px 0;
+  border-top: var(--line) solid var(--sand);
+}
+.lines > li:first-child,
+.item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.on-its-way {
+  align-items: flex-start;
+  color: var(--berry);
+}
+.on-its-way > .grow {
+  color: var(--night);
+}
+.on-its-way a {
+  text-decoration: none;
+}
+
+/* Where one can go from here, one under the other, as big as a name. */
+.places > *,
+.places a.row {
+  display: flex;
+  align-items: center;
+  gap: var(--apart);
+  min-height: 68px;
+  text-decoration: none;
+}
+.places {
+  width: 100%;
+}
+.places > * {
+  border-top: var(--line) solid var(--sand);
+}
+.places > *:last-child {
+  border-bottom: var(--line) solid var(--sand);
+}
+.places a {
+  flex: 1;
+}
+.places a::after {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 8px 0 auto;
+  border: solid var(--berry);
+  border-width: 4px 4px 0 0;
+  rotate: 45deg;
+}
+
+/* A picture is as wide as the page lets it be. */
+.seen {
+  display: block;
+  max-width: 100%;
+  max-height: 82svh;
+  background: var(--night);
+}
+img.seen,
+video.seen {
+  width: 100%;
+  object-fit: contain;
+}
+.written {
+  font-size: clamp(1.75rem, 5.6cqi, 2.375rem);
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.short {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.about {
+  display: grid;
+  gap: 2px;
+}
+.tick-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  cursor: pointer;
+}
+.tick-box input {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  accent-color: var(--night);
+}
+.seen-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.seen-by .phase {
+  width: 24px;
+  height: 24px;
+}
+/* Who made a voice stands in it as clearly as what is told. */
+.made-by {
+  padding: 4px 12px;
+  background: var(--sand);
+}
+.steps.promises li {
+  font-size: var(--body);
+  line-height: 1.45;
+  align-items: start;
+}
+.steps.promises li::before {
+  font: 600 1.75rem/1.2 var(--sign);
+}
+
+/* Circles that can be put first. */
+.many {
+  display: grid;
+  gap: var(--far);
+}
+.many > li {
+  border-top: 0;
+  align-items: flex-end;
+  padding-bottom: 14px;
+  border-bottom: 5px solid var(--berry);
+}
+.many a {
+  text-decoration: none;
+  --cut: var(--paper);
+}
+.many .family {
+  justify-content: flex-start;
+}
+.hears {
+  --lamp: clamp(112px, min(34cqi, 24svh), 168px);
+  gap: 20px;
+}
+.plainly + .also {
+  border-top: 0;
+}
+/* Older than what stands above it. */
+.was-before {
+  padding-inline-start: 16px;
+  border-inline-start: var(--line) solid var(--plum);
+}
+/* One line between two of them is enough. */
+.plainly + .plainly {
+  border-top: 0;
+  padding-top: 0;
+}
+/* Asked before anything else on a dark page. */
+.night .on-paper .soft {
+  color: var(--soft);
+}
+.on-paper {
+  position: relative;
+  z-index: 1;
+  padding: 20px var(--side) 28px;
+  background: var(--paper);
+  color: var(--night);
+}
+
+/* This matters more than a picture, and there is no room for both. */
+.first-look:has(.opened-again) > .stage > .heaven {
+  display: none;
+}
+.opened-again {
+  padding: 16px;
+  border: var(--line) solid var(--night);
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Closed it is as wide as its words, so that a tap anywhere on it opens it. */
+.reads > .needs-help:not(:has([open])),
+.needs-help:not(:has([open])) {
+  width: fit-content;
+}

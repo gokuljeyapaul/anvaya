@@ -18,6 +18,8 @@
     "web/src",
     "web-grey/src",
     "web-grey/vite.config.ts",
+    "web-lamp/src",
+    "web-lamp/vite.config.ts",
     "tests",
     "evals",
     "*.ts",

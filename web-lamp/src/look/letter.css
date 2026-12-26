@@ -1,0 +1,38 @@
+/* A letter is the largest thing on its page, and what can be done with it is said quietly at the end. */
+.the-letter {
+  display: grid;
+  gap: var(--far);
+}
+.the-letter .written {
+  font-size: clamp(1.75rem, 6cqi, 2.375rem);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.the-letter.is-short .written {
+  font-size: clamp(2.25rem, 9.4cqi, 4.25rem);
+  line-height: 1.24;
+  text-wrap: balance;
+}
+.letters-end {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: auto;
+}
+.letters-end > .press.other {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: 500 1em/1.4 var(--read);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.ground:has(> .reads > .the-letter) {
+  display: flex;
+  flex-direction: column;
+}
+.ground > .reads:has(> .the-letter) {
+  flex: 1;
+}
