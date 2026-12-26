@@ -44,6 +44,9 @@ it('shows the page, which is asked for again each time and may reach only GitHub
   expect(allowed).toMatchObject({
     'default-src': "'none'",
     'connect-src': 'https://raw.githubusercontent.com',
+    // Its own sounds, and a film that it has fetched itself.
+    'media-src': 'data: blob:',
+    'img-src': 'data:',
     'frame-ancestors': "'none'",
     'base-uri': "'none'",
     'form-action': "'none'",
@@ -67,4 +70,23 @@ it('is called just Anvaya, because a tab cuts off anything longer', async () => 
   const page = await readFile(`${TEASER}index.html`, 'utf8')
   expect(/<title>(.*)<\/title>/.exec(page)?.[1]).toBe('Anvaya')
   expect(page).toContain('<meta property="og:title" content="Anvaya" />')
+})
+
+it('has the films right after the first one, and says how far we are', async () => {
+  const page = await readFile(`${TEASER}index.html`, 'utf8')
+  const sections = [...page.matchAll(/<section class="[^"]*"(?: id="([^"]*)")?/g)].map(([, id]) => id)
+  expect(sections[sections.indexOf('film-part') + 1]).toBe('demos')
+  expect(page).toContain('href="#demos"')
+
+  const demos = /<section[^>]*id="demos"[\s\S]*?<\/section>/.exec(page)?.[0] ?? ''
+  // Given to others, so it never changes. The next one is demo-day-2.
+  expect(demos).toContain('id="demo-day-1"')
+  expect(demos).toMatch(/<h3[^>]*>Demo day 1<[\s\S]*Stage 1. Plain vanilla\./)
+  expect(demos).toContain('Appa’s voice was made by Sarvam’s Bulbul')
+  // Whoever can't tell colours apart, or has it read to them, still learns which one it is.
+  expect(demos.match(/<li aria-current="step">[\s\S]*?<\/li>/g)?.join()).toMatch(/Plain vanilla[\s\S]*Now/)
+  // Without JavaScript there is the link and nothing else to press.
+  expect(demos).toContain('href="https://github.com/nishthara/anvaya/blob/demos/stage-1.mp4"')
+  expect(demos.match(/<button[^>]*>/g)?.every((button) => button.includes(' hidden'))).toBe(true)
+  expect(demos).not.toMatch(/autoplay|<video[^>]* src=/)
 })

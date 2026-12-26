@@ -30,6 +30,8 @@ export interface KeepUpNeeds {
   /** Hides what others shared until `uncover`. What is playing may come to its end. */
   cover: () => void
   uncover: () => void
+  /** Whether changes ring by now, so that nobody else has to ask often. Not told while the screen is hidden. */
+  rings: (is: boolean) => void
   now: () => number
   /** Between 0 and 1. */
   random: () => number
@@ -53,7 +55,7 @@ interface OpenLine {
  * gone. When it can't reach anybody for a minute, it covers what others shared, since any of that may be gone by now.
  */
 export function createKeepUp(needs: KeepUpNeeds): KeepUp {
-  const { ask, connect, drop, look, cover, uncover, now, random } = needs
+  const { ask, connect, drop, look, cover, uncover, rings, now, random } = needs
   let isAwake = false
   let since: string | undefined
   let everySeconds = ASK_AGAIN_SECONDS
@@ -67,6 +69,7 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
   let line: OpenLine | null = null
   let mayConnect = true
   let failed = 0
+  let wasRung = false
   let nextAsk: Timer
   let nextLine: Timer
   let nextCover: Timer
@@ -135,6 +138,7 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
     clearTimeout(nextAsk)
     if (!isAwake) return
     const isRung = hasLive && line !== null && line.openedAt !== null
+    if (isRung !== wasRung) rings((wasRung = isRung))
     nextAsk = setTimeout(() => void askNow(), (isRung ? LIVE.askAnywayInSeconds : everySeconds) * SECOND)
   }
 
@@ -145,7 +149,7 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
     const ifMine = (work: () => void) => () => {
       if (line === mine) work()
     }
-    mine.hangUp = connect({
+    const on: OnLine = {
       opened: ifMine(() => {
         mine.openedAt = now()
         reached(now())
@@ -162,7 +166,13 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
       closed: (code) => {
         if (line === mine) lineClosed(mine.openedAt, code)
       },
-    })
+    }
+    try {
+      mine.hangUp = connect(on)
+    } catch {
+      // A phone that can't open any asks often instead.
+      on.closed(LINE_CLOSED.again)
+    }
   }
 
   function lineClosed(openedAt: number | null, code: number): void {
@@ -176,7 +186,8 @@ export function createKeepUp(needs: KeepUpNeeds): KeepUp {
       openLine()
     }, pause)
     if (code === LINE_CLOSED.signedOut) void askNow()
-    else if (!isAsking) askLater()
+    // One that never opened changes nothing, and must not put off what is asked for next.
+    else if (!isAsking && openedAt !== null) askLater()
   }
 
   function reached(at: number): void {

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { newPerson } from '../support/circles'
 import { arjunAsksAppa, ARJUN, invitationToken, must, storyIn, appaIn, authorOf } from '../support/people'
 import { createWorld } from '../support/world'
+import { minutesPass } from '../support/letter-drafts'
 import { accepts } from '../support/invitations'
 import { WEBM } from '../support/made/voices'
 
@@ -48,6 +49,11 @@ it.each(ORDERS)(
     letGo()
     expect(await answering).toMatchObject({ ok: true })
     await world.settle()
+    // He joined while it was being written down and cleaned. Then it is looked at once more, a minute later.
+    if (first === 'answering' && aiAllowed) {
+      await minutesPass(world, 2)
+      await world.tick()
+    }
     const told = world.email.sent.filter(({ subject }) => subject.endsWith('left you something'))
     expect(told.map(({ to }) => to)).toEqual([ARJUN.email])
 

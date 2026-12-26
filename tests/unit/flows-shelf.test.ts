@@ -49,6 +49,24 @@ describe('choosing a story for a child', () => {
     expect(flow.now()).toMatchObject({ show: 'preview', story: story(), heard: false })
   })
 
+  it('goes when the story is taken back meanwhile, and says when it is another one', async () => {
+    const { flow, answers, sound } = await opened()
+    await flow.look('The tooth tree')
+    void flow.play()
+    const looks = async (isLess: boolean) => {
+      await vi.advanceTimersByTimeAsync(0)
+      flow.kept.look(isLess)
+      await vi.advanceTimersByTimeAsync(0)
+      return flow.now()
+    }
+    expect(await looks(true)).toMatchObject({ show: 'preview', trouble: null })
+    answers.previewForChild = yes({ story: story(), mark: 'm2' })
+    expect(await looks(true)).toMatchObject({ show: 'preview', trouble: 'look_again', heard: false })
+    answers.previewForChild = no('not_for_children')
+    expect(await looks(false)).toMatchObject({ show: 'preview' })
+    expect([await looks(true), sound.src]).toEqual([{ show: 'not_found' }, ''])
+  })
+
   it('waits for a sound that is being made ready, and shows it by itself', async () => {
     const { flow, answers } = await opened({ previewForChild: no('still_working') })
     const looking = flow.look('The tooth tree')
