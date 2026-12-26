@@ -6,8 +6,8 @@
     "IN": {
       "emergency": {
         "phones": ["112"],
-        "source": "https://www.ncw.gov.in/other-useful-helplines/",
-        "checked": "2026-12-26"
+        "sources": ["https://www.ncw.gov.in/other-useful-helplines/"],
+        "checked": null
       },
       "helplines": [
         {
@@ -17,8 +17,11 @@
           "for": "anyone",
           "free": true,
           "hours": "always",
-          "source": "https://pib.gov.in/PressReleasePage.aspx?PRID=2199421",
-          "checked": "2026-12-26"
+          "sources": [
+            "https://pib.gov.in/PressReleasePage.aspx?PRID=2022057",
+            "https://pib.gov.in/PressReleasePage.aspx?PRID=1866498"
+          ],
+          "checked": null
         },
         {
           "id": "childline",
@@ -27,8 +30,8 @@
           "for": "children",
           "free": true,
           "hours": "always",
-          "source": "https://www.ncw.gov.in/other-useful-helplines/",
-          "checked": "2026-12-26"
+          "sources": ["https://www.ncw.gov.in/other-useful-helplines/"],
+          "checked": null
         }
       ]
     }
