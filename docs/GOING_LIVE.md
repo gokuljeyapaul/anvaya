@@ -2,9 +2,9 @@
 
 How to put Anvaya on the internet for the first time. You need a browser and a password manager, and no terminal. Do the steps in order, all on one day: once the keys are saved, a clean-up runs every night, and it fails until step 7 has made the tables.
 
-**Nobody has followed this guide yet.** Everything was tested against stand-ins, never against the real services. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
+**Nobody has followed this guide to its end yet.** By 26 December 2026 the teaser was online, **Set up** had gone well, and **Live test** had gone well in the place for testing. **Release** and **Deploy** never ran. [What isn't proven](#what-isnt-proven) lists where it may go wrong.
 
-There are no screens to look at yet, only the part behind them. At the end, the address shows the teaser, and `/api/health` behind it answers `{"ok":true}`. When screens are chosen, `FRONT_PAGE` in [api/wrangler.jsonc](../api/wrangler.jsonc) goes from `teaser` to `app`, and the next release shows them instead.
+It goes live in two releases. After the first, the address still shows the teaser, and the design is behind it, at every other address. After the second, the design is in front. [online.json](../online.json) says which: see [which design goes online](RELEASING.md#which-design-goes-online).
 
 Only want a page there for now, that says what is coming? See [Only the teaser](#only-the-teaser).
 
@@ -188,12 +188,16 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 
 3. When it is green, delete the token for setting up **in both places**: at Cloudflare, under **API tokens**, and on GitHub, the secret `CLOUDFLARE_SETUP_TOKEN`.
 
-## 7. Release, then deploy
+## 7. Release, then deploy, twice
 
 **First, an owner reads these English sentences.** Nobody has said yes to them yet, and no release checks it. Take each line out once they have:
 
 - Everything about parents, and about where a child may be seen: `web/src/flows/same-words/children.ts`.
 - Why something for a child can't go to a circle, or stays with whoever asked: each `trouble` in `web/src/flows/same-words/agreeing.ts`.
+
+### First with the teaser in front
+
+[online.json](../online.json) says the design you chose, and `"front": "teaser"`. If it doesn't, change it with a pull request. Nobody notices this release, and there is something to go back to afterwards.
 
 1. On GitHub, open **Actions**, then **Release**, then **Run workflow**, on `main`, and choose **release**. It tests everything and makes `v0.1.0`. Nothing is online yet.
 2. Read the note, which both owners are told of.
@@ -201,6 +205,27 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 4. Open `https://anvaya.dabll.ing/api/health`. It should say `{"ok":true,"version":"v0.1.0"}`.
 
 [RELEASING.md](RELEASING.md) says what each of them does, and what to do when it goes wrong. The first time, nothing was live before, so nothing can be put back: when only the last steps fail, the address may still be waiting for its certificate. Run **Deploy** again a few minutes later.
+
+### Between the two
+
+Do [step 8](#8-the-same-day). Then try these at the real address. Each has only been tried against stand-ins:
+
+- `https://anvaya.dabll.ing/#demo-day-1` still shows the player of our first film. The address was given to others.
+- Any other address, such as `https://anvaya.dabll.ing/join`, shows the design.
+- Both of you make an account, one with a passkey and one with a password. Sign out, and come back.
+- Record something **on a phone**, an iPhone too, and share it. It has to arrive in the bucket, and open for the other one. That also shows whether Sarvam answers when it looks at it.
+- Ask a question, send its private link to another phone, and answer aloud there. When the written words appear a few minutes later, Sarvam called back.
+- At Cloudflare, open the Worker `anvaya`, then **Metrics**, and look at **CPU time** and at errors. The free plan allows 10 ms for each request. If many need more, or errors say that the limit was exceeded, take the paid plan before the second release. Send a photo and a film first, because those need the most.
+
+If something isn't right, repair it and release again. The teaser stays in front meanwhile.
+
+### Then with the design in front
+
+1. A pull request changes [online.json](../online.json) to `"front": "design"`. It is red while the design lacks something.
+2. Run **Release**, read its note, and run **Deploy** with an empty tag, as before. This time every flow has to be played to its end in the film, and every helpline has to be seen there, or there is no release.
+3. Open the address, and `https://anvaya.dabll.ing/#demo-day-1`. It leads to the same film, at `/teaser`.
+
+**Back to the teaser:** run **Deploy** with the tag of the first release, such as `v0.1.0`. It first tries whether that one still works with the database as it is by then. What people made stays, and the design is at every other address again.
 
 ## 8. The same day
 
@@ -403,7 +428,7 @@ Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, 
 
 ## What isn't proven
 
-No real account existed while this was built. The first run is the first real test of all of this.
+No real account existed while this was built. **Set up** has gone well since, on 25 December 2026, and so has publishing the teaser. The rest waits for its first real run.
 
 **Setting up**
 

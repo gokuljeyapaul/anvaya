@@ -12,12 +12,13 @@ export async function pageAt(
   { FRONT_PAGE }: Settings,
   assets: Env['ASSETS'],
 ): Promise<{ page: Response; policy: string | null }> {
-  if (url.pathname === '/' && FRONT_PAGE === 'teaser') {
+  const isItsOwn = ITS_OWN_ADDRESS.test(url.pathname)
+  if (FRONT_PAGE === 'teaser' ? url.pathname === '/' : isItsOwn) {
     const page = await assets.fetch(insteadAt(TEASER, request, url))
     return { page, policy: page.headers.get('content-security-policy') }
   }
-  // It is only in front. Its own address is like any other that isn't there.
-  const page = await assets.fetch(ITS_OWN_ADDRESS.test(url.pathname) ? insteadAt('/', request, url) : request)
+  // While it is in front, its own address is like any other that isn't there.
+  const page = await assets.fetch(isItsOwn ? insteadAt('/', request, url) : request)
   return { page, policy: null }
 }
 

@@ -42,9 +42,19 @@ describe('a release', () => {
 
   it('films exactly the commit that it tests, with no key near it', () => {
     expect(job('film').uses).toBe('./.github/workflows/play.yml')
-    expect(job('film').with).toEqual({ commit: '${{ github.sha }}', designs: 'app', exactly: 'true' })
+    expect(job('film').with).toEqual({
+      commit: '${{ github.sha }}',
+      designs: '${{ needs.begin.outputs.design }}',
+      exactly: 'true',
+    })
     expect(job('film').secrets).toBeUndefined()
     expect(listIn(job('check').needs)).toContain('film')
+  })
+
+  it('builds the design that goes online, on the same commit and without a key', () => {
+    const scripts = stepsOf(job('design')).map(({ run }) => words(run))
+    expect(scripts.filter(Boolean)).toEqual(['npm ci --ignore-scripts', 'npm run build:online'])
+    expect(listIn(job('check').needs)).toContain('design')
   })
 
   it('begins at only checking, never overlaps another, and has an end', () => {

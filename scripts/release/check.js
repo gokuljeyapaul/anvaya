@@ -2,9 +2,19 @@ import { gzipSync } from 'node:zlib'
 import { NEVER_USED } from '../../tests/journeys/support/left-out.ts'
 import { describeChange, risksIn } from './changes.js'
 import { compareContracts } from './contract.js'
+import { chosenDesign, whatPeopleSee } from './design.js'
 import { filmOf } from './film.js'
 import { all, ask, setting, stop, summarise, tell } from './github.js'
-import { daysSince, fileAt, filesSince, knownLimits, mergedSince, migrationsSince, settingsSince } from './history.js'
+import {
+  daysSince,
+  designBefore,
+  fileAt,
+  filesSince,
+  knownLimits,
+  mergedSince,
+  migrationsSince,
+  settingsSince,
+} from './history.js'
 import { noteOf } from './note.js'
 import { scoreOf, whatFailed } from './score.js'
 
@@ -27,7 +37,9 @@ const HELP = /** @type {Record<string, string>} */ ({
 
 const contract = JSON.parse(fileAt('docs/openapi.json'))
 const requests = Object.values(contract.paths).flatMap((methods) => Object.keys(Object(methods))).length
+const online = chosenDesign()
 const film = filmOf({
+  design: online.design.id,
   folder: setting('FILM'),
   run,
   at: setting('WHAT') === 'release' ? `${repository}/releases/download/${version}` : null,
@@ -35,13 +47,16 @@ const film = filmOf({
 const changes = await Promise.all(mergedSince(lastCommit).map(withItsWords))
 const proven = {
   regression: setting('REGRESSION'),
+  design: setting('DESIGN'),
   compatible: setting('COMPATIBLE'),
   live: setting('LIVE'),
   testingPlace: howIsTheTestingPlace(),
   isFirst: last === null,
   isLiveNeeded: setting('LIVE_TEST') === 'required',
-  // When in doubt, there is no release. Only while nothing can be played yet, nobody could need it there.
-  isHelpMissing: film.isMade && film.help !== 'success',
+  // When in doubt, there is no release. Only while nothing can be played yet, and the teaser is in front, nobody
+  // could need it there.
+  isHelpMissing: (film.isMade || online.isInFront) && film.help !== 'success',
+  isUnplayed: online.isInFront && film.played < film.all,
   film,
   phones: setting('PHONES') === 'true',
   tamil: setting('TAMIL') === 'true',
@@ -57,6 +72,8 @@ const score = scoreOf(proven)
 const note = noteOf({
   ...{ version, last, commit, repository, run, changes, score },
   film: film.text,
+  see: whatPeopleSee(online),
+  seenBefore: designBefore(lastCommit),
   contract:
     lastCommit === null
       ? { broken: [], added: [] }
@@ -71,6 +88,7 @@ const note = noteOf({
       said: counted('TESTS', 'tests'),
       link: run,
     },
+    { what: 'The design that goes online', result: proven.design, said: online.design.name, link: run },
     {
       what: 'What people have now goes on working',
       result: last === null && proven.compatible === 'success' ? 'nothing' : proven.compatible,
@@ -135,14 +153,17 @@ function ticked(isTicked) {
 async function withItsWords(/** @type {ReturnType<typeof mergedSince>[number]} */ merged) {
   const { status, body: pull } = merged.number === null ? NOBODY : await ask('GET', `/pulls/${merged.number}`)
   const isIt = status === 200 && pull?.merge_commit_sha === merged.commit
-  return describeChange({
-    number: merged.number,
-    title: isIt ? String(pull.title) : merged.title,
-    body: isIt ? pull.body : null,
-    author: isIt ? String(pull.user?.login) : merged.author,
-    link: isIt ? `${repository}/pull/${merged.number}` : null,
-    files: merged.files,
-  })
+  return describeChange(
+    {
+      number: merged.number,
+      title: isIt ? String(pull.title) : merged.title,
+      body: isIt ? pull.body : null,
+      author: isIt ? String(pull.user?.login) : merged.author,
+      link: isIt ? `${repository}/pull/${merged.number}` : null,
+      files: merged.files,
+    },
+    online.design.madeOf,
+  )
 }
 
 async function openBugs() {
