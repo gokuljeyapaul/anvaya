@@ -1,4 +1,5 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
+import { noteWhenItOpens } from '../../access/opened'
 import { whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { isForChild } from './reading'
@@ -25,6 +26,7 @@ export function createWaiting({ shareWaitMinutes, now }: Wait) {
        on conflict (${kind}_id, circle_id) do nothing`,
       [id, circleIds, waits ? shareWaitMinutes : 0],
     )
+    await noteWhenItOpens(tx, { kind, id })
   }
 
   return {
@@ -52,6 +54,7 @@ export function createWaiting({ shareWaitMinutes, now }: Wait) {
           [id, shareWaitMinutes, hasChild],
         ),
       )
+      await noteWhenItOpens(tx, thing)
     },
   }
 }
@@ -59,14 +62,20 @@ export function createWaiting({ shareWaitMinutes, now }: Wait) {
 export type Waiting = ReturnType<typeof createWaiting>
 
 /** When somebody leaves a circle or is taken out. What they shared never opens there, because they couldn't stop it any more. */
-export async function forgetWaitingOf(tx: DatabasePort, person: PersonId, circleId: CircleId): Promise<void> {
+export const forgetWaitingOf = (tx: DatabasePort, person: PersonId, circleId: CircleId) =>
+  forgetWaiting(tx, circleId, person)
+
+/** When a circle closes. */
+export const forgetWaitingIn = (tx: DatabasePort, circleId: CircleId) => forgetWaiting(tx, circleId, null)
+
+async function forgetWaiting(tx: DatabasePort, circleId: CircleId, person: PersonId | null): Promise<void> {
   for (const [kind, author] of [
     ['post', 'author_id'],
     ['memory', 'owner_id'],
   ] as const) {
     const waiting = await tx.query<{ id: string }>(
       `select ${kind}_id as id from ${kind}_circle join ${kind} on ${kind}.id = ${kind}_id
-        where ${kind}.${author} = $1 and circle_id = $2 and shared_at > now() order by 1`,
+        where ${kind}.${author} = coalesce($1, ${kind}.${author}) and circle_id = $2 and shared_at > now() order by 1`,
       [person, circleId],
     )
     const ids = waiting.map(({ id }) => id)
@@ -77,5 +86,6 @@ export async function forgetWaitingOf(tx: DatabasePort, person: PersonId, circle
       () =>
         tx.query(`delete from ${kind}_circle where ${kind}_id = any($1::uuid[]) and circle_id = $2`, [ids, circleId]),
     )
+    for (const id of ids) await noteWhenItOpens(tx, { kind, id })
   }
 }

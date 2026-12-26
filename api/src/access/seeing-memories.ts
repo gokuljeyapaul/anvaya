@@ -1,4 +1,4 @@
-import { isHeldFrom, isSafeFor } from './safe'
+import { isHeldFrom, isSafeFor, wasOpened } from './safe'
 import { isTalking, mayHear } from './hearing'
 import { maySeeLetter, waitsForItsSender } from './seeing-letters'
 import { isOpenIn, maySeePost } from './seeing-posts'
@@ -36,13 +36,13 @@ export function maySeeThing(viewer: Viewer, nowParam: Param): string {
 /**
  * Whether a thing in a memory is held, or is between this person and somebody who has yet to say "Yes, that's them", as
  * SQL like the one above. They are never told that there is such a thing, not even after "Not them".
- * A post that waits to open is as good as private, so nothing changes for them when somebody shares it.
+ * A post that nobody else has ever seen is as good as private, so nothing changes for them when somebody shares it.
  */
 export function waitsForThem(viewer: Param): string {
   return `case
     when memory_thing.post_id is not null then
       ${isHeldFrom({ kind: 'post', id: 'post.id', author: 'post.author_id' }, viewer)}
-      and exists (select 1 from post_circle opened where opened.post_id = post.id and ${isOpenIn('opened')})
+      and ${wasOpened({ kind: 'post', id: 'post.id' })}
     when ${isHeldFrom({ kind: 'turn', id: 'memory_thing.turn_id', author: 'turn.author_id' }, viewer)} then true
     when ${isHeldFrom({ kind: 'letter', id: 'memory_thing.letter_id', author: 'letter.from_id' }, viewer)} then true
     when memory_thing.turn_id is not null then

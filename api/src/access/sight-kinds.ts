@@ -12,8 +12,8 @@ interface Watched {
   /** Everybody who could see it, and maybe some who can't. Only so that not every person there is has to be asked about. */
   people: string
   sees: string
-  /** The same, with what opens in a moment. Only where the clock opens something. */
-  soon?: string
+  /** Only where the clock opens something: the same with what opens in a moment, and when that is. Null when they needn't wait. */
+  soon?: { sees: string; opens: string }
   /** Where its files are, for a row `gone` that names it. Null when it has none. */
   files: string | null
 }
@@ -25,6 +25,14 @@ const membersOf = (circle: string) =>
   `select member.person_id from circle_member member where member.circle_id = ${circle} and member.removed_at is null`
 const membersWith = (kind: 'post' | 'memory') => `select member.person_id from circle_member member
   join ${kind}_circle at on at.circle_id = member.circle_id where at.${kind}_id = ${kind}.id and member.removed_at is null`
+
+const unlessTheirs = (author: string, opens: string) => `case when ${author} <> ${WATCHER} then ${opens} end`
+const opensFor = (kind: 'post' | 'memory', author: string) =>
+  unlessTheirs(
+    `${kind}.${author}`,
+    `(select min(at.shared_at) from ${kind}_circle at join circle_member mine on mine.circle_id = at.circle_id
+       where at.${kind}_id = ${kind}.id and mine.person_id = ${WATCHER} and mine.removed_at is null)`,
+  )
 
 /** An envelope says that a letter is coming, and names it. */
 const orItsEnvelope = (
@@ -41,35 +49,38 @@ export const KINDS: Record<Kind, Watched> = {
     from: 'post',
     people: `select post.author_id union ${membersWith('post')}`,
     sees: maySeePost(WATCHER),
-    soon: maySeePost(WATCHER, SOON),
+    soon: { sees: maySeePost(WATCHER, SOON), opens: opensFor('post', 'author_id') },
     files: 'select path from media join post_media on media_id = media.id where post_id = gone.id',
   },
   memory: {
     from: 'memory',
     people: `select memory.owner_id union ${membersWith('memory')}`,
     sees: maySeeMemory(WATCHER),
-    soon: maySeeMemory(WATCHER, SOON),
+    soon: { sees: maySeeMemory(WATCHER, SOON), opens: opensFor('memory', 'owner_id') },
     files: 'select path from media join memory_thing on media_id = media.id where memory_id = gone.id',
   },
   letter: {
     from: 'letter',
     people: `select letter.from_id union select person_id from letter_delivery where letter_id = letter.id`,
     sees: orItsEnvelope('now()'),
-    soon: orItsEnvelope(SOON),
+    soon: { sees: orItsEnvelope(SOON), opens: unlessTheirs('letter.from_id', 'letter.opens_at') },
     files: 'select path from media join letter_media on media_id = media.id where letter_id = gone.id',
   },
   thread: {
     from: 'thread',
     people: membersOf('thread.circle_id'),
     sees: hearsSomething(),
-    soon: hearsSomething(SOON),
+    soon: {
+      sees: hearsSomething(SOON),
+      opens: unlessTheirs('thread.asked_by', '(select max(opens_at) from turn where thread_id = thread.id)'),
+    },
     files: null,
   },
   turn: {
     from: 'turn join thread on thread.id = turn.thread_id',
     people: membersOf('thread.circle_id'),
     sees: mayHear(WATCHER),
-    soon: mayHear(WATCHER, SOON),
+    soon: { sees: mayHear(WATCHER, SOON), opens: unlessTheirs('turn.author_id', 'turn.opens_at') },
     files: `select audio_path from turn where id = gone.id
       union all select content->>'path' from derived where turn_id = gone.id and kind = 'read_aloud'`,
   },

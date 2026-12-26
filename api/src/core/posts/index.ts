@@ -42,10 +42,17 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
     return (await isLeftBehind(tx, author, { postId })) ? 'left_circle' : post
   }
 
-  async function waitAnew(tx: DatabasePort, postId: PostId, isNamedAnew: boolean): Promise<void> {
-    await waiting.waitAnew(tx, { kind: 'post', id: postId })
+  /** Its words, its date and whom it is for. What others can see of it then waits as it has to. */
+  async function rewrite(tx: DatabasePort, author: PersonId, wanted: Post, forChildId: ChildId | null | undefined) {
+    const isOther = await correct(tx, wanted)
+    const isNamedAnew = await isForAnother(tx, wanted.id, forChildId)
+    if (isNamedAnew || isOther) await waiting.waitAnew(tx, { kind: 'post', id: wanted.id })
+    if (!isNamedAnew) return
     // Whoever still sees it has the nickname on their screen.
-    if (isNamedAnew) await tellNew(tx, await peopleWhoSee(tx, [{ kind: 'post', id: postId }]))
+    await tellNew(tx, await peopleWhoSee(tx, [{ kind: 'post', id: wanted.id }]))
+    if (!forChildId) return
+    // Their own memories hold something for a child from now on, so they wait like the post.
+    for (const { id } of await memoriesWith(tx, author, wanted.id)) await waiting.waitAnew(tx, { kind: 'memory', id })
   }
 
   return {
@@ -85,13 +92,13 @@ export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNee
       const changed = await db.transaction(async (tx) => {
         await holdEveryPlaceOf(tx, author)
         if (!(await holdOwnChild(tx, author, { forChildId, circleIds: [] }))) return 'not_found'
+        // A memory is held before what is in it, as when it is changed itself.
+        if (forChildId) await memoriesWith(tx, author, postId, 'order by id for update')
         const before = await holdToChange(tx, author, postId)
         if (typeof before === 'string') return before
         const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
         if (wanted.text === null && before.media.length === 0) return 'invalid_request'
-        const isOther = await correct(tx, wanted)
-        const isNamedAnew = await isForAnother(tx, postId, forChildId)
-        if (isNamedAnew || isOther) await waitAnew(tx, postId, isNamedAnew)
+        await rewrite(tx, author, wanted, forChildId)
         await safety.mark(tx, { kind: 'post', id: postId })
         return (await see(author, postId, tx)) ?? 'not_found'
       })
@@ -131,11 +138,17 @@ async function hold(tx: DatabasePort, postId: PostId): Promise<boolean> {
   return (await tx.query('select 1 from post where id = $1 for update', [postId])).length > 0
 }
 
+const memoriesWith = (tx: DatabasePort, owner: PersonId, postId: PostId, held = '') =>
+  tx.query<{ id: string }>(
+    `select id from memory where owner_id = $1 and id in (select memory_id from memory_thing where post_id = $2) ${held}`,
+    [owner, postId],
+  )
+
 /** Whether that changed anything. */
 async function correct(tx: DatabasePort, { id, text, happened }: Post): Promise<boolean> {
   const corrected = await tx.query(
     `update post set text = $2, text_from = case when $2::text is not null then text_from end,
-            happened_year = $3, happened_month = $4, happened_day = $5, changed = true
+            happened_year = $3, happened_month = $4, happened_day = $5, changed = true, changes = changes + 1
       where id = $1 and (text, happened_year, happened_month, happened_day)
               is distinct from ($2::text, $3::integer, $4::integer, $5::integer) returning 1`,
     [id, text, ...partsOf(happened)],
@@ -147,7 +160,7 @@ async function correct(tx: DatabasePort, { id, text, happened }: Post): Promise<
 async function isForAnother(tx: DatabasePort, postId: PostId, childId: ChildId | null | undefined): Promise<boolean> {
   if (childId === undefined) return false
   const changed = await tx.query(
-    'update post set child_id = $2 where id = $1 and child_id is distinct from $2 returning 1',
+    'update post set child_id = $2, changes = changes + 1 where id = $1 and child_id is distinct from $2 returning 1',
     [postId, childId],
   )
   return changed.length > 0

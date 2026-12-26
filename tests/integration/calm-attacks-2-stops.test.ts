@@ -72,6 +72,8 @@ describe('what is for a child', () => {
   it('makes a memory wait too when it is a question in the child’s name', async () => {
     const { world, arjun, meera, appa, circle, childId } = family
     const thread = await asks(meera, circle, appa, 'Why is the sea salty?', childId)
+    // A question for a child waits as well, so nobody can answer it before.
+    await waitIsOver(world)
     await tells(appa, meera, thread)
     await waitIsOver(world)
     const [question] = must(await meera.call('seeThread', { threadId: thread.id })).turns

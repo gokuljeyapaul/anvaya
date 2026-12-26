@@ -13,7 +13,7 @@ const hasOpened = (id: string, by: Clock = 'now()') =>
  * before it was looked at, or while it waits. Whether it may still be read, after somebody reported it, is another question.
  */
 export function hasLanded(delivery: string, nowParam: Param, by?: Clock): string {
-  return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` })}
+  return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` }, by)}
     and ${hasOpened(`${delivery}.letter_id`, by)}
     and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
 }

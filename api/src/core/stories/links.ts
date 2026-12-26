@@ -68,28 +68,34 @@ export async function mayUseLink(db: DatabasePort, personId: PersonId): Promise<
 }
 
 /**
- * Null for a link that is unknown, cancelled or expired, whose question is held or still waits, or whose holder has left the circle or needs to sign in. And
- * while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
+ * Null for a link that is unknown, cancelled or expired, whose question is held or still waits, or whose holder has left
+ * the circle or needs to sign in. And while whoever made it doesn't run the circle: nobody else can cancel it, and they may have kept it themselves.
  * A used link still opens whatever became of them, so a phone can check that its story arrived.
  */
 export async function openLink(db: DatabasePort, linkSecret: string, token: string): Promise<LinkCaller | null> {
   const [link] = await db.query<Omit<LinkCaller, 'kind'>>(
     `select link.id as "linkId", link.used_at is not null as used, link.person_id as "personId", link.thread_id as "threadId"
-       from link
-       join thread on thread.id = link.thread_id
-       join person on person.id = link.person_id
-       join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
-       join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
-      where link.token_hash = $1 and link.expires_at > now() and exists (
-          select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question' and ${isFine({ kind: 'turn', id: 'turn.id' })}
-             and not ${isWaiting('turn')})
-        and link.cancelled_at is null and member.removed_at is null
-        and (link.used_at is not null
-          or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
+       ${GOOD_LINKS} and link.token_hash = $1`,
     [await hashOfLink(linkSecret, token)],
   )
   return link ? { kind: 'link', ...link } : null
 }
+
+const GOOD_LINKS = `from link
+  join thread on thread.id = link.thread_id
+  join person on person.id = link.person_id
+  join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
+  join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
+ where link.expires_at > now() and exists (
+     select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question'
+        and ${isFine({ kind: 'turn', id: 'turn.id' })} and not ${isWaiting('turn')})
+   and link.cancelled_at is null and member.removed_at is null
+   and (link.used_at is not null
+     or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`
+
+/** The same, for one that was opened a moment ago. */
+export const isLinkGood = async (db: DatabasePort, linkId: string): Promise<boolean> =>
+  (await db.query(`select 1 ${GOOD_LINKS} and link.id = $1`, [linkId])).length > 0
 
 /** Whoever a link's answer is from right now. */
 export async function tellerOf(db: DatabasePort, threadId: ThreadId): Promise<PersonId | null> {

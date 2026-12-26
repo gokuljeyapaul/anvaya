@@ -25,8 +25,6 @@ const OURS = 'about/'
 const MOST_AT_ONCE = 20
 /** A little longer than a link works, so none is forgotten while it does. */
 const HELD_FOR = `interval '6 minutes'`
-/** Longer than anybody's request goes on after it was allowed. */
-const JUST_NOW = `interval '1 minute'`
 
 export interface LinksNeeds {
   db: DatabasePort
@@ -134,19 +132,16 @@ export function createLinks({ db, files, report, now }: LinksNeeds) {
 
     /** Noted before it is given, so whatever ends it finds it. */
     playLink: (async (on, person, path, of) => {
-      const [found] = await on.query<{ place: string; hasLost: boolean }>(
+      const [found] = await on.query<{ place: string }>(
         `with held as (
            insert into file_link (path, person_id, until) values ($1, $2, now() + ${HELD_FOR})
            on conflict (path, person_id) do update set until = excluded.until)
-         select coalesce((select place from file_place where path = $1), $1) as place,
-                exists (select 1 from change where person_id = $2 and what <> 'new' and created_at > now() - ${JUST_NOW})
-                  as "hasLost"`,
+         select coalesce((select place from file_place where path = $1), $1) as place`,
         [path, person],
       )
-      if (!found) return null
-      if (found.hasLost && !(await createCan(on, now)({ kind: 'member', personId: person }, ACTIONS[of.kind], of)))
-        return null
-      return files.playLink(found.place)
+      // Always once more, after that: whatever ended their right before it was noted didn't find it.
+      const still = await createCan(on, now)({ kind: 'member', personId: person }, ACTIONS[of.kind], of)
+      return found && still ? files.playLink(found.place) : null
     }) satisfies PlayLink,
     move,
   }

@@ -1,5 +1,6 @@
 import type { CircleId, PersonId, ReadingId, TurnId } from '@anvaya/shared'
-import { peopleIn, startAnew, whileWatched } from '../../access/sight'
+import { peopleWhoSee, startAnew, whileWatched } from '../../access/sight'
+import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { filesOfReadings, forgetMadeOf, forgetTranslationsOf } from '../../jobs'
 import { forgetApprovedShowsOf } from '../theatre'
@@ -47,17 +48,13 @@ export async function forgetWhatAiMadeOf(tx: DatabasePort, trash: Bin, person: P
 }
 
 async function whoReadsWhatAiMadeOf(tx: DatabasePort, person: PersonId): Promise<PersonId[]> {
-  const circles = await tx.query<{ id: CircleId }>(
-    `select distinct circle_id as id from thread join turn on turn.thread_id = thread.id
-      where turn.author_id = $1 and exists (select 1 from derived where derived.turn_id = turn.id)
-     union select circle_id from letter
-      where from_id = $1 and exists (select 1 from letter_made where letter_made.letter_id = letter.id)`,
+  const made = await tx.query<Seen>(
+    `select 'turn' as kind, id from turn where author_id = $1 and exists (select 1 from derived where turn_id = turn.id)
+     union all
+     select 'letter', id from letter where from_id = $1 and exists (select 1 from letter_made where letter_id = letter.id)`,
     [person],
   )
-  return peopleIn(
-    tx,
-    circles.map(({ id }) => id),
-  )
+  return peopleWhoSee(tx, made)
 }
 
 /** For an account that closes. What it asked for stays with the circle, without a name. */

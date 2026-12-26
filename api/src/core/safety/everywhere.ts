@@ -1,4 +1,5 @@
 import type { PersonId } from '@anvaya/shared'
+import { ONLY_IF_OPENED } from '../../access/opened'
 import { isClosedFile } from '../../access/safe'
 import { startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -26,7 +27,7 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
       const content = await contentOf(linkSecret, thing)
       await watched(tx, which, now(), () =>
         tx.query(
-          `update safety_check set status = 'checking', about = null, content = $2, pending = $3::jsonb, attempts = 0,
+          `update safety_check set status = 'checking', about = null, opened_at = ${ONLY_IF_OPENED}, content = $2, pending = $3::jsonb, attempts = 0,
                 began_at = now(), next_try_at = now(), closed_since = case when status = 'fine' then now() else closed_since end
           where ${which.kind}_id = $1 and status = any($4) and coalesce(about, 'child_sexual') = 'child_sexual'`,
           [which.id, content, JSON.stringify(thing), opens ? ['held', 'unsure'] : OPEN],

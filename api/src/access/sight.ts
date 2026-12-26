@@ -27,10 +27,23 @@ export async function whileWatched<T>(tx: DatabasePort, things: readonly Seen[],
   const before = await sightOf(tx, all)
   const outcome = await change()
   const after = await sightOf(tx, all)
-  const gone = without(before.sees, after.sees)
+  // What only opens later was seen by nobody yet, however soon that is.
+  const isOpen = await openByNow(tx, [...before.sees, ...after.sees])
+  const [saw, see] = [before.sees.filter(isOpen), after.sees.filter(isOpen)]
+  const gone = without(saw, see)
   noteLost(tx, lostFiles(gone, before.files, after.files))
-  await tell(tx, gone, without(after.sees, before.sees))
+  await tell(tx, gone, without(see, saw))
   return outcome
+}
+
+/** What opens before the change is saved can be seen for that moment, so it counts as open a little early. */
+const A_MOMENT = 0.1
+
+async function openByNow(tx: DatabasePort, seen: Sees[]): Promise<(one: Sees) => boolean> {
+  if (seen.every(({ opens }) => opens === null)) return () => true
+  const [clock] = await tx.query<{ now: number }>('select extract(epoch from clock_timestamp())::float8 as now')
+  const now = (clock?.now ?? Infinity) + A_MOMENT
+  return ({ opens }) => opens === null || opens <= now
 }
 
 /** For a change too big to list: a circle that closes, somebody who leaves. Their open screens clear everything. */
@@ -90,6 +103,7 @@ export async function peopleAround(db: DatabasePort, person: string): Promise<Pe
   )
 }
 
+/** Now. Nobody who can't see any of it is among them, because it is held, waits, or is hidden from them. */
 export async function peopleWhoSee(db: DatabasePort, things: readonly Seen[]): Promise<PersonId[]> {
   return (await whoSees(db, things)).map(({ personId }) => personId)
 }
@@ -162,7 +176,7 @@ async function tell(tx: DatabasePort, gone: Sees[], opened: Sees[]): Promise<voi
   if (gone.length + opened.length === 0) return
   const told = (kind: 'post' | 'memory') => `
     update ${kind}_circle set told_at = now()
-     where ${kind}_id in (select id from opened where kind = '${kind}') and told_at is null and shared_at <= now()`
+     where ${kind}_id in (select id from opened where kind = '${kind}') and told_at is null and shared_at <= clock_timestamp()`
   const columns = (some: Sees[]) => [
     some.map(({ personId }) => personId),
     some.map(({ kind }) => kind),

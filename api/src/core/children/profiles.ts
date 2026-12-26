@@ -1,10 +1,9 @@
 import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { peopleWhoSee, tellNew } from '../../access/sight'
-import type { Seen } from '../../access/sight'
+import { tellNew } from '../../access/sight'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
-import { forgetChildren } from './forgetting'
+import { forgetChildren, readersOf } from './forgetting'
 
 const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 
@@ -12,7 +11,7 @@ const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 const MOST = 12
 
 /** A nickname and an age group, which only their own adult ever sees. */
-export function createChildProfiles(db: DatabasePort, now: () => Date) {
+export function createChildProfiles(db: DatabasePort) {
   async function one(childId: ChildId): Promise<Child | null> {
     const [child] = await db.query<Child>(`select ${CHILD} from child where id = $1`, [childId])
     return child ?? null
@@ -49,7 +48,7 @@ export function createChildProfiles(db: DatabasePort, now: () => Date) {
           `update child set name = $2, age_band = $3 where id = $1 returning ${CHILD}`,
           [childId, name, ageBand],
         )
-        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId, now()))
+        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId))
         return child ?? null
       })
     },
@@ -65,19 +64,6 @@ export function createChildProfiles(db: DatabasePort, now: () => Date) {
       })
     },
   }
-}
-
-/** Whoever has the nickname on their screen: it stands on what was made for the child. */
-async function readersOf(tx: DatabasePort, childId: ChildId, now: Date): Promise<PersonId[]> {
-  const made = await tx.query<{ kind: 'post' | 'letter' | 'turn'; id: string }>(
-    `select 'post' as kind, id from post where child_id = $1 union all select 'letter', id from letter where child_id = $1
-     union all select 'turn', id from turn where child_id = $1`,
-    [childId],
-  )
-  return peopleWhoSee(
-    tx,
-    made.map(({ kind, id }): Seen => (kind === 'letter' ? { kind, id, now } : { kind, id })),
-  )
 }
 
 /** Two at once wait for each other here, also in different circles, or both would get the last place. */

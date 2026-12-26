@@ -1,4 +1,5 @@
 import type { CircleId, PersonId, Sharing } from '@anvaya/shared'
+import { noteWhenItOpens } from '../../access/opened'
 import { isSignedWith, signedWith } from '../../access/secret-token'
 import { whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -7,11 +8,11 @@ import { createWaiting } from './waiting'
 import type { Shared, Wait } from './waiting'
 import { whyNotShared } from './why-not'
 import type { NotShared } from './why-not'
-import { hold, readSharing } from './reading'
+import { hold, readBefore, readSharing } from './reading'
 
 export { AFTER_THE_WAIT, createWaiting } from './waiting'
 export type { Waiting } from './waiting'
-export { forgetWaitingOf } from './waiting'
+export { forgetWaitingIn, forgetWaitingOf } from './waiting'
 export { waitsOf } from './reading'
 export { whyNotShared } from './why-not'
 export type { NotShared } from './why-not'
@@ -33,10 +34,15 @@ export function createSharing(needs: SharingNeeds) {
   const { db, linkSecret, safety, now } = needs
   const { shareWith } = createWaiting(needs)
 
-  /** What a yes stands for. Whoever joined or left since, or a child in it, makes it another. */
-  const saidOf = (author: PersonId, { kind, id, circleId }: InCircle, found: Omit<Sharing, 'mark'>) => {
+  /**
+   * What a yes stands for. Whoever joined or left since, a child in it, or other words make it another. So does a yes
+   * that has counted already: sent again after a stop, it shares nothing.
+   */
+  async function saidOf(on: DatabasePort, author: PersonId, which: InCircle, found: Omit<Sharing, 'mark'>) {
     const people = found.people.map(({ personId }) => personId).toSorted()
-    return `share/${JSON.stringify([author, kind, id, circleId, people, found.hasChild, found.opensAt !== null])}`
+    const { hasChild, isShared, opensAt } = found
+    const before = await readBefore(on, which)
+    return `share/${JSON.stringify([author, which.kind, which.id, which.circleId, people, hasChild, isShared, opensAt !== null, before])}`
   }
 
   const read = (on: DatabasePort, author: PersonId, which: InCircle) => readSharing(on, needs, author, which, now())
@@ -45,10 +51,10 @@ export function createSharing(needs: SharingNeeds) {
     /** Shares nothing. Null for a circle they aren't in. */
     async see(author: PersonId, which: InCircle): Promise<Sharing | null> {
       const found = await read(db, author, which)
-      return found && { ...found, mark: await signedWith(linkSecret, saidOf(author, which, found)) }
+      return found && { ...found, mark: await signedWith(linkSecret, await saidOf(db, author, which, found)) }
     },
 
-    /** Sharing it again changes nothing, not even when it arrived. */
+    /** Sharing it again changes nothing, not even when it arrived. So a phone that lost the answer can be sure. */
     async share(author: PersonId, { mark, ...which }: InCircle & { mark: string }): Promise<Outcome> {
       const { circleId, ...thing } = which
       const shared = await db.transaction<Outcome>(async (tx) => {
@@ -59,8 +65,12 @@ export function createSharing(needs: SharingNeeds) {
         const found = await read(tx, author, which)
         if (!found) return 'invalid_request'
         if (found.isShared) return 'shared'
-        if (!(await isSignedWith(linkSecret, saidOf(author, which, found), mark))) return 'look_again'
+        if (!(await isSignedWith(linkSecret, await saidOf(tx, author, which, found), mark))) return 'look_again'
         await shareWith(tx, thing, [circleId], found.opensAt !== null)
+        await tx.query(`update ${thing.kind} set shared_before = shared_before || $2::uuid where id = $1`, [
+          thing.id,
+          circleId,
+        ])
         await safety.mark(tx, thing)
         return 'shared'
       })
@@ -78,6 +88,7 @@ export function createSharing(needs: SharingNeeds) {
             circleId,
           ]),
         )
+        await noteWhenItOpens(tx, thing)
       }),
   }
 }

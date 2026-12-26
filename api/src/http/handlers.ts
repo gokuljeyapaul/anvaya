@@ -198,7 +198,11 @@ export function createHandlers({
       return DONE
     },
 
-    seeQuestion: (_input, { caller }) => stories.seeQuestion(caller),
+    seeQuestion: async (_input, { caller }) => {
+      const question = await stories.seeQuestion(caller)
+      if (!question) throw new AppError('link_unusable')
+      return question
+    },
     startAnswerUpload: async (input, { caller }) => {
       const upload = await stories.startAnswerUpload(caller, input)
       if (!upload) throw new AppError('link_unusable')

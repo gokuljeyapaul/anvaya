@@ -87,10 +87,17 @@ const opened = (kind: 'post' | 'memory') => `
         where told_at is null and shared_at <= now()
           and exists (select 1 from safety_check looked where looked.${kind}_id = waited.${kind}_id and looked.status = 'fine')
         order by ${kind}_id, circle_id limit 1000 for update skip locked)
-    returning ${kind}_id as id)`
+    returning ${kind}_id as id, circle_id)`
+/** Only those in the circle where it opened, and not whoever could see it before, somewhere else or as its author. */
 const readers = (kind: 'post' | 'memory') => `
-  select watcher.id from ${kind} join person watcher on watcher.id in (${KINDS[kind].people})
-   where ${kind}.id in (select id from opened_${kind}) and watcher.login_id is not null and ${KINDS[kind].sees}`
+  select watcher.id from opened_${kind} opened join ${kind} on ${kind}.id = opened.id
+    join circle_member member on member.circle_id = opened.circle_id and member.removed_at is null
+    join person watcher on watcher.id = member.person_id
+   where watcher.login_id is not null and watcher.id <> ${kind}.${kind === 'post' ? 'author_id' : 'owner_id'} and ${KINDS[kind].sees}
+     and not exists (
+       select 1 from ${kind}_circle elsewhere join circle_member also on also.circle_id = elsewhere.circle_id
+        where elsewhere.${kind}_id = ${kind}.id and elsewhere.told_at is not null and elsewhere.shared_at <= now()
+          and also.person_id = watcher.id and also.removed_at is null)`
 
 const EVERY_MINUTE = `
   with old as (delete from change where created_at < now() - interval '1 day'),

@@ -433,6 +433,10 @@ Arjun shares a page of his diary with the whole family, sees it, and stops it be
 - **What opens** arrives then, on a timeline and in a list, and not when it was shared.
 - **The yes** is a mark that stands for the people in that circle, for the child, and for whether it waits. It is made with our own secret and kept nowhere. Joining and sharing wait for each other, so nobody can slip in between.
 - **Who would see it** lists everybody in the circle but oneself, as the list of members does. So it can't tell somebody who has blocked them.
+- **A yes counts once,** and only for the words it was given for. After a stop, or once the thing was changed, a phone that sends it again shares nothing and has to ask anew. While it is still shared, sending the same yes again changes nothing, and is answered as before.
+- **When something comes to be for a child** that lies in a memory of the same person, that memory waits anew too, also where it was open.
+- **Somebody who joins while something waits** sees it once it opens, as they see everything else that the circle has.
+- **Only the circle where it opens** hears that there is something new. Whoever could see it somewhere else already hears nothing, and neither does anybody when it was held.
 - **Changes** are kept for a day, and say what is gone and that there is something new. Something that can be seen again by the time a screen asks isn't named. What is too much to list, such as a whole circle, is `startAnew`. When a child's profile goes, that is so for everybody who could see the nickname.
 - **One place in the code** knows for each kind who can see it. Whatever may end that, is done through that place: it looks who could see the thing before and who can after, and writes down the difference in the same transaction. A kind that isn't there doesn't compile.
 - **Something new** is written down when it opens, by the regular minute's work for what has waited. So a screen may hear of it up to a minute later, though it can be seen on time.

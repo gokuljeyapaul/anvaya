@@ -1,31 +1,33 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { mayHear } from '../../access/hearing'
-import { isOpenIn, SOON } from '../../access/seeing-posts'
-import { startAnew } from '../../access/sight'
+import { peopleWhoSee, startAnew } from '../../access/sight'
+import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 
-/** The nickname goes from everything that was made for the child, wherever that stands, so everybody's screens start anew. */
+/** What was made for these children, wherever that stands. */
+async function madeFor(tx: DatabasePort, children: ChildId[]): Promise<Seen[]> {
+  return tx.query<Seen>(
+    ['post', 'letter', 'turn']
+      .map((kind) => `select '${kind}' as kind, id from ${kind} where child_id = any($1::uuid[])`)
+      .join(' union all '),
+    [children],
+  )
+}
+
+/** Whoever has the nickname of a child on their screen. */
+export const readersOf = async (tx: DatabasePort, child: ChildId): Promise<PersonId[]> =>
+  peopleWhoSee(tx, await madeFor(tx, [child]))
+
+/** The nickname goes from everything that was made for the child, so the screens of whoever saw it there start anew. */
 export async function forgetChildren(tx: DatabasePort, which: { id: ChildId }[]): Promise<void> {
   const ids = which.map(({ id }) => id)
   if (ids.length === 0) return
-  const readers = await tx.query<{ id: PersonId }>(
-    `select guardian_id as id from child where id = any($1::uuid[])
-     union select member.person_id from circle_member member
-       join post_circle at on at.circle_id = member.circle_id join post on post.id = at.post_id
-      where post.child_id = any($1::uuid[]) and member.removed_at is null and ${isOpenIn('at', SOON)}
-     union select person_id from letter_delivery join letter on letter.id = letter_id
-      where letter.child_id = any($1::uuid[]) and letter.opens_at <= ${SOON}
-     union select watcher.id from turn join thread on thread.id = turn.thread_id
-       join circle_member member on member.circle_id = thread.circle_id and member.removed_at is null
-       join person watcher on watcher.id = member.person_id
-      where turn.child_id = any($1::uuid[]) and ${mayHear('watcher.id', SOON)}`,
+  const made = await madeFor(tx, ids)
+  const adults = await tx.query<{ id: PersonId }>(
+    'with gone as (delete from child where id = any($1::uuid[]) returning guardian_id) select distinct guardian_id as id from gone',
     [ids],
   )
-  await startAnew(
-    tx,
-    readers.map(({ id }) => id),
-  )
-  await tx.query('delete from child where id = any($1::uuid[])', [ids])
+  // Only now, so that nothing opens with the nickname after we looked.
+  await startAnew(tx, [...adults.map(({ id }) => id), ...(await peopleWhoSee(tx, made))])
 }
 
 /**
