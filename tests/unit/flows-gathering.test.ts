@@ -97,6 +97,22 @@ describe('a question that gathers the family', () => {
     flow.close()
   })
 
+  it.each(['checking', 'held', 'disputed'])(
+    'nobody else can be asked instead while a question is %s',
+    async (status) => {
+      const question = (check: object) => ({ ...further, turns: [turn('q3', 'question', { check })] })
+      const waitingFor = [{ threadId: 't3', teller: appa }]
+      const handing = async (check: object) => {
+        const { flow, seen } = open({ seeGathering: gathering([first, question(check)], { waitingFor }) })
+        await flow.open()
+        flow.close()
+        return seen().parts[1]?.mayHandOver
+      }
+      expect(await handing({ status })).toBe(false)
+      expect(await handing({ status: 'fine' })).toBe(true)
+    },
+  )
+
   it('marks only what was heard, in the thread where it was told', async () => {
     const seeNews = list([
       { threadId: 't2', turnId: 's2' },
@@ -183,6 +199,20 @@ describe('adding a side', () => {
     expect(backend.times('seeSideHint')).toBe(0)
     expect(backend.asked.at(-1)?.input).toEqual({ threadId: 't1', said: { kind: 'audio', audioId: 'a' } })
     expect(flow.now()).toMatchObject({ show: 'writing', trouble: 'sides_full', recorder: { is: 'recorded' } })
+    flow.close()
+  })
+
+  it('stays on the page, typed and spoken, when its story is no longer there for them', async () => {
+    const missing = { seeSideHint: no('not_found'), addSide: no('not_found') }
+    const { flow } = await open({ ...missing, seeConsents: list([{ kind: 'ai_processing', granted: true }]) })
+    flow.write('It rained.')
+    await flow.send()
+    expect(flow.now()).toMatchObject({ show: 'writing', words: 'It rained.', trouble: 'no_story_yet' })
+    await flow.record()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flow.stop()
+    await flow.send()
+    expect(flow.now()).toMatchObject({ show: 'writing', recorder: { is: 'recorded' }, trouble: 'no_story_yet' })
     flow.close()
   })
 })

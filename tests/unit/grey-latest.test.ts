@@ -1,25 +1,20 @@
-import type { GatheringCard, ThreadId } from '@anvaya/shared'
+import type { GatheringCard } from '@anvaya/shared'
 import { describe, expect, it } from 'vitest'
 import { kindOfLatest } from '../../web-grey/src/parts/latest'
 
-const [first, other] = ['first', 'other'] as unknown as [ThreadId, ThreadId]
-const latest = (kind: GatheringCard['latest']['kind'], threadId = first, sides = 0) =>
-  kindOfLatest({ latest: { kind, threadId } as GatheringCard['latest'], sides }, first)
+const latest = (kind: GatheringCard['latest']['kind'], more: { isSide?: true } = {}) =>
+  kindOfLatest({ kind, ...more } as GatheringCard['latest'])
 
 describe('what came last on the card of a gathering', () => {
-  it('is a story when somebody told the one that was asked for', () => {
+  it('is a story when somebody told what was asked for, also when somebody else was asked', () => {
     expect(latest('story')).toBe('story')
-    // Somebody told a side before, and the story comes last.
-    expect(latest('story', first, 1)).toBe('story')
-    // Somebody else was asked the same.
-    expect(latest('story', other)).toBe('story')
   })
 
-  it('never calls a side a story, because the card doesn’t say which it is', () => {
-    expect(latest('story', other, 1)).toBe('added')
+  it('never calls a side a story', () => {
+    expect(latest('story', { isSide: true })).toBe('added')
   })
 
-  it('stays a question or a reply, wherever it is', () => {
-    expect([latest('question', other, 1), latest('reply', other, 1)]).toEqual(['question', 'reply'])
+  it('stays a question or a reply', () => {
+    expect([latest('question'), latest('reply')]).toEqual(['question', 'reply'])
   })
 })

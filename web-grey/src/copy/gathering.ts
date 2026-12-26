@@ -55,7 +55,8 @@ export const gathering = {
       offline: 'No connection. What you said is still here.',
       signed_out: 'You were signed out. Sign in, and it is added. What you said is still here.',
       check_needed: 'One thing first.',
-      no_story_yet: 'There is no story here that the circle can hear, so nothing can be added.',
+      no_story_yet:
+        'There is no story here that the circle can hear, so nothing can be added. What you said or wrote is still here.',
       sides_full: 'You have added as many sides here as one can. Delete one first, or start a new story.',
       too_many_files: 'You have sent as much as one can in a day. Try again tomorrow, or write it instead.',
       storage_full: 'There is no more room for your recordings. Delete one first, or write it instead.',

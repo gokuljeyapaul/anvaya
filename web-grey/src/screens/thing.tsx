@@ -105,7 +105,7 @@ function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: 
 function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; children: ReactNode }) {
   const copy = useWords()
   return (
-    <Page title={fromWhom(whoIs(seen, letter.from, copy), copy.thing)} back="/">
+    <Page title={fromWhom(whoIs(seen, letter.from, copy), copy.thing)} back={backTo(letter.circles[0])}>
       <About forChild={letter.forChild}>
         <span>{toWhom(letter, seen, copy)}</span>
       </About>

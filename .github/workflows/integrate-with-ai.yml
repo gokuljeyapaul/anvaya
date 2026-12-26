@@ -3,11 +3,12 @@ name: Integrate with a model
 # After a pull request with the label "integrate-it" was filmed, a model connects its screens to the backend, and an owner
 # finds the result in the branch integrated/<number>. docs/INTEGRATE_WITH_AI.md says how.
 #
-# GitHub starts this from our main branch, whatever a pull request changes here. The jobs "ask" and "remark" have the key and
-# run nothing of a pull request. The jobs called "play" and "check" run it and have no key.
+# GitHub starts this from our main branch, whatever a pull request changes here. The jobs "ask" and "remark" have the keys
+# and run nothing of a pull request. The jobs called "play" and "check" run it and have no key.
 #
 # Each job with the key asks once more who may, in a step that has no key, because somebody may start only that job again.
-# These jobs wait for one another, as the plan at Ollama is shared. A run that asks nothing takes no place in that queue.
+# These jobs wait for one another, as the plan at Ollama is shared, and as each has to know what the one before paid. A run
+# that asks nothing takes no place in that queue.
 on:
   workflow_run:
     workflows: [integrate-it]
@@ -82,6 +83,7 @@ jobs:
     environment: staging
     permissions:
       actions: read
+      checks: read
       contents: read
       issues: read
       pull-requests: read
@@ -104,7 +106,9 @@ jobs:
         if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/remark.js
         env:
+          TOKEN_FACTORY_KEY: ${{ secrets.TOKEN_FACTORY_KEY }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          SPENT: ${{ steps.still.outputs.spent }}
           HEAD: ${{ needs.may.outputs.head }}
           MAIN: ${{ needs.may.outputs.main }}
           WORK: ${{ runner.temp }}/work
@@ -128,6 +132,7 @@ jobs:
     environment: staging
     permissions:
       actions: read
+      checks: read
       contents: read
       issues: read
       pull-requests: read
@@ -151,7 +156,9 @@ jobs:
         if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
+          TOKEN_FACTORY_KEY: ${{ secrets.TOKEN_FACTORY_KEY }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          SPENT: ${{ steps.still.outputs.spent }}
           ROUND: '1'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
@@ -241,6 +248,7 @@ jobs:
     environment: staging
     permissions:
       actions: read
+      checks: read
       contents: read
       issues: read
       pull-requests: read
@@ -281,7 +289,9 @@ jobs:
         if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
+          TOKEN_FACTORY_KEY: ${{ secrets.TOKEN_FACTORY_KEY }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          SPENT: ${{ steps.still.outputs.spent }}
           ROUND: '2'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
@@ -372,6 +382,7 @@ jobs:
     environment: staging
     permissions:
       actions: read
+      checks: read
       contents: read
       issues: read
       pull-requests: read
@@ -412,7 +423,9 @@ jobs:
         if: steps.still.outputs.go == 'yes'
         run: node scripts/integrate/ai/ask.js
         env:
+          TOKEN_FACTORY_KEY: ${{ secrets.TOKEN_FACTORY_KEY }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          SPENT: ${{ steps.still.outputs.spent }}
           ROUND: '3'
           NUMBER: ${{ needs.may.outputs.number }}
           HEAD: ${{ needs.may.outputs.head }}
@@ -498,6 +511,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       actions: read
+      checks: read
       contents: write
       issues: read
       pull-requests: write

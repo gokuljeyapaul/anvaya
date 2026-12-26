@@ -47,7 +47,17 @@ export async function must(method, path, body) {
   const answer = await ask(method, path, body)
   if (answer.status >= 200 && answer.status < 300) return answer.body
   // Without the address, which could hold a name.
-  throw new Error(`GitHub answered ${String(answer.status)} to ${method} ${path.replaceAll(/[^/]*\d[^/]*/g, '…')}`)
+  const said = `GitHub answered ${String(answer.status)}`
+  throw new Said(said, `${said} to ${method} ${path.replaceAll(/[^/]*\d[^/]*/g, '…')}`)
+}
+
+/** An error whose words are all our own, or a number, so anybody may read them. Never put into it what somebody else wrote. */
+export class Said extends Error {
+  /** @param {string} said @param {string} [more] for whoever may see everything */
+  constructor(said, more = said) {
+    super(more)
+    this.said = said
+  }
 }
 
 /** Every page of a list. @param {string} path @returns {Promise<any[]>} */

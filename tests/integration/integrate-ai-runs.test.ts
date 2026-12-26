@@ -41,7 +41,10 @@ describe('the scripts that ask a model', () => {
 
   it('say in one line that there is no key, and ask nobody', async () => {
     const { code, said, outputs } = await run('ask')
-    expect([code, outputs, said.trim().split('\n').length]).toEqual([0, '', 1])
+    const lines = said.trim().split('\n')
+    // And one for GitHub, so that nobody takes this job for one that paid.
+    expect([code, outputs, lines.length]).toEqual([0, '', 2])
+    expect(lines).toContain('::notice title=Paid at Token Factory::INR 0.0000')
   })
 
   it('connect a design, and put it in a branch of its own, on top of the designer’s', async () => {
