@@ -72,9 +72,20 @@ class Walk {
   }
   private async disputes() {
     if (!('check' in must(await seePost(this.on.arjun.call, this.id)))) return false
+    const before = await this.disputesSoFar()
     must(await dispute(this.on.arjun.call, postOf(this.id)))
+    const isHeard = (await this.disputesSoFar()) !== before
+    if (!isHeard && this.rules.mustHearDispute()) throw new Error('Nobody heard a dispute')
+    if (!isHeard) return false
     this.rules.disputes()
     return true
+  }
+  private async disputesSoFar() {
+    const { rows } = await this.on.world.db.query<{ so: number }>(
+      'select coalesce(sum(disputes), 0)::int as so from admin_case where thing_id = $1',
+      [this.id],
+    )
+    return rows[0]?.so
   }
   private async admin(says: 'open' | 'closed', found?: { id: string }) {
     const { call } = this.on.lakshmi
