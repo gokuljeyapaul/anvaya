@@ -64,9 +64,10 @@ export async function findThread(
   return thread ?? null
 }
 
-/** For whoever asked it, as SQL over `turn`. */
+/** For whoever asked it, as SQL over `turn`. One that was kept back never opens. */
 export const opensAt = (viewer: Param) =>
-  `case when turn.author_id = ${viewer} and ${isWaiting('turn')} then ${isoTime('turn.opens_at')} end`
+  `case when turn.author_id = ${viewer} and ${isWaiting('turn')} and not turn.is_kept_back
+    then ${isoTime('turn.opens_at')} end`
 
 type About = 'title' | 'changedAt' | 'check'
 /** As the database gives it. */

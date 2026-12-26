@@ -111,6 +111,24 @@ describe('a question for a child who is kept out since', () => {
     }
   })
 
+  it('no longer says when it opens, not in its thread, nor with its story, nor in the list', async () => {
+    const { world, arjun, meera, circle } = family
+    world.change({ shareWaitMinutes: 10 })
+    const { id } = must(await asks(arjun.call, circle, meera, 'Who cooked?', { forChildId: childId })).thread
+    await world.settle()
+    const finds = async () =>
+      JSON.stringify([
+        must(await send(arjun.call, 'seeThread', { threadId: id })),
+        must(await seeGathering(arjun.call, id)),
+        must(await send(arjun.call, 'seeThreads', { circleId: circle.id })),
+      ])
+    expect((await finds()).split('"opensAt"')).toHaveLength(4)
+    await keepOut()
+    const found = await finds()
+    expect(found).toContain('"isKeptBack":true')
+    expect(found).not.toContain('"opensAt"')
+  })
+
   it('can still be answered by another parent, who knows of the child', async () => {
     const { arjun, meera, circle } = family
     const { id } = must(await asks(arjun.call, circle, meera, 'Which song?', { forChildId: childId })).thread
