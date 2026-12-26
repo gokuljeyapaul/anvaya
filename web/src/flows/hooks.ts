@@ -46,6 +46,7 @@ import { createSignUp } from './sign-up'
 import { createSounds } from './sounds'
 import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
+import { createSuggestedIn } from './suggested-in'
 import { createThing } from './thing'
 import type { Which } from './thing'
 import { createTimeline } from './timeline'
@@ -100,6 +101,8 @@ export const useChildCircles = (childId: ChildId) => useFlow(() => createChildCi
 export const useParentRequests = () => useFlow(() => createParentRequests(call))
 /** Who they are in one circle. */
 export const useMyTag = (circleId: CircleId) => useFlow(() => createMyTag(call, circleId))
+/** For right after joining. */
+export const useSuggestedIn = () => useFlow(() => createSuggestedIn(call))
 export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
 /** The stories a child finds, as their adult sees them. */
 export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))

@@ -67,6 +67,7 @@ export {
   useTell,
   useTimeline,
   useWaysIn,
+  useSuggestedIn,
   useThing,
 } from './hooks'
 export type { InviteState, NotJoined } from './invite'
