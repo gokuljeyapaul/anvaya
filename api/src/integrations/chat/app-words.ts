@@ -57,7 +57,10 @@ export function createAppWordsBy(chat: AppWordsChat): AppWordsPort {
     },
     async read(words) {
       const { answer, paise } = await chat.ask(read(words))
-      return { doubts: byId(answer, doubtIn), paise }
+      const doubts = byId(answer, doubtIn)
+      // It sometimes proposes the very same sentence, and then there is nothing wrong.
+      for (const { id, text } of words.sentences) if (doubts.get(id)?.better === text.trim()) doubts.delete(id)
+      return { doubts, paise }
     },
     async compare(words) {
       const { answer, paise } = await chat.ask(compare(words))
