@@ -5,7 +5,7 @@ import { EVIL, flow, result, step } from '../support/integrate'
 describe('text from the run', () => {
   it.each(EVIL)('is only words: %j', (text) => {
     const said = plain(text)
-    // eslint-disable-next-line no-control-regex -- That is what must not be there.
+
     expect(said).not.toMatch(/[@#[\]<>`*_~|\\$&{}\n\r\0\u200B\u202E]/)
     expect(said).not.toMatch(/https?:|www\.|\bGH-\d/i)
   })

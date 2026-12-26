@@ -65,7 +65,7 @@ describe('the issues', () => {
     user: { login: 'github-actions[bot]', type: 'Bot' },
     ...more,
   })
-  const whats = (gaps: object[], issues: object[]) =>
+  const whats = (gaps: ReturnType<typeof gap>[], issues: object[]) =>
     planIssues(gaps, issues).map(({ number, what }) => `${what} ${String(number)}`)
 
   it('are at most five new ones for each run', () => {

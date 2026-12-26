@@ -55,6 +55,7 @@ it('long waits are cut out of the film, and what comes after moves up', () => {
 })
 
 describe('the flows', () => {
+  // Asked aloud, so nobody types a question. FRONTEND.md has the names.
   it('use the step names that both designs agreed on, each once, with plain words', () => {
     expect(FLOWS.map(({ id }) => id)).toEqual(['ask', 'answer', 'listen'])
     for (const { id, title, steps } of FLOWS) {
@@ -67,7 +68,7 @@ describe('the flows', () => {
       }
     }
     const agreed =
-      'sign-in.email sign-in.password sign-in.go home.ask ask.who ask.question ask.record ask.stop ask.play-back ask.send ask.link answer.open answer.question answer.record answer.stop answer.play-back answer.send answer.thanks home.new-answer listen.play listen.words listen.ask-next'
+      'sign-in.email sign-in.password sign-in.go home.ask ask.who ask.record ask.stop ask.play-back ask.send ask.link answer.open answer.question answer.record answer.stop answer.play-back answer.ai-yes answer.send answer.thanks home.new-answer listen.play listen.words listen.yes-its-them listen.ask-next'
     expect(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => name))).toEqual(agreed.split(' '))
   })
 })

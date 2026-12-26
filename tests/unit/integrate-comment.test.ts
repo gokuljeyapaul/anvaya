@@ -41,6 +41,10 @@ describe('the comment', () => {
     expect(text).not.toContain('played to the end')
   })
 
+  it('says which flows were not filmed at all', () => {
+    expect(made(result())).toContain('**Appa answers**: not filmed this time')
+  })
+
   it('names the issues it has, and those that were too many', () => {
     const gap = { kind: 'marked', words: 'A count', flow: 'ask', step: 1 }
     const issues = [

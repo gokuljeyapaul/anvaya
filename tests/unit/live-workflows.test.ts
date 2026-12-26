@@ -131,10 +131,13 @@ it('runs once a night, or by hand with one choice that begins at only showing', 
   expect(inside(choices.lost).default ?? '').toBe('')
 })
 
+/** Another workflow of this same commit needs no id. */
+const OURS = /^\.\/\.github\/workflows\/[\w-]+\.yml$/
+
 it('every action is the one we looked at, by its full commit id', async () => {
   for (const name of await workflowNames()) {
     const used = [...(await textOf(name)).matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)].map(([, action]) => action ?? '')
-    for (const action of used) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
+    for (const action of used.filter((one) => !OURS.test(one))) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
   }
 })
 
