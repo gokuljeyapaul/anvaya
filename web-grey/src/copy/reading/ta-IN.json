@@ -1,0 +1,862 @@
+{
+  "doubts": {
+    "account.passkey": {
+      "to": "அதற்குப் பதிலாக பாஸ்கீ பயன்படுத்துங்கள்",
+      "by": "another free AI",
+      "doubts": [
+        {
+          "kind": "grammar",
+          "why": "The object of 'use' needs the accusative case ending.",
+          "better": "அதற்குப் பதிலாக பாஸ்கீயைப் பயன்படுத்துங்கள்"
+        }
+      ]
+    },
+    "post.send": {
+      "to": "இதைப் பகிர்ந்து கொள்ளுங்கள்",
+      "by": "another free AI",
+      "doubts": [
+        {
+          "kind": "button",
+          "why": "It is written as a full polite request instead of a short button label.",
+          "better": "இதைப் பகிருங்கள்"
+        }
+      ]
+    },
+    "view.before.ways": {
+      "to": "கடவுச்சொல் அல்லது பாஸ்கீயைச் சேர்க்கவும்.",
+      "by": "another free AI",
+      "doubts": [
+        {
+          "kind": "literary",
+          "why": "கடவுச்சொல் and சேர்க்கவும் are formal written words, not the everyday spoken words the rules ask for.",
+          "better": "பாஸ்வேர்ட் அல்லது பாஸ்கீயைச் சேருங்கள்."
+        }
+      ]
+    },
+    "time.findHint": {
+      "to": "ஆண்டு தெரிந்தால் போதும். மாதம் மற்றும் தேதியும் தெரிந்தால் அதையும் சேர்க்கவும்.",
+      "by": "another free AI",
+      "doubts": [
+        {
+          "kind": "literary",
+          "why": "சேர்க்கவும் is an official written imperative; the spoken respectful form is சேருங்கள்.",
+          "better": "ஆண்டு தெரிந்தால் போதும். மாதம் மற்றும் தேதியும் தெரிந்தால் அதையும் சேருங்கள்."
+        }
+      ]
+    }
+  },
+  "changed": {
+    "account.passkey": {
+      "to": "அதற்குப் பதிலாக பாஸ்கீ பயன்படுத்துங்கள்",
+      "was": "அதற்கு பதிலாக பாஸ்கீ (passkey) பயன்படுத்துங்கள்",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "signUp.trouble.no_passkey": {
+      "to": "பாஸ்கீ உருவாக்கப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+      "was": "பாஸ்கீ (passkey) உருவாக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது கடவுச்சொல்லைப் பயன்படுத்தவும்.",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "join.trouble.no_passkey": {
+      "to": "பாஸ்கீ உருவாக்கப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+      "was": "பாஸ்கீ (passkey) உருவாக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது கடவுச்சொல்லைப் பயன்படுத்தவும்.",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "signUp.text": {
+      "to": "உங்களுக்கும் நீங்கள் நேசிக்கும் மக்களுக்கும்.",
+      "was": "உங்களுக்கும் நீங்கள் நேசிக்கும்வர்களுக்கும்.",
+      "why": [
+        "The form நேசிக்கும்வர்களுக்கும் is not a correct Tamil word for 'the people you love'."
+      ]
+    },
+    "signUp.trouble.password_too_long": {
+      "to": "இந்தக் கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றைத் தேர்வு செய்யுங்கள்.",
+      "was": "இந்த கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றை தேர்வு செய்யுங்கள்.",
+      "why": [
+        "The object ending ஒன்றை needs the standard த் before தேர்வு."
+      ]
+    },
+    "join.trouble.password_too_long": {
+      "to": "இந்தக் கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றைத் தேர்வு செய்யுங்கள்.",
+      "was": "இந்த கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றை தேர்வு செய்யுங்கள்.",
+      "why": [
+        "The object ending ஒன்றை needs the standard த் before தேர்வு."
+      ]
+    },
+    "waysIn.trouble.password_too_long": {
+      "to": "இந்தக் கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றைத் தேர்வு செய்யுங்கள்.",
+      "was": "இந்த கடவுச்சொல் மிக நீளமாக உள்ளது. தயவுசெய்து சிறிய ஒன்றை தேர்வு செய்யுங்கள்.",
+      "why": [
+        "The object ending ஒன்றை needs the standard த் before தேர்வு."
+      ]
+    },
+    "newcomer.callNameHint": {
+      "to": "உதாரணமாக அப்பா அல்லது பாட்டி. இதை நீங்கள் மட்டும் தான் பார்ப்பீர்கள். இதைக் காலியாக விடலாம்.",
+      "was": "உதாரணமாக அப்பா அல்லது பாட்டி. இதை நீங்கள் மட்டும் தான் பார்ப்பீர்கள். இதை காலியாகவும் விடலாம்.",
+      "why": [
+        "It needs the standard sandhi இதைக் before காலியாக, and the added உம் says \"also\", which is not in the English."
+      ]
+    },
+    "newcomer.trouble.circle_full": {
+      "to": "இந்தக் குழு நிரம்பிவிட்டது.",
+      "was": "இந்தக் குழு நிறைவடைந்துவிட்டது.",
+      "why": [
+        "நிறைவடைந்துவிட்டது means completed or ended, not full."
+      ]
+    },
+    "invite.open": {
+      "to": "ஒருவரை அழையுங்கள்",
+      "was": "ஒருவரை அழைப்போம்",
+      "why": [
+        "It says “let’s invite someone,” not the button’s instruction “Invite somebody.”"
+      ]
+    },
+    "invite.theirPlace": {
+      "to": "{name} அவர்களை அழையுங்கள்",
+      "was": "{name} அவர்களை அழைப்போம்",
+      "why": [
+        "It says “let’s invite {name},” not the button’s instruction “Invite {name}.”"
+      ]
+    },
+    "invite.another": {
+      "to": "வேறொருவரை அழையுங்கள்",
+      "was": "வேறொருவரை அழைப்போம்",
+      "why": [
+        "It says “let’s invite somebody else,” not the button’s instruction “Invite somebody else.”"
+      ]
+    },
+    "join.title": {
+      "to": "{from} அவர்கள் உங்களை அழைக்கிறார்கள்",
+      "was": "{from} உங்களை அழைக்கிறது",
+      "why": [
+        "அழைக்கிறது treats the person as a thing; a person needs the respectful plural form."
+      ]
+    },
+    "join.noAccount": {
+      "to": "எனக்குக் கணக்கு இல்லை",
+      "was": "எனக்கு கணக்கு இல்லை",
+      "why": [
+        "It needs the standard sandhi க் before கணக்கு: எனக்குக் கணக்கு."
+      ]
+    },
+    "join.unusable.text": {
+      "to": "ஒருவேளை இது ஏற்கனவே பயன்படுத்தப்பட்டிருக்கலாம், அல்லது பழையதாக இருக்கலாம். தயவுசெய்து புதிய அழைப்பைக் கேளுங்கள்.",
+      "was": "ஒருவேளை இது ஏற்கனவே பயன்படுத்தப்பட்டிருக்கலாம், அல்லது பழையதாக இருக்கலாம். தயவுசெய்து புதிய அழைப்பை கேளுங்கள்.",
+      "why": [
+        "The accusative form before கேளுங்கள் needs the standard linking க்."
+      ]
+    },
+    "join.trouble.too_many_tries": {
+      "to": "இந்த இணைய இணைப்பிலிருந்து இன்று அதிக கணக்குகள் உருவாக்கப்பட்டுள்ளன. உங்கள் அழைப்பு இன்னும் செல்லுபடியாகும். உங்கள் அழைப்பு இப்போது மொபைல் டேட்டாவில் வேலை செய்யலாம், அல்லது நாளை வேலை செய்யலாம்.",
+      "was": "இந்த இணைய இணைப்பிலிருந்து இன்று அதிக கணக்குகள் உருவாக்கப்பட்டுள்ளன. உங்கள் அழைப்பு இன்னும் செல்லுபடியாகும். இப்போது மொபைல் டேட்டாவைப் பயன்படுத்தியோ அல்லது நாளையோ முயற்சி செய்யுங்கள்.",
+      "why": [
+        "It tells the reader to try instead of saying the invitation may work now or tomorrow."
+      ]
+    },
+    "tell.trouble.offline": {
+      "to": "இணைய இணைப்பு இல்லை. உங்கள் கதை இந்தப் போனில் பாதுகாப்பாக உள்ளது.",
+      "was": "இணைய இணைப்பு இல்லை. உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது.",
+      "why": [
+        "இந்த before போனில் needs the standard linking ப்."
+      ]
+    },
+    "tell.trouble.signed_out": {
+      "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். உள்நுழைந்து, பிறகு இதை அனுப்புங்கள். உங்கள் கதை இந்தப் போனில் பாதுகாப்பாக உள்ளது.",
+      "was": "நீங்கள் வெளியேற்றப்பட்டீர்கள். உள்நுழைந்து, பிறகு இதை அனுப்புங்கள். உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது.",
+      "why": [
+        "இந்த before போனில் needs the standard linking ப்."
+      ]
+    },
+    "tell.trouble.too_many_files": {
+      "to": "ஒரு நாளில் அனுப்பக்கூடிய அளவை நீங்கள் அனுப்பிவிட்டீர்கள். உங்கள் கதை இந்தப் போனில் பாதுகாப்பாக உள்ளது. நாளை அனுப்புங்கள்.",
+      "was": "ஒரு நாளில் அனுப்பக்கூடிய அளவை நீங்கள் அனுப்பிவிட்டீர்கள். உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது. நாளை அனுப்புங்கள்.",
+      "why": [
+        "இந்த before போனில் needs the standard linking ப்."
+      ]
+    },
+    "tell.trouble.storage_full": {
+      "to": "உங்கள் பதிவுகளைச் சேமிக்க இடம் இல்லை. முதலில் ஒன்றை நீக்குங்கள். உங்கள் கதை இந்தப் போனில் பாதுகாப்பாக உள்ளது.",
+      "was": "உங்கள் பதிவுகளைச் சேமிக்க இடம் இல்லை. முதலில் ஒன்றை நீக்குங்கள். உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது.",
+      "why": [
+        "இந்த before போனில் needs the standard linking ப்."
+      ]
+    },
+    "tell.trouble.said_not_them": {
+      "to": "இது அவர்கள் இல்லை என்று நீங்கள் சொன்னீர்கள், அதனால் நீங்கள் அவர்களுக்குத் தனிப்பட்ட எதையும் அனுப்ப முடியாது.",
+      "was": "இது அவர்கள் இல்லை என்று நீங்கள் சொன்னீர்கள், அதனால் அவர்களால் தனிப்பட்ட எதையும் அனுப்ப முடியாது.",
+      "why": [
+        "It says they cannot send anything, not that you cannot send anything to them."
+      ]
+    },
+    "ask.trouble.said_not_them": {
+      "to": "இது அவர்கள் இல்லை என்று நீங்கள் சொன்னீர்கள், அதனால் நீங்கள் அவர்களுக்குத் தனிப்பட்ட எதையும் அனுப்ப முடியாது.",
+      "was": "இது அவர்கள் இல்லை என்று நீங்கள் சொன்னீர்கள், அதனால் அவர்களால் தனிப்பட்ட எதையும் அனுப்ப முடியாது.",
+      "why": [
+        "It says they cannot send anything, not that you cannot send anything to them."
+      ]
+    },
+    "tell.trouble.failed": {
+      "to": "அது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சி செய்யுங்கள். உங்கள் கதை இந்தப் போனில் பாதுகாப்பாக உள்ளது.",
+      "was": "அது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சி செய்யுங்கள். உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது.",
+      "why": [
+        "இந்த before போனில் needs the standard linking ப்."
+      ]
+    },
+    "circle.people": {
+      "to": "ஆட்கள்",
+      "was": "உறவினர்கள்",
+      "why": [
+        "It says relatives, but the label means people or members."
+      ]
+    },
+    "circle.spoken": {
+      "to": "பேசிக் கேட்கப்பட்ட கேள்வி",
+      "was": "பேசி கேட்கப்பட்ட கேள்வி",
+      "why": [
+        "The verbal participle பேசி needs the linking க் before கேட்கப்பட்ட."
+      ]
+    },
+    "listen.spoken": {
+      "to": "பேசிக் கேட்கப்பட்ட கேள்வி",
+      "was": "பேசி கேட்கப்பட்ட கேள்வி",
+      "why": [
+        "The verbal participle பேசி needs the linking க் before கேட்கப்பட்ட."
+      ]
+    },
+    "circle.older": {
+      "to": "முன்பு வந்தவற்றைக் காட்டுங்கள்",
+      "was": "முன்பு வந்தவற்றை காட்டுங்கள்",
+      "why": [
+        "The accusative before காட்டுங்கள் needs the linking க்."
+      ]
+    },
+    "circle.olderFailed": {
+      "to": "முன்பு வந்தவை வரவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+      "was": "முன்பு வந்தவை வரவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "முயற்சிக்கவும் is an official imperative, not everyday speech."
+      ]
+    },
+    "thing.conversation": {
+      "to": "ஒரு உரையாடல். கேட்க அதைத் திறந்து விடுங்கள்.",
+      "was": "ஒரு உரையாடல். கேட்டுப் பார்க்க அதைத் திறக்கவும்.",
+      "why": [
+        "திறக்கவும் is an official imperative, not everyday speech."
+      ]
+    },
+    "gathering.waitingFor": {
+      "to": "{name} அவர்களுக்காகக் காத்திருக்கிறது",
+      "was": "{name} அவர்களுக்காக காத்திருக்கிறது",
+      "why": [
+        "The postposition ஆக needs the linking க் before a consonant in standard written Tamil."
+      ]
+    },
+    "waysIn.passkeys": {
+      "to": "பாஸ்கீகள்",
+      "was": "Passkeys",
+      "why": [
+        "P is not a letter of this language"
+      ]
+    },
+    "side.hint": {
+      "to": "இது ஒரு தனி கதையாக இருக்கலாம் என்று AI நினைக்கிறது.",
+      "was": "இது ஒரு தனி கதையாக இருக்கலாம் என்று AI நினைக்கின்றது.",
+      "why": [
+        "நினைக்கின்றது is a formal written verb; everyday speech uses நினைக்கிறது."
+      ]
+    },
+    "side.trouble.sides_full": {
+      "to": "உங்களால் சேர்க்கக்கூடிய அளவுக்குக் கருத்துகளை இங்கே சேர்த்துவிட்டீர்கள். முதலில் ஒன்றை நீக்குங்கள், அல்லது ஒரு புதிய கதையைத் தொடங்குங்கள்.",
+      "was": "உங்களால் சேர்க்கக்கூடிய அளவு கருத்துக்களை இங்கே சேர்த்துவிட்டீர்கள். முதலில் ஒன்றை நீக்குங்கள், அல்லது ஒரு புதிய கதையைத் தொடங்குங்கள்.",
+      "why": [
+        "The plural 'கருத்துக்களை' is wrong and 'அளவு' needs the dative 'அளவுக்கு'."
+      ]
+    },
+    "side.trouble.too_many_files": {
+      "to": "ஒரு நாளில் அனுப்பக்கூடிய அளவுக்கு நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சி செய்யுங்கள், அல்லது அதற்குப் பதிலாக எழுதுங்கள்.",
+      "was": "ஒரு நாளில் அனுப்பக்கூடிய அளவு நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சிக்கவும், அல்லது அதற்குப் பதிலாக எழுதவும்.",
+      "why": [
+        "'அளவு' needs the dative form 'அளவுக்கு' before what was sent."
+      ]
+    },
+    "ask.trouble.too_many_files": {
+      "to": "ஒரு நாளில் அனுப்பக்கூடிய அளவுக்கு நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சி செய்யுங்கள், அல்லது அதற்குப் பதிலாக எழுதுங்கள்.",
+      "was": "ஒரு நாளில் அனுப்பக்கூடிய அளவு நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சிக்கவும், அல்லது அதற்குப் பதிலாக எழுதவும்.",
+      "why": [
+        "'அளவு' needs the dative form 'அளவுக்கு' before what was sent."
+      ]
+    },
+    "me.signOut": {
+      "to": "இந்தப் போனில் வெளியேறுங்கள்",
+      "was": "இந்த போனில் இருந்து வெளியேறவும்",
+      "why": [
+        "The standard written form is 'இந்தப் போனில்', not 'இந்த போனில் இருந்து' for 'on this phone'."
+      ]
+    },
+    "waysIn.passkeyHint": {
+      "to": "பாஸ்கீ இருந்தால் எதையும் நினைவில் கொள்ளத் தேவையில்லை. உங்கள் விரல் ரேகை, முகம் அல்லது போன் கோட் மூலம் இந்த போன் உங்களை அடையாளம் காணும்.",
+      "was": "பாஸ்கீ (passkey) இருந்தால் எதையும் நினைவில் கொள்ளத் தேவையில்லை. உங்கள் விரல் ரேகை, முகம் அல்லது போன் கோட் மூலம் இந்த போன் உங்களை அடையாளம் காணும்.",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "waysIn.addPasskey": {
+      "to": "இந்தப் போனில் பாஸ்கீயைப் பயன்படுத்துங்கள்",
+      "was": "இந்த போனில் பாஸ்கீ-யைப் பயன்படுத்துங்கள்",
+      "why": [
+        "The hyphen is not standard Tamil spelling; the case ending should be joined to the Tamilized word."
+      ]
+    },
+    "waysIn.go.add_passkey": {
+      "to": "பாஸ்கீயைப் பயன்படுத்துங்கள்",
+      "was": "பாஸ்கீ-யைப் பயன்படுத்துங்கள்",
+      "why": [
+        "The hyphen is not standard Tamil spelling; the case ending should be joined to the Tamilized word."
+      ]
+    },
+    "waysIn.go.remove": {
+      "to": "பாஸ்கீயை நீக்குங்கள்",
+      "was": "பாஸ்கீ-யை நீக்குங்கள்",
+      "why": [
+        "The hyphen is not standard Tamil spelling; the case ending should be joined to the Tamilized word."
+      ]
+    },
+    "waysIn.go.password": {
+      "to": "புதிய பாஸ்வேர்டைச் சேமியுங்கள்",
+      "was": "புதிய பாஸ்வேர்டைச் சேமிக்கவும்",
+      "why": [
+        "சேமிக்கவும் is a formal written instruction, not everyday spoken Tamil."
+      ]
+    },
+    "waysIn.go.firstPassword": {
+      "to": "பாஸ்வேர்டைச் சேமியுங்கள்",
+      "was": "பாஸ்வேர்டைச் சேமிக்கவும்",
+      "why": [
+        "சேமிக்கவும் is a formal written instruction, not everyday spoken Tamil."
+      ]
+    },
+    "waysIn.removing": {
+      "to": "இந்தப் பாஸ்கீயை நீக்க வேண்டுமா?",
+      "was": "இந்த பாஸ்கீ-யை நீக்க வேண்டுமா?",
+      "why": [
+        "The hyphen is not standard Tamil spelling; the case ending should be joined to the Tamilized word."
+      ]
+    },
+    "waysIn.removeText": {
+      "to": "இது இனி உங்கள் கணக்கைத் திறக்காது. உங்கள் ரிகவரி கோடும் முடிந்துவிடும், அதன் பிறகு நீங்கள் புதிய ஒன்றைப் பெறலாம்.",
+      "was": "இது இனி உங்கள் கணக்கைத் திறக்காது. உங்கள் ரிகவரி கோட்-உம் முடிந்துவிடும், அதன் பிறகு நீங்கள் புதிய ஒன்றைப் பெறலாம்.",
+      "why": [
+        "The hyphen is not standard Tamil spelling; கோட் and உம் should be written as one word."
+      ]
+    },
+    "waysIn.noPassword": {
+      "to": "உங்களுக்குப் பாஸ்வேர்டு இல்லை.",
+      "was": "உங்களுக்கு பாஸ்வேர்டு இல்லை.",
+      "why": [
+        "The dative உங்களுக்கு needs the linking ப் before பாஸ்வேர்டு in standard written Tamil."
+      ]
+    },
+    "waysIn.addPassword": {
+      "to": "ஈமெயிலையும் பாஸ்வேர்டையும் சேருங்கள்",
+      "was": "ஈமெயில் மற்றும் பாஸ்வேர்டைச் சேர்க்கவும்",
+      "why": [
+        "சேர்க்கவும் is formal written Tamil, not the everyday spoken imperative."
+      ]
+    },
+    "waysIn.proofByPhone": {
+      "to": "அது நீங்கள்தானா என்று உங்கள் போன் கேட்கும்.",
+      "was": "அது நீங்கள் தானா என்று உங்கள் போன் கேட்கும்.",
+      "why": [
+        "நீங்கள் and தானா must be written together as நீங்கள்தானா in standard Tamil."
+      ]
+    },
+    "waysIn.did.removed_passkey": {
+      "to": "பாஸ்கீ நீக்கப்பட்டது. பழைய கோட் இனி வேலை செய்யாது என்பதால், புதிய ரிகவரி கோட் ஒன்றைப் பெறுங்கள்.",
+      "was": "பாஸ்கீ நீக்கப்பட்டது. பழைய கோட் இனி வேலை செய்யாது என்பதால், புதிய ரிகவரி கோட் ஒன்றைப்பெறுங்கள்.",
+      "why": [
+        "The words ஒன்றைப் and பெறுங்கள் are wrongly joined; they need a space."
+      ]
+    },
+    "waysIn.trouble.wrongFirst": {
+      "to": "அது வேலை செய்யவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது வேறு மின்னஞ்சலைப் பயன்படுத்துங்கள்.",
+      "was": "அது வேலை செய்யவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது வேறு மின்னஞ்சலை பயன்படுத்தவும்.",
+      "why": [
+        "The -வும் imperative is formal written Tamil, not everyday speech."
+      ]
+    },
+    "waysIn.trouble.last_way_in": {
+      "to": "உள்ளே வர இது மட்டும்தான் வழி. முதலில் ஒரு பாஸ்வேர்டை அல்லது வேறு பாஸ்கீயைச் சேருங்கள்.",
+      "was": "உள்ளே வர இது மட்டும்தான் வழி. முதலில் ஒரு பாஸ்வேர்டு அல்லது வேறு பாஸ்கீயைச் சேர்க்கவும்.",
+      "why": [
+        "சேர்க்கவும் is the formal written imperative, not everyday spoken Tamil."
+      ]
+    },
+    "waysIn.trouble.too_many_tries": {
+      "to": "அதிகமாக முயற்சிக்கப்பட்டது. தயவுசெய்து சிறிது நேரம் காத்திருங்கள்.",
+      "was": "அதிகமாக முயற்சிக்கப்பட்டது. தயவுசெய்து சிறிது நேரம் காத்திருக்கவும்.",
+      "why": [
+        "காத்திருக்கவும் is the formal written imperative, not everyday spoken Tamil."
+      ]
+    },
+    "post.about.picture": {
+      "to": "9 புகைப்படங்கள் அல்லது வீடியோக்கள் வரை.",
+      "was": "ஒன்பது புகைப்படங்கள் அல்லது வீடியோக்கள் வரை.",
+      "why": [
+        "Numbers must be written as 0-9, not spelled out."
+      ]
+    },
+    "post.about.page": {
+      "to": "ஒரு கடிதம், ஒரு சமையல் குறிப்பு, அல்லது டைரியின் ஒரு பக்கம். அதை ஜன்னலுக்கு அருகில் சமமாக வையுங்கள்.",
+      "was": "ஒரு கடிதம், ஒரு சமையல் குறிப்பு, அல்லது டைரியின் ஒரு பக்கம். அதை ஜன்னலுக்கு அருகில் சமமாக வைக்கவும்.",
+      "why": [
+        "வைக்கவும் is the formal written imperative, not everyday spoken Tamil."
+      ]
+    },
+    "post.readNote": {
+      "to": "AI இதைச் செய்கிறது, இதில் தவறுகள் இருக்கலாம். மற்றவர்கள் பார்க்கும் முன் நீங்கள் வார்த்தைகளைச் சரிபாருங்கள்.",
+      "was": "AI இதைச் செய்கிறது, இதில் தவறுகள் இருக்கலாம். மற்றவர்கள் பார்ப்பதற்கு முன்னால் நீங்கள் வார்த்தைகளைச் சரிபார்க்கவும்.",
+      "why": [
+        "The imperative சரிபார்க்கவும் is official written Tamil, not the everyday spoken form required."
+      ]
+    },
+    "post.check.pages": {
+      "to": "AI இதை டைப் செய்துள்ளது. தயவுசெய்து சரிபார்த்து, தவறுகளைத் திருத்துங்கள். அந்தத் தாள் அதனுடன் இருக்கும்.",
+      "was": "AI இதை டைப் செய்துள்ளது. தயவுசெய்து சரிபார்த்து, தவறுகளை மாற்றுங்கள். அந்தத் தாள் அப்படியே இருக்கும்.",
+      "why": [
+        "The last sentence says the paper stays as it is, not that it stays with the post."
+      ]
+    },
+    "post.notRead.offline": {
+      "to": "இணைய இணைப்பு இல்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+      "was": "இணைய இணைப்பு இல்லை. மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "The imperative முயற்சிக்கவும் is official written Tamil, not the everyday spoken form required."
+      ]
+    },
+    "mine.translation.offline": {
+      "to": "இணைய இணைப்பு இல்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+      "was": "இணைய இணைப்பு இல்லை. மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "The imperative முயற்சிக்கவும் is official written Tamil, not the everyday spoken form required."
+      ]
+    },
+    "post.notRead.signed_out": {
+      "to": "நீங்கள் வெளியேறிவிட்டீர்கள். கீழே உள்ள பகுதியில் உள்நுழைந்து, மீண்டும் முயற்சி செய்யுங்கள்.",
+      "was": "நீங்கள் வெளியேற்றப்பட்டீர்கள். கீழே உள்ள பகுதியில் உள்நுழைந்து, மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "The imperative முயற்சிக்கவும் is official written Tamil, not the everyday spoken form required."
+      ]
+    },
+    "post.slow.note": {
+      "to": "உண்மையான கடிதம் உங்கள் நகரங்களுக்கு இடையே செல்வது போல, இதற்குச் சில நாட்கள் ஆகும்.",
+      "was": "உண்மையான கடிதங்கள் நகரங்களுக்கு இடையே செல்வது போல, இதற்கு சில நாட்கள் ஆகும்.",
+      "why": [
+        "It changes 'a real letter between your cities' to plural 'letters between cities' and omits 'your'."
+      ]
+    },
+    "post.send": {
+      "to": "இதைப் பகிர்ந்து கொள்ளுங்கள்",
+      "was": "பகிர்ந்து கொள்ளுங்கள் {it}",
+      "why": [
+        "it needs no curly brackets, and has {it}"
+      ]
+    },
+    "post.sendToMore": {
+      "to": {
+        "one": "{count} குழுவுடன் பகிர்ந்து கொள்ளுங்கள்",
+        "other": "{count} குழுக்களுடன் பகிர்ந்து கொள்ளுங்கள்"
+      },
+      "was": {
+        "one": "{count} குழுக்களுடன் பகிர்ந்து கொள்ளுங்கள்",
+        "other": "{count} குழுக்களுடன் பகிர்ந்து கொள்ளுங்கள்"
+      },
+      "why": [
+        "With count one the noun must be singular, but the plural 'குழுக்கள்' is used."
+      ]
+    },
+    "post.trouble.file_refused": {
+      "to": "அந்த வகையான கோப்பை எங்களால் காட்ட முடியாது. மற்ற அனைத்தும் இங்கேயே உள்ளன.",
+      "was": "இந்த வகை கோப்பை எங்களால் காட்ட முடியாது. மற்ற அனைத்தும் இங்கேயே உள்ளன.",
+      "why": [
+        "The English says 'that kind', but the Tamil says 'this kind'."
+      ]
+    },
+    "post.trouble.file_too_big": {
+      "to": "கோப்புகளில் ஒன்று மிகவும் பெரியதாக உள்ளது. அதை நீக்குங்கள் அல்லது சிறிய கோப்பைத் தேர்ந்தெடுங்கள்.",
+      "was": "ஒரு கோப்பு மிகப்பொரியதாக உள்ளது. அதை நீக்குங்கள் அல்லது சிறிய கோப்பைத் தேர்ந்தெடுங்கள்.",
+      "why": [
+        "The word 'மிகப்பொரியதாக' is misspelled; the standard form is 'மிகவும் பெரியதாக'."
+      ]
+    },
+    "post.trouble.too_many_files": {
+      "to": "ஒரு நாளில் பகிரக்கூடிய அளவை நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சி செய்யுங்கள் அல்லது வார்த்தைகளை மட்டும் பகிருங்கள்.",
+      "was": "ஒரு நாளில் பகிரக்கூடிய அளவை நீங்கள் அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சிக்கவும் அல்லது வார்த்தைகளை மட்டும் பகிரவும்.",
+      "why": [
+        "The closing forms 'முயற்சிக்கவும்' and 'பகிரவும்' are official written imperatives, not everyday speech."
+      ]
+    },
+    "post.trouble.storage_full": {
+      "to": "உங்கள் கோப்புகளைச் சேமிக்க இடமில்லை. முதலில் ஒன்றை நீக்குங்கள் அல்லது வார்த்தைகளை மட்டும் பகிருங்கள்.",
+      "was": "உங்கள் கோப்புகளைச் சேமிக்க இடமில்லை. முதலில் ஒன்றை நீக்குங்கள் அல்லது வார்த்தைகளை மட்டும் பகிரவும்.",
+      "why": [
+        "The closing 'பகிரவும்' is an official written imperative, not everyday speech."
+      ]
+    },
+    "post.trouble.not_found": {
+      "to": "நீங்கள் இனி அந்தக் குழுவில் இல்லை. வேறொரு குழுவைத் தேர்ந்தெடுங்கள்.",
+      "was": "நீங்கள் இனி அந்த குழுவில் இல்லை. வேறொரு குழுவைத் தேர்ந்தெடுங்கள்.",
+      "why": [
+        "The standard sandhi before க is missing: it should be 'அந்தக் குழுவில்'."
+      ]
+    },
+    "post.trouble.failed": {
+      "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சி செய்யுங்கள். அனைத்தும் இங்கேயே உள்ளன.",
+      "was": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும். அனைத்தும் இங்கேயே உள்ளன.",
+      "why": [
+        "The imperative 'முயற்சிக்கவும்' is an official written form, not everyday speech."
+      ]
+    },
+    "mine.sure.delete": {
+      "to": "இது எல்லாக் குழுக்களிலிருந்தும் நிரந்தரமாக நீக்கப்படும்.",
+      "was": "இது எல்லா குழுக்களிலிருந்தும் நிரந்தரமாக நீக்கப்படும்.",
+      "why": [
+        "The word எல்லா needs the sandhi க் before the hard consonant in குழுக்கள்."
+      ]
+    },
+    "mine.trouble.taken_out": {
+      "to": "இது அந்தக் குழுவிலிருந்து நீக்கப்பட்டது, அதனால் மீண்டும் அங்கு செல்ல முடியாது.",
+      "was": "இது அந்த குழுவிலிருந்து நீக்கப்பட்டது, அதனால் மீண்டும் அங்கு செல்ல முடியாது.",
+      "why": [
+        "The word அந்த needs the sandhi க் before the hard consonant in குழு."
+      ]
+    },
+    "mine.status.waits_for_you": {
+      "to": "அது {name} அவர்கள்தான் என்று நீங்கள் உறுதி செய்த பிறகு அவர்களுக்குக் கிடைக்கும்",
+      "was": "அது{name} அவர்கள்தான் என்று நீங்கள் உறுதி செய்த பிறகு அவர்களுக்குக் கிடைக்கும்",
+      "why": [
+        "The {name} placeholder is glued to அது and must be separated by a space."
+      ]
+    },
+    "language.trouble.not_saved": {
+      "to": "இந்தப் போனில் மொழி மாறியது, ஆனால் உங்கள் விவரக்குறிப்பில் மாறவில்லை. மீண்டும் ஒருமுறை முயற்சி செய்ய அதைத் தொடவும்.",
+      "was": "இந்த போனில் மொழி மாறியது, ஆனால் உங்கள் விவரக்குறிப்பில் மாறவில்லை. மீண்டும் ஒருமுறை முயற்சி செய்ய அதைத் தொடவும்.",
+      "why": [
+        "'இந்த' before 'போன்' needs the standard sandhi form 'இந்தப்'."
+      ]
+    },
+    "back": {
+      "to": "பின்செல்",
+      "was": "பின்னால்",
+      "why": [
+        "'பின்னால்' means behind or later, not the navigation action 'Back'."
+      ]
+    },
+    "stop": {
+      "to": "நிறுத்துங்கள்",
+      "was": "நிறுத்து",
+      "why": [
+        "'நிறுத்து' is an informal singular command, not respectful to the reader."
+      ]
+    },
+    "trouble.offline.text": {
+      "to": "எங்களால் Anvaya உடன் தொடர்பு கொள்ள முடியவில்லை. இந்தப் போனில் இணையத்தைச் சரிபார்த்து, மீண்டும் முயற்சிக்கவும்.",
+      "was": "எங்களால் Anvaya-வை தொடர்பு கொள்ள முடியவில்லை. இந்த போனில் இணையத்தைச் சரிபார்த்து, மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "It uses 'இந்த' instead of 'இந்தப்' and joins 'தொடர்பு' without the needed த் after the accusative."
+      ]
+    },
+    "signIn.title": {
+      "to": "மீண்டும் நல்வரவு",
+      "was": "மீண்டும் வருக",
+      "why": [
+        "'மீண்டும் வருக' is a farewell-style 'come again', not the greeting 'Welcome back'."
+      ]
+    },
+    "signIn.go": {
+      "to": "உள்நுழையுங்கள்",
+      "was": "உள்நுழையுங்கள் {signIn}",
+      "why": [
+        "it needs no curly brackets, and has {signIn}"
+      ]
+    },
+    "signIn.passkey": {
+      "to": "பாஸ்கீ மூலம் உள்நுழையுங்கள்",
+      "was": "பாஸ்கீ (passkey) மூலம் உள்நுழையுங்கள்",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "signIn.trouble.no_passkey": {
+      "to": "இந்தப் போனில் உங்கள் பாஸ்கீ எதுவும் கிடைக்கவில்லை. தயவுசெய்து உங்கள் கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+      "was": "இந்த போனில் உங்கள் பாஸ்கீ (passkey) எதுவும் கிடைக்கவில்லை. தயவுசெய்து உங்கள் கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+      "why": [
+        "p is not a letter of this language"
+      ]
+    },
+    "signIn.trouble.wrong": {
+      "to": "இந்த மின்னஞ்சலும் கடவுச்சொல்லும் சரியாகப் பொருந்தவில்லை. தயவுசெய்து இரண்டையும் சரிபார்த்துக் கொள்ளுங்கள்.",
+      "was": "இந்த மின்னஞ்சலும் கடவுச்சொல்லும் சரியாகப் பொருந்தவில்லை. தயவுசெய்து இரண்டையும் சரிபார்க்கவும்.",
+      "why": [
+        "சரிபார்க்கவும் is an official written imperative, not everyday speech."
+      ]
+    },
+    "signIn.trouble.too_many_tries": {
+      "to": "இன்று பலமுறை தவறாக முயற்சி செய்துவிட்டீர்கள். தயவுசெய்து நாளை மீண்டும் வாருங்கள்.",
+      "was": "இன்று பலமுறை தவறாக முயற்சி செய்துவிட்டீர்கள். தயவுசெய்து நாளை மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "முயற்சிக்கவும் is an official written imperative, not everyday speech."
+      ]
+    },
+    "home.all": {
+      "to": {
+        "one": "அனைத்தும் {count}",
+        "other": "அனைத்தும் {count}"
+      },
+      "was": {
+        "one": "மொத்தம் {count}",
+        "other": "மொத்தம் {count}"
+      },
+      "why": [
+        "மொத்தம் means total, not All.",
+        "மொத்தம் means total, not All."
+      ]
+    },
+    "recording.listening": {
+      "to": "கேட்கிறது",
+      "was": "கவனிக்கிறது",
+      "why": [
+        "கவனிக்கிறது means paying attention, not the app listening to the microphone."
+      ]
+    },
+    "recording.listeningNote": {
+      "to": "நிதானமாகப் பேசுங்கள். நிறுத்த மீண்டும் அழுத்துங்கள்.",
+      "was": "நிதானமாகப் பேசுங்கள். நிறுத்துவதற்கு மீண்டும் அழுத்தவும்.",
+      "why": [
+        "அழுத்தவும் is an official written imperative, not everyday speech."
+      ]
+    },
+    "recording.play": {
+      "to": "உங்கள் பதிவைக் கேளுங்கள்",
+      "was": "உங்கள் பதிவைக் கேளுங்கள் {recording}",
+      "why": [
+        "it needs no curly brackets, and has {recording}"
+      ]
+    },
+    "recording.noMicrophone": {
+      "to": "உங்கள் குரல் எங்களுக்குக் கேட்கவில்லை. இந்தப் பக்கத்திற்காக மைக்ரோஃபோனுக்கு அனுமதி கொடுத்து, மீண்டும் அழுத்துங்கள்.",
+      "was": "உங்கள் குரல் கேட்கவில்லை. இந்த பக்கத்திற்கு மைக்ரோஃபோன் அனுமதியை அளித்து, மீண்டும் அழுத்துங்கள்.",
+      "why": [
+        "The spelling should be இந்தப் பக்கத்திற்கு, and அளித்து is not everyday for giving permission."
+      ]
+    },
+    "ask.somebodyElse": {
+      "to": "வேறு யாராவது",
+      "was": "வேறு யாராவது ஒருவரிடம்",
+      "why": [
+        "It is a button label, but it adds a dative ending as if answering to whom."
+      ]
+    },
+    "ask.placeholder": {
+      "to": "நீங்கள் என் வயதில் இருந்தபோது எதற்குப் பயந்தீர்கள்?",
+      "was": "எனது வயதில் நீங்கள் எதைக் கண்டு பயந்தீர்கள்?",
+      "why": [
+        "எதைக் கண்டு பயந்தீர்கள் means what did you fear seeing, not what were you afraid of."
+      ]
+    },
+    "ask.trouble.signed_out": {
+      "to": "நீங்கள் வெளியேறிவிட்டீர்கள். உள்நுழையுங்கள், பிறகு அனுப்புங்கள். உங்கள் கேள்வி இங்கேயே உள்ளது.",
+      "was": "நீங்கள் வெளியேற்றப்பட்டீர்கள். உள்நுழைந்து, பிறகு அனுப்புங்கள். உங்கள் கேள்வி இங்கேயே உள்ளது.",
+      "why": [
+        "வெளியேற்றப்பட்டீர்கள் means you were expelled, not signed out."
+      ]
+    },
+    "ask.trouble.asked_enough": {
+      "to": "இன்று இதைப் பற்றிக் கேட்கக்கூடியது இத்துடன் முடிந்துவிட்டது. நீங்கள் நாளை மேலும் கேட்கலாம்.",
+      "was": "இன்று இதைப் பற்றி கேட்க வேண்டியவை முடிந்துவிட்டன. நீங்கள் நாளை மேலும் கேட்கலாம்.",
+      "why": [
+        "கேட்க வேண்டியவை says things that must be asked, not all that can be asked; பற்றி also needs க் before கேட்க."
+      ]
+    },
+    "sent.steps.0": {
+      "to": "அவர்கள் லிங்க்கைத் திறக்க வேண்டும். கணக்கோ, கடவுச்சொல்லோ தேவையில்லை.",
+      "was": "அவர்கள் லிங்க்கை திறக்க வேண்டும். கணக்கோ, கடவுச்சொல்லோ தேவையில்லை.",
+      "why": [
+        "The accusative லிங்க்கை needs the sandhi த் before திறக்க."
+      ]
+    },
+    "sent.share": {
+      "to": "லிங்க்கைப் பகிருங்கள்",
+      "was": "லிங்க்கை பகிருங்கள்",
+      "why": [
+        "The accusative லிங்க்கை needs the sandhi ப் before பகிருங்கள்."
+      ]
+    },
+    "sent.mustJoin.text": {
+      "to": "ஒரு ரகசிய லிங்க் முதல் கதைக்கு மட்டுமே. இந்தக் கேள்விக்குப் பதில் சொல்ல, அவர்களுக்கு ஒரு கணக்கு தேவை.",
+      "was": "ஒரு ரகசிய லிங்க் முதல் கதைக்கு மட்டுமே. இந்தக் கேள்விக்கு பதில் சொல்ல, அவர்களுக்கு ஒரு கணக்கு தேவை.",
+      "why": [
+        "The dative கேள்விக்கு needs the sandhi ப் before பதில்."
+      ]
+    },
+    "sent.mustJoin.failed": {
+      "to": "எங்களால் அழைப்பை உருவாக்க முடியவில்லை. இந்தக் குழுவை நடத்துபவரால் மட்டுமே இதைச் செய்ய முடியும்.",
+      "was": "எங்களால் அழைப்பை உருவாக்க முடியவில்லை. இந்த குழுவை நடத்துபவரால் மட்டுமே இதைச் செய்ய முடியும்.",
+      "why": [
+        "இந்த before குழுவை needs the standard க்."
+      ]
+    },
+    "answer.openHint": {
+      "to": "கேட்கப் பெரிய பட்டனை அழுத்துங்கள்.",
+      "was": "கேள்வியைக் கேட்க பெரிய பட்டனை அழுத்துங்கள்.",
+      "why": [
+        "The infinitive கேட்க needs the sandhi ப் before பெரிய."
+      ]
+    },
+    "answer.seeHint": {
+      "to": "பார்க்கப் பெரிய பட்டனை அழுத்துங்கள்.",
+      "was": "கேள்வியைப் பார்க்க பெரிய பட்டனை அழுத்துங்கள்.",
+      "why": [
+        "The infinitive பார்க்க needs the sandhi ப் before பெரிய."
+      ]
+    },
+    "answer.kept.text": {
+      "to": "இது இன்னும் அனுப்பப்படவில்லை. முடிந்தவுடன் இது தானாகவே சென்றுவிடும், நீங்கள் பிறகு இந்தப் பக்கத்தை மீண்டும் திறக்கும்போதும் சென்றுவிடும்.",
+      "was": "இது இன்னும் அனுப்பப்படவில்லை. முடிந்தவுடன் இது தானாகவே சென்றுவிடும், அல்லது நீங்கள் பிறகு இந்த பக்கத்தை திறக்கும் போதும் சென்றுவிடும்.",
+      "why": [
+        "அல்லது means 'or', but the English says the sending also happens when the page is opened later."
+      ]
+    },
+    "answer.refused.text": {
+      "to": "இது இன்னும் இந்தப் போனில் பாதுகாப்பாக உள்ளது, நீங்கள் அதைக் கேட்கலாம். தயவுசெய்து உங்களைக் கேட்டவரை அழைத்து, புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
+      "was": "இது இன்னும் இந்த போனில் பாதுகாப்பாக உள்ளது, நீங்கள் அதைக் கேட்கலாம். தயவுசெய்து உங்களைக் கேட்டவரிடம் அழைத்து, புதிய லிங்க் ஒன்றை கேளுங்கள்.",
+      "why": [
+        "அழை needs the person called as its object, not the dative உங்களைக் கேட்டவரிடம்."
+      ]
+    },
+    "answer.unusable.text": {
+      "to": "ஒருவேளை நீங்கள் ஏற்கனவே பதில் அளித்திருக்கலாம், அல்லது இது ஒரு வாரத்துக்கும் மேற்பட்ட பழையதாக இருக்கலாம். தயவுசெய்து புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
+      "was": "ஒருவேளை நீங்கள் ஏற்கனவே பதில் அளித்திருக்கலாம், அல்லது இது ஒரு வாரத்திற்கு முந்தையதாக இருக்கலாம். தயவுசெய்து புதிய லிங்க் ஒன்றை கேளுங்கள்.",
+      "why": [
+        "முந்தையதாக means 'earlier/one week old', not 'more than a week old'."
+      ]
+    },
+    "listen.words.failed": {
+      "to": "வார்த்தைகளை எழுத முடியவில்லை. குரல் பதிவு முழுவதும் இங்கே உள்ளது.",
+      "was": "வார்த்தைகளை எழுத முடியவில்லை. குரல் பதிவு மட்டும் இங்கே உள்ளது.",
+      "why": [
+        "மட்டும் means 'only', but the English says the whole recording is here."
+      ]
+    },
+    "children.trouble.name": {
+      "to": "இதைச் செல்லப் பெயராக வைக்க முடியாது. இணையதள முகவரி இல்லாமல் எழுதவும்.",
+      "was": "இதை செல்லப் பெயராக வைக்க முடியாது. இணையதள முகவரி இல்லாமல் எழுதவும்.",
+      "why": [
+        "இதை before செல்ல needs the standard sandhi இதைச்."
+      ]
+    },
+    "lend.record": {
+      "to": "சில வரிகளைச் சத்தமாக வாசிக்கவும்.",
+      "was": "சில வரிகளை சத்தமாக வாசிக்கவும்",
+      "why": [
+        "வரிகளை before சத்தமாக needs the standard sandhi வரிகளைச்."
+      ]
+    },
+    "lend.going": {
+      "to": "ஒரு நிமிடம்... தயவுசெய்து இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள்.",
+      "was": "ஒரு நிமிடம்... தயவுசெய்து இந்தப் பக்கத்தை அப்படியே வைத்திருங்கள்.",
+      "why": [
+        "அப்படியே வைத்திருங்கள் says keep it as it is, not keep it open."
+      ]
+    },
+    "lend.trouble.signed_out": {
+      "to": "நீங்கள் கணக்கிலிருந்து வெளியேறிவிட்டீர்கள். உள்நுழைந்து மீண்டும் முயற்சிக்கவும். உங்கள் பதிவு இன்னும் இங்கே உள்ளது.",
+      "was": "நீங்கள் வெளியேற்றப்பட்டீர்கள். மீண்டும் உள்நுழைந்து முயற்சிக்கவும். உங்கள் பதிவு இன்னும் இங்கே உள்ளது.",
+      "why": [
+        "வெளியேற்றப்பட்டீர்கள் says you were expelled, not signed out."
+      ]
+    },
+    "lend.trouble.not_found": {
+      "to": "நீங்கள் அந்த வட்டங்களில் ஒன்றில் இனி இல்லை. தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+      "was": "நீங்கள் அந்த வட்டங்களில் இப்போது இல்லை. தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+      "why": [
+        "It leaves out one of those circles and says you are not in those circles."
+      ]
+    },
+    "aloud.noVoices": {
+      "to": "நீங்கள் பயன்படுத்தக்கூடிய வகையில் யாரும் தங்கள் குரலை வழங்கவில்லை. இருந்தாலும், ஒரு கதையைச் சாதாரணக் குரலில் வாசிக்க முடியும்.",
+      "was": "நீங்கள் பயன்படுத்தக்கூடிய வகையில் யாரும் தங்கள் குரலை வழங்கவில்லை. இருந்தாலும், ஒரு கதையை சாதாரணக் குரலில் வாசிக்க முடியும்.",
+      "why": [
+        "The accusative form கதையை needs the standard linking ச் before ச in written Tamil."
+      ]
+    },
+    "aloud.status.failed": {
+      "to": "அதை வாசிக்க முடியவில்லை. நீங்கள் அதை மீண்டும் கேட்கலாம்.",
+      "was": "அதை வாசிக்க முடியவில்லை. நீங்கள் மீண்டும் முயற்சி செய்யலாம்.",
+      "why": [
+        "முயற்சி செய்யலாம் means try again, not ask for it again."
+      ]
+    },
+    "aloud.delete": {
+      "to": "அனைவருக்கும் இதை நீக்குங்கள்.",
+      "was": "அனைவருக்கும் தெரியும்படி இதை நீக்குங்கள்",
+      "why": [
+        "தெரியும்படி means so that everyone knows, not for everybody."
+      ]
+    },
+    "shelf.none": {
+      "to": "இன்னும் எதுவும் இல்லை. சத்தமாகச் சொல்லப்பட்ட ஒரு கதையைத் திறந்து, அங்கே அதைத் தேர்வு செய்யுங்கள்.",
+      "was": "இன்னும் எதுவும் இல்லை. வாய்மொழியாகக் கூறப்பட்ட ஒரு கதையைத் திறந்து, அங்கிருந்து அதைத் தேர்வு செய்யுங்கள்.",
+      "why": [
+        "வாய்மொழியாகக் கூறப்பட்ட is a formal written phrase; everyday speech would say சத்தமாகச் சொல்லப்பட்ட."
+      ]
+    },
+    "view.give": {
+      "to": "{name} அவர்களுக்குப் போனைக் கொடுங்கள்.",
+      "was": "{name} அவர்களுக்கு போனை கொடுங்கள்",
+      "why": [
+        "The object and dative need their standard linking letters before the verb."
+      ]
+    },
+    "view.before.ways": {
+      "to": "கடவுச்சொல் அல்லது பாஸ்கீயைச் சேர்க்கவும்.",
+      "was": "கடவுச்சொல் அல்லது பாஸ்கீயைச் சேர்க்கவும்",
+      "why": [
+        "சேர்க்கவும் is an official written imperative; the spoken respectful form is சேருங்கள்."
+      ]
+    },
+    "view.notOpened": {
+      "to": "அது திறக்கவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+      "was": "அது திறக்கவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      "why": [
+        "முயற்சிக்கவும் is an official written imperative; people say முயற்சி செய்யுங்கள்."
+      ]
+    },
+    "view.leaveTrouble.no_passkey": {
+      "to": "பாஸ்கீ பயன்படுத்தப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது உங்கள் கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+      "was": "பாஸ்கீ பயன்படுத்தப்படவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது உங்கள் கடவுச்சொல்லைப் பயன்படுத்தவும்.",
+      "why": [
+        "முயற்சிக்கவும் and பயன்படுத்தவும் are official written imperatives; the spoken respectful forms are needed."
+      ]
+    },
+    "time.all": {
+      "to": "எல்லாவற்றையும் மீண்டும் காட்டுங்கள்.",
+      "was": "அனைத்தையும் மீண்டும் காட்டுங்கள்",
+      "why": [
+        "It uses the formal written word அனைத்தையும் for 'everything' instead of the everyday equivalent."
+      ]
+    },
+    "circles.order": {
+      "to": "நீங்கள் மூன்று வரை மேலே வைக்கலாம்; அவை முதலில் வரும். அதை நீங்கள் மட்டுமே பார்ப்பீர்கள்.",
+      "was": "முக்கியமான மூன்றை மட்டும் மேலே வைக்கலாம். இதை நீங்கள் மட்டுமே பார்ப்பீர்கள்.",
+      "why": [
+        "It adds 'important' and says 'only three' rather than 'up to three'."
+      ]
+    }
+  },
+  "vetted": {}
+}

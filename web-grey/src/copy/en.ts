@@ -1,0 +1,255 @@
+import type { Language } from '@anvaya/shared'
+import type {
+  AskTrouble,
+  ChangeTrouble,
+  ChildTrouble,
+  HandOver,
+  LanguageTrouble,
+  PageTrouble,
+  PlayTrouble,
+  PostTrouble,
+  PreviewTrouble,
+  SignInTrouble,
+  TagTrouble,
+  TellTrouble,
+  TranslationState,
+  Words,
+} from '../../../web/src/flows'
+import { withSameWords } from '../../../web/src/flows/same-words'
+import { say } from '../../../web/src/flows/say'
+import { answer } from './answer'
+import { begin } from './begin'
+import { children } from './children'
+import { circle } from './circle'
+import { gathering } from './gathering'
+import { lent } from './lent'
+import { me } from './me'
+import { post } from './post'
+import { shelf } from './shelf'
+import { view } from './view'
+import { time } from './time'
+import { together } from './together'
+
+const TRY_AGAIN = 'Try again'
+const OFFLINE = 'No connection. Please try again.'
+const FAILED = "That didn't work. Please try again in a moment."
+
+/** Every visible word of the grey design. Plain words, and never an error code. */
+export const en = withSameWords({
+  ...answer,
+  ...begin,
+  ...children,
+  ...circle,
+  ...gathering,
+  ...lent,
+  ...me,
+  ...post,
+  ...shelf,
+  ...view,
+  ...time,
+  ...together,
+  /** For the globe. Each language has its own name beside this. */
+  language: {
+    choose: 'Language',
+    alsoStories: 'Your stories come in it too, once you are signed in.',
+    byAi: 'AI translated these words, and nobody has checked them yet.',
+    trouble: {
+      not_loaded: 'That language did not come. Please try again.',
+      not_saved: 'It changed on this phone, but not in your profile. Tap it again to try once more.',
+    } satisfies Record<LanguageTrouble, string>,
+  },
+
+  back: 'Back',
+  loading: 'One moment…',
+  tryAgain: TRY_AGAIN,
+  stop: 'Stop',
+  somebody: 'Somebody',
+  /** Beside whoever asked, and never in their place. */
+  forChild: say('for {name}'),
+  bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
+
+  trouble: {
+    offline: {
+      title: 'No connection',
+      text: "We can't reach Anvaya. Check the internet on this phone, and try again.",
+    },
+    not_found: { title: 'Nothing here', text: "This page isn't there, or it isn't open to you." },
+    failed: { title: 'Something went wrong', text: 'It is our fault, not yours. Please try again in a moment.' },
+  } satisfies Record<Exclude<PageTrouble, 'signed_out'>, { title: string; text: string }>,
+
+  sound: {
+    offline: 'No connection, so it could not play. Try again.',
+    gettingReady: 'The sound is being made ready. It plays by itself in a moment.',
+    still_working: 'It takes longer than usual to make the sound ready. Try again in a moment.',
+    tap_again: 'Ready. Tap once more to listen.',
+    failed: 'The sound did not play. Please try again.',
+  } satisfies Record<PlayTrouble | 'gettingReady', string>,
+
+  signIn: {
+    title: 'Welcome back',
+    text: 'The voices of the people you love, in their own words.',
+    email: 'Email',
+    password: 'Password',
+    go: 'Sign in',
+    going: 'Signing in…',
+    passkey: 'Sign in with a passkey',
+    newHere: 'New here?',
+    trouble: {
+      no_passkey: 'No passkey of yours was found on this phone. Please use your password.',
+      wrong: "That email and password don't go together. Please check both.",
+      too_many_tries: 'Too many wrong tries today. Please come back tomorrow.',
+      offline: 'No connection. Please try again.',
+      failed: FAILED,
+    } satisfies Record<SignInTrouble, string>,
+  },
+
+  home: {
+    hello: say('Hello, {name}'),
+    answered: say('{name} has answered'),
+    listen: 'Listen now',
+    hearQuestion: 'Hear it',
+    nothingNew: 'Nothing new right now.',
+    askIdea: 'Is there something you always wanted to ask?',
+    you: 'You',
+    all: say({ other: 'All {count}' }),
+    hasNews: 'something new',
+    noCircles: "You aren't in a circle yet.",
+    alsoNew: 'Also new',
+    news: {
+      question: say('{name} has a question'),
+      story: say('{name} has told a story'),
+      reply: say('{name} has replied'),
+    },
+  },
+  circles: {
+    title: 'Your circles',
+    order: 'You can pin up to three, so that they come first. Only you see that.',
+    pin: 'Pin',
+    pinned: 'Pinned',
+    pinIt: say('Pin {circle}'),
+    pinnedIt: say('Pinned: {circle}'),
+    trouble: {
+      three_pinned: 'You have pinned three already. Unpin one first.',
+      offline: OFFLINE,
+      signed_out: 'You were signed out. Please load this page again.',
+      not_found: "You aren't in that circle any more.",
+      failed: FAILED,
+    } satisfies Record<'three_pinned' | PageTrouble, string>,
+    people: say({ one: 'Only you', other: '{count} people' }),
+    new: 'Something new',
+  },
+  recording: {
+    start: 'Start recording',
+    stop: 'Stop recording',
+    idle: 'Press and talk',
+    asking: 'Please allow the microphone',
+    listening: 'Listening',
+    listeningNote: 'Take your time. Press again to stop.',
+    recorded: 'Hear it first',
+    play: 'Listen to your recording',
+    stopPlaying: 'Stop playing',
+    again: 'Record it again',
+    tooShort: 'That was too short. Press once, talk, and press again.',
+    noMicrophone: "We can't hear you. Allow the microphone for this page, and press again.",
+    upTo: say({ one: 'You can talk for a minute.', other: 'You can talk for {count} minutes.' }),
+    left: say('{time} left'),
+  },
+  ask: {
+    title: 'What do you want to ask?',
+    who: 'Who do you ask?',
+    somebodyElse: 'Somebody else',
+    how: 'How',
+    say: 'Say it',
+    write: 'Write it',
+    words: 'Your question',
+    sayHint: 'If you say it instead, they hear your own voice.',
+    placeholder: 'What were you afraid of when you were my age?',
+    spokenFirst: 'You have recorded a question, so that one is sent.',
+    send: 'Send it',
+    sendTo: say('Send it to {name}'),
+    sending: 'Sending…',
+    nobody: { title: 'Nobody to ask yet', text: 'You can ask somebody once they are in one of your circles.' },
+    trouble: {
+      offline: 'No connection. Your question is still here.',
+      signed_out: 'You were signed out. Sign in, and then send it. Your question is still here.',
+      check_needed: 'One thing first.',
+      too_many_links: "That's all the private links for today. You can ask them tomorrow, or today if they join.",
+      links_full: 'Your private links have brought as much as we can keep. You can still ask them if they join.',
+      too_many_files: 'You have sent as much as one can in a day. Try again tomorrow, or write it instead.',
+      storage_full: 'There is no more room for your recordings. Delete one first, or write it instead.',
+      too_long: 'That is too long to send. Please record a shorter one.',
+      said_not_them: "You said that this isn't them, so you can't send them anything private.",
+      you_blocked_them: 'You have blocked them, so you can’t send them anything.',
+      not_waiting: 'There is a story now, or somebody else was asked instead already.',
+      asked_enough: 'That is all that can be asked about this today. You can ask more tomorrow.',
+      not_found: "They aren't in this circle any more, or you can't ask them here.",
+      already_sent: 'This was sent already, as it was before you changed it.',
+      failed: `${FAILED} Your question is still here.`,
+    },
+  },
+  sent: {
+    title: { link: say('Now send it to {name}'), joined: say('{name} has your question') },
+    joined: "It is waiting for them in Anvaya. You don't have to do anything else.",
+    steps: ['They open the link. No account, no password.', 'They hear you ask.', 'They press one button and talk.'],
+    link: 'The link',
+    share: 'Share the link',
+    shareText: say('{name}, I have a question for you. Open this and listen:'),
+    shared: {
+      shared: 'Sent on.',
+      copied: 'Copied. Now paste it in a message.',
+      not_possible: 'Hold the link to copy it.',
+    },
+    done: 'Back home',
+    mustJoin: {
+      title: say('{name} needs to join now'),
+      text: 'A private link is only for a first story. To answer this one, they need an account.',
+      invite: 'Make an invitation',
+      making: 'Making it…',
+      failed: "We couldn't make an invitation. Only somebody who runs the circle can.",
+      emailed: 'The invitation is on its way.',
+      shareText: say('{name}, come and join us on Anvaya:'),
+    },
+  },
+
+  listen: {
+    youAsked: say('You asked {to}'),
+    asks: say('{from} asked {to}'),
+    spoken: 'A spoken question',
+    hearQuestion: 'Hear the question',
+    story: 'In their own voice',
+    play: say('Listen to {name}'),
+    byAi: 'Written down by AI, which can be wrong. The recording is the original.',
+    words: {
+      waiting: 'The words are being written down. You can listen already.',
+      failed: "The words couldn't be written down. The recording is all here.",
+      daily_limit: 'The words come on another day. You can listen already.',
+      too_long: 'The recording is kept. It is too long to write down.',
+      unknown_length: "The recording is kept. It can't be written down.",
+      not_allowed: 'Only the voice, without written words.',
+    } satisfies Record<Exclude<Words['is'], 'ready'>, string>,
+    noWords: 'No words were heard in it.',
+    next: 'You could ask next',
+    nextByAi: 'An idea from AI',
+    replies: 'Replies',
+    reply: say('Listen to the reply from {name}'),
+  },
+})
+
+/** Some of these words are the same in every design, so only together is there one for each trouble. */
+en.ask.trouble satisfies Record<AskTrouble, unknown>
+en.tell.trouble satisfies Record<TellTrouble, unknown>
+en.children.trouble satisfies Record<ChildTrouble, unknown>
+en.post.trouble satisfies Record<PostTrouble, unknown>
+en.mine.trouble satisfies Record<ChangeTrouble, unknown>
+en.mine.translation satisfies Record<Exclude<TranslationState['is'], 'ready' | 'none'>, unknown>
+en.shelf.trouble satisfies Record<PreviewTrouble, unknown>
+en.view.trouble satisfies Record<NonNullable<HandOver['trouble']>, unknown>
+en.tag.trouble satisfies Record<TagTrouble, unknown>
+
+/**
+ * The languages that a page behind a private link may be in: nobody can agree to what they can't read. Add one only once
+ * people checked everything in `byPeople` in it. A test looks.
+ */
+export const forLinks: Language[] = []
+
+export { about } from './about'

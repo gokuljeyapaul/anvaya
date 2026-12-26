@@ -91,6 +91,12 @@ export const safety = {
     unblockThem: say('Unblock {name}'),
     did: { blocked: 'Blocked.', unblocked: 'Unblocked.' },
   }),
+  /** On the first page, while `openedAgainAt` is there. */
+  openedAgain: byPeople({
+    title: 'Your account is open again',
+    text: "It was closed for a while. Please look at how one can sign in, and take away what isn't yours.",
+    look: 'Look at it now',
+  }),
   dispute: byPeople({
     about: {
       sexual: 'It sounded as if it was about something sexual, and we are often wrong about that.',

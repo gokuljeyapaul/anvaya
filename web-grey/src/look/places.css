@@ -1,0 +1,318 @@
+/* THE PLACES. Faces, the ring of circles, lists and the bar. */
+.face {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sunk);
+  width: 46px;
+  height: 46px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  flex: none;
+}
+.face.large {
+  width: 60px;
+  height: 60px;
+  font-size: 1.5rem;
+}
+.face.small-face {
+  width: 30px;
+  height: 30px;
+  font-size: 0.9rem;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 16px 6px;
+}
+.people li,
+.people li button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.people li button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+.people li button[aria-expanded='true'] b {
+  text-decoration: underline;
+}
+
+.orbit {
+  position: relative;
+  width: 100%;
+  max-width: 372px;
+  aspect-ratio: 342 / 366;
+  margin: 0 auto;
+}
+.orbit::before {
+  content: '';
+  position: absolute;
+  inset: 13% 13% 17%;
+  border: 1.5px dashed var(--edge);
+  border-radius: 50%;
+}
+.planet {
+  position: absolute;
+  width: 100px;
+  margin: -38px 0 0 -50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  font-weight: 500;
+  text-align: center;
+}
+.planet > .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--ground);
+  border-radius: 8px;
+  padding: 0 4px;
+}
+.ball {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--raised);
+  border: 1.5px solid var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1;
+  position: relative;
+  flex: none;
+}
+.ball.you {
+  width: 88px;
+  height: 88px;
+  font-size: 2rem;
+  border: 0;
+  background: var(--sunk);
+}
+.dot {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--strong);
+  border: 3px solid var(--ground);
+}
+@media (max-width: 379px) {
+  /* The words belong close to the button that plays them. */
+  .teller .face {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .planet .ball {
+    width: 58px;
+    height: 58px;
+    font-size: 0.8125rem;
+    gap: 3px;
+  }
+  .planet .ball.you {
+    width: 62px;
+    height: 62px;
+    font-size: 1.5rem;
+  }
+  .planet {
+    width: 94px;
+    margin: -34px 0 0 -47px;
+    font-size: 0.8125rem;
+  }
+}
+.lines > li {
+  border-top: 1px solid var(--line);
+}
+.lines > li > a {
+  min-height: 72px;
+  padding: 9px 0;
+}
+/* With large letters the button goes below, and the name keeps its words whole. */
+.lines > .row {
+  flex-wrap: wrap;
+}
+.lines > .row > a {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.lines > .row > button {
+  margin: 9px 0 9px auto;
+}
+
+.bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
+}
+.bar > div {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 8px 24px max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  /* The middle one is as wide as its word, and stays in the middle. */
+  grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
+  justify-items: center;
+}
+.bar a {
+  min-width: 72px;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bar .ask {
+  min-width: 104px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  background: var(--strong);
+  color: var(--on-strong);
+  font-weight: 600;
+}
+
+/* A TIMELINE. The day beside each card, and above it when letters are large. */
+.entry {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 12px;
+}
+.when {
+  padding-top: 18px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--soft);
+}
+@media (max-width: 379px) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .when {
+    padding-top: 0;
+  }
+}
+.short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.written {
+  white-space: pre-wrap;
+}
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.about:empty {
+  display: none;
+}
+.seen,
+.tile {
+  width: 100%;
+  border-radius: var(--corner);
+  background: var(--raised);
+}
+.seen {
+  display: block;
+  max-height: 80dvh;
+  object-fit: contain;
+}
+.tile {
+  min-height: 180px;
+  padding: 18px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--soft);
+}
+
+/* SHARING */
+.ways.four {
+  grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr));
+}
+.ways.four button {
+  position: relative;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  font-size: 0.9375rem;
+}
+.take {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.take:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.picked {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.picked img,
+.picked video {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 18px;
+  background: var(--raised);
+}
+.option {
+  text-align: left;
+  gap: 2px;
+  padding: 12px 18px;
+}
+.option[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* WHAT THE FAMILY ADDED */
+.side {
+  border-left: 3px solid var(--line);
+  padding-left: 14px;
+}
+.big.on-strong {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.roomy-row {
+  padding: 12px 0;
+}
