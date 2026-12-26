@@ -32,7 +32,7 @@ async function toldIn(
   const file = join(folder, 'event.json')
   const head = { sha: 'abcdef0123', ref: '$(id);`id`', repo: { full_name: from } }
   const pull = { number: 12, title: '$(touch /tmp/evil) `id`', user: { login: who.author }, head }
-  const event = { action, label: { name: label }, sender: { login: who.sender } }
+  const event = { repository: { node_id: 'R_1' }, action, label: { name: label }, sender: { login: who.sender } }
   if (byHand !== undefined) {
     await writeFile(file, JSON.stringify({ inputs: { number: byHand }, sender: event.sender }))
     return file
