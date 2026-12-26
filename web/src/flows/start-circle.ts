@@ -8,8 +8,8 @@ import type { PageTrouble, Refused } from './page'
 import { newSendId } from './sharing'
 
 /**
- * `too_many_circles`: they are in as many as one person can be. Leaving one makes room. `already_sent`: it was started,
- * with the name from before. Lead them to their circles, where it is.
+ * `too_many_circles`: they are in as many as one person can be. Leaving one makes room.
+ * `already_sent`: it was started, with the name from before. Lead them to their circles, where it is.
  */
 export type StartCircleTrouble = 'name' | 'too_many_circles' | 'already_sent' | PageTrouble
 
