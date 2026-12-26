@@ -144,14 +144,16 @@ describe('a picture that an admin closed because of a child', () => {
   }
 
   it.each(['first', 'second'] as const)('stays closed after a yes of the %s admin to its author', async (who) => {
-    const text = `At the river ${CHILD}`
-    const id = await writes(family.arjun.call, text, [family.circle], { mediaIds: [await picture(WELL)] })
+    const id = await writes(family.arjun.call, WAR, [family.circle], { mediaIds: [await picture(WELL)] })
     await settles()
+    must(await dispute(family.arjun.call, postOf(id)))
+    await changes(id, { text: `At the river ${CHILD}` })
     await answers(id, 'child', 'closed')
     await changes(id, { text: WAR })
-    must(await dispute(family.arjun.call, postOf(id)))
+    const admin = { first, second }[who]
+    const answer = await decide(admin.call, await caseOf(admin, id, 'disputed'), 'open')
+    expect(answer).toMatchObject({ error: 'not_found' })
     await settles()
-    await answers(id, 'disputed', 'open', { first, second }[who])
     expect(await isOpen(id)).toBe(false)
     await changes(id, { text: 'Two' })
     await changes(id, { text: WAR })

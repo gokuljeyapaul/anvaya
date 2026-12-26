@@ -1,5 +1,6 @@
 import type { Input } from '@anvaya/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { drops, NOTHING, watches } from '../support/calm'
 import { createChild, removeChild } from '../support/children'
 import { send } from '../support/circles'
 import { addSaid, addSide, asks, gatheredFamily, leaveGathering, says } from '../support/gatherings'
@@ -66,6 +67,18 @@ describe('a question for a child who is kept out since', () => {
     await world.settle()
     const memory = { title: 'My song', things: [put('media', said.audioId)] }
     must(await createMemory(appa.call, memory))
+  })
+
+  it('goes from open screens with what its asker added, and that comes to nobody afterwards', async () => {
+    const { world, arjun, appa } = family
+    const { id } = await says(arjun.call, asked, 'Take your time.')
+    await world.settle()
+    const hears = await watches(appa.call)
+    await keepOut()
+    expect(drops(await hears(), id)).toBe(true)
+    await says(arjun.call, asked, 'Or later.')
+    await world.settle()
+    expect(await hears()).toMatchObject(NOTHING)
   })
 
   it('can still be answered by another parent, who knows of the child', async () => {

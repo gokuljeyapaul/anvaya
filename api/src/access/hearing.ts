@@ -30,8 +30,8 @@ export const isWaiting = (turn: string, by: Clock = 'now()') =>
  * was kept out since or waits for a parent's yes. A parent of that child may still answer. What they told before stays
  * theirs, and they can go on from there.
  */
-export const isKeptFrom = (teller: Viewer) => `exists (
-  select 1 from turn asked where asked.thread_id = thread.id and (${isWaiting('asked')}
+export const isKeptFrom = (teller: Viewer, by?: Clock) => `exists (
+  select 1 from turn asked where asked.thread_id = thread.id and (${isWaiting('asked', by)}
     or ((asked.is_kept_back or ${isUnanswered('asked.child_id', 'thread.circle_id')})
       and not ${isParent('asked.child_id', teller)}
       and not exists (select 1 from turn told where told.thread_id = thread.id and told.kind = 'story'))))`
@@ -59,7 +59,7 @@ export const hasOpenStory = `exists (
  * The two people talking hear everything. The rest of the circle hears a story once its speaker is confirmed, unless a
  * core member took it out, and then the question it answers. Nobody hears anything after leaving the circle, or before
  * it was looked at, or while it waits, but for whoever said it. The same goes for a question for a child who may be there
- * no more.
+ * no more, and for what its asker added to it.
  */
 export function mayHear(viewer: Viewer, by?: Clock): string {
   return `(
@@ -73,6 +73,7 @@ export function mayHear(viewer: Viewer, by?: Clock): string {
     )
     and (${isTheirOwn(viewer)} or not (turn.is_kept_back or ${isWaiting('turn', by)}
       or ${isUnanswered('turn.child_id', 'thread.circle_id')}))
+    and (turn.author_id = ${viewer} or not ${isKeptFrom(viewer, by)})
     and ${isSafeFor({ kind: 'turn', id: 'turn.id', author: 'turn.author_id' }, viewer)}
   )`
 }
