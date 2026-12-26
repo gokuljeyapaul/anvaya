@@ -12,6 +12,7 @@ import { ForWhom, When } from '../parts/for-whom'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { WhenHappened } from '../parts/when-happened'
+import { WhichChild } from '../parts/which-child'
 import { Link } from '../router'
 import { SharedScreen } from './shared'
 
@@ -22,11 +23,17 @@ interface Props {
   flow: PostingFlow
 }
 
-export function PostScreen({ circleId }: { circleId: string | undefined }) {
+interface From {
+  circleId: string | undefined
+  childId: string | undefined
+}
+
+export function PostScreen({ circleId, childId }: From) {
   const copy = useWords()
-  const [state, flow] = usePosting({ circleId })
-  if (state.show === 'writing') return <Write state={state} flow={flow} back={circleId} />
-  if (state.show === 'shared') return <SharedScreen state={state} flow={flow} back={circleId} />
+  const [state, flow] = usePosting({ circleId, childId })
+  const back = backTo({ circleId, childId })
+  if (state.show === 'writing') return <Write state={state} flow={flow} back={back} />
+  if (state.show === 'shared') return <SharedScreen state={state} flow={flow} back={back} />
   if (state.show === 'no_circle') {
     return (
       <Page title={copy.post.nobody.title} back="/">
@@ -40,15 +47,20 @@ export function PostScreen({ circleId }: { circleId: string | undefined }) {
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
 
+function backTo({ circleId, childId }: From): string {
+  if (childId !== undefined) return `/children/${childId}`
+  return circleId === undefined ? '/' : `/circles/${circleId}`
+}
+
 const WAYS = ['say', 'write', 'picture', 'page'] as const
 type Way = (typeof WAYS)[number]
 const ICONS = { say: 'microphone', write: 'pen', picture: 'picture', page: 'page' } as const
 
-function Write({ state, flow, back }: Props & { back: string | undefined }) {
+function Write({ state, flow, back }: Props & { back: string }) {
   const copy = useWords()
   const [way, setWay] = useState<Way>('say')
   return (
-    <Page title={copy.post.title} back={back === undefined ? '/' : `/circles/${back}`}>
+    <Page title={copy.post.title} back={back}>
       <div role="group" aria-label={copy.post.how} className="ways four">
         {WAYS.map((one) => (
           <button
@@ -72,6 +84,7 @@ function Write({ state, flow, back }: Props & { back: string | undefined }) {
       </div>
       <Panel way={way} state={state} flow={flow} />
       {state.circles.length > 1 && <ForWhom state={state} choose={flow.choose} />}
+      <WhichChild {...state} choose={flow.chooseChild} step="post.child" />
       <When state={state} choose={flow.when} />
       {state.when.is === 'now' && (
         <details className="help">

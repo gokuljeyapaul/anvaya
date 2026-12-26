@@ -4,6 +4,7 @@ import { useChild } from '../../../web/src/flows'
 import type { ChildPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
+import { ForThisChild } from '../parts/child-posts'
 import { NotNow, Page } from '../parts/page'
 import { Link } from '../router'
 
@@ -21,6 +22,7 @@ export function ChildScreen({ childId }: { childId: ChildId }) {
   const { child } = state.data
   return (
     <Page title={child.name} back="/children" bar>
+      <ForThisChild child={child} />
       <Profile page={state.data} flow={flow} />
       <Remove page={state.data} flow={flow} />
     </Page>

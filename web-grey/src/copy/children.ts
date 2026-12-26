@@ -36,6 +36,13 @@ export const children = {
       title: say('{name} is removed'),
       text: 'Everything that was kept for them is gone.',
     }),
+    isFor: 'Is it for a child?',
+    reads: byPeople(
+      say('Whoever gets it reads the nickname {name}. It waits ten minutes before it opens, and you can stop it.'),
+    ),
+    share: say('Share something for {name}'),
+    ask: say('Ask something for {name}'),
+    shared: 'What you shared',
     trouble: {
       name: "That can't be a nickname. Please write it without a web address.",
       guardian: byPeople('Say first that you are the parent or guardian.'),

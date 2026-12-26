@@ -9,6 +9,7 @@ import { NewcomerForm } from '../parts/newcomer'
 import { NotNow, Page } from '../parts/page'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
+import { WhichChild } from '../parts/which-child'
 import { Link } from '../router'
 import { SentScreen, StoppedScreen } from './sent'
 
@@ -133,6 +134,7 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
         </button>
       </div>
       {isWriting ? <Write state={state} flow={flow} /> : <Talk {...state} part="ask" flow={flow} />}
+      <WhichChild {...state} choose={flow.chooseChild} step="ask.child" />
       <Send state={state} flow={flow} />
     </Page>
   )

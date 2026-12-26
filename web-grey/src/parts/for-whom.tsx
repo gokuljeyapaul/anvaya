@@ -31,7 +31,13 @@ export function ForWhom({ state, choose }: { state: Writing; choose: (circleId: 
   )
 }
 
-export function When({ state: { when, sentTo }, choose }: { state: Writing; choose: (when: Chosen) => void }) {
+export function When({
+  state: { when, sentTo, forChild },
+  choose,
+}: {
+  state: Writing
+  choose: (when: Chosen) => void
+}) {
   const [{ words: copy, langs }] = useLanguage()
   const ways = [
     { is: 'now', words: copy.post.now, lang: langs.post.now.note, step: 'post.when-now' },
@@ -54,9 +60,12 @@ export function When({ state: { when, sentTo }, choose }: { state: Writing; choo
           data-step={step}
         >
           <b>{words.name}</b>
-          <span className="small soft" lang={lang}>
-            {words.note}
-          </span>
+          {/* What is for a child waits first, and that is said above. */}
+          {(is !== 'now' || forChild === null) && (
+            <span className="small soft" lang={lang}>
+              {words.note}
+            </span>
+          )}
         </button>
       ))}
       {when.is === 'day' && (

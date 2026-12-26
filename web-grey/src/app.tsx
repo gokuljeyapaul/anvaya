@@ -42,15 +42,16 @@ export function App() {
   const { pathname, searchParams } = new URL(address, window.location.origin)
   const place = PLACES.get(pathname)
   if (place) return place
+  const given = (name: string) => searchParams.get(name) ?? undefined
   if (pathname === '/ask') {
-    const given = (name: string) => searchParams.get(name) ?? undefined
     const start = {
       ...{ personId: given('person'), circleId: given('circle'), words: given('words') },
       ...{ gatheringId: given('gathering'), startedFrom: given('startedFrom'), insteadOf: given('insteadOf') },
+      childId: given('child'),
     }
     return <AskScreen key={address} start={start} />
   }
-  if (pathname === '/post') return <PostScreen key={address} circleId={searchParams.get('circle') ?? undefined} />
+  if (pathname === '/post') return <PostScreen key={address} circleId={given('circle')} childId={given('child')} />
   return <OneOf pathname={pathname} added={searchParams.get('added')} />
 }
 

@@ -93,7 +93,7 @@ function aboutGathering(card: GatheringCard, members: Circle['members'], me: Per
   }
 }
 
-const aboutPost = ({ happened, media, changed }: Post, copy: Said, tag: string) =>
+export const aboutPost = ({ happened, media, changed }: Post, copy: Said, tag: string) =>
   [happened && happenedOn(happened, tag), filesOf(media, copy.thing), changed && copy.thing.changed]
     .filter(Boolean)
     .join(' · ')

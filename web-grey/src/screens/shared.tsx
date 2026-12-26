@@ -11,7 +11,7 @@ type Shared = Extract<PostingState, { show: 'shared' }>
 interface Props {
   state: Shared
   flow: ReturnType<typeof usePosting>[1]
-  back: string | undefined
+  back: string
 }
 
 /** What became of it: one post, or a letter for each circle. */
@@ -43,7 +43,7 @@ export function SharedScreen({ state: { things, circles }, flow, back }: Props) 
           )}
         </section>
       ))}
-      <Link to={back === undefined ? '/' : `/circles/${back}`} className="big end" data-step="post.back">
+      <Link to={back} className="big end" data-step="post.back">
         {copy.post.shared.done}
       </Link>
     </Page>

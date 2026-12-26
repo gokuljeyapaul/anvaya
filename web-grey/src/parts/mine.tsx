@@ -1,8 +1,10 @@
 import type { Post } from '@anvaya/shared'
 import { useState } from 'react'
+import { useChildren } from '../../../web/src/flows'
 import type { ThingPage, useThing } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { SignInForm } from './sign-in-form'
+import { WhichChild } from './which-child'
 import { WhenHappened } from './when-happened'
 import { WhoSees } from './who-sees'
 
@@ -40,10 +42,20 @@ export function MyPost({ post, page, flow }: Props & { post: Post }) {
   )
 }
 
+type ChildProps = Pick<Parameters<typeof WhichChild>[0], 'forChild' | 'choose'>
+function OneOfMine(props: ChildProps) {
+  const [state] = useChildren()
+  return state.show === 'ready' && <WhichChild {...props} children={state.data.children} step="post.child" />
+}
+
 function Change({ post, page, flow, close }: Props & { post: Post; close: () => void }) {
   const [{ words: copy, langs }] = useLanguage()
   const [words, setWords] = useState(post.text ?? '')
   const [happened, setHappened] = useState(post.happened)
+  const wasFor = post.forChild?.childId ?? null
+  const [forChild, setForChild] = useState(wasFor)
+  // Left out when it stays as it was.
+  const changedChild = forChild === wasFor ? {} : { forChildId: forChild }
   const isWorking = page.doing.is === 'working'
   const isEmpty = words.trim() === '' && post.media.length === 0
   return (
@@ -60,13 +72,14 @@ function Change({ post, page, flow, close }: Props & { post: Post; close: () => 
         />
       </label>
       <WhenHappened was={post.happened} change={setHappened} />
+      <OneOfMine forChild={forChild} choose={setForChild} />
       {post.waits && post.waits.length > 0 && <p lang={langs.calm.anew}>{copy.calm.anew}</p>}
       <Trouble page={page} flow={flow} />
       <button
         className="big"
         disabled={isWorking || isEmpty}
         onClick={() => {
-          void flow.change({ text: words.trim() || null, happened }).then((worked) => {
+          void flow.change({ text: words.trim() || null, happened, ...changedChild }).then((worked) => {
             if (worked) close()
           })
         }}
