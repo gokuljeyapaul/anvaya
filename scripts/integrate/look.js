@@ -24,7 +24,10 @@ export function findStep(names, named) {
     for (const old of document.querySelectorAll('[data-integrate-it=here]')) old.removeAttribute('data-integrate-it')
     thing.setAttribute('data-integrate-it', 'here')
     let box = thing.getBoundingClientRect()
-    if (box.top < 0 || box.bottom > innerHeight) {
+    // Half under a bar at the edge is not in sight either.
+    const low = document.elementFromPoint(box.x + box.width / 2, box.bottom - Math.min(4, box.height / 2))
+    const isUnder = low !== null && !thing.contains(low) && !low.contains(thing)
+    if (box.top < 0 || box.bottom > innerHeight || isUnder) {
       thing.scrollIntoView({ block: 'center', behavior: 'instant' })
       box = thing.getBoundingClientRect()
     }

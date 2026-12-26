@@ -1,5 +1,5 @@
 import { compare } from './both.js'
-import { FLOWS } from './flows.js'
+import { ALL } from './more-flows.js'
 import { UNKNOWN } from './untrusted.js'
 /** @import { Played } from './untrusted.js' */
 
@@ -13,7 +13,7 @@ const FILES_MAX = 10
  */
 
 /** @param {string} id */
-const titleOf = (id) => FLOWS.find((flow) => flow.id === id)?.title ?? id
+const titleOf = (id) => ALL.find((flow) => flow.id === id)?.title ?? id
 
 /** @param {string[]} paths */
 function listOf(paths) {
