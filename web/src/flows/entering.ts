@@ -18,6 +18,8 @@ export type EntryTrouble =
   | 'no_passkey'
   /** For a new account: too many today. For an invitation it is this connection, and the invitation stays good. */
   | 'too_many_tries'
+  /** They are in as many circles as one person can be. Leaving one makes room, and the invitation stays good. */
+  | 'too_many_circles'
   | 'offline'
   | 'failed'
 
@@ -25,6 +27,7 @@ const TROUBLE: Partial<Record<Refused | 'no_passkey', EntryTrouble>> = {
   wrong_credentials: 'taken',
   password_too_long: 'password_too_long',
   too_many_tries: 'too_many_tries',
+  too_many_circles: 'too_many_circles',
   offline: 'offline',
   no_passkey: 'no_passkey',
 }

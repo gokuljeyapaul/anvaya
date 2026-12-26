@@ -30,12 +30,12 @@ export const ffmpeg = (...given) =>
  * Makes the film, a picture of each step and a short GIF out of what was played.
  *
  * @param {Take} take
- * @param {{ tab: Tab, design: string, folder: string, out: string, name: string }} where `folder` is for what is only
+ * @param {{ tab: Tab, design: string, note?: string, folder: string, out: string, name: string }} where `folder` is for what is only
  * needed meanwhile, and `name` begins every file
  */
-export async function cut(take, { tab, design, folder, out, name }) {
+export async function cut(take, { tab, design, note = '', folder, out, name }) {
   const { frames, scenes, steps, lines, length } = arrange(take)
-  const draw = await openStage(tab, { design, title: take.title, on: take.on })
+  const draw = await openStage(tab, { design, title: take.title, on: take.on, note })
   const pictures = []
   for (const [i, { at, ...scene }] of scenes.entries()) {
     const file = join(folder, `${name}-stage-${String(i).padStart(4, '0')}.png`)
@@ -89,11 +89,16 @@ export async function cut(take, { tab, design, folder, out, name }) {
   const small =
     'fps=1,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none'
   await ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-vf', small, '-loop', '0', join(out, `${name}.gif`))
-  return { film, lines: [titleLine(take), ...lines], length }
+  return { film, lines: [titleLine({ ...take, note }), ...lines], length }
 }
 
-/** What is read out for the card. @param {{ title: string, on: string }} take */
-export const titleLine = ({ title, on }) => ({ n: 0, says: `${title}. ${on}`, from: 0, to: CARD_MS })
+/** What is read out for the card. @param {{ title: string, on: string, note?: string }} card */
+export const titleLine = ({ title, on, note = '' }) => ({
+  n: 0,
+  says: [title, on, note].filter(Boolean).join('. '),
+  from: 0,
+  to: CARD_MS,
+})
 
 /**
  * When everything is seen: first the card with the title, then the phone, with the long waits left out.
