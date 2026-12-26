@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import type { Result } from '../../web/src/api/client'
-import { newPerson, PASSWORD } from '../support/circles'
+import { newPerson, PASSWORD, startAlone } from '../support/circles'
 import { changePost } from '../support/timelines'
 import { closeAccount } from '../support/closing'
 import { must } from '../support/people'
@@ -44,12 +44,14 @@ const CHANGES: Record<string, Write> = {
   ...CORE_WRITES,
   ...UNDOINGS,
   ...JOINING,
+  startCircle: ({ ravi }) => startAlone(ravi.call, 'Another'),
   // Of the post that `sharePost` shares.
   changeSamePost: ({ ravi, myPostId }) => changePost(ravi.call, myPostId, { text: 'Changed' }),
 }
 /** Those that lock more than a row or two. The others only share their locks with whatever isn't here. */
 const LOCKING_MOST = [
   'acceptInvitation',
+  'pinCircles',
   'removeMember',
   'closeCircle',
   'deleteTurn',
