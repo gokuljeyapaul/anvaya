@@ -26,8 +26,15 @@ export const CHANGES: Record<string, Write> = {
 }
 
 /**
- * For the tests of the order of locks. They are in several files, so that they run beside each other: together they
- * take most of ten minutes.
+ * Each of these with every change. Only those that lock more than a row or two are asked for: the others only share their
+ * locks with whatever isn't there. Every pair is a test of its own, so one that hangs is named, and more changes never
+ * make a test too long.
+ */
+export const everyPair = (...names: string[]): [string, string][] =>
+  names.flatMap((name) => Object.keys(CHANGES).map((other): [string, string] => [name, other]))
+
+/**
+ * For the tests of the order of locks. They are in several files, so that they run beside each other.
  */
 export function meetings(database = realDatabase()) {
   let outside: Outside
@@ -97,30 +104,22 @@ export function meetings(database = realDatabase()) {
     throw new Error('It never ends')
   }
 
-  /** Lets this one meet each of the others. Gives back where they got stuck. */
-  async function meetAll(name: string, others: Record<string, Write> = CHANGES) {
-    const stuck: Record<string, string[]> = {}
-    for (const [other, change] of Object.entries(others)) {
-      const found = await meet(change, CHANGES[name] ?? change, () => Promise.resolve(people))
-      if (found.length > 0) stuck[other] = found
-    }
-    return stuck
+  const changeNamed = (name: string) => {
+    const change = CHANGES[name]
+    if (!change) throw new Error(`There is no ${name}`)
+    return change
   }
 
+  /** Where these two got stuck. The first runs while the other one is held at each of its stops. */
+  const meetOne = (one: string, other: string) =>
+    meet(changeNamed(other), changeNamed(one), () => Promise.resolve(people))
+
   /** The same, for one change that isn't in the list, in a family that is made ready for it. */
-  async function meetSome(one: Write, others: string[], prepare: (family: Family) => Promise<unknown>) {
-    const stuck: Record<string, string[]> = {}
-    for (const name of others) {
-      const other = CHANGES[name]
-      if (!other) throw new Error(`There is no ${name}`)
-      const found = await meet(other, one, () => Promise.resolve(people), prepare)
-      if (found.length > 0) stuck[name] = found
-    }
-    return stuck
-  }
+  const meetWith = (one: Write, other: string, prepare: (family: Family) => Promise<unknown>) =>
+    meet(changeNamed(other), one, () => Promise.resolve(people), prepare)
 
   /** A new Ravi each time, because his account is gone afterwards. */
   const meetClosing = (one: Write) => meet(one, ({ ravi }) => closeAccount(ravi.call, { password: PASSWORD }), newRavi)
 
-  return { meetAll, meetSome, meetClosing }
+  return { meetOne, meetWith, meetClosing }
 }

@@ -254,6 +254,30 @@ describe('the place for testing', () => {
   })
 
   it(
+    'remembers what a live test had no time for, until another could do it all',
+    async () => {
+      const first = async () => (await place.run(['testing', 'begin-with'], { RUN: 'later' })).said
+      const run = async (RUN: string, LEFT_OUT?: string) => {
+        expect((await place.run(SET_UP, { RUN })).code).toBe(0)
+        if (LEFT_OUT !== undefined) await place.run(['testing', 'left-out'], { RUN, LEFT_OUT })
+        expect((await place.run(EMPTY, { RUN })).code).toBe(0)
+        await db.exec(`update building.live_test set began_at = began_at - interval '1 day'`)
+      }
+      await place.run(SET_UP, { RUN: 'none' })
+      await place.run(EMPTY, { RUN: 'none' })
+      expect(await first()).toBe('')
+      await run('one', 'Files of every kind (12.1)\nAppa’s story\nsomebody@example.com\n<b>')
+      expect(await first()).toBe('Files of every kind (12.1)\nAppa’s story')
+      // Its machine died before it could say.
+      await run('two')
+      expect(await first()).toBe('Files of every kind (12.1)\nAppa’s story')
+      await run('three', '')
+      expect(await first()).toBe('')
+    },
+    SLOW,
+  )
+
+  it(
     'names nothing when a service talks too much',
     async () => {
       await used()

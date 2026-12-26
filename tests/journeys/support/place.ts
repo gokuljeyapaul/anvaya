@@ -11,6 +11,27 @@ export const NEEDS = {
 } as const
 export type Need = keyof typeof NEEDS
 
+/**
+ * The place, for a journey that said what it needs. In memory everything works, so whoever forgets to say it would
+ * only find out at a real server.
+ */
+export function onlyWithItsNeeds(place: Place, needs: Need[]): Place {
+  const only = <Doing extends (...given: never[]) => unknown>(doing: Doing, ...oneOf: Need[]) =>
+    ((...given) => {
+      if (oneOf.some((need) => needs.includes(need))) return doing(...given)
+      throw new Error(`A journey that does this has to say so, with needs: ['${String(oneOf[0])}']`)
+    }) as Doing
+  const planted = Object.entries(place.planted) as [keyof Planted, (...given: never[]) => void][]
+  return {
+    ...place,
+    emailsTo: only(place.emailsTo, 'emails'),
+    daysPass: only(place.daysPass, 'time', 'planted'),
+    minutesPass: only(place.minutesPass, 'time', 'planted'),
+    nightPasses: only(place.nightPasses, 'time', 'planted'),
+    planted: Object.fromEntries(planted.map(([name, plants]) => [name, only(plants, 'planted')])) as unknown as Planted,
+  }
+}
+
 /** What a test can decide about the world outside. Only in memory. */
 export interface Planted {
   /** What the judge says about every story from now on. */
