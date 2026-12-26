@@ -3001,6 +3001,113 @@
             "$ref": "#/components/responses/ServiceUnavailable"
           }
         }
+      },
+      "post": {
+        "operationId": "addMember",
+        "summary": "Add somebody without an account to a circle",
+        "tags": [
+          "Circles"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/NewName"
+                  },
+                  "callName": {
+                    "$ref": "#/components/schemas/NewName"
+                  },
+                  "language": {
+                    "$ref": "#/components/schemas/Language"
+                  }
+                },
+                "required": [
+                  "name",
+                  "callName",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made.",
+            "headers": {
+              "Location": {
+                "description": "Where it is, relative to this address.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
       }
     },
     "/v1/circles/{circleId}/members/me": {
@@ -3602,10 +3709,6 @@
                       {
                         "type": "object",
                         "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "new"
-                          },
                           "name": {
                             "$ref": "#/components/schemas/NewName"
                           },
@@ -3614,13 +3717,17 @@
                           },
                           "language": {
                             "$ref": "#/components/schemas/Language"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "const": "new"
                           }
                         },
                         "required": [
-                          "kind",
                           "name",
                           "callName",
-                          "language"
+                          "language",
+                          "kind"
                         ]
                       }
                     ]
@@ -5896,9 +6003,7 @@
                 "type": "object",
                 "properties": {
                   "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "$ref": "#/components/schemas/Title"
                   },
                   "text": {
                     "anyOf": [
@@ -6234,9 +6339,7 @@
                 "type": "object",
                 "properties": {
                   "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "$ref": "#/components/schemas/Title"
                   },
                   "text": {
                     "anyOf": [
@@ -9183,6 +9286,9 @@
                   },
                   "withoutJoining": {
                     "type": "boolean"
+                  },
+                  "forChildId": {
+                    "$ref": "#/components/schemas/ChildId"
                   }
                 },
                 "required": [
@@ -9504,6 +9610,9 @@
                     "askedBy": {
                       "$ref": "#/components/schemas/StoryTitle"
                     },
+                    "forChild": {
+                      "$ref": "#/components/schemas/ForChild"
+                    },
                     "tellerName": {
                       "$ref": "#/components/schemas/StoryTitle"
                     },
@@ -9802,6 +9911,108 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "413": {
+            "$ref": "#/components/responses/ContentTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameThread",
+        "summary": "Give a conversation a title, or take it away",
+        "tags": [
+          "Stories"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ThreadId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Title"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "changedAt": {
+                    "$ref": "#/components/schemas/Timestamp"
+                  }
+                },
+                "required": [
+                  "title",
+                  "changedAt"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Here it is.",
@@ -11671,6 +11882,26 @@
                 "happened"
               ]
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
           }
         ],
         "responses": {
@@ -11797,6 +12028,26 @@
                 "arrived",
                 "happened"
               ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             }
           }
         ],
@@ -13096,6 +13347,9 @@
                   },
                   "turnId": {
                     "$ref": "#/components/schemas/TurnId"
+                  },
+                  "forChild": {
+                    "$ref": "#/components/schemas/ForChild"
                   }
                 },
                 "required": [
@@ -14175,6 +14429,9 @@
           "from": {
             "$ref": "#/components/schemas/Named"
           },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
+          },
           "arrivedAt": {
             "$ref": "#/components/schemas/Timestamp"
           }
@@ -14721,7 +14978,8 @@
               "memory",
               "turn",
               "person",
-              "circle"
+              "circle",
+              "thread"
             ]
           },
           "id": {
@@ -15143,6 +15401,15 @@
             "items": {
               "$ref": "#/components/schemas/Turn"
             }
+          },
+          "title": {
+            "type": "string"
+          },
+          "changedAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "check": {
+            "$ref": "#/components/schemas/Check"
           }
         },
         "required": [
@@ -15171,11 +15438,17 @@
           "askedAt": {
             "$ref": "#/components/schemas/Timestamp"
           },
+          "title": {
+            "type": "string"
+          },
           "question": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
           },
           "readAloud": {
             "anyOf": [
@@ -15217,6 +15490,11 @@
         "type": "string",
         "format": "date-time",
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      },
+      "Title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
       },
       "ToRead": {
         "oneOf": [
@@ -15293,6 +15571,9 @@
               "story",
               "reply"
             ]
+          },
+          "forChild": {
+            "$ref": "#/components/schemas/ForChild"
           },
           "text": {
             "type": [

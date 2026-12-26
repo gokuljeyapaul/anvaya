@@ -1,4 +1,5 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
+import { mayHear } from '../../access/hearing'
 import { isOpenIn, SOON } from '../../access/seeing-posts'
 import { startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -13,7 +14,11 @@ export async function forgetChildren(tx: DatabasePort, which: { id: ChildId }[])
        join post_circle at on at.circle_id = member.circle_id join post on post.id = at.post_id
       where post.child_id = any($1::uuid[]) and member.removed_at is null and ${isOpenIn('at', SOON)}
      union select person_id from letter_delivery join letter on letter.id = letter_id
-      where letter.child_id = any($1::uuid[]) and letter.opens_at <= ${SOON}`,
+      where letter.child_id = any($1::uuid[]) and letter.opens_at <= ${SOON}
+     union select watcher.id from turn join thread on thread.id = turn.thread_id
+       join circle_member member on member.circle_id = thread.circle_id and member.removed_at is null
+       join person watcher on watcher.id = member.person_id
+      where turn.child_id = any($1::uuid[]) and ${mayHear('watcher.id')}`,
     [ids],
   )
   await startAnew(

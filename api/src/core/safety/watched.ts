@@ -1,5 +1,5 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
-import { peopleAround, peopleIn, whileWatched } from '../../access/sight'
+import { peopleAround, peopleIn, peopleWhoSee, whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from './things'
 
@@ -11,6 +11,8 @@ export function watched<T>(tx: DatabasePort, { kind, id }: Which, now: Date, cha
   return change()
 }
 
-/** Everybody who reads this name somewhere. */
-export const readersOf = (tx: DatabasePort, { kind, id }: Which): Promise<PersonId[]> =>
-  kind === 'circle' ? peopleIn(tx, [id as CircleId]) : peopleAround(tx, id)
+/** Everybody who reads this name or title somewhere. */
+export function readersOf(tx: DatabasePort, { kind, id }: Which): Promise<PersonId[]> {
+  if (kind === 'thread') return peopleWhoSee(tx, [{ kind, id }])
+  return kind === 'circle' ? peopleIn(tx, [id as CircleId]) : peopleAround(tx, id)
+}

@@ -69,8 +69,9 @@ export function createChildProfiles(db: DatabasePort, now: () => Date) {
 
 /** Whoever has the nickname on their screen: it stands on what was made for the child. */
 async function readersOf(tx: DatabasePort, childId: ChildId, now: Date): Promise<PersonId[]> {
-  const made = await tx.query<{ kind: 'post' | 'letter'; id: string }>(
-    `select 'post' as kind, id from post where child_id = $1 union all select 'letter', id from letter where child_id = $1`,
+  const made = await tx.query<{ kind: 'post' | 'letter' | 'turn'; id: string }>(
+    `select 'post' as kind, id from post where child_id = $1 union all select 'letter', id from letter where child_id = $1
+     union all select 'turn', id from turn where child_id = $1`,
     [childId],
   )
   return peopleWhoSee(

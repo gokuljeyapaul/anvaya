@@ -1,8 +1,17 @@
-import type { AudioId, CircleId, Input, Output, PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
+import type {
+  AudioId,
+  ChildId,
+  CircleId,
+  Input,
+  Output,
+  PersonId,
+  Thread,
+  ThreadId,
+  Turn,
+  TurnId,
+} from '@anvaya/shared'
 import type { LinkCaller } from '../../access/can'
-import { isStillCore } from '../../access/core-member'
 import { saidNotThem } from '../../access/knowing'
-import { isStillIn } from '../../access/still-in'
 import { hasBlocked, wasOpened } from '../../access/safe'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
@@ -13,6 +22,7 @@ import type { MediaDoor, Recording, Refusal } from '../media'
 import { forgetWhatAiMadeOf } from '../readings'
 import type { Checking } from '../safety'
 import type { Trash } from '../trash'
+import { whyNotAsk } from './asking'
 import { deleteTurn } from './deleting'
 import type { DeletingNeeds } from './deleting'
 import { createDescribing } from './describing'
@@ -21,6 +31,7 @@ import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { readThreads } from './listing'
 import { IS_READY, seeQuestion } from './question'
 import { markHeard, newsFor } from './news'
+import { createRenaming } from './title'
 import { confirmSpeaker, findThread, readThread } from './threads'
 
 export interface StoriesNeeds extends LinkNeeds, LinkCounting {
@@ -31,7 +42,7 @@ export interface StoriesNeeds extends LinkNeeds, LinkCounting {
   /** Starts work on what has just been saved. Nobody waits for it. */
   wake: () => void
   /** Once it was looked at, work on it begins and the other person is told. */
-  safety: Pick<Checking, 'mark' | 'settled'>
+  safety: Pick<Checking, 'mark' | 'unmark' | 'settled'>
   trash: Trash
   forgetUnneeded: DeletingNeeds['forgetUnneeded']
   background: (work: Promise<void>) => void
@@ -44,10 +55,13 @@ export function createStories(needs: StoriesNeeds) {
   const { describe, readAloudOf } = createDescribing(needs)
   const countedLink = createLinkCount(needs)
 
-  async function addTurn(tx: DatabasePort, { threadId, authorId, kind, recording, text }: NewTurn): Promise<TurnId> {
+  async function addTurn(
+    tx: DatabasePort,
+    { threadId, authorId, kind, recording, text, childId }: NewTurn,
+  ): Promise<TurnId> {
     const [turn] = await tx.query<{ id: TurnId }>(
-      'insert into turn (thread_id, author_id, kind, audio_path, text) values ($1, $2, $3, $4, $5) returning id',
-      [threadId, authorId, kind, recording?.path ?? null, text],
+      'insert into turn (thread_id, author_id, kind, audio_path, text, child_id) values ($1, $2, $3, $4, $5, $6) returning id',
+      [threadId, authorId, kind, recording?.path ?? null, text, childId ?? null],
     )
     if (!turn) throw new Error('An insert returned no id')
     await jobs.writeDown(tx, turn.id)
@@ -103,7 +117,7 @@ export function createStories(needs: StoriesNeeds) {
      */
     async ask(
       asker: PersonId,
-      { circleId, tellerId, question, withoutJoining }: Input<'ask'>,
+      { circleId, tellerId, question, withoutJoining, forChildId }: Input<'ask'>,
     ): Promise<Output<'ask'> | Refusal | NotAsked | null> {
       const said = await readSaid(asker, question)
       if (!said || typeof said === 'string') return said
@@ -112,10 +126,8 @@ export function createStories(needs: StoriesNeeds) {
       const byLink = withoutJoining && (await mayUseLink(db, tellerId))
       if (byLink && !(await media.mayMakeLink(db, asker))) return 'storage_full'
       const save = async (tx: DatabasePort) => {
-        if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
-        if (await saidNotThem(tx, { circleId, writer: asker, reader: tellerId })) return 'said_not_them'
-        if (await hasBlocked(tx, asker, tellerId)) return 'you_blocked_them'
-        if (withoutJoining && !(await isStillCore(tx, asker, circleId))) return 'not_found'
+        const whyNot = await whyNotAsk(tx, asker, { circleId, tellerId, withoutJoining, forChildId })
+        if (whyNot) return whyNot
         if (!(await mayUse(tx, said))) return null
         const [thread] = await tx.query<{ id: ThreadId }>(
           `insert into thread (circle_id, asked_by, teller_id)
@@ -125,7 +137,7 @@ export function createStories(needs: StoriesNeeds) {
           [circleId, asker, tellerId],
         )
         if (!thread) return null
-        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', ...said })
+        await addTurn(tx, { threadId: thread.id, authorId: asker, kind: 'question', childId: forChildId, ...said })
         const link =
           byLink && (await mayUseLink(tx, tellerId))
             ? await createLink(tx, needs, thread.id, tellerId)
@@ -144,6 +156,7 @@ export function createStories(needs: StoriesNeeds) {
 
     confirmSpeaker: (listener: PersonId, turnId: TurnId) => confirmSpeaker(db, listener, turnId, describe),
 
+    rename: createRenaming(needs, describe),
     threadsIn: (viewer: PersonId, which: Input<'seeThreads'>) => readThreads(db, viewer, which, readAloudOf),
     newsFor: (viewer: PersonId, paging: Input<'seeNews'>) => newsFor(db, viewer, paging),
     markHeard: (listener: PersonId, heard: Input<'markHeard'>) => markHeard(db, listener, heard),
@@ -284,4 +297,5 @@ interface NewTurn extends Said {
   threadId: ThreadId
   authorId: PersonId
   kind: Turn['kind']
+  childId?: ChildId | undefined
 }

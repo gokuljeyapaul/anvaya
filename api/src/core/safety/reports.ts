@@ -2,6 +2,7 @@ import type { Input, Output, PersonId, Report, SafetyCategory, SafetyThing } fro
 import type { Can } from '../../access/can'
 import type { Counting } from '../../access/counting'
 import { startAnew } from '../../access/sight'
+import { titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
@@ -46,6 +47,7 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
     if (kind === 'memory') return can(caller, 'see_memory', { kind, id })
     if (kind === 'turn') return can(caller, 'hear', { kind, id })
     if (kind === 'circle') return can(caller, 'see_circle', { kind, id })
+    if (kind === 'thread') return (await can(caller, 'hear', { kind, id })) && readsTitle(db, personId, id)
     return shareACircle(db, personId, id)
   }
 
@@ -122,8 +124,8 @@ export function createReports({ db, linkSecret, counting, can, open, look, settl
            where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
       [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
     )
-    // Their picture is on too much to list.
-    if (held.thing.kind === 'person') await startAnew(tx, [by])
+    // A picture is on too much to list, and a title isn't a thing of its own.
+    if (isName(held.thing) && held.thing.kind !== 'circle') await startAnew(tx, [by])
     return closeIfEnough(tx, by, held)
   }
 
@@ -250,6 +252,15 @@ export async function holdCheck(tx: DatabasePort, linkSecret: string, what: Safe
     shown: await contentOf(linkSecret, seen),
   }
 }
+
+/** One that somebody else gave. */
+const readsTitle = async (db: DatabasePort, personId: PersonId, threadId: string): Promise<boolean> =>
+  (
+    await db.query(`select 1 from thread where id = $1 and titled_by <> $2 and ${titleFor('$2')} = title`, [
+      threadId,
+      personId,
+    ])
+  ).length > 0
 
 /** Both are in it now. Nobody shares one with themselves. */
 export async function shareACircle(db: DatabasePort, one: PersonId, other: string): Promise<boolean> {

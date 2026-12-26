@@ -7,10 +7,21 @@ import { Done, listOf, Mark, MediaIds, member, MOST_CIRCLES, Only, Paging, signe
 const One = z.object({ postId: PostId })
 const InCircle = z.object({ postId: PostId, circleId: CircleId })
 
+/** There is no year 0. */
+const Day = z.iso.date().refine((day) => day >= '0001-01-01')
+
 const Ordered = Paging.extend({
   /** By when things arrived, or by when they happened. The second leaves out what nobody can date. */
   order: z.enum(['arrived', 'happened']).default('arrived'),
+  /**
+   * Days such as 1974-06-02, both included, in the same order: the day it arrived where the person looking lives, or the
+   * day it happened. "June 1974" and "1974" are there when any day of them is.
+   */
+  from: Day.optional(),
+  to: Day.optional(),
 })
+const isForwards = ({ from, to }: { from?: string | undefined; to?: string | undefined }) =>
+  from === undefined || to === undefined || from <= to
 const Page = listOf(Entry)
 
 /** Posts, and the timelines that show them beside questions, stories and replies. */
@@ -130,7 +141,7 @@ export const timelines = endpoints({
     tag: 'Timelines',
     statuses: [200],
     access: signedIn,
-    input: Ordered,
+    input: Ordered.refine(isForwards),
     output: Page,
   },
   seeCircleTimeline: {
@@ -140,7 +151,7 @@ export const timelines = endpoints({
     tag: 'Timelines',
     statuses: [200],
     access: member('see_circle', 'circle'),
-    input: Ordered.extend({ circleId: CircleId }),
+    input: Ordered.extend({ circleId: CircleId }).refine(isForwards),
     output: Page,
   },
 })

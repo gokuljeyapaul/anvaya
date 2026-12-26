@@ -73,6 +73,15 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
       await tx.query('update circle set name = coalesce(wanted_name, name), wanted_name = null where id = $1', [id])
       await tellNew(tx, await readersOf(tx, { kind: 'circle', id }))
     },
+    async thread(tx, id, checkId) {
+      await tx.query(
+        `update thread set title = wanted_title, titled_at = wanted_at, wanted_title = null, wanted_at = null,
+                titled_by = (select author_id from safety_check where id = $2)
+          where id = $1 and wanted_title is not null`,
+        [id, checkId],
+      )
+      await tellNew(tx, await readersOf(tx, { kind: 'thread', id }))
+    },
     async invitation(tx, id, checkId) {
       const arrived = await tx.query(
         `select 1 from invitation where id = $1 and email is not null and ${arrives('created_at')}`,
@@ -89,10 +98,18 @@ export type Opening = ReturnType<typeof createOpening>
 
 /** Others read a name, a city and a picture where they stand, so closing them takes all of it away from there. */
 export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<void> {
-  if (kind !== 'circle' && kind !== 'person') return
+  if (kind !== 'circle' && kind !== 'person' && kind !== 'thread') return
   await startAnew(tx, await readersOf(tx, { kind, id }))
   if (kind === 'circle') {
     await tx.query(`update circle set wanted_name = coalesce(wanted_name, name), name = '?' where id = $1`, [id])
+  }
+  if (kind === 'thread') {
+    await tx.query(
+      `update thread set wanted_title = coalesce(wanted_title, title), wanted_at = coalesce(wanted_at, titled_at),
+              title = null, titled_by = null
+        where id = $1 and title is not null`,
+      [id],
+    )
   }
   if (kind !== 'person') return
   await tx.query(

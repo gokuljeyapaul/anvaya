@@ -1,4 +1,4 @@
-import type { CircleId, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 
 /** How many people a circle holds, and how many of them can be core members. */
@@ -34,6 +34,23 @@ export async function addMember(
        set removed_at = null, role = 'member', invited_by = excluded.invited_by`,
     [circleId, personId, invitedBy],
   )
+}
+
+/** For somebody without an account. They can be asked, and take this place when they join. */
+export async function makePlace(
+  tx: DatabasePort,
+  addedBy: PersonId,
+  circleId: CircleId,
+  { name, callName, language }: Omit<Input<'addMember'>, 'circleId'>,
+): Promise<PersonId> {
+  const [person] = await tx.query<{ id: PersonId }>(
+    "insert into person (name, wanted_name, language) values ('?', $1, $2) returning id",
+    [name, language],
+  )
+  if (!person) throw new Error('An insert returned no id')
+  await addMember(tx, { circleId, personId: person.id, invitedBy: null })
+  await saveCallName(tx, { circleId, callerId: addedBy, personId: person.id, name: callName })
+  return person.id
 }
 
 /**
