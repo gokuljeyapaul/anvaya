@@ -189,8 +189,9 @@
   width: max(92px, 5.6rem);
 }
 .row-of-people.few .spot {
-  width: 84px;
-  height: 84px;
+  width: min(84px, 100%);
+  height: auto;
+  aspect-ratio: 1;
 }
 .row-of-people.few .puppet {
   width: 76px;

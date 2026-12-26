@@ -43,8 +43,11 @@ export function ChildrenScreen({ from }: { from: string | undefined }) {
               <span className="small-light">
                 <Puppet figure="child" />
               </span>
-              <span className="sign grow">{name}</span>
-              <span className="small soft">{copy.children.ages[ageBand]}</span>
+              <span className="grow">
+                <span className="sign">{name}</span>
+                <br />
+                <span className="small soft">{copy.children.ages[ageBand]}</span>
+              </span>
             </Link>
           </li>
         ))}

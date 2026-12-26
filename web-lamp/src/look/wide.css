@@ -262,3 +262,14 @@
 .page:has(.hard-day) .rise {
   display: none;
 }
+
+/* A phone on its side has room for the news and for "Ask", and little else. */
+@media (min-width: 35em) and (max-height: 28em) and (orientation: landscape) {
+  .first-look > .stage > .shout + span,
+  .first-look > .stage > .heaven {
+    display: none;
+  }
+  .first-look > :is(.stage, .quietly) {
+    padding-bottom: 0;
+  }
+}

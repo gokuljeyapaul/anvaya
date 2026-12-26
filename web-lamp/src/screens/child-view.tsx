@@ -31,14 +31,14 @@ export function ChildViewScreen() {
 }
 
 /** Without what every other page has: the way home, the help, the languages. */
-function Room({ title, children }: { title: string; children?: ReactNode }) {
+function Room({ title, kind = '', children }: { title: string; kind?: 'show' | ''; children?: ReactNode }) {
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     document.title = `${title} · Anvaya`
     top.current?.focus({ preventScroll: true })
   }, [title])
   return (
-    <main className="room night">
+    <main className={`room night ${kind}`}>
       <h1 ref={top} tabIndex={-1} className="title">
         {title}
       </h1>
@@ -61,14 +61,16 @@ function Shelf({ state: { name, stories, failed }, flow }: { state: At<'shelf'>;
   return (
     <Room title={copy.view.hello({ name })}>
       {stories.length === 0 && <p>{copy.view.empty}</p>}
-      {stories.map(({ turnId, title, from }) => (
-        <button key={turnId} className="curtain" onClick={() => void flow.look(turnId)} data-step="view.story">
-          <span className="cloth" />
-          <Feet />
-          <span className="title">{title}</span>
-          <span className="from">{from}</span>
-        </button>
-      ))}
+      <div className="stages">
+        {stories.map(({ turnId, title, from }) => (
+          <button key={turnId} className="curtain" onClick={() => void flow.look(turnId)} data-step="view.story">
+            <span className="cloth" />
+            <Feet />
+            <span className="title">{title}</span>
+            <span className="from">{from}</span>
+          </button>
+        ))}
+      </div>
       <p role="alert">{failed && copy.view.notOpened}</p>
       <ForGrownUps flow={flow} />
     </Room>
@@ -87,7 +89,7 @@ function Feet() {
 function Story({ state: { story, sound }, flow }: { state: At<'story'>; flow: Flow }) {
   const copy = useWords()
   return (
-    <Room title={story.title}>
+    <Room title={story.title} kind="show">
       <ShowOf story={story} sound={sound} />
       <PlayButton
         sound={sound}

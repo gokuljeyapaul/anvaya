@@ -56,12 +56,10 @@ const SHORT = 120
 
 /** The question of an answered story stands in the night, so that the first thing by day is the voice that answers. */
 export const isAskedAbove = ({ question, story }: Part, isMain = true) =>
-  isMain &&
-  story?.hasAudio === true &&
-  question !== null &&
-  !question.check &&
-  question.opensAt === undefined &&
-  (question.text ?? question.readAloud?.text ?? '').length <= SHORT
+  isMain && story?.hasAudio === true && question !== null && isCalmAndShort(question)
+
+const isCalmAndShort = ({ check, opensAt, text, readAloud }: Turn) =>
+  !check && opensAt === undefined && (text ?? readAloud?.text ?? '').length <= SHORT
 
 /** What was asked, and how it sounded. */
 export function Asked({ question, page: { me, sound }, flow }: Pick<Props, 'page' | 'flow'> & { question: Turn }) {
