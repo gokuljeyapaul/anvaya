@@ -58,7 +58,8 @@ afterEach(() => {
 
 const run = ({ words = TAMIL, ...more }: Partial<Needs> & { reply?: string; words?: Record<string, string> } = {}) =>
   translateApp({
-    ...{ folder, en: EN, about: { join: 'Somebody opens an invitation.' }, language: 'ta-IN' },
+    by: 'sarvam',
+    ...{ folder, en: EN, about: { join: 'Somebody opens an invitation.' }, language: 'ta-IN', today: '2026-12-26' },
     settings: { SARVAM_API_KEY: 'a-made-up-key' },
     say: (line) => said.push(line),
     ask: (question) => {
@@ -105,11 +106,16 @@ describe('having the app translated', () => {
     expect(everythingSent()).toEqual(['Send', '{from} invites you', 'Only you', '{count} people'])
     expect(made().byAi).toEqual({
       checked: null,
+      by: [{ what: 'translated', by: 'Sarvam', on: '2026-12-26' }],
       sentences: {
-        go: { en: 'Send', to: 'அனுப்பு' },
-        again: { en: 'Send', to: 'அனுப்பு' },
-        'join.title': { en: '{from} invites you', to: '{from} அழை' },
-        people: { en: { one: 'Only you', other: '{count} people' }, to: { one: 'நீ', other: '{count} பேர்' } },
+        go: { en: 'Send', to: 'அனுப்பு', unread: true },
+        again: { en: 'Send', to: 'அனுப்பு', unread: true },
+        'join.title': { en: '{from} invites you', to: '{from} அழை', unread: true },
+        people: {
+          en: { one: 'Only you', other: '{count} people' },
+          to: { one: 'நீ', other: '{count} பேர்' },
+          unread: true,
+        },
       },
     })
     expect(said.join('\n')).toContain('₹0.02')

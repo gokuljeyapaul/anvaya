@@ -6,12 +6,16 @@ import type { ByPeople, Copy, Forms, Langs, Message, Value, Words } from './say'
 export interface Translated {
   en: string | Forms
   to: string | Forms | null
+  /** New since a reader was done, so they need not start over. Counts for nothing once `checked` has a day. */
+  unread?: true
 }
 export interface Part {
   /** The day a fluent reader checked all of it. Null until then, and again once a machine adds a sentence. */
   checked: string | null
   /** By their place in the copy, such as `join.title`. */
   sentences: Record<string, Translated>
+  /** Which kind of AI did what, and on which day. */
+  by?: { what: 'translated' | 'read'; by: string; on: string }[]
 }
 /** One language of a design, in `src/copy/languages/`. */
 export interface LanguageFile {

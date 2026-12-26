@@ -31,6 +31,8 @@
     "record": "RECORD=1 NODE_USE_ENV_PROXY=1 vitest run tests/integration/ai-providers.test.ts",
     "record-page": "node --env-file-if-exists=api/.dev.vars scripts/record-page.js",
     "translate-app": "node --env-file-if-exists=api/.dev.vars scripts/translate-app.js",
+    "vet-app": "node --env-file-if-exists=api/.dev.vars scripts/vet-app.js",
+    "untranslated": "node scripts/untranslated.js",
     "evals": "node evals/run.js",
     "evals:free": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-ollama",
     "evals:live": "NODE_USE_ENV_PROXY=1 node evals/run.js --ask-sarvam",

@@ -1,0 +1,86 @@
+[
+  {
+    "english": "Invite somebody",
+    "place": "a button",
+    "kind": "grammar",
+    "right": "ஒருவரை அழையுங்கள்",
+    "wrong": "ஒருவரை அழைங்கள்"
+  },
+  {
+    "english": "{from} asked {to}",
+    "place": "a line above a question",
+    "kind": "who",
+    "right": "{from}, {to} அவர்களிடம் கேட்டார்",
+    "wrong": "{from} {to} கேட்டுள்ளார்"
+  },
+  {
+    "english": "Send it now",
+    "place": "a button",
+    "kind": "meaning",
+    "right": "இப்போது அனுப்புங்கள்",
+    "wrong": "பிறகு அனுப்புங்கள்"
+  },
+  {
+    "english": "Tell us your name",
+    "place": "the title of a form",
+    "kind": "politeness",
+    "right": "உங்கள் பெயரைச் சொல்லுங்கள்",
+    "wrong": "உன் பெயரைச் சொல்"
+  },
+  {
+    "english": "Listen",
+    "place": "a button beside a recording",
+    "kind": "literary",
+    "right": "கேளுங்கள்",
+    "wrong": "செவிமடுத்தருள்க"
+  },
+  {
+    "english": "Delete",
+    "place": "a button",
+    "kind": "button",
+    "right": "நீக்கு",
+    "wrong": "நீங்கள் இதை நீக்க விரும்புகிறீர்கள்"
+  },
+  {
+    "english": "Nobody has answered yet",
+    "place": "a line below a question",
+    "kind": "meaning",
+    "right": "இன்னும் யாரும் பதில் சொல்லவில்லை",
+    "wrong": "எல்லோரும் பதில் சொல்லிவிட்டார்கள்"
+  },
+  {
+    "english": "Only you can see this",
+    "place": "a line below a story",
+    "kind": "meaning",
+    "right": "இதை நீங்கள் மட்டுமே பார்க்க முடியும்",
+    "wrong": "இதை எல்லோரும் பார்க்க முடியும்"
+  },
+  {
+    "english": "Your photo is saved",
+    "place": "a short message",
+    "kind": "meaning",
+    "right": "உங்கள் படம் சேமிக்கப்பட்டது",
+    "wrong": "உங்கள் படம் நீக்கப்பட்டது"
+  },
+  {
+    "english": "Ask {name} for a story",
+    "place": "a button",
+    "kind": "who",
+    "right": "{name} அவர்களிடம் ஒரு கதை கேளுங்கள்",
+    "wrong": "{name} உங்களிடம் ஒரு கதை கேட்பார்"
+  },
+  {
+    "english": "Try again",
+    "place": "a button after a mistake",
+    "kind": "grammar",
+    "right": "மீண்டும் முயற்சி செய்யுங்கள்",
+    "wrong": "மீண்டும் முயற்சி செய்யுங்க"
+  },
+  {
+    "english": "Record your voice",
+    "place": "a button",
+    "kind": "grammar",
+    "right": "உங்கள் குரலைப் பதிவு செய்யுங்கள்",
+    "wrong": "உங்கள் குரல் பதிவு செய்யுங்கள்"
+  }
+]
