@@ -3,7 +3,8 @@ import type { Profile, Reading, ReadingId, Tale } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
-import { createPage, troubleWith } from './page'
+import type { Kept } from './looking'
+import { createPage, quietWithout, troubleWith } from './page'
 import type { PageState, PageTrouble } from './page'
 import { createPlayer, whyNoSound } from './player'
 import type { PlayerState, Sound } from './player'
@@ -55,6 +56,7 @@ export interface AloudFlow extends Flow<PageState<AloudPage>> {
   remove: (readingId: ReadingId) => Promise<void>
   /** Nobody else is told what they say. */
   isThem: (personId: PersonId, yes: boolean) => Promise<void>
+  kept: Kept
 }
 
 interface AloudNeeds {
@@ -80,9 +82,6 @@ export function createAloud({ call, circleId, sound, everyMs }: AloudNeeds): Alo
       )
       if (!all.ok) return all
       const [me, circle, tales, voices, readings] = all.data
-      // Its voice was taken back, so it is quiet at once.
-      const now = player.now()
-      if (now.is !== 'quiet' && !readings.items.some(({ id }) => id === now.what)) player.forget()
       const toConfirm = circle.members.filter(
         ({ joined, confirmed }) => joined && (confirmed === 'invited' || confirmed === 'waiting'),
       )
@@ -94,6 +93,8 @@ export function createAloud({ call, circleId, sound, everyMs }: AloudNeeds): Alo
     },
     ({ readings }) => (readings.some(({ reading }) => reading.status === 'waiting') ? READ_SOON_MS : everyMs),
   )
+  // Its voice was taken back, so it is quiet at once.
+  quietWithout(page, player, ({ readings }, what) => readings.some(({ reading }) => reading.id === what))
   const state = madeOf([page, player, doing], (): PageState<AloudPage> => {
     const now = page.now()
     if (now.show !== 'ready') return now
@@ -111,7 +112,7 @@ export function createAloud({ call, circleId, sound, everyMs }: AloudNeeds): Alo
   const nothing = (): AloudDoing => ({ is: 'nothing' })
 
   return {
-    ...{ now: state.now, watch: state.watch, open: page.open, quiet: player.stop },
+    ...{ now: state.now, watch: state.watch, open: page.open, quiet: player.stop, kept: page.kept },
     close() {
       page.close()
       player.stop()

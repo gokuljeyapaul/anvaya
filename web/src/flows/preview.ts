@@ -3,6 +3,7 @@ import { NewName } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 import { troubleWith } from './page'
 import type { PageTrouble, Refused } from './page'
 import { createPlayer, whyNoSound } from './player'
@@ -39,6 +40,7 @@ export interface PreviewFlow extends Flow<PreviewState> {
   play: () => Promise<void>
   quiet: () => void
   put: () => Promise<void>
+  kept: Pick<Kept, 'look'>
 }
 
 interface PreviewNeeds {
@@ -103,11 +105,28 @@ export function createPreview({ call, sound, childId, turnId }: PreviewNeeds): P
     return { url: again.data.story.url }
   }
 
+  /** It is somebody else's story, and they may just have taken it back. */
+  async function isStillThere(): Promise<void> {
+    const before = state.now()
+    if (before.show !== 'preview' || before.isBusy) return
+    const again = await ask(before.story.title)
+    const now = state.now()
+    if (now.show !== 'preview' || now.isBusy) return
+    if (again.ok) {
+      if (again.data.mark !== mark) show(now.child, again.data, 'look_again')
+      return
+    }
+    player.forget()
+    state.set({ show: again.error === 'not_for_children' ? 'not_found' : troubleWith(again.error) })
+  }
+
   return {
-    now: state.now,
-    watch: state.watch,
-    open,
-    close: player.forget,
+    ...{ now: state.now, watch: state.watch, open, close: player.forget },
+    kept: {
+      look(isLess) {
+        if (isLess) void isStillThere()
+      },
+    },
     async look(typed) {
       const before = state.now()
       if (before.show !== 'title' || before.isBusy) return

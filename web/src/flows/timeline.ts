@@ -2,6 +2,7 @@ import type { Check, Entry, Happened, Member, MemoryCard, Post, Profile, Request
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 import { createOlder } from './older'
 import type { TimelineShown } from './older'
 import { createPage } from './page'
@@ -29,6 +30,7 @@ export interface TimelineFlow extends Flow<PageState<TimelinePage>> {
   more: () => Promise<void>
   /** Shows only those days, or everything in another order. */
   find: (search: Search) => Promise<void>
+  kept: Kept
 }
 
 const two = (n: number) => String(n).padStart(2, '0')
@@ -78,7 +80,7 @@ export function createTimeline({ call, everyMs }: { call: Call; everyMs: number 
   }
 
   return {
-    ...{ now: state.now, watch: state.watch, open, close: page.close, more: older.more },
+    ...{ now: state.now, watch: state.watch, open, close: page.close, kept: page.kept, more: older.more },
     async find(wanted) {
       search = wanted
       older.forget()

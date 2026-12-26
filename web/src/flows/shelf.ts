@@ -2,7 +2,7 @@ import type { ChildId, OnShelf, TurnId } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold, madeOf } from './held'
 import { createPage, troubleWith } from './page'
-import type { PageFlow, PageState, PageTrouble } from './page'
+import type { KeptPage, PageState, PageTrouble } from './page'
 
 export interface Shelf {
   /** One that isn't open has changed. The child can't open it until their adult has looked at it again. */
@@ -10,7 +10,7 @@ export interface Shelf {
   isBusy: boolean
   trouble: PageTrouble | null
 }
-export interface ShelfFlow extends PageFlow<Shelf> {
+export interface ShelfFlow extends KeptPage<Shelf> {
   takeOff: (turnId: TurnId) => Promise<void>
 }
 
@@ -28,6 +28,7 @@ export function createShelf(call: Call, childId: ChildId): ShelfFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
+    kept: page.kept,
     async takeOff(turnId) {
       if (did.now().isBusy) return
       did.set({ isBusy: true, trouble: null })

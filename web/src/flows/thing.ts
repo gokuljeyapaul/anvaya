@@ -3,6 +3,7 @@ import type { Post, Profile, RequestInput, Sharing } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 import { createPage } from './page'
 import type { PageState, Refused } from './page'
 import { createSharing } from './sharing'
@@ -64,6 +65,7 @@ export interface ThingFlow extends Flow<PageState<ThingPage>> {
   share: (circleId: CircleId, mark: string | null) => Promise<void>
   /** Asks AI for the letter in the reader's own language. */
   translate: () => Promise<void>
+  kept: Kept
 }
 
 const TROUBLE: Partial<Record<Refused, ChangeTrouble>> = {
@@ -152,9 +154,26 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
     return canTakeBack(letter) ? call('takeBackLetter', { letterId }) : call('removeLetter', { letterId })
   }
 
+  /** They may be writing in it, and nobody else can take it from them. */
+  function isTheirs(): boolean {
+    const seen = page.now()
+    if (seen.show !== 'ready' || seen.data.thing.kind === 'letter') return false
+    const { me, thing } = seen.data
+    return (thing.kind === 'post' ? thing.post.author : thing.memory.owner).personId === me.id
+  }
+
   return {
     now: state.now,
     watch: state.watch,
+    kept: {
+      ...page.kept,
+      look(isLess) {
+        page.kept.look(isLess && !isTheirs())
+      },
+      cover() {
+        if (!isTheirs()) page.kept.cover()
+      },
+    },
     open() {
       isOpen = true
       return page.open()

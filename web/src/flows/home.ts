@@ -3,7 +3,7 @@ import type { CircleAtHome, CircleId, Envelope, Member, Named, NewsItem, Profile
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import { createPage, troubleWith } from './page'
-import type { PageFlow, PageTrouble } from './page'
+import type { KeptPage, PageTrouble } from './page'
 import { together } from './together'
 
 export interface Home {
@@ -51,7 +51,7 @@ export type Pinning =
 
 export type HomePage = Home & { pinning: Pinning }
 
-export interface HomeFlow extends PageFlow<HomePage> {
+export interface HomeFlow extends KeptPage<HomePage> {
   /** Puts it after those that are pinned, or takes it away. Nobody else sees it. */
   pin: (circleId: CircleId, pinned: boolean) => Promise<void>
 }
@@ -69,6 +69,7 @@ export function createHome(call: Call, everyMs?: number): HomeFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
+    kept: page.kept,
     async pin(circleId, pinned) {
       const seen = page.now()
       if (seen.show !== 'ready' || pinning.now().is === 'working') return

@@ -2,6 +2,7 @@ import type { MediaId } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 
 /** `waiting`: it is being made ready. `gone`: it was refused, held or deleted. After `offline` and `failed`, `open()` tries again. */
 export type FileState = { is: 'loading' | 'waiting' | 'gone' | 'offline' | 'failed' } | { is: 'ready'; url: string }
@@ -11,6 +12,7 @@ export interface FileFlow extends Flow<FileState> {
   close: () => void
   /** For `onError` of an <img> or <video>: its address lasts only for minutes. */
   broken: () => Promise<void>
+  kept: Pick<Kept, 'look'>
 }
 
 const LOOK_AGAIN_MS = 3000
@@ -38,7 +40,22 @@ export function createFile(call: Call, mediaId: MediaId): FileFlow {
     if (state.now().is === 'waiting') timer = setTimeout(() => void look(), LOOK_AGAIN_MS)
   }
 
+  /** Its new address isn't used, or a picture that may stay would load again. */
+  async function isStillThere(): Promise<void> {
+    const mine = (latest += 1)
+    const seen = await call('seeMedia', { mediaId })
+    if (mine !== latest || (seen.ok && seen.data.url !== null)) return
+    state.set({ is: !seen.ok && seen.error === 'offline' ? 'offline' : 'gone' })
+  }
+
   return {
+    kept: {
+      look(isLess) {
+        const { is } = state.now()
+        if (isLess && is === 'ready') void isStillThere()
+        else if (is === 'offline') void look()
+      },
+    },
     now: state.now,
     watch: state.watch,
     async open() {

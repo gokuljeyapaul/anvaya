@@ -2,6 +2,7 @@ import type { Circle, CircleId, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { madeOf } from './held'
 import type { Flow } from './held'
+import type { Kept } from './looking'
 import { createOlder } from './older'
 import type { TimelineShown } from './older'
 import { createPage } from './page'
@@ -17,6 +18,7 @@ export interface CircleFlow extends Flow<PageState<CirclePage>> {
   open: () => Promise<void>
   close: () => void
   more: () => Promise<void>
+  kept: Kept
 }
 
 interface CircleNeeds {
@@ -44,5 +46,5 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     return now.show === 'ready' ? { show: 'ready', data: { ...now.data, ...older.now() } } : now
   })
 
-  return { now: state.now, watch: state.watch, open: page.open, close: page.close, more: older.more }
+  return { now: state.now, watch: state.watch, open: page.open, close: page.close, kept: page.kept, more: older.more }
 }

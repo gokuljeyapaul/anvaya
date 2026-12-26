@@ -1,7 +1,7 @@
 import type { Delivery, Letter, Member } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { createPage } from './page'
-import type { PageFlow } from './page'
+import type { KeptPage } from './page'
 import { together } from './together'
 
 export interface LetterOut {
@@ -24,7 +24,7 @@ const PAGE = 50
 const MOST_PAGES = 20
 
 /** What somebody sent that hasn't arrived everywhere. What travels to them is in `useHome`, as `envelopes`. */
-export function createLettersOut(call: Call): PageFlow<LettersOut> {
+export function createLettersOut(call: Call): KeptPage<LettersOut> {
   return createPage(async () => {
     const all = await together(allLetters(call), call('seeCircles', {}))
     if (!all.ok) return all

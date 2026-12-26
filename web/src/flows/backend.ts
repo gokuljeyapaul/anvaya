@@ -1,5 +1,6 @@
 import { createClient } from '../api/client'
 import type { Call, ClientOptions } from '../api/client'
+import { createTruePage } from '../changes/true-page'
 import { createChildsPhone } from './childs-phone'
 import { createOverheard } from './overheard'
 
@@ -20,3 +21,7 @@ export const plainBackend: Call = createClient({ baseUrl: BASE_URL })
 /** For every flow. The language of the screens hears in it who is here. */
 export const backend = (secrets: Pick<ClientOptions, 'linkToken' | 'invitationToken'> = {}): Call =>
   childsPhone.listenIn(overheard.listenIn(createClient({ baseUrl: BASE_URL, ...secrets })))
+/** For what needs no secret of a link. */
+export const call = backend()
+/** One for the whole page, however many flows are open. */
+export const truePage = createTruePage({ call, overheard, childsPhone })
