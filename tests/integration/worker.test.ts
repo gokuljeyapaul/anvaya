@@ -71,6 +71,8 @@ it('says it is well only when it can reach its database', async () => {
   const live = await deploy()
   const well = await live.visit('/api/health')
   expect([well.status, await well.json()]).toEqual([200, { ok: true }])
+  live.env.VERSION = 'v0.2.0'
+  expect(await (await live.visit('/api/health')).json()).toEqual({ ok: true, version: 'v0.2.0' })
   live.env.HYPERDRIVE = { connectionString: 'postgresql://someone:coconut-husk@127.0.0.1:1/postgres' }
   expect((await live.visit('/api/health')).status).toBeGreaterThanOrEqual(500)
 })

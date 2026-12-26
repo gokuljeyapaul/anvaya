@@ -36,11 +36,11 @@ const STEPS = [
 ]
 
 /** One public address, as when it is live: the API at /api, with files beside it. */
-async function opensPublicly(breaks: (what: string) => boolean = () => false) {
+async function opensPublicly(breaks: (what: string) => boolean = () => false, settings: Record<string, string> = {}) {
   watchTerminal()
   const port = await freePort()
   const address = `http://127.0.0.1:${String(port)}`
-  const local = await start({ DATABASE: 'memory', FILES: 'memory', WEB_ORIGIN: address })
+  const local = await start({ DATABASE: 'memory', FILES: 'memory', WEB_ORIGIN: address, ...settings })
   const asked: { what: string; body: string }[] = []
   const secrets = new Set<string>()
 
@@ -149,6 +149,15 @@ it('says so when they could not be taken away', async () => {
   expect(await ended).toBe(1)
   expect(stepsIn(said(), 'no ')).toEqual(['The made-up accounts are gone'])
   place.expectSaidLittle(said())
+})
+
+it('says so when a daily limit is reached, which is no fault of Anvaya', async () => {
+  const place = await opensPublicly(undefined, { NEW_ACCOUNTS_DAILY_MAX: '1' })
+  const { ended, said } = tries(place.address)
+  expect(await ended, said()).toBe(2)
+  expect(stepsIn(said(), 'no ')).toEqual(['Somebody else gets 404'])
+  expect(said()).toContain('A daily limit is reached')
+  expect(await place.left()).toBe(0)
 })
 
 it('goes nowhere without a safe address', async () => {

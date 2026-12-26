@@ -38,6 +38,8 @@ export interface Known {
   /** Which Worker has which address. */
   addresses: { hostname: string; service: string }[]
   dnsRecords: string[]
+  /** Which version of the app answers, each time somebody asks. The last one stays. Empty is no Worker at all. */
+  answering: string[]
   /** The Worker that gets an address between somebody's question and what they do next. */
   takenMeanwhile: string | null
   silent: boolean
@@ -82,6 +84,7 @@ export const NOTHING_YET: Known = {
   domains: [],
   addresses: [],
   dnsRecords: [],
+  answering: [],
   takenMeanwhile: null,
   silent: false,
   psqlFails: false,
