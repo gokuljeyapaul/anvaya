@@ -1,3 +1,4 @@
+import { Said } from '../github.js'
 import { plain } from '../untrusted.js'
 import { settings } from './settings.js'
 
@@ -5,13 +6,13 @@ import { settings } from './settings.js'
 
 /** @typedef {import('./round.js').State} State */
 
-const MODELS = [settings.model, settings.second]
+const MODELS = [settings.ollama, settings.tokenFactory].flatMap(({ model, second }) => [model, second])
 /** @param {unknown} n */
 export const count = (n) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : 0)
 
 /** @returns {never} */
 function refuse() {
-  throw new Error('The round before left something that is not ours')
+  throw new Said('The round before left something that is not ours')
 }
 
 /** @param {any} all @param {(one: any) => any} read */

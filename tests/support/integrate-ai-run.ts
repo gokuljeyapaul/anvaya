@@ -11,6 +11,7 @@ const SCRIPTS = fileURLToPath(new URL('../../scripts/integrate/ai/', import.meta
 const STAND_IN = fileURLToPath(new URL('ollama-stand-in.cjs', import.meta.url))
 export const HOME = 'family/anvaya'
 export const KEY = 'made-up-key-0123456789'
+export const FACTORY_KEY = 'made-up-factory-key-0123456789'
 const RUN = { GITHUB_RUN_ID: '77', GITHUB_SERVER_URL: 'https://github.test' }
 
 export function git(folder: string, ...args: string[]) {
@@ -108,6 +109,8 @@ export function standInForAll() {
       '/issues/12/comments': [],
       '/activity': [{ after: at.head, actor: { login: 'arjun' } }],
       '/actions/runs/77': { created_at: new Date().toISOString() },
+      // This run, where nobody was asked yet.
+      '/actions/runs/77/jobs': { jobs: [] },
       '/actions/runs/55/jobs': { jobs: [{ name: 'film / play', conclusion: 'success' }] },
       '/actions/workflows/integrate-with-ai.yml/runs': { workflow_runs: [] },
       '/git/ref/heads/main': { object: { sha: at.main } },
@@ -136,7 +139,7 @@ export function standInForAll() {
     child.stdout.on('data', (some) => (said += String(some)))
     child.stderr.on('data', (some) => (said += String(some)))
     const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
-    expect(said).not.toContain(KEY)
+    for (const key of [KEY, FACTORY_KEY]) expect(said).not.toContain(key)
     return { code, said, outputs: await readFile(output, 'utf8') }
   }
 
