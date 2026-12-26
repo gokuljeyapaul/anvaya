@@ -46,15 +46,24 @@ it('plays every flow with the real backend, and finds only what the backend real
   expect(errors).toContain('answered 401')
 }, 120_000)
 
+it('stops at the step that has to be there, not at one before it that may be missing', async () => {
+  const steps = [
+    { name: 'nobody.has-this', does: 'tap' as const, optional: true, says: 'It may be there' },
+    { name: 'nobody.has-that', does: 'tap' as const, says: 'It has to be there' },
+  ]
+  const { flows } = await plays([{ id: 'ask', title: 'Nothing', on: 'A phone', steps }])
+  expect(flows).toMatchObject([{ stoppedAt: 2, steps: [{ n: 2, name: 'nobody.has-that' }] }])
+}, 60_000)
+
 it('stops at a step that isn’t there, and still plays the other flows', async () => {
-  const [ask, answer] = FLOWS
+  const [, ask, answer] = FLOWS
   if (!ask || !answer) throw new Error('No flows')
   const missing = { name: 'ask.with-a-picture', does: 'tap' as const, says: 'He adds a picture' }
   const { flows, gaps } = await plays([
-    { ...ask, steps: [...ask.steps.slice(0, 4), missing, ...ask.steps.slice(4)] },
+    { ...ask, steps: [...ask.steps.slice(0, 5), missing, ...ask.steps.slice(5)] },
     answer,
   ])
-  expect(flows.map(({ stoppedAt }) => stoppedAt)).toEqual([5, null])
-  expect(flows[0]?.steps.at(-1)).toMatchObject({ n: 5, name: 'ask.with-a-picture' })
-  expect(gaps.filter(({ step }) => step === 5)).toEqual([])
+  expect(flows.map(({ stoppedAt }) => stoppedAt)).toEqual([6, null])
+  expect(flows[0]?.steps.at(-1)).toMatchObject({ n: 6, name: 'ask.with-a-picture' })
+  expect(gaps.filter(({ step }) => step === 6)).toEqual([])
 }, 120_000)

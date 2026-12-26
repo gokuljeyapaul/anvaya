@@ -56,8 +56,8 @@ it('long waits are cut out of the film, and what comes after moves up', () => {
 
 describe('the flows', () => {
   // Asked aloud, so nobody types a question. FRONTEND.md has the names.
-  it('use the step names that both designs agreed on, each once, with plain words', () => {
-    expect(FLOWS.map(({ id }) => id)).toEqual(['ask', 'answer', 'listen'])
+  it('use the step names that both designs agreed on, with plain words', () => {
+    expect(FLOWS.map(({ id }) => id)).toEqual(['begin', 'ask', 'answer', 'listen'])
     for (const { id, title, steps } of FLOWS) {
       expect(id).toMatch(/^[a-z]+$/)
       expect(title.length).toBeGreaterThan(5)
@@ -67,8 +67,15 @@ describe('the flows', () => {
         expect(says.length).toBeLessThanOrEqual(80)
       }
     }
-    const agreed =
-      'sign-in.email sign-in.password sign-in.go home.ask ask.who ask.record ask.stop ask.play-back ask.send ask.link answer.open answer.question answer.record answer.stop answer.play-back answer.ai-yes answer.send answer.thanks home.new-answer listen.play listen.words listen.yes-its-them listen.ask-next'
-    expect(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => name))).toEqual(agreed.split(' '))
+    const agreed = {
+      begin:
+        'sign-up.open sign-up.with-password sign-up.name sign-up.email sign-up.password sign-up.go circle.name circle.start circle.open invite.open invite.name invite.go invite.link join.with-password join.email join.password join.go home.ask',
+      ask: 'sign-in.with-password sign-in.email sign-in.password sign-in.go home.ask ask.who ask.record ask.stop ask.play-back ask.send ask.link',
+      answer:
+        'answer.open answer.question answer.record answer.stop answer.play-back answer.ai-yes answer.send answer.thanks',
+      listen: 'home.new-answer listen.play listen.words listen.yes-its-them listen.ask-next',
+    }
+    const names = FLOWS.map(({ id, steps }) => [id, steps.map(({ name }) => name).join(' ')])
+    expect(Object.fromEntries(names)).toEqual(agreed)
   })
 })

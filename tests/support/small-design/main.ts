@@ -7,8 +7,9 @@ import { createPutFile } from '../../../web/src/recording/put-file'
 
 // Every step that the player knows, on a page nobody has designed. The real designs stand on web/src/flows instead.
 
-const linkToken = location.hash.slice(1)
-const call = createClient({ baseUrl: '/api', linkToken })
+const secret = location.hash.slice(1)
+const from = location.pathname === '/join' ? { invitationToken: secret } : { linkToken: secret }
+const call = createClient({ baseUrl: '/api', ...from })
 const put = createPutFile()
 const main = document.querySelector('main') ?? document.body
 const sound = new Audio()
@@ -75,13 +76,61 @@ function records(flow: 'ask' | 'answer', then: (recording: Recording) => void): 
   )
 }
 
+function field(step: string, text: string): HTMLInputElement {
+  const made = add('input', step, text) as HTMLInputElement
+  if (text === 'Password') made.type = 'password'
+  return made
+}
+
 function signIn(): void {
   page('Welcome back')
-  const email = add('input', 'sign-in.email', 'Email') as HTMLInputElement
-  const password = add('input', 'sign-in.password', 'Password') as HTMLInputElement
-  password.type = 'password'
+  const email = field('sign-in.email', 'Email')
+  const password = field('sign-in.password', 'Password')
   add('button', 'sign-in.go', 'Sign in', async () => {
     must(await call('signIn', { email: email.value, password: password.value }))
+    await home()
+  })
+}
+
+function signUp(): void {
+  page('Welcome')
+  const name = field('sign-up.name', 'Your name')
+  const email = field('sign-up.email', 'Email')
+  const password = field('sign-up.password', 'Password')
+  add('button', 'sign-up.go', 'Begin', async () => {
+    const you = { name: name.value, email: email.value, password: password.value, language: 'en-IN' } as const
+    must(await call('signUp', you))
+    await home()
+  })
+}
+
+function startsCircle(): void {
+  page('Who is your family?')
+  const name = field('circle.name', 'What you call it')
+  add('button', 'circle.start', 'Start it', async () => {
+    must(await call('startCircle', { name: name.value }))
+    await home()
+  })
+}
+
+function invites(circleId: string): void {
+  page('Whom would you like to invite?')
+  const name = field('invite.name', 'Their name')
+  add('button', 'invite.go', 'Invite', async () => {
+    const who = { kind: 'new', name: name.value, callName: name.value, language: 'en-IN' } as const
+    const { linkUrl } = must(await call('invite', { circleId, who }))
+    page('Send this to them')
+    add('p', 'invite.link', linkUrl ?? '', undefined, 'words')
+  })
+}
+
+async function joins(): Promise<void> {
+  const { circleName, needsEmail } = must(await call('seeInvitation', {}))
+  page(`Welcome to ${circleName}`)
+  const email = needsEmail ? field('join.email', 'Email') : null
+  const password = field('join.password', 'Password')
+  add('button', 'join.go', 'Join', async () => {
+    must(await call('join', { password: password.value, ...(email && { email: email.value }) }))
     await home()
   })
 }
@@ -90,9 +139,15 @@ async function home(): Promise<void> {
   const circles = await call('seeCircles', {})
   if (!circles.ok) {
     signIn()
+    add('button', 'sign-up.open', 'I am new here', signUp, 'calm')
     return
   }
-  page('Good evening, Arjun')
+  const [circle] = circles.data.items
+  if (!circle) {
+    startsCircle()
+    return
+  }
+  page('Good evening')
   // Two things that no backend of ours has.
   void fetch('/api/v1/moods/today')
   add('small', '', 'Three stories wait to be told').dataset.needsBackend = 'How many stories wait to be told'
@@ -101,6 +156,15 @@ async function home(): Promise<void> {
     add('button', 'home.new-answer', 'Appa has answered', () => listens(threadId, turnId))
   }
   add('button', 'home.ask', 'Ask somebody something', asks, 'calm')
+  add(
+    'button',
+    'invite.open',
+    'Invite somebody',
+    () => {
+      invites(circle.id)
+    },
+    'calm',
+  )
 }
 
 async function asks(): Promise<void> {
@@ -176,4 +240,5 @@ async function listens(threadId: Turn['id'] | string, turnId: string): Promise<v
 }
 
 if (location.pathname === '/answer') void answers()
+else if (location.pathname === '/join') void joins()
 else void home()

@@ -22,7 +22,7 @@ export const NOTES = {
 /** @typedef {{ has: (name: string) => boolean, get: (name: string) => string | undefined }} Pictures */
 
 /**
- * @param {{ result: { designs: Design[] } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string }} all
+ * @param {{ result: { designs: Design[], conflict?: boolean } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string }} all
  */
 export function commentText({ result, designs, commit, runUrl, pictures, issues, note }) {
   const head = [MARKER, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
@@ -32,6 +32,13 @@ export function commentText({ result, designs, commit, runUrl, pictures, issues,
     return fit([
       ...head,
       'This PR touches neither design, so there was nothing to film. It looks in `web-grey/` and in the screens, components and styles of `web/src/`.',
+      FOOTER,
+    ])
+  }
+  if (result?.conflict) {
+    return fit([
+      ...head,
+      'This PR and `main` change the same lines, so there was nothing to film. Please merge `main` into this branch, and it is filmed again.',
       FOOTER,
     ])
   }
@@ -66,6 +73,11 @@ function aboutDesign(id, design, pictures, runUrl) {
   if (!design || design.flows.length === 0) {
     return { short: [title, `It couldn’t be filmed. [The run](${runUrl}) says why.`], pictures: [] }
   }
+  if (design.flows.every(hasNoNames)) {
+    const missing = [...new Set(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => `\`${name}\``)))]
+    const list = `It has no step names yet, so nothing could be played. Please put \`data-step\` with these names on what they are about (docs/FRONTEND.md says which is which): ${missing.join(', ')}.`
+    return { short: [title, list], pictures: [] }
+  }
   const whole = pictures.get(`${id}-whole.mp4`)
   const words = pictures.get(`${id}-whole.vtt`)
   const links = [whole && `[The whole film](${whole})`, words && `[its subtitles](${words})`].filter(Boolean)
@@ -81,6 +93,9 @@ function aboutDesign(id, design, pictures, runUrl) {
     pictures: steps,
   }
 }
+
+/** Whether it stopped before anything was found. @param {Flow} flow */
+const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
 /** Ours when we know the flow, and otherwise only its short name. @param {Flow} flow */
 const titleOf = ({ id }) => FLOWS.find((flow) => flow.id === id)?.title ?? id

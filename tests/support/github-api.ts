@@ -19,6 +19,8 @@ interface Written {
 export interface Known {
   roles: Record<string, string>
   files: string[]
+  /** The rest of what it says about the pull request. */
+  pull: object
   isDraft: boolean
   /** What it says when it is asked to make it a draft. */
   drafts: 'yes' | 'refuses' | 'only says so'
@@ -66,7 +68,7 @@ export async function standInGitHub() {
       },
     ],
     [/^GET \/pulls\/12\/files$/, () => [200, known.files.map((filename) => ({ filename }))]],
-    [/^GET \/pulls\/12$/, () => [200, { node_id: 'PR_12', draft: known.isDraft }]],
+    [/^GET \/pulls\/12$/, () => [200, { ...known.pull, node_id: 'PR_12', draft: known.isDraft }]],
     [
       /^POST \/graphql$/,
       () => {
@@ -172,6 +174,7 @@ export async function standInGitHub() {
       known = {
         roles: { arjun: 'admin', meera: 'admin' },
         files: ['web-grey/src/ask.tsx'],
+        pull: {},
         isDraft: true,
         drafts: 'yes',
         comments: [],

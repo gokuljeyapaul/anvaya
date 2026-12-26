@@ -33,11 +33,15 @@ const SETTLES_MS = 500
  *
  * @param {Tab} tab
  * @param {Flow} flow
- * @param {{ url: string, folder: string, pace?: number, waits?: number, onStep?: (n: number) => void }} how `pace` 0 is
+ * @param {{ url: string, folder: string, newPhone?: () => Promise<Tab>, pace?: number, waits?: number, onStep?: (n: number) => void }} how `pace` 0 is
  * without any pause, for tests
  * @returns {Promise<Take>}
  */
-export async function play(tab, flow, { url, folder, pace = 1, waits: patience = WAITS_MS, onStep = () => {} }) {
+export async function play(
+  tab,
+  flow,
+  { url, folder, newPhone, pace = 1, waits: patience = WAITS_MS, onStep = () => {} },
+) {
   const { id, title, on, steps } = flow
   const begun = Date.now()
   const now = () => Date.now() - begun
@@ -58,7 +62,10 @@ export async function play(tab, flow, { url, folder, pace = 1, waits: patience =
       link: null,
     },
   }
+  /** @type {Tab | undefined} */
+  let another
   await prepare(tab, take, folder, begun)
+  await startFilming(tab)
   onStep(1)
   await tab.ask('Page.navigate', { url })
 
@@ -66,17 +73,28 @@ export async function play(tab, flow, { url, folder, pace = 1, waits: patience =
     const n = i + 1
     onStep(n)
     const from = now()
-    // Something that may be missing is only waited for until the next one is there.
-    const next = step.optional ? steps.slice(i + 1, i + 2).map(({ name }) => name) : []
-    const found = await waitFor(tab, [step.name, ...next], step.named, patience)
+    if (step.elsewhere && newPhone) {
+      await tab.ask('Page.stopScreencast')
+      another = await newPhone()
+      tab = another
+      await prepare(tab, take, folder, begun)
+      if (!take.link) take.errors.push('No address that this site can open was found, so the other phone began at home')
+      await tab.ask('Page.navigate', { url: take.link ?? url })
+      await startFilming(tab)
+    }
+    // Something that may be missing is only waited for until something after it is there.
+    const until = step.optional ? steps.findIndex((other, at) => at > i && !other.optional) : i
+    const names = steps.slice(i, until + 1).map(({ name }) => name)
+    const found = await waitFor(tab, names, step.named, patience)
     if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
     if (found && found.name !== step.name) continue
-    const played = { n, name: step.name, says: step.says, at: now(), still: now() }
+    const { name, says } = found ? step : (steps[until] ?? step)
+    const played = { n: found ? n : until + 1, name, says, at: now(), still: now() }
     take.steps.push(played)
     if (!found) {
-      take.stoppedAt = n
-      await mark(tab, take, n)
-      await pause(readingTime(step.says))
+      take.stoppedAt = played.n
+      await mark(tab, take, played.n)
+      await pause(readingTime(says))
       played.still = now()
       break
     }
@@ -86,7 +104,7 @@ export async function play(tab, flow, { url, folder, pace = 1, waits: patience =
     await mark(tab, take, n)
     if (step.does === 'write' && found.isField) await write(tab, found, step.words ?? '', pace)
     played.still = now()
-    if (step.does === 'see') take.link ??= linkIn(found.says)
+    if (step.does === 'see') take.link ??= linkIn(found.says, new URL(url).origin)
     else await tap(tab, found)
     await pause(250)
     await inPage(tab, hideRing).catch(() => {})
@@ -95,6 +113,7 @@ export async function play(tab, flow, { url, folder, pace = 1, waits: patience =
   }
   await tab.ask('Page.stopScreencast')
   take.length = now()
+  await another?.close()
   return take
 }
 
@@ -115,7 +134,12 @@ async function prepare({ ask, on }, take, folder, begun) {
     take.frames.push({ at: Math.max(0, metadata.timestamp * 1000 - begun), file })
     void writeFile(file, Buffer.from(data, 'base64'))
   })
-  await ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: width * scale, maxHeight: height * scale })
+}
+
+/** @param {Tab} tab */
+function startFilming({ ask }) {
+  const [maxWidth, maxHeight] = [PHONE.width * PHONE.scale, PHONE.height * PHONE.scale]
+  return ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
 }
 
 /** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience */
@@ -152,5 +176,8 @@ async function write(tab, found, words, pace) {
   await sleep(300 * pace)
 }
 
-/** @param {string} says @returns {string | null} */
-const linkIn = (says) => /https?:\/\/[^\s"'<>]+\/answer#[\w-]+/.exec(says)?.[0] ?? null
+/** An address of this site that opens something, and no other. @param {string} says @param {string} origin */
+function linkIn(says, origin) {
+  const link = /https?:\/\/[^\s"'<>]+\/(?:answer|join)#[\w.-]+/.exec(says)?.[0]
+  return link?.startsWith(`${origin}/`) ? link : null
+}

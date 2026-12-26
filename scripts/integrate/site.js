@@ -1,6 +1,8 @@
+import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
 import { createServer, request as ask } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
+import { IN_ENGLISH } from './made-up.js'
 
 const TYPES = /** @type {Record<string, string>} */ ({
   '.html': 'text/html; charset=utf-8',
@@ -31,8 +33,22 @@ export async function openSite(heard) {
     const passed = ask({ host: '127.0.0.1', port: backend, method, path, headers }, (answer) => {
       const status = answer.statusCode ?? 0
       heard({ method, path, status })
-      response.writeHead(status, answer.headers)
-      answer.pipe(response)
+      if (!String(answer.headers['content-type']).startsWith('application/json')) {
+        response.writeHead(status, answer.headers)
+        answer.pipe(response)
+        return
+      }
+      /** @type {Uint8Array[]} */
+      const parts = []
+      answer
+        .on('data', (part) => parts.push(part))
+        .on('end', () => {
+          const body = Buffer.from(translated(Buffer.concat(parts).toString()))
+          // It is sent in one piece now, whichever way it came.
+          const headers = { ...answer.headers, 'content-length': body.length }
+          delete headers['transfer-encoding']
+          response.writeHead(status, headers).end(body)
+        })
     })
     passed.on('error', () => {
       heard({ method, path, status: 0 })
@@ -55,6 +71,15 @@ export async function openSite(heard) {
     },
   }
 }
+
+/**
+ * The AI in rehearsal only writes "[en-IN]" before a line. For whoever watches, its one story gets the English that a
+ * real one would give it. Nothing else is touched.
+ *
+ * @param {string} body
+ */
+const translated = (body) =>
+  Object.entries(IN_ENGLISH).reduce((text, [line, english]) => text.replaceAll(`[en-IN] ${line}`, english), body)
 
 /** Any address that isn't a file opens the app, which then looks at the address itself. */
 async function page(/** @type {string} */ folder, /** @type {string} */ url, /** @type {any} */ response) {

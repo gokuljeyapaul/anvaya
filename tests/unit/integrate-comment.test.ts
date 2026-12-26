@@ -45,6 +45,22 @@ describe('the comment', () => {
     expect(made(result())).toContain('**Appa answers**: not filmed this time')
   })
 
+  it('says in one line which names to put on, when a design has none of them', () => {
+    const stopped = (id: string, n: number) => flow({ id, stoppedAt: n, steps: [step(n)] })
+    const text = made(result({ flows: [stopped('ask', 2), stopped('answer', 1), stopped('listen', 1)] }))
+    expect(text).toMatch(/no step names yet.*`data-step`.*`sign-up.name`.*`listen.play`/)
+    expect(text).not.toMatch(/stopped at step|<img/)
+    // One flow that got further is enough to see that it has some.
+    const some = flow({ stoppedAt: 3, steps: [step(1), step(3)] })
+    expect(made(result({ flows: [some, stopped('answer', 1)] }))).toContain('stopped at step 3')
+  })
+
+  it('says kindly that main has to come in first', () => {
+    const text = made({ version: 1, designs: [], conflict: true })
+    expect(text).toMatch(/change the same lines.*merge `main`/)
+    expect(text).not.toContain('couldn’t be filmed')
+  })
+
   it('names the issues it has, and those that were too many', () => {
     const gap = { kind: 'marked', words: 'A count', flow: 'ask', step: 1 }
     const issues = [

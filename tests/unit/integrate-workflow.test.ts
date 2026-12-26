@@ -15,31 +15,49 @@ beforeAll(async () => {
 })
 
 interface Told {
-  action: string
+  action?: string
+  /** Started by hand, from this branch. */
+  byHand?: string
   label?: string
   labels?: string[]
   from?: string
 }
 /** What GitHub makes of a condition, for the few things that ours use. */
-function works(expression: string, { action, label, labels = ['integrate-it'], from = HOME }: Told, more: object = {}) {
+function works(
+  expression: string,
+  { action, byHand, label, labels = ['integrate-it'], from = HOME }: Told,
+  more: object = {},
+) {
   const github = {
     repository: HOME,
     run_id: '77',
+    event_name: byHand === undefined ? 'pull_request' : 'workflow_dispatch',
+    ref: byHand ?? 'refs/pull/12/merge',
     event: {
       action,
       label: { name: label },
-      pull_request: { number: 12, labels, head: { repo: { full_name: from } } },
+      // GitHub finds nothing where nothing is, and doesn't mind.
+      pull_request:
+        byHand === undefined
+          ? { number: 12, labels, head: { repo: { full_name: from } } }
+          : { labels: [], head: { repo: {} } },
     },
   }
   const contains = (all: string[], one: string) => all.includes(one)
   const plain = expression.replace(/^\$\{\{(.*)\}\}$/, '$1').replaceAll('labels.*.name', 'labels')
-  return runInNewContext(plain, { github, contains, cancelled: () => false, ...more }) as unknown
+  return runInNewContext(plain, {
+    github,
+    inputs: { number: '12' },
+    contains,
+    cancelled: () => false,
+    ...more,
+  }) as unknown
 }
 
 describe('integrate-it', () => {
-  it('begins only with a pull request, and never with the rights of our main branch for a stranger', async () => {
+  it('begins with a pull request or by hand, and never with the rights of our main branch for a stranger', async () => {
     const on = inside(workflow.on)
-    expect(Object.keys(on)).toEqual(['pull_request'])
+    expect(Object.keys(on)).toEqual(['pull_request', 'workflow_dispatch'])
     const types = ['labeled', 'synchronize', 'reopened', 'ready_for_review', 'closed']
     expect(listIn(inside(on.pull_request).types)).toEqual(types)
     for (const name of ['integrate-it.yml', 'play.yml']) {
@@ -57,6 +75,8 @@ describe('integrate-it', () => {
     expect(asks({ action: 'synchronize', labels: [] })).toBe(false)
     expect(asks({ action: 'synchronize', from: 'stranger/anvaya' })).toBe(false)
     expect(asks({ action: 'closed' })).toBe(false)
+    expect(asks({ byHand: 'refs/heads/main' })).toBe(true)
+    expect(asks({ byHand: 'refs/heads/another' })).toBe(false)
     for (const name of ['draft', 'film', 'keep', 'tell']) {
       expect(listIn(job(name).needs), name).toContain('may')
       const needs = (may: string) => ({
@@ -137,6 +157,7 @@ describe('integrate-it', () => {
     const film = groupOf({ action: 'synchronize' })
     expect(groupOf({ action: 'labeled', label: 'integrate-it' })).toBe(film)
     expect(groupOf({ action: 'closed' })).toBe(film)
+    expect(groupOf({ byHand: 'refs/heads/main' })).toBe(film)
     expect(groupOf({ action: 'labeled', label: 'web' })).not.toBe(film)
     expect(groupOf({ action: 'ready_for_review' })).not.toBe(film)
   })
@@ -162,7 +183,14 @@ describe('the player', () => {
   it('gives the code it plays no token, and keeps what it made for a week at most', () => {
     const steps = stepsOf(play())
     const checkout = steps.find(({ uses }) => words(uses).includes('checkout'))
-    expect(inside(checkout?.with)).toEqual({ ref: '${{ inputs.commit }}', 'persist-credentials': 'false' })
+    expect(inside(checkout?.with)).toEqual({
+      ref: '${{ github.event.repository.default_branch }}',
+      'fetch-depth': '0',
+      'persist-credentials': 'false',
+    })
+    // So the backend is always the newest, whichever branch the pull request is meant for.
+    const together = steps.find(({ run }) => words(run).includes('git merge'))
+    expect(inside(together?.env)).toEqual({ COMMIT: '${{ inputs.commit }}' })
     for (const { env, run } of steps) {
       expect(JSON.stringify(inside(env))).not.toMatch(/token/i)
       if (words(run).includes('npm')) expect(words(run)).toBe('npm ci --ignore-scripts')

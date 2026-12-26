@@ -1,5 +1,5 @@
 const LABEL = 'integrate-it'
-const ACTIONS = ['labeled', 'synchronize', 'reopened', 'ready_for_review']
+const ACTIONS = ['labeled', 'synchronize', 'reopened', 'ready_for_review', 'by_hand']
 /** The names people can have on GitHub. A bot's ends in "[bot]", so none of them gets through. */
 const LOGIN = /^[\w-]{1,100}$/
 
