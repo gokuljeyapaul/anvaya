@@ -70,15 +70,25 @@ export function createHelper(call: CallSarvam): HelperPort {
 
 /** Whatever isn't exactly one of ours counts as not understood. */
 function understoodIn(answer: unknown, names: string[]): Understood {
+  const { want, name: written } = writtenIn(answer)
+  const name = nameIn(written, names)
+  if (typeof want !== 'string' || !Object.hasOwn(WANTS, want) || name === undefined) return NOBODY
+  return { want, name }
+}
+
+/** Nothing at all when the answer can't be used. */
+function writtenIn(answer: unknown): { want?: unknown; name?: unknown } {
   try {
-    const { want, name: written = null } = (answerIn(answer) ?? {}) as { want?: unknown; name?: unknown }
-    // Now and then it writes the word instead of leaving the name out.
-    const name = written === 'null' && !names.includes(written) ? null : written
-    if (typeof want !== 'string' || !Object.hasOwn(WANTS, want)) return NOBODY
-    if (name === null) return { want, name }
-    return typeof name === 'string' && names.includes(name) ? { want, name } : NOBODY
+    return answerIn(answer) ?? {}
   } catch (error) {
-    if (error instanceof UnusableAnswer) return NOBODY
+    if (error instanceof UnusableAnswer) return {}
     throw error
   }
+}
+
+/** Null when they named nobody, and undefined when it isn't one of the names it was given. */
+function nameIn(written: unknown, names: string[]): string | null | undefined {
+  if (typeof written === 'string' && names.includes(written)) return written
+  // Now and then it writes the word instead of leaving the name out.
+  return written === undefined || written === null || written === 'null' ? null : undefined
 }
