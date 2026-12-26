@@ -21,6 +21,7 @@ import { answer } from './answer'
 import { begin } from './begin'
 import { children } from './children'
 import { circle } from './circle'
+import { first } from './first'
 import { gathering } from './gathering'
 import { lent } from './lent'
 import { me } from './me'
@@ -40,6 +41,7 @@ export const en = withSameWords({
   ...begin,
   ...children,
   ...circle,
+  ...first,
   ...gathering,
   ...lent,
   ...me,
