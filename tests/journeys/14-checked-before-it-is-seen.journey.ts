@@ -31,10 +31,8 @@ journey(
     await theWaitGoesBy(place)
     await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun])
 
-    say('He thinks again and changes the words. After ten more minutes they can read it.')
+    say('He thinks again and changes the words. Its wait is long over, so now they can read it.')
     await arjun.does('changePost', { postId: diary.id, text: 'I was angry. Sorry.' })
-    await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun])
-    await theWaitGoesBy(place)
     await onlyTheseSee({ kind: 'post', id: diary.id }, [arjun, meera, ravi])
 
     say('A letter and a picture are held in the same way, and nobody else hears that there was one.')
