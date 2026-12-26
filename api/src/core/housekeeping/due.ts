@@ -48,7 +48,8 @@ const ROWS: Partial<Record<Kind, Rows[]>> = {
   ],
   records: [
     { table: 'spending', key: 'day', since: 'day' },
-    { table: 'safety_look', key: 'print', since: 'began_at' },
+    // What was found to be sexual with a child stays known, by its fingerprint.
+    { table: 'safety_look', key: 'print', since: `case when about is distinct from 'child_sexual' then began_at end` },
     { table: 'clean_up', key: 'id', since: 'made_at' },
   ],
 }

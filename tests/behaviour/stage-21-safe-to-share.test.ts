@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PASSWORD, updateProfile } from '../support/circles'
 import { daysPass } from '../support/housekeeping'
 import { seeLetters, takeBack, writeTo } from '../support/letters'
@@ -112,6 +112,9 @@ describe('checking', () => {
     const { world, arjun, meera, appa, circle } = family
     const letGo = holdBack(family)
     await writes(arjun.call, 'Written first', [circle], { happened: { year: 1996 } })
+    await vi.waitFor(() => {
+      expect(world.safety.asked).toHaveLength(1)
+    })
     world.safety.before = () => Promise.resolve()
     world.change({ safetyWaitMs: 60_000 })
     await writes(meera.call, 'Written second', [circle])

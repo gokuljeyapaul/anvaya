@@ -1,20 +1,24 @@
 import type { PersonId } from '@anvaya/shared'
-import { AiFailed, STILL_LISTENING } from '../../integrations/ports'
+import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
 import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
 import { staysClosed } from './closing'
 import { lookAtLeft } from './left'
-import { createLooking, NotCleanedYet, NotWrittenYet, TooLongToShare } from './looking'
+import { createClosedFiles } from './closed-files'
+import { createEverywhere } from './everywhere'
+import { restAfter, whatWentWrong } from './failures'
+import type { Rest } from './failures'
+import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
 import { OLD_WORDS_GO } from './looks'
-import { NoMoneyForSafety, OLD_DAYS_GO } from './money'
+import { OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import type { Verdict } from './rules'
 import { contentOf, holdThing, readThing } from './things'
-import type { SharedFile, Thing, Which } from './things'
+import type { Thing, Which } from './things'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
@@ -50,18 +54,24 @@ interface Check {
   authorName: string | null
   attempts: number
   isEndless: boolean
+  /** Of this look. */
+  from: string
 }
 const CHECK = `id, content, attempts, author_id as "authorId",
   (select coalesce(wanted_name, name) from person where id = author_id) as "authorName",
-  status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless"`
+  status = 'checking' and began_at < now() - interval '${LONGEST_CHECK}' as "isEndless", clock_timestamp()::text as from`
 
 /** Holds everything back that is new, looks at it, and opens it when it is fine. */
 export function createChecking(needs: CheckingNeeds) {
   const { db, linkSecret, safetyWaitMs, cleanFiles, forgetWritten, wake, background, report } = needs
   const looking = createLooking(needs)
+  const everywhere = createEverywhere(db, looking, linkSecret)
   const open = createOpening(needs)
 
-  /** Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. */
+  /**
+   * Only while it is still what was looked at: words that changed meanwhile wait for an answer of their own. So does a file
+   * of which somebody said more meanwhile.
+   */
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
@@ -72,8 +82,11 @@ export function createChecking(needs: CheckingNeeds) {
       const decided = await tx.query(
         `update safety_check set status = $3, about = $4, help = $5, pending = null,
                 opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
-          where id = $1 and content = $2 and ${PENDING} returning 1`,
-        [check.id, check.content, status, seen.about, seen.help],
+          where id = $1 and content = $2 and ${PENDING}
+            and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
+                                              where media.path = any($6::text[]) and said_at >= $7::timestamptz))
+         returning 1`,
+        [check.id, check.content, status, seen.about, seen.help, thing.files.map(({ path }) => path), check.from],
       )
       if (decided.length === 0) return false
       if (status === 'fine') await open(tx, thing, check.id)
@@ -118,7 +131,7 @@ export function createChecking(needs: CheckingNeeds) {
       if (!thing) return
       if (!thing.isShared) {
         await tx.query(
-          `update safety_check set status = 'held', content = '', pending = null where ${which.kind}_id = $1 and ${PENDING}`,
+          `update safety_check set status = 'taken_back', content = '', pending = null where ${which.kind}_id = $1 and ${PENDING}`,
           [which.id],
         )
         return
@@ -178,15 +191,28 @@ export function createChecking(needs: CheckingNeeds) {
     return done
   }
 
+  /** Whatever had to wait, the oldest first, and a few at once, so that a slow one holds up less. Never throws. */
+  async function tick(): Promise<void> {
+    try {
+      await everywhere.settle()
+      for (let due = await takeDue(db); due.length > 0; due = await takeDue(db)) {
+        await Promise.all(
+          due.map(({ kind, id }) => (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))),
+        )
+      }
+    } catch (error) {
+      report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
+    }
+  }
+
   return {
     open,
     lookAgain,
-    closeEverywhere(shared: SharedFile[]): void {
-      background(
-        looking.closeEverywhere(shared).catch((error: unknown) => {
-          report(new PlainError(`What was reported can come up again: ${kindOf(error)}`))
-        }),
-      )
+    /** Closes files wherever they are, or opens them again. What holds them follows by itself, in `tick`. */
+    everywhere,
+    /** Now, though nobody waits for it. */
+    settleEverywhere: (): void => {
+      background(tick())
     },
 
     /**
@@ -200,6 +226,9 @@ export function createChecking(needs: CheckingNeeds) {
       const { isLongMessage, isTooDear } = looking.lengths
       if (isTooDear(thing) || (isLongMessage(thing) && !(await wasOpen(tx, which)))) throw new TooLongToShare()
       const author = by ?? thing.author
+      const paths = thing.files.map(({ path }) => path)
+      // It may be somewhere else already, and now come to where it was reported.
+      const isReportedHere = await createClosedFiles(tx).isReportedHere(paths, thing)
       const changed = await tx.query(
         `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
          values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval)
@@ -209,9 +238,10 @@ export function createChecking(needs: CheckingNeeds) {
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
            where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content
-              or (safety_check.status = 'held' and safety_check.about is null))
+              or safety_check.status = 'taken_back' or (safety_check.status = 'held' and safety_check.about is null)
+              or (safety_check.status = 'fine' and $6))
          returning 1`,
-        [which.id, author, await contentOf(linkSecret, thing), LONGEST_LOOK, JSON.stringify(thing)],
+        [which.id, author, await contentOf(linkSecret, thing), LONGEST_LOOK, JSON.stringify(thing), isReportedHere],
       )
       if (changed.length === 0) return
       const missing = await tx.query(
@@ -228,41 +258,8 @@ export function createChecking(needs: CheckingNeeds) {
       await Promise.race([done, new Promise((resolve) => (timer = setTimeout(resolve, safetyWaitMs)))])
       clearTimeout(timer)
     },
-
-    /** Whatever had to wait, the oldest first, and a few at once, so that a slow one holds up less. Never throws. */
-    async tick(): Promise<void> {
-      try {
-        for (let due = await takeDue(db); due.length > 0; due = await takeDue(db)) {
-          await Promise.all(
-            due.map(({ kind, id }) => (kind === 'left' ? lookAtLeft(db, looking, id) : look({ kind, id }))),
-          )
-        }
-      } catch (error) {
-        report(new PlainError(`Checks were not finished: ${kindOf(error)}`))
-      }
-    },
+    tick,
   }
-}
-
-interface Rest {
-  status: 'checking' | 'waiting' | 'too_long'
-  wait: string
-}
-
-/** Nothing is wrong: it only takes longer, or there is no money for it now. */
-function restAfter(error: unknown): Rest | null {
-  if (error instanceof NotCleanedYet || error instanceof NotWrittenYet) return { status: 'checking', wait: '1 minute' }
-  // One day somebody may allow more, and then it opens by itself.
-  if (error instanceof TooLongToShare) return { status: 'too_long', wait: '1 day' }
-  if (error instanceof NoMoneyForSafety) return { status: 'waiting', wait: '1 hour' }
-  const isListening = error instanceof AiFailed && error.name === STILL_LISTENING
-  return isListening ? { status: 'checking', wait: '30 seconds' } : null
-}
-
-function whatWentWrong(error: unknown): { wasPaid: boolean; isHopeless: boolean } {
-  if (error instanceof AiFailed) return { wasPaid: error.failure.charged, isHopeless: error.failure.next === 'give_up' }
-  // A provider that answers with nonsense was paid for it all the same.
-  return { wasPaid: kindOf(error) === 'UnusableAnswer', isHopeless: false }
 }
 
 export type Checking = ReturnType<typeof createChecking>
