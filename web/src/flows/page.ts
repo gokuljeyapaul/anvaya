@@ -36,16 +36,18 @@ interface Page<T> extends KeptPage<T> {
   isLess: () => boolean
 }
 
-/** Loads something to show. With `everyMs`, it looks again by itself, or as what is shown says: sooner, or not at all. */
+/**
+ * Loads something to show. `mayStay` says whether what was shown may stay without having been asked for. With `everyMs`, it looks again by itself, or as what is shown says: sooner, or not at all.
+ */
 export function createPage<T>(
-  load: () => Promise<Result<T>>,
+  load: (mayStay: () => boolean) => Promise<Result<T>>,
   everyMs?: number | ((data: T) => number | undefined),
 ): Page<T> {
   const state = hold<PageState<T>>({ show: 'loading' })
   let wasShown = false
   const looking = createLooking({
     async ask(isLatest) {
-      const result = await load()
+      const result = await load(() => looking.mayStay() && state.now().show === 'ready')
       if (isLatest()) show(result)
       return result.ok
     },

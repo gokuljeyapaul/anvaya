@@ -3,7 +3,7 @@ import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import type { Kept } from './looking'
-import { createOlder } from './older'
+import { arrivedAt, createOlder, timelineOf } from './older'
 import type { TimelineShown } from './older'
 import { createPage } from './page'
 import type { PageState } from './page'
@@ -49,10 +49,11 @@ export function daysOf({ year, month, day }: Happened): { from: string; to: stri
 export function createTimeline({ call, everyMs }: { call: Call; everyMs: number }): TimelineFlow {
   let search: Search = { by: 'arrived', on: null }
   const asked = (): RequestInput<'seeTimeline'> => ({ order: search.by, ...(search.on && daysOf(search.on)) })
-  const older = createOlder((before) => call('seeTimeline', { ...asked(), before }))
+  const older = createOlder((before) => call('seeTimeline', { ...asked(), before }), arrivedAt)
   const looking = hold<TimelinePage['looking']>('nothing')
 
-  async function load(): Promise<Result<{ me: Profile; members: Member[] }>> {
+  async function load(mayStay: () => boolean): Promise<Result<{ me: Profile; members: Member[] }>> {
+    const begin = older.begin()
     const mine = search
     const all = await together(...[call('seeProfile', {}), call('seeCircles', {}), call('seeTimeline', asked())])
     // They are looking for something else by now, and that answer comes by itself.
@@ -62,7 +63,7 @@ export function createTimeline({ call, everyMs }: { call: Call; everyMs: number 
       return all
     }
     const [me, circles, first] = all.data
-    await older.begin(first)
+    await begin(first, mayStay)
     if (mine === search) looking.set('nothing')
     return { ok: true, data: { me, members: circles.items.flatMap(({ members }) => members) } }
   }
@@ -71,7 +72,7 @@ export function createTimeline({ call, everyMs }: { call: Call; everyMs: number 
   const state = madeOf([page, older, looking], (): PageState<TimelinePage> => {
     const now = page.now()
     if (now.show !== 'ready') return now
-    return { show: 'ready', data: { ...now.data, ...older.now(), search, looking: looking.now() } }
+    return { show: 'ready', data: { ...now.data, ...timelineOf(older), search, looking: looking.now() } }
   })
 
   async function open(): Promise<void> {
