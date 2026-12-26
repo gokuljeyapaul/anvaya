@@ -24,7 +24,12 @@ export function MeScreen() {
   const isBusy = state.doing === 'working'
   return (
     <Page title={copy.me.title} back="/" bar>
-      <CheckNote check={state.me.check} about="me" />
+      <CheckNote
+        check={state.me.check}
+        about="me"
+        what={{ kind: 'person', id: state.me.id }}
+        again={() => void flow.open()}
+      />
       <Fields state={state} flow={flow} />
       <AboutAi state={state} flow={flow} />
       <Link to="/children" className="big quiet" lang={langs.children.open} data-step="children.open">
@@ -38,6 +43,12 @@ export function MeScreen() {
       </Link>
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
         {copy.me.waysIn}
+      </Link>
+      <Link to="/me/reports" className="plain" lang={langs.reports.title} data-step="reports.open">
+        {copy.reports.title}
+      </Link>
+      <Link to="/me/blocked" className="plain" lang={langs.blocking.title} data-step="blocking.open">
+        {copy.blocking.title}
       </Link>
       <button className="plain" disabled={isBusy} onClick={() => void flow.signOut()} data-step="me.sign-out">
         {copy.me.signOut}

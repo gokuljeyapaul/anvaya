@@ -40,6 +40,10 @@ export const answer = {
       text: say('Your story is on its way to {name}. You can close this page.'),
     },
     whoAsked: 'your family',
+    beingChecked: byPeople({
+      title: 'Not just yet',
+      text: 'The question is being checked once more. Please open this link again in a few minutes.',
+    }),
     unusable: {
       title: 'This link is closed',
       text: 'Perhaps you have answered already, or it is more than a week old. Please ask for a new one.',

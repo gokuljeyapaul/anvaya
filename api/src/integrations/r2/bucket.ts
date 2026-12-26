@@ -34,11 +34,16 @@ export function createBucket({ endpoint, bucket, send, ...keys }: R2Needs) {
     },
 
     /** For one file, for so many seconds. Whoever uses it must send exactly these headers. */
-    link(method: string, path: string, lastsS: number, headers: Record<string, string> = {}): TemporaryLink {
+    link(
+      method: string,
+      path: string,
+      lastsS: number,
+      { query = {}, headers = {} }: Pick<Request, 'query' | 'headers'> = {},
+    ): TemporaryLink {
       // R2 counts in whole seconds.
       const now = new Date(Math.floor(Date.now() / 1000) * 1000)
       return {
-        url: signLink(keys, { method, address: addressOf(path), query: {}, headers }, lastsS, now),
+        url: signLink(keys, { method, address: addressOf(path), query, headers }, lastsS, now),
         expiresAt: new Date(now.getTime() + lastsS * 1000).toISOString(),
       }
     },

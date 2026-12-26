@@ -21,6 +21,7 @@ import { post } from './post'
 import { shelf } from './shelf'
 import { view } from './view'
 import { time } from './time'
+import { safety } from './safety'
 
 const TRY_AGAIN = 'Try again'
 const OFFLINE = 'No connection. Please try again.'
@@ -40,6 +41,7 @@ export const en = {
   ...shelf,
   ...view,
   ...time,
+  ...safety,
   help,
   /** For the globe. Each language has its own name beside this. */
   language: {
@@ -60,14 +62,6 @@ export const en = {
   /** Beside whoever asked, and never in their place. */
   forChild: say('for {name}'),
   bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
-
-  /** Of anything they shared that has no words of its own. */
-  check: byPeople({
-    checking: 'It is being checked. Others see it as soon as that is done.',
-    waiting: "We can't check it right now. Others see it as soon as we could.",
-    held: "This stays with you. We weren't sure that it is safe to share.",
-    too_long: 'It is kept, but too long to share for now.',
-  }),
 
   trouble: {
     offline: {
@@ -217,6 +211,7 @@ export const en = {
       checking: 'It is being checked. The link works as soon as that is done.',
       waiting: "We can't check it right now. The link works as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
+      disputed: "A person will look at it. Until then the link won't work.",
       too_long: 'It is kept, but too long to share.',
     }),
   },

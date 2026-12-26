@@ -1,4 +1,4 @@
-import type { Check, ForChild, Letter, Media, Memory, Named, Post } from '@anvaya/shared'
+import type { Check, ForChild, Letter, Media, Memory, Named, Post, SafetyThing } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import { canTakeBack, nameIn, useSounds, useThing } from '../../../web/src/flows'
 import type { Stopped, Thing, ThingPage, Which } from '../../../web/src/flows'
@@ -12,10 +12,11 @@ import type { Sounds } from '../parts/files'
 import { AboutLetter } from '../parts/letter'
 import { MyPost, Trouble } from '../parts/mine'
 import { NotNow, Page } from '../parts/page'
+import { SomethingWrong } from '../parts/something-wrong'
 import { WhoSees } from '../parts/who-sees'
 import { Link } from '../router'
 
-type Seen = Pick<ThingPage, 'me' | 'members'> & { sounds: Sounds }
+type Seen = Pick<ThingPage, 'me' | 'members'> & { sounds: Sounds; again: () => void }
 
 /** A post, a letter or a memory by itself. */
 export function ThingScreen({ which }: { which: Which }) {
@@ -23,7 +24,7 @@ export function ThingScreen({ which }: { which: Which }) {
   const sounds = useSounds()
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, members, thing } = state.data
-  const seen = { me, members, sounds }
+  const seen = { me, members, sounds, again: () => void flow.open() }
   if (state.data.doing.is === 'taken_away') return <Gone thing={thing} how={state.data.doing.how} />
   switch (thing.kind) {
     case 'post':
@@ -85,7 +86,7 @@ function toWhom({ to }: Letter, seen: Seen, copy: Said): string {
 
 function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: ReactNode }) {
   const [{ words: copy, tag }] = useLanguage()
-  const { happened, changed, circles, check, forChild } = post
+  const { happened, changed, circles, forChild } = post
   return (
     <Page title={whoIs(seen, post.author, copy) ?? copy.thing.yours} back={backTo(circles?.[0])}>
       <About forChild={forChild}>
@@ -93,31 +94,32 @@ function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: 
         {changed && <span>{copy.thing.changed}</span>}
         {circles?.length === 0 && <span>{copy.thing.private}</span>}
       </About>
-      <Checked check={check} forChild={forChild} />
+      <Checked thing={post} what={{ kind: 'post', id: post.id }} again={seen.again} />
       <Said thing={post} sounds={seen.sounds} />
       {children}
+      <SomethingWrong what={{ kind: 'post', id: post.id }} by={post.author} me={seen.me} />
     </Page>
   )
 }
 
 function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; children: ReactNode }) {
   const copy = useWords()
-  const { check, forChild } = letter
   return (
     <Page title={fromWhom(whoIs(seen, letter.from, copy), copy.thing)} back="/">
-      <About forChild={forChild}>
+      <About forChild={letter.forChild}>
         <span>{toWhom(letter, seen, copy)}</span>
       </About>
-      <Checked check={check} forChild={forChild} />
+      <Checked thing={letter} what={{ kind: 'letter', id: letter.id }} again={seen.again} />
       <Said thing={letter} sounds={seen.sounds} />
       {children}
+      <SomethingWrong what={{ kind: 'letter', id: letter.id }} by={letter.from} me={seen.me} />
     </Page>
   )
 }
 
 function MemoryPage({ memory, seen, children }: { memory: Memory; seen: Seen; children: ReactNode }) {
   const [{ words: copy, tag }] = useLanguage()
-  const { title, owner, happened, text, things, someForOthers, check, circles } = memory
+  const { title, owner, happened, text, things, someForOthers, circles } = memory
   const by = whoIs(seen, owner, copy)
   return (
     <Page title={title} back={backTo(circles?.[0])}>
@@ -125,7 +127,7 @@ function MemoryPage({ memory, seen, children }: { memory: Memory; seen: Seen; ch
         <span>{by === null ? copy.thing.yourMemory : copy.thing.memoryBy({ name: by })}</span>
         {happened && <span>{happenedOn(happened, tag)}</span>}
       </About>
-      <Checked check={check} />
+      <Checked thing={memory} what={{ kind: 'memory', id: memory.id }} again={seen.again} />
       {text && <p className="quote">{text}</p>}
       {!text && things.length === 0 && !someForOthers && <p className="soft">{copy.thing.empty}</p>}
       {things.map((thing) => (
@@ -133,6 +135,7 @@ function MemoryPage({ memory, seen, children }: { memory: Memory; seen: Seen; ch
       ))}
       {someForOthers && <p className="soft">{copy.thing.more}</p>}
       {children}
+      <SomethingWrong what={{ kind: 'memory', id: memory.id }} by={owner} me={seen.me} />
     </Page>
   )
 }
@@ -163,8 +166,13 @@ function About({ forChild, children }: { forChild?: ForChild | undefined; childr
   )
 }
 
-function Checked({ check, forChild }: { check: Check | undefined; forChild?: ForChild | undefined }) {
-  return <CheckNote check={check} forChild={forChild !== undefined} />
+interface CheckedProps {
+  thing: { check?: Check | undefined; forChild?: ForChild | undefined }
+  what: SafetyThing
+  again: () => void
+}
+function Checked({ thing: { check, forChild }, what, again }: CheckedProps) {
+  return <CheckNote check={check} forChild={forChild !== undefined} what={what} again={again} />
 }
 
 function Said({ thing: { text, textFrom, media }, sounds }: { thing: SaidThing; sounds: Sounds }) {

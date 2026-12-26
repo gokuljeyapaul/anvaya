@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeAll } from 'vitest'
+import type { RequestInput } from '@anvaya/shared'
+import { must } from '../../support/people'
 import { startsLocally, watchTerminal } from '../../support/local'
 import { startsChrome } from './chrome'
 import type { Tab } from './chrome'
@@ -16,6 +18,8 @@ const KEEPS_LANGUAGE = `localStorage.setItem('anvaya.language', ${JSON.stringify
 /** Its microphone hears a beep, and nobody has to allow it. */
 const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio']
 
+type NewAccount = RequestInput<'signUp'>
+
 interface Phone extends Person {
   tab: Tab
 }
@@ -28,8 +32,11 @@ export interface Played {
   told: Told
 }
 
-/** One design with its own API and an empty database, and two people with a phone each. Ask for it inside a test. */
-export function playsWithTwoPhones(name: string): () => Played {
+/**
+ * One design with its own API and an empty database, and two people with a phone each. Ask for it inside a test. With
+ * `admin`, somebody with that account is there already, and the settings name them.
+ */
+export function playsWithTwoPhones(name: string, { admin }: { admin?: NewAccount } = {}): () => Played {
   const start = startsLocally()
   const startChrome = startsChrome()
   let played: Played | null = null
@@ -38,7 +45,10 @@ export function playsWithTwoPhones(name: string): () => Played {
     watchTerminal()
     const port = await freePort()
     const origin = `http://localhost:${String(port)}`
-    const local = await start({ DATABASE: 'memory', FILES: 'memory', WEB_ORIGIN: origin })
+    const kept = admin ? 'folder' : 'memory'
+    const local = await start({ DATABASE: kept, FILES: kept, WEB_ORIGIN: origin })
+    // The settings name them by an id, which they have only once they signed up.
+    if (admin) await local.restart({ ADMINS: must(await local.browser()('signUp', admin)).id })
     await startDesign(DESIGN, port, local.url())
     const phone = async (): Promise<Phone> => {
       const tab = await startChrome(...FAKE_MICROPHONE)

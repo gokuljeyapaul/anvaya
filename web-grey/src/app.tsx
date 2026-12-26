@@ -1,12 +1,14 @@
 import { ChildId, CircleId, LetterId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import { useChildsPhone } from '../../web/src/flows'
-import { useLanguage, useWords } from './copy'
-import { Page } from './parts/page'
+import { useLanguage } from './copy'
+import { NothingHere } from './parts/nothing-here'
 import { useAddress } from './router'
+import { AdminScreen } from './screens/admin'
 import { AloudScreen } from './screens/aloud'
 import { AnswerScreen } from './screens/answer'
 import { AskScreen } from './screens/ask'
+import { BlockingScreen } from './screens/blocking'
 import { ChildViewScreen } from './screens/child-view'
 import { ChildScreen } from './screens/child'
 import { ChildrenScreen } from './screens/children'
@@ -22,6 +24,8 @@ import { MeScreen } from './screens/me'
 import { MyVoiceScreen } from './screens/my-voice'
 import { NewMemoryScreen } from './screens/new-memory'
 import { PostScreen } from './screens/post'
+import { ReportScreen } from './screens/report'
+import { ReportsScreen } from './screens/reports'
 import { SideScreen } from './screens/side'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
@@ -39,6 +43,9 @@ const PLACES = new Map<string, ReactNode>([
   ['/me/voice', <MyVoiceScreen key="/me/voice" />],
   ['/letters', <LettersScreen key="/letters" />],
   ['/me/ways-in', <WaysInScreen key="/me/ways-in" />],
+  ['/me/reports', <ReportsScreen key="/me/reports" />],
+  ['/me/blocked', <BlockingScreen key="/me/blocked" />],
+  ['/admin', <AdminScreen key="/admin" />],
   ['/answer', <AnswerScreen key="/answer" />],
   ['/join', <JoinScreen key="/join" />],
   ['/sign-up', <SignUpScreen key="/sign-up" />],
@@ -72,6 +79,7 @@ function Place() {
     return <AskScreen key={address} start={start} />
   }
   if (pathname === '/post') return <PostScreen key={address} circleId={given('circle')} childId={given('child')} />
+  if (pathname === '/report') return <ReportScreen key={address} asked={searchParams} />
   return <OneOf pathname={pathname} added={searchParams.get('added')} />
 }
 
@@ -125,13 +133,6 @@ function withId<T>(kind: Reads<T>, show: (id: T, more: More) => ReactNode): Show
 }
 
 function OneOf({ pathname, added }: { pathname: string; added: string | null }) {
-  const copy = useWords()
   const [, place = '', id = '', then, which] = pathname.split('/')
-  const shown = ONE.get(place)?.(id, { then, which, isNew: added !== null })
-  if (shown) return shown
-  return (
-    <Page title={copy.trouble.not_found.title} back="/">
-      <p className="soft">{copy.trouble.not_found.text}</p>
-    </Page>
-  )
+  return ONE.get(place)?.(id, { then, which, isNew: added !== null }) ?? <NothingHere />
 }

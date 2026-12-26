@@ -45,10 +45,25 @@ function Answer({ secret }: { secret: string }) {
       </Closed>
     )
   }
+  if (state.show === 'being_checked') return <BeingChecked again={() => void flow.open()} />
   if (state.show === 'loading' || state.show === 'offline' || state.show === 'failed') {
     return <NotNow show={state.show} again={() => void flow.open()} />
   }
   return <After state={state} flow={flow} />
+}
+
+/** The link is good. What is asked with it is only looked at once more. */
+function BeingChecked({ again }: { again: () => void }) {
+  const [{ words: copy, langs }] = useLanguage()
+  const { title, text } = copy.answer.beingChecked
+  return (
+    <Page title={title} heading={<span lang={langs.answer.beingChecked.title}>{title}</span>} className="for-elders">
+      <p lang={langs.answer.beingChecked.text}>{text}</p>
+      <button className="big end" onClick={again}>
+        {copy.tryAgain}
+      </button>
+    </Page>
+  )
 }
 
 function Hello({ state, open, flow }: { state: Telling; open: () => void; flow: Flow }) {
