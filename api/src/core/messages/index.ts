@@ -57,6 +57,18 @@ export function createMessages({ db, email, signIn, webOrigin }: MessagesNeeds) 
       })
     },
 
+    /** For an admin. It says nothing about what it is. `isLast` when more of the same comes without a message. */
+    async caseWaits({ key, loginId, isLast }: { key: string; loginId: string; isLast: boolean }): Promise<void> {
+      const to = email && (await signIn.emailOf(loginId))
+      if (!to) return
+      await email.send({
+        key: `case_waits/${key}`,
+        to,
+        subject: isLast ? 'More waits for you' : 'Something waits for you',
+        text: `${isLast ? 'More is waiting for you, and there may be still more today without a message.' : 'Something waits for you to look at it on Anvaya.'}\n\n${webOrigin}/admin`,
+      })
+    },
+
     /** Whether anybody can be told about it. */
     hasSomebodyToTell: async (tx: DatabasePort, turnId: TurnId) => (await otherOf(tx, turnId)) !== null,
 

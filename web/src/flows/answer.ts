@@ -32,6 +32,8 @@ export type AnswerState = Always &
     | { show: 'loading' }
     | { show: 'offline' }
     | { show: 'failed' }
+    /** The link is good, but its question is just being looked at again. Opening it again in a moment works. */
+    | { show: 'being_checked' }
     /** Answered already, older than a week, or taken back. Also when the address had no secret in it. */
     | { show: 'link_unusable' }
     | {
@@ -278,7 +280,8 @@ export function createAnswer({ call, secret, drafts, put, listen, sound, pages }
   }
 }
 
-function whyNoQuestion(error: Refused): 'link_unusable' | 'offline' | 'failed' {
+function whyNoQuestion(error: Refused): 'link_unusable' | 'being_checked' | 'offline' | 'failed' {
   if (error === 'link_unusable' || error === 'sign_in_required') return 'link_unusable'
+  if (error === 'still_working') return 'being_checked'
   return error === 'offline' ? 'offline' : 'failed'
 }

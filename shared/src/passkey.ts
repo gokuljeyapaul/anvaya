@@ -44,5 +44,6 @@ export const Change = z.enum([
   'new_recovery_code',
   'close_account',
   'close_circle',
+  'be_admin',
 ])
 export type Change = z.infer<typeof Change>
