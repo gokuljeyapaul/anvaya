@@ -35,6 +35,7 @@ Run `npm run verify`. It must pass. `npm run spec:status` shows which spec check
 | ------------------------------------------------------------------------------------ | ---------------------------------- |
 | Every check in SPEC.md has exactly one behaviour test, and the reverse               | `tests/unit/spec-coverage.test.ts` |
 | No test is skipped or run alone. Unbuilt checks are `it.todo`.                       | `eslint.config.js`                 |
+| Every request is used by a journey, and refused to somebody who may not              | `tests/journeys/all.test.ts`       |
 | Each folder imports only what it may                                                 | `eslint.boundaries.js`             |
 | Every route comes from the contract, and passes the origin, privacy and shape checks | `tests/integration/router.test.ts` |
 | Tables match SPEC.md, and every table is locked against browsers                     | `tests/integration/schema.test.ts` |

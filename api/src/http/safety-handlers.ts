@@ -7,6 +7,7 @@ import type { Handlers } from './types'
 export function createSafetyHandlers(safety: Safety) {
   const { reports, blocks, takingOut } = safety
   return {
+    seeLimits: () => Promise.resolve(safety.limits),
     seeAgreement: (_input, { caller }) => safety.agreement(caller.personId),
     agree: async (_input, { caller }) => {
       await safety.agree(caller.personId)

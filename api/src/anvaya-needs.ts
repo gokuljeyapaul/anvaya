@@ -45,6 +45,9 @@ export interface Settings extends NewAccountsMax, MediaSettings {
   shareWaitMinutes?: number
   /** How long an open screen waits before it asks again what has changed. */
   askAgainSeconds?: number
+  /** How long a recording or film may be: in a post, letter, question or reply, and in a story told as an answer. */
+  messageMostSeconds?: number
+  storyMostSeconds?: number
   /** The site that passkeys belong to, and who may use them. Our own website, when nothing is said. */
   passkeySiteId?: string
   passkeyOrigins?: string[]

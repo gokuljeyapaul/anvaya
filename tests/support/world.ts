@@ -95,6 +95,9 @@ export interface WorldOptions {
    * the live app never starts with less than a minute.
    */
   shareWaitMinutes?: number
+  /** How long a message and a story may be. Otherwise an hour, so that other tests needn't care. */
+  messageMostSeconds?: number
+  storyMostSeconds?: number
   /** What time the backend thinks it is. */
   now?: () => Date
   /** False is HELPER=off. */
@@ -172,6 +175,8 @@ export async function createWorld({
     dailySharePaise: dailyLimitPaise,
     safetyWaitMs: 60_000,
     shareWaitMinutes: 0,
+    messageMostSeconds: 3600,
+    storyMostSeconds: 3600,
     ...chosen,
     now: () => new Date((chosen.now?.() ?? new Date()).getTime() + ahead * 60_000),
     webOrigin: WEB_ORIGIN,
