@@ -107,7 +107,7 @@ it('is closed also while sessions can’t be ended, and opens only once they are
   await close()
   expected = 1
   expect(await me(intruder)).toMatchObject(SIGNED_OUT)
-  expect(await openAgain(admins.first.call, caseId, 'account')).toMatchObject({ error: 'internal_error' })
+  expect(await openAgain(admins.first.call, caseId, 'account')).toMatchObject({ error: 'internal' })
   expected = 2
   expect((await onlyCase(admins.first.call)).closures).toEqual([{ of: 'account', state: 'for_now' }])
   down.mockRestore()
