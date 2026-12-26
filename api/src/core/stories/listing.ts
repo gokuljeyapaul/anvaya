@@ -45,7 +45,7 @@ export async function readThreads(
   const items: ThreadCard[] = []
   for (const { questionId, ...card } of shown) {
     const isForThem = questionId !== null && card.teller.personId === viewer
-    items.push({ ...leaveOutCheck(card), readAloud: isForThem ? await readAloudOf(db, questionId) : null })
+    items.push({ ...leaveOutCheck(card), readAloud: isForThem ? await readAloudOf(db, questionId, viewer) : null })
   }
   return { items, next }
 }

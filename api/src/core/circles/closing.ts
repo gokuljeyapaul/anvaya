@@ -1,7 +1,8 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
-import { forgetEveryChildOf } from '../children'
+import { forgetChildrenIn, forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
@@ -63,6 +64,7 @@ export function createClosing(needs: CloseNeeds) {
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
 
+        await startAnew(tx, await whoKnows(tx, person, locked))
         // First, as when they take it back themselves, so the two can't wait for each other.
         await endVoice(tx, trash, person)
         for (const { id, hasOthers } of circles) if (!hasOthers) await closeCircle(tx, id, needs)
@@ -148,11 +150,22 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
       where circle_id = $1 and login_id is null`,
     [circleId],
   )
+  await startAnew(tx, await peopleIn(tx, [circleId]))
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
+  await forgetChildrenIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
+}
+
+/** Everybody who may have something of theirs: whoever is in a circle where they were, and whoever got a letter. */
+async function whoKnows(tx: DatabasePort, person: PersonId, circleIds: CircleId[]): Promise<PersonId[]> {
+  const readers = await tx.query<{ id: PersonId }>(
+    'select distinct person_id as id from letter_delivery join letter on letter.id = letter_id where from_id = $1',
+    [person],
+  )
+  return [...(await peopleIn(tx, circleIds)), ...readers.map(({ id }) => id)]
 }
 
 /** Also those they have left, because their stories are still there. */

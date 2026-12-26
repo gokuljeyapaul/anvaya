@@ -7,7 +7,7 @@ import type { ChildStoriesNeeds } from './stories'
 import { createChildView } from './view'
 import type { ViewNeeds } from './view'
 
-export { forgetChildrenOf, forgetEveryChildOf } from './forgetting'
+export { forgetChildrenIn, forgetChildrenOf, forgetEveryChildOf } from './forgetting'
 
 export type ChildrenNeeds = ChildStoriesNeeds &
   Pick<ShelfNeeds, 'stories' | 'linkSecret'> &

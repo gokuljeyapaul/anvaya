@@ -1,5 +1,6 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
+import { whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetFiles } from '../media'
 import type { Trash } from '../trash'
@@ -80,15 +81,21 @@ export const NOBODYS = `letter.removed_at is not null and not exists (
 
 /** Locked in the same order everywhere, and only then changed, so two changes at once can't wait for each other. */
 async function stop(tx: DatabasePort, which: string, now: Date, params: string[]): Promise<void> {
-  const coming = `select letter_delivery.id from letter_delivery join letter on letter.id = letter_id
+  const coming = `select letter_delivery.id, letter.id as "letterId" from letter_delivery join letter on letter.id = letter_id
     where ${isOnItsWay('letter_delivery', '$1')} and ${which}`
-  const locked = await tx.query<{ id: string }>(`${coming} order by letter_delivery.id for update of letter_delivery`, [
-    now.toISOString(),
-    ...params,
-  ])
-  await tx.query(
-    `update letter_delivery set stopped_at = $1 where id = any($2::uuid[]) and ${isOnItsWay('letter_delivery', '$1')}`,
-    [now.toISOString(), locked.map(({ id }) => id)],
+  const locked = await tx.query<{ id: string; letterId: string }>(
+    `${coming} order by letter_delivery.id for update of letter_delivery`,
+    [now.toISOString(), ...params],
+  )
+  // An envelope may have said that it is coming.
+  await whileWatched(
+    tx,
+    locked.map(({ letterId }) => ({ kind: 'letter', id: letterId, now })),
+    () =>
+      tx.query(
+        `update letter_delivery set stopped_at = $1 where id = any($2::uuid[]) and ${isOnItsWay('letter_delivery', '$1')}`,
+        [now.toISOString(), locked.map(({ id }) => id)],
+      ),
   )
 }
 

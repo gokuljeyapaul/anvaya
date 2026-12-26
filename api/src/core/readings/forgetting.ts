@@ -1,4 +1,5 @@
 import type { CircleId, PersonId, ReadingId, TurnId } from '@anvaya/shared'
+import { peopleIn, startAnew, whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { filesOfReadings, forgetMadeOf, forgetTranslationsOf } from '../../jobs'
 import { forgetApprovedShowsOf } from '../theatre'
@@ -14,7 +15,11 @@ async function forget(tx: DatabasePort, trash: Bin, which: string, params: unkno
   )
   const ids = readings.map(({ id }) => id)
   await trash.add(tx, await filesOfReadings(tx, ids))
-  await tx.query('delete from reading where id = any($1::uuid[])', [ids])
+  await whileWatched(
+    tx,
+    ids.map((id) => ({ kind: 'reading', id })),
+    () => tx.query('delete from reading where id = any($1::uuid[])', [ids]),
+  )
   return ids.length > 0
 }
 
@@ -34,10 +39,25 @@ export const forgetReadingsOfTurns = (tx: DatabasePort, trash: Bin, turnIds: Tur
 
 /** What AI made of what somebody said and wrote. For when they no longer allow it. Their recordings and letters stay. */
 export async function forgetWhatAiMadeOf(tx: DatabasePort, trash: Bin, person: PersonId): Promise<void> {
+  await startAnew(tx, await whoReadsWhatAiMadeOf(tx, person))
   await forgetTranslationsOf(tx, person)
   await forgetMadeOf(tx, trash, person)
   await forgetApprovedShowsOf(tx, person)
   await forget(tx, trash, 'turn_id in (select id from turn where author_id = $1)', [person])
+}
+
+async function whoReadsWhatAiMadeOf(tx: DatabasePort, person: PersonId): Promise<PersonId[]> {
+  const circles = await tx.query<{ id: CircleId }>(
+    `select distinct circle_id as id from thread join turn on turn.thread_id = thread.id
+      where turn.author_id = $1 and exists (select 1 from derived where derived.turn_id = turn.id)
+     union select circle_id from letter
+      where from_id = $1 and exists (select 1 from letter_made where letter_made.letter_id = letter.id)`,
+    [person],
+  )
+  return peopleIn(
+    tx,
+    circles.map(({ id }) => id),
+  )
 }
 
 /** For an account that closes. What it asked for stays with the circle, without a name. */

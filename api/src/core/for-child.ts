@@ -1,4 +1,4 @@
-import type { Check, ForChild, TextFrom } from '@anvaya/shared'
+import type { Check, ForChild, TextFrom, Wait } from '@anvaya/shared'
 
 /**
  * SQL for whom a post or a letter was made for. The nickname is read from the profile each time, so it is kept nowhere
@@ -13,6 +13,7 @@ interface Maybe {
   forChild: ForChild | null
   textFrom?: TextFrom | null
   check?: Check | null
+  waits?: Wait[] | null
 }
 /** As the database gives it. The contract leaves out what isn't there. */
 export type Found<Thing> = Omit<Thing, keyof Maybe> & Maybe
@@ -21,9 +22,9 @@ export function leaveOutNulls<Row extends Maybe>({ forChild: child, textFrom, ..
   return { ...leaveOutCheck(row), ...(child && { forChild: child }), ...(textFrom && { textFrom }) }
 }
 
-/** The same, when only this may be missing. */
-export type Unchecked<Thing> = Omit<Thing, 'check'> & { check?: Check | null }
+/** The same, when only these may be missing. */
+export type Unchecked<Thing> = Omit<Thing, 'check' | 'waits'> & Pick<Maybe, 'check' | 'waits'>
 
-export function leaveOutCheck<Row extends { check?: Check | null }>({ check, ...rest }: Row) {
-  return { ...rest, ...(check && { check }) }
+export function leaveOutCheck<Row extends Pick<Maybe, 'check' | 'waits'>>({ check, waits, ...rest }: Row) {
+  return { ...rest, ...(check && { check }), ...(waits && { waits }) }
 }

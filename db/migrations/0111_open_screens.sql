@@ -1,9 +1,10 @@
 -- What an open screen has to take away, or can look for. Kept for a day: a screen that was away longer starts anew.
 
--- One row for each person whose view changed, saved with whatever changed it.
+-- One row for each person whose view changed, saved with whatever changed it. Neither this nor `file_link` holds on to
+-- the person: whoever closes a post or a letter would wait for somebody closing their account, who waits for the letter.
 create table change (
   id bigint generated always as identity primary key,
-  person_id uuid not null references person on delete cascade,
+  person_id uuid not null,
   -- `gone` names one thing they could see before. `everything` is for a change too big to list. `new` names nothing.
   what text not null check (what in ('gone', 'everything', 'new')),
   kind text,
@@ -20,7 +21,7 @@ create index on change (created_at);
 -- Who holds a link to which file that still works. Only so that it can be ended before its time.
 create table file_link (
   path text not null,
-  person_id uuid not null references person on delete cascade,
+  person_id uuid not null,
   until timestamptz not null,
   primary key (path, person_id)
 );
@@ -52,4 +53,5 @@ do $$ declare ours text; begin
       then execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
     end if;
   end loop;
+  grant usage, select on sequence public.change_id_seq to anvaya_app;
 end $$;

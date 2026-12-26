@@ -1,5 +1,6 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
 import { mayHear } from '../../access/hearing'
+import { whileWatched } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import { checkFor } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
@@ -37,7 +38,7 @@ export async function findThread(
   const isTalking = [thread.askedBy.personId, thread.teller.personId].includes(viewer)
   for (const row of rows) {
     const isForThem = isTalking && row.author.personId !== viewer
-    turns.push({ ...leaveOutCheck(row), ...(await describe(db, row, isForThem)) })
+    turns.push({ ...leaveOutCheck(row), ...(await describe(db, row, { id: viewer, isForThem })) })
   }
   return { ...thread, turns }
 }
@@ -57,11 +58,13 @@ export function confirmSpeaker(
 ): Promise<Turn | 'not_found' | null> {
   return db.transaction(async (tx) => {
     if (!(await stillMay(tx, listener, 'confirm_speaker', { kind: 'turn', id: turnId }))) return 'not_found'
-    const [story] = await tx.query<{ threadId: ThreadId }>(
-      `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
+    const [story] = await whileWatched(tx, [{ kind: 'turn', id: turnId }], () =>
+      tx.query<{ threadId: ThreadId }>(
+        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
               speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
         where id = $1 and kind = 'story' returning thread_id as "threadId"`,
-      [turnId, listener],
+        [turnId, listener],
+      ),
     )
     if (!story) return null
     const { turns } = await readThread(tx, listener, story.threadId, describe)

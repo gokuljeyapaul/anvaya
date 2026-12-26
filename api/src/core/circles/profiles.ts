@@ -1,6 +1,7 @@
 import type { City, Input, MediaId, PersonId, Profile } from '@anvaya/shared'
 import { AccountClosed, mustStillBeHere } from '../../access/still-in'
 import { checkFor, OWN_CITY } from '../../access/safe'
+import { peopleAround, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { leaveOutCheck } from '../for-child'
 import type { Unchecked } from '../for-child'
@@ -46,6 +47,9 @@ export function createProfiles(
           [personId, isNamed, name, language, timeZone, isPictured, pictureId],
         )
         await wantCity(tx, personId, city)
+        // What replaces another is only shown once it was looked at. What is taken away goes now.
+        const isLess = (pictureId === null && before.shown !== null) || (city === null && before.city !== null)
+        if (isLess) await startAnew(tx, await peopleAround(tx, personId))
         for (const id of over) if (id !== null) await media.drop(tx, id)
         const isChanged = isNamed || pictureId !== old || !isSame(before.city, city)
         if (isChanged) await safety.mark(tx, { kind: 'person', id: personId }, personId)

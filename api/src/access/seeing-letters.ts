@@ -2,13 +2,18 @@ import { isOpenBetween } from './knowing'
 import { isSafeFor, wasOpened } from './safe'
 import type { Param, Viewer } from './viewer'
 
+/** One for a child waits before its reader learns of it, as SQL over the id of a letter. Only the database's clock says when. */
+const hasOpened = (id: string) =>
+  `exists (select 1 from letter opened where opened.id = ${id} and opened.opens_at <= now())`
+
 /**
  * Whether a delivery has landed, as SQL over `letter_delivery` under this name. The clock decides, not a worker. Only
  * when a worker has already told its reader does it count as landed on a server whose clock is behind. It never lands
- * before it was looked at. Whether it may still be read, after somebody reported it, is another question.
+ * before it was looked at, or while it waits. Whether it may still be read, after somebody reported it, is another question.
  */
 export function hasLanded(delivery: string, nowParam: Param): string {
   return `(${delivery}.stopped_at is null and ${wasOpened({ kind: 'letter', id: `${delivery}.letter_id` })}
+    and ${hasOpened(`${delivery}.letter_id`)}
     and (${delivery}.told_at is not null or ${delivery}.lands_at <= ${nowParam}::timestamptz))`
 }
 
@@ -19,7 +24,7 @@ export function isOnItsWay(delivery: string, nowParam: Param): string {
 
 /** Whether its reader may know that something is on its way to them, as SQL over `letter` and a delivery of it. */
 export function isComing(delivery: string, viewer: Viewer, nowParam: Param): string {
-  return `(${isOnItsWay(delivery, nowParam)} and not ${waitsForItsSender(delivery)}
+  return `(${isOnItsWay(delivery, nowParam)} and not ${waitsForItsSender(delivery)} and ${hasOpened('letter.id')}
     and ${isSafeFor({ kind: 'letter', id: 'letter.id', author: 'letter.from_id' }, viewer)})`
 }
 

@@ -15,6 +15,7 @@ import { CANT_BE_OPENED } from './rules'
 import type { Verdict } from './rules'
 import { contentOf, holdThing, readThing } from './things'
 import type { SharedFile, Thing, Which } from './things'
+import { watched } from './watched'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
@@ -65,22 +66,26 @@ export function createChecking(needs: CheckingNeeds) {
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
     return db.transaction(async (tx) => {
       await holdThing(tx, thing)
-      if (seen.about === 'child_sexual')
-        await keepForThePolice(tx, { ...thing, author: check.authorId }, check.authorName)
-      const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
-      const status = isReported ? 'reported' : seen.verdict
-      const decided = await tx.query(
-        `update safety_check set status = $3, about = $4, help = $5, pending = null,
+      return watched(tx, thing, needs.now(), () => settle(tx, thing, check, seen))
+    })
+  }
+
+  async function settle(tx: DatabasePort, thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
+    if (seen.about === 'child_sexual')
+      await keepForThePolice(tx, { ...thing, author: check.authorId }, check.authorName)
+    const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
+    const status = isReported ? 'reported' : seen.verdict
+    const decided = await tx.query(
+      `update safety_check set status = $3, about = $4, help = $5, pending = null,
                 opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
           where id = $1 and content = $2 and ${PENDING} returning 1`,
-        [check.id, check.content, status, seen.about, seen.help],
-      )
-      if (decided.length === 0) return false
-      if (status === 'fine') await open(tx, thing, check.id)
-      else if (isReported) await closeName(tx, thing)
-      else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
-      return status === 'fine'
-    })
+      [check.id, check.content, status, seen.about, seen.help],
+    )
+    if (decided.length === 0) return false
+    if (status === 'fine') await open(tx, thing, check.id)
+    else if (isReported) await closeName(tx, thing)
+    else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
+    return status === 'fine'
   }
 
   async function later(check: Check, status: Rest['status'], wait: string, wasPaid = false): Promise<void> {
@@ -201,8 +206,10 @@ export function createChecking(needs: CheckingNeeds) {
       const isStory = which.kind === 'turn'
       if (!isStory && thing.files.some(({ seconds }) => isTooLong(seconds, looking.most))) throw new TooLongToShare()
       const author = by ?? thing.author
-      const changed = await tx.query(
-        `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
+      const content = await contentOf(linkSecret, thing)
+      const changed = await watched(tx, which, needs.now(), () =>
+        tx.query(
+          `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
          values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval)
          on conflict (${which.kind}_id) do update
            set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null,
@@ -212,7 +219,8 @@ export function createChecking(needs: CheckingNeeds) {
            where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content
               or (safety_check.status = 'held' and safety_check.about is null))
          returning 1`,
-        [which.id, author, await contentOf(linkSecret, thing), LONGEST_LOOK, JSON.stringify(thing)],
+          [which.id, author, content, LONGEST_LOOK, JSON.stringify(thing)],
+        ),
       )
       if (changed.length === 0) return
       const missing = await tx.query(

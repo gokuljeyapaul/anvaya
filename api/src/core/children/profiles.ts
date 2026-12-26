@@ -2,6 +2,7 @@ import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import { forgetChildren } from './forgetting'
 
 const CHILD = 'id, circle_id as "circleId", name, age_band as "ageBand"'
 
@@ -54,7 +55,7 @@ export function createChildProfiles(db: DatabasePort) {
       await db.transaction(async (tx) => {
         // First, because a circle that closes takes its letters before the child, and this takes the child first.
         await holdCircles(tx, [child.circleId])
-        await tx.query('delete from child where id = $1', [childId])
+        await forgetChildren(tx, [child])
       })
     },
   }

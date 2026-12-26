@@ -1,12 +1,13 @@
-import type { CircleId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
+import type { ChildId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
 import { holdOwnChild } from '../../access/own-child'
+import { whileWatched } from '../../access/sight'
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { orUnusable } from '../letters'
 import type { Letters } from '../letters'
 import type { MediaDoor } from '../media'
-import { isTakenOut } from '../safety'
 import type { Checking } from '../safety'
+import type { Waiting } from '../sharing'
 import { isStillToCome } from './happened'
 import { readPosts } from './reading'
 
@@ -18,10 +19,11 @@ export interface PostsNeeds {
   media: Pick<MediaDoor, 'drop' | 'emptyTrash'>
   contentsOf: Letters['contentsOf']
   safety: Pick<Checking, 'mark' | 'settled'>
+  waiting: Pick<Waiting, 'shareNew' | 'waitAnew'>
 }
 
-/** What people write for themselves and their circles. Owns: post, post_circle, post_media. */
-export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
+/** What people write for themselves and their circles. Owns: post, post_media. */
+export function createPosts({ db, media, contentsOf, safety, waiting }: PostsNeeds) {
   async function see(viewer: PersonId, postId: PostId, on: DatabasePort = db): Promise<Post | null> {
     const [post] = await readPosts(on, viewer, [postId])
     return post ?? null
@@ -59,7 +61,7 @@ export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
         )
         if (!post) throw new Error('An insert returned no id')
         await addMedia(tx, post.id, mediaIds)
-        await shareWith(tx, post.id, circleIds)
+        await waiting.shareNew(tx, { kind: 'post', id: post.id }, circleIds)
         await safety.mark(tx, { kind: 'post', id: post.id })
         return (await see(author, post.id, tx)) ?? 'not_found'
       }
@@ -81,10 +83,9 @@ export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
         if (typeof before === 'string') return before
         const wanted = { ...before, ...(text !== undefined && { text }), ...(happened !== undefined && { happened }) }
         if (wanted.text === null && before.media.length === 0) return 'invalid_request'
-        await correct(tx, wanted)
-        if (forChildId !== undefined) {
-          await tx.query('update post set child_id = $2 where id = $1', [postId, forChildId])
-        }
+        const isOther = await correct(tx, wanted)
+        if ((await isForAnother(tx, postId, forChildId)) || isOther)
+          await waiting.waitAnew(tx, { kind: 'post', id: postId })
         await safety.mark(tx, { kind: 'post', id: postId })
         return (await see(author, postId, tx)) ?? 'not_found'
       })
@@ -99,32 +100,14 @@ export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
           'select media_id as id from post_media where post_id = $1 order by media_id',
           [postId],
         )
-        await tx.query('delete from post where id = $1', [postId])
+        await whileWatched(tx, [{ kind: 'post', id: postId }], () =>
+          tx.query('delete from post where id = $1', [postId]),
+        )
         for (const { id } of files) await media.drop(tx, id)
         return true
       })
       media.emptyTrash()
       return removed
-    },
-
-    /** Sharing it again changes nothing, not even when it arrived. */
-    async share(author: PersonId, { postId, circleId }: Input<'sharePost'>): Promise<'shared' | 'taken_out' | Refused> {
-      const which = { kind: 'post', id: postId } as const
-      const shared = await db.transaction(async (tx) => {
-        if (!(await isStillIn(tx, author, [circleId]))) return 'invalid_request'
-        if (!(await hold(tx, postId))) return 'not_found'
-        if (await isTakenOut(tx, which, [circleId])) return 'taken_out'
-        await shareWith(tx, postId, [circleId])
-        await safety.mark(tx, which)
-        return 'shared'
-      })
-      if (shared === 'shared') await safety.settled(which)
-      return shared
-    },
-
-    /** Also from a circle its author has left. */
-    async unshare({ postId, circleId }: Input<'unsharePost'>): Promise<void> {
-      await db.query('delete from post_circle where post_id = $1 and circle_id = $2', [postId, circleId])
     },
   }
 }
@@ -142,15 +125,26 @@ async function hold(tx: DatabasePort, postId: PostId): Promise<boolean> {
   return (await tx.query('select 1 from post where id = $1 for update', [postId])).length > 0
 }
 
-async function correct(tx: DatabasePort, { id, text, happened }: Post): Promise<void> {
-  await tx.query(
+/** Whether that changed anything. */
+async function correct(tx: DatabasePort, { id, text, happened }: Post): Promise<boolean> {
+  const corrected = await tx.query(
     `update post set text = $2, text_from = case when $2::text is not null then text_from end,
-            happened_year = $3, happened_month = $4, happened_day = $5,
-            changed = changed or (text, happened_year, happened_month, happened_day)
-              is distinct from ($2::text, $3::integer, $4::integer, $5::integer)
-      where id = $1`,
+            happened_year = $3, happened_month = $4, happened_day = $5, changed = true
+      where id = $1 and (text, happened_year, happened_month, happened_day)
+              is distinct from ($2::text, $3::integer, $4::integer, $5::integer) returning 1`,
     [id, text, ...partsOf(happened)],
   )
+  return corrected.length > 0
+}
+
+/** Whether it is for another child than before, or for none any more. */
+async function isForAnother(tx: DatabasePort, postId: PostId, childId: ChildId | null | undefined): Promise<boolean> {
+  if (childId === undefined) return false
+  const changed = await tx.query(
+    'update post set child_id = $2 where id = $1 and child_id is distinct from $2 returning 1',
+    [postId, childId],
+  )
+  return changed.length > 0
 }
 
 const partsOf = (happened: Happened | null) => [happened?.year ?? null, happened?.month ?? null, happened?.day ?? null]
@@ -160,13 +154,5 @@ async function addMedia(tx: DatabasePort, postId: PostId, mediaIds: MediaId[]): 
     `insert into post_media (post_id, media_id, place)
      select $1, chosen.id, chosen.place - 1 from unnest($2::uuid[]) with ordinality as chosen (id, place)`,
     [postId, mediaIds],
-  )
-}
-
-async function shareWith(tx: DatabasePort, postId: PostId, circleIds: CircleId[]): Promise<void> {
-  await tx.query(
-    `insert into post_circle (post_id, circle_id) select $1, unnest($2::uuid[])
-     on conflict (post_id, circle_id) do nothing`,
-    [postId, circleIds],
   )
 }

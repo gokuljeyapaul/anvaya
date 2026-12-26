@@ -1,18 +1,30 @@
 import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/ports'
 import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
-import { IS_A_NEW_SOUND, IS_A_PIECE, READING_PLACE } from '../../jobs'
+import { READING_PLACE } from '../../access/seeing-readings'
+import { IS_A_NEW_SOUND, IS_A_PIECE } from '../../jobs'
 import { PAIR } from './pair'
 
 const PAGE = 1000
 
 export type Listing = ReadonlyMap<string, StoredFile>
 
-/** Every file of a family. */
-export async function listFiles(files: Pick<FilesPort, 'list'>): Promise<Listing> {
+/**
+ * Every file of a family, by the path that records call it by, also when it has moved. What was left behind is just
+ * being removed, so nobody counts it. A copy that nothing points to keeps its own name, and is lost.
+ */
+export async function listFiles(db: DatabasePort, files: Pick<FilesPort, 'list'>): Promise<Listing> {
   const all = new Map<string, StoredFile>()
   const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
   for (let page = await read(); page.length > 0; page = await read(page.at(-1)?.path)) {
     for (const file of page) if (file.path !== PAIR) all.set(file.path, file)
+  }
+  const moved = await db.query<{ path: string; place: string; leftBehind: string[] }>(
+    'select path, place, left_behind as "leftBehind" from file_place where place <> path',
+  )
+  for (const { path, place, leftBehind } of moved) {
+    const file = all.get(place)
+    for (const gone of [place, ...leftBehind]) all.delete(gone)
+    if (file) all.set(path, { ...file, path })
   }
   return all
 }
