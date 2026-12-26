@@ -1,7 +1,7 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
-import { closedForAChild, isOpenChildCase } from '../../access/decided'
+import { closedForAChild, isOpenChildCase, isOfItsFiles } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
 import {
@@ -136,9 +136,9 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     // Closing says nothing against an answer about something else that it said before.
     await tx.query(
       `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
-          and (content = $2 or ($3 and content = any($5)) or ($3 and $4 and not exists (
+          and (content = $2 or ($3 and content = any($5)) or (${isOfItsFiles('$4')} and $3 and not exists (
                 select 1 from admin_case where thing_id = $1 and content = report.content and ${isOpenChildCase()})))`,
-      [held.what.id, held.content, decision === 'open', looked !== null, older],
+      [held.what.id, held.content, decision === 'open', looked?.thing.files.map(({ path }) => path) ?? [], older],
     )
     // First, so that nothing but another reason keeps it closed.
     await decideCopies(tx, held.id, decision)

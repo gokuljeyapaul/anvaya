@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { watches } from '../support/calm'
 import { send } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { jpeg } from '../support/made/jpeg'
 import { wav } from '../support/made/wav'
 import { sends } from '../support/media'
 import { must } from '../support/people'
@@ -14,9 +15,11 @@ import {
   takeOrder,
   dispute,
   onlyCase,
+  openAgain,
   postOf,
   report,
   safeFamily,
+  shutDown,
   takeBackReport,
   twoAdmins,
 } from '../support/safety'
@@ -187,6 +190,56 @@ it('words that were changed before anybody had looked at them close the new ones
   must(await decide(admin.call, (await onlyCase(admin.call)).id, 'closed'))
   await settles()
   expect(await othersSee(id)).toBe(true)
+})
+
+it('a yes to other words answers nobody who reported the words before', async () => {
+  const { arjun, meera, appa, circle } = family
+  const id = await writes(arjun.call, 'The old words', [circle])
+  for (const { call } of [meera, appa]) must(await report(call, postOf(id), 'threats'))
+  must(await changePost(arjun.call, id, { text: `At the river ${CHILD}` }))
+  await settles()
+  must(await decide(admin.call, (await onlyCase(admin.call)).id, 'open'))
+  await settles()
+  expect(await isOpen(id)).toBe(true)
+  must(await changePost(arjun.call, id, { text: 'The old words' }))
+  await settles()
+  expect(await isOpen(id)).toBe(false)
+})
+
+it('a picture that an admin closed because of a child stays closed after a yes to another case about the same post', async () => {
+  const { world, arjun, meera, circle } = family
+  const mediaId = await sends(world, arjun.call, jpeg(), { contentType: 'image/jpeg' })
+  const id = await writes(arjun.call, 'By the well', [circle], { mediaIds: [mediaId] })
+  must(await report(meera.call, postOf(id), 'intimate'))
+  must(await changePost(arjun.call, id, { text: `At the river ${CHILD}` }))
+  await settles()
+  const [child] = await childCases()
+  must(await changePost(arjun.call, id, { text: 'By the well' }))
+  await settles()
+  must(await decide(admin.call, child?.id ?? '', 'closed'))
+  await settles()
+  const other = (await casesOf(admin.call)).find(({ why }) => why === 'reported')
+  must(await decide(admin.call, other?.id ?? '', 'open'))
+  await settles()
+  expect(await isOpen(id)).toBe(false)
+  // Only the answer about the child can be taken back.
+  must(await decide(admin.call, child?.id ?? '', 'open'))
+  await settles()
+  expect(await isOpen(id)).toBe(true)
+})
+
+it.each(['account', 'circle'] as const)('closing the %s for now and opening it again opens nothing', async (of) => {
+  const { arjun, meera, circle } = family
+  const id = await writes(arjun.call, 'By the well', [circle])
+  must(await report(meera.call, postOf(id), 'child_sexual'))
+  const { id: caseId } = await onlyCase(admin.call)
+  must(await looksAt(caseId))
+  must(await shutDown(admin.call, caseId, of, 'now'))
+  await settles()
+  must(await openAgain(admin.call, caseId, of))
+  await settles()
+  expect(await isOpen(id)).toBe(false)
+  expect(await childCases()).toMatchObject([{ decision: 'waiting' }])
 })
 
 it('its author goes back to what it said before, and an admin is asked about that', async () => {

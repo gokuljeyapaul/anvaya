@@ -39,3 +39,10 @@ export async function decidedByAdmin(
   )
   return found?.stands ?? null
 }
+
+/**
+ * As SQL, of a report: it is about a picture or a recording among these, so it counts whatever the words beside it say,
+ * and a yes to that file answers it. Any other report is about the words alone.
+ */
+export const isOfItsFiles = (paths: string) =>
+  `(report.category in ('intimate', 'child_sexual') and report.paths && ${paths}::text[])`
