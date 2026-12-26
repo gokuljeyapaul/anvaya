@@ -1,4 +1,4 @@
-import { HELPLINES, helplinesFor } from '@anvaya/shared'
+import { helplinesFor, HOME_COUNTRY } from '@anvaya/shared'
 import { expect, it } from 'vitest'
 import { arjunStartsACircle } from '../support/people'
 import { mark } from '../support/safety'
@@ -23,10 +23,10 @@ it('somebody who writes that they aren’t well is shown where to find help, in 
   await told('Arjun', 'is shown where to find help')
   expect(await arjun.hasInSight('check.help')).not.toBe('nothing')
   const help = await arjun.says('check.help')
-  for (const { name, phone, orPhone = phone } of helplinesFor(false)) {
-    for (const words of [name, phone, orPhone]) expect(help).toContain(words)
+  for (const { phones } of helplinesFor(HOME_COUNTRY, false)) {
+    for (const phone of phones) expect(help).toContain(phone)
   }
-  expect(help).not.toContain(HELPLINES.find(({ onlyForChildren }) => onlyForChildren)?.phone)
+  expect(help).not.toContain('Childline')
   expect(help).toContain('Not in India?')
 
   await arjun.holds(390, 844)
