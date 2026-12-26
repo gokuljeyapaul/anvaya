@@ -34,6 +34,50 @@ else if (circles.error === 'sign_in_required') openSignIn()
 
 Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `too_many_files` means that this person has sent as much as one may in a day, so keep the file and try again tomorrow. `storage_full` means that they have to delete something first. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
 
+## Flows: the work behind a screen
+
+`web/src/flows/` does everything about signing in, asking, answering and listening except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
+
+1. Take a hook from `web/src/flows`: `useSignIn`, `useHome`, `useCircle`, `useAsk`, `useAnswer` or `useListen`. Each gives `[state, flow]`.
+2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
+3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
+4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
+5. A flow keeps what it was made with. Give the screen a `key` when it shows another thread, circle or link.
+6. `state.recorder` says how the recording is going, with the time left. It stops by itself, and a refused question keeps it.
+7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
+8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. He can play it in every state where `mine` isn't null.
+9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
+10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
+
+### The steps
+
+A step is `data-step="..."` on the element itself. The names are the same in every design, so one test and one film can play them all. Home is at `/`, and what comes back from `ask` is at `/answer#token`.
+
+| Step                                               | On what                                                                                            |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `sign-in.email`, `sign-in.password`                | The two fields                                                                                     |
+| `sign-in.go`                                       | The button. `/` shows the form to whoever is signed out                                            |
+| `home.ask`                                         | What opens asking, on the home screen                                                              |
+| `ask.who`                                          | One person to choose, on each of them. Left out when somebody is chosen already                    |
+| `ask.question`                                     | The field for typing a question. It may appear only after choosing to write                        |
+| `ask.record`, `ask.stop`                           | Starting and stopping a recording. It can be the same button, with the other name                  |
+| `ask.play-back`                                    | Hearing one's own recording                                                                        |
+| `ask.send`                                         | Sending it                                                                                         |
+| `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text              |
+| `answer.open`                                      | What Appa sees first, and taps: the question then plays                                            |
+| `answer.question`                                  | The question, seen while it plays                                                                  |
+| `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                      |
+| `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before |
+| `answer.send`                                      | Sending his story                                                                                  |
+| `answer.thanks`                                    | Seen once it has arrived. Never while it is still only on his phone                                |
+| `home.new-answer`                                  | A story that whoever asked hasn't heard yet. It opens listening                                    |
+| `listen.play`                                      | Playing the original story                                                                         |
+| `listen.words`                                     | The captions, or why there are none                                                                |
+| `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once           |
+| `listen.ask-next`                                  | Asking the same person something more                                                              |
+
+`data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
+
 ## Addresses the backend already links to
 
 Changing one of these breaks links that people hold. Whatever follows `#` is a secret: read it, then take it out of the address bar.

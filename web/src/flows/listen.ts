@@ -1,0 +1,161 @@
+import type { PersonId, Thread, ThreadId, Turn, TurnId, Understanding } from '@anvaya/shared'
+import type { Call } from '../api/client'
+import { captionsOf } from './captions'
+import type { Caption } from './captions'
+import { hold } from './held'
+import type { Flow } from './held'
+import { troubleWith } from './page'
+import type { PageTrouble } from './page'
+import { createPlayer, whyNoSound } from './player'
+import type { PlayerState, Sound } from './player'
+import { together } from './together'
+
+/** What AI wrote down. The recording plays, whatever this says. */
+export type Words =
+  | { is: 'ready'; language: string; lines: Caption[] }
+  /** `not_allowed`: whoever told it said no to AI, or hasn't been asked. */
+  | { is: Exclude<Understanding['status'], 'ready'> | 'not_allowed' }
+
+interface Seen {
+  thread: Thread
+  question: Turn | null
+  /** `what` is the id of a turn. */
+  sound: PlayerState
+}
+
+export type ListenState =
+  | { show: 'loading' }
+  | { show: PageTrouble }
+  /** Nobody has told a story yet, or none that this person may hear. */
+  | (Seen & { show: 'no_story_yet' })
+  | (Seen & {
+      show: 'story'
+      story: Turn
+      replies: Turn[]
+      words: Words
+      /** By AI, for whoever asked: say so. */
+      nextQuestion: string | null
+      /** Only whoever asked can say "Yes, that's them". Before it nobody else hears the story, and after it the whole circle does. */
+      mayConfirm: boolean
+      confirming: boolean
+      trouble: PageTrouble | null
+    })
+
+export interface ListenFlow extends Flow<ListenState> {
+  open: () => Promise<void>
+  close: () => void
+  /** The original recording of a turn. Once a story has played to its end, it is no longer new. */
+  play: (turnId: TurnId) => Promise<void>
+  quiet: () => void
+  confirm: () => Promise<void>
+}
+
+const WORDS_EVERY_MS = 3000
+const STORY_EVERY_MS = 15_000
+
+export function createListen({
+  call,
+  threadId,
+  sound,
+}: {
+  call: Call
+  threadId: ThreadId
+  sound: () => Sound
+}): ListenFlow {
+  const state = hold<ListenState>({ show: 'loading' })
+  const player = createPlayer(sound)
+  let me: PersonId | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopWatching: (() => void) | null = null
+  let latest = 0
+
+  async function open(): Promise<void> {
+    clearTimeout(timer)
+    stopWatching ??= player.watch(() => {
+      const before = state.now()
+      if (before.show === 'story' || before.show === 'no_story_yet') state.set({ ...before, sound: player.now() })
+    })
+    const mine = (latest += 1)
+    const isShowing = 'thread' in state.now()
+    if (!isShowing) state.set({ show: 'loading' })
+    const seen = await together(call('seeProfile', {}), call('seeThread', { threadId }))
+    if (mine !== latest) return
+    if (seen.ok) {
+      me = seen.data[0].id
+      show(seen.data[1])
+    } else refused(troubleWith(seen.error), isShowing)
+    const wait = waitFor(state.now())
+    if (wait !== null) timer = setTimeout(() => void open(), wait)
+  }
+
+  /** What they are looking at is better than nothing, unless it isn't theirs any more. */
+  function refused(trouble: PageTrouble, isShowing: boolean): void {
+    if (!isShowing || trouble === 'signed_out' || trouble === 'not_found') state.set({ show: trouble })
+  }
+
+  function show(thread: Thread): void {
+    const question = thread.turns.find(({ kind }) => kind === 'question') ?? null
+    const story = thread.turns.find(({ kind }) => kind === 'story')
+    const seen = { thread, question, sound: player.now() }
+    if (!story) {
+      state.set({ ...seen, show: 'no_story_yet' })
+      return
+    }
+    state.set({
+      ...{ ...seen, show: 'story', story, words: wordsOf(story) },
+      replies: thread.turns.filter(({ kind }) => kind === 'reply'),
+      nextQuestion: story.understanding?.nextQuestion ?? null,
+      mayConfirm: !story.speakerConfirmed && thread.askedBy.personId === me,
+      ...{ confirming: false, trouble: null },
+    })
+  }
+
+  return {
+    now: state.now,
+    watch: state.watch,
+    open,
+    close() {
+      latest += 1
+      clearTimeout(timer)
+      player.stop()
+      stopWatching?.()
+      stopWatching = null
+    },
+    async play(turnId) {
+      const played = await player.play(turnId, async () => {
+        const address = await call('play', { turnId })
+        return address.ok ? { url: address.data.url } : { why: whyNoSound(address.error) }
+      })
+      const now = state.now()
+      if (played !== 'ended' || now.show !== 'story' || now.story.id !== turnId) return
+      const last = now.thread.turns.at(-1) ?? now.story
+      await call('markHeard', { threadId, turnId: last.id })
+    },
+    quiet: player.stop,
+    async confirm() {
+      const before = state.now()
+      if (before.show !== 'story' || !before.mayConfirm || before.confirming) return
+      state.set({ ...before, confirming: true, trouble: null })
+      const confirmed = await call('confirmSpeaker', { turnId: before.story.id })
+      const now = state.now()
+      if (now.show !== 'story') return
+      state.set({
+        ...{ ...now, confirming: false, mayConfirm: !confirmed.ok },
+        trouble: confirmed.ok ? null : troubleWith(confirmed.error),
+      })
+    },
+  }
+}
+
+function wordsOf({ understanding }: Turn): Words {
+  if (!understanding) return { is: 'not_allowed' }
+  if (understanding.status !== 'ready') return { is: understanding.status }
+  const language = understanding.transcript?.language ?? ''
+  return { is: 'ready', language, lines: captionsOf(understanding) }
+}
+
+/** What isn't there yet is asked for again. Null when nothing more will come by itself. */
+function waitFor(state: ListenState): number | null {
+  if (state.show === 'no_story_yet') return STORY_EVERY_MS
+  return state.show === 'story' && state.words.is === 'waiting' ? WORDS_EVERY_MS : null
+}
