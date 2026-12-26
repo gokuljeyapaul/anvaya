@@ -147,12 +147,13 @@ it('runs once a night, or by hand with one choice that begins at only showing', 
   expect(inside(choices.lost).default ?? '').toBe('')
 })
 
+/** Another workflow of this same commit needs no id. */
+const OURS = /^\.\/\.github\/workflows\/[\w-]+\.yml$/
+
 it('every action is the one we looked at, by its full commit id', async () => {
   for (const name of await workflowNames()) {
     const used = [...(await textOf(name)).matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)].map(([, action]) => action ?? '')
-    // One of our own is taken from the same commit.
-    for (const action of used)
-      expect(action, name).toMatch(/^(?:[\w./-]+@[0-9a-f]{40}|\.\/\.github\/workflows\/[\w-]+\.yml)$/)
+    for (const action of used.filter((one) => !OURS.test(one))) expect(action, name).toMatch(/^[\w./-]+@[0-9a-f]{40}$/)
   }
 })
 
@@ -187,8 +188,9 @@ it('only the clean-up cleans, none can wipe, and only these know any secret', as
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  // The last two touch nothing that is live. One asks Ollama whether its key works, the other whether there are keys.
-  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, 'check-ollama-key.yml', 'release.yml'].toSorted())
+  // The last three touch nothing that is live. Two know the key for a model, and one only looks whether there are keys.
+  const others = ['check-ollama-key.yml', 'integrate-with-ai.yml', 'release.yml']
+  expect(trusted.toSorted()).toEqual([...LIVE, ...TESTING, ...others].toSorted())
 })
 
 it('whatever empties the testing place cannot know what is live, and never runs for a pull request', async () => {
@@ -237,8 +239,11 @@ it('no job that gets keys reads a cache, because any other run on main could hav
   for (const { file, uses, how } of withKeys.flatMap(({ file, job }) =>
     stepsOf(job).map((step) => ({ file, uses: words(step.uses).split('@')[0], how: inside(step.with) })),
   )) {
-    // Others may keep something without being told, so a new one is looked at first.
-    expect(['', 'actions/checkout', 'actions/setup-node'], `${file}: is there a cache in it?`).toContain(uses)
+    // Others may keep something without being told, so a new one is looked at first. These two only hand files from job to
+    // job, and whoever reads such a file believes nothing in it: scripts/integrate/ai/left.js.
+    const looked = ['', 'actions/checkout', 'actions/setup-node']
+    if (file === 'integrate-with-ai.yml') looked.push('actions/upload-artifact', 'actions/download-artifact')
+    expect(looked, `${file}: is there a cache in it?`).toContain(uses)
     // Left to itself, it may decide to keep one.
     if (uses === 'actions/setup-node') expect(how, file).toMatchObject({ 'package-manager-cache': 'false' })
     expect(how.cache, file).toBeUndefined()

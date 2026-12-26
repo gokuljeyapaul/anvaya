@@ -1,6 +1,6 @@
 import { beforeAll } from 'vitest'
-import { releaseOf, standInGitHub } from './github-api'
-import type { OnGitHub } from './github-api'
+import { releaseOf, standInGitHub } from './releases-on-github'
+import type { OnGitHub } from './releases-on-github'
 import { makesHistory } from './release-history'
 import { temporaryFolders } from './temporary'
 import { inside, readWorkflow, runJob, runWorkflow } from './workflow'

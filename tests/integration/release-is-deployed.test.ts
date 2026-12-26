@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { issueOf, releaseOf } from '../support/github-api'
-import type { OnGitHub } from '../support/github-api'
+import { issueOf, releaseOf } from '../support/releases-on-github'
+import type { OnGitHub } from '../support/releases-on-github'
 import { releasesHere, SLOW } from '../support/releasing'
 import type { Went } from '../support/workflow'
 
