@@ -2,8 +2,9 @@ import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Result } from '../../web/src/api/client'
 import { createChild } from '../support/children'
-import { leaveCircle, newPerson, startAlone } from '../support/circles'
+import { leaveCircle, newPerson, send, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { asks } from '../support/gatherings'
 import { sendLetter } from '../support/letters'
 import {
   allowChild,
@@ -81,6 +82,27 @@ describe('children circle by circle, and two things at once', () => {
     must(await keepOutChildren(arjun.call, circle, false))
     expect(must(await childrenIn(arjun.call, circle)).items).toEqual([])
   })
+
+  it.each([true, false])(
+    'an answer as the child is kept out is a story or nothing at all, first: %s',
+    async (isFirst) => {
+      const about = { forChildId: childId }
+      const { id } = must(await asks(meera.call, circle, appa, 'Who sang?', about)).thread
+      await database().pool.query('update turn set opens_at = null')
+      await outside.settle()
+      const said = { kind: 'text', text: 'It was Paati.' } as const
+      const answers = () => send(appa.call, 'reply', { threadId: id, said })
+      const line = { table: 'thread', id } as const
+      const result: Result<unknown>[] = []
+      const keeps = (change: Change, place: number) => async () => {
+        result[place] = await change()
+      }
+      await inLine(database(), line, ...(isFirst ? [answers, ends] : [ends, answers]).map(keeps))
+      expect(result.map(({ ok }) => ok)).toEqual([true, isFirst])
+      const { rows } = await database().pool.query("select 1 from turn where kind = 'story'")
+      expect(rows).toHaveLength(isFirst ? 1 : 0)
+    },
+  )
 
   it('two people who are asked at the same moment aren’t both the second parent', async () => {
     const asks = (one: Someone) => () => askParent(meera.call, childId, one)

@@ -33,6 +33,14 @@ export const GatheringCard = ThreadCard.omit({ id: true, readAloud: true, check:
   /** How many sides this person may hear. */
   sides: z.int().min(0),
   /** What brought the entry to its place. */
-  latest: z.object({ threadId: ThreadId, turnId: TurnId, kind: z.enum(['question', 'story', 'reply']), from: Named }),
+  latest: z.object({
+    threadId: ThreadId,
+    turnId: TurnId,
+    /** A side is a story too, because an app from before would leave out an entry with a kind it doesn't know. */
+    kind: z.enum(['question', 'story', 'reply']),
+    /** Only when it is one of the `sides`. */
+    isSide: z.literal(true).optional(),
+    from: Named,
+  }),
 })
 export type GatheringCard = z.infer<typeof GatheringCard>

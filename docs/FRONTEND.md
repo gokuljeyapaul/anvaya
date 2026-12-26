@@ -67,7 +67,8 @@ For a question that gathers the family:
 For somebody's own page:
 
 - `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes at once what AI made of what they said. After a yes, ask once more before that, and say what goes and that their recordings stay. At `left`, go to where people sign in.
-- `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
+- A letter has `circles`, as a post has: the circle where everybody has it, for whoever is in there. It is empty for a letter to one person, and for somebody who has left. So lead back to a circle only from there.
+- `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while `sentOnTheWay` of `useHome` isn't 0: it counts exactly these, without a request of its own. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
 - When `me.openedAgainAt` is there on the first page, an admin had closed their account and opened it again, perhaps because somebody else was in it. Show it with a way to `useWaysIn`: "Your account is open again. Please look at how one can sign in, and take away what isn't yours." It goes after 30 days, and one phone can't make it go on another. `home.ways-in` is its step.
 - `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
 
@@ -106,6 +107,7 @@ What became of it is `useThing`:
 `useHome` also has:
 
 - `envelopes`: letters on their way to them, with who each is from and the day.
+- `sentOnTheWay`: how many of their own haven't arrived everywhere. `useLettersOut` has them.
 - `circles`, the oldest first, so that each can keep its place. `circlesInOrder(circles)` has the pinned ones first, and then the one where something arrived last.
 - `pin(circleId, pinned)`, which puts one after those that are pinned, or takes it away. How it goes is in `pinning`. At `three_pinned`, say that one has to go first.
 
@@ -626,7 +628,7 @@ Every entry of a timeline has `isNew`. Call `markSeen` with `{ what: { kind, id 
 
 #### A question gathers the family
 
-- **One card** for each question, from an entry's `gathering`: the question, who told it, how many `sides`, and `latest` for "Paati added her side". Use the entry's `id` as its key, because the card moves up when something new arrives. Tapping it opens `seeGathering`.
+- **One card** for each question, from an entry's `gathering`: the question, who told it, how many `sides`, and `latest` for "Paati added her side". `latest.isSide` says that it is one, and is left out otherwise. Its `kind` is `story` then too, so that an app from before still shows the card. Use the entry's `id` as its key, because the card moves up when something new arrives. Tapping it opens `seeGathering`.
 - **"Meera is waiting for you"** when `waitingFor` has the person looking, with `askedBy` of that thread. Show it on the card and above everything inside, however much others have added. For whoever asked it says "Waiting for Appa", with "Ask somebody else" beside it: `handOver`.
 - **"Add your side"** under a story: `addSide`, by voice or in writing. The whole circle hears it, so say so, and keep it apart from replying, which stays between two. Hide it before the circle can hear a story. Before a written one goes, `seeSideHint` can say that it sounds like a story of its own. Then offer both, and never stand in the way. Without a hint, just send it.
 - **"Start a new story"**: `ask` with `startedFrom`. Show "Started from …" and what it led to only when `startedFrom` and `ledTo` have something. `leaveGathering` makes a side a story of its own, for whoever told it or asked.

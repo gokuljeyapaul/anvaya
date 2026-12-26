@@ -159,7 +159,7 @@ export function createHandlers({
     updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
     seeLetters: async (paging, { caller }) => orInvalid(await timelines.letters(caller.personId, paging)),
-    seeEnvelopes: async (_input, { caller }) => whole(await letters.onTheWay(caller.personId)),
+    seeEnvelopes: (_input, { caller }) => letters.onTheWay(caller.personId),
     seeLetter: async ({ letterId }, { caller }) => orMissing(await letters.see(caller.personId, letterId)),
     takeBackLetter: async ({ letterId }) => {
       allow(await letters.takeBack(letterId), 'taken_back')
