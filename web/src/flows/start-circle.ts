@@ -4,10 +4,14 @@ import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
-import type { PageTrouble } from './page'
+import type { PageTrouble, Refused } from './page'
+import { newSendId } from './sharing'
+
+/** `already_sent`: it was started, with the name from before. Lead them to their circles, where it is. */
+export type StartCircleTrouble = 'name' | 'already_sent' | PageTrouble
 
 export type StartCircleState =
-  { show: 'form'; sending: boolean; trouble: 'name' | PageTrouble | null } | { show: 'started'; circle: Circle }
+  { show: 'form'; sending: boolean; trouble: StartCircleTrouble | null } | { show: 'started'; circle: Circle }
 
 export interface StartCircleFlow extends Flow<StartCircleState> {
   /** Whoever starts it runs it, and can invite. */
@@ -15,6 +19,7 @@ export interface StartCircleFlow extends Flow<StartCircleState> {
 }
 
 export function createStartCircle(call: Call): StartCircleFlow {
+  const sendId = newSendId()
   const state = hold<StartCircleState>({ show: 'form', sending: false, trouble: null })
   return {
     now: state.now,
@@ -25,12 +30,14 @@ export function createStartCircle(call: Call): StartCircleFlow {
       const name = NewName.safeParse(typed)
       state.set({ show: 'form', sending: name.success, trouble: name.success ? null : 'name' })
       if (!name.success) return
-      const started = await call('startCircle', { name: name.data })
+      const started = await call('startCircle', { name: name.data, sendId })
       state.set(
         started.ok
           ? { show: 'started', circle: started.data }
-          : { show: 'form', sending: false, trouble: troubleWith(started.error) },
+          : { show: 'form', sending: false, trouble: whyNot(started.error) },
       )
     },
   }
 }
+
+const whyNot = (error: Refused): StartCircleTrouble => (error === 'already_sent' ? 'already_sent' : troubleWith(error))

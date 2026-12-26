@@ -340,7 +340,7 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
 - Make a new one for the next thing.
 
-`usePosting` and `useAsk` do this by themselves. They keep nothing over a reload, neither the words nor the `sendId`. At the trouble `already_sent`, say the sentence above and lead to the circle.
+`usePosting`, `useAsk` and `useStartCircle` do this by themselves. They keep nothing over a reload, neither the words nor the `sendId`. At the trouble `already_sent`, say the sentence above and lead to the circle. For starting one, say that it was started with the name from before, and lead to their circles.
 
 ### Asking, listening and replying
 
