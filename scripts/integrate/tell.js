@@ -4,15 +4,14 @@ import process from 'node:process'
 import { commentText, issueText, MARKER, NOTES, seenAgain, withNote } from './comment.js'
 import { designCalled } from './designs.js'
 import { fingerprint } from './gaps.js'
-import { all, event, must, print, runId, runUrl, setting } from './github.js'
+import { all, must, print, pullNumber, runId, runUrl, setting } from './github.js'
 import { isOurs, planIssues } from './issues.js'
 import { assets, TAG } from './release.js'
 import { assetName, kindOf, readResult } from './untrusted.js'
 
 const LABEL = 'needs-backend'
 const RESULT_MAX = 500_000
-const { action, pull_request: pull } = event()
-const number = Number(pull.number)
+const number = pullNumber()
 
 /** What the other job says that happened, or null. */
 function result() {
@@ -82,12 +81,18 @@ if (setting('FILMS') === 'no') {
     designs: setting('DESIGNS')
       .split(' ')
       .filter((id) => designCalled(id)),
-    commit: String(pull.head.sha),
+    commit: setting('COMMIT'),
     runUrl: runUrl(),
     pictures: await orElse(pictures(), new Map(), 'No pictures'),
     issues: await orElse(issues(found?.designs ?? []), [], 'No issues'),
     note:
-      draft === 'was' ? '' : draft === 'made' ? (action === 'ready_for_review' ? NOTES.ready : NOTES.made) : NOTES.no,
+      draft === 'was'
+        ? ''
+        : draft === 'made'
+          ? setting('ACTION') === 'ready_for_review'
+            ? NOTES.ready
+            : NOTES.made
+          : NOTES.no,
   }
   await comment(() => commentText(text))
 }

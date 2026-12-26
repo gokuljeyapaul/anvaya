@@ -39,7 +39,7 @@ export function plain(text) {
 
 /**
  * @param {string} text the file as it came
- * @returns {{ designs: Design[] } | null} null when it isn't ours
+ * @returns {{ designs: Design[], conflict: boolean } | null} null when it isn't ours
  */
 export function readResult(text) {
   if (text.length > RESULT_MAX) return null
@@ -50,7 +50,8 @@ export function readResult(text) {
     return null
   }
   if (all?.version !== 1) return null
-  return { designs: oneOfEach(listOf(all.designs, DESIGNS.length * 4, readDesign)) }
+  const designs = oneOfEach(listOf(all.designs, DESIGNS.length * 4, readDesign))
+  return { designs, conflict: all.conflict === true }
 }
 
 /** @param {any} design @returns {Design | null} */

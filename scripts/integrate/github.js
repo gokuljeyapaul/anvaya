@@ -8,6 +8,9 @@ const PAGES_MAX = 30
 /** What GitHub tells this run. Always read as data, never put into a script. */
 export const event = () => JSON.parse(readFileSync(setting('GITHUB_EVENT_PATH'), 'utf8'))
 
+/** Which pull request this is about, as the first job found it. */
+export const pullNumber = () => Number(setting('NUMBER'))
+
 /** @param {string} name */
 export const setting = (name) => process.env[name] ?? ''
 

@@ -1,84 +1,50 @@
-import { spawn } from 'node:child_process'
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
+import { symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { byUs, REPOSITORY, standInGitHub } from '../support/github-api'
-import type { Known } from '../support/github-api'
 import { EVIL, flow, result, step } from '../support/integrate'
+import { runWith } from '../support/integrate-run'
+import type { GitHub, Plan } from '../support/integrate-run'
 import { temporaryFolders } from '../support/temporary'
 
 const newFolder = temporaryFolders()
-const SCRIPTS = fileURLToPath(new URL('../../scripts/integrate/', import.meta.url))
-let github: Awaited<ReturnType<typeof standInGitHub>>
+let github: GitHub
 beforeAll(async () => void (github = await standInGitHub()))
-
-interface Plan {
-  known?: Partial<Known>
-  action?: string
-  label?: string
-  labels?: string[]
-  from?: string
-  author?: string
-  sender?: string
-  again?: string
-  /** What the other job left behind. */
-  files?: Record<string, string | Uint8Array>
-  env?: Record<string, string>
-}
-
-/** The file in which GitHub tells a run why it began. */
-async function toldIn(folder: string, { action, label, labels = ['integrate-it'], from = REPOSITORY, ...who }: Plan) {
-  const file = join(folder, 'event.json')
-  const head = { sha: 'abcdef0123', ref: '$(id);`id`', repo: { full_name: from } }
-  const pull = { number: 12, title: '$(touch /tmp/evil) `id`', user: { login: who.author }, head }
-  const event = { action, label: { name: label }, sender: { login: who.sender } }
-  await writeFile(
-    file,
-    JSON.stringify({ ...event, pull_request: { ...pull, labels: labels.map((name) => ({ name })) } }),
-  )
-  return file
-}
-
-/** Runs one of our scripts as the workflow does. */
-async function run(script: string, { known = {}, files, env = {}, ...some }: Plan = {}) {
-  const plan = { action: 'synchronize', author: 'arjun', sender: 'arjun', ...some }
-  const folder = await newFolder()
-  const [output, film] = [join(folder, 'output'), join(folder, 'film')]
-  await writeFile(output, '')
-  if (files) await mkdir(film)
-  for (const [name, content] of Object.entries(files ?? {})) await writeFile(join(film, name), content)
-  const event = await toldIn(folder, plan)
-  const now = github.begin(known)
-  const child = spawn(process.execPath, [join(SCRIPTS, `${script}.js`)], {
-    env: {
-      ...github.env,
-      GITHUB_EVENT_PATH: event,
-      GITHUB_OUTPUT: output,
-      GITHUB_ACTOR: plan.sender,
-      GITHUB_TRIGGERING_ACTOR: plan.again ?? plan.sender,
-      GITHUB_RUN_ID: '77',
-      GITHUB_RUN_ATTEMPT: '2',
-      GITHUB_SERVER_URL: 'https://github.test',
-      FILM: film,
-      ...env,
-    },
-  })
-  let said = ''
-  child.stdout.on('data', (some) => (said += String(some)))
-  child.stderr.on('data', (some) => (said += String(some)))
-  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
-  const outputs = Object.fromEntries(
-    (await readFile(output, 'utf8')).split('\n').flatMap((line) => (line ? [line.split('=')] : [])),
-  ) as Record<string, string>
-  return { code, said, outputs, now, asked: github.asked.map(({ method, path }) => `${method} ${path}`) }
-}
+const run = async (script: string, plan: Plan = {}) => runWith(github, await newFolder(), script, plan)
 
 describe('who may', () => {
   it('lets two owners in, and says which designs there are to film', async () => {
     const { code, outputs } = await run('may', { sender: 'meera' })
     expect(code).toBe(0)
-    expect(outputs).toEqual({ may: 'yes', designs: 'grey', films: 'yes' })
+    expect(outputs).toEqual({ may: 'yes', designs: 'grey', films: 'yes', number: '12', commit: 'abcdef0123' })
+  })
+
+  describe('by hand', () => {
+    const labels = [{ name: 'integrate-it' }]
+    const head = { sha: 'fedcba9876', repo: { full_name: REPOSITORY } }
+    const pull = { number: 12, state: 'open', user: { login: 'arjun' }, labels, head }
+    const byHand = (more: object = {}, plan: Plan = {}) =>
+      run('may', {
+        byHand: '12',
+        ...plan,
+        known: { roles: { arjun: 'admin', ravi: 'write' }, pull: { ...pull, ...more } },
+      })
+
+    it('an owner can start it for any pull request with the label, also one that began before all this', async () => {
+      const { outputs } = await byHand()
+      expect(outputs).toEqual({ may: 'yes', designs: 'grey', films: 'yes', number: '12', commit: 'fedcba9876' })
+    })
+
+    it.each([
+      ['somebody with less', {}, { sender: 'ravi' }],
+      ['the work of somebody with less', { user: { login: 'ravi' } }, {}],
+      ['a fork', { head: { ...head, repo: { full_name: 'stranger/anvaya' } } }, {}],
+      ['no label', { labels: [] }, {}],
+      ['a closed one', { state: 'closed' }, {}],
+      ['no number', {}, { byHand: '12/../../13' }],
+    ])('nobody starts it for %s', async (_why, more, plan) => {
+      expect((await byHand(more, plan)).outputs).toEqual({ may: 'no' })
+    })
   })
 
   it('films nothing again when somebody only marks it ready', async () => {

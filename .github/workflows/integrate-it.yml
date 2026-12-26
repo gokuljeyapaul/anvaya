@@ -5,12 +5,19 @@ name: integrate-it
 on:
   pull_request:
     types: [labeled, synchronize, reopened, ready_for_review, closed]
+  # Also by hand, for a pull request whose branch is older than this file.
+  workflow_dispatch:
+    inputs:
+      number:
+        description: The number of a pull request that has the label
+        type: string
+        required: true
 
 permissions: {}
 
 concurrency:
   # One film for each pull request, and a newer one ends the older. Another label, or marking it ready, ends nothing.
-  group: integrate-it-${{ github.event.pull_request.number }}-${{ (github.event.action == 'ready_for_review' || (github.event.action == 'labeled' && github.event.label.name != 'integrate-it')) && github.run_id || 'film' }}
+  group: integrate-it-${{ github.event.pull_request.number || inputs.number }}-${{ (github.event.action == 'ready_for_review' || (github.event.action == 'labeled' && github.event.label.name != 'integrate-it')) && github.run_id || 'film' }}
   cancel-in-progress: true
 
 jobs:
@@ -18,10 +25,11 @@ jobs:
     name: who may
     # A fork ends here, and so does everything without the label. The script asks the same again, and who they are.
     if: >-
-      github.event.action != 'closed' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'integrate-it') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'integrate-it')
+      (github.event.action != 'labeled' || github.event.label.name == 'integrate-it'))
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions:
@@ -31,6 +39,8 @@ jobs:
       may: ${{ steps.ask.outputs.may }}
       designs: ${{ steps.ask.outputs.designs }}
       films: ${{ steps.ask.outputs.films }}
+      number: ${{ steps.ask.outputs.number }}
+      commit: ${{ steps.ask.outputs.commit }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -40,6 +50,7 @@ jobs:
       - id: ask
         run: node scripts/integrate/may.js
         env:
+          NUMBER: ${{ inputs.number }}
           GITHUB_TOKEN: ${{ github.token }}
 
   draft:
@@ -63,6 +74,7 @@ jobs:
       - id: make
         run: node scripts/integrate/draft.js
         env:
+          NUMBER: ${{ needs.may.outputs.number }}
           GITHUB_TOKEN: ${{ github.token }}
 
   film:
@@ -75,8 +87,8 @@ jobs:
       contents: read
     uses: ./.github/workflows/play.yml
     with:
-      # The pull request together with main, exactly as it was when this run began.
-      commit: ${{ github.sha }}
+      # Exactly as it was when this run began. It is put together with main there.
+      commit: ${{ needs.may.outputs.commit }}
       designs: ${{ needs.may.outputs.designs }}
 
   keep:
@@ -99,6 +111,7 @@ jobs:
           path: ${{ runner.temp }}/film
       - run: node scripts/integrate/keep.js
         env:
+          NUMBER: ${{ needs.may.outputs.number }}
           FILM: ${{ runner.temp }}/film
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -127,6 +140,9 @@ jobs:
           path: ${{ runner.temp }}/film
       - run: node scripts/integrate/tell.js
         env:
+          ACTION: ${{ github.event.action }}
+          COMMIT: ${{ needs.may.outputs.commit }}
+          NUMBER: ${{ needs.may.outputs.number }}
           DESIGNS: ${{ needs.may.outputs.designs }}
           DRAFT: ${{ needs.draft.outputs.draft }}
           FILMS: ${{ needs.may.outputs.films }}

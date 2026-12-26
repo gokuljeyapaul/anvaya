@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { event, print, runId, setting, upload } from './github.js'
+import { print, pullNumber, runId, setting, upload } from './github.js'
 import { findOrMake, takeAway } from './release.js'
 import { assetName, isFine, kindOf } from './untrusted.js'
 
@@ -8,7 +8,7 @@ const FILES_MAX = 150
 
 // The folder comes from the job that ran the pull request's code. A file is looked at before it is read, and never run.
 const folder = setting('FILM')
-const run = { number: Number(event().pull_request.number), run: runId() }
+const run = { number: pullNumber(), run: runId() }
 const names = readdirSync(folder)
   .filter((name) => {
     const file = lstatSync(join(folder, name))

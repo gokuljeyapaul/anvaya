@@ -52,8 +52,11 @@ export async function playDesign(
       const tab = await browser.newPhone()
       if (one.id === 'listen') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
-      const take = await play(tab, one, { ...how, url, folder: work, onStep: (n) => void (step = n) })
-      if (take.link?.startsWith(`${site.origin}/`)) link = take.link
+      const take = await play(tab, one, {
+        ...{ ...how, url, folder: work, newPhone: browser.newPhone },
+        onStep: (n) => void (step = n),
+      })
+      if (one.id === 'ask') link = take.link ?? link
       await tab.close()
       await onTake?.(take)
       marks.push(...take.marks)
