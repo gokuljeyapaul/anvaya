@@ -99,12 +99,12 @@ describe('19. Housekeeping', () => {
     await world.cleanUp()
     expect(await whatTheySee(world, family)).toEqual(before)
 
-    const strict = await createWorld({ keep: { quietCircles: 365 } })
-    const quiet = await aFamily(strict)
-    await daysPass(strict, 366)
-    expect(countOf(await strict.cleanUp(), 'quietCircles')).toBe(2)
-    expect(must(await atHome(quiet.arjun)).circles).toEqual([])
-  })
+    world.change({ keep: { quietCircles: 365 } })
+    await daysPass(world, 366)
+    expect(countOf(await world.cleanUp(), 'quietCircles')).toBe(2)
+    expect(must(await atHome(family.arjun)).circles).toEqual([])
+    // Looking twice at all that three people can see takes most of it. The clean-up takes next to nothing.
+  }, 15_000)
 
   it('19.6 Closing a circle removes everything in it, everywhere. So does closing an account, apart from what belongs to other people.', async () => {
     const { arjun, meera, circle, cousins, storyId } = family
