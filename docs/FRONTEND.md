@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -236,6 +236,19 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
 | `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
+
+Children, at `/children`, and one of them at `/children/:childId`:
+
+| Step                                                | On what                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `children.open`                                     | From one's own page to them                                         |
+| `children.child`                                    | Each child, to their page                                           |
+| `children.new`                                      | Opening the fields for a new one. Optional when they are in sight   |
+| `child.name`, `child.age`                           | The nickname and the age group, also when they are changed          |
+| `child.guardian`                                    | Saying that they are the parent or guardian                         |
+| `child.make`                                        | Making the profile                                                  |
+| `child.change`, `child.save`, `child.saved`         | Changing it, keeping that, and seen once it is kept                 |
+| `child.remove`, `child.yes-remove`, `child.removed` | Removing it, the yes once they know what goes, and what comes after |
 
 The globe, on any page:
 
@@ -617,7 +630,7 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 
 A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else ever sees the profile. They see the nickname only on what the adult posts or sends for the child.
 
-- `seeChildren` lists the children they look after, and `seeChild` is one of them.
+- `seeChildren` lists the children they look after, and `seeChild` is one of them. `useChildren` has them, with `homes`, the circles where they may make a profile. `useChild` changes and removes one. Without `homes`, don't offer a new one, but say that somebody who runs a circle can make it.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
