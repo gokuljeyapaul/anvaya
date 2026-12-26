@@ -65,12 +65,19 @@ export async function all(path) {
 export const askGraphQl = (query, variables) =>
   send(setting('GITHUB_GRAPHQL_URL'), 'POST', JSON.stringify({ query, variables }), 'application/json')
 
-/** @param {number} release @param {string} name @param {string} type @param {Uint8Array<ArrayBuffer>} bytes */
+/**
+ * Sends one file. `wait` is how many milliseconds GitHub wants us to wait, or 0.
+ *
+ * @param {number} release
+ * @param {string} name
+ * @param {string} type
+ * @param {Uint8Array<ArrayBuffer>} bytes
+ */
 export async function upload(release, name, type, bytes) {
   const host = setting('GITHUB_UPLOAD_URL') || 'https://uploads.github.com'
   const url = `${host}/repos/${setting('GITHUB_REPOSITORY')}/releases/${release}/assets?name=${encodeURIComponent(name)}`
-  const { status } = await send(url, 'POST', bytes, type)
-  if (status !== 201) throw new Error(`GitHub answered ${String(status)} to a file`)
+  const { status, wait } = await send(url, 'POST', bytes, type)
+  return { status, wait }
 }
 
 /**
@@ -91,5 +98,6 @@ async function send(url, method, body, type) {
     ...(body === undefined ? {} : { body }),
     signal: AbortSignal.timeout(PATIENCE_MS),
   })
-  return { status: answer.status, body: await answer.json().catch(() => null) }
+  const wait = (Number(answer.headers.get('retry-after')) || 0) * 1000
+  return { status: answer.status, wait, body: await answer.json().catch(() => null) }
 }
