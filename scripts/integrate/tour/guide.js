@@ -12,7 +12,8 @@ import { findField, findNamed, scrollCalmly, seePage } from './see.js'
 /** @import { Seen } from './see.js' */
 
 /** What is never tapped: it takes something away, or says no. */
-export const TAKES_AWAY = /\b(?:leave|close|delete|remove|block|cancel|decline|(?:sign|log) ?out)\b|^no\b/i
+export const TAKES_AWAY =
+  /\b(?:leave|close|delete|remove|block|cancel|decline|(?:sign|log) ?out)\b|^no(?:$|[,.!]| thank)/i
 const LOOKS_EVERY_MS = 100
 const STILL_MS = 600
 const COMES_WITHIN_MS = 7000

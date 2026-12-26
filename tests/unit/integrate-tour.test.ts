@@ -70,7 +70,14 @@ describe('what may be tapped', () => {
       'Sign out',
     ])
       expect(TAKES_AWAY.test(name), name).toBe(true)
-    for (const name of ['Invite someone', 'Your family', 'Join with a password', 'Done', 'Create account'])
+    for (const name of [
+      'Invite someone',
+      'Your family',
+      'Join with a password',
+      'Done',
+      'Create account',
+      'No account yet? Sign up',
+    ])
       expect(TAKES_AWAY.test(name), name).toBe(false)
   })
 })

@@ -45,7 +45,12 @@ function clashesIn(said) {
  */
 export function putTogether(commit, folder) {
   if (!/^[0-9a-f]{40}$/.test(commit)) return null
-  if (git(folder, 'merge', '--quiet', '--no-edit', commit).isDone) return []
+  const merges = (/** @type {string[]} */ ...how) => git(folder, 'merge', '--quiet', '--no-edit', ...how, commit).isDone
+  if (merges()) return []
+  // Git follows what was moved, so a clash in the backend could have the name of a file in the design.
+  // This way it doesn’t. The usual one can’t be told so in each version of Git.
+  if (!git(folder, 'merge', '--abort').isDone) return null
+  if (merges('--strategy=resolve')) return []
   const clashes = clashesIn(git(folder, 'ls-files', '--unmerged', '-z').said)
   const isFine = ([path, mode = '100644'] = ['']) => isTheirs(path) && FILES.includes(mode)
   if (clashes.length === 0 || clashes.length > MOST || !clashes.every((one) => isFine(one))) return null

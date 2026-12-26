@@ -85,20 +85,21 @@ export function commentText({
     'Write "step 4: ..." below to say something about a step, with the name of the flow.',
     `Filmed at ${commit.slice(0, 7)} with a made-up family. Everything the AI does here is rehearsed, and the voices are too. [Everything from this run](${runUrl}) is kept for 7 days.`,
   ]
-  head.push(...aboutTaken(taken))
   const whole = [
     ...head,
+    ...aboutTaken(taken),
     ...sections.flatMap(({ short, pictures }) => [...short, ...pictures]),
     ...besides,
     ...aboutIssues(issues),
   ]
   const text = [...whole, ...answer, FOOTER].join('\n\n')
   if (text.length <= MOST) return `${text}\n`
-  // Rather no pictures of single steps than half of them.
+  // Rather no pictures of single steps than half of them. The backend first, so that no design can push it out.
   return fit([
     ...head,
-    ...sections.flatMap(({ short }) => short),
     ...besides,
+    ...aboutTaken(taken),
+    ...sections.flatMap(({ short }) => short),
     ...aboutIssues(issues),
     ...answer,
     FOOTER,

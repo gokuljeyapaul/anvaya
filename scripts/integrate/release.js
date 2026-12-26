@@ -1,4 +1,4 @@
-import { all, ask, must } from './github.js'
+import { all, ask } from './github.js'
 
 /** One release holds the pictures of every open pull request, and for a while the film of a merged one, so they never go into the history of the code. */
 export const TAG = 'films'
@@ -42,6 +42,15 @@ export async function assets() {
  */
 export async function takeAway(isOld) {
   const old = (await assets()).filter(isOld)
-  for (const { id } of old) await must('DELETE', `/releases/assets/${id}`)
+  /** @type {number[]} */
+  const refused = []
+  for (const { id } of old) {
+    const { status } = await ask('DELETE', `/releases/assets/${id}`)
+    // Another run may have taken it away a moment ago.
+    if (status !== 404 && (status < 200 || status > 299)) refused.push(status)
+  }
+  // Only now, so that one that can't go doesn't keep the others here.
+  if (refused.length > 0)
+    throw new Error(`GitHub answered ${String(refused[0])} to taking away ${String(refused.length)} files`)
   return old.length
 }
