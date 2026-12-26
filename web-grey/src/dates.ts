@@ -26,6 +26,10 @@ export const onDay = (day: string) => (tag: string) => {
   return new Intl.DateTimeFormat(tag, { weekday: 'long', day: 'numeric', month: 'long' }).format(at)
 }
 
+/** A moment of today, such as 10:42, in the way of the language of the sentence it goes into. */
+export const atTime = (iso: string) => (tag: string) =>
+  new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+
 /** When something happened, only as exactly as anybody knows: 1974, June 1974, or 2 June 1974. */
 export function happenedOn({ year, month, day }: Happened, tag: string): string {
   if (month === undefined) return String(year)

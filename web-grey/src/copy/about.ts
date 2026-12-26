@@ -17,6 +17,7 @@ export const about = {
   invite: 'Inviting somebody into a circle. `shareText` goes into their own message to that person.',
   join: 'For somebody who was invited and may not know the app yet.',
   post: 'Sharing words, a voice, pictures or a page of paper with a circle, now or later.',
+  calm: 'What somebody shares can wait a few minutes before others see it, so that it can still be stopped. It says so without any alarm.',
   mine: 'What people can do with something they shared.',
   letters: 'A letter takes days to arrive, as by post. The one who wrote it reads this.',
   envelopes: 'A letter that is still on its way to the reader. They see who it is from, and nothing else.',

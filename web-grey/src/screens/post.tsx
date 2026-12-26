@@ -26,7 +26,7 @@ export function PostScreen({ circleId }: { circleId: string | undefined }) {
   const copy = useWords()
   const [state, flow] = usePosting({ circleId })
   if (state.show === 'writing') return <Write state={state} flow={flow} back={circleId} />
-  if (state.show === 'shared') return <SharedScreen state={state} back={circleId} />
+  if (state.show === 'shared') return <SharedScreen state={state} flow={flow} back={circleId} />
   if (state.show === 'no_circle') {
     return (
       <Page title={copy.post.nobody.title} back="/">

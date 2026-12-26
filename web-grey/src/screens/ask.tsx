@@ -10,7 +10,7 @@ import { NotNow, Page } from '../parts/page'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { Link } from '../router'
-import { SentScreen } from './sent'
+import { SentScreen, StoppedScreen } from './sent'
 
 type Flow = ReturnType<typeof useAsk>[1]
 type Asking = Extract<AskState, { show: 'question' }>
@@ -20,6 +20,7 @@ export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useA
   const [state, flow] = useAsk(start)
   if (state.show === 'question') return <Question state={state} flow={flow} />
   if (state.show === 'sent') return <SentScreen state={state} flow={flow} />
+  if (state.show === 'stopped') return <StoppedScreen how={state.how} />
   if (state.show === 'nobody') {
     return (
       <Page title={copy.ask.nobody.title} back="/">

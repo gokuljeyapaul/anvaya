@@ -6,7 +6,7 @@ For a fluent reader. These are the sentences in the grey design about help, cons
 
 - Please write as people speak, in simple and correct spelling: சொல்லுங்கள், not சொல்லுங்க. Respectful, warm and short.
 - Change whatever sounds stiff or odd. The last column says in English what the draft really says, so that others can follow.
-- Leave `{name}`, `{country}` and `{digits}` as they are. They are filled in, and may stand anywhere in the sentence.
+- Leave `{name}`, `{time}` and everything else in `{…}` as it is. It is filled in, and may stand anywhere in the sentence.
 - `AI` and `Anvaya` stay in these letters.
 
 Three words come again and again. Please decide them first:
@@ -109,6 +109,44 @@ It must not sound like blame. We are often wrong.
 | `sent.check.waiting`         | We can't check it right now. The link works as soon as we could.                                                  | இப்போது எங்களால் இதைச் சரிபார்க்க முடியவில்லை. சரிபார்த்தவுடன் இணைப்பு வேலை செய்யும்.                                                                   | We can't check this now. As soon as we have checked it the link will work.                                                         |
 | `sent.check.held`            | This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way. | இது உங்களிடம் மட்டுமே இருக்கும். இதைப் பகிர்வது பாதுகாப்பானதா என்று எங்களுக்கு உறுதியாகத் தெரியவில்லை. அதனால் இணைப்பு வேலை செய்யாது. வேறு விதமாகக் கேளுங்கள். | This will be with you only. We don't know for sure whether it is safe to share. So the link won't work. Please ask in another way. |
 | `sent.check.too_long`        | It is kept, but too long to share.                                                                                | இது பத்திரமாக இருக்கிறது. ஆனால் பகிர முடியாத அளவுக்கு நீளமாக இருக்கிறது.                                                                         | This is safe. But it is so long that it can't be shared.                                                                           |
+
+## Before others see it, and when it is gone
+
+This has to sound calm, and never like an alarm or like somebody's fault.
+
+| Where                       | English                                                              | Tamil, a draft                                                     | What the draft says                                                           |
+| --------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `calm.title`                | It opens soon                                                        | இது விரைவில் திறக்கும்                                                | This will open soon                                                           |
+| `calm.opens`                | Opens at {time}                                                      | {time} மணிக்குத் திறக்கும்                                             | It opens at {time}                                                            |
+| `calm.opensIn`              | Opens at {time} in {circle}                                          | {circle} வட்டத்தில் {time} மணிக்குத் திறக்கும்                            | In the circle {circle} it opens at {time}                                     |
+| `calm.until`                | Nobody else sees it before then.                                     | அதற்கு முன் வேறு யாரும் இதைப் பார்க்க முடியாது.                          | Before that nobody else can see this.                                         |
+| `calm.stop`                 | Stop it                                                              | நிறுத்துங்கள்                                                         | Stop                                                                          |
+| `calm.stopping`             | One moment…                                                          | ஒரு நிமிடம்…                                                        | One minute…                                                                   |
+| `calm.tooLate`              | It has opened already.                                               | இது ஏற்கனவே திறந்துவிட்டது.                                           | This has opened already.                                                      |
+| `calm.stopped.unseen`       | Stopped. Nobody saw it.                                              | நிறுத்தப்பட்டது. யாரும் இதைப் பார்க்கவில்லை.                               | It was stopped. Nobody saw this.                                              |
+| `calm.stopped.taken_back`   | Taken back.                                                          | திரும்பப் பெறப்பட்டது.                                                 | It was taken back.                                                            |
+| `calm.stopped.gone`         | It isn't here any more.                                              | இது இப்போது இங்கே இல்லை.                                              | This isn't here now.                                                          |
+| `calm.stoppedIn.unseen`     | Stopped in {circle}. Nobody there saw it.                            | {circle} வட்டத்தில் நிறுத்தப்பட்டது. அங்கே யாரும் இதைப் பார்க்கவில்லை.         | It was stopped in the circle {circle}. Nobody there saw this.                 |
+| `calm.stoppedIn.taken_back` | Taken back from {circle}.                                            | {circle} வட்டத்திலிருந்து திரும்பப் பெறப்பட்டது.                          | It was taken back from the circle {circle}.                                   |
+| `calm.stoppedIn.gone`       | It is gone for everybody in {circle}.                                | {circle} வட்டத்தில் இனி யாராலும் இதைப் பார்க்க முடியாது.                  | From now on nobody in the circle {circle} can see this.                       |
+| `calm.link`                 | It opens at {time}. Send the link after that.                        | இது {time} மணிக்குத் திறக்கும். அதன் பிறகு இணைப்பை அனுப்புங்கள்.            | This opens at {time}. Send the link after that.                               |
+| `calm.anew`                 | If you save, it waits anew before it opens.                          | சேமித்தால், இது திறக்க மீண்டும் முதலிலிருந்து காத்திருக்கும்.                | If you save, it waits from the beginning again to open.                       |
+| `calm.share.title`          | Share this with {circle}?                                            | இதை {circle} வட்டத்துடன் பகிரலாமா?                                    | Shall this be shared with the circle {circle}?                                |
+| `calm.share.people`         | {names} will see it.                                                 | இதைப் பார்க்கப் போகிறவர்கள்: {names}.                                    | Those who are going to see this: {names}.                                     |
+| `calm.share.nobody`         | Nobody else is in it yet. Whoever joins sees it.                     | இந்த வட்டத்தில் இன்னும் வேறு யாரும் இல்லை. பிறகு சேருபவர்கள் இதைப் பார்ப்பார்கள். | Nobody else is in this circle yet. Those who join later will see this.        |
+| `calm.share.child`          | It is about a child.                                                 | இது ஒரு குழந்தையைப் பற்றியது.                                         | This is about a child.                                                        |
+| `calm.share.later`          | It opens at {time}, and until then you can stop it.                  | இது {time} மணிக்குத் திறக்கும். அதுவரை நீங்கள் இதை நிறுத்தலாம்.             | This opens at {time}. Until then you can stop it.                             |
+| `calm.share.now`            | It opens at once.                                                    | இது உடனே திறக்கும்.                                                  | This opens at once.                                                           |
+| `calm.share.remember`       | Whoever has seen it can remember it or take a picture of it.         | பார்த்தவர்கள் இதை நினைவில் வைத்திருக்கலாம், அல்லது படம் எடுத்துக்கொள்ளலாம்.      | Those who saw it may keep it in memory, or take a picture.                    |
+| `calm.share.yes`            | Yes, share it                                                        | ஆம், பகிருங்கள்                                                       | Yes, share it                                                                 |
+| `calm.share.no`             | Not now                                                              | இப்போது வேண்டாம்                                                      | Not now                                                                       |
+| `calm.takeOut.title`        | Take it out of {circle}?                                             | இதை {circle} வட்டத்திலிருந்து எடுக்கலாமா?                              | Shall this be taken from the circle {circle}?                                 |
+| `calm.takeOut.text`         | It goes for everybody there. What somebody has seen, they have seen. | அங்கே யாராலும் இதை இனி பார்க்க முடியாது. ஏற்கனவே பார்த்தவர்கள் பார்த்ததுதான்.  | Nobody there can see this from now on. Those who saw it already have seen it. |
+| `calm.takeOut.yes`          | Yes, take it out                                                     | ஆம், எடுத்துவிடுங்கள்                                                  | Yes, take it out                                                              |
+| `calm.takeOut.no`           | No, leave it                                                         | வேண்டாம், அப்படியே இருக்கட்டும்                                          | No, let it stay as it is                                                      |
+| `calm.gone.title`           | This isn't here any more                                             | இது இப்போது இங்கே இல்லை                                               | This isn't here now                                                           |
+| `calm.gone.text`            | That can happen. There is nothing you need to do.                    | இப்படி நடப்பது உண்டு. நீங்கள் எதுவும் செய்ய வேண்டியதில்லை.                   | This does happen. You don't have to do anything.                              |
+| `mine.trouble.look_again`   | Something has changed. Please look once more.                        | ஏதோ மாறியிருக்கிறது. தயவுசெய்து மீண்டும் ஒருமுறை பாருங்கள்.               | Something has changed. Please look once again.                                |
 
 ## Afterwards
 

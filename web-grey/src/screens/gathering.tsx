@@ -4,10 +4,11 @@ import { nameIn, useGathering } from '../../../web/src/flows'
 import type { GatheringPage, Part } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import type { Said } from '../copy'
+import { StoppedNote, StopTroubleNote } from '../parts/calm'
 import { NotNow, Page } from '../parts/page'
-import { SignInForm } from '../parts/sign-in-form'
 import { Story } from '../parts/story'
 import { Link } from '../router'
+import { StoppedScreen } from './sent'
 
 type Flow = ReturnType<typeof useGathering>[1]
 interface Props {
@@ -17,38 +18,52 @@ interface Props {
 
 /** A question with its story, and what the family added to it. */
 export function GatheringScreen({ threadId, isNew = false }: { threadId: ThreadId; isNew?: boolean }) {
-  const copy = useWords()
   const [state, flow] = useGathering(threadId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { me, members, parts, circleId } = state.data
+  const { parts, doing } = state.data
   const [main, ...added] = parts
   if (!main) return <NotNow show="not_found" again={() => void flow.open()} />
+  // It was the one of this page, so nothing else is left here.
+  const isAll = parts.some(({ thread, question }) => thread.id === threadId && question?.opensAt !== undefined)
+  if (doing.is === 'stopped' && isAll) return <StoppedScreen how={doing.how} />
+  return <Gathering main={main} added={added} page={state.data} flow={flow} newOne={isNew ? threadId : null} />
+}
+
+type AllProps = Props & { main: Part; added: Part[]; newOne: ThreadId | null }
+function Gathering({ main, added, page, flow, newOne }: AllProps) {
+  const copy = useWords()
+  const { me, members, parts, circleId } = page
   const to = nameIn(members, main.thread.teller) ?? copy.somebody
   const from = main.thread.askedBy.personId === me.id ? null : (nameIn(members, main.thread.askedBy) ?? copy.somebody)
   return (
     <Page title={titleOf(main, from, to, copy)} back={`/circles/${circleId}`}>
-      <WaitsForMe page={state.data} />
-      {isNew && main.thread.id === threadId && <Done text={copy.side.done.itsOwn} />}
-      <One part={main} page={state.data} flow={flow} isMain />
+      <WaitsForMe page={page} />
+      {main.thread.id === newOne && <Done text={copy.side.done.itsOwn} />}
+      <One part={main} page={page} flow={flow} isMain />
       {added.map((part) => (
         <div
           key={part.thread.id}
           className="col side"
           data-step={part.thread.sideOf === undefined ? undefined : 'gathering.side'}
         >
-          {isNew && part.thread.id === threadId && <Done text={copy.side.done.here} />}
-          {main.story && isRepeated(part, parts) && part.isWaiting ? (
-            <AlsoWaiting part={part} page={state.data} />
+          {part.thread.id === newOne && <Done text={copy.side.done.here} />}
+          {main.story && isRepeated(part, parts) && part.isWaiting && !part.question?.opensAt ? (
+            <AlsoWaiting part={part} page={page} />
           ) : (
-            <One part={part} page={state.data} flow={flow} isMain={false} isRepeated={isRepeated(part, parts)} />
+            <One part={part} page={page} flow={flow} isMain={false} isRepeated={isRepeated(part, parts)} />
           )}
         </div>
       ))}
-      <Trouble page={state.data} flow={flow} />
-      <Next main={main} page={state.data} />
-      <Links page={state.data} />
+      <WhatCameOfIt page={page} flow={flow} />
+      <Next main={main} page={page} />
+      <Links page={page} />
     </Page>
   )
+}
+
+function WhatCameOfIt({ page: { doing }, flow }: Props) {
+  if (doing.is === 'stopped') return <StoppedNote how={doing.how} />
+  return <StopTroubleNote why={doing.is === 'refused' ? doing.why : null} again={() => void flow.open()} />
 }
 
 function titleOf({ question }: Part, from: string | null, to: string, copy: Said): string {
@@ -103,7 +118,9 @@ function WaitsForMe({ page: { waitsForMe, parts, members } }: Pick<Props, 'page'
 
 function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isMain: boolean; isRepeated?: boolean }) {
   const copy = useWords()
-  const { thread, isWaiting, mayHandOver, mayTell } = part
+  const { thread, question, mayHandOver, mayTell } = part
+  // Before it opens, nobody knows of it.
+  const isWaiting = part.isWaiting && question?.opensAt === undefined
   const isMine = page.waitsForMe?.threadId === thread.id
   return (
     <>
@@ -124,17 +141,6 @@ function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isM
           )}
         </div>
       )}
-    </>
-  )
-}
-
-function Trouble({ page: { doing }, flow }: Props) {
-  const copy = useWords()
-  if (doing.is !== 'refused') return null
-  return (
-    <>
-      <p role="alert">{copy.gathering.trouble[doing.why]}</p>
-      {doing.why === 'signed_out' && <SignInForm done={() => void flow.open()} />}
     </>
   )
 }

@@ -3,6 +3,7 @@ import { canTakeBack, nameIn } from '../../../web/src/flows'
 import type { ThingPage, useThing } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { onDay } from '../dates'
+import { Opens } from './calm'
 import { TakeAway, Trouble } from './mine'
 
 interface Props {
@@ -28,7 +29,11 @@ export function AboutLetter({ letter, page, flow }: Props) {
       )}
       {!isMine && letter.text !== null && <Translation page={page} flow={flow} />}
       <Trouble page={page} flow={flow} />
-      <TakeAway how={canTakeBack(letter) ? 'takeBack' : 'remove'} page={page} flow={flow} />
+      {letter.opensAt === undefined ? (
+        <TakeAway how={canTakeBack(letter) ? 'takeBack' : 'remove'} page={page} flow={flow} />
+      ) : (
+        <Opens at={letter.opensAt} isStopping={page.doing.is === 'working'} stop={() => void flow.takeAway()} />
+      )}
     </>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { PageTrouble } from '../../../web/src/flows'
-import { useWords } from '../copy'
+import { useLanguage, useWords } from '../copy'
 import { Link } from '../router'
 import { Globe } from './globe'
 import { NeedHelp } from './help'
@@ -75,8 +75,24 @@ function Bar() {
   )
 }
 
+/** They were looking at it, and somebody took it away. Nothing went wrong, and nobody says who did it. */
+function Gone() {
+  const [{ words: copy, langs }] = useLanguage()
+  const { title, text } = copy.calm.gone
+  return (
+    <Page title={title} heading={<span lang={langs.calm.gone.title}>{title}</span>}>
+      <p className="soft" lang={langs.calm.gone.text} data-step="calm.gone">
+        {text}
+      </p>
+      <Link to="/" className="big end">
+        {copy.sent.done}
+      </Link>
+    </Page>
+  )
+}
+
 /** While something loads, or when it can't be shown. Whoever is signed out signs in here, and stays where they were going. */
-export function NotNow({ show, again }: { show: 'loading' | PageTrouble; again: () => void }) {
+export function NotNow({ show, again }: { show: 'loading' | 'gone' | PageTrouble; again: () => void }) {
   const copy = useWords()
   if (show === 'loading') {
     return (
@@ -98,6 +114,7 @@ export function NotNow({ show, again }: { show: 'loading' | PageTrouble; again: 
       </Page>
     )
   }
+  if (show === 'gone') return <Gone />
   const { title, text } = copy.trouble[show]
   return (
     <Page title={title} {...(show === 'not_found' && { back: '/' })}>

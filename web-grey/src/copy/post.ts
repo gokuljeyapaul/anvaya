@@ -103,8 +103,7 @@ export const post = {
     saving: 'One moment…',
     cancel: 'Leave it as it was',
     circles: 'Who sees it',
-    circlesNote:
-      'Tap a circle to share it there, or to take it back from there. What somebody has seen, they have seen.',
+    circlesNote: 'Tap a circle to share it there, or to take it back from there.',
     left: 'Take it out of the circles I have left',
     delete: 'Delete it',
     takeBack: 'Take it back',
@@ -123,6 +122,7 @@ export const post = {
       landed: "It has arrived already, so it can't be taken back.",
       left_circle: 'It is still in a circle that you have left. Take it out of there first.',
       taken_out: 'It was taken out of that circle, so it can’t go back there.',
+      look_again: byPeople('Something has changed. Please look once more.'),
       check_needed: byPeople('Share something new once, and agree there first. Then you can change this.'),
       too_long: 'That is too long to share. Nothing has changed.',
       failed: `${FAILED} Nothing has changed.`,

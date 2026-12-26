@@ -9,6 +9,7 @@ import type {
 } from '../../../web/src/flows'
 import { byPeople, say } from '../../../web/src/flows/say'
 import { begin } from './begin'
+import { calm } from './calm'
 import { circle } from './circle'
 import { gathering } from './gathering'
 import { help } from './help'
@@ -22,6 +23,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 /** Every visible word of the grey design. Plain words, and never an error code. */
 export const en = {
   ...begin,
+  ...calm,
   ...circle,
   ...gathering,
   ...me,

@@ -2,6 +2,7 @@ import type { Turn } from '@anvaya/shared'
 import { lineAt, nameIn } from '../../../web/src/flows'
 import type { GatheringPage, Part, useGathering, Words } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
+import { Opens } from './calm'
 import { CheckNote } from './check-note'
 import { Face } from './face'
 import { PlayButton, SoundTrouble } from './sound'
@@ -47,10 +48,10 @@ export function Story(props: Props) {
   )
 }
 
-function Question({ part: { question }, page: { sound }, flow }: Omit<Props, 'isMain'>) {
+function Question({ part: { question }, page: { sound, doing }, flow }: Omit<Props, 'isMain'>) {
   const copy = useWords()
   if (!question) return null
-  const { id, hasAudio, text, readAloud, forChild, check } = question
+  const { id, hasAudio, text, readAloud, forChild, check, opensAt } = question
   return (
     <>
       <div className="card">
@@ -72,6 +73,9 @@ function Question({ part: { question }, page: { sound }, flow }: Omit<Props, 'is
         <SoundTrouble sound={sound} what={id} />
       </div>
       <CheckNote check={check} forChild={forChild !== undefined} />
+      {opensAt !== undefined && (
+        <Opens at={opensAt} isStopping={doing.is === 'working'} stop={() => void flow.stopQuestion(id)} />
+      )}
     </>
   )
 }

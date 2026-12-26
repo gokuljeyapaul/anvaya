@@ -1,5 +1,8 @@
-import type { AskState, useAsk } from '../../../web/src/flows'
-import { useWords } from '../copy'
+import type { AskState, Stopped, useAsk } from '../../../web/src/flows'
+import { useLanguage, useWords } from '../copy'
+import type { Said } from '../copy'
+import { atTime } from '../dates'
+import { Opens, StoppedNote, StopTroubleNote } from '../parts/calm'
 import { CheckNote } from '../parts/check-note'
 import { Page } from '../parts/page'
 import { ShareLink } from '../parts/share-link'
@@ -11,33 +14,47 @@ type Sent = Extract<AskState, { show: 'sent' }>
 /** The link for Appa. */
 export function SentScreen({ state, flow }: { state: Sent; flow: Flow }) {
   const copy = useWords()
-  const { who, reach, linkUrl, check } = state
-  const title =
-    reach === 'must_join' ? copy.sent.mustJoin.title({ name: who.name }) : copy.sent.title[reach]({ name: who.name })
+  const { reach, check, opensAt, stopping } = state
+  const stop = () => void flow.stopQuestion()
+  const isWaiting = opensAt !== null
   return (
-    <Page title={title}>
+    <Page title={isWaiting ? copy.calm.title : titleOf(state, copy)}>
       <CheckNote check={check} about="question" />
-      {reach === 'link' && (
-        <ol className="col">
-          {copy.sent.steps.map((step, n) => (
-            <li key={step} className="row">
-              <span className="face small-face" aria-hidden="true">
-                {n + 1}
-              </span>
-              <span className="grow">{step}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {reach === 'joined' && <p className="soft">{copy.sent.joined}</p>}
-      {reach === 'link' && check?.status !== 'held' && (
-        <ShareLink url={linkUrl} text={copy.sent.shareText({ name: who.name })} by="sent" step="ask.link" />
-      )}
+      {isWaiting && <Opens at={opensAt} isStopping={stopping.is === 'working'} stop={stop} />}
+      <StopTroubleNote why={stopping.is === 'refused' ? stopping.why : null} again={stop} />
+      {reach === 'link' && <PassOn state={state} />}
+      {reach === 'joined' && !isWaiting && <p className="soft">{copy.sent.joined}</p>}
       {reach === 'must_join' && <Invite state={state} flow={flow} />}
       <Link to="/" className="plain">
         {copy.sent.done}
       </Link>
     </Page>
+  )
+}
+
+function titleOf({ reach, who: { name } }: Sent, { sent }: Said): string {
+  return reach === 'must_join' ? sent.mustJoin.title({ name }) : sent.title[reach]({ name })
+}
+
+function PassOn({ state: { who, linkUrl, check, opensAt } }: { state: Sent }) {
+  const [{ words: copy, langs }] = useLanguage()
+  return (
+    <>
+      <ol className="col">
+        {copy.sent.steps.map((step, n) => (
+          <li key={step} className="row">
+            <span className="face small-face" aria-hidden="true">
+              {n + 1}
+            </span>
+            <span className="grow">{step}</span>
+          </li>
+        ))}
+      </ol>
+      {opensAt !== null && <p lang={langs.calm.link}>{copy.calm.link({ time: atTime(opensAt) })}</p>}
+      {check?.status !== 'held' && (
+        <ShareLink url={linkUrl} text={copy.sent.shareText({ name: who.name })} by="sent" step="ask.link" />
+      )}
+    </>
   )
 }
 
@@ -57,5 +74,18 @@ function Invite({ state: { invitation, who }, flow }: { state: Sent; flow: Flow 
         {isMaking ? making : invite}
       </button>
     </>
+  )
+}
+
+/** The question isn't there any more, and its link leads nowhere. */
+export function StoppedScreen({ how }: { how: Stopped }) {
+  const copy = useWords()
+  return (
+    <Page title={copy.mine.gone.title}>
+      <StoppedNote how={how} />
+      <Link to="/" className="big end">
+        {copy.sent.done}
+      </Link>
+    </Page>
   )
 }

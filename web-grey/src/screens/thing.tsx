@@ -1,16 +1,18 @@
 import type { Check, ForChild, Letter, Media, Memory, Named, Post } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import { canTakeBack, nameIn, useSounds, useThing } from '../../../web/src/flows'
-import type { Thing, ThingPage, Which } from '../../../web/src/flows'
+import type { Stopped, Thing, ThingPage, Which } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
 import { happenedOn } from '../dates'
+import { StoppedNote } from '../parts/calm'
 import { CheckNote } from '../parts/check-note'
 import { Files } from '../parts/files'
 import type { Sounds } from '../parts/files'
 import { AboutLetter } from '../parts/letter'
-import { MyPost } from '../parts/mine'
+import { MyPost, Trouble } from '../parts/mine'
 import { NotNow, Page } from '../parts/page'
+import { WhoSees } from '../parts/who-sees'
 import { Link } from '../router'
 
 type Seen = Pick<ThingPage, 'me' | 'members'> & { sounds: Sounds }
@@ -22,7 +24,7 @@ export function ThingScreen({ which }: { which: Which }) {
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { me, members, thing } = state.data
   const seen = { me, members, sounds }
-  if (state.data.doing.is === 'taken_away') return <Gone thing={thing} />
+  if (state.data.doing.is === 'taken_away') return <Gone thing={thing} how={state.data.doing.how} />
   switch (thing.kind) {
     case 'post':
       return (
@@ -37,16 +39,29 @@ export function ThingScreen({ which }: { which: Which }) {
         </LetterPage>
       )
     case 'memory':
-      return <MemoryPage memory={thing.memory} seen={seen} />
+      return (
+        <MemoryPage memory={thing.memory} seen={seen}>
+          {thing.memory.circles && (
+            <>
+              <WhoSees thing={thing.memory} page={state.data} flow={flow} />
+              <Trouble page={state.data} flow={flow} />
+            </>
+          )}
+        </MemoryPage>
+      )
   }
 }
 
-function Gone({ thing }: { thing: Thing }) {
+function Gone({ thing, how }: { thing: Thing; how: Stopped }) {
   const copy = useWords()
   const isForAll = thing.kind === 'post' || (thing.kind === 'letter' && canTakeBack(thing.letter))
   return (
     <Page title={copy.mine.gone.title}>
-      <p className="soft">{isForAll ? copy.mine.gone.text : copy.mine.gone.removed}</p>
+      {how === 'gone' ? (
+        <p className="soft">{isForAll ? copy.mine.gone.text : copy.mine.gone.removed}</p>
+      ) : (
+        <StoppedNote how={how} />
+      )}
       <Link to="/" className="big end" data-step="thing.gone">
         {copy.sent.done}
       </Link>
@@ -100,7 +115,7 @@ function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; ch
   )
 }
 
-function MemoryPage({ memory, seen }: { memory: Memory; seen: Seen }) {
+function MemoryPage({ memory, seen, children }: { memory: Memory; seen: Seen; children: ReactNode }) {
   const [{ words: copy, tag }] = useLanguage()
   const { title, owner, happened, text, things, someForOthers, check, circles } = memory
   const by = whoIs(seen, owner, copy)
@@ -117,6 +132,7 @@ function MemoryPage({ memory, seen }: { memory: Memory; seen: Seen }) {
         <Inside key={thing.id} thing={thing} sounds={seen.sounds} />
       ))}
       {someForOthers && <p className="soft">{copy.thing.more}</p>}
+      {children}
     </Page>
   )
 }
