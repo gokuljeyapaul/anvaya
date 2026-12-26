@@ -31,11 +31,11 @@ export const atTime = (iso: string) => (tag: string) =>
   new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 
 /** When something happened, only as exactly as anybody knows: 1974, June 1974, or 2 June 1974. */
-export function happenedOn({ year, month, day }: Happened, tag: string): string {
+export function happenedOn({ year, month, day }: Happened, tag: string, length: 'long' | 'short' = 'long'): string {
   if (month === undefined) return String(year)
   const at = new Date(2000, month - 1, day ?? 1)
   // JavaScript takes the year 74 for 1974, unless it is set like this.
   at.setFullYear(year, month - 1, day ?? 1)
-  const known: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long' }
+  const known: Intl.DateTimeFormatOptions = { year: 'numeric', month: length }
   return new Intl.DateTimeFormat(tag, day === undefined ? known : { ...known, day: 'numeric' }).format(at)
 }

@@ -127,7 +127,7 @@ function MemoryPage({ memory, seen, children }: { memory: Memory; seen: Seen; ch
       </About>
       <Checked check={check} />
       {text && <p className="quote">{text}</p>}
-      {things.length === 0 && !someForOthers && <p className="soft">{copy.thing.empty}</p>}
+      {!text && things.length === 0 && !someForOthers && <p className="soft">{copy.thing.empty}</p>}
       {things.map((thing) => (
         <Inside key={thing.id} thing={thing} sounds={seen.sounds} />
       ))}

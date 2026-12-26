@@ -4,6 +4,7 @@ import type { Which } from '../../web/src/flows'
 import { useLanguage, useWords } from './copy'
 import { Page } from './parts/page'
 import { useAddress } from './router'
+import { AloudScreen } from './screens/aloud'
 import { AnswerScreen } from './screens/answer'
 import { AskScreen } from './screens/ask'
 import { CircleScreen } from './screens/circle'
@@ -14,22 +15,33 @@ import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
 import { LettersScreen } from './screens/letters'
 import { MeScreen } from './screens/me'
+import { MyVoiceScreen } from './screens/my-voice'
+import { NewMemoryScreen } from './screens/new-memory'
 import { PostScreen } from './screens/post'
 import { SideScreen } from './screens/side'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
 import { ThingScreen } from './screens/thing'
+import { TimelineScreen } from './screens/timeline'
 import { WaysInScreen } from './screens/ways-in'
 
 const PLACES = new Map<string, ReactNode>([
   ['/', <HomeScreen key="/" />],
   ['/circles', <CirclesScreen key="/circles" />],
   ['/me', <MeScreen key="/me" />],
+  ['/me/timeline', <TimelineScreen key="/me/timeline" />],
+  ['/me/memory', <NewMemoryScreen key="/me/memory" />],
+  ['/me/voice', <MyVoiceScreen key="/me/voice" />],
   ['/letters', <LettersScreen key="/letters" />],
   ['/me/ways-in', <WaysInScreen key="/me/ways-in" />],
   ['/answer', <AnswerScreen key="/answer" />],
   ['/join', <JoinScreen key="/join" />],
   ['/sign-up', <SignUpScreen key="/sign-up" />],
+])
+
+const OF_A_CIRCLE = new Map<string | undefined, typeof CircleScreen>([
+  ['invite', InviteScreen],
+  ['aloud', AloudScreen],
 ])
 
 export function App() {
@@ -57,7 +69,7 @@ function OneOf({ pathname, added }: { pathname: string; added: string | null }) 
   const [, place, id = '', then] = pathname.split('/')
   const circleId = CircleId.safeParse(id)
   if (place === 'circles' && circleId.success) {
-    const Screen = then === 'invite' ? InviteScreen : CircleScreen
+    const Screen = OF_A_CIRCLE.get(then) ?? CircleScreen
     return <Screen key={id} circleId={circleId.data} />
   }
   const threadId = ThreadId.safeParse(id)

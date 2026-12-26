@@ -10,8 +10,17 @@ const monthsIn = (tag: string) =>
   }))
 const DAYS = Array.from({ length: 31 }, (_, n) => ({ value: String(n + 1), name: String(n + 1) }))
 
+interface WhenProps {
+  was: Happened | null
+  change: (to: Happened | null) => void
+  /** Which screen it is part of. It begins the names of the steps. */
+  part?: 'post' | 'memory' | 'timeline'
+  /** The question above it. */
+  label?: string
+}
+
 /** As exactly as anybody knows: a year, and then a month and a day if there is one. Null while no year is written. */
-export function WhenHappened({ was, change }: { was: Happened | null; change: (to: Happened | null) => void }) {
+export function WhenHappened({ was, change, part = 'post', label }: WhenProps) {
   const [{ words: copy, tag }] = useLanguage()
   const [parts, setParts] = useState(() => asParts(was))
   const notKnown = { value: '', name: copy.post.notKnown }
@@ -23,7 +32,7 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
   }
   return (
     <div className="col">
-      <span className="small soft">{copy.post.happened}</span>
+      <span className="small soft">{label ?? copy.post.happened}</span>
       <Field
         label={copy.post.year}
         inputMode="numeric"
@@ -32,7 +41,7 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
         change={(year) => {
           set({ ...parts, year: year.replaceAll(/\D/g, '') })
         }}
-        step="post.year"
+        step={`${part}.year`}
       />
       {parts.year !== '' && (
         <Choice
@@ -42,6 +51,7 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
           change={(month) => {
             set({ ...parts, month })
           }}
+          {...stepFor(part, 'month')}
         />
       )}
       {parts.month !== '' && (
@@ -52,12 +62,16 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
           change={(day) => {
             set({ ...parts, day })
           }}
+          {...stepFor(part, 'day')}
         />
       )}
       <p role="alert">{parts.year !== '' && read === null && copy.post.noDay}</p>
     </div>
   )
 }
+
+/** `post.day` is the day when something is sent. */
+const stepFor = (part: string, field: 'month' | 'day') => (part === 'post' ? {} : { step: `${part}.${field}` })
 
 function asParts(was: Happened | null) {
   const { year = '', month = '', day = '' } = was ?? {}

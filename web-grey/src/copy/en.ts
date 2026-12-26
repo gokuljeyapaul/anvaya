@@ -13,8 +13,10 @@ import { calm } from './calm'
 import { circle } from './circle'
 import { gathering } from './gathering'
 import { help } from './help'
+import { lent } from './lent'
 import { me } from './me'
 import { post } from './post'
+import { time } from './time'
 
 const TRY_AGAIN = 'Try again'
 const OFFLINE = 'No connection. Please try again.'
@@ -26,8 +28,10 @@ export const en = {
   ...calm,
   ...circle,
   ...gathering,
+  ...lent,
   ...me,
   ...post,
+  ...time,
   help,
   /** For the globe. Each language has its own name beside this. */
   language: {
