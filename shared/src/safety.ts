@@ -102,6 +102,10 @@ export const AdminCase = z.object({
 })
 export type AdminCase = z.infer<typeof AdminCase>
 
+/** Why an admin decided so, from this list and nothing else. It is only written down, and no family ever reads it. */
+export const DecisionReason = z.enum(['harmless', 'does_harm', 'without_a_yes', 'about_a_child', 'the_law', 'not_sure'])
+export type DecisionReason = z.infer<typeof DecisionReason>
+
 /** One line of what admins did. Nobody can change or delete one, and it quotes nothing. */
 export const AdminRecord = z.object({
   id: z.uuid(),
@@ -114,6 +118,8 @@ export const AdminRecord = z.object({
   inTheirCircle: z.boolean(),
   /** Only for `shut` and `opened_again`. */
   of: AdminClosure.shape.of.nullable(),
+  /** Only for `let_through`, `kept_closed` and `shut`. Null when they gave none. */
+  reason: DecisionReason.nullable(),
   /** Only for `shut`: whether they asked for good. */
   forGood: z.boolean().nullable(),
 })
