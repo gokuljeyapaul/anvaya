@@ -18,7 +18,7 @@ export const R2_SETTINGS = {
   R2_BUCKET: R2.bucket,
 }
 const LEAST_PART = 5 * 1024 * 1024
-type Step = 'put' | 'get' | 'head' | 'remove' | 'removeMany' | 'list' | 'start' | 'part' | 'finish' | 'stop'
+type Step = 'put' | 'copy' | 'get' | 'head' | 'remove' | 'removeMany' | 'list' | 'start' | 'part' | 'finish' | 'stop'
 interface Kept {
   bytes: Uint8Array
   contentType: string
@@ -80,7 +80,8 @@ export function createStandInR2(bucket = R2.bucket): StandInR2 {
     if (promised !== null && Number(promised) !== body.length) return refuse(400, 'IncompleteBody')
     const key = keyIn(url, bucket)
     if (key === null) return refuse(404, 'NoSuchBucket')
-    const step = stepOf(request.method, url, key)
+    const asked = stepOf(request.method, url, key)
+    const step = asked === 'put' && headers.has('x-amz-copy-source') ? 'copy' : asked
     if (step === null) return refuse(501, 'NotImplemented')
     steps.push(step)
     return (await answers.get(step)?.()) ?? work[step]({ key, url, headers, body })
@@ -95,6 +96,13 @@ export function createStandInR2(bucket = R2.bucket): StandInR2 {
   const work: Record<Step, (asked: { key: string; url: URL; headers: Headers; body: Uint8Array }) => Response> = {
     put: ({ key, headers, body }) =>
       save(key, body, headers.get('content-type') ?? '', headers) ?? new Response(null, { headers: tag(body) }),
+    copy: ({ key, headers }) => {
+      const from = decodeURIComponent(headers.get('x-amz-copy-source') ?? '')
+      const file = from.startsWith(`/${R2.bucket}/`) ? kept.get(from.slice(R2.bucket.length + 2)) : undefined
+      if (!file) return refuse(404, 'NoSuchKey')
+      kept.set(key, { ...file, at: Date.now() })
+      return xml(`<CopyObjectResult><ETag>"${md5(file.bytes)}"</ETag></CopyObjectResult>`)
+    },
     head: ({ key }) => {
       const file = kept.get(key)
       return new Response(

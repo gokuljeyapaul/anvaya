@@ -6,6 +6,7 @@ import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
 import { MEDIA } from '../media'
 import { named } from '../named'
+import { waitsOf } from '../sharing'
 import { isoTime } from '../time'
 import { happened } from './happened'
 
@@ -16,6 +17,7 @@ export async function readPosts(db: DatabasePort, viewer: PersonId, postIds: str
             post.text_from as "textFrom",
             ${forChild('post', '$1')} as "forChild",
             ${sharedCheck('post', '$1')} as check, ${happened('post')} as happened, case when post.author_id = $1 then ${isoTime('post.created_at')} end as "createdAt",
+            ${waitsOf('post', 'post.author_id = $1')} as waits,
             (select coalesce(json_agg(one order by one.place), '[]')
                from (select ${MEDIA}, place from media join post_media on media_id = id where post_id = post.id) one
             ) as media,

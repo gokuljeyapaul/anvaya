@@ -1,6 +1,6 @@
 # integrate-it: see a design run on the real backend
 
-For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film.
+For owners, meaning whoever has `admin` on this repository. Put the label `integrate-it` on a pull request that changes a design: `web-grey/`, or the screens, components or styles in `web/src/`. About ten minutes later it has a comment with a film, or fifteen when the design has every story.
 
 **Nothing happens within a minute?** Then the branch is older than this job, or it has conflicts with the branch it is meant for, and GitHub starts nothing by itself. Push once, or start `integrate-it` by hand: Actions, `integrate-it`, "Run workflow" on `main`, with the number of the pull request.
 
@@ -10,6 +10,8 @@ For owners, meaning whoever has `admin` on this repository. Put the label `integ
 4. The comment says which flows were played to the end, and at which step the others stopped. It has pictures, short GIFs and a link to the film, and is written anew each time.
 
 **Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show whom to call, to be read and tapped: the numbers `helpFor` puts first at once, and the others and the link for abroad after one tap on `help.more` at most. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
+
+**Four more stories** are filmed after these, if a design has them: a memory that is nearly shared, a voice that is lent, a question with two answers, and a story for Kuttima. The steps are in [FRONTEND.md](FRONTEND.md#four-more-stories). A design without them, or with only a part, isn't worse for it: one line says "Not there yet", and nothing of them is in the film. When time is short, they are left out first.
 
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
 

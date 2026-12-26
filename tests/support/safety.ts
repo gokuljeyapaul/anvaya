@@ -10,7 +10,7 @@ import { jpeg } from './made/jpeg'
 import { sends } from './media'
 import { seeCircleMemories } from './memories'
 import { must } from './people'
-import { seeCircleTimeline, seePosts, seeTimeline, writes } from './timelines'
+import { seeCircleTimeline, seePosts, seeTimeline, sharePost, writes } from './timelines'
 import { createWorld } from './world'
 import type { World, WorldOptions } from './world'
 
@@ -168,7 +168,7 @@ export const WORDS: Record<string, Way> = {
   'a post that was private': {
     share: async ({ arjun, circle }, text) => {
       const id = await writes(arjun.call, text)
-      must(await arjun.call('sharePost', { postId: id, circleId: circle.id }))
+      must(await sharePost(arjun.call, id, circle))
       return { kind: 'post', id }
     },
   },

@@ -17,14 +17,14 @@ describe('a link to a file', () => {
     vi.useRealTimers()
   })
 
-  it('plays for ten minutes, so somebody who has lost access keeps it no longer', async () => {
+  it('plays for five minutes, so somebody who has lost access keeps it no longer', async () => {
     const r2 = createStandInR2()
     const files = await filesInR2(r2)
     r2.kept.set('raman/tooth', { bytes: new Uint8Array(3), contentType: 'audio/webm', at: 0 })
     const { url, expiresAt } = await files.playLink('raman/tooth')
     const left = Date.parse(expiresAt) - Date.now()
-    expect(left).toBeGreaterThan(9 * MINUTE_MS)
-    expect(left).toBeLessThanOrEqual(10 * MINUTE_MS)
+    expect(left).toBeGreaterThan(4 * MINUTE_MS)
+    expect(left).toBeLessThanOrEqual(5 * MINUTE_MS)
     expect((await r2.phone('GET', url)).status).toBe(200)
     // Or what an admin saw, and a family's pictures, would stay on the phone when the page is long gone.
     expect((await r2.phone('GET', url)).headers.get('cache-control')).toBe('private, no-store')

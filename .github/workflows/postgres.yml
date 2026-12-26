@@ -9,13 +9,13 @@ permissions:
 
 jobs:
   postgres:
-    name: postgres ${{ matrix.shard }} of 2
+    name: postgres ${{ matrix.shard }} of 3
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -36,6 +36,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run test:postgres -- --shard=${{ matrix.shard }}/2
+      - run: npm run test:postgres -- --shard=${{ matrix.shard }}/3
         env:
           POSTGRES_URL: postgres://postgres:made-up@localhost:5432/postgres

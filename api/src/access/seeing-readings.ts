@@ -2,6 +2,9 @@ import { mayHear } from './hearing'
 import { isVoiceOpenTo } from './knowing'
 import type { Viewer } from './viewer'
 
+/** Where a reading is kept, as SQL over `reading`. The same place every time it is tried. */
+export const READING_PLACE = `'readings/' || reading.id`
+
 /**
  * Who may hear something read aloud, as SQL over `reading`. The one definition: can() and every list use it.
  * Everyone in its circle may hear a tale. A story is only for those who may hear the story itself, and a copied voice

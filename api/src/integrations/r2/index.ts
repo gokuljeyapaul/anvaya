@@ -48,6 +48,12 @@ export function createR2Files(needs: R2Needs): FilesPort {
       await bucket.ask('PUT', { path: safe(path), headers: { 'content-type': contentType }, body: content })
     },
     writeStream: async (file) => sendFile(bucket, { ...file, path: safe(file.path) }),
+    async copy(from, to) {
+      const headers = { 'x-amz-copy-source': `/${needs.bucket}/${safe(from)}` }
+      const answer = await (await bucket.ask('PUT', { path: safe(to), headers })).text()
+      // It may fail halfway, and say so inside a good answer.
+      if (!answer.includes('<CopyObjectResult')) throw new Error('R2 could not copy a file')
+    },
     async remove(paths) {
       const [only] = paths
       if (paths.length === 1 && only !== undefined) await bucket.ask('DELETE', { path: safe(only) })
