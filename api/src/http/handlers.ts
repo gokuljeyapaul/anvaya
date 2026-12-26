@@ -22,6 +22,7 @@ import { AppError } from './app-error'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
+import { createGatheringHandlers } from './gathering-handlers'
 import { createSafetyHandlers } from './safety-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
@@ -93,6 +94,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
+    ...createGatheringHandlers(stories, circles),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))

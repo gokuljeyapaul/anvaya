@@ -5,6 +5,7 @@ import { createChild, NOT_FOUND, removeChild } from '../support/children'
 import { newPerson, PASSWORD, removeMember, setRole, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { closeAccount, closeCircle } from '../support/closing'
+import { asks, handOver } from '../support/gatherings'
 import { sendLetter } from '../support/letters'
 import { must } from '../support/people'
 import { changePost, createPost, seePost, writes } from '../support/timelines'
@@ -133,4 +134,25 @@ describe('something for a child, at the same moment', () => {
     expect(post).not.toHaveProperty('forChild')
     expect(await rowsOf('child')).toEqual([])
   })
+})
+
+describe('handing over a question for a child, at the same moment', () => {
+  const cases = Object.keys(ENDS).flatMap((end) => [true, false].map((isFirst) => ({ end, isFirst })))
+  it.each(cases)(
+    'as $end (first: $isFirst): it arrives, and nothing is left of the child',
+    async ({ end, isFirst }) => {
+      const paati = await newPerson(outside.startServer(), 'Kamala')
+      const add = `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`
+      await database().pool.query(add, [cousins.id, paati.id])
+      const asked = await asks(meera.call, cousins, arjun, 'Look', { forChildId: childId })
+      const { id: threadId } = must(asked).thread
+      const answers: Result<unknown>[] = []
+      const hands = async () => answers.push(await handOver(meera.call, threadId, paati))
+      const ends = async () => must((await ENDS[end]?.()) ?? { ok: false, error: 'offline' })
+      await inLine(database(), { table: 'child', id: childId }, ...(isFirst ? [hands, ends] : [ends, hands]))
+      expect(answers).toMatchObject([{ ok: true }])
+      const { rows } = await database().pool.query('select child_id from turn')
+      expect(rows).toEqual([{ child_id: null }, { child_id: null }])
+    },
+  )
 })

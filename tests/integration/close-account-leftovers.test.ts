@@ -90,7 +90,7 @@ describe('what stays when somebody closes their account', () => {
       expect(JSON.stringify(must(await atHome(call)))).not.toContain('Thamarai')
     }
     // Everyone else still has theirs.
-    const others = must(await seeTimeline(appa)).items.filter(({ kind }) => kind !== 'question')
+    const others = must(await seeTimeline(appa)).items.flatMap(({ gathering }) => (gathering ? [gathering.latest] : []))
     expect(others.length).toBeGreaterThan(0)
     for (const { from } of others) expect(from.name).toMatch(/\w/)
   })

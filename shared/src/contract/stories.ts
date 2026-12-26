@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { AudioId, ChildId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
+import { AudioId, ChildId, CircleId, GatheringId, PersonId, ThreadId, TurnId, WordId } from '../ids'
 import {
   AudioContentType,
   canBeKept,
@@ -24,10 +24,12 @@ const PlayLink = z.object({ url: z.url(), expiresAt: Timestamp })
 const NewRecording = z.object({ contentType: AudioContentType, bytes: z.int().min(1) })
 /** More than any show has. */
 const MOST_SCENES = 50
-const Said = z.union([
+export const Said = z.union([
   z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(1000).refine(canBeKept) }),
   z.object({ kind: z.literal('audio'), audioId: AudioId }),
 ])
+/** `linkUrl` opens without signing in only until `expiresAt`. Without that, it needs signing in. */
+export const AskedThread = z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() })
 
 /** Asking, answering, listening, and what grows from a story. */
 export const stories = endpoints({
@@ -54,15 +56,21 @@ export const stories = endpoints({
     statuses: [201],
     made: { at: '/threads/:threadId', from: 'thread.id' },
     access: member('ask', 'circle'),
-    input: z.object({
-      circleId: CircleId,
-      tellerId: PersonId,
-      question: Said,
-      withoutJoining: z.boolean(),
-      /** Their own child, whom they ask it for. They stay the one who asks. */
-      forChildId: ChildId.optional(),
-    }),
-    output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
+    input: z
+      .object({
+        circleId: CircleId,
+        tellerId: PersonId,
+        question: Said,
+        withoutJoining: z.boolean(),
+        /** Their own child, whom they ask it for. They stay the one who asks. */
+        forChildId: ChildId.optional(),
+        /** A further question in there. Only whoever began it can. */
+        gatheringId: GatheringId.optional(),
+        /** The thread that made them ask. The new one remembers it, and is a gathering of its own. */
+        startedFrom: ThreadId.optional(),
+      })
+      .refine(({ gatheringId, startedFrom }) => gatheringId === undefined || startedFrom === undefined),
+    output: AskedThread,
   },
   /** Those with something in them that this person may hear, the last one asked first. */
   seeThreads: {
