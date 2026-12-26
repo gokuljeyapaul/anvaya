@@ -7,11 +7,13 @@ import { leaveOutCheck } from '../for-child'
 import type { Unchecked } from '../for-child'
 import type { MediaDoor } from '../media'
 import type { Checking } from '../safety'
+import { isoTime } from '../time'
 
 /** Only for themselves: others read what stands in the row until the new one was looked at. */
 const PROFILE = `person.id, coalesce(person.wanted_name, person.name) as name, person.language, person.login_id is not null as joined, ${OWN_CITY} as city,
   person.time_zone as "timeZone", coalesce(person.wanted_picture_id, person.picture_id) as "pictureId",
-  ${checkFor({ kind: 'person', id: 'person.id' }, 'person.id')} as check`
+  ${checkFor({ kind: 'person', id: 'person.id' }, 'person.id')} as check,
+  case when person.opened_again_at > now() - interval '30 days' then ${isoTime('person.opened_again_at')} end as "openedAgainAt"`
 
 /** What each person says about themselves. Only they see their time zone. */
 export function createProfiles(
@@ -20,7 +22,7 @@ export function createProfiles(
   safety: Pick<Checking, 'mark' | 'settled'>,
 ) {
   const see = async (personId: PersonId) =>
-    only(await db.query<Unchecked<Profile>>(`select ${PROFILE} from person where id = $1`, [personId]))
+    only(await db.query<ProfileRow>(`select ${PROFILE} from person where id = $1`, [personId]))
   const mayChange = async (tx: DatabasePort, owner: PersonId, from: MediaId | null, to: MediaId | null) =>
     to === null || to === from || (await media.mayBePicture(tx, owner, to))
 
@@ -94,6 +96,8 @@ export async function wantCity(tx: DatabasePort, personId: PersonId, city: City 
   )
 }
 
+type ProfileRow = Unchecked<Omit<Profile, 'openedAgainAt'>> & { openedAgainAt: string | null }
+
 interface Shown {
   name: string
   city: City | null
@@ -101,7 +105,8 @@ interface Shown {
   wanted: MediaId | null
 }
 
-function only([profile]: Unchecked<Profile>[]): Profile {
+function only([profile]: ProfileRow[]): Profile {
   if (!profile?.joined) throw new AccountClosed()
-  return leaveOutCheck(profile)
+  const { openedAgainAt, ...rest } = profile
+  return { ...leaveOutCheck(rest), ...(openedAgainAt && { openedAgainAt }) }
 }
