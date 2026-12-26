@@ -32,7 +32,7 @@ export async function closedForAdmins(tx: DatabasePort, thingId: string): Promis
 export async function isAfterANo(tx: DatabasePort, thingId: string): Promise<boolean> {
   const noes = await tx.query(
     `select 1 from admin_case where thing_id = $1 and said_no_at is not null
-        and kind not in ('person', 'circle', 'thread', 'tag') limit 1`,
+        and not ${isNameKind('kind')} limit 1`,
     [thingId],
   )
   return noes.length > 0
