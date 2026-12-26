@@ -18,7 +18,7 @@ export interface NamedChild {
   id: ChildId
   name: string
   isMine: boolean
-  /** While it is false, say before that everybody in this circle will read the nickname. */
+  /** While it is false, a tag can't name them. For one of theirs, offer `allowChild` first. */
   isKnownHere: boolean
 }
 export interface MyTagPage extends Did {
@@ -36,6 +36,11 @@ export interface MyTagFlow extends PageFlow<MyTagPage> {
   agree: () => Promise<boolean>
   /** Everybody in this circle reads it, and nobody in another one. */
   say: (tag: NewTag) => Promise<boolean>
+  /**
+   * Their yes to this circle for a child of theirs. Say before that everybody there will read the nickname. False while
+   * the other parent hasn't said yes.
+   */
+  allowChild: (childId: ChildId) => Promise<boolean>
   /** Also the no to a suggestion. */
   remove: () => Promise<boolean>
 }
@@ -98,6 +103,13 @@ export function createMyTag(call: Call, circleId: CircleId): MyTagFlow {
       const seen = page.now()
       const suggested = seen.show === 'ready' ? seen.data.suggested : null
       return suggested ? keep(asSaid(suggested)) : false
+    },
+    async allowChild(childId) {
+      if (!(await does(() => call('allowChild', { childId, circleId })))) return false
+      const seen = page.now()
+      const isKnown = seen.show === 'ready' && seen.data.children.some((one) => one.id === childId && one.isKnownHere)
+      did.set({ doing: 'nothing', trouble: isKnown ? null : 'child_not_allowed' })
+      return isKnown
     },
     remove: () => does(() => call('removeMyTag', { circleId })),
   }
