@@ -21,7 +21,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>
   .n { flex: none; min-width: 52px; height: 52px; padding: 0 12px; border-radius: 26px; background: #c8643c; color: #fff;
     font-size: 28px; font-weight: 600; line-height: 52px; text-align: center }
   .says { font-size: 34px; line-height: 1.32; font-weight: 500; padding-top: 3px; max-height: 138px; overflow: hidden }
-  .missing { display: block; font-size: 25px; font-weight: 400; color: #8a5a44; margin-top: 6px }
+  .trouble { display: block; font-size: 25px; font-weight: 400; color: #8a5a44; margin-top: 6px }
   .small { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 20px; color: #8b8479 }
   .card { position: absolute; inset: 0; background: #f3efe8; display: flex; flex-direction: column; justify-content: center;
     padding: 0 72px; gap: 22px }
@@ -31,14 +31,14 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>
   .card i { width: 72px; height: 5px; border-radius: 3px; background: #c8643c }
 </style>
 <div class="phone"></div>
-<div class="words"><span class="n"></span><span class="says"><b style="font-weight:inherit"></b><em class="missing" style="font-style:normal">This isn’t there yet</em></span></div>
+<div class="words"><span class="n"></span><span class="says"><b style="font-weight:inherit"></b><em class="trouble" style="font-style:normal"></em></span></div>
 <div class="small">Made-up family, rehearsed AI</div>
 <div class="card"><p id="design"></p><h1></h1><i></i><p id="on"></p><p id="note"></p></div>`
 
 /**
  * One picture of the stage. `card` and `words` say how much of each can be seen, from 0 to 1.
  *
- * @typedef {{ n: number, says: string, missing: boolean, words: number, card: number }} Scene
+ * @typedef {{ n: number, says: string, trouble: string, words: number, card: number }} Scene
  */
 
 /** @param {Tab} tab @param {{ design: string, title: string, on: string, note: string }} about */
@@ -73,12 +73,11 @@ export async function openStage(tab, about) {
 }
 
 /** Runs in the page. @param {Scene} scene */
-function draw({ n, says, missing, words, card }) {
+function draw({ n, says, trouble, words, card }) {
   const at = (/** @type {string} */ where) => /** @type {any} */ (document.querySelector(where))
   at('.n').textContent = String(n)
   at('.says b').textContent = says
-  at('.missing').hidden = !missing
-  at('.missing').style.display = missing ? 'block' : 'none'
+  at('.trouble').textContent = trouble
   at('.words').style.opacity = String(words)
   at('.card').style.opacity = String(card)
 }

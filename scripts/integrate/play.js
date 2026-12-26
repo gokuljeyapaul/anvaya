@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { inPage } from './browser.js'
+import { routeOf } from './gaps.js'
 import { findMarks, findStep, hideRing, showRing } from './look.js'
 import { readingTime } from './subtitles.js'
 /** @import { Tab } from './browser.js' */
@@ -19,12 +20,12 @@ const SETTLES_MS = 500
 /**
  * What happened, with times in milliseconds since the beginning.
  *
- * @typedef {{ n: number, name: string, says: string, at: number, still: number }} Played
+ * @typedef {{ n: number, name: string, says: string, at: number, still: number, trouble?: string }} Played
  * @typedef {{ at: number, file: string }} Frame
  * @typedef {{
  *   id: string, title: string, on: string, stoppedAt: number | null, steps: Played[], frames: Frame[],
  *   waits: { from: number, to: number }[], length: number, marks: { words: string, flow: string, step: number }[],
- *   errors: string[], link: string | null,
+ *   errors: string[], link: string | null, pages: Set<string>,
  * }} Take
  */
 
@@ -60,6 +61,7 @@ export async function play(
       marks: [],
       errors: [],
       link: null,
+      pages: new Set(),
     },
   }
   /** @type {Tab[]} */
@@ -122,7 +124,7 @@ export async function play(
 }
 
 /** @param {Tab} tab @param {Take} take @param {string} folder @param {number} begun */
-async function prepare({ ask, on }, take, folder, begun) {
+export async function prepare({ ask, on }, take, folder, begun) {
   const { width, height, scale } = PHONE
   await ask('Page.enable')
   await ask('Runtime.enable')
@@ -131,6 +133,12 @@ async function prepare({ ask, on }, take, folder, begun) {
   on('Runtime.exceptionThrown', ({ exceptionDetails: { exception, text } }) => note(exception?.description ?? text))
   on('Runtime.consoleAPICalled', ({ type, args }) => {
     if (type === 'error') note(args.map((/** @type {any} */ one) => one.value ?? one.description).join(' '))
+  })
+  // Each page that was seen, so that the tour needn't go there again.
+  const been = (/** @type {string} */ address) => void take.pages.add(routeOf(new URL(address).pathname))
+  on('Page.navigatedWithinDocument', ({ url }) => been(url))
+  on('Page.frameNavigated', ({ frame }) => {
+    if (!frame.parentId && frame.url.startsWith('http')) been(frame.url)
   })
   on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
     void ask('Page.screencastFrameAck', { sessionId }).catch(() => {})
@@ -141,7 +149,7 @@ async function prepare({ ask, on }, take, folder, begun) {
 }
 
 /** For a moment while the first page comes, Chrome can't. @param {Tab} tab */
-async function startFilming({ ask }) {
+export async function startFilming({ ask }) {
   const [maxWidth, maxHeight] = [PHONE.width * PHONE.scale, PHONE.height * PHONE.scale]
   for (let left = 30; ; left -= 1) {
     try {
@@ -185,7 +193,7 @@ export async function tap({ ask }, { x, y, width, height }) {
 }
 
 /** @param {Tab} tab @param {any} found @param {string} words @param {number} pace */
-async function write(tab, found, words, pace) {
+export async function write(tab, found, words, pace) {
   await tap(tab, found)
   for (const letter of words) {
     await tab.ask('Input.insertText', { text: letter })

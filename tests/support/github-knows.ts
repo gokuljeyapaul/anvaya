@@ -44,7 +44,7 @@ export interface Known {
   issues: Written[]
   /** Issues that somebody else opens right after ours. */
   meanwhile: Written[]
-  assets: { id: number; name: string; type: string; bytes: number; state?: string }[] | null
+  assets: { id: number; name: string; type: string; bytes: number; state?: string; label?: string }[] | null
   fails: RegExp | null
   /** The first try to send this file goes wrong, and may leave half of it behind. */
   failsOnce: { name: string; status: number; isHalf: boolean } | null

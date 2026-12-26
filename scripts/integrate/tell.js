@@ -7,6 +7,7 @@ import { fingerprint } from './gaps.js'
 import { all, must, print, pullNumber, runId, runUrl, setting } from './github.js'
 import { isOurs, olderThan, planIssues } from './issues.js'
 import { resultIn } from './linked.js'
+import { lastIn } from './news.js'
 import { standingStill } from './now.js'
 import { assets, isWhole, TAG } from './release.js'
 import { assetName, kindOf } from './untrusted.js'
@@ -103,7 +104,7 @@ async function tell() {
   }
   const found = draft === 'no' ? null : resultIn(setting('FILM'))
   const text = {
-    ...{ result: found, commit: setting('COMMIT'), runUrl: runUrl(), note: note() },
+    ...{ result: found, commit: setting('COMMIT'), runUrl: runUrl(), note: note(), last: lastIn(before) },
     designs: setting('DESIGNS')
       .split(' ')
       .filter((id) => designCalled(id)),

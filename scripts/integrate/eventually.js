@@ -12,3 +12,23 @@ export async function eventually(within, isSo) {
   }
   throw new Error(why)
 }
+
+/**
+ * What comes of it, or null when it was stopped before. Then it may go on for a moment, and nobody listens any more.
+ *
+ * @template T
+ * @param {Promise<T>} work
+ * @param {AbortSignal | undefined} stop
+ * @returns {Promise<T | null>}
+ */
+export function orStopped(work, stop) {
+  if (!stop) return work
+  const stopped = /** @type {Promise<null>} */ (
+    new Promise((resolve) => {
+      if (stop.aborted) resolve(null)
+      stop.addEventListener('abort', () => resolve(null), { once: true })
+    })
+  )
+  work.catch(() => {})
+  return Promise.race([work, stopped])
+}

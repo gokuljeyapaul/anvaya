@@ -125,7 +125,7 @@ describe('integrate-it', () => {
     expect(job('split').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
     const tells = { checks: 'read', contents: 'read', issues: 'write', 'pull-requests': 'write' }
     expect(job('tell').permissions).toEqual(tells)
-    expect(job('clear').permissions).toEqual({ contents: 'write', 'pull-requests': 'read' })
+    expect(job('clear').permissions).toEqual({ contents: 'write', 'pull-requests': 'write' })
   })
 
   it('lets no job with rights see the code of the pull request, or install anything', () => {
@@ -224,14 +224,14 @@ describe('the player', () => {
       'persist-credentials': 'false',
     })
     // So the backend is always the newest, whichever branch the pull request is meant for.
-    const together = steps.find(({ run }) => words(run).includes('git merge'))
+    const together = steps.find(({ run }) => words(run).includes('put-together'))
     // What main was before is kept, to play with its backend too. A model's changes are only about screens.
     expect(inside(together?.env)).toEqual({
       COMMIT: '${{ inputs.commit }}',
       EXACTLY: '${{ inputs.exactly }}',
       PATCH: '${{ inputs.patch }}',
     })
-    expect(words(together?.run)).toMatch(/AGAINST=\$\(git rev-parse HEAD\)[^]*git merge/)
+    expect(words(together?.run)).toMatch(/AGAINST=\$\(git rev-parse HEAD\)[^]*put-together\.js/)
     for (const { env, run } of steps) {
       expect(JSON.stringify(inside(env))).not.toMatch(/token/i)
       if (words(run).includes('npm')) expect(words(run)).toBe('npm ci --ignore-scripts')
