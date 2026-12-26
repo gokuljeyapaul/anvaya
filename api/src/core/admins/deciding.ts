@@ -155,7 +155,7 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     /** Something may have changed since they looked at it. Then there is nothing here to decide any more. */
     async decide(
       admin: PersonId,
-      { caseId, decision, version }: Input<'decideCase'>,
+      { caseId, decision, version, reason }: Input<'decideCase'>,
     ): Promise<'decided' | 'look_again' | NoCase> {
       const decided = await db.transaction(async (tx) => {
         const found = await findCase(tx, admin, caseId)
@@ -165,7 +165,9 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
         if (!held.isHere) return 'not_found'
         if (held.version !== version || held.isOvertaken) return 'look_again'
         if (!(await watched(tx, held.what, clock(), () => carryOut(tx, held, decision)))) return 'not_found'
-        await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
+        await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held, {
+          reason: reason ?? null,
+        })
         return 'decided'
       })
       if (decided !== 'decided') return decided

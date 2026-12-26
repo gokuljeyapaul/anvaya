@@ -2,11 +2,13 @@ import { z } from 'zod'
 import { endpoints } from '../endpoint'
 import { AdminCaseId, PersonId } from '../ids'
 import { Media, Name, Timestamp } from '../models'
-import { AdminCase, AdminClosure, AdminRecord, SafetyThing } from '../safety'
+import { AdminCase, AdminClosure, AdminRecord, DecisionReason, SafetyThing } from '../safety'
 import { admin as admins, Done, listOf, none, Paging, Proven } from './parts'
 
 const OfCase = z.object({ caseId: AdminCaseId })
 const Of = AdminClosure.shape.of
+/** Only written down, for the two of them. */
+const Reason = DecisionReason.optional()
 
 /** Links that end after minutes. */
 const Shown = z.object({
@@ -109,7 +111,7 @@ export const admin = endpoints({
     tag: 'Admins',
     statuses: [204],
     access: admins,
-    input: OfCase.extend({ decision: z.enum(['open', 'closed']), version: z.number().int() }),
+    input: OfCase.extend({ decision: z.enum(['open', 'closed']), version: z.number().int(), reason: Reason }),
     output: Done,
   },
   /** For good only once the other admin asks for the same. Until then it is closed for now. */
@@ -120,7 +122,7 @@ export const admin = endpoints({
     tag: 'Admins',
     statuses: [204],
     access: admins,
-    input: OfCase.extend({ of: Of, for: z.enum(['now', 'good']) }),
+    input: OfCase.extend({ of: Of, for: z.enum(['now', 'good']), reason: Reason }),
     output: Done,
   },
   openAgain: {

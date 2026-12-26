@@ -51,3 +51,31 @@ it('leads from a dispute to a decision', async () => {
   expect(flow.now()).toMatchObject({ show: 'door', isOver: false })
   flow.close()
 })
+
+it('closes an account and opens it again, by an order, and both are in the records', async () => {
+  const id = await heldPost(family, 'The jackfruit war')
+  const flow = createAdmin(lakshmi.call, NO_PASSKEYS)
+  await flow.open()
+  await flow.enter(PASSWORD)
+  flow.beginOrder()
+  await flow.takeOrder(postOf(id))
+  expect(flow.now()).toMatchObject({ show: 'case', one: { why: 'order', closures: [] }, did: 'took_order' })
+  await flow.shut('account', 'now', 'the_law')
+  expect(flow.now()).toMatchObject({ one: { closures: [{ of: 'account', state: 'for_now' }] }, did: 'shut' })
+  expect(await family.arjun.call('seePosts', {})).toMatchObject({ ok: false })
+  await flow.openAgain('account')
+  expect(flow.now()).toMatchObject({ one: { closures: [] }, did: 'opened_again' })
+  await flow.seeRecords()
+  expect(flow.now()).toMatchObject({
+    show: 'records',
+    me: lakshmi.id,
+    records: [
+      { did: 'opened_again', of: 'account' },
+      { did: 'shut', reason: 'the_law' },
+      { did: 'took_order' },
+      { did: 'came_in' },
+    ],
+  })
+  expect(JSON.stringify(flow.now())).not.toMatch(/Arjun|jackfruit/)
+  flow.close()
+})
