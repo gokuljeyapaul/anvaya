@@ -47,10 +47,26 @@ describe('checking the key for Ollama', () => {
     ['401', 1, 'Ollama refused the key.'],
     ['403', 1, 'Ollama refused the key.'],
     ['429', 1, 'The key was accepted, but the limit of the plan is reached. Try again later.'],
-    ['500', 1, 'Ollama could not be reached, or did not answer as it should. This says nothing about the key.'],
-    ['404', 1, 'Ollama could not be reached, or did not answer as it should. This says nothing about the key.'],
-    ['302', 1, 'Ollama could not be reached, or did not answer as it should. This says nothing about the key.'],
-    ['', 1, 'Ollama could not be reached, or did not answer as it should. This says nothing about the key.'],
+    [
+      '500',
+      1,
+      'Ollama could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: 500',
+    ],
+    [
+      '404',
+      1,
+      'Ollama could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: 404',
+    ],
+    [
+      '302',
+      1,
+      'Ollama could not be reached, or did not answer as it should. This says nothing about the key. HTTP status: 302',
+    ],
+    [
+      '',
+      1,
+      'Ollama could not be reached, or did not answer as it should. This says nothing about the key. HTTP status:',
+    ],
   ])('says what %s means, in one line and nothing more', async (status, code, says) => {
     expect(await check(status)).toMatchObject({ code, output: says })
   })
@@ -58,7 +74,7 @@ describe('checking the key for Ollama', () => {
   it('says the same when the line breaks off after an answer began', async () => {
     const { code, output } = await check('200', { code: 28 })
     expect(code).toBe(1)
-    expect(output).toMatch(/^Ollama could not be reached[^\n]*$/)
+    expect(output).toMatch(/^Ollama could not be reached[^\n]* HTTP status: none$/)
   })
 
   it('asks nobody when there is no key, and says where it belongs', async () => {
