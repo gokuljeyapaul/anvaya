@@ -70,7 +70,8 @@ export async function play(
   await tab.ask('Page.navigate', { url })
 
   for (const [i, step] of steps.entries()) {
-    const n = i + 1
+    // By what is seen, so that the film has no numbers missing.
+    const n = take.steps.length + 1
     onStep(n)
     const from = now()
     if (step.elsewhere && newPhone) {
@@ -85,27 +86,29 @@ export async function play(
     // Something that may be missing is only waited for until something after it is there.
     const until = step.optional ? steps.findIndex((other, at) => at > i && !other.optional) : i
     const names = steps.slice(i, until + 1).map(({ name }) => name)
-    const found = await waitFor(tab, names, step.named, patience)
-    if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
+    const found = await waitFor(tab, names, step.named, patience, pace)
+    // How the first page comes is of no interest, however short it is.
+    if (n === 1) take.waits = [{ from: 0, to: now() }]
+    else if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
     if (found && found.name !== step.name) continue
     const { name, says } = found ? step : (steps[until] ?? step)
-    const played = { n: found ? n : until + 1, name, says, at: now(), still: now() }
+    const played = { n, name, says, at: now(), still: now() }
     take.steps.push(played)
     if (!found) {
-      take.stoppedAt = played.n
-      await mark(tab, take, played.n)
+      take.stoppedAt = n
+      await mark(tab, take, n)
       await pause(readingTime(says))
       played.still = now()
       break
     }
-    await inPage(tab, showRing, found)
+    await inPage(tab, showRing, found.isRound)
     const reads = readingTime(step.says)
     await pause(reads * 0.5)
     await mark(tab, take, n)
     if (step.does === 'write' && found.isField) await write(tab, found, step.words ?? '', pace)
     played.still = now()
     if (step.does === 'see') take.link ??= linkIn(found.says, new URL(url).origin)
-    else await tap(tab, found)
+    else await tap(tab, (await inPage(tab, findStep, [step.name], step.named).catch(() => null)) ?? found)
     await pause(250)
     await inPage(tab, hideRing).catch(() => {})
     await sleep(step.stays ?? 0)
@@ -136,20 +139,35 @@ async function prepare({ ask, on }, take, folder, begun) {
   })
 }
 
-/** @param {Tab} tab */
-function startFilming({ ask }) {
+/** For a moment while the first page comes, Chrome can't. @param {Tab} tab */
+async function startFilming({ ask }) {
   const [maxWidth, maxHeight] = [PHONE.width * PHONE.scale, PHONE.height * PHONE.scale]
-  return ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
+  for (let left = 30; ; left -= 1) {
+    try {
+      return await ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
+    } catch (error) {
+      if (left === 0) throw error
+      await sleep(LOOKS_EVERY_MS)
+    }
+  }
 }
 
-/** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience */
-async function waitFor(tab, names, named, patience) {
+/** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience @param {number} pace */
+async function waitFor(tab, names, named, patience, pace) {
   for (const end = Date.now() + patience; ; await sleep(LOOKS_EVERY_MS)) {
     // While a page is changing into the next one, nothing can be asked of it.
     const found = await inPage(tab, findStep, names, named).catch(() => null)
-    if (found || Date.now() > end) return found
+    if (!found && Date.now() < end) continue
+    if (!found) return null
+    // A page that has just come may still move.
+    await sleep(LOOKS_EVERY_MS + SETTLES_MS * pace)
+    const again = await inPage(tab, findStep, names, named).catch(() => null)
+    if (Date.now() > end || (again && isSame(found, again))) return again ?? found
   }
 }
+
+/** @param {any} one @param {any} other */
+const isSame = (one, other) => one.name === other.name && one.x === other.x && one.y === other.y
 
 /** @param {Tab} tab @param {Take} take @param {number} step */
 async function mark(tab, take, step) {

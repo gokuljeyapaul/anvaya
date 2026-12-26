@@ -8,7 +8,12 @@ import { temporaryFolders } from '../support/temporary'
 
 const newFolder = temporaryFolders()
 const heard: { method: string; path: string; status: number }[] = []
-const SAID = { text: '[en-IN] உன் பல் காணாமல் போச்சு.', original: 'உன் பல் காணாமல் போச்சு.', other: '[en-IN] Hello' }
+const SAID = {
+  text: '[en-IN] உன் பல் காணாமல் போச்சு.',
+  original: 'உன் பல் காணாமல் போச்சு.',
+  other: '[en-IN] Hello',
+  question: '[ta-IN] உன் பல் காணாமல் போச்சு. பாட்டி சிரிச்சா.',
+}
 let site: Awaited<ReturnType<typeof openSite>>
 const backend = createServer(({ url }, response) => {
   if (url === '/v1/said') response.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify(SAID))
@@ -36,7 +41,11 @@ it('passes on what the backend says, and tells what was asked', async () => {
   expect(answer.status).toBe(201)
   expect(heard.at(-1)).toEqual({ method: 'GET', path: '/v1/said', status: 201 })
   // The one story of the rehearsal reads like a real translation. Everything else is as the backend said it.
-  expect(await answer.json()).toEqual({ ...SAID, text: 'Your tooth went missing.' })
+  expect(await answer.json()).toEqual({
+    ...SAID,
+    text: 'Your tooth went missing.',
+    question: 'நான் சின்ன வயசுல என்ன குறும்பு பண்ணினேன்?',
+  })
 })
 
 it('never touches a file', async () => {

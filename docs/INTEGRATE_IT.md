@@ -15,7 +15,7 @@ Only what is proven: a request that fails with 5xx, one that the backend doesn't
 
 ## What the film shows, and what it doesn't
 
-- The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film gives that story its English. The voice is a made one.
+- The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film shows its translations as a real one would write them. The voice is a made one.
 - It has no sound. The numbered subtitles are also a file, for a voice later.
 - It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
 - It never stops a merge: `verify` doesn't know about it.
@@ -29,4 +29,5 @@ Anybody can see the pictures and films, as they can see this repository. They ar
 - `play.yml` only starts code and films it. Another workflow can use it with `commit`, `designs`, and `patch` for an artifact that holds `changes.patch`. It has no secret and may write nothing.
 - What it leaves behind is untrusted. `scripts/integrate/untrusted.js` decides what is used of it. The jobs that may write run only the scripts of `main`, so a change to those works after its merge.
 - Try it here, with ffmpeg and Chrome: `DESIGNS=app node scripts/integrate/film.js film`. `CHROME` says where Chrome is.
+- Nothing here keeps a cache, because the deploy with the live keys would read it.
 - Whoever may push to this repository could change the workflow in their own branch. The check for owners keeps strangers and accidents out, not somebody with write access.
