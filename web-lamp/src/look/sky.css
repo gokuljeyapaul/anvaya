@@ -189,6 +189,10 @@
   width: min(100%, 25rem);
   margin: -20px auto 0;
 }
+/* Two short sentences, each on a line of its own. */
+.first .shout {
+  --shout: min(13.4cqi, 6.5rem, 12svh);
+}
 .first .stack {
   position: relative;
   margin-top: -6px;
