@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import type { Call } from '../../web/src/api/client'
 import type { World } from './world'
 
@@ -182,6 +183,9 @@ export const askedOf = (name: string): { method: string; path: string } => {
   return { method, path }
 }
 
+/** Where the two admins go. For everybody else these are no addresses at all. */
+export const isForAdmins = (name: string): boolean => askedOf(name).path.startsWith('/admin/')
+
 type Asker = Pick<World, 'send' | 'cookieOf'>
 
 /** What the server itself says to somebody, before the web client reads it. */
@@ -204,4 +208,14 @@ export async function everythingIn(answer: Response): Promise<unknown> {
   // As a list, because an object keeps only one of two cookies.
   const headers = [...answer.headers].filter(([name]) => name !== 'date')
   return { status: answer.status, headers, body: await answer.text() }
+}
+
+/** That somebody hears of the admins' addresses exactly what they hear of an address that isn't there. */
+export async function expectNowhere(world: Asker, call: Call, name: string, input: object = {}): Promise<void> {
+  const { method } = askedOf(name)
+  const headers = { cookie: world.cookieOf(call), 'content-type': 'application/json' }
+  const nowhere = await world.send(method, '/nowhere', headers, method === 'GET' ? undefined : '{}')
+  expect(nowhere.status).toBe(404)
+  const heard = await everythingIn(await answerTo(world, call, name, input))
+  expect(heard, name).toEqual(await everythingIn(nowhere))
 }
