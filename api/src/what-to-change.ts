@@ -79,9 +79,10 @@ function isReadable(address: string): boolean {
   }
 }
 
-const FAR_MS = 30
+/** From GitHub's machines in the middle of America to Virginia it is about 35, from the West 70, to India over 200. */
+const FAR_MS = 120
 
-/** The journeys ask about 50,000 times, one after the other. */
+/** The journeys ask about 70,000 times, and mostly wait for the answer. */
 export function farSentence(timesMs: number[]): string | null {
   const middle = Math.round(timesMs.toSorted((a, b) => a - b)[Math.floor(timesMs.length / 2)] ?? 0)
   if (middle < FAR_MS) return null
