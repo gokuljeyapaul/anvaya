@@ -1,18 +1,21 @@
-import type { ChildId, CircleId, MediaId, ThreadId, TurnId } from '@anvaya/shared'
+import type { ChildId, CircleId, MediaId, SafetyThing, ThreadId, TurnId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { asSample } from '../recording/sample'
+import { createAdmin } from './admin'
 import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask-state'
 import { backend, childsPhone } from './backend'
+import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
 import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
+import { createDispute } from './dispute'
 import { createFile } from './file'
 import { createGathering } from './gathering'
 import type { Flow } from './held'
@@ -32,6 +35,7 @@ import { createPosting } from './posting'
 import type { PostingNeeds } from './posting'
 import { createPreview } from './preview'
 import { createProfile } from './profile'
+import { createReport, createReports } from './report'
 import { createShelf } from './shelf'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
@@ -75,6 +79,11 @@ export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys)
 export const useLettersOut = () => useFlow(() => createLettersOut(call))
 export const useProfile = () => useFlow(() => createProfile(call))
 export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
+/** "Something is wrong here". Give the screen a `key` with the id. */
+export const useReport = (what: SafetyThing) => useFlow(() => createReport(call, what))
+export const useReports = () => useFlow(() => createReports(call))
+export const useBlocking = () => useFlow(() => createBlocking(call))
+export const useDispute = (what: SafetyThing) => useFlow(() => createDispute(call, what))
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
@@ -143,3 +152,19 @@ export const useAnswer = (secret: string) =>
   )
 export const useJoin = (secret: string) =>
   useFlow(() => createJoin(backend({ invitationToken: secret }), browserPasskeys))
+/** For the two admins. It forgets everything when the browser puts the page away, also when somebody then goes back to it. */
+export function useAdmin() {
+  const [state, flow] = useFlow(() => createAdmin(call, browserPasskeys))
+  useEffect(() => {
+    const comesBack = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) void flow.open()
+    }
+    window.addEventListener('pagehide', flow.close)
+    window.addEventListener('pageshow', comesBack)
+    return () => {
+      window.removeEventListener('pagehide', flow.close)
+      window.removeEventListener('pageshow', comesBack)
+    }
+  }, [flow])
+  return [state, flow] as const
+}
