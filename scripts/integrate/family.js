@@ -1,5 +1,5 @@
 import { eventually } from './eventually.js'
-import { AMMA, APPA, ARJUN, HER_STORY, KUTTIMA, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
+import { AMMA, APPA, ARJUN, HER_STORY, KUTTIMA, RAVI, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
 
 /** @type {Record<string, { email: string, password: string }>} */
 const logins = { Arjun: ARJUN, Appa: APPA, Amma: AMMA.login }
@@ -86,6 +86,16 @@ export function familyOf({ arjun, circle, appaId, visitor, tells }) {
   return {
     /** @param {string} story */
     comesFirst: async (story) => before[story]?.(),
+    /** Ravi may come in too, with this link. */
+    async invited() {
+      const who = { kind: 'new', name: RAVI.name, callName: RAVI.name, language: 'en-IN' }
+      return String((await arjun.call('invite', { circleId: circle.id, who })).linkUrl)
+    },
+    /** Of what Arjun may see, so that a page about one thing can be opened. @returns {Promise<string[]>} */
+    async ids() {
+      const { items } = await arjun.call('seeThreads', { circleId: circle.id })
+      return [...items, circle, ...circle.members].map(({ id }) => String(id)).slice(0, 5)
+    },
     /**
      * The cookies for a phone of somebody who has come in. Each phone is signed in by itself, because one in a child's
      * hand can do nothing else any more.

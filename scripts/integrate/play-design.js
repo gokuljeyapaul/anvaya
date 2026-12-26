@@ -7,17 +7,20 @@ import { stripVTControlCharacters } from 'node:util'
 import { inPage } from './browser.js'
 import { gapsIn } from './gaps.js'
 import { seesHelp } from './help.js'
-import { eventually } from './eventually.js'
+import { eventually, orStopped } from './eventually.js'
 import { openHouse, PROJECT } from './house.js'
 import { findStep } from './look.js'
-import { ALL, isDrawnIn, MORE, notThere } from './more-flows.js'
+import { ALL, hasSteps, isDrawnIn, MORE, notThere } from './more-flows.js'
 import { play, tap } from './play.js'
 import { openSite } from './site.js'
+import { codeOf } from './tour/addresses.js'
+import { tour } from './tour/tour.js'
 /** @import { Browser, Tab } from './browser.js' */
 /** @import { Helplines } from './house.js' */
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
+/** @import { Toured } from './tour/tour.js' */
 /** @typedef {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }} PlayedFlow */
 
 const OPENS_MS = 600
@@ -30,9 +33,10 @@ const STORY_WITHIN_MS = 30_000
  * @param {{
  *   browser: Browser, voice: string, work: string, note: (text: string) => Promise<void>, flows?: Flow[],
  *   project?: string, pace?: number, waits?: number, until?: number, moreUntil?: number, stop?: AbortSignal,
- *   onTake?: (take: Take, flow: PlayedFlow) => Promise<void>,
+ *   onTake?: (take: Take, flow: PlayedFlow) => Promise<void>, onTour?: (take: Take, part: Toured) => Promise<void>,
  * }} tools `work` is a folder for what is only needed meanwhile, and `onTake` makes the film. After `until` no other
- * flow begins, after `moreUntil` none that a design needn't have, and `stop` ends the one that is being played
+ * flow begins, after `moreUntil` none that a design needn't have, and `stop` ends the one that is being played. With
+ * `onTour` there is a tour of the pages that the flows didn't get to
  */
 export async function playDesign(
   design,
@@ -47,6 +51,7 @@ export async function playDesign(
     moreUntil = until,
     stop,
     onTake,
+    onTour,
     ...how
   },
 ) {
@@ -56,6 +61,12 @@ export async function playDesign(
   const site = await openSite((request) => void requests.push({ ...request, flow, step }))
   /** @type {PlayedFlow[]} */
   const flows = []
+  /** @type {Toured[]} */
+  const toured = []
+  /** Then a page that is missing may still be there. */
+  let isCut = onTour !== undefined
+  /** What the flows have shown. @type {Set<string>} */
+  const been = new Set()
   /** @type {Take['marks']} */
   const marks = []
   /** @type {Awaited<ReturnType<typeof openHouse>> | undefined} */
@@ -65,6 +76,7 @@ export async function playDesign(
   try {
     const built = await build(project, resolve(project, design.folder), join(work, design.id))
     site.show(built)
+    const code = await codeOf(built)
     house = await openHouse(site.origin, voice, project)
     site.connect(house.port)
     isOpen = true
@@ -77,8 +89,8 @@ export async function playDesign(
     let link = null
     for (const one of all) {
       const more = MORE.find(({ id }) => id === one.id)
-      if (more && !(await isDrawnIn(built, more))) {
-        flows.push(notThere(more))
+      if (more ? !isDrawnIn(code, more) : !hasSteps(code)) {
+        flows.push(notThere(more ?? one))
         continue
       }
       if (Date.now() > (more ? moreUntil : until) || stop?.aborted) {
@@ -104,11 +116,36 @@ export async function playDesign(
       const help = one.id === 'help' && (await helpOn(tab, take, house.helplines))
       await tab.close()
       marks.push(...take.marks)
+      if (take.steps.some(({ n }) => n !== take.stoppedAt)) for (const page of take.pages) been.add(page)
       const steps = take.steps.map(({ n, name, says }) => ({ n, name, says }))
       const played = { id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) }
       flows.push(played)
       await onTake?.(take, played)
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
+    }
+    if (onTour) {
+      isCut = await tour({
+        ...{
+          code,
+          link,
+          origin: site.origin,
+          folder: work,
+          pace: how.pace ?? 1,
+          flows,
+          been,
+          requests,
+          house,
+          phoneOf,
+          stop,
+        },
+        isOver: () => Date.now() > moreUntil || stop?.aborted === true,
+        at: (part, n) => void ([flow, step] = [part, n]),
+        async onPart(take, part) {
+          toured.push(part)
+          await onTour(take, part)
+        },
+        note: (text) => note(`${design.id}-${text}`),
+      })
     }
   } catch (thrown) {
     const { message, stack } = /** @type {Error} */ (thrown)
@@ -123,7 +160,15 @@ export async function playDesign(
   if (house) await note(`${design.id}, the backend said:\n${house.said()}`)
   await house?.close()
   site.close()
-  return { id: design.id, flows, error, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+  return {
+    id: design.id,
+    flows,
+    tour: toured,
+    pages: [...been],
+    isCut,
+    error,
+    gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }),
+  }
 }
 
 /**
@@ -141,24 +186,6 @@ async function isReady(house, { id }, note) {
     await note(`${id} couldn’t begin: ${/** @type {Error} */ (error).stack}`)
     return false
   }
-}
-
-/**
- * What was played, or null when it was stopped before. Then it may go on for a moment, and nobody listens any more.
- *
- * @param {Promise<Take>} playing
- * @param {AbortSignal | undefined} stop
- * @returns {Promise<Take | null>}
- */
-function orStopped(playing, stop) {
-  if (!stop) return playing
-  const stopped = /** @type {Promise<null>} */ (
-    new Promise((resolve) => {
-      stop.addEventListener('abort', () => resolve(null), { once: true })
-    })
-  )
-  playing.catch(() => {})
-  return Promise.race([playing, stopped])
 }
 
 /**

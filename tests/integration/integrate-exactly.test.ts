@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { expect, it } from 'vitest'
 import { isBackendChanged } from '../../scripts/integrate/beside.js'
@@ -10,8 +11,9 @@ import { inside, readWorkflow, stepsOf, words } from '../support/workflow'
 /** Which commit play.yml plays, and with which backends. Its own lines are run in a small repository. */
 const newFolder = temporaryFolders()
 const run = promisify(execFile)
+const SCRIPTS = fileURLToPath(new URL('../../scripts/integrate/', import.meta.url))
 const steps = stepsOf(inside(inside((await readWorkflow('play.yml')).jobs).play))
-const step = steps.find((one) => words(one.run).includes('git merge')) ?? {}
+const step = steps.find((one) => words(one.run).includes('put-together')) ?? {}
 
 /** A commit with another backend, and a main that has gone on since. */
 async function repository() {
@@ -49,7 +51,9 @@ async function together({ exactly, patch = '' }: { exactly: boolean; patch?: str
   const env = Object.fromEntries(
     Object.entries(inside(step.env)).map(([name, value]) => [name, values[words(value)] ?? '?']),
   )
-  await run('bash', ['-e', '-c', words(step.run)], {
+  // Main's own script is there at that moment.
+  const lines = words(step.run).replace('scripts/integrate/', SCRIPTS)
+  await run('bash', ['-e', '-c', lines], {
     cwd: folder,
     env: { ...process.env, ...env, GITHUB_ENV: given, RUNNER_TEMP: await newFolder() },
   })

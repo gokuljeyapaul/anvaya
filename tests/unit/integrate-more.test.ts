@@ -6,6 +6,7 @@ import { compare } from '../../scripts/integrate/both.js'
 import { commentText } from '../../scripts/integrate/comment.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
 import { isDrawnIn, MORE, moreUntil, placeInFilm } from '../../scripts/integrate/more-flows.js'
+import { codeOf } from '../../scripts/integrate/tour/addresses.js'
 import { readResult } from '../../scripts/integrate/untrusted.js'
 import { flow, result, step } from '../support/integrate'
 import { temporaryFolders } from '../support/temporary'
@@ -97,8 +98,8 @@ describe('the stories that a design may have', () => {
     await mkdir(join(folder, 'assets'))
     await writeFile(join(folder, 'index.html'), '<p>memory.open</p>')
     await writeFile(join(folder, 'assets/app.js'), 'x({"data-step":"voice.lend"})')
-    const drawn = await Promise.all(MORE.map((one) => isDrawnIn(folder, one)))
-    expect(drawn).toEqual([false, false, true, false])
+    const code = await codeOf(folder)
+    expect(MORE.map((one) => isDrawnIn(code, one))).toEqual([false, false, true, false])
   })
 
   it('are played from the one that matters most, which still ends the whole film', () => {

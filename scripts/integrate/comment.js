@@ -1,8 +1,10 @@
+import { aboutTaken, aboutTour, partCalled } from './comment-tour.js'
 import { aboutBackend, aboutBoth, losesHelp } from './comment-backend.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { markerOf } from './issues.js'
 import { ALL, isMore } from './more-flows.js'
+import { aboutNews, markOf, nextLast } from './news.js'
 /** @import { Gap } from './gaps.js' */
 /** @import { Backend } from './comment-backend.js' */
 /** @import { Design, Flow } from './untrusted.js' */
@@ -30,7 +32,7 @@ export const NOTES = {
 /** @typedef {{ has: (name: string) => boolean, get: (name: string) => string | undefined }} Pictures */
 
 /**
- * @param {{ result: { designs: Design[], conflict?: boolean } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string, backend?: Backend | null, home?: string, number?: number }} all
+ * @param {{ result: { designs: Design[], conflict?: boolean, taken?: string[] } | null, designs: string[], commit: string, runUrl: string, pictures: Pictures, issues: Planned[], note: string, backend?: Backend | null, home?: string, number?: number, last?: import('./news.js').Last | null }} all
  */
 export function commentText({
   result,
@@ -43,10 +45,12 @@ export function commentText({
   backend,
   home = '',
   number = 0,
+  last = null,
 }) {
   const run = /\d+$/.exec(runUrl)?.[0]
-  const mark = run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER
   const played = (result?.designs ?? []).filter(({ id }) => designs.includes(id))
+  const next = nextLast(played, commit, last)
+  const mark = [MARKER, run && `<!-- integrate-it:run:${run} -->`, next && markOf(next)].filter(Boolean).join('\n')
   const first = [...played.filter(({ both }) => losesHelp(both)).map(takenAway), ...withoutHelp(played, designs)]
   const head = [mark, ...first, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
   // Without a draft nothing was started, so there is nothing else to say.
@@ -63,16 +67,18 @@ export function commentText({
   if (result?.conflict) {
     return fit([
       ...head,
-      'This PR and `main` change the same lines, so there was nothing to film. Please merge `main` into this branch, and it is filmed again.',
+      'This PR and `main` change the same lines outside its design, so there was nothing to film. Please merge `main` into this branch, and it is filmed again.',
       FOOTER,
     ])
   }
+  const taken = result?.taken ?? []
   const sections = designs.map((id) =>
     aboutDesign(
       id,
       result?.designs.find((one) => one.id === id),
       pictures,
       runUrl,
+      last,
     ),
   )
   const answer = [
@@ -81,17 +87,19 @@ export function commentText({
   ]
   const whole = [
     ...head,
+    ...aboutTaken(taken),
     ...sections.flatMap(({ short, pictures }) => [...short, ...pictures]),
     ...besides,
     ...aboutIssues(issues),
   ]
   const text = [...whole, ...answer, FOOTER].join('\n\n')
   if (text.length <= MOST) return `${text}\n`
-  // Rather no pictures of single steps than half of them.
+  // Rather no pictures of single steps than half of them. The backend first, so that no design can push it out.
   return fit([
     ...head,
-    ...sections.flatMap(({ short }) => short),
     ...besides,
+    ...aboutTaken(taken),
+    ...sections.flatMap(({ short }) => short),
     ...aboutIssues(issues),
     ...answer,
     FOOTER,
@@ -107,21 +115,26 @@ function fit(parts) {
   return `${parts.slice(0, -1).join('\n\n').slice(0, MOST)}\n\n${last}\n`
 }
 
-/** @param {string} id @param {Design | undefined} design @param {Pictures} pictures @param {string} runUrl */
-export function aboutDesign(id, design, pictures, runUrl) {
+/** @param {string} id @param {Design | undefined} design @param {Pictures} pictures @param {string} runUrl @param {import('./news.js').Last | null} [last] */
+export function aboutDesign(id, design, pictures, runUrl, last = null) {
   const title = `### ${designCalled(id)?.name ?? 'Another design'}`
   const two = design?.both ? [aboutBoth(design.both)] : []
-  if (!design || design.flows.length === 0) {
+  if (!design || design.flows.length + design.tour.length === 0) {
     return { short: [title, `It couldn’t be filmed. [The run](${runUrl}) says why.`, ...two], pictures: [] }
   }
-  if (design.flows.every(hasNoNames)) {
-    const missing = [...new Set(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => `\`${name}\``)))]
-    const list = `It has no step names yet, so nothing could be played. Please put \`data-step\` with these names on what they are about (docs/FRONTEND.md says which is which): ${missing.join(', ')}.`
-    return { short: [title, list], pictures: [] }
-  }
+  const news = aboutNews(design, last)
+  const tour = aboutTour(design, pictures)
   const whole = pictures.get(`${id}-whole.mp4`)
   const words = pictures.get(`${id}-whole.vtt`)
-  const links = [whole && `[The whole film](${whole})`, words && `[its subtitles](${words})`].filter(Boolean)
+  const links = [whole && `[The whole film](${whole})`, words && `[its subtitles](${words})`].filter(Boolean).join(', ')
+  if (design.flows.every(hasNoNames)) {
+    const missing = [...new Set(FLOWS.flatMap(({ steps }) => steps.map(({ name }) => `\`${name}\``)))]
+    const list = `It has no step names yet, so no story could be played${tour.length > 0 ? ', and it is shown page by page' : ''}. For the stories, please put \`data-step\` with these names on what they are about (docs/FRONTEND.md says which is which): ${missing.join(', ')}.`
+    return {
+      short: [title, links, ...news, ...tour, list].filter((one) => one !== ''),
+      pictures: stepsOfTour(design, pictures),
+    }
+  }
   const left = ALL.filter((flow) => !design.flows.some((one) => one.id === flow.id))
   const lines = [
     ...design.flows.filter((flow) => !isNotThere(flow)).map((flow) => `- ${aboutFlow(id, flow, pictures)}`),
@@ -131,8 +144,8 @@ export function aboutDesign(id, design, pictures, runUrl) {
   const gifs = design.flows.flatMap((flow) => picture(pictures.get(`${id}-${flow.id}.gif`), titleOf(flow), 240))
   const steps = design.flows.map((flow) => stepsOf(id, flow, pictures)).filter((one) => one !== '')
   return {
-    short: [title, ...two, lines.join('\n'), gifs.join(' '), links.join(', ')].filter((one) => one !== ''),
-    pictures: steps,
+    short: [title, ...two, ...news, lines.join('\n'), gifs.join(' '), ...tour, links].filter((one) => one !== ''),
+    pictures: [...steps, ...stepsOfTour(design, pictures)],
   }
 }
 
@@ -165,8 +178,8 @@ function aboutHelp(flow, name) {
 /** Whether it stopped before anything was found. @param {Flow} flow */
 export const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
-/** Ours when we know the flow, and otherwise only its short name. @param {Flow} flow */
-const titleOf = ({ id }) => ALL.find((flow) => flow.id === id)?.title ?? id
+/** Ours when we know the flow, and otherwise only its short name. @param {{ id: string }} flow */
+const titleOf = ({ id }) => (ALL.find((flow) => flow.id === id) ?? partCalled(id))?.title ?? id
 
 /** A story that a design needn't have, and that this one can't play yet. @param {Flow} flow */
 export const isNotThere = ({ id, stoppedAt }) => isMore(id) && stoppedAt !== null
@@ -196,7 +209,11 @@ function aboutFlow(id, flow, pictures) {
   return `⏸️ **${name}**: stopped at step ${String(flow.stoppedAt)}${what}, which isn’t there yet`
 }
 
-/** @param {string} id @param {Flow} flow @param {Pictures} pictures */
+/** @param {Design} design @param {Pictures} pictures */
+const stepsOfTour = ({ id, tour }, pictures) =>
+  tour.map((part) => stepsOf(id, part, pictures)).filter((one) => one !== '')
+
+/** @param {string} id @param {{ id: string, steps: { n: number, says: string }[] }} flow @param {Pictures} pictures */
 function stepsOf(id, flow, pictures) {
   const all = flow.steps.flatMap(({ n, says }) =>
     picture(pictures.get(`${id}-${flow.id}-${String(n).padStart(2, '0')}.jpg`), `${String(n)}. ${says}`, 160),
@@ -249,7 +266,7 @@ export function withNote(text, note) {
  */
 export function issueText(gap, { number, design, runUrl }) {
   const title = `Backend: ${nameOf(gap).replaceAll('`', '')}`
-  const flow = ALL.find(({ id }) => id === gap.flow)?.title ?? gap.flow
+  const flow = gap.flow === 'tour' ? 'the tour of its pages' : titleOf({ id: gap.flow })
   const what = {
     fails: `A screen asked for this, and the backend broke with ${String(gap.status)}.`,
     unknown: 'A screen asked for this, and the backend doesn’t know it.',

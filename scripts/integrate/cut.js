@@ -109,19 +109,19 @@ export function arrange({ steps, frames, waits, stoppedAt, length: played }) {
   const cutOut = withoutWaits(waits)
   const at = (/** @type {number} */ moment) => Math.round(CARD_MS + cutOut(moment))
   const end = at(played) + END_MS
-  const none = { n: 0, says: '', missing: false, words: 0 }
+  const none = { n: 0, says: '', trouble: '', words: 0 }
   const scenes = [{ at: 0, ...none, card: 1 }]
   for (const [i, card] of [...FADES].reverse().entries())
     scenes.push({ at: CARD_MS - 400 + i * FADE_MS, ...none, card })
   scenes.push({ at: CARD_MS - 400 + FADES.length * FADE_MS, ...none, card: 0 })
-  for (const { n, says, at: moment } of steps) {
-    const words = { n, says, missing: n === stoppedAt, card: 0 }
+  for (const { n, says, at: moment, trouble = '' } of steps) {
+    const words = { n, says, trouble: n === stoppedAt ? 'This isn’t there yet' : trouble, card: 0 }
     const from = Math.max(at(moment), (scenes.at(-1)?.at ?? 0) + FADE_MS)
     for (const [i, some] of [...FADES, 1].entries()) scenes.push({ at: from + i * FADE_MS, ...words, words: some })
   }
-  const lines = steps.map(({ n, says, at: moment }, i) => {
+  const lines = steps.map(({ n, says, trouble, at: moment }, i) => {
     const next = steps[i + 1]
-    return { n, says, from: at(moment), to: next ? at(next.at) : end }
+    return { n, says: trouble ? `${says}. ${trouble}` : says, from: at(moment), to: next ? at(next.at) : end }
   })
   const [first] = frames
   /** @type {Frame[]} */

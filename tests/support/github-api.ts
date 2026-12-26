@@ -192,6 +192,13 @@ export async function standInGitHub() {
       },
     ],
     [
+      /^PATCH \/releases\/assets\/(\d+)$/,
+      ([id], body) => {
+        const one = known.assets?.find((asset) => String(asset.id) === id)
+        return one ? [200, Object.assign(one, body)] : [404, {}]
+      },
+    ],
+    [
       /^DELETE \/releases\/assets\/(\d+)$/,
       ([id]) => {
         known.assets = (known.assets ?? []).filter((one) => String(one.id) !== id)

@@ -6,10 +6,10 @@ import { linkedIn } from './linked.js'
 import { standingStill } from './now.js'
 import { assets, findOrMake, isWhole, takeAway } from './release.js'
 import { sendAll } from './send.js'
-import { assetName, isFine, kindOf } from './untrusted.js'
+import { allOf, assetName, isFine, kindOf } from './untrusted.js'
 
-/** Nine films of one design have about 120, and there can be two designs. */
-const FILES_MAX = 300
+/** Nine films of one design have about 130, and a tour 60. There can be two designs with both, or three without. */
+const FILES_MAX = 400
 
 if ((await standingStill()) !== 'owners') {
   print('This isn’t for owners any more, or there is a newer commit, so nothing is kept.')
@@ -46,5 +46,6 @@ if (missing.length + others > 0) {
   process.exitCode = 1
 }
 
-const gone = await takeAway(run.number, assetName(run, ''))
+const isOfThisRun = (/** @type {string} */ name) => name.startsWith(assetName(run, ''))
+const gone = await takeAway(({ name }) => name.startsWith(allOf(run.number)) && !isOfThisRun(name))
 print(`${String(names.filter(isThere).length)} files are kept, and ${String(gone)} old ones are gone.`)

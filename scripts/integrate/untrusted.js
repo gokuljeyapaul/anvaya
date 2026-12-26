@@ -1,5 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { DESIGNS } from './designs.js'
+import { isTheirs } from './put-together.js'
+import { PARTS, TROUBLES } from './tour/parts.js'
 /** @import { Gap } from './gaps.js' */
 
 // What comes from the job that ran the pull request's code could be anything. Only what is checked here is used.
@@ -7,7 +9,9 @@ import { DESIGNS } from './designs.js'
 /** @typedef {{ n: number, name: string, says: string }} Step */
 /** @typedef {{ id: string, stoppedAt: number | null, steps: Step[], help?: string }} Flow */
 /** @typedef {{ flows: Flow[], gaps: Gap[], error: string }} Played with one of two backends */
-/** @typedef {{ id: string, flows: Flow[], gaps: Gap[], both?: { main: Played, own: Played } }} Design */
+/** @typedef {{ n: number, page: string, says: string, trouble: string }} Stop `page` is empty when it was something else */
+/** @typedef {{ id: string, steps: Stop[] }} Part */
+/** @typedef {{ id: string, flows: Flow[], gaps: Gap[], tour: Part[], pages: string[], isCut: boolean, both?: { main: Played, own: Played } }} Design */
 
 /** When nobody knows why something couldn't be built or begun. */
 export const UNKNOWN = 'It didn’t start'
@@ -16,6 +20,8 @@ const WORDS_MAX = 200
 const FLOWS_MAX = 12
 const STEPS_MAX = 30
 const GAPS_MAX = 50
+const PAGES_MAX = 60
+const TAKEN_MAX = 200
 const MB = 1024 * 1024
 const FLOW = /^[a-z]{1,20}$/
 const METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/
@@ -42,7 +48,7 @@ export function plain(text) {
 
 /**
  * @param {string} text the file as it came
- * @returns {{ designs: Design[], conflict: boolean } | null} null when it isn't ours
+ * @returns {{ designs: Design[], conflict: boolean, taken: string[] } | null} null when it isn't ours
  */
 export function readResult(text) {
   if (text.length > RESULT_MAX) return null
@@ -54,7 +60,8 @@ export function readResult(text) {
   }
   if (all?.version !== 1) return null
   const designs = oneOfEach(listOf(all.designs, DESIGNS.length * 4, readDesign))
-  return { designs, conflict: all.conflict === true }
+  const taken = listOf(all.taken, TAKEN_MAX, (path) => (typeof path === 'string' && isTheirs(path) ? path : null))
+  return { designs, conflict: all.conflict === true, taken }
 }
 
 /** @param {any} design @returns {Design | null} */
@@ -63,7 +70,8 @@ function readDesign(design) {
   const { flows, gaps } = readPlayed(design)
   const [main, own] = [design.both?.main, design.both?.own]
   const both = main && own ? { both: { main: readPlayed(main), own: readPlayed(own) } } : {}
-  return { id: design.id, flows, gaps, ...both }
+  const tour = oneOfEach(listOf(design.tour, PARTS.length, readPart))
+  return { id: design.id, flows, gaps, tour, pages: listOfRoutes(design.pages), isCut: design.isCut === true, ...both }
 }
 
 /** @param {any} played @returns {Played} */
@@ -85,6 +93,22 @@ function readFlow(flow) {
   const help = ['words', 'lines'].includes(flow.help) ? { help: String(flow.help) } : {}
   return { id: flow.id, stoppedAt: flow.stoppedAt, steps: once, ...help }
 }
+
+/** @param {any} part @returns {Part | null} */
+function readPart(part) {
+  if (!PARTS.some(({ id }) => id === part?.id)) return null
+  const steps = listOf(part.steps, STEPS_MAX, (step) => {
+    if (!isStep(step?.n)) return null
+    const trouble = Object.values(TROUBLES).find((one) => one === step.trouble) ?? ''
+    return { n: step.n, page: isLike(ROUTE, step.name) ? step.name : '', says: plain(step.says), trouble }
+  })
+  return { id: part.id, steps }
+}
+
+/** Addresses of pages, each once. @param {unknown} list */
+export const listOfRoutes = (list) => [
+  ...new Set(listOf(list, PAGES_MAX, (route) => (isLike(ROUTE, route) ? String(route) : null))),
+]
 
 /** @param {any} gap @returns {Gap | null} */
 function readGap(gap) {

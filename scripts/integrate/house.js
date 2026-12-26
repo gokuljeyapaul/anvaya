@@ -84,6 +84,8 @@ async function moveIn({ url, origin, project }, sound) {
     helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
+    /** @param {string} path */
+    isAsked: (path) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].some((method) => knownIn(shared)(method, path)),
     /** Asks Appa aloud, and gives back the private link. */
     async asked() {
       const question = { kind: 'audio', audioId: await records('/recordings') }

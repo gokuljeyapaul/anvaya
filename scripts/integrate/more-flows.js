@@ -1,7 +1,6 @@
-import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { FLOWS } from './flows.js'
 import { KUTTIMA, SIDE, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
+import { PARTS } from './tour/parts.js'
 /** @import { Flow } from './flows.js' */
 
 /**
@@ -118,6 +117,8 @@ export const MORE = [
  * @param {string} id
  */
 export function placeInFilm(id) {
+  const part = PARTS.findIndex((one) => one.id === id)
+  if (part >= 0) return ALL.length + 1 + part
   const place = MORE.findIndex((flow) => flow.id === id)
   return place < 0 ? FLOWS.findIndex((flow) => flow.id === id) : ALL.length - place
 }
@@ -127,12 +128,11 @@ export const ALL = [...FLOWS, ...MORE]
 /** @param {string} id */
 export const isMore = (id) => MORE.some((flow) => flow.id === id)
 
-/** Whether its code says that step at all. @param {string} folder what Vite built @param {{ of: string }} flow */
-export async function isDrawnIn(folder, { of }) {
-  const scripts = (await readdir(folder, { recursive: true })).filter((name) => name.endsWith('.js'))
-  for (const name of scripts) if ((await readFile(join(folder, name), 'utf8')).includes(of)) return true
-  return false
-}
+/** Whether its code says that step at all. @param {string} code of a whole design @param {{ of: string }} flow */
+export const isDrawnIn = (code, { of }) => code.includes(of)
+
+/** Whether it has any step names. Without them, there is no need to wait for each. @param {string} code */
+export const hasSteps = (code) => /data-step|dataset\.step/.test(code)
 
 /** What the flows that every design has take, and one more that has begun just before. */
 const A_DESIGN_MS = 5.5 * 60_000
@@ -140,8 +140,8 @@ const A_DESIGN_MS = 5.5 * 60_000
 /** After this none of them begins, so that the next design still has its time. @param {number} until @param {number} designsLeft */
 export const moreUntil = (until, designsLeft) => until - designsLeft * A_DESIGN_MS
 
-/** How it went, without looking: it would wait for that step. @param {Flow & { of: string }} flow */
-export const notThere = ({ id, steps, of }) => ({
+/** How it went, without looking: it would wait for that step. @param {Flow & { of?: string }} flow */
+export const notThere = ({ id, steps, of = steps[0]?.name }) => ({
   id,
   stoppedAt: 1,
   steps: steps.filter(({ name }) => name === of).map(({ name, says }) => ({ n: 1, name, says })),

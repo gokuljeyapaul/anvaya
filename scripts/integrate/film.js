@@ -12,9 +12,11 @@ import { PROJECT } from './house.js'
 import { isMore, moreUntil, placeInFilm } from './more-flows.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
+import { isNeeded, PARTS } from './tour/parts.js'
 /** @import { Browser } from './browser.js' */
 /** @typedef {Awaited<ReturnType<typeof cut>>} Made */
 /** @import { PlayedFlow } from './play-design.js' */
+/** @import { Toured } from './tour/tour.js' */
 
 const ERRORS_MAX = 100_000
 /**
@@ -96,15 +98,18 @@ export async function film(designs, out, against = '') {
   let until = Date.now() + BEGINS_WITHIN_MS
   let written = 0
   const note = async (/** @type {string} */ text) => {
+    // The comment says that the run says why.
+    if (text.endsWith('the time was up')) print(text)
     const line = `${text.slice(0, ERRORS_MAX - written)}\n`
     written += line.length
     if (written < ERRORS_MAX) await appendFile(join(out, 'errors.txt'), line)
   }
+  const taken = (process.env.TAKEN ?? '').split(' ').filter(Boolean)
   const done = /** @type {object[]} */ ([])
   /** @param {object} [begun] a design that is still being played */
   const save = (begun) => {
     const designs = begun ? [...done, begun] : done
-    return writeFile(join(out, 'result.json'), JSON.stringify({ version: 1, designs }, null, 2))
+    return writeFile(join(out, 'result.json'), JSON.stringify({ version: 1, designs, taken }, null, 2))
   }
   /** @type {Browser | undefined} */
   let browser
@@ -141,7 +146,8 @@ export async function film(designs, out, against = '') {
         await tab.close()
         await writeFile(join(out, `${name}.vtt`), toVtt(made.lines))
         // Where nothing was there yet, there is nothing to see in the whole film either.
-        const isApart = FLOWS.some(({ id, apart }) => id === take.id && apart)
+        const isTour = PARTS.some(({ id }) => id === take.id)
+        const isApart = isTour ? !isNeeded(flows) : FLOWS.some(({ id, apart }) => id === take.id && apart)
         if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) {
           films.push({ ...made, place: placeInFilm(take.id) })
           films.sort((one, other) => one.place - other.place)
@@ -152,17 +158,25 @@ export async function film(designs, out, against = '') {
       // One after the other, while the next is played already.
       let making = Promise.resolve()
       const flows = /** @type {PlayedFlow[]} */ ([])
-      const onTake = async (/** @type {import('./play.js').Take} */ take, /** @type {PlayedFlow} */ flow) => {
-        flows.push(flow)
+      const tour = /** @type {Toured[]} */ ([])
+      const keep = async (/** @type {import('./play.js').Take} */ take) => {
         // Were this to be ended from outside, what there is would still be told.
-        await save({ id: design.id, flows, gaps: [], ...(both && { both }) })
+        await save({ id: design.id, flows, tour, isCut: true, gaps: [], ...(both && { both }) })
         // One that can't be made is no reason to lose the others.
         making = making
           .then(() => make(take))
           .catch((/** @type {Error} */ error) => note(`${design.id}-${take.id}: ${error.stack}`))
       }
+      const onTake = (/** @type {import('./play.js').Take} */ take, /** @type {PlayedFlow} */ flow) => {
+        flows.push(flow)
+        return keep(take)
+      }
+      const onTour = (/** @type {import('./play.js').Take} */ take, /** @type {Toured} */ part) => {
+        tour.push(part)
+        return keep(take)
+      }
       const played = await playDesign(design, {
-        ...{ browser, voice, work, project, note, onTake, until, stop },
+        ...{ browser, voice, work, project, note, onTake, ...(process.env.TOUR !== 'no' && { onTour }), until, stop },
         moreUntil: moreUntil(until, designs.length - 1 - i),
       })
       done.push({ ...played, ...(both && { both }) })
