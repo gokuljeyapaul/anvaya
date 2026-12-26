@@ -105,6 +105,38 @@ it('a story that goes while somebody adds a side leaves no side behind that belo
   expect(stuck).toEqual([])
 }, 240_000)
 
+it('a side that was added while two others waited keeps neither of them waiting for the other', async () => {
+  // Its id comes before that of the first thread, as happens with random ids.
+  const early = `insert into thread (id, circle_id, asked_by, teller_id, gathering_id, side_of, told_under)
+    select overlay(gen_random_uuid()::text placing '00000000' from 1)::uuid, circle_id, asked_by, teller_id, gathering_id, id, id
+      from thread where id = $1`
+  const stopsAt = async (after: number) => {
+    const { arjun, meera, openId } = await aFamily(database().pool, people)
+    const third = await database().pool.connect()
+    try {
+      await third.query('begin')
+      await third.query('select 1 from thread where id = $1 for update', [openId])
+      await third.query(early, [openId])
+      const first = port.stop(() => addSide(arjun.call, openId, 'It rained'), { after, onlyHolding: true })
+      await endsAlone(database(), first)
+      await third.query('commit')
+      const { at, goOn, ends } = await first
+      const second = addSide(meera.call, openId, 'It was hot')
+      await endsAlone(database(), second)
+      goOn()
+      const all = await Promise.all([ends, second])
+      expect(all.map(refusalOf), String(at)).toEqual([null, null])
+      return at
+    } finally {
+      third.release()
+    }
+  }
+  let after = 1
+  while ((await stopsAt(after)) !== null) after += 1
+  await outside.settle()
+  expect(outside.problems).toEqual([])
+}, 120_000)
+
 it('at the most sides, everything at once and leaving in between never makes more', async () => {
   const { ravi, arjun, openId, sideId } = await aFamily(database().pool, people)
   const all = await Promise.all([

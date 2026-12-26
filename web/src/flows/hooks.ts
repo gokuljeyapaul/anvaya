@@ -1,14 +1,15 @@
 import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createClient } from '../api/client'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
+import { backend } from './backend'
 import { createCircle } from './circle'
 import { createFile } from './file'
+import { createGathering } from './gathering'
 import type { Flow } from './held'
 import { loadHome } from './home'
 import { createInvite } from './invite'
@@ -21,6 +22,7 @@ import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
+import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
 import { createSounds } from './sounds'
@@ -29,11 +31,10 @@ import { createTell } from './tell'
 import { createThing } from './thing'
 import type { Which } from './thing'
 
-const BASE_URL = '/api'
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
 
-const call = createClient({ baseUrl: BASE_URL })
+const call = backend()
 const phone = {
   put: createPutFile(),
   listen: startRecording,
@@ -72,6 +73,10 @@ export const useSounds = () => useFlow(() => createSounds(call, phone.sound))
 export const useAsk = (start?: AskNeeds['start']) =>
   useFlow(() => createAsk({ call, ...phone, ...(start && { start }) }))
 export const useListen = (threadId: ThreadId) => useFlow(() => createListen({ call, threadId, sound: phone.sound }))
+/** Any thread of a gathering. */
+export const useGathering = (threadId: ThreadId) =>
+  useFlow(() => createGathering({ call, threadId, sound: phone.sound }))
+export const useSide = (threadId: ThreadId) => useFlow(() => createSide({ call, threadId, ...phone }))
 export const useTell = (threadId: ThreadId) =>
   useFlow(() => createTell({ call, threadId, drafts: createPhoneDrafts(), ...phone }))
 
@@ -94,7 +99,7 @@ export function useSecret(): string | null {
 export const useAnswer = (secret: string) =>
   useFlow(() =>
     createAnswer({
-      call: createClient({ baseUrl: BASE_URL, linkToken: secret }),
+      call: backend({ linkToken: secret }),
       secret,
       drafts: createPhoneDrafts(),
       pages: { words: PAGE_WORDS, addresses: PAGE_ADDRESSES },
@@ -102,4 +107,4 @@ export const useAnswer = (secret: string) =>
     }),
   )
 export const useJoin = (secret: string) =>
-  useFlow(() => createJoin(createClient({ baseUrl: BASE_URL, invitationToken: secret }), browserPasskeys))
+  useFlow(() => createJoin(backend({ invitationToken: secret }), browserPasskeys))

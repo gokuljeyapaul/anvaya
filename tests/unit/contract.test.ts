@@ -79,6 +79,7 @@ describe('the contract', () => {
     ['seeNews', 'GET', '/me/news', { who: 'signed_in' }],
     ['markHeard', 'PUT', '/me/news/:threadId', { who: 'member', thing: 'thread' }],
     ['seeCircles', 'GET', '/circles', { who: 'signed_in' }],
+    ['pinCircles', 'PUT', '/me/pinned-circles', { who: 'signed_in' }],
     ['seeMembers', 'GET', '/circles/:circleId/members', { who: 'member', action: 'see_circle' }],
     ['seeMember', 'GET', '/circles/:circleId/members/:personId', { who: 'member', action: 'see_circle' }],
     ['changeMember', 'PATCH', '/circles/:circleId/members/:personId', { who: 'member', thing: 'circle' }],
@@ -93,7 +94,13 @@ describe('the contract', () => {
   })
 
   it('says why a circle cannot change, as a conflict and not a mistake', () => {
-    const conflict = { circle_full: 409, core_full: 409, last_core_member: 409, must_join_first: 409 }
+    const conflict = {
+      circle_full: 409,
+      core_full: 409,
+      last_core_member: 409,
+      must_join_first: 409,
+      too_many_circles: 409,
+    }
     expect(ERROR_STATUS).toMatchObject(conflict)
   })
 
@@ -142,6 +149,7 @@ describe('the contract', () => {
       'lendVoice.circleIds',
       'lendVoice.mediaId',
       'markHeard.turnId',
+      'pinCircles.circleIds',
       'previewForChild.turnId',
       'putOnShelf.turnId',
       'removeMember.personId',

@@ -14,6 +14,8 @@ const TROUBLE: Partial<Record<Refused, PageTrouble>> = {
 }
 export const troubleWith = (error: Refused): PageTrouble => TROUBLE[error] ?? 'failed'
 
+const TRY_AGAIN_MS = 10_000
+
 export type PageState<T> = { show: 'loading' } | { show: PageTrouble } | { show: 'ready'; data: T }
 
 export interface PageFlow<T> extends Flow<PageState<T>> {
@@ -22,8 +24,8 @@ export interface PageFlow<T> extends Flow<PageState<T>> {
   close: () => void
 }
 
-/** Loads something to show. With `everyMs`, it looks again by itself. */
-export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number): PageFlow<T> {
+/** Loads something to show. With `everyMs`, it looks again by itself, sooner if what is shown says so. */
+export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number | ((data: T) => number)): PageFlow<T> {
   const state = hold<PageState<T>>({ show: 'loading' })
   let timer: ReturnType<typeof setTimeout> | undefined
   let latest = 0
@@ -42,7 +44,13 @@ export function createPage<T>(load: () => Promise<Result<T>>, everyMs?: number):
     // Whoever is signed out is typing now, and nothing may take that away.
     const { show: shown } = state.now()
     const mayChange = shown !== 'signed_out' && shown !== 'not_found'
-    if (everyMs !== undefined && mayChange) timer = setTimeout(() => void look(), everyMs)
+    const wait = waitFor(state.now())
+    if (wait !== undefined && mayChange) timer = setTimeout(() => void look(), wait)
+  }
+
+  function waitFor(now: PageState<T>): number | undefined {
+    if (typeof everyMs !== 'function') return everyMs
+    return now.show === 'ready' ? everyMs(now.data) : TRY_AGAIN_MS
   }
 
   function show(result: Result<T>): void {

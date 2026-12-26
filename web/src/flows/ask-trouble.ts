@@ -16,6 +16,10 @@ export type AskTrouble =
   | 'too_long'
   | 'said_not_them'
   | 'you_blocked_them'
+  /** The story was told meanwhile, or somebody else was asked instead already. */
+  | 'not_waiting'
+  /** In one gathering, people can be asked only so often in a day. */
+  | 'asked_enough'
   | 'not_found'
   | 'failed'
 
@@ -29,9 +33,13 @@ const TROUBLE: Partial<Record<Refused, AskTrouble>> = {
   too_long_to_share: 'too_long',
   said_not_them: 'said_not_them',
   you_blocked_them: 'you_blocked_them',
+  not_waiting: 'not_waiting',
   not_found: 'not_found',
 }
 
+/** Without a private link, there can't be too many of those. */
+export const troubleThere = (error: Refused): AskTrouble =>
+  error === 'too_many_tries' ? 'asked_enough' : askTrouble(error)
 export const askTrouble = (error: Refused): AskTrouble => TROUBLE[error] ?? 'failed'
 /** Here it is their own recordings that fill the room, and not what came through their links. */
 export const uploadTrouble = (error: Refused): AskTrouble =>
