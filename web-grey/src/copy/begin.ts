@@ -1,6 +1,5 @@
-import type { EntryTrouble, NewcomerTrouble, StartCircleTrouble, TellTrouble } from '../../../web/src/flows'
-import { byPeople, say } from '../../../web/src/flows/say'
-import type { Copy } from '../../../web/src/flows/say'
+import type { EntryTrouble, NewcomerTrouble, StartCircleTrouble } from '../../../web/src/flows'
+import { say } from '../../../web/src/flows/say'
 
 const FAILED = "That didn't work. Please try again in a moment."
 const OFFLINE = 'No connection. Please try again.'
@@ -91,7 +90,6 @@ export const begin = {
     going: 'Making it…',
     done: { title: say('Now send it to {name}') },
     emailed: 'The invitation is on its way.',
-    once: byPeople('It works for one person. Whoever has it can join, so send it only to them.'),
     shareText: say('{name}, come and join us on Anvaya:'),
     another: 'Invite somebody else',
   },
@@ -125,27 +123,18 @@ export const begin = {
   },
   tell: {
     open: 'Tell your story',
-    aiKnown: byPeople('What you said about AI before counts here too.'),
     trouble: {
       offline: 'No connection. Your story is safe on this phone.',
       signed_out: 'You were signed out. Sign in, and then send it. Your story is safe on this phone.',
       check_needed: 'One thing first.',
       not_open:
         "It can't be sent yet, because whoever asked hasn't said that this is really you. Your story is safe here.",
-      being_checked: byPeople('What you told before is still being checked. You can send this after that.'),
       too_many_files: 'You have sent as much as one can in a day. Your story is safe on this phone. Send it tomorrow.',
       storage_full: 'There is no more room for your recordings. Delete one first. Your story is safe on this phone.',
       said_not_them: "You said that this isn't them, so you can't send them anything private.",
       you_blocked_them: "You have blocked them, so you can't send them anything.",
       failed: `${FAILED} Your story is safe on this phone.`,
-    } satisfies Record<TellTrouble, Copy>,
-    check: byPeople({
-      checking: 'It is being checked. They can hear it as soon as that is done.',
-      waiting: "We can't check it right now. They can hear it as soon as we could.",
-      held: "This stays with you. We weren't sure that it is safe to share.",
-      disputed: 'A person will look at it. Until then it stays with you.',
-      too_long: "Your story is safe with us. It is longer than we can share for now, so your family can't hear it yet.",
-    }),
+    },
     thanks: { open: say('{name} can hear your story now.'), closed: 'Your story has arrived.' },
     see: 'See it',
   },

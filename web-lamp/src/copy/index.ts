@@ -1,10 +1,7 @@
 /// <reference types="vite/client" />
 import { speakIn } from '../../../web/src/flows'
-import { en as shared, forLinks } from '../../../web-grey/src/copy/en'
-import { first } from './first'
-
-/** The words of the grey design, so that they are translated and read by a person only once. */
-export const en = { ...shared, ...first }
+import { forLinks } from '../../../web-grey/src/copy/en'
+import { en } from './en'
 
 const ADDRESSES = import.meta.glob<string>('../../../web-grey/src/copy/languages/*.json', {
   eager: true,

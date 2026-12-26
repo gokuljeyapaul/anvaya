@@ -4183,7 +4183,7 @@
         "to": null
       },
       "sent.check.held": {
-        "en": "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
+        "en": "This stays with you. We weren't sure that it is safe to share, so the link won't work.",
         "to": null
       },
       "sent.check.too_long": {

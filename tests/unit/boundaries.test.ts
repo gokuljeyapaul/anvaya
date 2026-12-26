@@ -26,8 +26,9 @@ describe('folder boundaries', () => {
     ['web/src/screens/ask/index.ts', '../../api/client'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/flows'],
     ['web-grey/src/copy/en.ts', '../../../web/src/flows/say'],
+    ['web-grey/src/copy/en.ts', '../../../web/src/flows/same-words'],
     ['web-lamp/src/screens/ask.tsx', '../../../web/src/flows'],
-    ['web-lamp/src/copy/index.ts', '../../../web-grey/src/copy/en'],
+    ['web-lamp/src/copy/en.ts', '../../../web-grey/src/copy/en'],
   ])('%s may import %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(true)
   })

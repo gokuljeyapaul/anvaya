@@ -1,4 +1,4 @@
-import { byPeople, say } from '../../../web/src/flows/say'
+import { byPeople, say } from '../say'
 
 /** The owner's words, as in web/src/copy/en.ts. The numbers are in shared/src/contacts.json. */
 export const help = byPeople({

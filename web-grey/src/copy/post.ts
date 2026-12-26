@@ -1,6 +1,5 @@
-import type { ChangeTrouble, PostTrouble, ReadingTrouble, TranslationState } from '../../../web/src/flows'
-import { byPeople, say } from '../../../web/src/flows/say'
-import type { Copy } from '../../../web/src/flows/say'
+import type { ReadingTrouble } from '../../../web/src/flows'
+import { say } from '../../../web/src/flows/say'
 
 const FAILED = "That didn't work. Please try again in a moment."
 
@@ -30,8 +29,6 @@ export const post = {
     removeWhat: { picture: 'Take out the picture', video: 'Take out the film', page: 'Take out the page' },
     read: { say: 'Write it down for me', page: 'Type it out for me' },
     readNote: 'AI does it, and it can be wrong. You check the words before anybody sees them.',
-    mayWe: byPeople('May AI read and hear what you share, to write it down? You can take this back at any time.'),
-    yes: byPeople('Yes, it may'),
     reading: 'AI is reading it. This can take a minute.',
     check: {
       speech: 'AI wrote this down. Please check it, and change what is wrong.',
@@ -50,9 +47,7 @@ export const post = {
     circles: 'Who sees it?',
     onlyOne: 'What AI has read goes to one circle, unless you share it now.',
     when: 'When should they get it?',
-    now: { name: 'Now', note: byPeople('It is there as soon as it is checked.') },
-    /** Instead of the note of `now`. */
-    nowForChild: byPeople('It opens in ten minutes.'),
+    now: { name: 'Now' },
     slow: { name: 'As slow post', note: 'It takes days, as a real letter would between your cities.' },
     day: { name: 'On a day', note: 'It comes that morning. Until then they see an envelope from you.' },
     whichDay: 'Which day?',
@@ -75,7 +70,6 @@ export const post = {
     needMyCity: 'Slow post needs to know your city. You can also share it now, or on a day.',
     needCity: say('Slow post needs to know the city of {names}. You can also share it now, or on a day.'),
     myCity: 'Say where you live',
-    agree: byPeople('I agree. Share it'),
     trouble: {
       offline: 'No connection. Everything is still here.',
       signed_out: 'You were signed out. Sign in, and it is shared. Everything is still here.',
@@ -90,11 +84,9 @@ export const post = {
       not_found: "You aren't in that circle any more, or this was shared and deleted since.",
       already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Everything is still here.`,
-      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
-      without_children: byPeople('One of these is a circle without children.'),
-    } satisfies Record<PostTrouble, unknown>,
+    },
     shared: {
-      title: { post: 'Shared', letter: 'On its way', held: byPeople('Only you see it for now') },
+      title: { post: 'Shared', letter: 'On its way' },
       with: say('For {names}'),
       lands: say('It comes on {day}.'),
       takeBack: 'You can still open it, and take it back until then.',
@@ -129,12 +121,9 @@ export const post = {
       landed: "It has arrived already, so it can't be taken back.",
       left_circle: 'It is still in a circle that you have left. Take it out of there first.',
       taken_out: 'It was taken out of that circle, so it can’t go back there.',
-      look_again: byPeople('Something has changed. Please look once more.'),
-      check_needed: byPeople('Share something new once, and agree there first. Then you can change this.'),
       too_long: 'That is too long to share. Nothing has changed.',
-      child_not_allowed: byPeople('That child may not be seen everywhere this is shared yet.'),
       failed: `${FAILED} Nothing has changed.`,
-    } satisfies Record<ChangeTrouble, Copy>,
+    },
     status: {
       on_its_way: say('{name} gets it on {day}'),
       waits_for_you: say("{name} gets it once you have said that it's really them"),
@@ -145,11 +134,10 @@ export const post = {
     translated: 'Translated by AI, which can be wrong. The letter itself is above.',
     translation: {
       waiting: 'AI is translating it…',
-      not_allowed: byPeople("Whoever wrote it doesn't want AI to read it."),
       daily_limit: 'The translation comes on another day.',
       offline: 'No connection. Try again.',
       failed: "It couldn't be translated.",
-    } satisfies Record<Exclude<TranslationState['is'], 'ready' | 'none'>, Copy>,
+    },
   },
   letters: {
     open: 'Your letters on their way',

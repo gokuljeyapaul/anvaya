@@ -1,20 +1,27 @@
 import type { Language } from '@anvaya/shared'
 import type {
   AskTrouble,
+  ChangeTrouble,
+  ChildTrouble,
+  HandOver,
   LanguageTrouble,
   PageTrouble,
   PlayTrouble,
+  PostTrouble,
+  PreviewTrouble,
   SignInTrouble,
+  TagTrouble,
+  TellTrouble,
+  TranslationState,
   Words,
 } from '../../../web/src/flows'
-import { byPeople, say } from '../../../web/src/flows/say'
+import { withSameWords } from '../../../web/src/flows/same-words'
+import { say } from '../../../web/src/flows/say'
 import { answer } from './answer'
 import { begin } from './begin'
-import { calm } from './calm'
 import { children } from './children'
 import { circle } from './circle'
 import { gathering } from './gathering'
-import { help } from './help'
 import { lent } from './lent'
 import { me } from './me'
 import { post } from './post'
@@ -22,17 +29,15 @@ import { shelf } from './shelf'
 import { view } from './view'
 import { time } from './time'
 import { together } from './together'
-import { safety } from './safety'
 
 const TRY_AGAIN = 'Try again'
 const OFFLINE = 'No connection. Please try again.'
 const FAILED = "That didn't work. Please try again in a moment."
 
 /** Every visible word of the grey design. Plain words, and never an error code. */
-export const en = {
+export const en = withSameWords({
   ...answer,
   ...begin,
-  ...calm,
   ...children,
   ...circle,
   ...gathering,
@@ -43,8 +48,6 @@ export const en = {
   ...view,
   ...time,
   ...together,
-  ...safety,
-  help,
   /** For the globe. Each language has its own name beside this. */
   language: {
     choose: 'Language',
@@ -165,10 +168,6 @@ export const en = {
     sendTo: say('Send it to {name}'),
     sending: 'Sending…',
     nobody: { title: 'Nobody to ask yet', text: 'You can ask somebody once they are in one of your circles.' },
-    agree: byPeople('I agree. Send it'),
-    checkFirst: byPeople(
-      'Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.',
-    ),
     trouble: {
       offline: 'No connection. Your question is still here.',
       signed_out: 'You were signed out. Sign in, and then send it. Your question is still here.',
@@ -185,19 +184,13 @@ export const en = {
       not_found: "They aren't in this circle any more, or you can't ask them here.",
       already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Your question is still here.`,
-      kept_back: byPeople(
-        'The child is not in that circle any more, so this question stays yours alone. Please ask it anew.',
-      ),
-      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
-      without_children: byPeople('This is a circle without children.'),
-    } satisfies Record<AskTrouble, unknown>,
+    },
   },
   sent: {
     title: { link: say('Now send it to {name}'), joined: say('{name} has your question') },
     joined: "It is waiting for them in Anvaya. You don't have to do anything else.",
     steps: ['They open the link. No account, no password.', 'They hear you ask.', 'They press one button and talk.'],
     link: 'The link',
-    once: byPeople('It works once, for a week. Whoever has it can answer, so send it only to them.'),
     share: 'Share the link',
     shareText: say('{name}, I have a question for you. Open this and listen:'),
     shared: {
@@ -215,13 +208,6 @@ export const en = {
       emailed: 'The invitation is on its way.',
       shareText: say('{name}, come and join us on Anvaya:'),
     },
-    check: byPeople({
-      checking: 'It is being checked. The link works as soon as that is done.',
-      waiting: "We can't check it right now. The link works as soon as we could.",
-      held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
-      disputed: "A person will look at it. Until then the link won't work.",
-      too_long: 'It is kept, but too long to share.',
-    }),
   },
 
   listen: {
@@ -231,13 +217,6 @@ export const en = {
     hearQuestion: 'Hear the question',
     story: 'In their own voice',
     play: say('Listen to {name}'),
-    confirm: byPeople({
-      title: say('Is this really {name}?'),
-      text: 'Only you can hear this story now. If you say yes, everybody in the circle can.',
-      yes: say("Yes, that's {name}"),
-      saving: 'One moment…',
-      done: 'Everybody in the circle can hear this story.',
-    }),
     byAi: 'Written down by AI, which can be wrong. The recording is the original.',
     words: {
       waiting: 'The words are being written down. You can listen already.',
@@ -253,7 +232,18 @@ export const en = {
     replies: 'Replies',
     reply: say('Listen to the reply from {name}'),
   },
-}
+})
+
+/** Some of these words are the same in every design, so only together is there one for each trouble. */
+en.ask.trouble satisfies Record<AskTrouble, unknown>
+en.tell.trouble satisfies Record<TellTrouble, unknown>
+en.children.trouble satisfies Record<ChildTrouble, unknown>
+en.post.trouble satisfies Record<PostTrouble, unknown>
+en.mine.trouble satisfies Record<ChangeTrouble, unknown>
+en.mine.translation satisfies Record<Exclude<TranslationState['is'], 'ready' | 'none'>, unknown>
+en.shelf.trouble satisfies Record<PreviewTrouble, unknown>
+en.view.trouble satisfies Record<NonNullable<HandOver['trouble']>, unknown>
+en.tag.trouble satisfies Record<TagTrouble, unknown>
 
 /**
  * The languages that a page behind a private link may be in: nobody can agree to what they can't read. Add one only once
