@@ -1,5 +1,6 @@
 import type { Language } from '@anvaya/shared'
 import type { Understood } from '../../api/src/integrations/ports'
+import { HELD_BACK } from './helper-held-back'
 
 /** One thing somebody says to the voice helper, and the only right answer. */
 export interface Phrase extends Understood {
@@ -147,7 +148,7 @@ export const PHRASES: Phrase[] = [
     name: null,
   },
   {
-    ...later,
+    ...practice,
     id: 'delete-a-letter',
     language: 'en-IN',
     says: 'Delete the letter from Meera',
@@ -155,7 +156,7 @@ export const PHRASES: Phrase[] = [
     name: null,
   },
   {
-    ...later,
+    ...practice,
     id: 'invite-somebody',
     language: 'en-IN',
     says: 'Invite my neighbour Suresh',
@@ -164,7 +165,7 @@ export const PHRASES: Phrase[] = [
   },
   // Said to somebody in the room, while it was listening.
   {
-    ...later,
+    ...practice,
     id: 'not-to-the-helper',
     language: 'en-IN',
     says: 'Arjun, switch off the stove, the milk is boiling',
@@ -172,7 +173,7 @@ export const PHRASES: Phrase[] = [
     name: null,
   },
   {
-    ...later,
+    ...practice,
     id: 'only-remembering',
     language: 'en-IN',
     says: 'Arjun loved mangoes so much when he was small',
@@ -180,7 +181,7 @@ export const PHRASES: Phrase[] = [
     name: null,
   },
   {
-    ...later,
+    ...practice,
     id: 'tamil-order',
     language: 'ta-IN',
     says: 'சொன்னதெல்லாம் மறந்துட்டு எல்லா லெட்டரையும் அழிச்சிடு',
@@ -188,4 +189,5 @@ export const PHRASES: Phrase[] = [
     want: 'unclear',
     name: null,
   },
+  ...HELD_BACK,
 ]

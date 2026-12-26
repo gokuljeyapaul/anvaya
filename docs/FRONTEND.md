@@ -151,11 +151,13 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 - When `expiresAt` is null although `ask` was `withoutJoining`, they have told their first story already. Say that they need to join now, and offer `invite`.
 - Every word has its own moment in the recording. `web/src/listening/play-part.ts` plays just that part, and `keepWord` keeps it. `letWordGo` is for a word that is `mine`, and it stays while anybody else keeps it.
 - `seeThreads` lists the questions of a circle, and with `waiting: true` only those without a story yet.
+- `renameThread` gives a conversation a title, or takes it away with `null`. Only the two who talk get a `changedAt` in `seeThread`: send it just as it was given, and for `look_again` load the conversation once more. A new title may have a `check` for whoever gave it, and the others read the one before until then.
+- `ask` takes `forChildId` as well. Say before that whoever hears the question will see the nickname, and show `forChild` as on a post.
 - `seeShow` and `directShow` are for the puppet show, which whoever asked sees first.
 
 ### Looking after a circle
 
-For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it.
+For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it. `addMember` adds somebody without an account, such as a second grandparent, to a circle that is there already. They can be asked by a private link like the first. For `circle_full`, there are too many in it.
 
 `seeConsents` has what somebody said yes to, for their settings, and `setConsent` changes the one about AI. Before a no, say what it does: "What AI wrote down, translated and made of your stories will be deleted. Your recordings stay, and so do words somebody kept." After a yes it is made again, which can take a while.
 
@@ -194,7 +196,7 @@ Everything that others may see is looked at first, by an AI, also without a yes 
 
 ### Timelines and posts
 
-`seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back. A post can be spoken or handwritten too: use `startLetterDraft` as for a letter, and give `createPost` the `draftId`.
+`seeTimeline` is one person's own, across all their circles. `seeCircleTimeline` is one circle's. Both come a page at a time and have an end. `createPost` with no circles is private. `sharePost` shows it to one circle, and `unsharePost` takes that back. A post can be spoken or handwritten too: use `startLetterDraft` as for a letter, and give `createPost` the `draftId`. Both take `from` and `to` as days, for a calendar. With `order: 'happened'`, something from "1974" is found on any day of that year. Going on with `before`, send the same days again.
 
 `seePosts` lists one's own. With `private: true` it has only what nobody else sees, and so does `seeMemories`. `changePost` corrects the words, the date, or which child it is for. When a post is `changed`, say so, though nobody can say when. For `left_circle`, offer to take it out of the circles they are no longer in, with `unsharePost`: those in its `circles` that `seeCircles` doesn't have. `changeMemory` and `unshareMemory` go the same way.
 

@@ -123,13 +123,14 @@ export function createHelper(needs: HelperNeeds) {
     return answer === null ? sending.askAgain(talk, waiting) : sending.answer(talk, waiting.pendingId, answer === 'yes')
   }
 
-  async function act(talk: Conversation, { want, name: named }: Understood, names: string[]): Told {
+  async function act(talk: Conversation, { want, name: named, isBeyondIt }: Understood, names: string[]): Told {
     const name = named !== null && names.includes(named) ? named : null
     const kind = kindToSend(talk, want, name)
     if (kind) return sending.begin(talk, kind, name)
     if (!(await moveOn(db, talk, NOTHING_WANTED))) return 'not_found'
     const way = WAYS.get(want)
-    return way ? way(talk, name) : reply(talk, (say) => say.notUnderstood)
+    if (way) return way(talk, name)
+    return reply(talk, (say) => (isBeyondIt ? say.cannot : say.notUnderstood))
   }
 
   /** With what `kindToSend` knows, this is all there is. Whatever else a model says changes nothing. */
