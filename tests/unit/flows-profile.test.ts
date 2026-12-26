@@ -185,5 +185,7 @@ describe('the ways to sign in', () => {
     const { flow } = await open({ signOutOthers: yes({ done: true }) })
     await flow.signOutOthers()
     expect(flow.now()).toMatchObject({ show: 'ways', did: 'signed_out_others' })
+    flow.startAgain()
+    expect(flow.now()).toMatchObject({ show: 'ways', did: null })
   })
 })
