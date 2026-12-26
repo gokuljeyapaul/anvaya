@@ -4,6 +4,12 @@ import { relativeIn } from '../support/circles'
 import { APPA_LOGIN, appaJoins, appaTellsAStory, ARJUN, ask, must, QUESTION, storyIn, appaIn } from '../support/people'
 import type { Asked } from '../support/people'
 import { addPhone, newRecoveryCode, passkeyPerson, signInWith, startRecovery, WRONG } from '../support/passkeys'
+import { allThatIsShownTo } from '../support/confirming'
+import { writeTo, writeToAll } from '../support/letters'
+import { createMemory } from '../support/memories'
+import { BAD } from '../support/safety'
+import { hasNew, isNew, markSeen } from '../support/seen'
+import { writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { atHome, daysPass, markHeard } from '../support/home'
@@ -150,5 +156,37 @@ describe('8. Come back', () => {
     const reply = must(await appa('reply', { threadId: thread.id, said }))
     must(await markHeard(arjun, thread.id, heard.id))
     expect(must(await atHome(arjun)).news).toMatchObject([{ kind: 'reply', turnId: reply.id }])
+  })
+
+  it('8.11 A post, a letter or a memory from somebody else is new until this person has opened it. Nobody else is ever told whether they have.', async () => {
+    const { arjun, circle } = asked
+    const meera = await relativeIn(world, circle, 'Meera')
+    const things = [
+      { kind: 'post', id: await writes(arjun, 'The beach', [circle]) },
+      { kind: 'letter', id: must(await writeToAll(arjun, circle, 'For all of you')).id },
+      { kind: 'memory', id: must(await createMemory(arjun, { title: 'Summer', circleIds: [circle.id] })).id },
+    ] as const
+    for (const { kind, id } of things) {
+      expect([await isNew(meera.call, id), await hasNew(meera.call, circle)], kind).toEqual([true, true])
+      const before = await allThatIsShownTo(arjun, circle)
+      must(await markSeen(meera.call, kind, id))
+      expect(await isNew(meera.call, id), kind).toBe(false)
+      expect(await allThatIsShownTo(arjun, circle), 'what the writer is told').toBe(before)
+    }
+    expect(await hasNew(meera.call, circle)).toBe(false)
+  })
+
+  it('8.12 What is their own is never new, nor what came before they were in the circle, nor what they can’t see. A letter is new once it has landed.', async () => {
+    const { arjun, circle } = asked
+    const early = await writes(arjun, 'Before her', [circle])
+    const meera = await relativeIn(world, circle, 'Meera')
+    const [own, held] = [await writes(meera.call, 'My own', [circle]), await writes(arjun, `Words ${BAD}`, [circle])]
+    expect(await Promise.all([early, own, held].map((id) => isNew(meera.call, id)))).toEqual([false, false, undefined])
+    expect(await hasNew(meera.call, circle)).toBe(false)
+
+    const { id } = must(await writeTo(arjun, circle, meera, 'Slowly', { at: new Date(Date.now() + 9e7).toISOString() }))
+    expect(await isNew(meera.call, id)).toBeUndefined()
+    await world.db.query(`update letter_delivery set lands_at = now()`)
+    expect(await isNew(meera.call, id)).toBe(true)
   })
 })

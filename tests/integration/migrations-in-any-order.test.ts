@@ -6,7 +6,7 @@ import { migrate } from '../support/migrate'
  * How the migrations since 0042 reach main, which isn't by number. A database that is there runs them like this, and a
  * new one by number. Every new one gets its place here, also before the branch that brings it is there.
  */
-const REACH_MAIN = `0080 0081 0050 0070 0060 0100 0101 0110 0111 0112 0130 0120 0090 0140`.split(' ')
+const REACH_MAIN = `0080 0081 0050 0070 0060 0100 0101 0110 0111 0112 0130 0120 0090 0140 0160`.split(' ')
 const LAST_IN_ORDER = '0042'
 const numberOf = (file: string) => file.slice(0, 4)
 
