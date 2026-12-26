@@ -20,5 +20,6 @@ do $$
 begin
   if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
   grant select, insert, update, delete on public.hang_up to anvaya_app;
+  grant usage, select on sequence public.hang_up_id_seq to anvaya_app;
   create policy the_app on public.hang_up to anvaya_app using (true) with check (true);
 end $$;
