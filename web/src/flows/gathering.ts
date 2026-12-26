@@ -22,6 +22,8 @@ export interface Part {
   words: Words
   /** Nobody has told this one yet, and somebody still may. */
   isWaiting: boolean
+  /** They were asked and haven't told it. Still welcome when somebody else was asked instead: `useTell(thread.id)`. */
+  mayTell: boolean
   /** Only whoever asked can say "Yes, that's them". Before it nobody else hears the story. */
   mayConfirm: boolean
   /** Whoever asked can ask somebody else instead: `useAsk({ insteadOf: thread.id })`. */
@@ -85,6 +87,7 @@ function partsOf({ threads, waitingFor }: Gathering, me: PersonId): Part[] {
       ...{ thread, story, isWaiting, question: turns.find(({ kind }) => kind === 'question') ?? null },
       replies: turns.filter(({ kind }) => kind === 'reply'),
       words: story ? wordsOf(story) : { is: 'not_allowed' },
+      mayTell: story === null && sideOf === undefined && teller.personId === me,
       mayConfirm: story !== null && !story.speakerConfirmed && isAsker,
       mayHandOver: isWaiting && isAsker,
       mayLeave: sideOf !== undefined && (began || teller.personId === me),

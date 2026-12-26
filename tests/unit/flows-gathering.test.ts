@@ -70,6 +70,19 @@ describe('a question that gathers the family', () => {
     his.flow.close()
   })
 
+  it('lets somebody still tell it when others were asked instead', async () => {
+    const instead = { ...further, askedBy: asker, teller: paati }
+    const waitingFor = [{ threadId: 't3', teller: paati }]
+    const unanswered = { ...first, turns: [turn('q1', 'question')] }
+    const { flow, seen } = open(
+      { seeGathering: gathering([unanswered, instead], { waitingFor }) },
+      { ...ARJUN, id: 'raman' },
+    )
+    await flow.open()
+    expect(seen()).toMatchObject({ waitsForMe: null, parts: [{ mayTell: true, isWaiting: false }, { mayTell: false }] })
+    flow.close()
+  })
+
   it('has nothing to add to until the circle can hear a story', async () => {
     const unsure = { ...first, turns: [turn('q1', 'question'), turn('s1', 'story', { speakerConfirmed: false })] }
     const { flow, seen, backend } = open({ seeGathering: gathering([unsure]), confirmSpeaker: no('offline') })
