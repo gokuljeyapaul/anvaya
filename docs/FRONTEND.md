@@ -222,6 +222,13 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `thing.translate`                                                     | Having a letter translated                                                                     |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
+The globe, on any page:
+
+| Step              | On what                                                                  |
+| ----------------- | ------------------------------------------------------------------------ |
+| `language.open`   | Optional. What opens the list. Left out while there is only one language |
+| `language.choose` | Each language, by its own name                                           |
+
 The name of a field may be on the field itself, or on what is around it.
 
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
@@ -239,6 +246,95 @@ The name of a field may be on the field itself, or on what is around it.
 - **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
 - **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most. [Where to find help](#where-to-find-help) has the numbers and the words.
 - `shareLink(url, text)` needs both, and says what came of it.
+
+### Words in every language
+
+The globe changes the whole app to another language, before signing in and after. [INTERNATIONAL.md](INTERNATIONAL.md#the-languages-of-the-app) says how the words are made and who checks them.
+
+**1. Write the English so that it can be translated,** in the design's `src/copy/en.ts`:
+
+```ts
+import type { Language } from '@anvaya/shared'
+import { byPeople, say } from '../../../web/src/flows/say'
+
+export const en = {
+  send: 'Send',
+  title: say('{from} invites you'),
+  people: say({ one: 'Only you', other: '{count} people' }),
+  agree: byPeople('I agree. Send it'),
+}
+/** For whoever translates: who reads a part, and when. */
+export const about = { title: 'On the page behind an invitation. They may not know the app yet.' }
+/** Languages in which people checked all of `byPeople`. */
+export const forLinks: Language[] = []
+```
+
+- Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
+- `byPeople` is for help, consent and the yes to AI with its answers, the check for harm and what is held, privacy, reporting, and what children may do. It takes one sentence or a whole group. A test looks for forgotten ones, but only by a few words.
+- A name can be filled in, and never a word such as "post" or "letter": give each its own sentence.
+
+**2. Connect it once,** in `src/copy/index.ts`. A design in `web-grey/` takes `speakIn` from `'../../../web/src/flows'`:
+
+```ts
+/// <reference types="vite/client" />
+import { speakIn } from '../flows'
+import { en, forLinks } from './en'
+
+const ADDRESSES = import.meta.glob<string>('./languages/*.json', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
+})
+export const { useWords, useLanguage } = speakIn(en, ADDRESSES, forLinks)
+```
+
+**3. Take the words in each component,** and never import `en` there: `const words = useWords()`, then `words.send`, `words.title({ from: 'Meera' })` and `words.people({ count: 3 })`. What isn't a component gets them handed in.
+
+- Numbers and lists follow the language by themselves: `words.for({ names: ['Meera', 'Arjun'] })`. For a day or a country, give a function that gets the language of the sentence: `{ day: (tag) => new Intl.DateTimeFormat(tag, { dateStyle: 'long' }).format(at) }`, or `{ country: countryIn('IN') }`. For a day on its own, take `state.tag`.
+- A sentence without a translation is English. `state.langs` has the same shape as the words, and says which: `<p lang={langs.agree}>{words.agree}</p>`. Set it at least on whatever stands in `byPeople`, so that a screen reader says it right.
+
+**4. Draw the globe,** on every page, also for whoever is signed out and behind a private link. This one has no looks:
+
+```tsx
+function Globe() {
+  const [{ options, language, loading, isByAi, trouble, words }, flow] = useLanguage()
+  if (options.length < 2) return null
+  return (
+    <details>
+      <summary data-step="language.open" aria-label={words.language.choose}>
+        🌐 {options.find((one) => one.language === language)?.name}
+      </summary>
+      {options.map((one) => (
+        <button
+          key={one.language}
+          lang={one.tag}
+          aria-pressed={one.language === language}
+          disabled={one.language === loading}
+          onClick={() => void flow.choose(one.language)}
+          data-step="language.choose"
+        >
+          {one.name}
+        </button>
+      ))}
+      <p>{words.language.alsoStories}</p>
+      {isByAi && <p>{words.language.byAi}</p>}
+      {trouble && <p role="status">{words.language.trouble[trouble]}</p>}
+    </details>
+  )
+}
+```
+
+- Show the name of the language beside the globe, always in its own letters: whoever is lost in the wrong language can read only that.
+- While `isByAi`, say that AI translated it. The words are in `web/src/copy/en.ts`.
+- At the very top, draw nothing while `isReady` is false, or English flashes first. That is 3 seconds at most.
+- **Which language it is, nobody has to tell it.** It listens to the requests. In this order: what was chosen in this tab, then the profile or the private link, then what this phone kept, then the languages of the phone, then English.
+- **Choosing also changes `language` in the profile,** and with it the language somebody reads stories in. If the app doesn't have that language yet, such as Marathi, the profile stays as it is. Say so beside the globe, as in the example. A choice behind a private link stays on that phone.
+- **Behind a private link** there are only the languages in `forLinks`, because nobody can agree to what they can't read. Otherwise that page is in English, and `options` leaves the others out. The flow sees to it, also when the list is wrong.
+- `<html lang>` and `dir` are set. A recording or a half-typed text survives a change, because nothing is loaded again.
+- For a new account or person, `state.language` is a good first choice in the field for the language.
+- Where a page can be [heard](#appa-answers), the recording stays in the language of the link.
+
+**5. Look for what doesn't fit.** Indian languages are often longer. Type `localStorage.setItem('anvaya.language', 'en-XA')` into the browser's console and load again: every word is now 40% longer. Nobody is offered that. `removeItem` ends it.
 
 ### Words for what went wrong
 
@@ -307,6 +403,14 @@ Before anything that can't be undone, and before a change to a way in, ask for a
 ### Home
 
 No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, the last to reach them first. `markHeard` takes the `turnId` of the last turn the screen showed them, so a reply that comes while they listen is still new. `seeEnvelopes` has the letters on their way.
+
+For the ring of circles, each one from `seeCircles` has:
+
+- `pinned`, from 1 to 3, or null. The list itself is always oldest first, so put the pinned ones in front by this number.
+- `lastArrivedAt`, when the newest thing on that circle's timeline arrived for this person, or null. It is exactly `arrivedAt` of its first entry in `seeCircleTimeline`, and their own things count too.
+- `hasNew`, when something from there is in `seeNews`. It goes with `markHeard`. Posts, memories and letters move `lastArrivedAt` and never `hasNew`, because nobody says yet that they have seen them.
+
+`pinCircles` takes all of the pinned ones at once, in order. Send the whole list each time, also to take one away. Nobody else is told. For `too_many_circles`, from `startCircle` and `acceptInvitation`, say that they are in as many circles as one person can be, and that leaving one makes room. The invitation stays good.
 
 ### Appa answers
 
@@ -529,6 +633,10 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | Choosing a name, for anybody or a circle                                                                                            | Any text                                                             | No web address and no new line: `invalid_request`                                                                                                     |
 | `invite`                                                                                                                            |                                                                      | Can be `too_many_tries`, after 30 in a day                                                                                                            |
 | `join`                                                                                                                              |                                                                      | Can be `wrong_credentials` or `too_many_tries`, exactly as `signIn`                                                                                   |
+| **Circles at home**                                                                                                                 |                                                                      |                                                                                                                                                       |
+| `seeCircles`                                                                                                                        |                                                                      | New for each: `pinned`, `lastArrivedAt` and `hasNew`                                                                                                  |
+| `pinCircles`                                                                                                                        |                                                                      | New: `PUT /me/pinned-circles` with `{ circleIds }`                                                                                                    |
+| `startCircle`, `acceptInvitation`                                                                                                   |                                                                      | New refusal `too_many_circles`                                                                                                                        |
 | **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
 | `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
 | `seeThread`, `seeNews`                                                                                                              |                                                                      | New, and left out unless it is a side: `sideOf`                                                                                                       |
