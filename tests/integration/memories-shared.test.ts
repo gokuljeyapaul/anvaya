@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { leaveCircle, relativeIn, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { everything } from '../support/housekeeping'
+import { minutesPass } from '../support/letter-drafts'
 import { letterWorld, removeLetter, seeLetter, twoWriters, writeTo } from '../support/letters'
 import type { LetterWorld, Writers } from '../support/letters'
 import { jpeg } from '../support/made/jpeg'
@@ -136,6 +137,9 @@ describe('what somebody sees in a shared memory', () => {
     expect(await look(kavya, id)).toEqual({ puts: [], someForOthers: false })
     must(await removeLetter(meera.call, letterId))
     await world.settle()
+    // Open screens hear for a day which letter went, and that says nothing else.
+    await minutesPass(world, 24 * 60 + 1)
+    await world.tick()
     expect(JSON.stringify(await everything(world))).not.toContain(letterId)
   })
 })

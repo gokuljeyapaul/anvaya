@@ -108,7 +108,11 @@ export function createLinks({ db, files, report, now }: LinksNeeds) {
   }
 
   const known: FilesPort = {
-    ...files,
+    uploadLink: (file) => files.uploadLink(file),
+    write: (file) => files.write(file),
+    writeStream: (file) => files.writeStream(file),
+    copy: (from, to) => files.copy(from, to),
+    list: (page) => files.list(page),
     playLink: async (path) => files.playLink(await placeOf(path)),
     exists: async (path) => files.exists(await placeOf(path)),
     size: async (path) => files.size(await placeOf(path)),

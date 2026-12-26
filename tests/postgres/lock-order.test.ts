@@ -67,6 +67,7 @@ async function meet(one: Write, other: Write, who: () => Promise<People>): Promi
     const { at, goOn, ends } = await port.stop(() => one(family, { ...server, ...outside }), {
       after,
       onlyHolding: true,
+      onlyLocking: true,
     })
     if (at === null) {
       // Nothing stopped it and nobody was in its way, or a refusal would prove nothing.
