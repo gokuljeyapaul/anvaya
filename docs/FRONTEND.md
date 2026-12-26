@@ -135,6 +135,7 @@ Any design may use these, or better ones that are as plain. The flow's name for 
 |                     | `not_found`        | This isn't there, or it isn't open to you.                                                   |
 |                     | `failed`           | That didn't work. Please try again in a moment.                                              |
 | Signing in          | `wrong`            | That email and password don't go together. Please check both.                                |
+|                     | `no_passkey`       | No passkey came from this phone. Try again, or use your email and password.                  |
 |                     | `too_many_tries`   | Too many wrong tries today. Please come back tomorrow.                                       |
 | Asking              | `check_needed`     | [What is shared is checked first](#what-is-shared-is-checked-first), with "I agree. Send it" |
 |                     | `too_many_links`   | That's all the private links for today. You can ask them tomorrow, or today if they join.    |
