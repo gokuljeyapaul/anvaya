@@ -26,7 +26,8 @@
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   gap: 16px 6px;
 }
-.people li {
+.people li,
+.people li button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -35,6 +36,17 @@
   font-size: 0.9375rem;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+.people li button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+.people li button[aria-expanded='true'] b {
+  text-decoration: underline;
 }
 
 .orbit {

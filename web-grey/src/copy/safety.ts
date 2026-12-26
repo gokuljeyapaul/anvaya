@@ -57,6 +57,7 @@ export const safety = {
     openName: {
       person: 'Something is wrong with this name or picture',
       circle: 'Something is wrong with the name of this circle',
+      thread: 'Something is wrong with this title',
     },
     title: 'What is wrong?',
     text: "You won't see it any more. We tell nobody that you said so.",

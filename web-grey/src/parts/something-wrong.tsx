@@ -19,8 +19,8 @@ export function SomethingWrong({ what: { kind, id }, by, me }: SomethingWrongPro
   )
 }
 
-/** Of a circle, or of somebody in it. */
-export function WrongName({ kind, id }: { kind: 'person' | 'circle'; id: string }) {
+/** Of a circle, of somebody in it, or the title of a story. */
+export function WrongName({ kind, id }: { kind: 'person' | 'circle' | 'thread'; id: string }) {
   const [{ words: copy, langs }] = useLanguage()
   return (
     <Link
