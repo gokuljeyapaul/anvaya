@@ -3,6 +3,131 @@
   "byAi": {
     "checked": null,
     "sentences": {
+      "answer.hello.rest": {
+        "en": "{from} has a question for you",
+        "to": "{from} அவர்கள் உங்களிடம் ஒரு கேள்வி கேட்டுள்ளனர்",
+        "unread": true
+      },
+      "answer.open": {
+        "en": "Listen",
+        "to": "கேளுங்கள்",
+        "unread": true
+      },
+      "answer.openHint": {
+        "en": "Press the big button to hear it.",
+        "to": "கேட்கப் பெரிய பட்டனை அழுத்துங்கள்.",
+        "unread": true
+      },
+      "answer.see": {
+        "en": "Open",
+        "to": "திறக்கவும்",
+        "unread": true
+      },
+      "answer.seeHint": {
+        "en": "Press the big button to see it.",
+        "to": "பார்க்கப் பெரிய பட்டனை அழுத்துங்கள்.",
+        "unread": true
+      },
+      "answer.asks": {
+        "en": "{from} asks",
+        "to": "{from} கேட்கிறார்கள்",
+        "unread": true
+      },
+      "answer.again": {
+        "en": "Hear the question again",
+        "to": "கேள்வியை மீண்டும் கேளுங்கள்",
+        "unread": true
+      },
+      "answer.readAloud": {
+        "en": "Hear it read by AI",
+        "to": "AI வாசிப்பதைப் கேளுங்கள்",
+        "unread": true
+      },
+      "answer.byAi": {
+        "en": "Written or read by AI",
+        "to": "எழுத்து வடிவிலோ அல்லது AI வாசிப்பிலோ",
+        "unread": true
+      },
+      "answer.onlySpoken": {
+        "en": "Press to hear the question again.",
+        "to": "கேள்வியை மீண்டும் கேட்க அழுத்தவும்.",
+        "unread": true
+      },
+      "answer.playing": {
+        "en": "This is the question.",
+        "to": "இதுதான் கேள்வி.",
+        "unread": true
+      },
+      "answer.idle": {
+        "en": "Now press and talk",
+        "to": "இப்போது அழுத்திப் பேசுங்கள்",
+        "unread": true
+      },
+      "answer.send": {
+        "en": "Send it to {name}",
+        "to": "{name} அவர்களுக்கு அனுப்புங்கள்",
+        "unread": true
+      },
+      "answer.sending.title": {
+        "en": "Sending your story",
+        "to": "உங்கள் கதையை அனுப்புகிறோம்",
+        "unread": true
+      },
+      "answer.sending.text": {
+        "en": "Please leave this page open for a moment.",
+        "to": "தயவுசெய்து இந்த பக்கத்தை சிறிது நேரம் திறந்து வைத்திருங்கள்.",
+        "unread": true
+      },
+      "answer.kept.title": {
+        "en": "Your story is safe on this phone",
+        "to": "உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது",
+        "unread": true
+      },
+      "answer.kept.text": {
+        "en": "It isn't sent yet. It goes by itself as soon as it can, also when you open this page again later.",
+        "to": "இது இன்னும் அனுப்பப்படவில்லை. முடிந்தவுடன் இது தானாகவே சென்றுவிடும், நீங்கள் பிறகு இந்தப் பக்கத்தை மீண்டும் திறக்கும்போதும் சென்றுவிடும்.",
+        "unread": true
+      },
+      "answer.kept.now": {
+        "en": "Send it now",
+        "to": "இப்போதே அனுப்புங்கள்",
+        "unread": true
+      },
+      "answer.refused.title": {
+        "en": "We couldn't send your story",
+        "to": "உங்கள் கதையை எங்களால் அனுப்ப முடியவில்லை",
+        "unread": true
+      },
+      "answer.refused.text": {
+        "en": "It is still safe on this phone, and you can hear it. Please call whoever asked you, and ask for a new link.",
+        "to": "இது இன்னும் இந்தப் போனில் பாதுகாப்பாக உள்ளது, நீங்கள் அதைக் கேட்கலாம். தயவுசெய்து உங்களைக் கேட்டவரை அழைத்து, புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
+        "unread": true
+      },
+      "answer.thanks.title": {
+        "en": "Thank you",
+        "to": "நன்றி",
+        "unread": true
+      },
+      "answer.thanks.text": {
+        "en": "Your story is on its way to {name}. You can close this page.",
+        "to": "உங்கள் கதை {name} அவர்களுக்கு அனுப்பப்பட்டுக்கொண்டிருக்கிறது. நீங்கள் இந்தப் பக்கத்தை மூடலாம்.",
+        "unread": true
+      },
+      "answer.whoAsked": {
+        "en": "your family",
+        "to": "உங்கள் குடும்பத்தினர்",
+        "unread": true
+      },
+      "answer.unusable.title": {
+        "en": "This link is closed",
+        "to": "இந்த லிங்க் மூடப்பட்டுவிட்டது",
+        "unread": true
+      },
+      "answer.unusable.text": {
+        "en": "Perhaps you have answered already, or it is more than a week old. Please ask for a new one.",
+        "to": "ஒருவேளை நீங்கள் ஏற்கனவே பதில் அளித்திருக்கலாம், அல்லது இது ஒரு வாரத்துக்கும் மேற்பட்ட பழையதாக இருக்கலாம். தயவுசெய்து புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
+        "unread": true
+      },
       "account.name": {
         "en": "Your name",
         "to": "உங்கள் பெயர்",
@@ -98,6 +223,11 @@
         "to": "பாஸ்கீ உருவாக்கப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
         "unread": true
       },
+      "signUp.trouble.too_many_circles": {
+        "en": "You are in as many circles as one person can be. When you leave one, there is room again.",
+        "to": "ஒருவர் இருக்கக்கூடிய அதிகபட்ச வட்டங்களில் நீங்கள் இணைந்துள்ளீர்கள். ஒன்றை விட்டு வெளியேறினால், மீண்டும் இடம் கிடைக்கும்.",
+        "unread": true
+      },
       "signUp.trouble.offline": {
         "en": "No connection. Please try again.",
         "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
@@ -181,6 +311,11 @@
       "start.trouble.failed": {
         "en": "That didn't work. Please try again in a moment.",
         "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "start.trouble.too_many_circles": {
+        "en": "You are in as many circles as one person can be. When you leave one, there is room again.",
+        "to": "ஒருவர் இருக்கக்கூடிய அதிகபட்ச வட்டங்களில் நீங்கள் இணைந்துள்ளீர்கள். ஒன்றை விட்டு வெளியேறினால், மீண்டும் இடம் கிடைக்கும்.",
         "unread": true
       },
       "start.onlyYou": {
@@ -398,6 +533,11 @@
         "to": "பாஸ்கீ உருவாக்கப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
         "unread": true
       },
+      "join.trouble.too_many_circles": {
+        "en": "You are in as many circles as one person can be. When you leave one, there is room again.",
+        "to": "ஒருவர் இருக்கக்கூடிய அதிகபட்ச வட்டங்களில் நீங்கள் இணைந்துள்ளீர்கள். ஒன்றை விட்டு வெளியேறினால், மீண்டும் இடம் கிடைக்கும்.",
+        "unread": true
+      },
       "join.trouble.offline": {
         "en": "No connection. Please try again.",
         "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
@@ -506,6 +646,106 @@
       "tell.see": {
         "en": "See it",
         "to": "பாருங்கள்",
+        "unread": true
+      },
+      "children.name": {
+        "en": "Nickname",
+        "to": "செல்லப் பெயர்",
+        "unread": true
+      },
+      "children.age": {
+        "en": "How old are they?",
+        "to": "அவர்களுக்கு வயது என்ன?",
+        "unread": true
+      },
+      "children.ages.0-3": {
+        "en": "Up to 3 years",
+        "to": "3 வயது வரை",
+        "unread": true
+      },
+      "children.ages.4-6": {
+        "en": "4 to 6 years",
+        "to": "4 முதல் 6 வயது வரை",
+        "unread": true
+      },
+      "children.ages.7-9": {
+        "en": "7 to 9 years",
+        "to": "7 முதல் 9 வயது வரை",
+        "unread": true
+      },
+      "children.ages.10-12": {
+        "en": "10 to 12 years",
+        "to": "10 முதல் 12 வயது வரை",
+        "unread": true
+      },
+      "children.circle": {
+        "en": "In which circle?",
+        "to": "எந்தக் குழுவில்?",
+        "unread": true
+      },
+      "children.making": {
+        "en": "One moment…",
+        "to": "ஒரு நிமிடம் காத்திருங்கள்…",
+        "unread": true
+      },
+      "children.not": {
+        "en": "Not now",
+        "to": "இப்போது வேண்டாம்",
+        "unread": true
+      },
+      "children.change": {
+        "en": "Change nickname or age",
+        "to": "செல்லப் பெயர் அல்லது வயதை மாற்றவும்",
+        "unread": true
+      },
+      "children.save": {
+        "en": "Save",
+        "to": "சேமிக்கவும்",
+        "unread": true
+      },
+      "children.saved": {
+        "en": "Saved.",
+        "to": "சேமிக்கப்பட்டது.",
+        "unread": true
+      },
+      "children.share": {
+        "en": "Share something for {name}",
+        "to": "{name} அவர்களுக்கு எதையாவது பகிரவும்",
+        "unread": true
+      },
+      "children.ask": {
+        "en": "Ask something for {name}",
+        "to": "{name} அவர்களுக்கு எதையாவது கேட்கவும்",
+        "unread": true
+      },
+      "children.shared": {
+        "en": "What you shared",
+        "to": "நீங்கள் பகிர்ந்தவை",
+        "unread": true
+      },
+      "children.trouble.name": {
+        "en": "That can't be a nickname. Please write it without a web address.",
+        "to": "இதைச் செல்லப் பெயராக வைக்க முடியாது. இணையதள முகவரி இல்லாமல் எழுதவும்.",
+        "unread": true
+      },
+      "children.trouble.offline": {
+        "en": "No connection. Nothing has changed.",
+        "to": "இணைய இணைப்பு இல்லை. எதுவும் மாறவில்லை.",
+        "unread": true
+      },
+      "children.trouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "children.trouble.not_found": {
+        "en": "That isn't possible here any more.",
+        "to": "இங்கே இது இனி சாத்தியமில்லை.",
+        "unread": true
+      },
+      "children.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
         "unread": true
       },
       "circle.people": {
@@ -992,6 +1232,226 @@
       "instead.text": {
         "en": "They get this same question. Whoever you asked first can still tell it too.",
         "to": "அவர்களுக்கு இதே கேள்வி வரும். நீங்கள் முதலில் கேட்டவரும் இன்னும் சொல்ல முடியும்.",
+        "unread": true
+      },
+      "lend.open": {
+        "en": "Lend your voice",
+        "to": "உங்கள் குரலை வழங்கவும்",
+        "unread": true
+      },
+      "lend.title": {
+        "en": "Stories in your voice",
+        "to": "உங்கள் குரலில் கதைகள்",
+        "unread": true
+      },
+      "lend.record": {
+        "en": "Read a few lines aloud",
+        "to": "சில வரிகளைச் சத்தமாக வாசிக்கவும்.",
+        "unread": true
+      },
+      "lend.recordAgain": {
+        "en": "Record your voice again, if you like",
+        "to": "உங்களுக்கு விருப்பமென்றால், உங்கள் குரலை மீண்டும் பதிவு செய்யவும்",
+        "unread": true
+      },
+      "lend.lines": {
+        "en": "It rained all night. In the morning the garden was full of birds, and the whole house smelled of coffee.",
+        "to": "இரவு முழுவதும் மழை பெய்தது. காலையில் தோட்டம் முழுவதும் பறவைகள் இருந்தன, வீடு முழுவதும் காபி வாசனை வீசியது.",
+        "unread": true
+      },
+      "lend.limit": {
+        "en": "Between 3 and 14 seconds, in a quiet room. Any words will do.",
+        "to": "அமைதியான அறையில், 3 முதல் 14 வினாடிகளுக்குள். எந்த வார்த்தைகளாக இருந்தாலும் பரவாயில்லை.",
+        "unread": true
+      },
+      "lend.circles": {
+        "en": "In which circles?",
+        "to": "எந்த வட்டங்களில்?",
+        "unread": true
+      },
+      "lend.noCircle": {
+        "en": "You can lend your voice once you are in a circle.",
+        "to": "நீங்கள் ஒரு வட்டத்தில் இணைந்த பிறகு உங்கள் குரலை வழங்கலாம்.",
+        "unread": true
+      },
+      "lend.going": {
+        "en": "One moment… Please leave this page open.",
+        "to": "ஒரு நிமிடம்... தயவுசெய்து இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள்.",
+        "unread": true
+      },
+      "lend.since": {
+        "en": "Since {day}",
+        "to": "{day} முதல்",
+        "unread": true
+      },
+      "lend.changeIt": {
+        "en": "Change the circles or the recording",
+        "to": "வட்டங்களை அல்லது பதிவை மாற்றவும்",
+        "unread": true
+      },
+      "lend.trouble.too_short": {
+        "en": "That was too short. Please talk for at least three seconds.",
+        "to": "இது மிகக் குறைவாக உள்ளது. தயவுசெய்து குறைந்தது மூன்று வினாடிகள் பேசவும்.",
+        "unread": true
+      },
+      "lend.trouble.sample_refused": {
+        "en": "That recording can't be used. Please record it once more.",
+        "to": "இந்தப் பதிவைப் பயன்படுத்த முடியாது. தயவுசெய்து மீண்டும் ஒருமுறை பதிவு செய்யவும்.",
+        "unread": true
+      },
+      "lend.trouble.storage_full": {
+        "en": "There is no more room for your recordings. Delete one first.",
+        "to": "உங்கள் பதிவுகளுக்கு இனி இடம் இல்லை. முதலில் ஒன்றை நீக்கவும்.",
+        "unread": true
+      },
+      "lend.trouble.too_many_files": {
+        "en": "You have sent as much as one can in a day. Try again tomorrow.",
+        "to": "ஒரு நாளில் அனுப்பக்கூடிய அளவு பதிவுகளை அனுப்பிவிட்டீர்கள். நாளை மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "lend.trouble.offline": {
+        "en": "No connection. Nothing has changed, and your recording is still here.",
+        "to": "இணைய இணைப்பு இல்லை. எதுவும் மாறவில்லை, உங்கள் பதிவு இன்னும் இங்கே உள்ளது.",
+        "unread": true
+      },
+      "lend.trouble.signed_out": {
+        "en": "You were signed out. Sign in, and try again. Your recording is still here.",
+        "to": "நீங்கள் கணக்கிலிருந்து வெளியேறிவிட்டீர்கள். உள்நுழைந்து மீண்டும் முயற்சிக்கவும். உங்கள் பதிவு இன்னும் இங்கே உள்ளது.",
+        "unread": true
+      },
+      "lend.trouble.not_found": {
+        "en": "You aren't in one of those circles any more. Please load this page again.",
+        "to": "நீங்கள் அந்த வட்டங்களில் ஒன்றில் இனி இல்லை. தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "lend.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment. Nothing has changed.",
+        "to": "அது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும். எதுவும் மாறவில்லை.",
+        "unread": true
+      },
+      "aloud.open": {
+        "en": "Stories read aloud",
+        "to": "சத்தமாக வாசிக்கப்படும் கதைகள்",
+        "unread": true
+      },
+      "aloud.title": {
+        "en": "Stories read aloud",
+        "to": "சத்தமாக வாசிக்கப்படும் கதைகள்",
+        "unread": true
+      },
+      "aloud.text": {
+        "en": "Choose a tale, and AI reads it for everybody in this circle.",
+        "to": "ஒரு கதையைத் தேர்ந்தெடுங்கள், AI அதை இந்த வட்டத்திலுள்ள அனைவருக்கும் வாசித்துக் காட்டும்.",
+        "unread": true
+      },
+      "aloud.voices": {
+        "en": "Who lent their voice",
+        "to": "யார் தங்கள் குரலை வழங்கினார்கள்",
+        "unread": true
+      },
+      "aloud.you": {
+        "en": "You",
+        "to": "நீங்கள்",
+        "unread": true
+      },
+      "aloud.noVoices": {
+        "en": "Nobody has lent a voice here that you could use. A tale can still be read in a standard voice.",
+        "to": "நீங்கள் பயன்படுத்தக்கூடிய வகையில் யாரும் தங்கள் குரலை வழங்கவில்லை. இருந்தாலும், ஒரு கதையைச் சாதாரணக் குரலில் வாசிக்க முடியும்.",
+        "unread": true
+      },
+      "aloud.tales": {
+        "en": "Choose a tale",
+        "to": "ஒரு கதையைத் தேர்ந்தெடுங்கள்",
+        "unread": true
+      },
+      "aloud.language": {
+        "en": "In which language?",
+        "to": "எந்த மொழியில்?",
+        "unread": true
+      },
+      "aloud.voice": {
+        "en": "In whose voice?",
+        "to": "யாருடைய குரலில்?",
+        "unread": true
+      },
+      "aloud.standard": {
+        "en": "A standard voice",
+        "to": "ஒரு சாதாரணக் குரல்",
+        "unread": true
+      },
+      "aloud.go": {
+        "en": "Have it read",
+        "to": "வாசிக்கச் செய்யுங்கள்",
+        "unread": true
+      },
+      "aloud.going": {
+        "en": "One moment…",
+        "to": "ஒரு நிமிடம் காத்திருங்கள்…",
+        "unread": true
+      },
+      "aloud.readings": {
+        "en": "Read so far",
+        "to": "இதுவரை வாசிக்கப்பட்டவை",
+        "unread": true
+      },
+      "aloud.none": {
+        "en": "Nothing has been read here yet.",
+        "to": "இங்கு இன்னும் எதுவும் வாசிக்கப்படவில்லை.",
+        "unread": true
+      },
+      "aloud.noTitle": {
+        "en": "A tale that is no longer on our shelf",
+        "to": "எங்கள் அலமாரியில் இப்போது இல்லாத ஒரு கதை",
+        "unread": true
+      },
+      "aloud.story": {
+        "en": "A story from this circle",
+        "to": "இந்த வட்டத்திலிருந்து ஒரு கதை",
+        "unread": true
+      },
+      "aloud.play": {
+        "en": "Listen to {title}",
+        "to": "{title} கதையைக் கேளுங்கள்",
+        "unread": true
+      },
+      "aloud.status.waiting": {
+        "en": "AI is reading it. This can take a few minutes.",
+        "to": "AI அதை வாசித்துக் கொண்டிருக்கிறது. இதற்குச் சில நிமிடங்கள் ஆகலாம்.",
+        "unread": true
+      },
+      "aloud.status.failed": {
+        "en": "It couldn't be read. You can ask for it again.",
+        "to": "அதை வாசிக்க முடியவில்லை. நீங்கள் அதை மீண்டும் கேட்கலாம்.",
+        "unread": true
+      },
+      "aloud.status.daily_limit": {
+        "en": "That is all AI can read today. It comes on another day.",
+        "to": "இன்று AI-ஆல் வாசிக்க முடிந்தது இவ்வளவுதான். மற்றவை வேறொரு நாளில் வரும்.",
+        "unread": true
+      },
+      "aloud.delete": {
+        "en": "Delete it for everybody",
+        "to": "அனைவருக்கும் இதை நீக்குங்கள்.",
+        "unread": true
+      },
+      "aloud.trouble.offline": {
+        "en": "No connection. Nothing has changed.",
+        "to": "இணைய இணைப்பு இல்லை. எதுவும் மாறவில்லை.",
+        "unread": true
+      },
+      "aloud.trouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "aloud.trouble.not_found": {
+        "en": "It isn't here any more.",
+        "to": "இது இனி இங்கே இல்லை.",
+        "unread": true
+      },
+      "aloud.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
         "unread": true
       },
       "me.title": {
@@ -1659,6 +2119,16 @@
         "to": "இது {names} அவர்களுக்கு ஏற்கனவே சென்றுவிட்டது. இப்போது மற்றவர்களுக்கு மட்டும் செல்கிறது.",
         "unread": true
       },
+      "post.needMyCity": {
+        "en": "Slow post needs to know your city. You can also share it now, or on a day.",
+        "to": "தாமதமான பதிவிற்கு உங்கள் ஊர் எது என்று தெரிய வேண்டும். அல்லது நீங்கள் இதை இப்போதோ அல்லது ஒரு குறிப்பிட்ட நாளிலோ பகிரலாம்.",
+        "unread": true
+      },
+      "post.needCity": {
+        "en": "Slow post needs to know the city of {names}. You can also share it now, or on a day.",
+        "to": "தாமதமான பதிவிற்கு {names} அவர்கள் இருக்கும் ஊர் எது என்று தெரிய வேண்டும். அல்லது நீங்கள் இதை இப்போதோ அல்லது ஒரு குறிப்பிட்ட நாளிலோ பகிரலாம்.",
+        "unread": true
+      },
       "post.myCity": {
         "en": "Say where you live",
         "to": "நீங்கள் எங்கே வசிக்கிறீர்கள் என்று சொல்லுங்கள்",
@@ -1785,8 +2255,8 @@
         "unread": true
       },
       "mine.circlesNote": {
-        "en": "Tap a circle to share it there, or to take it back from there. What somebody has seen, they have seen.",
-        "to": "ஒரு குழுவைத் தட்டி அதை அங்கு பகிருங்கள் அல்லது அங்கிருந்து அதை எடுத்துக்கொள்ளுங்கள். யாராவது பார்த்துவிட்டால், அவர்கள் பார்த்துவிட்டார்கள்.",
+        "en": "Tap a circle to share it there, or to take it back from there.",
+        "to": "ஒரு வட்டத்தைத் தொட்டு அதை அங்கு பகிருங்கள், அல்லது அங்கிருந்து அதைத் திரும்பப் பெறுங்கள்.",
         "unread": true
       },
       "mine.left": {
@@ -1982,6 +2452,386 @@
       "envelopes.lands": {
         "en": "It comes on {day}",
         "to": "இது {day} அன்று வரும்",
+        "unread": true
+      },
+      "shelf.choose": {
+        "en": "Put it on {name}'s shelf",
+        "to": "இதை {name} அவர்களின் அலமாரியில் வையுங்கள்",
+        "unread": true
+      },
+      "shelf.title": {
+        "en": "A story for {name}",
+        "to": "{name} அவர்களுக்கான ஒரு கதை",
+        "unread": true
+      },
+      "shelf.name": {
+        "en": "What should it be called?",
+        "to": "இதற்கு என்ன பெயர் வைக்க வேண்டும்?",
+        "unread": true
+      },
+      "shelf.nameHint": {
+        "en": "{name} finds it under this title.",
+        "to": "{name} அவர்கள் இந்தத் தலைப்பின் கீழ் இதைக் காண்பார்கள்.",
+        "unread": true
+      },
+      "shelf.look": {
+        "en": "Look at it first",
+        "to": "முதலில் இதைப் பாருங்கள்",
+        "unread": true
+      },
+      "shelf.looking": {
+        "en": "One moment…",
+        "to": "ஒரு நிமிடம் காத்திருங்கள்…",
+        "unread": true
+      },
+      "shelf.from": {
+        "en": "{name} tells it",
+        "to": "{name} அவர்கள் சொல்கிறார்கள்",
+        "unread": true
+      },
+      "shelf.play": {
+        "en": "Hear the story",
+        "to": "கதையைக் கேளுங்கள்",
+        "unread": true
+      },
+      "shelf.put": {
+        "en": "Put it on the shelf",
+        "to": "அலமாரியில் வையுங்கள்",
+        "unread": true
+      },
+      "shelf.putting": {
+        "en": "One moment…",
+        "to": "ஒரு நிமிடம் காத்திருங்கள்…",
+        "unread": true
+      },
+      "shelf.rename": {
+        "en": "Another title",
+        "to": "மற்றொரு தலைப்பு",
+        "unread": true
+      },
+      "shelf.done.title": {
+        "en": "It is on {name}'s shelf",
+        "to": "இது {name} அவர்களின் ஷெல்ஃபில் உள்ளது",
+        "unread": true
+      },
+      "shelf.done.text": {
+        "en": "{name} finds it as “{title}”.",
+        "to": "{name} அவர்களுக்கு இது “{title}” என்று தெரியும்.",
+        "unread": true
+      },
+      "shelf.done.back": {
+        "en": "To {name}",
+        "to": "{name} அவர்களுக்கு",
+        "unread": true
+      },
+      "shelf.onIt": {
+        "en": "On the shelf",
+        "to": "ஷெல்ஃபில் உள்ளது",
+        "unread": true
+      },
+      "shelf.none": {
+        "en": "Nothing yet. Open a story that was told aloud, and choose it there.",
+        "to": "இன்னும் எதுவும் இல்லை. சத்தமாகச் சொல்லப்பட்ட ஒரு கதையைத் திறந்து, அங்கே அதைத் தேர்வு செய்யுங்கள்.",
+        "unread": true
+      },
+      "shelf.again": {
+        "en": "Look at it again",
+        "to": "மீண்டும் பாருங்கள்",
+        "unread": true
+      },
+      "shelf.off": {
+        "en": "Take it off",
+        "to": "அதை நீக்குங்கள்",
+        "unread": true
+      },
+      "shelf.trouble.title": {
+        "en": "That can't be a title. Please write a few words, without a web address.",
+        "to": "இது தலைப்பாக இருக்க முடியாது. இணைய முகவரி இல்லாமல் சில வார்த்தைகளை எழுதுங்கள்.",
+        "unread": true
+      },
+      "shelf.trouble.offline": {
+        "en": "No connection. Please try again.",
+        "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "shelf.trouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "shelf.trouble.not_found": {
+        "en": "This story isn't here any more.",
+        "to": "இந்தக் கதை இனி இங்கே இல்லை.",
+        "unread": true
+      },
+      "shelf.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "view.give": {
+        "en": "Give {name} the phone",
+        "to": "{name} அவர்களுக்குப் போனைக் கொடுங்கள்.",
+        "unread": true
+      },
+      "view.before.title": {
+        "en": "A phone for {name}",
+        "to": "{name} அவர்களுக்கான போன்",
+        "unread": true
+      },
+      "view.before.yes": {
+        "en": "Give it now",
+        "to": "இப்போது கொடுங்கள்",
+        "unread": true
+      },
+      "view.before.no": {
+        "en": "Not now",
+        "to": "இப்போது வேண்டாம்",
+        "unread": true
+      },
+      "view.before.ways": {
+        "en": "Add a password or passkey",
+        "to": "கடவுச்சொல் அல்லது பாஸ்கீயைச் சேர்க்கவும்.",
+        "unread": true
+      },
+      "view.trouble.offline": {
+        "en": "No connection. Please try again.",
+        "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "view.trouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "view.trouble.not_found": {
+        "en": "That isn't possible here any more.",
+        "to": "இங்கே இது இனி சாத்தியமில்லை.",
+        "unread": true
+      },
+      "view.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "view.hello": {
+        "en": "Hello {name}",
+        "to": "வணக்கம் {name}",
+        "unread": true
+      },
+      "view.empty": {
+        "en": "No story yet.",
+        "to": "இன்னும் கதைகள் இல்லை.",
+        "unread": true
+      },
+      "view.notOpened": {
+        "en": "It didn't open. Try again.",
+        "to": "அது திறக்கவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+        "unread": true
+      },
+      "view.play": {
+        "en": "Listen",
+        "to": "கேளுங்கள்",
+        "unread": true
+      },
+      "view.toShelf": {
+        "en": "Back to the stories",
+        "to": "கதைகளுக்குத் திரும்புங்கள்",
+        "unread": true
+      },
+      "view.leave": {
+        "en": "For grown-ups",
+        "to": "பெரியவர்களுக்காக",
+        "unread": true
+      },
+      "view.leaving.title": {
+        "en": "Take the phone back",
+        "to": "போனைத் திரும்பப் பெறுங்கள்",
+        "unread": true
+      },
+      "view.leaving.go": {
+        "en": "Take it back",
+        "to": "இதை திரும்பப் பெற்றுக்கொள்ளுங்கள்",
+        "unread": true
+      },
+      "view.leaving.going": {
+        "en": "One moment…",
+        "to": "ஒரு நிமிடம் காத்திருங்கள்…",
+        "unread": true
+      },
+      "view.leaving.stay": {
+        "en": "Back to the stories",
+        "to": "கதைகளுக்குத் திரும்புங்கள்",
+        "unread": true
+      },
+      "view.leaveTrouble.wrong": {
+        "en": "That is not right.",
+        "to": "இது சரியாக இல்லை.",
+        "unread": true
+      },
+      "view.leaveTrouble.too_many_tries": {
+        "en": "Too many tries. Please wait a while.",
+        "to": "அதிகமுறை முயற்சி செய்துவிட்டீர்கள். சிறிது நேரம் காத்திருங்கள்.",
+        "unread": true
+      },
+      "view.leaveTrouble.no_passkey": {
+        "en": "The passkey was not used. Try again, or use your password.",
+        "to": "பாஸ்கீ பயன்படுத்தப்படவில்லை. மீண்டும் முயற்சி செய்யுங்கள், அல்லது உங்கள் கடவுச்சொல்லைப் பயன்படுத்துங்கள்.",
+        "unread": true
+      },
+      "view.leaveTrouble.offline": {
+        "en": "No connection. Please try again.",
+        "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "view.leaveTrouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "view.leaveTrouble.not_found": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "view.leaveTrouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "time.open": {
+        "en": "Your timeline",
+        "to": "உங்கள் காலக்கோடு",
+        "unread": true
+      },
+      "time.title": {
+        "en": "Your timeline",
+        "to": "உங்கள் காலக்கோடு",
+        "unread": true
+      },
+      "time.text": {
+        "en": "Everything from all your circles, and what you keep for yourself.",
+        "to": "உங்கள் அனைத்து வட்டங்களிலிருந்தும் வந்தவை மற்றும் உங்களுக்காக நீங்கள் வைத்திருப்பவை அனைத்தும் இங்கே இருக்கும்.",
+        "unread": true
+      },
+      "time.none": {
+        "en": "Nothing is here yet.",
+        "to": "இங்கே இன்னும் எதுவும் இல்லை.",
+        "unread": true
+      },
+      "time.find": {
+        "en": "Find a day",
+        "to": "ஒரு நாளைக் கண்டறியுங்கள்",
+        "unread": true
+      },
+      "time.findHint": {
+        "en": "A year is enough. Add the month and the day if you know them.",
+        "to": "ஆண்டு தெரிந்தால் போதும். மாதம் மற்றும் தேதியும் தெரிந்தால் அதையும் சேர்க்கவும்.",
+        "unread": true
+      },
+      "time.by": {
+        "en": "Which day do you mean?",
+        "to": "நீங்கள் எந்த நாளைக் குறிப்பிடுகிறீர்கள்?",
+        "unread": true
+      },
+      "time.when": {
+        "en": "When was it?",
+        "to": "அது எப்போது நடந்தது?",
+        "unread": true
+      },
+      "time.byWay.happened": {
+        "en": "When it happened",
+        "to": "அது நடந்தபோது",
+        "unread": true
+      },
+      "time.byWay.arrived": {
+        "en": "When it reached me",
+        "to": "எனக்கு வந்தபோது",
+        "unread": true
+      },
+      "time.go": {
+        "en": "Find it",
+        "to": "தேடுங்கள்",
+        "unread": true
+      },
+      "time.needYear": {
+        "en": "Please write a year, such as 1974.",
+        "to": "தயவுசெய்து 1974 என்பது போல ஒரு வருடத்தை எழுதுங்கள்.",
+        "unread": true
+      },
+      "time.looking": {
+        "en": "Looking…",
+        "to": "தேடுகிறோம்…",
+        "unread": true
+      },
+      "time.failed": {
+        "en": "We couldn't look. Please try again.",
+        "to": "எங்களால் தேட முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "time.found.happened": {
+        "en": "What happened: {when}",
+        "to": "என்ன நடந்தது: {when}",
+        "unread": true
+      },
+      "time.found.arrived": {
+        "en": "What reached you: {when}",
+        "to": "உங்களுக்கு வந்தது: {when}",
+        "unread": true
+      },
+      "time.nothing.happened": {
+        "en": "Nothing has a date in it that fits. You can also look for when it reached you.",
+        "to": "பொருத்தமான தேதி எதுவும் இல்லை. உங்களுக்கு எப்போது வந்தது என்றும் தேடலாம்.",
+        "unread": true
+      },
+      "time.nothing.arrived": {
+        "en": "Nothing reached you then.",
+        "to": "அப்போது உங்களுக்கு எதுவும் வரவில்லை.",
+        "unread": true
+      },
+      "time.all": {
+        "en": "Show everything again",
+        "to": "எல்லாவற்றையும் மீண்டும் காட்டுங்கள்.",
+        "unread": true
+      },
+      "memory.open": {
+        "en": "Add a memory",
+        "to": "ஒரு நினைவைச் சேர்க்கவும்",
+        "unread": true
+      },
+      "memory.title": {
+        "en": "A new memory",
+        "to": "ஒரு புதிய நினைவு",
+        "unread": true
+      },
+      "memory.name": {
+        "en": "What do you want to call it?",
+        "to": "இதற்கு என்ன பெயர் வைக்க விரும்புகிறீர்கள்?",
+        "unread": true
+      },
+      "memory.example": {
+        "en": "The mango summer",
+        "to": "மாம்பழக் கோடைக்காலம்",
+        "unread": true
+      },
+      "memory.words": {
+        "en": "What do you remember?",
+        "to": "உங்களுக்கு என்ன நினைவிருக்கிறது?",
+        "unread": true
+      },
+      "memory.when": {
+        "en": "When was it? A year is enough. Leave open what you do not know.",
+        "to": "அது எப்போது நடந்தது? ஒரு வருடம் சொன்னால் போதும். தெரியாததை அப்படியே விட்டுவிடுங்கள்.",
+        "unread": true
+      },
+      "memory.keep": {
+        "en": "Keep it",
+        "to": "சேமிக்கவும்",
+        "unread": true
+      },
+      "memory.keeping": {
+        "en": "Keeping it… Please leave this page open.",
+        "to": "சேமிக்கிறோம்… தயவுசெய்து இந்தப் பக்கத்தை அப்படியே வைத்திருங்கள்.",
         "unread": true
       },
       "language.choose": {
@@ -2255,8 +3105,53 @@
         "unread": true
       },
       "circles.order": {
-        "en": "Those with something new come first.",
-        "to": "புதிய செய்திகள் உள்ள குழுக்கள் முதலில் வரும்.",
+        "en": "You can pin up to three, so that they come first. Only you see that.",
+        "to": "நீங்கள் மூன்று வரை மேலே வைக்கலாம்; அவை முதலில் வரும். அதை நீங்கள் மட்டுமே பார்ப்பீர்கள்.",
+        "unread": true
+      },
+      "circles.pin": {
+        "en": "Pin",
+        "to": "மேலே வைக்கவும்",
+        "unread": true
+      },
+      "circles.pinned": {
+        "en": "Pinned",
+        "to": "மேலே வைக்கப்பட்டது",
+        "unread": true
+      },
+      "circles.pinIt": {
+        "en": "Pin {circle}",
+        "to": "{circle} என்பதை மேலே வைக்கவும்",
+        "unread": true
+      },
+      "circles.pinnedIt": {
+        "en": "Pinned: {circle}",
+        "to": "மேலே வைக்கப்பட்டது: {circle}",
+        "unread": true
+      },
+      "circles.trouble.three_pinned": {
+        "en": "You have pinned three already. Unpin one first.",
+        "to": "நீங்கள் ஏற்கனவே மூன்றை மேலே வைத்துள்ளீர்கள். முதலில் ஒன்றை நீக்குங்கள்.",
+        "unread": true
+      },
+      "circles.trouble.offline": {
+        "en": "No connection. Please try again.",
+        "to": "இணைய இணைப்பு இல்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+        "unread": true
+      },
+      "circles.trouble.signed_out": {
+        "en": "You were signed out. Please load this page again.",
+        "to": "நீங்கள் வெளியேற்றப்பட்டீர்கள். தயவுசெய்து இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.",
+        "unread": true
+      },
+      "circles.trouble.not_found": {
+        "en": "You aren't in that circle any more.",
+        "to": "நீங்கள் இப்போது அந்த வட்டத்தில் இல்லை.",
+        "unread": true
+      },
+      "circles.trouble.failed": {
+        "en": "That didn't work. Please try again in a moment.",
+        "to": "இது வேலை செய்யவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
         "unread": true
       },
       "circles.people": {
@@ -2596,131 +3491,6 @@
         "to": "{name}, Anvaya-வில் எங்களுடன் இணைய வாருங்கள்:",
         "unread": true
       },
-      "answer.hello.rest": {
-        "en": "{from} has a question for you",
-        "to": "{from} அவர்கள் உங்களிடம் ஒரு கேள்வி கேட்டுள்ளனர்",
-        "unread": true
-      },
-      "answer.open": {
-        "en": "Listen",
-        "to": "கேளுங்கள்",
-        "unread": true
-      },
-      "answer.openHint": {
-        "en": "Press the big button to hear it.",
-        "to": "கேட்கப் பெரிய பட்டனை அழுத்துங்கள்.",
-        "unread": true
-      },
-      "answer.see": {
-        "en": "Open",
-        "to": "திறக்கவும்",
-        "unread": true
-      },
-      "answer.seeHint": {
-        "en": "Press the big button to see it.",
-        "to": "பார்க்கப் பெரிய பட்டனை அழுத்துங்கள்.",
-        "unread": true
-      },
-      "answer.asks": {
-        "en": "{from} asks",
-        "to": "{from} கேட்கிறார்கள்",
-        "unread": true
-      },
-      "answer.again": {
-        "en": "Hear the question again",
-        "to": "கேள்வியை மீண்டும் கேளுங்கள்",
-        "unread": true
-      },
-      "answer.readAloud": {
-        "en": "Hear it read by AI",
-        "to": "AI வாசிப்பதைப் கேளுங்கள்",
-        "unread": true
-      },
-      "answer.byAi": {
-        "en": "Written or read by AI",
-        "to": "எழுத்து வடிவிலோ அல்லது AI வாசிப்பிலோ",
-        "unread": true
-      },
-      "answer.onlySpoken": {
-        "en": "Press to hear the question again.",
-        "to": "கேள்வியை மீண்டும் கேட்க அழுத்தவும்.",
-        "unread": true
-      },
-      "answer.playing": {
-        "en": "This is the question.",
-        "to": "இதுதான் கேள்வி.",
-        "unread": true
-      },
-      "answer.idle": {
-        "en": "Now press and talk",
-        "to": "இப்போது அழுத்திப் பேசுங்கள்",
-        "unread": true
-      },
-      "answer.send": {
-        "en": "Send it to {name}",
-        "to": "{name} அவர்களுக்கு அனுப்புங்கள்",
-        "unread": true
-      },
-      "answer.sending.title": {
-        "en": "Sending your story",
-        "to": "உங்கள் கதையை அனுப்புகிறோம்",
-        "unread": true
-      },
-      "answer.sending.text": {
-        "en": "Please leave this page open for a moment.",
-        "to": "தயவுசெய்து இந்த பக்கத்தை சிறிது நேரம் திறந்து வைத்திருங்கள்.",
-        "unread": true
-      },
-      "answer.kept.title": {
-        "en": "Your story is safe on this phone",
-        "to": "உங்கள் கதை இந்த போனில் பாதுகாப்பாக உள்ளது",
-        "unread": true
-      },
-      "answer.kept.text": {
-        "en": "It isn't sent yet. It goes by itself as soon as it can, also when you open this page again later.",
-        "to": "இது இன்னும் அனுப்பப்படவில்லை. முடிந்தவுடன் இது தானாகவே சென்றுவிடும், நீங்கள் பிறகு இந்தப் பக்கத்தை மீண்டும் திறக்கும்போதும் சென்றுவிடும்.",
-        "unread": true
-      },
-      "answer.kept.now": {
-        "en": "Send it now",
-        "to": "இப்போதே அனுப்புங்கள்",
-        "unread": true
-      },
-      "answer.refused.title": {
-        "en": "We couldn't send your story",
-        "to": "உங்கள் கதையை எங்களால் அனுப்ப முடியவில்லை",
-        "unread": true
-      },
-      "answer.refused.text": {
-        "en": "It is still safe on this phone, and you can hear it. Please call whoever asked you, and ask for a new link.",
-        "to": "இது இன்னும் இந்தப் போனில் பாதுகாப்பாக உள்ளது, நீங்கள் அதைக் கேட்கலாம். தயவுசெய்து உங்களைக் கேட்டவரை அழைத்து, புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
-        "unread": true
-      },
-      "answer.thanks.title": {
-        "en": "Thank you",
-        "to": "நன்றி",
-        "unread": true
-      },
-      "answer.thanks.text": {
-        "en": "Your story is on its way to {name}. You can close this page.",
-        "to": "உங்கள் கதை {name} அவர்களுக்கு அனுப்பப்பட்டுக்கொண்டிருக்கிறது. நீங்கள் இந்தப் பக்கத்தை மூடலாம்.",
-        "unread": true
-      },
-      "answer.whoAsked": {
-        "en": "your family",
-        "to": "உங்கள் குடும்பத்தினர்",
-        "unread": true
-      },
-      "answer.unusable.title": {
-        "en": "This link is closed",
-        "to": "இந்த லிங்க் மூடப்பட்டுவிட்டது",
-        "unread": true
-      },
-      "answer.unusable.text": {
-        "en": "Perhaps you have answered already, or it is more than a week old. Please ask for a new one.",
-        "to": "ஒருவேளை நீங்கள் ஏற்கனவே பதில் அளித்திருக்கலாம், அல்லது இது ஒரு வாரத்துக்கும் மேற்பட்ட பழையதாக இருக்கலாம். தயவுசெய்து புதிய லிங்க் ஒன்றைக் கேளுங்கள்.",
-        "unread": true
-      },
       "listen.youAsked": {
         "en": "You asked {to}",
         "to": "நீங்கள் {to} அவர்களிடம் கேட்டீர்கள்",
@@ -2828,6 +3598,30 @@
   "byPeople": {
     "checked": null,
     "sentences": {
+      "answer.checkFirst": {
+        "en": "Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.",
+        "to": null
+      },
+      "answer.ai": {
+        "en": "May Anvaya write this down and translate it?",
+        "to": null
+      },
+      "answer.aiNote": {
+        "en": "It is done by AI. If you say no, your family still hears you.",
+        "to": null
+      },
+      "answer.yes": {
+        "en": "Yes",
+        "to": null
+      },
+      "answer.no": {
+        "en": "No",
+        "to": null
+      },
+      "answer.chooseFirst": {
+        "en": "Please choose yes or no first.",
+        "to": null
+      },
       "invite.once": {
         "en": "It works for one person. Whoever has it can join, so send it only to them.",
         "to": null
@@ -2854,6 +3648,322 @@
       },
       "tell.check.too_long": {
         "en": "Your story is safe with us. It is longer than we can share for now, so your family can't hear it yet.",
+        "to": null
+      },
+      "calm.title": {
+        "en": "It opens soon",
+        "to": null
+      },
+      "calm.opens": {
+        "en": "Opens at {time}",
+        "to": null
+      },
+      "calm.opensIn": {
+        "en": "Opens at {time} in {circle}",
+        "to": null
+      },
+      "calm.until": {
+        "en": "Nobody else sees it before then.",
+        "to": null
+      },
+      "calm.stop": {
+        "en": "Stop it",
+        "to": null
+      },
+      "calm.stopping": {
+        "en": "One moment…",
+        "to": null
+      },
+      "calm.tooLate": {
+        "en": "It has opened already.",
+        "to": null
+      },
+      "calm.stopped.unseen": {
+        "en": "Stopped. Nobody saw it.",
+        "to": null
+      },
+      "calm.stopped.taken_back": {
+        "en": "Taken back.",
+        "to": null
+      },
+      "calm.stopped.gone": {
+        "en": "It isn't here any more.",
+        "to": null
+      },
+      "calm.stoppedIn.unseen": {
+        "en": "Stopped in {circle}. Nobody there saw it.",
+        "to": null
+      },
+      "calm.stoppedIn.taken_back": {
+        "en": "Taken back from {circle}.",
+        "to": null
+      },
+      "calm.stoppedIn.gone": {
+        "en": "It is gone for everybody in {circle}.",
+        "to": null
+      },
+      "calm.link": {
+        "en": "It opens at {time}. Send the link after that.",
+        "to": null
+      },
+      "calm.anew": {
+        "en": "If you save, it waits anew before it opens.",
+        "to": null
+      },
+      "calm.share.title": {
+        "en": "Share this with {circle}?",
+        "to": null
+      },
+      "calm.share.people": {
+        "en": "{names} will see it.",
+        "to": null
+      },
+      "calm.share.notYet": {
+        "en": "Not yet in Anvaya, and will see it once they join: {names}.",
+        "to": null
+      },
+      "calm.share.nobody": {
+        "en": "Nobody else is in it yet. Whoever joins sees it.",
+        "to": null
+      },
+      "calm.share.child": {
+        "en": "It is about a child.",
+        "to": null
+      },
+      "calm.share.later": {
+        "en": "It opens at {time}, and until then you can stop it.",
+        "to": null
+      },
+      "calm.share.now": {
+        "en": "It opens at once.",
+        "to": null
+      },
+      "calm.share.remember": {
+        "en": "Whoever has seen it can remember it or take a picture of it.",
+        "to": null
+      },
+      "calm.share.yes": {
+        "en": "Yes, share it",
+        "to": null
+      },
+      "calm.share.no": {
+        "en": "Not now",
+        "to": null
+      },
+      "calm.takeOut.title": {
+        "en": "Take it back from {circle}?",
+        "to": null
+      },
+      "calm.takeOut.text": {
+        "en": "It goes for everybody there. What somebody has seen, they have seen.",
+        "to": null
+      },
+      "calm.takeOut.yes": {
+        "en": "Yes, take it back",
+        "to": null
+      },
+      "calm.takeOut.no": {
+        "en": "No, leave it",
+        "to": null
+      },
+      "calm.gone.title": {
+        "en": "This isn't here any more",
+        "to": null
+      },
+      "calm.gone.text": {
+        "en": "That can happen. There is nothing you need to do.",
+        "to": null
+      },
+      "children.open": {
+        "en": "Your children",
+        "to": null
+      },
+      "children.title": {
+        "en": "Your children",
+        "to": null
+      },
+      "children.text": {
+        "en": "Only you see this page.",
+        "to": null
+      },
+      "children.none": {
+        "en": "You have added no child yet.",
+        "to": null
+      },
+      "children.add": {
+        "en": "Add a child",
+        "to": null
+      },
+      "children.noHome": {
+        "en": "Only somebody who runs a circle can add a child.",
+        "to": null
+      },
+      "children.nameHint": {
+        "en": "What you call them at home. Please don't give their full name.",
+        "to": null
+      },
+      "children.guardian": {
+        "en": "I am the parent or guardian of this child.",
+        "to": null
+      },
+      "children.make": {
+        "en": "Add this child",
+        "to": null
+      },
+      "children.remove": {
+        "en": "Remove this child",
+        "to": null
+      },
+      "children.sure.title": {
+        "en": "Remove {name}?",
+        "to": null
+      },
+      "children.sure.goes": {
+        "en": "The nickname, the age and the stories you chose for them go for good.",
+        "to": null
+      },
+      "children.sure.stays": {
+        "en": "What you shared for them stays yours, without their nickname.",
+        "to": null
+      },
+      "children.sure.yes": {
+        "en": "Yes, remove",
+        "to": null
+      },
+      "children.sure.no": {
+        "en": "No, keep",
+        "to": null
+      },
+      "children.removed.title": {
+        "en": "{name} is removed",
+        "to": null
+      },
+      "children.removed.text": {
+        "en": "The nickname, the age and the stories you chose for them are gone. What you shared for them stays yours, without their nickname.",
+        "to": null
+      },
+      "children.isFor": {
+        "en": "Is it for a child?",
+        "to": null
+      },
+      "children.reads": {
+        "en": "Whoever gets it reads the nickname {name}. It waits ten minutes before it opens, and you can stop it.",
+        "to": null
+      },
+      "children.trouble.guardian": {
+        "en": "Say first that you are the parent or guardian.",
+        "to": null
+      },
+      "children.trouble.full": {
+        "en": "You have added as many children as one can. Remove one first.",
+        "to": null
+      },
+      "lend.text": {
+        "en": "AI can read an old tale in a copy of your voice, for the people in a circle you choose. You decide, and you can take it back.",
+        "to": null
+      },
+      "lend.agree": {
+        "en": "What you agree to",
+        "to": null
+      },
+      "lend.promises.this_is_my_own_voice": {
+        "en": "This is my own voice, and nobody else speaks in the recording.",
+        "to": null
+      },
+      "lend.promises.i_am_an_adult": {
+        "en": "I am 18 or older.",
+        "to": null
+      },
+      "lend.promises.reads_our_tales_and_my_stories": {
+        "en": "It reads only the tales on our shelf, and my own stories when I ask for that. Nobody can type words for it to say.",
+        "to": null
+      },
+      "lend.promises.only_in_the_circles_i_chose": {
+        "en": "It is used only in the circles I chose.",
+        "to": null
+      },
+      "lend.promises.sample_goes_to_sarvam_each_time": {
+        "en": "My recording goes to Sarvam, the company whose AI makes the copy, each time something is read in my voice. We don't know yet how long they keep it.",
+        "to": null
+      },
+      "lend.promises.always_labelled_as_a_copy": {
+        "en": "Whoever listens always sees that AI made it, and that I never recorded it.",
+        "to": null
+      },
+      "lend.promises.a_no_deletes_everything": {
+        "en": "I can take it back at any time. Then my recording is deleted here, and everything that was read in my voice.",
+        "to": null
+      },
+      "lend.yes": {
+        "en": "Yes, all of this is true, and I agree",
+        "to": null
+      },
+      "lend.go": {
+        "en": "Lend my voice",
+        "to": null
+      },
+      "lend.change": {
+        "en": "Save the change",
+        "to": null
+      },
+      "lend.lentIn": {
+        "en": "Your voice is lent in {names}",
+        "to": null
+      },
+      "lend.takeBack": {
+        "en": "Take my voice back",
+        "to": null
+      },
+      "lend.sure.title": {
+        "en": "Take your voice back?",
+        "to": null
+      },
+      "lend.sure.text": {
+        "en": "Your recording is deleted, and everything that was read in your voice, for everybody. It works at once.",
+        "to": null
+      },
+      "lend.sure.yes": {
+        "en": "Yes, take it back",
+        "to": null
+      },
+      "lend.sure.no": {
+        "en": "No, leave it",
+        "to": null
+      },
+      "lend.takenBack": {
+        "en": "Your voice is yours alone again. The recording and everything that was read in it are deleted.",
+        "to": null
+      },
+      "aloud.confirm.title": {
+        "en": "Is this really {name}?",
+        "to": null
+      },
+      "aloud.confirm.text": {
+        "en": "Somebody has joined in the place that was kept for {name}. If you say yes, what is private between you two is open to them. Nobody is told what you say.",
+        "to": null
+      },
+      "aloud.confirm.yes": {
+        "en": "Yes, that's {name}",
+        "to": null
+      },
+      "aloud.confirm.no": {
+        "en": "No, that isn't {name}",
+        "to": null
+      },
+      "aloud.inStandard": {
+        "en": "That voice isn't lent here any more, so it comes in a standard voice.",
+        "to": null
+      },
+      "aloud.made.copied": {
+        "en": "Made by AI in a copy of {name}'s voice. {name} never recorded this.",
+        "to": null
+      },
+      "aloud.made.yours": {
+        "en": "Made by AI in a copy of your voice. You never recorded this.",
+        "to": null
+      },
+      "aloud.made.standard": {
+        "en": "Read by AI in a standard voice. It is nobody in your family.",
         "to": null
       },
       "me.check.checking": {
@@ -2912,6 +4022,10 @@
         "en": "It is there as soon as it is checked.",
         "to": null
       },
+      "post.nowForChild": {
+        "en": "It opens in ten minutes.",
+        "to": null
+      },
       "post.agree": {
         "en": "I agree. Share it",
         "to": null
@@ -2920,12 +4034,64 @@
         "en": "Only you see it for now",
         "to": null
       },
+      "mine.trouble.look_again": {
+        "en": "Something has changed. Please look once more.",
+        "to": null
+      },
       "mine.trouble.check_needed": {
         "en": "Share something new once, and agree there first. Then you can change this.",
         "to": null
       },
       "mine.translation.not_allowed": {
         "en": "Whoever wrote it doesn't want AI to read it.",
+        "to": null
+      },
+      "shelf.chooseOne": {
+        "en": "Put it on a child's shelf",
+        "to": null
+      },
+      "shelf.exactly": {
+        "en": "This is exactly what {name} gets. Please listen to all of it first. Then you can put it on the shelf.",
+        "to": null
+      },
+      "shelf.changed": {
+        "en": "It has changed. {name} can only hear it once you have looked at it again.",
+        "to": null
+      },
+      "shelf.trouble.not_for_children": {
+        "en": "This story can't go to a child. It has to be told aloud, you have to know the voice, and it has to be gentle.",
+        "to": null
+      },
+      "shelf.trouble.look_again": {
+        "en": "It has just changed. Please listen to it again.",
+        "to": null
+      },
+      "view.before.text": {
+        "en": "{name} sees only the shelf, and can do nothing else here. You need your password or passkey to come back.",
+        "to": null
+      },
+      "view.trouble.way_in_needed": {
+        "en": "You have no password and no passkey yet, so you could not come back. Please add one first.",
+        "to": null
+      },
+      "time.who.only_me": {
+        "en": "Only you have this",
+        "to": null
+      },
+      "time.who.not_yet": {
+        "en": "Nobody else sees it yet",
+        "to": null
+      },
+      "time.who.shared": {
+        "en": "In {names}",
+        "to": null
+      },
+      "time.who.left": {
+        "en": "Shared with others",
+        "to": null
+      },
+      "memory.forYou": {
+        "en": "Only you will have it. If you want to share it later, you first see who would get it.",
         "to": null
       },
       "help.text": {
@@ -3022,30 +4188,6 @@
       },
       "sent.check.too_long": {
         "en": "It is kept, but too long to share.",
-        "to": null
-      },
-      "answer.checkFirst": {
-        "en": "Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.",
-        "to": null
-      },
-      "answer.ai": {
-        "en": "May Anvaya write this down and translate it?",
-        "to": null
-      },
-      "answer.aiNote": {
-        "en": "It is done by AI. If you say no, your family still hears you.",
-        "to": null
-      },
-      "answer.yes": {
-        "en": "Yes",
-        "to": null
-      },
-      "answer.no": {
-        "en": "No",
-        "to": null
-      },
-      "answer.chooseFirst": {
-        "en": "Please choose yes or no first.",
         "to": null
       },
       "listen.confirm.title": {
