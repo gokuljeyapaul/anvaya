@@ -143,6 +143,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `answer.thanks`                                    | Seen once it has arrived. Never while it is still only on his phone                                     |
 | `home.new-answer`                                  | A story that whoever asked hasn't heard yet. It opens listening                                         |
 | `home.new-question`                                | A question that somebody asked the person looking. It opens telling, or the question with `listen.tell` |
+| `listen.title`                                     | The title of a story, when it has one                                                                   |
 | `listen.tell`                                      | Optional. What opens telling. There, the names from `answer.question` to `answer.thanks` are the same   |
 | `listen.play`                                      | Playing the original story                                                                              |
 | `listen.words`                                     | The captions, or why there are none                                                                     |
@@ -321,22 +322,25 @@ Children, at `/children`, and one of them at `/children/:childId`:
 
 Saying that something is wrong, on anything that somebody else shared. What they reported is at `/me/reports`, and whom they blocked at `/me/blocked`:
 
-| Step                                              | On what                                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `report.open`                                     | "Something is wrong here"                                                    |
-| `report.kind`                                     | Each kind of harm to choose                                                  |
-| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again |
-| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                         |
-| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                   |
-| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                            |
-| `blocking.open`                                   | From their own page to whom they blocked                                     |
-| `blocking.who`                                    | Each person who can be blocked                                               |
-| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
-| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                               |
-| `blocking.done`                                   | Seen once either was done                                                    |
-| `dispute.open`                                    | "Ask somebody to look", on what is held                                      |
-| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                            |
-| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed           |
+| Step                                              | On what                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `report.open`                                     | "Something is wrong here"                                                            |
+| `circle.person`                                   | Somebody else on the page of a circle. A tap shows what can be done about them       |
+| `report.person`, `report.circle`, `report.thread` | "Something is wrong with this name", of somebody, of a circle and of a story's title |
+| `report.kind`                                     | Each kind of harm to choose                                                          |
+| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again         |
+| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                                 |
+| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                           |
+| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                                    |
+| `blocking.open`                                   | From their own page to whom they blocked                                             |
+| `blocking.who`                                    | Each person who can be blocked                                                       |
+| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                                   |
+| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                                       |
+| `blocking.done`                                   | Seen once either was done                                                            |
+| `dispute.open`                                    | "Ask somebody to look", on what is held                                              |
+| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                                    |
+| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed                   |
+| `dispute.changing`                                | "If you change it, we look again", under whatever is held and can be changed         |
 
 The pages of the two admins, at `/admin`. Nothing in the app leads there:
 
@@ -640,7 +644,7 @@ They have to be in sight before he can record. The question and the big button c
 - Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.
   - `checking`: "Being checked. It appears by itself." Ask again after a few seconds.
   - `waiting`: "We can't check it right now. It appears as soon as we could."
-  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Without it, never guess, and never say that somebody may have reported it. Offer to change it or take it back.
+  - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Without it, never guess, and never say that somebody may have reported it. Then say, always and in the same words: "If you change it, we look again, but sometimes a person has to look first." Never say that changing it will open it. Offer to change it, to `dispute` it ("Ask a person to look"), or to take it back and share something new.
 - **`help: true`: show [where to find help](#where-to-find-help), warmly, whatever the status.** Only they are told.
 - **Recordings are short at first: 1 minute for a post, a letter, a question or a reply, and 5 minutes for a story told as an answer.** That will grow, so never write these numbers down in the app. `seeLimits` has both as `messageSeconds` and `storySeconds`, and needs no account, so the page behind a private link can ask too. Show the time left, and stop by yourself when it is up. The first `reply` of the person who was asked is their story, and has the longer time. All their others are replies.
 - `too_long_to_share` is for a recording or film that is longer all the same, by more than 2 seconds. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. A memory can hold more, up to 9 minutes for each recording or film. A post for oneself isn't measured until it is shared.

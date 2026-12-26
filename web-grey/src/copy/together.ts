@@ -114,7 +114,7 @@ export const together = {
       ...{ wife: 'Wife', son: 'Son', daughter: 'Daughter', friend: 'Friend', colleague: 'Colleague' },
       other: 'Somebody close',
     } satisfies Record<What, string>,
-    wrong: byPeople('Something is wrong with what somebody is called here'),
+    wrong: byPeople('Something is wrong with what they are called here'),
     trouble: {
       ...COMMON,
       words: 'Please write a few words, at most 40 letters, without a web address.',

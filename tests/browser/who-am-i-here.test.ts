@@ -63,7 +63,7 @@ it('Arjun suggests who Kamala is, and only her yes says it to the circle', async
     .poll(() => arjun.tab.run('document.body.innerText'), { timeout: 10_000 })
     .toContain('The one with the filter coffee')
   await told('Arjun', 'reads it')
-  await arjun.taps('report.tags')
+  await arjun.taps('circle.person')
   await arjun.taps('report.tag')
   await arjun.sees('report.kind')
   expect(await arjun.tab.run('document.body.innerText')).toContain('What somebody is called in a circle')

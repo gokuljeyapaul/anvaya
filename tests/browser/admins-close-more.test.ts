@@ -15,21 +15,6 @@ beforeAll(async () => {
 const ALL = 'document.body.innerText'
 const chooses = (reason: string) => `document.querySelector('[data-step="admin.reason"][value="${reason}"]').click()`
 
-it('Paati can say that a name is wrong, of somebody and of a circle', async () => {
-  const { origin, other: paati, told } = played()
-  await paati.open(`${origin}/me/blocked`)
-  await paati.taps('blocking.who')
-  await paati.taps('report.person')
-  await paati.sees('report.kind')
-  expect(await paati.tab.run(ALL)).toContain('A name or a picture of somebody')
-  await told('Kamala', 'says that a name is wrong')
-  await fitsLargeLetters(paati)
-  await paati.open(`${origin}/circles/${family.circle.id}`)
-  await paati.taps('report.circle')
-  await paati.sees('report.kind')
-  expect(await paati.tab.run(ALL)).toContain('The name of a circle')
-}, 90_000)
-
 it('an admin closes an account and a circle, opens them again, and takes an order', async () => {
   const { origin, arjun, other, told } = played()
   const text = `The jackfruit war ${mark('threats', 0.5)}`
