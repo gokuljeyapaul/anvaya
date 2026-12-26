@@ -77,17 +77,22 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
 const IS_DISPUTED = `exists (select 1 from admin_case where thing_id = mine.thing_id and content = mine.content
   and is_disputed and decision = 'waiting')`
 
+/** Null unless they asked for it, so nobody learns from it that an admin looked for another reason. */
+const ANSWERED = `(select case when disputes > 1 then 'twice' else 'once' end from admin_case
+  where thing_id = mine.thing_id and content = mine.content and disputes > 0 and stands = 'closed' and not is_disputed)`
+
 /**
  * What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. Once
  * others could see it they may have reported it, so from then on nobody says why it was closed, whoever closed it.
  */
 export const checkFor = ({ kind, id }: Pick<Checked, 'kind' | 'id'>, viewer: string) => `(
-  select json_build_object(
+  select jsonb_build_object(
            'status', case when mine.status = 'for_admin' and ${IS_DISPUTED} then 'disputed'
                           when mine.status in ('unsure', 'reported', 'for_admin') then 'held' else mine.status end,
            'about', case when mine.status in ('held', 'unsure', 'disputed') and mine.opened_at is null and mine.about <> 'child_sexual'
                          then mine.about end,
-           'help', mine.help)
+           'help', mine.help) || jsonb_strip_nulls(jsonb_build_object('answered', case
+             when mine.status in ('held', 'unsure', 'reported', 'for_admin') then ${ANSWERED} end))
     from safety_check mine
    where mine.${kind}_id = ${id} and mine.author_id = ${viewer} and (mine.status <> 'fine' or mine.help))`
 
