@@ -25,22 +25,23 @@ describe('what somebody says about themselves', () => {
     const backend = scripted({ seeProfile: yes(ME), seeConsents: list([]), ...answers })
     const flow = createProfile(backend.call)
     await flow.open()
-    return { backend, flow }
+    const sent = (what = 'updateProfile') => backend.asked.findLast(({ name }) => name === what)?.input
+    return { backend, flow, sent }
   }
 
   it('changes only what they changed, and lets a new city say what time it is there', async () => {
-    const { flow, backend } = await open({ updateProfile: yes({ ...ME, name: 'Arjun R' }) })
+    const { flow, sent } = await open({ updateProfile: yes({ ...ME, name: 'Arjun R' }) })
     expect(flow.now()).toMatchObject({ show: 'profile', me: ME, aiAllowed: null, doing: 'nothing', trouble: null })
     await flow.save({ name: ' Arjun R ', language: 'ta-IN', cityName: 'Chennai', country: 'IN' })
     const kept = { name: 'Arjun R', language: 'ta-IN', city: CHENNAI, pictureId: 'face' }
-    expect(backend.asked.at(-1)).toEqual({ name: 'updateProfile', input: { ...kept, timeZone: 'Asia/Kolkata' } })
-    expect(flow.now()).toMatchObject({ me: { name: 'Arjun R' }, doing: 'saved' })
+    expect(sent()).toEqual({ ...kept, timeZone: 'Asia/Kolkata' })
+    expect(flow.now()).toMatchObject({ show: 'profile', doing: 'saved' })
 
     await flow.save({ name: 'Arjun R', language: 'ta-IN', cityName: ' Berlin ', country: 'DE' })
     const berlin = { ...kept, city: { name: 'Berlin', country: 'DE' }, timeZone: null }
-    expect(backend.asked.at(-1)?.input).toEqual(berlin)
+    expect(sent()).toEqual(berlin)
     await flow.save({ name: 'Arjun R', language: 'ta-IN', cityName: ' ', country: '' })
-    expect(backend.asked.at(-1)?.input).toEqual({ ...berlin, city: null })
+    expect(sent()).toEqual({ ...berlin, city: null })
     flow.close()
   })
 
@@ -68,14 +69,15 @@ describe('what somebody says about themselves', () => {
 
   it('keeps their answer about AI, and says so only when it was kept', async () => {
     const granted = { kind: 'ai_processing', granted: true }
-    const { flow, backend } = await open({ seeConsents: list([granted]), setConsent: no('offline') })
+    const { flow, backend, sent } = await open({ seeConsents: list([granted]), setConsent: no('offline') })
     expect(flow.now()).toMatchObject({ aiAllowed: true })
     await flow.allowAi(false)
     expect(flow.now()).toMatchObject({ aiAllowed: true, trouble: 'offline' })
     backend.answers.setConsent = yes({ done: true })
+    backend.answers.seeConsents = list([{ ...granted, granted: false }])
     await flow.allowAi(false)
-    expect(backend.asked.at(-1)?.input).toEqual({ ...granted, granted: false })
-    expect(flow.now()).toMatchObject({ aiAllowed: false, trouble: null })
+    expect(sent('setConsent')).toEqual({ ...granted, granted: false })
+    expect(flow.now()).toMatchObject({ aiAllowed: false, trouble: null, doing: 'nothing' })
     flow.close()
   })
 

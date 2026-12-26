@@ -10,6 +10,8 @@ export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
 export type { Home } from './home'
 export type { GatheringPage, Part } from './gathering'
+export { countriesIn } from './countries'
+export type { Country } from './countries'
 export type { FileState } from './file'
 export { FILE_TYPES } from './files-up'
 export { nameIn } from './home'
@@ -25,12 +27,14 @@ export {
   useListen,
   usePosting,
   useSecret,
+  useProfile,
   useSide,
   useSignIn,
   useSignUp,
   useSounds,
   useStartCircle,
   useTell,
+  useWaysIn,
   useThing,
 } from './hooks'
 export type { InviteState, NotJoined } from './invite'
@@ -49,6 +53,7 @@ export type { RecorderState } from './recorder'
 export { shareLink } from './share'
 export type { Shared } from './share'
 export type { Shared as SharedThing, When } from './sharing'
+export type { ProfileState, ProfileTrouble, Written } from './profile'
 export { isReadyToAdd } from './side'
 export type { SideState, SideTrouble } from './side'
 export type { SignInState, SignInTrouble } from './sign-in'
@@ -58,3 +63,4 @@ export type { TellState, TellTrouble } from './tell'
 export { canTakeBack } from './thing'
 export type { ChangeTrouble, Doing, Thing, ThingPage, Which } from './thing'
 export type { TranslationState } from './translation'
+export type { Did, WaysInState, WaysInTrouble } from './ways-in'
