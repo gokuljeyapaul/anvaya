@@ -12,7 +12,7 @@ import type { Wanted } from './plan'
 
 /** The free service is shared, so this asks little of it. */
 const MOST_REQUESTS = 40
-/** The second model thinks long, and with more it needs over two minutes. */
+/** The second model thinks about these for up to two minutes. */
 const AT_ONCE = 30
 const FIRST_MODEL = 'gemma4:31b'
 const SECOND_MODEL = 'deepseek-v4.1-flash'

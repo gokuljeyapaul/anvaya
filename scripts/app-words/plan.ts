@@ -13,7 +13,9 @@ export interface Wanted {
 export const SENTENCES_AT_ONCE = 20
 
 export const textsOf = (text: string | Forms) => (typeof text === 'string' ? [text] : Object.values(text))
-const saysSomething = ({ text }: Sentence) => textsOf(text).some((one) => /\p{L}/u.test(one) && one !== OUR_NAME)
+const MARKS = /\{\w+\}/gu
+const saysSomething = ({ text }: Sentence) =>
+  textsOf(text).some((one) => /\p{L}/u.test(one.replaceAll(MARKS, '')) && one !== OUR_NAME)
 
 export const forgotten = (sentences: Sentence[]) =>
   sentences.filter((one) => !one.isForPeople && textsOf(one.text).some(isForPeopleOnly))
@@ -22,7 +24,6 @@ const forMachine = (sentences: Sentence[]) =>
 
 type Kept = [Sentence, Translated | null][]
 
-const MARKS = /\{\w+\}/gu
 const wordsIn = (text: string) => text.replaceAll(MARKS, '').match(/[\p{L}\p{M}\d'’]+/gu)?.length ?? 0
 /** "Open" is a button or a shop, so what it says elsewhere may be wrong here. */
 const isOneWord = (text: string | Forms) => textsOf(text).every((one) => wordsIn(one) < 2)
