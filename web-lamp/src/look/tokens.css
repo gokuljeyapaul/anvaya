@@ -1,0 +1,96 @@
+/* Everything on every page is made of these, the first page too. DESIGN.md says what each one is for. */
+@font-face {
+  font-family: Anton;
+  src: url('./fonts/anton.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Oswald;
+  src: url('./fonts/oswald.woff2') format('woff2');
+  font-weight: 200 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Anek;
+  src: url('./fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+/* A phone fetches one of these only for a page that has its letters. */
+@font-face {
+  font-family: Anek;
+  src: url('./fonts/anek-tamil.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: Anek;
+  src: url('./fonts/anek-devanagari.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: Anek;
+  src: url('./fonts/anek-telugu.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0C00-0C7F, U+1CDA, U+1CF2, U+200C-200D, U+25CC;
+}
+
+:root {
+  /* the light */
+  --moon: #ffe3b0;
+  --crater: #f7d08f;
+  --light: #ffc065;
+  --other-light: #e7a3dc;
+  --ember: #ff8a4c;
+  /* the night, from far away to near */
+  --night: #0a0b1a;
+  --sky: #191642;
+  --plum: #4a1238;
+  --berry: #8a2f56;
+  /* the day */
+  --paper: #fff1d9;
+  --sand: #f6d9b4;
+  --soft: #6a3a4c;
+  --white: #fffaf1;
+  /* what stands behind a show, and the folds of its curtains */
+  --glow: #fff1cf;
+  --afar: #dba06a;
+  --drape-fold: #b52c25;
+  --red-fold: #ea544b;
+  --ember-fold: #f67f41;
+  --other-fold: #df97d3;
+  /* only for recording, and for what can't be undone */
+  --red: #e2433a;
+  --red-words: #a82218;
+
+  /* A few big words, names and buttons, and everything that is read. */
+  --loud: Anton, Anek, Impact, 'Arial Narrow Bold', sans-serif;
+  --sign: Oswald, Anek, 'Arial Narrow', sans-serif;
+  --read: Anek, 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif;
+
+  --small: 1.125rem;
+  --body: 1.3125rem;
+  --large: 1.625rem;
+  --name: 1.75rem;
+  /* In a pane as wide as `100cqi`: big, and never so big that a long word breaks. */
+  --title: min(max(2rem, 10.6cqi), 4rem, 17cqi);
+  --shout: min(max(2.9rem, 17.6cqi), 6.5rem, 24cqi, 12svh);
+
+  --near: 8px;
+  --apart: 16px;
+  --far: 28px;
+  --part: 48px;
+  --side: clamp(20px, 6vw, 32px);
+  --wide: 40rem;
+
+  --line: 3px;
+  --press: 60px;
+  /* The one voice of a page. It fills a phone, and leaves room for the words under it. */
+  --lamp: clamp(124px, min(52vw, 29svh), 260px);
+  --quick: 160ms ease-out;
+  --breath: 2.4s ease-in-out infinite;
+}

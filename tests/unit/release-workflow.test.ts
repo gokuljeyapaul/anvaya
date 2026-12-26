@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { inside, listIn, readWorkflow, stepsOf, words } from '../support/workflow'
 import type { Settings } from '../support/workflow'
@@ -49,6 +50,12 @@ describe('a release', () => {
     })
     expect(job('film').secrets).toBeUndefined()
     expect(listIn(job('check').needs)).toContain('film')
+  })
+
+  it('has the two jobs that Deploy asks for by their names', async () => {
+    const proven = await readFile(new URL('../../scripts/release/proven.js', import.meta.url), 'utf8')
+    const asked = [...proven.matchAll(/\bhas\('([^']+)'/g)].map(([, name]) => name)
+    expect(asked).toEqual([job('check').name, job('publish').name])
   })
 
   it('builds the design that goes online, on the same commit and without a key', () => {

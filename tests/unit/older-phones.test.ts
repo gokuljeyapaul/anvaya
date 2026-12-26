@@ -1,11 +1,12 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { expect, it } from 'vitest'
 import grey from '../../web-grey/vite.config'
+import lamp from '../../web-lamp/vite.config'
 import web from '../../web/vite.config'
 
 /** The oldest we work on, as docs/FRONTEND.md says. */
 const OLDEST = ['safari15.4', 'chrome108']
-const PLACES = ['web/src', 'web-grey/src', 'shared/src']
+const PLACES = ['web/src', 'web-grey/src', 'web-lamp/src', 'shared/src']
 
 /** Not there yet. Building changes how things are written for older phones, but adds nothing that they lack. */
 const TOO_NEW = [
@@ -36,7 +37,7 @@ it('nothing that runs in a browser needs a newer one', async () => {
 })
 
 it('each design is built for them', async () => {
-  for (const config of [web, grey]) expect(config).toMatchObject({ build: { target: OLDEST } })
+  for (const config of [web, grey, lamp]) expect(config).toMatchObject({ build: { target: OLDEST } })
   const said = await readFile(new URL('../../docs/FRONTEND.md', import.meta.url), 'utf8')
   expect(said).toContain('iOS 15.4')
   expect(said).toContain('Chrome 108')
