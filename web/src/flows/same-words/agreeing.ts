@@ -20,7 +20,7 @@ export const agreeing = {
     check: byPeople({
       checking: 'It is being checked. The link works as soon as that is done.',
       waiting: "We can't check it right now. The link works as soon as we could.",
-      held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
+      held: "This stays with you. We weren't sure that it is safe to share, so the link won't work.",
       disputed: "A person will look at it. Until then the link won't work.",
       too_long: 'It is kept, but too long to share.',
     }),
