@@ -1,0 +1,16 @@
+/* A box to tick, as large as a finger. */
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner);
+}
+.tick input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  accent-color: var(--strong);
+}

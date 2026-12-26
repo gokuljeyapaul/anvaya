@@ -1,0 +1,134 @@
+import type { ChildId } from '@anvaya/shared'
+import { useState } from 'react'
+import { useChild } from '../../../web/src/flows'
+import type { ChildPage } from '../../../web/src/flows'
+import { useLanguage, useWords } from '../copy'
+import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
+import { NotNow, Page } from '../parts/page'
+import { Link } from '../router'
+
+type Flow = ReturnType<typeof useChild>[1]
+interface Props {
+  page: ChildPage
+  flow: Flow
+}
+
+/** One child, for the adult who looks after them. */
+export function ChildScreen({ childId }: { childId: ChildId }) {
+  const [state, flow] = useChild(childId)
+  if (state.show === 'removed') return <Removed name={state.name} />
+  if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
+  const { child } = state.data
+  return (
+    <Page title={child.name} back="/children" bar>
+      <Profile page={state.data} flow={flow} />
+      <Remove page={state.data} flow={flow} />
+    </Page>
+  )
+}
+
+function Profile({ page, flow }: Props) {
+  const copy = useWords()
+  const { child, doing } = page
+  const [isChanging, setIsChanging] = useState(false)
+  if (isChanging) {
+    const close = () => {
+      setIsChanging(false)
+    }
+    return <Change page={page} flow={flow} close={close} />
+  }
+  return (
+    <>
+      <p className="soft">{copy.children.ages[child.ageBand]}</p>
+      <p role="status">{doing === 'saved' && <span data-step="child.saved">{copy.children.saved}</span>}</p>
+      <button
+        className="big quiet"
+        onClick={() => {
+          setIsChanging(true)
+        }}
+        data-step="child.change"
+      >
+        {copy.children.change}
+      </button>
+    </>
+  )
+}
+
+function Change({ page: { child, doing, trouble }, flow, close }: Props & { close: () => void }) {
+  const copy = useWords()
+  const [about, setAbout] = useState({ name: child.name, ageBand: child.ageBand })
+  const send = () => {
+    void flow.change(about).then((worked) => {
+      if (worked) close()
+    })
+  }
+  return (
+    <ChildFields about={about} change={setAbout} send={send}>
+      <ChildTroubleNote why={trouble} />
+      <button className="big" type="submit" disabled={doing === 'working'} data-step="child.save">
+        {doing === 'working' ? copy.children.making : copy.children.save}
+      </button>
+      <button type="button" className="plain" onClick={close}>
+        {copy.children.not}
+      </button>
+    </ChildFields>
+  )
+}
+
+function Remove({ page: { child, doing, trouble }, flow }: Props) {
+  const [{ words: copy, langs }] = useLanguage()
+  const [isAsking, setIsAsking] = useState(false)
+  if (!isAsking) {
+    return (
+      <button
+        className="plain"
+        onClick={() => {
+          setIsAsking(true)
+        }}
+        data-step="child.remove"
+      >
+        {copy.children.remove}
+      </button>
+    )
+  }
+  const { title, goes, stays, yes, no } = copy.children.sure
+  return (
+    <section className="card" lang={langs.children.sure.goes}>
+      <h2>{title({ name: child.name })}</h2>
+      <p>{goes}</p>
+      <p>{stays}</p>
+      <ChildTroubleNote why={trouble} />
+      <button
+        className="big"
+        disabled={doing === 'working'}
+        onClick={() => void flow.remove()}
+        data-step="child.yes-remove"
+      >
+        {yes}
+      </button>
+      <button
+        className="plain"
+        onClick={() => {
+          setIsAsking(false)
+        }}
+      >
+        {no}
+      </button>
+    </section>
+  )
+}
+
+function Removed({ name }: { name: string }) {
+  const [{ words: copy, langs }] = useLanguage()
+  const { title, text } = copy.children.removed
+  return (
+    <Page title={title({ name })}>
+      <p className="soft" lang={langs.children.removed.text} data-step="child.removed">
+        {text}
+      </p>
+      <Link to="/children" className="big end">
+        {copy.post.shared.done}
+      </Link>
+    </Page>
+  )
+}

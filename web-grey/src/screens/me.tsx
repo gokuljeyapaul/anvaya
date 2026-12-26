@@ -27,6 +27,9 @@ export function MeScreen() {
       <CheckNote check={state.me.check} about="me" />
       <Fields state={state} flow={flow} />
       <AboutAi state={state} flow={flow} />
+      <Link to="/children" className="big quiet" data-step="children.open">
+        {copy.children.open}
+      </Link>
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
         {copy.me.waysIn}
       </Link>

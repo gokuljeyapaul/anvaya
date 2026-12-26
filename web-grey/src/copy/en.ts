@@ -10,6 +10,7 @@ import type {
 import { byPeople, say } from '../../../web/src/flows/say'
 import { begin } from './begin'
 import { calm } from './calm'
+import { children } from './children'
 import { circle } from './circle'
 import { gathering } from './gathering'
 import { help } from './help'
@@ -24,6 +25,7 @@ const FAILED = "That didn't work. Please try again in a moment."
 export const en = {
   ...begin,
   ...calm,
+  ...children,
   ...circle,
   ...gathering,
   ...me,

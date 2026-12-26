@@ -149,6 +149,24 @@ This has to sound calm, and never like an alarm or like somebody's fault.
 | `calm.gone.text`            | That can happen. There is nothing you need to do.                    | இப்படி நடப்பது உண்டு. நீங்கள் எதுவும் செய்ய வேண்டியதில்லை.                   | This does happen. You don't have to do anything.                                |
 | `mine.trouble.look_again`   | Something has changed. Please look once more.                        | ஏதோ மாறியிருக்கிறது. தயவுசெய்து மீண்டும் ஒருமுறை பாருங்கள்.               | Something has changed. Please look once again.                                  |
 
+## What is kept about a child
+
+For parents. A child has no account, only a nickname and an age that a parent wrote down.
+
+| Where                       | English                                                               | Tamil, a draft                                                                 | What the draft says                                                          |
+| --------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `children.text`             | Only you see this page.                                               | இந்தப் பக்கத்தை நீங்கள் மட்டுமே பார்க்கிறீர்கள்.                                            | Only you see this page.                                                      |
+| `children.nameHint`         | What you call them at home. Please don't give their full name.        | வீட்டில் நீங்கள் கூப்பிடும் பெயர். தயவுசெய்து முழுப் பெயரை எழுத வேண்டாம்.                   | The name you call at home. Please don't write the full name.                 |
+| `children.guardian`         | I am the parent or guardian of this child.                            | நான் இந்தக் குழந்தையின் பெற்றோர் அல்லது பாதுகாவலர்.                                     | I am this child's parent or guardian.                                        |
+| `children.sure.title`       | Remove {name}?                                                        | {name} — நீக்கலாமா?                                                              | {name}: shall we remove?                                                     |
+| `children.sure.goes`        | The nickname, the age and the stories you chose for them go for good. | செல்லப்பெயர், வயது, நீங்கள் தேர்ந்தெடுத்த கதைகள் எல்லாம் நிரந்தரமாக நீங்கிவிடும்.              | The pet name, the age and the stories you chose all go for ever.             |
+| `children.sure.stays`       | What you shared for them stays yours, without their nickname.         | குழந்தைக்காக நீங்கள் பகிர்ந்தவை உங்களுடையதாகவே இருக்கும். செல்லப்பெயர் மட்டும் அதில் இருக்காது. | What you shared for the child stays yours. Only the pet name won't be in it. |
+| `children.sure.yes`         | Yes, remove                                                           | ஆம், நீக்குங்கள்                                                                    | Yes, remove                                                                  |
+| `children.sure.no`          | No, keep                                                              | வேண்டாம், இருக்கட்டும்                                                              | No, let it be                                                                |
+| `children.removed.title`    | {name} is removed                                                     | {name} — நீக்கப்பட்டது                                                             | {name}: removed                                                              |
+| `children.removed.text`     | Everything that was kept for them is gone.                            | குழந்தைக்காக வைத்திருந்த எல்லாம் நீங்கிவிட்டது.                                         | Everything kept for the child is gone.                                       |
+| `children.trouble.guardian` | Say first that you are the parent or guardian.                        | நீங்கள் பெற்றோர் அல்லது பாதுகாவலர் என்பதை முதலில் தெரிவியுங்கள்.                          | First say that you are the parent or guardian.                               |
+
 ## Afterwards
 
 1. Put the checked sentences into `byPeople` of `src/copy/languages/ta-IN.json`, each at the place in the first column, with the English as `en` and the Tamil as `to`.

@@ -4,6 +4,7 @@ import { App } from './app'
 import './look/theme.css'
 import './look/kit.css'
 import './look/places.css'
+import './look/children.css'
 import './look/voice.css'
 import './look/languages.css'
 
