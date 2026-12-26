@@ -66,6 +66,7 @@ it('Arjun says where he lives, answers about AI, gets a passkey, and signs out',
 
   await arjun.holds(360, 640)
   await arjun.open(`${origin}/me`)
+  await arjun.sees('me.ways-in')
   await arjun.needsLetters(24)
   await arjun.sees('me.ways-in')
   expect(await arjun.tab.run('document.documentElement.scrollWidth')).toBe(360)
