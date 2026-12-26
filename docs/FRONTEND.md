@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -64,6 +64,12 @@ For a question that gathers the family:
 - "Add your side", while `mayAddSide`, is `useSide(threadId)`, with the thread of the story it is added to. `send()` may come back with `soundsLikeItsOwn`: then offer `sendHere()` and `sendAsItsOwn()` as equals. `isReadyToAdd(state)` is for the button.
 - The rest is `useAsk`, always with the `circleId`: `gatheringId` for one more question while `mayAskFurther`, `startedFrom` for a new story, and `insteadOf` for asking somebody else. With `instead` in its state there is nothing to say, only whom to choose.
 
+For somebody's own page:
+
+- `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes at once what AI made of what they said. After a yes, ask once more before that, and say what goes and that their recordings stay. At `left`, go to where people sign in.
+- `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
+- `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
+
 For sharing something, `usePosting({ circleId })`, where a circle is only what they came from:
 
 - One screen can have it all: words, a recording, up to nine pictures or films with `add(files, 'picture')`, and paper with `add(files, 'page')`. They go together. Show what is in it, also what isn't on the part they look at. `FILE_TYPES` is for `accept`.
@@ -79,7 +85,13 @@ What became of it is `useThing`:
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
 
-`useHome` also has `envelopes`: letters on their way to them, with who each is from and the day.
+`useHome` also has:
+
+- `envelopes`: letters on their way to them, with who each is from and the day.
+- `circles`, the oldest first, so that each can keep its place. `circlesInOrder(circles)` has the pinned ones first, and then the one where something arrived last.
+- `pin(circleId, pinned)`, which puts one after those that are pinned, or takes it away. How it goes is in `pinning`. At `three_pinned`, say that one has to go first.
+
+At the trouble `too_many_circles`, starting one or joining, say that they are in as many circles as one person can be, and that leaving one makes room.
 
 For the way in:
 
@@ -173,6 +185,25 @@ A question that gathers the family, at `/threads/:threadId`, for each of its thr
 | `gathering.new-story`                                      | "Start a new story"                                                          |
 | `gathering.link`                                           | What it started from, and what it led to, on each                            |
 
+Somebody's own page, at `/me`, and how they sign in, at `/me/ways-in`:
+
+| Step                                              | On what                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `me.open`                                         | From home to it                                                                 |
+| `me.name`, `me.language`, `me.city`, `me.country` | The fields                                                                      |
+| `me.save`, `me.saved`                             | Saving, and seen once it is                                                     |
+| `me.ai-yes`, `me.ai-no`                           | Their answer about AI                                                           |
+| `me.ai-yes-no`, `me.ai-keep`                      | Only after a yes: sure about the no, or leaving it                              |
+| `me.ways-in`                                      | To how they sign in                                                             |
+| `me.sign-out`                                     | Signing out on this phone                                                       |
+| `ways-in.add-passkey`, `ways-in.new-password`     | Beginning either                                                                |
+| `ways-in.proof`                                   | The password they have now                                                      |
+| `ways-in.email`, `ways-in.password`               | Only the first password needs an email                                          |
+| `ways-in.save`                                    | Doing it                                                                        |
+| `ways-in.passkey`                                 | Each passkey                                                                    |
+| `letters.open`, `letters.letter`                  | At `/letters`: from home to the letters that are on their way, and each of them |
+| `ways-in.done`                                    | Seen once it was done                                                           |
+
 Sharing something, at `/post?circle=...`, and what its writer can do with it afterwards, where it is opened:
 
 | Step                                                                  | On what                                                                                        |
@@ -188,12 +219,14 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `post.when-now`, `post.when-slow`, `post.when-day`, `post.day`        | When, and the field for the day                                                                |
 | `post.happened`, `post.year`                                          | Optional. Opening the date when it happened, and its year                                      |
 | `post.send`, `post.agree`                                             | Sharing it, and agreeing to the check first                                                    |
+| `post.my-city`                                                        | Only when their own city is missing: to saying where they live, without losing what they wrote |
 | `post.done`                                                           | Each thing that was made, afterwards. A tap opens it                                           |
 | `thing.change`, `thing.new-words`, `thing.save`                       | Changing a post: the button, the field, and keeping it                                         |
 | `thing.circle`                                                        | Each circle, for sharing it there or taking it back                                            |
 | `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
 | `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
 | `thing.translate`                                                     | Having a letter translated                                                                     |
+| `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
 
 The globe, on any page:
