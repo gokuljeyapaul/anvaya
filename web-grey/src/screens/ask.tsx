@@ -2,8 +2,7 @@ import type { CircleId } from '@anvaya/shared'
 import { useState } from 'react'
 import { isReady, useAsk } from '../../../web/src/flows'
 import type { AskState } from '../../../web/src/flows'
-import { en } from '../copy/en'
-import { languageFor } from '../languages'
+import { useLanguage, useWords } from '../copy'
 import { Choice } from '../parts/fields'
 import { Icon } from '../parts/icons'
 import { NewcomerForm } from '../parts/newcomer'
@@ -17,15 +16,16 @@ type Flow = ReturnType<typeof useAsk>[1]
 type Asking = Extract<AskState, { show: 'question' }>
 
 export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useAsk>[0]> }) {
+  const copy = useWords()
   const [state, flow] = useAsk(start)
   if (state.show === 'question') return <Question state={state} flow={flow} />
   if (state.show === 'sent') return <SentScreen state={state} flow={flow} />
   if (state.show === 'nobody') {
     return (
-      <Page title={en.ask.nobody.title} back="/">
-        <p className="soft">{en.ask.nobody.text}</p>
+      <Page title={copy.ask.nobody.title} back="/">
+        <p className="soft">{copy.ask.nobody.text}</p>
         <Link to="/" className="big end">
-          {en.sent.done}
+          {copy.sent.done}
         </Link>
       </Page>
     )
@@ -49,16 +49,16 @@ function Question({ state, flow }: { state: Asking; flow: Flow }) {
 }
 
 function Add({ state: { addTo, adding, people }, flow, close }: { state: Asking; flow: Flow; close: () => void }) {
+  const copy = useWords()
   const [circleId, setCircleId] = useState<CircleId | undefined>(addTo[0]?.circleId)
   if (circleId === undefined) return null
   return (
-    <Page title={en.add.title} {...(people.length === 0 && { back: '/' })}>
-      <p className="soft">{en.add.text}</p>
+    <Page title={copy.add.title} {...(people.length === 0 && { back: '/' })}>
+      <p className="soft">{copy.add.text}</p>
       <NewcomerForm
-        language={languageFor(navigator.languages)}
         trouble={adding.is === 'refused' ? adding.trouble : null}
         sending={adding.is === 'sending'}
-        words={en.add}
+        words={copy.add}
         steps={{ name: 'ask.add-name', go: 'ask.add-go' }}
         send={(who) =>
           void flow.add(circleId, who).then(() => {
@@ -69,7 +69,7 @@ function Add({ state: { addTo, adding, people }, flow, close }: { state: Asking;
       >
         {addTo.length > 1 && (
           <Choice
-            label={en.newcomer.circle}
+            label={copy.newcomer.circle}
             value={circleId}
             options={addTo.map(({ circleId: value, circleName: name }) => ({ value, name }))}
             change={setCircleId}
@@ -78,7 +78,7 @@ function Add({ state: { addTo, adding, people }, flow, close }: { state: Asking;
       </NewcomerForm>
       {people.length > 0 && (
         <button className="plain" onClick={close}>
-          {en.add.cancel}
+          {copy.add.cancel}
         </button>
       )}
     </Page>
@@ -91,11 +91,12 @@ function Ask(props: { state: Asking; flow: Flow; add: () => void }) {
 
 /** The same question for somebody else, so there is only whom to choose. */
 function AskInstead({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+  const copy = useWords()
   const { instead } = state
   return (
-    <Page title={en.instead.title} back="/">
-      <p className="card quote">{instead?.text ?? en.listen.spoken}</p>
-      <p className="soft">{en.instead.text}</p>
+    <Page title={copy.instead.title} back="/">
+      <p className="card quote">{instead?.text ?? copy.listen.spoken}</p>
+      <p className="soft">{copy.instead.text}</p>
       <Who state={state} flow={flow} add={add} />
       <Send state={state} flow={flow} />
     </Page>
@@ -103,11 +104,12 @@ function AskInstead({ state, flow, add }: { state: Asking; flow: Flow; add: () =
 }
 
 function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+  const copy = useWords()
   const [isWriting, setIsWriting] = useState(state.words !== '')
   return (
-    <Page title={en.ask.title} back="/">
+    <Page title={copy.ask.title} back="/">
       <Who state={state} flow={flow} add={add} />
-      <div role="group" aria-label={en.ask.how} className="ways">
+      <div role="group" aria-label={copy.ask.how} className="ways">
         <button
           aria-pressed={!isWriting}
           onClick={() => {
@@ -115,7 +117,7 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
           }}
         >
           <Icon name="microphone" />
-          {en.ask.say}
+          {copy.ask.say}
         </button>
         <button
           aria-pressed={isWriting}
@@ -126,7 +128,7 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
           data-step="ask.write"
         >
           <Icon name="pen" />
-          {en.ask.write}
+          {copy.ask.write}
         </button>
       </div>
       {isWriting ? <Write state={state} flow={flow} /> : <Talk {...state} part="ask" flow={flow} />}
@@ -136,6 +138,7 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
 }
 
 function Send({ state, flow }: { state: Asking; flow: Flow }) {
+  const copy = useWords()
   const { who, trouble, sending, recorder } = state
   return (
     <div className="col end">
@@ -147,7 +150,7 @@ function Send({ state, flow }: { state: Asking; flow: Flow }) {
           onClick={() => void flow.send()}
           data-step="ask.send"
         >
-          {sending ? en.ask.sending : en.ask.send(who?.name ?? null)}
+          {sending ? copy.ask.sending : who ? copy.ask.sendTo({ name: who.name }) : copy.ask.send}
         </button>
       )}
     </div>
@@ -158,12 +161,13 @@ function Send({ state, flow }: { state: Asking; flow: Flow }) {
 const FEW = 4
 
 function Who({ state, flow, add }: { state: Asking; flow: Flow; add: () => void }) {
+  const copy = useWords()
   const { people, who, addTo } = state
   const isShort = who !== null && people.length > FEW
   const areInOneCircle = new Set(people.map(({ circleId }) => circleId)).size === 1
   return (
-    <div role="group" aria-label={en.ask.who} className="col">
-      <span className="soft">{en.ask.who}</span>
+    <div role="group" aria-label={copy.ask.who} className="col">
+      <span className="soft">{copy.ask.who}</span>
       <div className="chips">
         {(isShort ? [who] : people).map((one) => (
           <button
@@ -186,12 +190,12 @@ function Who({ state, flow, add }: { state: Asking; flow: Flow; add: () => void 
               flow.choose(null)
             }}
           >
-            {en.ask.somebodyElse}
+            {copy.ask.somebodyElse}
           </button>
         )}
         {!isShort && addTo.length > 0 && (
           <button className="chip quiet" onClick={add} data-step="ask.add">
-            + {en.add.open}
+            + {copy.add.open}
           </button>
         )}
       </div>
@@ -200,34 +204,38 @@ function Who({ state, flow, add }: { state: Asking; flow: Flow; add: () => void 
 }
 
 function Write({ state: { words, recorder }, flow }: { state: Asking; flow: Flow }) {
+  const copy = useWords()
   return (
     <label className="col tight">
-      <span className="small soft">{en.ask.words}</span>
+      <span className="small soft">{copy.ask.words}</span>
       <textarea
         className="field"
         maxLength={1000}
-        placeholder={en.ask.placeholder}
+        placeholder={copy.ask.placeholder}
         value={words}
         onChange={({ target }) => {
           flow.write(target.value)
         }}
         data-step="ask.question"
       />
-      <span className="small soft">{recorder.is === 'recorded' ? en.ask.spokenFirst : en.ask.sayHint}</span>
+      <span className="small soft">{recorder.is === 'recorded' ? copy.ask.spokenFirst : copy.ask.sayHint}</span>
     </label>
   )
 }
 
 function Trouble({ trouble, flow }: { trouble: Asking['trouble']; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
   return (
     <>
-      <p role="alert">{trouble && en.ask.trouble[trouble]}</p>
+      <p role="alert">{trouble && copy.ask.trouble[trouble]}</p>
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' && (
         <>
-          <p className="small soft">{en.ask.checkFirst}</p>
-          <button className="big" onClick={() => void flow.agree()}>
-            {en.ask.agree}
+          <p className="small soft" lang={langs.ask.checkFirst}>
+            {copy.ask.checkFirst}
+          </p>
+          <button className="big" lang={langs.ask.agree} onClick={() => void flow.agree()}>
+            {copy.ask.agree}
           </button>
         </>
       )}

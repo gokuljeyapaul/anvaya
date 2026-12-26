@@ -17,6 +17,12 @@ const PATHS = {
     </>
   ),
   page: <path d="M6 3h8l4 4v14H6zM9 11h6M9 15h6" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17" />
+    </>
+  ),
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   circles: (
     <>

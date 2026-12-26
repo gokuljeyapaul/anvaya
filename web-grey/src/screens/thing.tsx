@@ -2,7 +2,8 @@ import type { Check, ForChild, Letter, Media, Memory, Named, Post } from '@anvay
 import type { ReactNode } from 'react'
 import { canTakeBack, nameIn, useSounds, useThing } from '../../../web/src/flows'
 import type { Thing, ThingPage, Which } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
+import type { Said } from '../copy'
 import { happenedOn } from '../dates'
 import { CheckNote } from '../parts/check-note'
 import { Files } from '../parts/files'
@@ -41,29 +42,41 @@ export function ThingScreen({ which }: { which: Which }) {
 }
 
 function Gone({ thing }: { thing: Thing }) {
+  const copy = useWords()
   const isForAll = thing.kind === 'post' || (thing.kind === 'letter' && canTakeBack(thing.letter))
   return (
-    <Page title={en.mine.gone.title}>
-      <p className="soft">{isForAll ? en.mine.gone.text : en.mine.gone.removed}</p>
+    <Page title={copy.mine.gone.title}>
+      <p className="soft">{isForAll ? copy.mine.gone.text : copy.mine.gone.removed}</p>
       <Link to="/" className="big end" data-step="thing.gone">
-        {en.sent.done}
+        {copy.sent.done}
       </Link>
     </Page>
   )
 }
 
 /** Null for themselves. */
-const whoIs = ({ me, members }: Seen, who: Named) =>
-  who.personId === me.id ? null : (nameIn(members, who) ?? en.somebody)
+const whoIs = ({ me, members }: Seen, who: Named, copy: Said) =>
+  who.personId === me.id ? null : (nameIn(members, who) ?? copy.somebody)
+
+function fromWhom(name: string | null, { yourLetter, letterFrom }: Said['thing']): string {
+  return name === null ? yourLetter : letterFrom({ name })
+}
+
+function toWhom({ to }: Letter, seen: Seen, copy: Said): string {
+  if (!to) return copy.thing.toAll
+  const name = whoIs(seen, to, copy)
+  return name === null ? copy.thing.toYou : copy.thing.to({ name })
+}
 
 function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: ReactNode }) {
+  const [{ words: copy, tag }] = useLanguage()
   const { happened, changed, circles, check, forChild } = post
   return (
-    <Page title={whoIs(seen, post.author) ?? en.thing.yours} back={backTo(circles?.[0])}>
+    <Page title={whoIs(seen, post.author, copy) ?? copy.thing.yours} back={backTo(circles?.[0])}>
       <About forChild={forChild}>
-        {happened && <span>{happenedOn(happened)}</span>}
-        {changed && <span>{en.thing.changed}</span>}
-        {circles?.length === 0 && <span>{en.thing.private}</span>}
+        {happened && <span>{happenedOn(happened, tag)}</span>}
+        {changed && <span>{copy.thing.changed}</span>}
+        {circles?.length === 0 && <span>{copy.thing.private}</span>}
       </About>
       <Checked check={check} forChild={forChild} />
       <Said thing={post} sounds={seen.sounds} />
@@ -73,11 +86,12 @@ function PostPage({ post, seen, children }: { post: Post; seen: Seen; children: 
 }
 
 function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; children: ReactNode }) {
-  const { to, check, forChild } = letter
+  const copy = useWords()
+  const { check, forChild } = letter
   return (
-    <Page title={en.thing.letterFrom(whoIs(seen, letter.from))} back="/">
+    <Page title={fromWhom(whoIs(seen, letter.from, copy), copy.thing)} back="/">
       <About forChild={forChild}>
-        <span>{en.thing.to(to && (whoIs(seen, to) ?? en.thing.you))}</span>
+        <span>{toWhom(letter, seen, copy)}</span>
       </About>
       <Checked check={check} forChild={forChild} />
       <Said thing={letter} sounds={seen.sounds} />
@@ -87,20 +101,22 @@ function LetterPage({ letter, seen, children }: { letter: Letter; seen: Seen; ch
 }
 
 function MemoryPage({ memory, seen }: { memory: Memory; seen: Seen }) {
+  const [{ words: copy, tag }] = useLanguage()
   const { title, owner, happened, text, things, someForOthers, check, circles } = memory
+  const by = whoIs(seen, owner, copy)
   return (
     <Page title={title} back={backTo(circles?.[0])}>
       <About>
-        <span>{en.thing.memoryBy(whoIs(seen, owner))}</span>
-        {happened && <span>{happenedOn(happened)}</span>}
+        <span>{by === null ? copy.thing.yourMemory : copy.thing.memoryBy({ name: by })}</span>
+        {happened && <span>{happenedOn(happened, tag)}</span>}
       </About>
       <Checked check={check} />
       {text && <p className="quote">{text}</p>}
-      {things.length === 0 && !someForOthers && <p className="soft">{en.thing.empty}</p>}
+      {things.length === 0 && !someForOthers && <p className="soft">{copy.thing.empty}</p>}
       {things.map((thing) => (
         <Inside key={thing.id} thing={thing} sounds={seen.sounds} />
       ))}
-      {someForOthers && <p className="soft">{en.thing.more}</p>}
+      {someForOthers && <p className="soft">{copy.thing.more}</p>}
     </Page>
   )
 }
@@ -108,11 +124,12 @@ function MemoryPage({ memory, seen }: { memory: Memory; seen: Seen }) {
 const backTo = (circleId: string | undefined) => (circleId === undefined ? '/' : `/circles/${circleId}`)
 
 function Inside({ thing: { post, letter, media, turn }, sounds }: { thing: Memory['things'][number]; sounds: Sounds }) {
+  const copy = useWords()
   if (media) return <Files media={[media]} sounds={sounds} />
   if (turn) {
     return (
       <Link to={`/threads/${turn.threadId}`} className="card">
-        {en.thing.conversation}
+        {copy.thing.conversation}
       </Link>
     )
   }
@@ -121,19 +138,21 @@ function Inside({ thing: { post, letter, media, turn }, sounds }: { thing: Memor
 }
 
 function About({ forChild, children }: { forChild?: ForChild | undefined; children: ReactNode }) {
+  const copy = useWords()
   return (
     <p className="small soft about">
-      {forChild && <span>{en.forChild(forChild.name)}</span>}
+      {forChild && <span>{copy.forChild({ name: forChild.name })}</span>}
       {children}
     </p>
   )
 }
 
 function Checked({ check, forChild }: { check: Check | undefined; forChild?: ForChild | undefined }) {
-  return <CheckNote check={check} words={en.check} forChild={forChild !== undefined} />
+  return <CheckNote check={check} forChild={forChild !== undefined} />
 }
 
 function Said({ thing: { text, textFrom, media }, sounds }: { thing: SaidThing; sounds: Sounds }) {
+  const copy = useWords()
   return (
     <>
       {text !== null && (
@@ -141,7 +160,7 @@ function Said({ thing: { text, textFrom, media }, sounds }: { thing: SaidThing; 
           {text}
         </p>
       )}
-      {textFrom && <p className="small soft">{en.thing.textFrom[textFrom]}</p>}
+      {textFrom && <p className="small soft">{copy.thing.textFrom[textFrom]}</p>}
       <Files media={media} sounds={sounds} />
     </>
   )

@@ -1,5 +1,5 @@
 import type { PlayerState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
 import { Icon } from './icons'
 
 export const isOn = (sound: PlayerState, what: string) =>
@@ -18,11 +18,12 @@ interface PlayProps {
 
 /** Plays, and stops when it is pressed again. */
 export function PlayButton({ sound, what, label, play, stop, step, round = false }: PlayProps) {
+  const copy = useWords()
   const on = isOn(sound, what)
   return (
     <button
       className={round ? 'round' : 'play'}
-      aria-label={on ? en.stop : label}
+      aria-label={on ? copy.stop : label}
       onClick={on ? stop : play}
       data-step={step}
     >
@@ -33,10 +34,11 @@ export function PlayButton({ sound, what, label, play, stop, step, round = false
 
 /** Why nothing is heard. */
 export function SoundTrouble({ sound, what }: { sound: PlayerState; what?: string }) {
+  const copy = useWords()
   const isHere = sound.is === 'failed' && (what === undefined || sound.what === what)
   return (
     <p role="status" className="small">
-      {isHere && en.sound[sound.why]}
+      {isHere && copy.sound[sound.why]}
     </p>
   )
 }

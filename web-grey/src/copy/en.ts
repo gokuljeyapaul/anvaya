@@ -1,4 +1,13 @@
-import type { AskTrouble, PageTrouble, PlayTrouble, SignInTrouble, Words } from '../../../web/src/flows'
+import type { Language } from '@anvaya/shared'
+import type {
+  AskTrouble,
+  LanguageTrouble,
+  PageTrouble,
+  PlayTrouble,
+  SignInTrouble,
+  Words,
+} from '../../../web/src/flows'
+import { byPeople, say } from '../../../web/src/flows/say'
 import { begin } from './begin'
 import { circle } from './circle'
 import { gathering } from './gathering'
@@ -17,32 +26,42 @@ export const en = {
   ...me,
   ...post,
   help,
+  /** For the globe. Each language has its own name beside this. */
+  language: {
+    choose: 'Language',
+    alsoStories: 'Your stories come in it too, once you are signed in.',
+    byAi: 'AI translated these words, and nobody has checked them yet.',
+    trouble: {
+      not_loaded: 'That language did not come. Please try again.',
+      not_saved: 'It changed on this phone, but not in your profile. Tap it again to try once more.',
+    } satisfies Record<LanguageTrouble, string>,
+  },
+
   back: 'Back',
   loading: 'One moment…',
   tryAgain: TRY_AGAIN,
   stop: 'Stop',
   somebody: 'Somebody',
   /** Beside whoever asked, and never in their place. */
-  forChild: (name: string) => `for ${name}`,
+  forChild: say('for {name}'),
   bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
 
   /** Of anything they shared that has no words of its own. */
-  check: {
+  check: byPeople({
     checking: 'It is being checked. Others see it as soon as that is done.',
     waiting: "We can't check it right now. Others see it as soon as we could.",
     held: "This stays with you. We weren't sure that it is safe to share.",
     too_long: 'It is kept, but too long to share for now.',
-  },
+  }),
 
   trouble: {
     offline: {
       title: 'No connection',
       text: "We can't reach Anvaya. Check the internet on this phone, and try again.",
     },
-    signed_out: { title: 'Sign in', text: '' },
     not_found: { title: 'Nothing here', text: "This page isn't there, or it isn't open to you." },
     failed: { title: 'Something went wrong', text: 'It is our fault, not yours. Please try again in a moment.' },
-  } satisfies Record<PageTrouble, { title: string; text: string }>,
+  } satisfies Record<Exclude<PageTrouble, 'signed_out'>, { title: string; text: string }>,
 
   sound: {
     offline: 'No connection, so it could not play. Try again.',
@@ -70,29 +89,28 @@ export const en = {
   },
 
   home: {
-    hello: (name: string) => `Hello, ${name}`,
-    answered: (name: string) => `${name} has answered`,
+    hello: say('Hello, {name}'),
+    answered: say('{name} has answered'),
     listen: 'Listen now',
     hearQuestion: 'Hear it',
     nothingNew: 'Nothing new right now.',
     askIdea: 'Is there something you always wanted to ask?',
     you: 'You',
-    all: (count: number) => `All ${String(count)}`,
+    all: say({ other: 'All {count}' }),
     hasNews: 'something new',
     noCircles: "You aren't in a circle yet.",
     alsoNew: 'Also new',
     news: {
-      question: (name: string) => `${name} has a question`,
-      story: (name: string) => `${name} has told a story`,
-      reply: (name: string) => `${name} has replied`,
+      question: say('{name} has a question'),
+      story: say('{name} has told a story'),
+      reply: say('{name} has replied'),
     },
   },
   circles: {
     title: 'Your circles',
     order: 'Those with something new come first.',
-    people: (count: number) => (count === 1 ? 'Only you' : `${String(count)} people`),
+    people: say({ one: 'Only you', other: '{count} people' }),
     new: 'Something new',
-    needsPins: 'Keeping circles in a fixed place at home (pinning), and when something last happened in each circle',
   },
   recording: {
     start: 'Start recording',
@@ -107,9 +125,8 @@ export const en = {
     again: 'Record it again',
     tooShort: 'That was too short. Press once, talk, and press again.',
     noMicrophone: "We can't hear you. Allow the microphone for this page, and press again.",
-    upTo: (minutes: number) =>
-      minutes === 1 ? 'You can talk for a minute.' : `You can talk for ${String(minutes)} minutes.`,
-    left: (time: string) => `${time} left`,
+    upTo: say({ one: 'You can talk for a minute.', other: 'You can talk for {count} minutes.' }),
+    left: say('{time} left'),
   },
   ask: {
     title: 'What do you want to ask?',
@@ -122,12 +139,14 @@ export const en = {
     sayHint: 'If you say it instead, they hear your own voice.',
     placeholder: 'What were you afraid of when you were my age?',
     spokenFirst: 'You have recorded a question, so that one is sent.',
-    send: (name: string | null) => (name ? `Send it to ${name}` : 'Send it'),
+    send: 'Send it',
+    sendTo: say('Send it to {name}'),
     sending: 'Sending…',
     nobody: { title: 'Nobody to ask yet', text: 'You can ask somebody once they are in one of your circles.' },
-    agree: 'I agree. Send it',
-    checkFirst:
+    agree: byPeople('I agree. Send it'),
+    checkFirst: byPeople(
       'Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.',
+    ),
     trouble: {
       offline: 'No connection. Your question is still here.',
       signed_out: 'You were signed out. Sign in, and then send it. Your question is still here.',
@@ -146,60 +165,60 @@ export const en = {
     } satisfies Record<AskTrouble, string>,
   },
   sent: {
-    title: { link: (name: string) => `Now send it to ${name}`, joined: (name: string) => `${name} has your question` },
+    title: { link: say('Now send it to {name}'), joined: say('{name} has your question') },
     joined: "It is waiting for them in Anvaya. You don't have to do anything else.",
     steps: ['They open the link. No account, no password.', 'They hear you ask.', 'They press one button and talk.'],
     link: 'The link',
-    once: 'It works once, for a week. Whoever has it can answer, so send it only to them.',
+    once: byPeople('It works once, for a week. Whoever has it can answer, so send it only to them.'),
     share: 'Share the link',
-    shareText: (name: string) => `${name}, I have a question for you. Open this and listen:`,
+    shareText: say('{name}, I have a question for you. Open this and listen:'),
     shared: {
       shared: 'Sent on.',
       copied: 'Copied. Now paste it in a message.',
-      closed: '',
       not_possible: 'Hold the link to copy it.',
     },
     done: 'Back home',
     mustJoin: {
-      title: (name: string) => `${name} needs to join now`,
+      title: say('{name} needs to join now'),
       text: 'A private link is only for a first story. To answer this one, they need an account.',
       invite: 'Make an invitation',
       making: 'Making it…',
       failed: "We couldn't make an invitation. Only somebody who runs the circle can.",
       emailed: 'The invitation is on its way.',
-      shareText: (name: string) => `${name}, come and join us on Anvaya:`,
+      shareText: say('{name}, come and join us on Anvaya:'),
     },
-    check: {
+    check: byPeople({
       checking: 'It is being checked. The link works as soon as that is done.',
       waiting: "We can't check it right now. The link works as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
       too_long: 'It is kept, but too long to share.',
-    },
+    }),
   },
 
   answer: {
-    hello: (name: string, from: string) => ({ name: `${name},`, rest: `${from} has a question for you` }),
+    /** On two lines, the name first. */
+    hello: { name: say('{name},'), rest: say('{from} has a question for you') },
     open: 'Listen',
     openHint: 'Press the big button to hear it.',
     see: 'Open',
     seeHint: 'Press the big button to see it.',
-    asks: (from: string) => `${from} asks`,
+    asks: say('{from} asks'),
     again: 'Hear the question again',
-    stopQuestion: 'Stop the question',
     readAloud: 'Hear it read by AI',
     byAi: 'Written or read by AI',
     onlySpoken: 'Press to hear the question again.',
     playing: 'This is the question.',
     idle: 'Now press and talk',
     /** Decided by the owner on 26 December 2026, for whoever has no account. Others read `ask.checkFirst`. */
-    checkFirst:
+    checkFirst: byPeople(
       'Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.',
-    ai: 'May Anvaya write this down and translate it?',
-    aiNote: 'It is done by AI. If you say no, your family still hears you.',
-    yes: 'Yes',
-    no: 'No',
-    send: (name: string) => `Send it to ${name}`,
-    chooseFirst: 'Please choose yes or no first.',
+    ),
+    ai: byPeople('May Anvaya write this down and translate it?'),
+    aiNote: byPeople('It is done by AI. If you say no, your family still hears you.'),
+    yes: byPeople('Yes'),
+    no: byPeople('No'),
+    send: say('Send it to {name}'),
+    chooseFirst: byPeople('Please choose yes or no first.'),
     sending: { title: 'Sending your story', text: 'Please leave this page open for a moment.' },
     kept: {
       title: 'Your story is safe on this phone',
@@ -212,7 +231,7 @@ export const en = {
     },
     thanks: {
       title: 'Thank you',
-      text: (name: string) => `Your story is on its way to ${name}. You can close this page.`,
+      text: say('Your story is on its way to {name}. You can close this page.'),
     },
     whoAsked: 'your family',
     unusable: {
@@ -222,18 +241,19 @@ export const en = {
   },
 
   listen: {
-    asks: (from: string | null, to: string) => `${from ?? 'You'} asked ${to}`,
+    youAsked: say('You asked {to}'),
+    asks: say('{from} asked {to}'),
     spoken: 'A spoken question',
     hearQuestion: 'Hear the question',
     story: 'In their own voice',
-    play: (name: string) => `Listen to ${name}`,
-    confirm: {
-      title: (name: string) => `Is this really ${name}?`,
+    play: say('Listen to {name}'),
+    confirm: byPeople({
+      title: say('Is this really {name}?'),
       text: 'Only you can hear this story now. If you say yes, everybody in the circle can.',
-      yes: (name: string) => `Yes, that's ${name}`,
+      yes: say("Yes, that's {name}"),
       saving: 'One moment…',
       done: 'Everybody in the circle can hear this story.',
-    },
+    }),
     byAi: 'Written down by AI, which can be wrong. The recording is the original.',
     words: {
       waiting: 'The words are being written down. You can listen already.',
@@ -247,6 +267,14 @@ export const en = {
     next: 'You could ask next',
     nextByAi: 'An idea from AI',
     replies: 'Replies',
-    reply: (name: string) => `Listen to the reply from ${name}`,
+    reply: say('Listen to the reply from {name}'),
   },
 }
+
+/**
+ * The languages that a page behind a private link may be in: nobody can agree to what they can't read. Add one only once
+ * people checked everything in `byPeople` in it. A test looks.
+ */
+export const forLinks: Language[] = []
+
+export { about } from './about'

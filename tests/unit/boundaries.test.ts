@@ -25,6 +25,7 @@ describe('folder boundaries', () => {
     ['api/src/integrations/sarvam/speech.ts', '../ports'],
     ['web/src/screens/ask/index.ts', '../../api/client'],
     ['web-grey/src/screens/ask.tsx', '../../../web/src/flows'],
+    ['web-grey/src/copy/en.ts', '../../../web/src/flows/say'],
   ])('%s may import %s', async (file, imported) => {
     expect(await allows(file, imported)).toBe(true)
   })

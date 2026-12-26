@@ -1,7 +1,7 @@
 import type { Media } from '@anvaya/shared'
 import { useFile } from '../../../web/src/flows'
 import type { useSounds } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
 import { PlayButton, SoundTrouble } from './sound'
 
 export type Sounds = ReturnType<typeof useSounds>
@@ -14,18 +14,19 @@ export function Files({ media, sounds }: { media: Media[]; sounds: Sounds }) {
 }
 
 function Voice({ file: { id }, sounds: [sound, flow] }: { file: Media; sounds: Sounds }) {
+  const copy = useWords()
   return (
     <div className="card">
       <div className="row">
         <PlayButton
           sound={sound}
           what={id}
-          label={en.thing.play}
+          label={copy.thing.play}
           play={() => void flow.play(id)}
           stop={flow.quiet}
           step="thing.play"
         />
-        <b>{en.thing.media.voice(1)}</b>
+        <b>{copy.thing.media.voice({ count: 1 })}</b>
       </div>
       <SoundTrouble sound={sound} what={id} />
     </div>
@@ -33,21 +34,22 @@ function Voice({ file: { id }, sounds: [sound, flow] }: { file: Media; sounds: S
 }
 
 function Seen({ file: { id, kind } }: { file: Media }) {
+  const copy = useWords()
   const [state, flow] = useFile(id)
   if (state.is !== 'ready') {
     const mayTry = state.is === 'offline' || state.is === 'failed'
     return (
       <div className="tile">
-        <p role="status">{en.thing.file[state.is]}</p>
+        <p role="status">{copy.thing.file[state.is]}</p>
         {mayTry && (
           <button className="plain" onClick={() => void flow.open()}>
-            {en.tryAgain}
+            {copy.tryAgain}
           </button>
         )}
       </div>
     )
   }
-  const label = en.thing.media[kind](1)
+  const label = copy.thing.media[kind]({ count: 1 })
   const shared = { src: state.url, onError: () => void flow.broken(), className: 'seen' }
   return kind === 'video' ? (
     <video {...shared} controls playsInline preload="metadata" aria-label={label} data-step="thing.file" />

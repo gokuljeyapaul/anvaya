@@ -1,6 +1,5 @@
 import type { FileState } from '../../../web/src/flows'
-
-const count = (one: string, more: string) => (n: number) => (n === 1 ? one : `${String(n)} ${more}`)
+import { say } from '../../../web/src/flows/say'
 
 /** A circle's own page, and opening what is on it. */
 export const circle = {
@@ -11,9 +10,6 @@ export const circle = {
     happened: 'What happened here',
     none: 'Nothing is here yet. Ask somebody a question to begin.',
     spoken: 'A spoken question',
-    asks: (from: string | null, to: string) => `${from ?? 'You'} asked ${to}`,
-    waiting: (name: string) => `Waiting for ${name}`,
-    answered: 'Answered',
     ask: 'Ask in this circle',
     new: 'New',
     older: 'Show what came before',
@@ -23,9 +19,13 @@ export const circle = {
   thing: {
     you: 'You',
     yours: 'You shared this',
-    letterFrom: (name: string | null) => (name === null ? 'Your letter' : `A letter from ${name}`),
-    memoryBy: (name: string | null) => (name === null ? 'Your memory' : `A memory by ${name}`),
-    to: (name: string | null) => (name === null ? 'To everybody in the circle' : `To ${name}`),
+    yourLetter: 'Your letter',
+    letterFrom: say('A letter from {name}'),
+    yourMemory: 'Your memory',
+    memoryBy: say('A memory by {name}'),
+    toYou: 'To you',
+    toAll: 'To everybody in the circle',
+    to: say('To {name}'),
     changed: 'Changed since',
     private: 'Only you see this',
     empty: 'Nothing is in it yet.',
@@ -36,11 +36,11 @@ export const circle = {
       pages: 'AI typed this out from the paper, and the writer could correct it.',
     },
     media: {
-      voice: count('A voice', 'voices'),
-      picture: count('A picture', 'pictures'),
-      video: count('A film', 'films'),
-      page: count('A page', 'pages'),
-      voice_sample: count('A voice', 'voices'),
+      voice: say({ one: 'A voice', other: '{count} voices' }),
+      picture: say({ one: 'A picture', other: '{count} pictures' }),
+      video: say({ one: 'A film', other: '{count} films' }),
+      page: say({ one: 'A page', other: '{count} pages' }),
+      voice_sample: say({ one: 'A voice', other: '{count} voices' }),
     },
     play: 'Listen',
     file: {

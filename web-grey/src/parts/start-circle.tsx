@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useStartCircle } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
 import { Field } from './fields'
 
 /** On a home without a circle. */
 export function StartCircle({ done }: { done: () => void }) {
+  const copy = useWords()
   const [state, flow] = useStartCircle()
   const [name, setName] = useState('')
   const hasStarted = state.show === 'started'
@@ -22,20 +23,20 @@ export function StartCircle({ done }: { done: () => void }) {
         void flow.start(name)
       }}
     >
-      <h2>{en.start.title}</h2>
-      <p className="soft">{en.start.text}</p>
+      <h2>{copy.start.title}</h2>
+      <p className="soft">{copy.start.text}</p>
       <Field
-        label={en.start.name}
-        placeholder={en.start.placeholder}
+        label={copy.start.name}
+        placeholder={copy.start.placeholder}
         autoComplete="off"
         required
         value={name}
         change={setName}
         step="circle.name"
       />
-      <p role="alert">{state.show === 'form' && state.trouble && en.start.trouble[state.trouble]}</p>
+      <p role="alert">{state.show === 'form' && state.trouble && copy.start.trouble[state.trouble]}</p>
       <button className="big" type="submit" disabled={isBusy} data-step="circle.start">
-        {isBusy ? en.start.going : en.start.go}
+        {isBusy ? copy.start.going : copy.start.go}
       </button>
     </form>
   )

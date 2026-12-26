@@ -10,7 +10,9 @@ import { holdsPhone } from './steps'
 import type { Person } from './steps'
 
 /** Which design to play. */
-const { DESIGN = 'web-grey', PHOTOS } = process.env
+const { DESIGN = 'web-grey', PHOTOS, APP_LANGUAGE } = process.env
+/** With APP_LANGUAGE=en-XA every word is 40% longer, to see what doesn't fit. */
+const KEEPS_LANGUAGE = `localStorage.setItem('anvaya.language', ${JSON.stringify(APP_LANGUAGE ?? '')})`
 /** Its microphone hears a beep, and nobody has to allow it. */
 const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio']
 
@@ -40,6 +42,10 @@ export function playsWithTwoPhones(name: string): () => Played {
     await startDesign(DESIGN, port, local.url())
     const phone = async (): Promise<Phone> => {
       const tab = await startChrome(...FAKE_MICROPHONE)
+      if (APP_LANGUAGE) {
+        await tab.ask('Page.enable')
+        await tab.ask('Page.addScriptToEvaluateOnNewDocument', { source: KEEPS_LANGUAGE })
+      }
       return { tab, ...(await holdsPhone(tab)) }
     }
     const [arjun, other] = [await phone(), await phone()]

@@ -2,7 +2,8 @@ import type { Member, PersonId } from '@anvaya/shared'
 import { useState } from 'react'
 import { isReadyToPost, usePosting } from '../../../web/src/flows'
 import type { PostingState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
+import type { Said } from '../copy'
 import { Icon } from '../parts/icons'
 import { NotNow, Page } from '../parts/page'
 import { Picker } from '../parts/picker'
@@ -22,15 +23,16 @@ interface Props {
 }
 
 export function PostScreen({ circleId }: { circleId: string | undefined }) {
+  const copy = useWords()
   const [state, flow] = usePosting({ circleId })
   if (state.show === 'writing') return <Write state={state} flow={flow} back={circleId} />
   if (state.show === 'shared') return <SharedScreen state={state} back={circleId} />
   if (state.show === 'no_circle') {
     return (
-      <Page title={en.post.nobody.title} back="/">
-        <p className="soft">{en.post.nobody.text}</p>
+      <Page title={copy.post.nobody.title} back="/">
+        <p className="soft">{copy.post.nobody.text}</p>
         <Link to="/" className="big end">
-          {en.sent.done}
+          {copy.sent.done}
         </Link>
       </Page>
     )
@@ -43,10 +45,11 @@ type Way = (typeof WAYS)[number]
 const ICONS = { say: 'microphone', write: 'pen', picture: 'picture', page: 'page' } as const
 
 function Write({ state, flow, back }: Props & { back: string | undefined }) {
+  const copy = useWords()
   const [way, setWay] = useState<Way>('say')
   return (
-    <Page title={en.post.title} back={back === undefined ? '/' : `/circles/${back}`}>
-      <div role="group" aria-label={en.post.how} className="ways four">
+    <Page title={copy.post.title} back={back === undefined ? '/' : `/circles/${back}`}>
+      <div role="group" aria-label={copy.post.how} className="ways four">
         {WAYS.map((one) => (
           <button
             key={one}
@@ -58,10 +61,10 @@ function Write({ state, flow, back }: Props & { back: string | undefined }) {
             data-step={`post.way-${one}`}
           >
             <Icon name={ICONS[one]} />
-            {en.post.ways[one]}
+            {copy.post.ways[one]}
             {isInIt(one, state) && (
               <i className="dot">
-                <span className="unseen">{en.post.inIt}</span>
+                <span className="unseen">{copy.post.inIt}</span>
               </i>
             )}
           </button>
@@ -72,7 +75,7 @@ function Write({ state, flow, back }: Props & { back: string | undefined }) {
       <When state={state} choose={flow.when} />
       {state.when.is === 'now' && (
         <details className="help">
-          <summary data-step="post.happened">{en.post.addDate}</summary>
+          <summary data-step="post.happened">{copy.post.addDate}</summary>
           <WhenHappened was={state.happened} change={flow.happenedIn} />
         </details>
       )}
@@ -90,6 +93,7 @@ function isInIt(way: Way, { recorder, words, files }: Writing): boolean {
 }
 
 function Panel({ way, state, flow }: Props & { way: Way }) {
+  const copy = useWords()
   if (way === 'write') return <Words way={way} state={state} flow={flow} />
   const files = state.files.filter((one) => isOn(way, one))
   // What AI makes of it has to stand beside where it comes from.
@@ -97,7 +101,7 @@ function Panel({ way, state, flow }: Props & { way: Way }) {
   return (
     <>
       {way === 'say' ? (
-        <Talk {...state} part="post" idle={en.post.idle} flow={flow} />
+        <Talk {...state} part="post" idle={copy.post.idle} flow={flow} />
       ) : (
         <Picker kind={way} files={files} add={flow.add} remove={flow.remove} />
       )}
@@ -108,36 +112,38 @@ function Panel({ way, state, flow }: Props & { way: Way }) {
 }
 
 function Words({ way, state: { words }, flow }: Props & { way: Way }) {
+  const copy = useWords()
   return (
     <label className="col tight">
-      <span className="small soft">{way === 'picture' ? en.post.caption : en.post.words}</span>
+      <span className="small soft">{way === 'picture' ? copy.post.caption : copy.post.words}</span>
       <textarea
         className="field"
-        placeholder={way === 'write' ? en.post.placeholder : ''}
+        placeholder={way === 'write' ? copy.post.placeholder : ''}
         value={words}
         onChange={({ target }) => {
           flow.write(target.value)
         }}
         data-step="post.words"
       />
-      {way === 'write' && <span className="small soft">{en.post.anyLanguage}</span>}
+      {way === 'write' && <span className="small soft">{copy.post.anyLanguage}</span>}
     </label>
   )
 }
 
-const listed = (names: string[]) => new Intl.ListFormat('en-GB').format(names)
-
 function CityNeeded({ people, me }: { people: Member[]; me: PersonId }) {
+  const copy = useWords()
   const others = people.filter(({ id }) => id !== me)
   return (
     <>
-      {others.length > 0 && <p>{en.post.needCity(listed(others.map(({ name, callName }) => callName ?? name)))}</p>}
+      {others.length > 0 && (
+        <p>{copy.post.needCity({ names: others.map(({ name, callName }) => callName ?? name) })}</p>
+      )}
       {others.length < people.length && (
         <>
-          <p>{en.post.needMyCity}</p>
+          <p>{copy.post.needMyCity}</p>
           {/* A page beside this one, so that what they wrote stays. */}
           <a href="/me" target="_blank" className="big quiet" data-step="post.my-city">
-            {en.post.myCity}
+            {copy.post.myCity}
           </a>
         </>
       )}
@@ -145,20 +151,28 @@ function CityNeeded({ people, me }: { people: Member[]; me: PersonId }) {
   )
 }
 
+function sendTo([circle, ...more]: string[], copy: Said): string {
+  if (circle === undefined) return copy.post.send
+  return more.length === 0 ? copy.post.sendTo({ circle }) : copy.post.sendToMore({ count: more.length + 1 })
+}
+
 function Send({ state, flow }: Props) {
+  const [{ words: copy, langs }] = useLanguage()
   const { trouble, circles, chosen, sending, sentTo, cityNeeded } = state
   const names = (ids: typeof chosen) => circles.filter(({ id }) => ids.includes(id)).map(({ name }) => name)
   return (
     <div className="col end">
-      <p role="alert">{trouble && en.post.trouble[trouble]}</p>
+      <p role="alert">{trouble && copy.post.trouble[trouble]}</p>
       <CityNeeded people={cityNeeded} me={state.me.id} />
-      {sentTo.length > 0 && <p>{en.post.sentTo(listed(names(sentTo)))}</p>}
+      {sentTo.length > 0 && <p>{copy.post.sentTo({ names: names(sentTo) })}</p>}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' ? (
         <>
-          <p className="small soft">{en.ask.checkFirst}</p>
-          <button className="big" onClick={() => void flow.agree()} data-step="post.agree">
-            {en.post.agree}
+          <p className="small soft" lang={langs.ask.checkFirst}>
+            {copy.ask.checkFirst}
+          </p>
+          <button className="big" lang={langs.post.agree} onClick={() => void flow.agree()} data-step="post.agree">
+            {copy.post.agree}
           </button>
         </>
       ) : (
@@ -168,7 +182,7 @@ function Send({ state, flow }: Props) {
           onClick={() => void flow.send()}
           data-step="post.send"
         >
-          {sending ? en.post.sending : chosen.length === 0 ? en.post.sendNobody : en.post.send(names(chosen))}
+          {sending ? copy.post.sending : sendTo(names(chosen), copy)}
         </button>
       )}
     </div>

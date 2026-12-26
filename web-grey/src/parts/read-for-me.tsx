@@ -1,5 +1,5 @@
 import type { Readable, ReadingState, ReadingTrouble } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
 import { SignInForm } from './sign-in-form'
 
 interface ReadForMeProps {
@@ -10,17 +10,18 @@ interface ReadForMeProps {
 
 /** AI writes it down or types it out, only when they ask for it. */
 export function ReadForMe({ reading, way, flow }: ReadForMeProps) {
+  const [{ words: copy, langs }] = useLanguage()
   switch (reading.is) {
     case 'sending':
     case 'waiting':
-      return <p role="status">{en.post.reading}</p>
+      return <p role="status">{copy.post.reading}</p>
     case 'ready':
       return (
         <div className="card" role="status">
-          <p>{en.post.check[reading.from]}</p>
+          <p>{copy.post.check[reading.from]}</p>
           {reading.doubtful.length > 0 && (
             <p>
-              {en.post.doubtful} <b>{reading.doubtful.join(', ')}</b>
+              {copy.post.doubtful} <b>{reading.doubtful.join(', ')}</b>
             </p>
           )}
         </div>
@@ -28,9 +29,14 @@ export function ReadForMe({ reading, way, flow }: ReadForMeProps) {
     case 'may_we':
       return (
         <div className="card">
-          <p>{en.post.mayWe}</p>
-          <button className="big quiet" onClick={() => void flow.allowAi()} data-step="post.allow-ai">
-            {en.post.yes}
+          <p lang={langs.post.mayWe}>{copy.post.mayWe}</p>
+          <button
+            className="big quiet"
+            onClick={() => void flow.allowAi()}
+            lang={langs.post.yes}
+            data-step="post.allow-ai"
+          >
+            {copy.post.yes}
           </button>
         </div>
       )
@@ -42,18 +48,19 @@ export function ReadForMe({ reading, way, flow }: ReadForMeProps) {
 }
 
 function Read({ way, flow, why }: Omit<ReadForMeProps, 'reading'> & { why?: ReadingTrouble }) {
+  const copy = useWords()
   return (
     <div className="col">
-      <p role="alert">{why && en.post.notRead[why]}</p>
+      <p role="alert">{why && copy.post.notRead[why]}</p>
       {why === 'signed_out' && <SignInForm done={() => void flow.read(way === 'say' ? 'voice' : 'page')} />}
       <button
         className="big quiet"
         onClick={() => void flow.read(way === 'say' ? 'voice' : 'page')}
         data-step="post.read"
       >
-        {en.post.read[way]}
+        {copy.post.read[way]}
       </button>
-      <p className="small soft">{en.post.readNote}</p>
+      <p className="small soft">{copy.post.readNote}</p>
     </div>
   )
 }

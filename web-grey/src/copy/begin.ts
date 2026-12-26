@@ -1,4 +1,6 @@
 import type { EntryTrouble, NewcomerTrouble, PageTrouble, TellTrouble } from '../../../web/src/flows'
+import { byPeople, say } from '../../../web/src/flows/say'
+import type { Copy } from '../../../web/src/flows/say'
 
 const FAILED = "That didn't work. Please try again in a moment."
 const OFFLINE = 'No connection. Please try again.'
@@ -56,7 +58,7 @@ export const begin = {
       not_found: FAILED,
       failed: FAILED,
     } satisfies Record<'name' | PageTrouble, string>,
-    onlyYou: (circle: string) => `${circle} has only you in it so far.`,
+    onlyYou: say('{circle} has only you in it so far.'),
   },
   newcomer: {
     name: 'Their name',
@@ -77,24 +79,24 @@ export const begin = {
   invite: {
     open: 'Invite somebody',
     title: 'Whom do you invite?',
-    into: (circle: string) => `To ${circle}`,
+    into: say('To {circle}'),
     here: 'Already here, without an account',
-    theirPlace: (name: string) => `Invite ${name}`,
+    theirPlace: say('Invite {name}'),
     somebodyNew: 'Somebody new',
     go: 'Make the invitation',
     going: 'Making it…',
-    done: { title: (name: string) => `Now send it to ${name}` },
+    done: { title: say('Now send it to {name}') },
     emailed: 'The invitation is on its way.',
-    once: 'It works for one person. Whoever has it can join, so send it only to them.',
-    shareText: (name: string) => `${name}, come and join us on Anvaya:`,
+    once: byPeople('It works for one person. Whoever has it can join, so send it only to them.'),
+    shareText: say('{name}, come and join us on Anvaya:'),
     another: 'Invite somebody else',
   },
   join: {
-    title: (from: string) => `${from} invites you`,
-    text: (circle: string, name: string) => `To ${circle}. You are ${name} there.`,
+    title: say('{from} invites you'),
+    text: say('To {circle}. You are {name} there.'),
     go: 'Join',
     going: 'One moment…',
-    signedInAs: (name: string) => `You are signed in as ${name}.`,
+    signedInAs: say('You are signed in as {name}.'),
     haveAccount: 'I have an account already',
     noAccount: "I don't have an account",
     decline: 'No, thank you',
@@ -119,29 +121,27 @@ export const begin = {
   },
   tell: {
     open: 'Tell your story',
-    yourTurn: 'It is your turn',
-    yourTurnText: 'They would love to hear it from you.',
-    aiKnown: 'What you said about AI before counts here too.',
+    aiKnown: byPeople('What you said about AI before counts here too.'),
     trouble: {
       offline: 'No connection. Your story is safe on this phone.',
       signed_out: 'You were signed out. Sign in, and then send it. Your story is safe on this phone.',
       check_needed: 'One thing first.',
       not_open:
         "It can't be sent yet, because whoever asked hasn't said that this is really you. Your story is safe here.",
-      being_checked: 'What you told before is still being checked. You can send this after that.',
+      being_checked: byPeople('What you told before is still being checked. You can send this after that.'),
       too_many_files: 'You have sent as much as one can in a day. Your story is safe on this phone. Send it tomorrow.',
       storage_full: 'There is no more room for your recordings. Delete one first. Your story is safe on this phone.',
       said_not_them: "You said that this isn't them, so you can't send them anything private.",
       you_blocked_them: "You have blocked them, so you can't send them anything.",
       failed: `${FAILED} Your story is safe on this phone.`,
-    } satisfies Record<TellTrouble, string>,
-    check: {
+    } satisfies Record<TellTrouble, Copy>,
+    check: byPeople({
       checking: 'It is being checked. They can hear it as soon as that is done.',
       waiting: "We can't check it right now. They can hear it as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share.",
       too_long: "Your story is safe with us. It is longer than we can share for now, so your family can't hear it yet.",
-    },
-    thanks: { open: (name: string) => `${name} can hear your story now.`, closed: 'Your story has arrived.' },
+    }),
+    thanks: { open: say('{name} can hear your story now.'), closed: 'Your story has arrived.' },
     see: 'See it',
   },
 }

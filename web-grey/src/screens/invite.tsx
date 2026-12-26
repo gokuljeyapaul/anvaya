@@ -1,8 +1,7 @@
 import type { CircleId } from '@anvaya/shared'
 import { useInvite } from '../../../web/src/flows'
 import type { InviteState } from '../../../web/src/flows'
-import { en } from '../copy/en'
-import { languageFor } from '../languages'
+import { useWords } from '../copy'
 import { NewcomerForm } from '../parts/newcomer'
 import { NotNow, Page } from '../parts/page'
 import { ShareLink } from '../parts/share-link'
@@ -11,23 +10,24 @@ import { Link } from '../router'
 type Flow = ReturnType<typeof useInvite>[1]
 
 export function InviteScreen({ circleId }: { circleId: CircleId }) {
+  const copy = useWords()
   const [state, flow] = useInvite(circleId)
   if (state.show === 'form') return <Whom state={state} flow={flow} />
   if (state.show !== 'invited') return <NotNow show={state.show} again={() => void flow.open()} />
   const { name, linkUrl } = state
   return (
-    <Page title={en.invite.done.title(name)}>
+    <Page title={copy.invite.done.title({ name })}>
       {linkUrl === null ? (
-        <p role="status">{en.invite.emailed}</p>
+        <p role="status">{copy.invite.emailed}</p>
       ) : (
-        <ShareLink url={linkUrl} text={en.invite.shareText(name)} note={en.invite.once} step="invite.link" />
+        <ShareLink url={linkUrl} text={copy.invite.shareText({ name })} by="invite" step="invite.link" />
       )}
       <div className="col tight">
         <button className="plain" onClick={flow.another}>
-          {en.invite.another}
+          {copy.invite.another}
         </button>
         <Link to="/" className="plain">
-          {en.sent.done}
+          {copy.sent.done}
         </Link>
       </div>
     </Page>
@@ -35,13 +35,14 @@ export function InviteScreen({ circleId }: { circleId: CircleId }) {
 }
 
 function Whom({ state, flow }: { state: Extract<InviteState, { show: 'form' }>; flow: Flow }) {
+  const copy = useWords()
   const { circle, notJoined, sending, trouble } = state
   return (
-    <Page title={en.invite.title} back={`/circles/${circle.id}`}>
-      <p className="soft">{en.invite.into(circle.name)}</p>
+    <Page title={copy.invite.title} back={`/circles/${circle.id}`}>
+      <p className="soft">{copy.invite.into({ circle: circle.name })}</p>
       {notJoined.length > 0 && (
         <section className="col">
-          <h2>{en.invite.here}</h2>
+          <h2>{copy.invite.here}</h2>
           <div className="chips">
             {notJoined.map((one) => (
               <button
@@ -50,18 +51,17 @@ function Whom({ state, flow }: { state: Extract<InviteState, { show: 'form' }>; 
                 disabled={sending}
                 onClick={() => void flow.inviteToTheirPlace(one)}
               >
-                {en.invite.theirPlace(one.name)}
+                {copy.invite.theirPlace({ name: one.name })}
               </button>
             ))}
           </div>
-          <h2>{en.invite.somebodyNew}</h2>
+          <h2>{copy.invite.somebodyNew}</h2>
         </section>
       )}
       <NewcomerForm
-        language={languageFor(navigator.languages)}
         trouble={trouble}
         sending={sending}
-        words={en.invite}
+        words={copy.invite}
         steps={{ name: 'invite.name', go: 'invite.go' }}
         send={(who) => void flow.invite(who)}
       />

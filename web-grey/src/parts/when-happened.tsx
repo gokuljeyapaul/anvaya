@@ -1,18 +1,20 @@
 import { Happened } from '@anvaya/shared'
 import { useState } from 'react'
-import { en } from '../copy/en'
+import { useLanguage } from '../copy'
 import { Choice, Field } from './fields'
 
-const MONTHS = Array.from({ length: 12 }, (_, n) => ({
-  value: String(n + 1),
-  name: new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(new Date(2000, n)),
-}))
+const monthsIn = (tag: string) =>
+  Array.from({ length: 12 }, (_, n) => ({
+    value: String(n + 1),
+    name: new Intl.DateTimeFormat(tag, { month: 'long' }).format(new Date(2000, n)),
+  }))
 const DAYS = Array.from({ length: 31 }, (_, n) => ({ value: String(n + 1), name: String(n + 1) }))
-const NOT_KNOWN = { value: '', name: en.post.notKnown }
 
 /** As exactly as anybody knows: a year, and then a month and a day if there is one. Null while no year is written. */
 export function WhenHappened({ was, change }: { was: Happened | null; change: (to: Happened | null) => void }) {
+  const [{ words: copy, tag }] = useLanguage()
   const [parts, setParts] = useState(() => asParts(was))
+  const notKnown = { value: '', name: copy.post.notKnown }
   const read = asHappened(parts)
   const set = (next: typeof parts) => {
     const clean = { ...next, day: next.month === '' ? '' : next.day }
@@ -21,9 +23,9 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
   }
   return (
     <div className="col">
-      <span className="small soft">{en.post.happened}</span>
+      <span className="small soft">{copy.post.happened}</span>
       <Field
-        label={en.post.year}
+        label={copy.post.year}
         inputMode="numeric"
         maxLength={4}
         value={parts.year}
@@ -34,9 +36,9 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
       />
       {parts.year !== '' && (
         <Choice
-          label={en.post.month}
+          label={copy.post.month}
           value={parts.month}
-          options={[NOT_KNOWN, ...MONTHS]}
+          options={[notKnown, ...monthsIn(tag)]}
           change={(month) => {
             set({ ...parts, month })
           }}
@@ -44,15 +46,15 @@ export function WhenHappened({ was, change }: { was: Happened | null; change: (t
       )}
       {parts.month !== '' && (
         <Choice
-          label={en.post.dayOfMonth}
+          label={copy.post.dayOfMonth}
           value={parts.day}
-          options={[NOT_KNOWN, ...DAYS]}
+          options={[notKnown, ...DAYS]}
           change={(day) => {
             set({ ...parts, day })
           }}
         />
       )}
-      <p role="alert">{parts.year !== '' && read === null && en.post.noDay}</p>
+      <p role="alert">{parts.year !== '' && read === null && copy.post.noDay}</p>
     </div>
   )
 }

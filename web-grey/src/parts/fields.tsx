@@ -1,6 +1,7 @@
 import type { Language } from '@anvaya/shared'
 import type { ComponentProps, ReactNode } from 'react'
-import { LANGUAGES } from '../languages'
+import { useLanguage } from '../copy'
+import { languagesIn } from '../languages'
 
 function Labelled({ label, hint, children }: { label: string; hint?: string | undefined; children: ReactNode }) {
   return (
@@ -64,8 +65,7 @@ export function Choice<T extends string>({ label, value, options, change, step }
   )
 }
 
-const languages = LANGUAGES.map(({ code, name }) => ({ value: code, name }))
-
-export const LanguageChoice = (props: Omit<ChoiceProps<Language>, 'options'>) => (
-  <Choice {...props} options={languages} />
-)
+export function LanguageChoice(props: Omit<ChoiceProps<Language>, 'options'>) {
+  const [{ tag }] = useLanguage()
+  return <Choice {...props} options={languagesIn(tag)} />
+}

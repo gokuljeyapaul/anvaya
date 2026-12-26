@@ -180,9 +180,6 @@ svg {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-a.icon {
-  margin-block: -12px -10px;
-}
 .icon {
   width: 48px;
   height: 48px;

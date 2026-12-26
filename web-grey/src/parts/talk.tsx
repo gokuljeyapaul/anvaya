@@ -1,5 +1,6 @@
 import type { PlayerState, RecorderState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
+import type { Said } from '../copy'
 import { Icon } from './icons'
 import { isOn, SoundTrouble } from './sound'
 
@@ -21,8 +22,9 @@ interface TalkProps {
 }
 
 /** The one big button: press to talk, press to stop, press to hear it. */
-export function Talk({ recorder, sound, secondsAllowed, part, idle = en.recording.idle, flow }: TalkProps) {
-  const looks = lookOf(recorder, isOn(sound, 'mine'), flow)
+export function Talk({ recorder, sound, secondsAllowed, part, idle, flow }: TalkProps) {
+  const copy = useWords()
+  const looks = lookOf(recorder, isOn(sound, 'mine'), flow, copy)
   return (
     <div className={`col middle ${recorder.is === 'recorded' ? '' : 'in-sight'}`}>
       <button
@@ -36,18 +38,18 @@ export function Talk({ recorder, sound, secondsAllowed, part, idle = en.recordin
       {recorder.is === 'recording' && (
         <p className="time">
           {clock(recorder.seconds)}
-          <span className="small soft"> · {en.recording.left(clock(recorder.secondsLeft))}</span>
+          <span className="small soft"> · {copy.recording.left({ time: clock(recorder.secondsLeft) })}</span>
         </p>
       )}
       <div role="status">
-        <b>{titleOf(recorder, idle)}</b>
-        <p className="small soft">{noteOf(recorder, secondsAllowed)}</p>
+        <b>{titleOf(recorder, idle ?? copy.recording.idle, copy)}</b>
+        <p className="small soft">{noteOf(recorder, secondsAllowed, copy)}</p>
       </div>
       {recorder.is === 'recorded' && (
         <>
           <SoundTrouble sound={sound} what="mine" />
           <button className="plain" onClick={flow.recordAgain}>
-            {en.recording.again}
+            {copy.recording.again}
           </button>
         </>
       )}
@@ -55,31 +57,33 @@ export function Talk({ recorder, sound, secondsAllowed, part, idle = en.recordin
   )
 }
 
-function lookOf(recorder: RecorderState, isPlaying: boolean, flow: TalkProps['flow']) {
+function lookOf(recorder: RecorderState, isPlaying: boolean, flow: TalkProps['flow'], copy: Said) {
   if (recorder.is === 'recording') {
-    return { step: 'stop', icon: 'stop', label: en.recording.stop, press: () => void flow.stop() } as const
+    return { step: 'stop', icon: 'stop', label: copy.recording.stop, press: () => void flow.stop() } as const
   }
   if (recorder.is !== 'recorded') {
-    return { step: 'record', icon: 'microphone', label: en.recording.start, press: () => void flow.record() } as const
+    return { step: 'record', icon: 'microphone', label: copy.recording.start, press: () => void flow.record() } as const
   }
   return isPlaying
-    ? ({ step: 'play-back', icon: 'stop', label: en.recording.stopPlaying, press: flow.quiet } as const)
-    : ({ step: 'play-back', icon: 'play', label: en.recording.play, press: flow.playBack } as const)
+    ? ({ step: 'play-back', icon: 'stop', label: copy.recording.stopPlaying, press: flow.quiet } as const)
+    : ({ step: 'play-back', icon: 'play', label: copy.recording.play, press: flow.playBack } as const)
 }
 
-function titleOf({ is }: RecorderState, idle: string): string {
-  const { asking, listening, recorded } = en.recording
+function titleOf({ is }: RecorderState, idle: string, copy: Said): string {
+  const { asking, listening, recorded } = copy.recording
   return { empty: idle, no_microphone: idle, asking, recording: listening, recorded }[is]
 }
 
-function noteOf(recorder: RecorderState, secondsAllowed: number): string {
+function noteOf(recorder: RecorderState, secondsAllowed: number, copy: Said): string {
   switch (recorder.is) {
     case 'empty':
-      return recorder.tooShort ? en.recording.tooShort : en.recording.upTo(Math.round(secondsAllowed / 60))
+      return recorder.tooShort
+        ? copy.recording.tooShort
+        : copy.recording.upTo({ count: Math.round(secondsAllowed / 60) })
     case 'recording':
-      return en.recording.listeningNote
+      return copy.recording.listeningNote
     case 'no_microphone':
-      return en.recording.noMicrophone
+      return copy.recording.noMicrophone
     case 'asking':
     case 'recorded':
       return ''

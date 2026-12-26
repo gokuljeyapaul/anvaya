@@ -1,4 +1,6 @@
 import type { ChangeTrouble, PostTrouble, ReadingTrouble, TranslationState } from '../../../web/src/flows'
+import { byPeople, say } from '../../../web/src/flows/say'
+import type { Copy } from '../../../web/src/flows/say'
 
 const FAILED = "That didn't work. Please try again in a moment."
 
@@ -25,11 +27,11 @@ export const post = {
     },
     file: { picture: 'A picture', video: 'A film', page: 'A page' },
     remove: 'Take out',
-    removeWhat: (what: string) => `Take out: ${what}`,
+    removeWhat: { picture: 'Take out the picture', video: 'Take out the film', page: 'Take out the page' },
     read: { say: 'Write it down for me', page: 'Type it out for me' },
     readNote: 'AI does it, and it can be wrong. You check the words before anybody sees them.',
-    mayWe: 'May AI read and hear what you share, to write it down? You can take this back at any time.',
-    yes: 'Yes, it may',
+    mayWe: byPeople('May AI read and hear what you share, to write it down? You can take this back at any time.'),
+    yes: byPeople('Yes, it may'),
     reading: 'AI is reading it. This can take a minute.',
     check: {
       speech: 'AI wrote this down. Please check it, and change what is wrong.',
@@ -48,7 +50,7 @@ export const post = {
     circles: 'Who sees it?',
     onlyOne: 'What AI has read goes to one circle, unless you share it now.',
     when: 'When should they get it?',
-    now: { name: 'Now', note: 'It is there as soon as it is checked.' },
+    now: { name: 'Now', note: byPeople('It is there as soon as it is checked.') },
     slow: { name: 'As slow post', note: 'It takes days, as a real letter would between your cities.' },
     day: { name: 'On a day', note: 'It comes that morning. Until then they see an envelope from you.' },
     whichDay: 'Which day?',
@@ -60,16 +62,16 @@ export const post = {
     notKnown: 'Not known',
     noDay: "This day isn't in the calendar.",
 
-    send: (names: string[]) =>
-      names.length === 1 ? `Share with ${names.join('')}` : `Share with ${String(names.length)} circles`,
-    sendNobody: 'Share it',
+    send: 'Share it',
+    sendTo: say('Share with {circle}'),
+    /** Always more than one. */
+    sendToMore: say({ other: 'Share with {count} circles' }),
     sending: 'Sharing… Please leave this page open.',
-    sentTo: (names: string) => `It has gone to ${names} already. Now it goes only to the others.`,
+    sentTo: say('It has gone to {names} already. Now it goes only to the others.'),
     needMyCity: 'Slow post needs to know your city. You can also share it now, or on a day.',
-    needCity: (names: string) =>
-      `Slow post needs to know the city of ${names}. You can also share it now, or on a day.`,
+    needCity: say('Slow post needs to know the city of {names}. You can also share it now, or on a day.'),
     myCity: 'Say where you live',
-    agree: 'I agree. Share it',
+    agree: byPeople('I agree. Share it'),
     trouble: {
       offline: 'No connection. Everything is still here.',
       signed_out: 'You were signed out. Sign in, and it is shared. Everything is still here.',
@@ -85,9 +87,9 @@ export const post = {
       failed: `${FAILED} Everything is still here.`,
     } satisfies Record<PostTrouble, string>,
     shared: {
-      title: { post: 'Shared', letter: 'On its way', held: 'Only you see it for now' },
-      with: (names: string) => `For ${names}`,
-      lands: (day: string) => `It comes on ${day}.`,
+      title: { post: 'Shared', letter: 'On its way', held: byPeople('Only you see it for now') },
+      with: say('For {names}'),
+      lands: say('It comes on {day}.'),
       takeBack: 'You can still open it, and take it back until then.',
       see: 'Open it',
       done: 'Done',
@@ -121,26 +123,25 @@ export const post = {
       landed: "It has arrived already, so it can't be taken back.",
       left_circle: 'It is still in a circle that you have left. Take it out of there first.',
       taken_out: 'It was taken out of that circle, so it can’t go back there.',
-      check_needed: 'Share something new once, and agree there first. Then you can change this.',
+      check_needed: byPeople('Share something new once, and agree there first. Then you can change this.'),
       too_long: 'That is too long to share. Nothing has changed.',
       failed: `${FAILED} Nothing has changed.`,
-    } satisfies Record<ChangeTrouble, string>,
+    } satisfies Record<ChangeTrouble, Copy>,
     status: {
-      on_its_way: (day: string) => `gets it on ${day}`,
-      waits_for_you: () => "gets it once you have said that it's really them",
-      landed: () => 'has it',
-      not_delivered: () => "didn't get it",
+      on_its_way: say('{name} gets it on {day}'),
+      waits_for_you: say("{name} gets it once you have said that it's really them"),
+      landed: say('{name} has it'),
+      not_delivered: say("{name} didn't get it"),
     },
     translate: 'Read it in my language',
     translated: 'Translated by AI, which can be wrong. The letter itself is above.',
     translation: {
-      none: '',
       waiting: 'AI is translating it…',
-      not_allowed: "Whoever wrote it doesn't want AI to read it.",
+      not_allowed: byPeople("Whoever wrote it doesn't want AI to read it."),
       daily_limit: 'The translation comes on another day.',
       offline: 'No connection. Try again.',
       failed: "It couldn't be translated.",
-    } satisfies Record<Exclude<TranslationState['is'], 'ready'>, string>,
+    } satisfies Record<Exclude<TranslationState['is'], 'ready' | 'none'>, Copy>,
   },
   letters: {
     open: 'Your letters on their way',
@@ -151,7 +152,7 @@ export const post = {
   },
   envelopes: {
     title: 'On its way to you',
-    from: (name: string) => `A letter from ${name}`,
-    lands: (day: string) => `It comes on ${day}`,
+    from: say('A letter from {name}'),
+    lands: say('It comes on {day}'),
   },
 }

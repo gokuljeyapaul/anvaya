@@ -2,7 +2,7 @@ import type { ThreadId } from '@anvaya/shared'
 import { useEffect, useState } from 'react'
 import { isReadyToAdd, nameIn, useSide } from '../../../web/src/flows'
 import type { SideState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
 import { Icon } from '../parts/icons'
 import { MayAi } from '../parts/may-ai'
 import { NotNow, Page } from '../parts/page'
@@ -25,12 +25,13 @@ export function SideScreen({ threadId }: { threadId: ThreadId }) {
 }
 
 function Add({ state, flow }: { state: Writing; flow: Flow }) {
+  const copy = useWords()
   const [isWriting, setIsWriting] = useState(false)
   const { thread, members, recorder, words, mayAskAi, aiAllowed } = state
   return (
-    <Page title={en.side.title} back={`/threads/${thread.id}`}>
-      <p className="soft">{en.side.to(nameIn(members, thread.teller) ?? en.somebody)}</p>
-      <div role="group" aria-label={en.ask.how} className="ways">
+    <Page title={copy.side.title} back={`/threads/${thread.id}`}>
+      <p className="soft">{copy.side.to({ name: nameIn(members, thread.teller) ?? copy.somebody })}</p>
+      <div role="group" aria-label={copy.ask.how} className="ways">
         <button
           aria-pressed={!isWriting}
           onClick={() => {
@@ -38,7 +39,7 @@ function Add({ state, flow }: { state: Writing; flow: Flow }) {
           }}
         >
           <Icon name="microphone" />
-          {en.ask.say}
+          {copy.ask.say}
         </button>
         <button
           aria-pressed={isWriting}
@@ -49,26 +50,26 @@ function Add({ state, flow }: { state: Writing; flow: Flow }) {
           data-step="side.write"
         >
           <Icon name="pen" />
-          {en.ask.write}
+          {copy.ask.write}
         </button>
       </div>
       {isWriting ? (
         <label className="col tight">
-          <span className="small soft">{en.side.words}</span>
+          <span className="small soft">{copy.side.words}</span>
           <textarea
             className="field"
             maxLength={1000}
-            placeholder={en.side.placeholder}
+            placeholder={copy.side.placeholder}
             value={words}
             onChange={({ target }) => {
               flow.write(target.value)
             }}
             data-step="side.words"
           />
-          {recorder.is === 'recorded' && <span className="small soft">{en.ask.spokenFirst}</span>}
+          {recorder.is === 'recorded' && <span className="small soft">{copy.ask.spokenFirst}</span>}
         </label>
       ) : (
-        <Talk {...state} part="side" idle={en.side.idle} flow={flow} />
+        <Talk {...state} part="side" idle={copy.side.idle} flow={flow} />
       )}
       {recorder.is === 'recorded' && mayAskAi && <MayAi allowed={aiAllowed} choose={flow.allowAi} part="side" />}
       <Send state={state} flow={flow} />
@@ -77,25 +78,28 @@ function Add({ state, flow }: { state: Writing; flow: Flow }) {
 }
 
 function Send({ state, flow }: { state: Writing; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
   const { trouble, sending, soundsLikeItsOwn } = state
   const cannot = sending || !isReadyToAdd(state)
   return (
     <div className="col end">
-      <p role="alert">{trouble && en.side.trouble[trouble]}</p>
+      <p role="alert">{trouble && copy.side.trouble[trouble]}</p>
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' && (
         <>
-          <p className="small soft">{en.ask.checkFirst}</p>
-          <button className="big" onClick={() => void flow.agree()} data-step="side.agree">
-            {en.ask.agree}
+          <p className="small soft" lang={langs.ask.checkFirst}>
+            {copy.ask.checkFirst}
+          </p>
+          <button className="big" lang={langs.ask.agree} onClick={() => void flow.agree()} data-step="side.agree">
+            {copy.ask.agree}
           </button>
         </>
       )}
       {soundsLikeItsOwn && (
         <div className="card" role="status">
-          <p>{en.side.hint}</p>
+          <p>{copy.side.hint}</p>
           <button className="big quiet" disabled={cannot} onClick={() => void flow.sendHere()} data-step="side.here">
-            {en.side.here}
+            {copy.side.here}
           </button>
           <button
             className="big quiet"
@@ -103,13 +107,13 @@ function Send({ state, flow }: { state: Writing; flow: Flow }) {
             onClick={() => void flow.sendAsItsOwn()}
             data-step="side.its-own"
           >
-            {en.side.itsOwn}
+            {copy.side.itsOwn}
           </button>
         </div>
       )}
       {!soundsLikeItsOwn && trouble !== 'check_needed' && (
         <button className="big" disabled={cannot} onClick={() => void flow.send()} data-step="side.send">
-          {sending ? en.side.sending : en.side.send}
+          {sending ? copy.side.sending : copy.side.send}
         </button>
       )}
     </div>

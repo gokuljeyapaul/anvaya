@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAnswer, useSecret } from '../../../web/src/flows'
 import type { AnswerState, PagePart } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
 import { Icon } from '../parts/icons'
 import { MayAi } from '../parts/may-ai'
 import { NotNow, Page } from '../parts/page'
@@ -18,9 +18,10 @@ export function AnswerScreen() {
 }
 
 function Closed({ children }: { children?: React.ReactNode }) {
+  const copy = useWords()
   return (
-    <Page title={en.answer.unusable.title} className="for-elders">
-      <p>{en.answer.unusable.text}</p>
+    <Page title={copy.answer.unusable.title} className="for-elders">
+      <p>{copy.answer.unusable.text}</p>
       {children}
     </Page>
   )
@@ -51,11 +52,13 @@ function Answer({ secret }: { secret: string }) {
 }
 
 function Hello({ state, open, flow }: { state: Telling; open: () => void; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
   const { question, sound } = state
-  const { name, rest } = en.answer.hello(question.tellerName, question.askedBy)
+  const name = copy.answer.hello.name({ name: question.tellerName })
+  const rest = copy.answer.hello.rest({ from: question.askedBy })
   // Typed, and without a yes to AI nobody reads it aloud. So don't promise a sound.
   const isSilent = question.question !== null && !question.originalUrl && !question.readAloudUrl
-  const label = isSilent ? en.answer.see : en.answer.open
+  const label = isSilent ? copy.answer.see : copy.answer.open
   const heading = (
     <>
       {name}
@@ -66,11 +69,11 @@ function Hello({ state, open, flow }: { state: Telling; open: () => void; flow: 
   return (
     <Page title={`${name} ${rest}`} heading={heading} className="for-elders middle hello">
       <PlayButton round sound={sound} what="question" label={label} play={open} stop={open} step="answer.open" />
-      <p>{isSilent ? en.answer.seeHint : en.answer.openHint}</p>
+      <p>{isSilent ? copy.answer.seeHint : copy.answer.openHint}</p>
       <HearPage part={isSilent ? 'see' : 'open'} state={state} flow={flow} />
       {/* Here, because it has to be said before he can record, and the next page is hard enough. */}
-      <p className="small soft end" data-step="answer.what-is-checked">
-        {en.answer.checkFirst}
+      <p className="small soft end" lang={langs.answer.checkFirst} data-step="answer.what-is-checked">
+        {copy.answer.checkFirst}
       </p>
     </Page>
   )
@@ -101,6 +104,7 @@ function HearPage({ part, state: { sound }, flow }: { part: PagePart; state: Ans
 }
 
 function Tell({ state, flow }: { state: Telling; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
   const { question, recorder, aiAllowed } = state
   const talking = {
     ...{ record: flow.record, stop: flow.stop, quiet: flow.quiet },
@@ -108,22 +112,26 @@ function Tell({ state, flow }: { state: Telling; flow: Flow }) {
     recordAgain: () => void flow.recordAgain(),
   }
   return (
-    <Page title={en.answer.asks(question.askedBy)} className="for-elders">
+    <Page title={copy.answer.asks({ from: question.askedBy })} className="for-elders">
       <TheQuestion state={state} flow={flow} />
-      <Talk {...state} part="answer" idle={en.answer.idle} flow={talking} />
+      <Talk {...state} part="answer" idle={copy.answer.idle} flow={talking} />
       <HearPage part={recorder.is === 'recorded' ? 'ask_ai' : 'talk'} state={state} flow={flow} />
       {recorder.is === 'recorded' && (
         <>
           <MayAi allowed={aiAllowed} choose={flow.allowAi} />
           <div className="col tight">
-            {aiAllowed === null && <p className="small soft">{en.answer.chooseFirst}</p>}
+            {aiAllowed === null && (
+              <p className="small soft" lang={langs.answer.chooseFirst}>
+                {copy.answer.chooseFirst}
+              </p>
+            )}
             <button
               className="big"
               disabled={aiAllowed === null}
               onClick={() => void flow.send()}
               data-step="answer.send"
             >
-              {en.answer.send(question.askedBy)}
+              {copy.answer.send({ name: question.askedBy })}
             </button>
           </div>
         </>
@@ -133,6 +141,7 @@ function Tell({ state, flow }: { state: Telling; flow: Flow }) {
 }
 
 function TheQuestion({ state: { question, sound }, flow }: { state: Telling; flow: Flow }) {
+  const copy = useWords()
   const { originalUrl, readAloudUrl, language, question: words, forChild } = question
   const isOnlyByAi = !originalUrl && readAloudUrl !== null
   const what = isOnlyByAi ? 'read_aloud' : 'question'
@@ -145,18 +154,18 @@ function TheQuestion({ state: { question, sound }, flow }: { state: Telling; flo
           <PlayButton
             sound={sound}
             what={what}
-            label={isOnlyByAi ? en.answer.readAloud : en.answer.again}
+            label={isOnlyByAi ? copy.answer.readAloud : copy.answer.again}
             play={() => void flow.playQuestion()}
             stop={flow.quiet}
           />
         )}
         <Words words={words} language={language} isPlaying={isOn(sound, what)} />
       </div>
-      {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
-      {readAloudUrl && <p className="small soft">{en.answer.byAi}</p>}
+      {forChild && <p className="small soft">{copy.forChild({ name: forChild.name })}</p>}
+      {readAloudUrl && <p className="small soft">{copy.answer.byAi}</p>}
       {originalUrl && readAloudUrl && (
         <button className="plain" onClick={() => void flow.playReadAloud()}>
-          {en.answer.readAloud}
+          {copy.answer.readAloud}
         </button>
       )}
       <SoundTrouble sound={sound} what={what} />
@@ -165,7 +174,8 @@ function TheQuestion({ state: { question, sound }, flow }: { state: Telling; flo
 }
 
 function Words({ words, language, isPlaying }: { words: string | null; language: string; isPlaying: boolean }) {
-  if (words === null) return <p className="grow">{isPlaying ? en.answer.playing : en.answer.onlySpoken}</p>
+  const copy = useWords()
+  if (words === null) return <p className="grow">{isPlaying ? copy.answer.playing : copy.answer.onlySpoken}</p>
   return (
     <p className="grow quote" lang={language}>
       {words}
@@ -177,24 +187,25 @@ type Sending = Extract<AnswerState, { show: 'sending' | 'kept' | 'refused' | 'se
 
 /** Once he has pressed "Send". He can hear his own story in all of it. */
 function After({ state, flow }: { state: Sending; flow: Flow }) {
+  const copy = useWords()
   if (state.show === 'sent') {
-    const { title, text } = en.answer.thanks
+    const { title, text } = copy.answer.thanks
     return (
       <Page title={title} className="for-elders">
-        <p data-step="answer.thanks">{text(state.question?.askedBy ?? en.answer.whoAsked)}</p>
+        <p data-step="answer.thanks">{text({ name: state.question?.askedBy ?? copy.answer.whoAsked })}</p>
         <HearPage part="thanks" state={state} flow={flow} />
         <Mine state={state} flow={flow} />
       </Page>
     )
   }
-  const { title, text } = en.answer[state.show]
+  const { title, text } = copy.answer[state.show]
   return (
     <Page title={title} className="for-elders">
       <p>{text}</p>
       <Mine state={state} flow={flow} />
       {state.show === 'kept' && (
         <button className="big end" onClick={() => void flow.sendNow()}>
-          {en.answer.kept.now}
+          {copy.answer.kept.now}
         </button>
       )}
     </Page>
@@ -202,6 +213,7 @@ function After({ state, flow }: { state: Sending; flow: Flow }) {
 }
 
 function Mine({ state: { mine, sound }, flow }: { state: AnswerState; flow: Flow }) {
+  const copy = useWords()
   if (!mine) return null
   return (
     <div className="card">
@@ -209,11 +221,11 @@ function Mine({ state: { mine, sound }, flow }: { state: AnswerState; flow: Flow
         <PlayButton
           sound={sound}
           what="mine"
-          label={en.recording.play}
+          label={copy.recording.play}
           play={() => void flow.playMine()}
           stop={flow.quiet}
         />
-        <span className="grow">{en.recording.play}</span>
+        <span className="grow">{copy.recording.play}</span>
       </div>
       <SoundTrouble sound={sound} what="mine" />
     </div>

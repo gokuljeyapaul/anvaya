@@ -289,3 +289,34 @@
 .roomy-row {
   padding: 12px 0;
 }
+/* The way back and the globe, above the title. Without either, it takes no room. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: -12px -10px;
+}
+.top:not(:has(a, button)) {
+  display: none;
+}
+.top > [role='status'] {
+  flex-basis: 100%;
+}
+.globe {
+  position: relative;
+  margin-inline-start: auto;
+}
+.globe > button {
+  min-height: 48px;
+  font-weight: 500;
+}
+.globe > .card {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 3;
+  width: min(300px, 100vw - 48px);
+  max-height: 70dvh;
+  overflow: auto;
+  border: 1.5px solid var(--edge);
+}

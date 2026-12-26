@@ -1,7 +1,7 @@
 import { CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import type { Which } from '../../web/src/flows'
-import { en } from './copy/en'
+import { useLanguage, useWords } from './copy'
 import { Page } from './parts/page'
 import { useAddress } from './router'
 import { AnswerScreen } from './screens/answer'
@@ -32,7 +32,10 @@ const PLACES = new Map<string, ReactNode>([
 ])
 
 export function App() {
+  const [{ isReady }] = useLanguage()
   const address = useAddress()
+  // Or English is there for a moment, before the words of another language.
+  if (!isReady) return null
   const { pathname, searchParams } = new URL(address, window.location.origin)
   const place = PLACES.get(pathname)
   if (place) return place
@@ -49,6 +52,7 @@ export function App() {
 }
 
 function OneOf({ pathname, added }: { pathname: string; added: string | null }) {
+  const copy = useWords()
   const [, place, id = '', then] = pathname.split('/')
   const circleId = CircleId.safeParse(id)
   if (place === 'circles' && circleId.success) {
@@ -64,8 +68,8 @@ function OneOf({ pathname, added }: { pathname: string; added: string | null }) 
   const which = thingAt(place, id)
   if (which) return <ThingScreen key={id} which={which} />
   return (
-    <Page title={en.trouble.not_found.title} back="/">
-      <p className="soft">{en.trouble.not_found.text}</p>
+    <Page title={copy.trouble.not_found.title} back="/">
+      <p className="soft">{copy.trouble.not_found.text}</p>
     </Page>
   )
 }

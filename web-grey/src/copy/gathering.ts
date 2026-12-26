@@ -1,25 +1,26 @@
 import type { PageTrouble, SideTrouble } from '../../../web/src/flows'
+import { say } from '../../../web/src/flows/say'
 
 const FAILED = "That didn't work. Please try again in a moment."
 
 /** A question that gathers the family. */
 export const gathering = {
   gathering: {
-    waitsForYou: (name: string) => `${name} is waiting for you`,
+    waitsForYou: say('{name} is waiting for you'),
     waitsText: 'They would love to hear it from you.',
-    waitingFor: (name: string) => `Waiting for ${name}`,
-    alsoWaitingFor: (name: string) => `Also waiting for ${name}`,
+    waitingFor: say('Waiting for {name}'),
+    alsoWaitingFor: say('Also waiting for {name}'),
     waitingText: 'It shows here by itself as soon as there is a story.',
     tellToo: 'You can still tell it too',
     somebodyElse: 'Ask somebody else',
-    side: (name: string) => `${name} added a side`,
+    side: say('{name} added a side'),
     yourSide: 'You added a side',
-    storyBy: (name: string) => `${name} tells`,
-    sides: (count: number) => (count === 1 ? 'One side added' : `${String(count)} sides added`),
+    storyBy: say('{name} tells'),
+    sides: say({ one: 'One side added', other: '{count} sides added' }),
     latest: {
-      question: (name: string) => `${name} asked`,
-      story: (name: string) => `${name} told a story`,
-      reply: (name: string) => `${name} replied`,
+      question: say('{name} asked'),
+      story: say('{name} told a story'),
+      reply: say('{name} replied'),
     },
     addSide: 'Add your side',
     addSideText: 'Everybody in the circle hears it.',
@@ -39,7 +40,7 @@ export const gathering = {
   },
   side: {
     title: 'Add your side',
-    to: (name: string) => `To the story that ${name} told. Everybody in the circle hears it.`,
+    to: say('To the story that {name} told. Everybody in the circle hears it.'),
     words: 'Your side',
     placeholder: 'What I remember is…',
     idle: 'Press and talk',

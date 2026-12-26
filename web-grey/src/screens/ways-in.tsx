@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useWaysIn } from '../../../web/src/flows'
 import type { WaysInState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
+import type { Said } from '../copy'
 import { arrived } from '../dates'
 import { Field } from '../parts/fields'
 import { NotNow, Page } from '../parts/page'
@@ -26,6 +27,7 @@ export function WaysInScreen() {
 }
 
 function All({ state, flow }: Props) {
+  const [{ words: copy, tag }] = useLanguage()
   const [wish, setWish] = useState<Wish | null>(null)
   // Done, so its fields go.
   const now = state.did === null ? wish : null
@@ -33,7 +35,7 @@ function All({ state, flow }: Props) {
     flow.startAgain()
     setWish(one)
   }
-  const words = en.waysIn
+  const words = copy.waysIn
   if (now) {
     return (
       <Changing
@@ -60,7 +62,7 @@ function All({ state, flow }: Props) {
           {state.hasPassword ? words.changePassword : words.addPassword}
         </button>
       </Part>
-      <Part title={words.code} text={codeText(state)}>
+      <Part title={words.code} text={codeText(state, copy, tag)}>
         <button className="big quiet" onClick={wants({ is: 'code' })}>
           {words.newCode}
         </button>
@@ -73,9 +75,10 @@ function All({ state, flow }: Props) {
 }
 
 /** The day, so that nobody else's code goes unnoticed. */
-const codeText = ({ hasRecoveryCode, recoveryCodeMadeAt }: Ways) => {
-  if (!hasRecoveryCode) return en.waysIn.noCode
-  return recoveryCodeMadeAt ? `${en.waysIn.hasCode}: ${arrived(recoveryCodeMadeAt, en.dates)}` : en.waysIn.hasCode
+const codeText = ({ hasRecoveryCode, recoveryCodeMadeAt }: Ways, copy: Said, tag: string) => {
+  if (!hasRecoveryCode) return copy.waysIn.noCode
+  if (!recoveryCodeMadeAt) return copy.waysIn.hasCode
+  return copy.waysIn.hasCodeSince({ day: arrived(recoveryCodeMadeAt, copy.dates, tag) })
 }
 
 const Part = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
@@ -87,7 +90,8 @@ const Part = ({ title, text, children }: { title: string; text: string; children
 )
 
 function Passkeys({ state: { passkeys, canPasskey }, wants }: { state: Ways; wants: (wish: Wish) => () => void }) {
-  const words = en.waysIn
+  const [{ words: copy, tag }] = useLanguage()
+  const words = copy.waysIn
   return (
     <Part title={words.passkeys} text={passkeys.length === 0 ? words.noPasskeys : words.passkeyHint}>
       <ul className="lines">
@@ -96,9 +100,7 @@ function Passkeys({ state: { passkeys, canPasskey }, wants }: { state: Ways; wan
             <span className="grow">
               <b>{passkey.name}</b>
               <br />
-              <span className="small soft">
-                {words.added}: {arrived(passkey.addedAt, en.dates)}
-              </span>
+              <span className="small soft">{words.added({ day: arrived(passkey.addedAt, copy.dates, tag) })}</span>
             </span>
             <button className="chip" onClick={wants({ is: 'remove', passkey })}>
               {words.remove}
@@ -116,11 +118,12 @@ function Passkeys({ state: { passkeys, canPasskey }, wants }: { state: Ways; wan
 }
 
 function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () => void }) {
+  const copy = useWords()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [proof, setProof] = useState('')
-  const words = en.waysIn
-  const { title, text } = wordsFor(wish, state)
+  const words = copy.waysIn
+  const { title, text } = wordsFor(wish, state, words)
   const isFirst = wish.is === 'password' && !state.hasPassword
   const does = {
     add_passkey: () => flow.addPasskey(proof),
@@ -152,7 +155,7 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
         ) : (
           <p className="small soft">{words.proofByPhone}</p>
         )}
-        <p role="alert">{troubleIn(state, isFirst)}</p>
+        <p role="alert">{troubleIn(state, isFirst, words)}</p>
         <div className="col end">
           <button className="big" type="submit" disabled={state.doing} data-step="ways-in.save">
             {state.doing ? words.going : words.go[isFirst ? 'firstPassword' : wish.is]}
@@ -167,13 +170,12 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
 }
 
 /** For a first password it can also be the email that is taken. Nobody says which. */
-const troubleIn = ({ trouble, provesBy }: Ways, isFirst: boolean) => {
+const troubleIn = ({ trouble, provesBy }: Ways, isFirst: boolean, words: Said['waysIn']) => {
   const wrong = provesBy === 'passkey' ? 'wrongPasskey' : 'wrong'
-  return trouble && en.waysIn.trouble[trouble === 'wrong' ? (isFirst ? 'wrongFirst' : wrong) : trouble]
+  return trouble && words.trouble[trouble === 'wrong' ? (isFirst ? 'wrongFirst' : wrong) : trouble]
 }
 
-function wordsFor(wish: Wish, { hasPassword }: Ways): { title: string; text: string } {
-  const words = en.waysIn
+function wordsFor(wish: Wish, { hasPassword }: Ways, words: Said['waysIn']): { title: string; text: string } {
   switch (wish.is) {
     case 'add_passkey':
       return { title: words.addPasskey, text: words.passkeyHint }
@@ -195,28 +197,31 @@ interface NewPasswordProps {
   password: string
   setPassword: (password: string) => void
 }
-const NewPassword = ({ isFirst, email, setEmail, password, setPassword }: NewPasswordProps) => (
-  <>
-    {isFirst && (
+function NewPassword({ isFirst, email, setEmail, password, setPassword }: NewPasswordProps) {
+  const copy = useWords()
+  return (
+    <>
+      {isFirst && (
+        <Field
+          label={copy.waysIn.email}
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          change={setEmail}
+          step="ways-in.email"
+        />
+      )}
       <Field
-        label={en.waysIn.email}
-        type="email"
-        autoComplete="username"
+        label={copy.waysIn.newPassword}
+        hint={copy.waysIn.passwordHint}
+        type="password"
+        autoComplete="new-password"
         required
-        value={email}
-        change={setEmail}
-        step="ways-in.email"
+        value={password}
+        change={setPassword}
+        step="ways-in.password"
       />
-    )}
-    <Field
-      label={en.waysIn.newPassword}
-      hint={en.waysIn.passwordHint}
-      type="password"
-      autoComplete="new-password"
-      required
-      value={password}
-      change={setPassword}
-      step="ways-in.password"
-    />
-  </>
-)
+    </>
+  )
+}

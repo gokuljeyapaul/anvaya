@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { FILE_TYPES } from '../../../web/src/flows'
 import type { Picked } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
 
 interface PickerProps {
   kind: 'picture' | 'page'
@@ -12,18 +12,19 @@ interface PickerProps {
 
 /** Taking or choosing pictures and films, and seeing what was chosen. */
 export function Picker({ kind, files, add, remove }: PickerProps) {
+  const copy = useWords()
   const pictures = FILE_TYPES.picture.join()
   const take = (some: File[]) => {
     add(some, kind)
   }
   return (
     <div className="col">
-      <p className="small soft">{en.post.about[kind]}</p>
+      <p className="small soft">{copy.post.about[kind]}</p>
       <div className="chips">
-        <Take name={en.post.take[kind]} accept={pictures} camera take={take} />
-        {kind === 'picture' && <Take name={en.post.film} accept="video/*" camera take={take} />}
+        <Take name={copy.post.take[kind]} accept={pictures} camera take={take} />
+        {kind === 'picture' && <Take name={copy.post.film} accept="video/*" camera take={take} />}
         <Take
-          name={en.post.choose}
+          name={copy.post.choose}
           accept={kind === 'picture' ? [pictures, ...FILE_TYPES.video].join() : pictures}
           take={take}
           step={`post.choose-${kind}`}
@@ -35,12 +36,12 @@ export function Picker({ kind, files, add, remove }: PickerProps) {
             <Preview {...one} />
             <button
               className="plain"
-              aria-label={en.post.removeWhat(en.post.file[one.kind])}
+              aria-label={copy.post.removeWhat[one.kind]}
               onClick={() => {
                 remove(one.key)
               }}
             >
-              {en.post.remove}
+              {copy.post.remove}
             </button>
           </li>
         ))}
@@ -78,6 +79,7 @@ function Take({ name, accept, camera = false, take, step }: TakeProps) {
 }
 
 function Preview({ kind, file }: Picked) {
+  const copy = useWords()
   const shown = useRef<HTMLImageElement & HTMLVideoElement>(null)
   useEffect(() => {
     const url = URL.createObjectURL(file)
@@ -86,7 +88,7 @@ function Preview({ kind, file }: Picked) {
       URL.revokeObjectURL(url)
     }
   }, [file])
-  const label = en.post.file[kind]
+  const label = copy.post.file[kind]
   return kind === 'video' ? (
     <video ref={shown} controls playsInline aria-label={label} />
   ) : (

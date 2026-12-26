@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSignIn } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useWords } from '../copy'
 import { Field } from './fields'
 
 export function SignInForm({ done }: { done: () => void }) {
+  const copy = useWords()
   const [state, flow] = useSignIn()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +26,7 @@ export function SignInForm({ done }: { done: () => void }) {
       }}
     >
       <Field
-        label={en.signIn.email}
+        label={copy.signIn.email}
         type="email"
         autoComplete="username"
         required
@@ -34,7 +35,7 @@ export function SignInForm({ done }: { done: () => void }) {
         step="sign-in.email"
       />
       <Field
-        label={en.signIn.password}
+        label={copy.signIn.password}
         type="password"
         autoComplete="current-password"
         required
@@ -42,10 +43,10 @@ export function SignInForm({ done }: { done: () => void }) {
         change={setPassword}
         step="sign-in.password"
       />
-      <p role="alert">{trouble && en.signIn.trouble[trouble]}</p>
+      <p role="alert">{trouble && copy.signIn.trouble[trouble]}</p>
       <div className="col end">
         <button className="big" type="submit" disabled={sending} data-step="sign-in.go">
-          {sending ? en.signIn.going : en.signIn.go}
+          {sending ? copy.signIn.going : copy.signIn.go}
         </button>
         {canPasskey && (
           <button
@@ -55,7 +56,7 @@ export function SignInForm({ done }: { done: () => void }) {
             onClick={() => void flow.withPasskey()}
             data-step="sign-in.with-passkey"
           >
-            {en.signIn.passkey}
+            {copy.signIn.passkey}
           </button>
         )}
       </div>

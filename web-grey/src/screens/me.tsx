@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { countriesIn, useProfile } from '../../../web/src/flows'
 import type { ProfileState } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage, useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { Choice, Field, LanguageChoice } from '../parts/fields'
 import { MayAi } from '../parts/may-ai'
@@ -13,6 +13,7 @@ type Mine = Extract<ProfileState, { show: 'profile' }>
 
 /** Somebody's own page. */
 export function MeScreen() {
+  const copy = useWords()
   const [state, flow] = useProfile()
   const hasLeft = state.show === 'left'
   useEffect(() => {
@@ -22,15 +23,15 @@ export function MeScreen() {
   if (state.show !== 'profile') return <NotNow show={state.show} again={() => void flow.open()} />
   const isBusy = state.doing === 'working'
   return (
-    <Page title={en.me.title} back="/" bar>
-      <CheckNote check={state.me.check} words={en.me.check} />
+    <Page title={copy.me.title} back="/" bar>
+      <CheckNote check={state.me.check} about="me" />
       <Fields state={state} flow={flow} />
       <AboutAi state={state} flow={flow} />
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
-        {en.me.waysIn}
+        {copy.me.waysIn}
       </Link>
       <button className="plain" disabled={isBusy} onClick={() => void flow.signOut()} data-step="me.sign-out">
-        {en.me.signOut}
+        {copy.me.signOut}
       </button>
     </Page>
   )
@@ -38,12 +39,11 @@ export function MeScreen() {
 
 /** A no after a yes deletes something, so it is asked once more. */
 function AboutAi({ state: { aiAllowed, doing }, flow }: { state: Mine; flow: Flow }) {
+  const [{ words: copy, langs }] = useLanguage()
   const [isAsking, setIsAsking] = useState(false)
   if (!isAsking || aiAllowed !== true) {
     return (
       <MayAi
-        title={en.me.ai}
-        note={en.me.aiNote}
         allowed={aiAllowed}
         choose={(allowed) => {
           if (aiAllowed === true && !allowed) setIsAsking(true)
@@ -53,9 +53,9 @@ function AboutAi({ state: { aiAllowed, doing }, flow }: { state: Mine; flow: Flo
       />
     )
   }
-  const { title, goes, stays, yes, no } = en.me.aiSure
+  const { title, goes, stays, yes, no } = copy.me.aiSure
   return (
-    <div role="group" aria-labelledby="sure-about-ai" className="card">
+    <div role="group" aria-labelledby="sure-about-ai" className="card" lang={langs.me.aiSure.title}>
       <b id="sure-about-ai">{title}</b>
       <p>{goes}</p>
       <p>{stays}</p>
@@ -84,12 +84,12 @@ function AboutAi({ state: { aiAllowed, doing }, flow }: { state: Mine; flow: Flo
   )
 }
 
-const COUNTRIES = [
-  { value: '', name: en.me.noCountry },
-  ...countriesIn('en-IN').map(({ code, name }) => ({ value: code, name })),
-]
-
 function Fields({ state: { me, doing, trouble }, flow }: { state: Mine; flow: Flow }) {
+  const [{ words: copy, language: app }] = useLanguage()
+  const countries = [
+    { value: '', name: copy.me.noCountry },
+    ...countriesIn(app).map(({ code, name }) => ({ value: code, name })),
+  ]
   const [name, setName] = useState(me.name)
   const [language, setLanguage] = useState(me.language)
   const [cityName, setCityName] = useState(me.city?.name ?? '')
@@ -102,19 +102,19 @@ function Fields({ state: { me, doing, trouble }, flow }: { state: Mine; flow: Fl
         void flow.save({ name, language, cityName, country })
       }}
     >
-      <Field label={en.me.name} autoComplete="name" required value={name} change={setName} step="me.name" />
-      <LanguageChoice label={en.me.language} value={language} change={setLanguage} step="me.language" />
+      <Field label={copy.me.name} autoComplete="name" required value={name} change={setName} step="me.name" />
+      <LanguageChoice label={copy.me.language} value={language} change={setLanguage} step="me.language" />
       <div className="col">
-        <Field label={en.me.city} value={cityName} change={setCityName} maxLength={100} step="me.city" />
-        <Choice label={en.me.country} value={country} options={COUNTRIES} change={setCountry} step="me.country" />
-        <span className="small soft">{en.me.cityHint}</span>
+        <Field label={copy.me.city} value={cityName} change={setCityName} maxLength={100} step="me.city" />
+        <Choice label={copy.me.country} value={country} options={countries} change={setCountry} step="me.country" />
+        <span className="small soft">{copy.me.cityHint}</span>
       </div>
-      <p role="alert">{trouble && en.me.trouble[trouble]}</p>
+      <p role="alert">{trouble && copy.me.trouble[trouble]}</p>
       <p role="status" data-step="me.saved">
-        {doing === 'saved' && en.me.saved}
+        {doing === 'saved' && copy.me.saved}
       </p>
       <button className="big" type="submit" disabled={doing === 'working'} data-step="me.save">
-        {doing === 'working' ? en.me.saving : en.me.save}
+        {doing === 'working' ? copy.me.saving : copy.me.save}
       </button>
     </form>
   )

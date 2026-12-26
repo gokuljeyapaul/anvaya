@@ -1,18 +1,22 @@
+import type { Language } from '@anvaya/shared'
 import { useEffect, useState } from 'react'
 import { useSignUp } from '../../../web/src/flows'
-import { en } from '../copy/en'
-import { languageFor } from '../languages'
+import { useLanguage } from '../copy'
+import { firstLanguage } from '../languages'
 import { Field, LanguageChoice } from '../parts/fields'
 import { Page } from '../parts/page'
 import { PasskeyInstead, RecoveryCode } from '../parts/passkey'
 import { goTo } from '../router'
 
 export function SignUpScreen() {
+  const [app] = useLanguage()
+  const { words: copy, langs } = app
   const [state, flow] = useSignUp()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [language, setLanguage] = useState(() => languageFor(navigator.languages))
+  const [chosen, setLanguage] = useState<Language | null>(null)
+  const language = chosen ?? firstLanguage(app, navigator.languages)
   const isIn = state.show === 'signed_in'
   useEffect(() => {
     if (isIn) goTo('/')
@@ -22,8 +26,8 @@ export function SignUpScreen() {
   const { sending, trouble, canPasskey } = state
 
   return (
-    <Page title={en.signUp.title} back="/">
-      <p className="soft">{en.signUp.text}</p>
+    <Page title={copy.signUp.title} back="/">
+      <p className="soft">{copy.signUp.text}</p>
       <form
         className="col roomy grow"
         onSubmit={(event) => {
@@ -31,10 +35,17 @@ export function SignUpScreen() {
           void flow.withPassword({ name, email, password, language })
         }}
       >
-        <Field label={en.account.name} autoComplete="name" required value={name} change={setName} step="sign-up.name" />
-        <LanguageChoice label={en.account.language} value={language} change={setLanguage} />
         <Field
-          label={en.account.email}
+          label={copy.account.name}
+          autoComplete="name"
+          required
+          value={name}
+          change={setName}
+          step="sign-up.name"
+        />
+        <LanguageChoice label={copy.account.language} value={language} change={setLanguage} />
+        <Field
+          label={copy.account.email}
           type="email"
           autoComplete="username"
           required
@@ -43,8 +54,8 @@ export function SignUpScreen() {
           step="sign-up.email"
         />
         <Field
-          label={en.account.password}
-          hint={en.account.passwordHint}
+          label={copy.account.password}
+          hint={copy.account.passwordHint}
           type="password"
           autoComplete="new-password"
           required
@@ -52,10 +63,12 @@ export function SignUpScreen() {
           change={setPassword}
           step="sign-up.password"
         />
-        <p className="small soft">{en.ask.checkFirst}</p>
-        <p role="alert">{trouble && en.signUp.trouble[trouble]}</p>
+        <p className="small soft" lang={langs.ask.checkFirst}>
+          {copy.ask.checkFirst}
+        </p>
+        <p role="alert">{trouble && copy.signUp.trouble[trouble]}</p>
         <button className="big end" type="submit" disabled={sending} data-step="sign-up.go">
-          {sending ? en.signUp.going : en.signUp.go}
+          {sending ? copy.signUp.going : copy.signUp.go}
         </button>
       </form>
       {canPasskey && (

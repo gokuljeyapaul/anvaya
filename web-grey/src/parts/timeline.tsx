@@ -1,7 +1,8 @@
-import type { Circle, Entry, GatheringCard, Media, Named, PersonId, Post } from '@anvaya/shared'
+import type { Circle, Entry, GatheringCard, Letter, Media, Named, PersonId, Post } from '@anvaya/shared'
 import { nameIn } from '../../../web/src/flows'
 import type { TimelineItem } from '../../../web/src/flows'
-import { en } from '../copy/en'
+import { useLanguage } from '../copy'
+import type { Said } from '../copy'
 import { arrived, happenedOn } from '../dates'
 import { Link } from '../router'
 import { CheckNote } from './check-note'
@@ -21,27 +22,28 @@ interface Seen {
 
 /** One card, beside the day when it arrived. */
 export function TimelineCard(seen: Seen) {
+  const [{ words: copy, tag }] = useLanguage()
   const { entry, isNew } = seen.item
-  const card = cardOf(seen)
+  const card = cardOf(seen, copy, tag)
   if (!card) return null
   const { check, forChild } = checkOf(entry)
   return (
     <li className="entry">
-      <span className="when">{arrived(entry.arrivedAt, en.dates)}</span>
+      <span className="when">{arrived(entry.arrivedAt, copy.dates, tag)}</span>
       <div className="col">
         <Link to={card.to} className="card" data-step="circle.card">
           <span className="row">
             <Face name={entry.from.name ?? '?'} size="small-face" />
             <span className="grow small soft">
               {card.from}
-              {forChild && ` · ${en.forChild(forChild.name)}`}
+              {forChild && ` · ${copy.forChild({ name: forChild.name })}`}
             </span>
-            {isNew && <b className="small">{en.circle.new}</b>}
+            {isNew && <b className="small">{copy.circle.new}</b>}
           </span>
           {card.text && <span className="quote short">{card.text}</span>}
           {card.note && <span className="small soft">{card.note}</span>}
         </Link>
-        <CheckNote check={check} words={en.check} forChild={forChild !== undefined} />
+        <CheckNote check={check} forChild={forChild !== undefined} />
       </div>
     </li>
   )
@@ -50,46 +52,54 @@ export function TimelineCard(seen: Seen) {
 const checkOf = ({ post, letter, memory, gathering }: Entry) =>
   post ?? letter ?? { check: memory?.check, forChild: gathering?.forChild }
 
-function cardOf({ item: { entry }, circle: { members }, me }: Seen): Card | null {
+function cardOf({ item: { entry }, circle: { members }, me }: Seen, copy: Said, tag: string): Card | null {
   const isMine = entry.from.personId === me
-  const from = isMine ? null : (nameIn(members, entry.from) ?? en.somebody)
+  const from = isMine ? null : (nameIn(members, entry.from) ?? copy.somebody)
   const { post, letter, memory, turn, gathering } = entry
-  if (post) return { to: `/posts/${post.id}`, from: from ?? en.thing.you, text: post.text, note: aboutPost(post) }
-  if (letter)
-    return {
-      to: `/letters/${letter.id}`,
-      from: en.thing.letterFrom(from),
-      text: letter.text,
-      note: filesOf(letter.media),
-    }
-  if (memory) {
-    const note = memory.happened ? happenedOn(memory.happened) : ''
-    return { to: `/memories/${memory.id}`, from: en.thing.memoryBy(from), text: memory.title, note }
-  }
-  if (turn && gathering) return { to: `/threads/${turn.threadId}`, ...aboutGathering(gathering, members, me) }
+  if (post)
+    return { to: `/posts/${post.id}`, from: from ?? copy.thing.you, text: post.text, note: aboutPost(post, copy, tag) }
+  if (letter) return { to: `/letters/${letter.id}`, ...aboutLetter(letter, from, copy) }
+  if (memory) return { to: `/memories/${memory.id}`, ...aboutMemory(memory, from, copy, tag) }
+  if (turn && gathering) return { to: `/threads/${turn.threadId}`, ...aboutGathering(gathering, members, me, copy) }
   return null
 }
 
-function aboutGathering(card: GatheringCard, members: Circle['members'], me: PersonId) {
-  const nameOf = (who: Named) => nameIn(members, who) ?? en.somebody
+const aboutLetter = ({ text, media }: Letter, from: string | null, { thing }: Said) => ({
+  from: from === null ? thing.yourLetter : thing.letterFrom({ name: from }),
+  text,
+  note: filesOf(media, thing),
+})
+
+type MemoryCard = NonNullable<Entry['memory']>
+const aboutMemory = ({ title, happened }: MemoryCard, from: string | null, { thing }: Said, tag: string) => ({
+  from: from === null ? thing.yourMemory : thing.memoryBy({ name: from }),
+  text: title,
+  note: happened ? happenedOn(happened, tag) : '',
+})
+
+function aboutGathering(card: GatheringCard, members: Circle['members'], me: PersonId, copy: Said) {
+  const nameOf = (who: Named) => nameIn(members, who) ?? copy.somebody
   const { askedBy, teller, title, question, waitingFor, sides, latest } = card
+  const to = nameOf(teller)
   const waitsForMe = waitingFor.some((one) => one.teller.personId === me)
   const waits = waitsForMe
-    ? [en.gathering.waitsForYou(nameOf(askedBy))]
-    : waitingFor.map((one) => en.gathering.waitingFor(nameOf(one.teller)))
-  const said = latest.from.personId === me ? null : en.gathering.latest[latest.kind](nameOf(latest.from))
+    ? [copy.gathering.waitsForYou({ name: nameOf(askedBy) })]
+    : waitingFor.map((one) => copy.gathering.waitingFor({ name: nameOf(one.teller) }))
+  const said = latest.from.personId === me ? null : copy.gathering.latest[latest.kind]({ name: nameOf(latest.from) })
   return {
-    from: en.circle.asks(askedBy.personId === me ? null : nameOf(askedBy), nameOf(teller)),
-    text: title ?? question ?? en.circle.spoken,
-    note: [...waits, said, sides > 0 && en.gathering.sides(sides)].filter(Boolean).join(' · '),
+    from: askedBy.personId === me ? copy.listen.youAsked({ to }) : copy.listen.asks({ from: nameOf(askedBy), to }),
+    text: title ?? question ?? copy.circle.spoken,
+    note: [...waits, said, sides > 0 && copy.gathering.sides({ count: sides })].filter(Boolean).join(' · '),
   }
 }
 
-const aboutPost = ({ happened, media, changed }: Post) =>
-  [happened && happenedOn(happened), filesOf(media), changed && en.thing.changed].filter(Boolean).join(' · ')
+const aboutPost = ({ happened, media, changed }: Post, copy: Said, tag: string) =>
+  [happened && happenedOn(happened, tag), filesOf(media, copy.thing), changed && copy.thing.changed]
+    .filter(Boolean)
+    .join(' · ')
 
 /** Such as "2 pictures · A voice". */
-export function filesOf(media: Media[]): string {
+function filesOf(media: Media[], thing: Said['thing']): string {
   const kinds = [...new Set(media.map(({ kind }) => kind))]
-  return kinds.map((kind) => en.thing.media[kind](media.filter((one) => one.kind === kind).length)).join(' · ')
+  return kinds.map((kind) => thing.media[kind]({ count: media.filter((one) => one.kind === kind).length })).join(' · ')
 }
