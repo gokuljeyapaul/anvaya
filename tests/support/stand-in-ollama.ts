@@ -12,18 +12,18 @@ export const streamed = (text: string, { reason = 'stop', pieces = 3, thinking =
 
 interface Asked {
   url: string
-  init: RequestInit
+  init: RequestInit & { body: string }
   body: { model: string; messages: { role: string; content: string }[]; options: { num_predict: number } }
 }
 
 /** Ollama, saying these things one after the other. It fails a test that asks more often. */
 export function standInOllama(...answers: (string | Response | Error)[]) {
   const asked: Asked[] = []
-  const send = (url: string, init: RequestInit) => {
-    asked.push({ url, init, body: JSON.parse(String(init.body)) as Asked['body'] })
+  const send = (url: string, init: RequestInit & { body: string }) => {
+    asked.push({ url, init, body: JSON.parse(init.body) as Asked['body'] })
     const answer = answers[asked.length - 1] ?? new Error('Asked too often')
     if (answer instanceof Error) return Promise.reject(answer)
     return Promise.resolve(typeof answer === 'string' ? streamed(answer) : answer)
   }
-  return { asked, send: send as typeof fetch }
+  return { asked, send: send as unknown as typeof fetch }
 }

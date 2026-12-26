@@ -17,6 +17,11 @@ describe('reading what the model answered', () => {
     })
   })
 
+  it('finds what the backend lacks on the next line too, and leaves out an empty one', () => {
+    const answer = readAnswer(lines(FILE, '=== NEEDS', '', 'A bell', '=== NEEDS', '=== DONE'))
+    expect(answer).toMatchObject({ ok: true, needs: ['A bell'] })
+  })
+
   it('takes off a fence around a file, and the line ends of Windows', () => {
     const fenced = lines('=== FILE web-grey/src/A.tsx', '```tsx', 'const a = 1', '```', '=== END', '=== DONE')
     expect(readAnswer(fenced.replaceAll('\n', '\r\n'))).toMatchObject({ files: [{ content: 'const a = 1\n' }] })

@@ -25,61 +25,69 @@ describe('the workflow that asks a model', () => {
 
   it('is started only by the end of another, so a pull request can’t change it', () => {
     expect(Object.keys(inside(workflow.on))).toEqual(['workflow_run'])
+    expect(inside(workflow.on).workflow_run).toEqual({ workflows: ['integrate-it'], types: ['completed'] })
     expect(workflow.permissions).toEqual({})
   })
 
-  it('has one asking and one trying job for each round', () => {
-    expect(having('ask-')).toHaveLength(settings.rounds)
-    expect(having('try-')).toHaveLength(settings.rounds)
-    expect(jobs.map(([name]) => name.replace(/-\d$/, '')).toSorted()).toEqual(
-      [
-        'may',
-        ...Array<string>(settings.rounds).fill('ask'),
-        ...Array<string>(settings.rounds).fill('try'),
-        'publish',
-      ].toSorted(),
-    )
+  it('has one job to ask, one to play and one to check for each round', () => {
+    const rounds = Array.from({ length: settings.rounds }, (_, i) => String(i + 1))
+    const names = rounds.flatMap((round) => [`ask-${round}`, `play-${round}`, `check-${round}`])
+    expect(jobs.map(([name]) => name)).toEqual(['may', ...names, 'publish'])
   })
+
+  const MAIN = {
+    ref: '${{ github.event.repository.default_branch }}',
+    'persist-credentials': 'false',
+    'sparse-checkout': 'scripts/integrate',
+  }
 
   it('keeps the key where nothing of the pull request runs', () => {
     expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds).fill('secrets.OLLAMA_API_KEY'))
+    expect(text).not.toContain('inherit')
     for (const [name, job] of jobs) {
       const hasKey = name.startsWith('ask-')
-      expect(job.environment, name).toBe(hasKey ? 'integrate' : undefined)
+      expect(job.environment, name).toBe(hasKey ? 'staging' : undefined)
       expect(JSON.stringify(job).includes('secrets.'), name).toBe(hasKey)
       if (!hasKey) continue
       expect(job.permissions).toEqual({ contents: 'read' })
-      expect(scripts(job)).not.toMatch(/\b(?:npm|npx|yarn|bash|sh|source|eval)\b/)
+      expect(scripts(job).trim()).toBe('node scripts/integrate/ai/ask.js')
       // Main's own files, and nothing of the pull request on the disk.
-      expect(checkedOut(job)).toEqual([{ 'persist-credentials': 'false' }])
+      expect(checkedOut(job)).toEqual([MAIN])
     }
   })
 
-  it('tries it without a key and without a right to change anything', () => {
-    for (const [, job] of having('try-')) {
-      expect(job.permissions).toEqual({ contents: 'read' })
+  it('plays and checks without a key, a token, or a right to change anything', () => {
+    for (const [name, job] of [...having('play-'), ...having('check-')]) {
+      expect(job.permissions, name).toEqual({ contents: 'read' })
       expect(checkedOut(job).every((one) => one['persist-credentials'] === 'false')).toBe(true)
-      expect(scripts(job)).not.toContain('git push')
-      expect(JSON.stringify(job)).not.toMatch(/GITHUB_TOKEN|github\.token|"cache"/)
+      // What this run keeps for later is kept for our main branch too.
+      expect(JSON.stringify(job), name).not.toMatch(/GITHUB_TOKEN|github\.token|"cache"/)
+      expect(scripts(job)).not.toMatch(/npm ci(?! --ignore-scripts)/)
+    }
+    for (const [, job] of having('play-')) expect(job.uses).toBe('./.github/workflows/play.yml')
+  })
+
+  it('asks who may, and publishes, with nothing but the scripts of main', () => {
+    const rights = {
+      may: { actions: 'read', contents: 'read', issues: 'read', 'pull-requests': 'read' },
+      publish: { contents: 'write', 'pull-requests': 'write' },
+    }
+    for (const [name, permissions] of Object.entries(rights)) {
+      const job = inside(inside(workflow.jobs)[name])
+      expect(job.permissions).toEqual(permissions)
+      expect(checkedOut(job)).toEqual([MAIN])
+      expect(scripts(job).trim()).toMatch(/^node scripts\/integrate\/ai\/(?:begin|publish)\.js$/)
     }
   })
 
-  it('publishes without the key, and without running or writing down anything of the pull request', () => {
-    const [[, job = {}] = []] = having('publish')
-    expect(job.permissions).toEqual({ contents: 'write', 'pull-requests': 'write' })
-    expect(checkedOut(job)).toEqual([{ 'persist-credentials': 'false' }])
-    expect(scripts(job)).not.toMatch(/\b(?:npm|npx)\b/)
-  })
-
-  it('never writes anything into a script, waits its turn, and ends', () => {
+  it('never puts anything from GitHub into a script, waits its turn, and ends', () => {
     for (const [name, job] of jobs) {
-      for (const step of stepsOf(job)) {
-        expect(words(step.run), name).not.toContain('${{')
-        if (step.uses !== undefined) expect(words(step.uses)).toMatch(/^actions\/[\w-]+@[0-9a-f]{40}\b/)
-      }
-      expect(Number(words(job['timeout-minutes']))).toBeGreaterThan(0)
-      expect(Number(words(job['timeout-minutes']))).toBeLessThanOrEqual(30)
+      for (const step of stepsOf(job)) expect(words(step.run), name).not.toContain('${{')
+      if (job.uses !== undefined) continue
+      expect(Number(words(job['timeout-minutes'])), name).toBeGreaterThan(0)
+      expect(Number(words(job['timeout-minutes'])), name).toBeLessThanOrEqual(20)
     }
+    expect(text).not.toMatch(/head_branch|head_commit|\.title|\.body|\.login/)
     expect(inside(workflow.concurrency)).toEqual({ group: 'integrate-with-ai', 'cancel-in-progress': 'false' })
   })
 })

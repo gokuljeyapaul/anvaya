@@ -15,21 +15,27 @@ const good = {
     labels: [{ name: settings.label }],
   },
   events: [labeled('nishthara')],
-  permissions: { nishthara: 'admin', designer: 'admin', helper: 'write' } as Record<string, string>,
   askedToday: 0,
   doneFor: null as string | null,
 }
 type Asked = typeof good
-const why = (change: (asked: Asked) => unknown) => {
+const MAY = new Map([
+  ['nishthara', 'admin'],
+  ['designer', 'admin'],
+  ['helper', 'write'],
+])
+const look = (login: string) =>
+  Promise.resolve({ status: 200, body: { permission: MAY.get(login) ?? 'read', user: { login, type: 'User' } } })
+const why = async (change: (asked: Asked) => unknown) => {
   const asked = structuredClone(good)
   change(asked)
-  const said = mayIntegrate(asked)
+  const said = await mayIntegrate(asked, look)
   return said.go ? 'go' : said.why
 }
 
 describe('who may have a pull request integrated', () => {
-  it('an owner, for a pull request of an owner, in this repository', () => {
-    expect(why(() => null)).toBe('go')
+  it('an owner, for a pull request of an owner, in this repository', async () => {
+    expect(await why(() => null)).toBe('go')
   })
 
   it.each<[string, (asked: Asked) => unknown, RegExp]>([
@@ -49,7 +55,7 @@ describe('who may have a pull request integrated', () => {
     ['the commit is no commit', (a) => (a.run.sha = a.pull.head.sha = '--upload-pack=x'), /commit/],
     ['this commit was integrated already', (a) => (a.doneFor = SHA), /already/],
     ['there were enough today', (a) => (a.askedToday = settings.runsInADay), /today/],
-  ])('not when %s', (_name, change, reason) => {
-    expect(why(change)).toMatch(reason)
+  ])('not when %s', async (_name, change, reason) => {
+    expect(await why(change)).toMatch(reason)
   })
 })

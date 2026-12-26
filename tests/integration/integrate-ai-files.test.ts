@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, readlink, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { findDesign } from '../../scripts/integrate/ai/design'
 import { openRepository } from '../../scripts/integrate/ai/git'
-import { putOnDisk } from '../../scripts/integrate/ai/put-on-disk'
 import { temporaryFolders } from '../support/temporary'
 
 const newFolder = temporaryFolders()
@@ -36,25 +35,23 @@ describe('a pull request’s files', () => {
     await symlink('../../outside.txt', join(folder, 'web-grey/src/link.ts'))
     await symlink('/etc', join(folder, 'web-grey/src/away'))
     await write('web-grey/src/picture.png', '\0\0')
-    const design = findDesign(openRepository(folder), save(), [ASK])
+    const design = findDesign(openRepository(folder), save(), 'grey')
     expect(design).toEqual({
-      ok: true,
       files: { [ASK]: 'ask\n' },
       others: ['web-grey/src/away', 'web-grey/src/link.ts', 'web-grey/src/picture.png'],
       folders: ['web-grey/src/'],
     })
   })
 
-  it('belong to one design, or nobody is asked', async () => {
+  it('are those of the design that is asked for', async () => {
     await write('web/src/screens/ask/Ask.tsx', 'x')
     const sha = save()
     const repository = openRepository(folder)
-    expect(findDesign(repository, sha, ['web/src/screens/ask/Ask.tsx'])).toMatchObject({
+    expect(findDesign(repository, sha, 'app')).toMatchObject({
       folders: ['web/src/screens/', 'web/src/components/'],
       files: { 'web/src/screens/ask/Ask.tsx': 'x' },
     })
-    expect(findDesign(repository, sha, ['docs/API.md'])).toMatchObject({ ok: false })
-    expect(findDesign(repository, sha, [ASK, 'web/src/screens/ask/Ask.tsx'])).toMatchObject({ ok: false })
+    expect(() => findDesign(repository, sha, 'constructor')).toThrow()
   })
 
   it('become one commit on top, with nothing else changed, and no file is ever opened', async () => {
@@ -67,20 +64,5 @@ describe('a pull request’s files', () => {
     expect(git('show', `${sha}:${ASK}`)).toBe('connected')
     expect(git('status', '--porcelain')).toBe('')
     expect(await readFile(join(folder, ASK), 'utf8')).toBe('ask\n')
-  })
-
-  it('are put on the disk, but never through a link', async () => {
-    await putOnDisk(folder, { [ASK]: 'connected\n', 'web-grey/src/new/B.tsx': 'b\n' })
-    expect(await readFile(join(folder, ASK), 'utf8')).toBe('connected\n')
-    expect(await readFile(join(folder, 'web-grey/src/new/B.tsx'), 'utf8')).toBe('b\n')
-
-    const outside = await newFolder()
-    await symlink(outside, join(folder, 'web-grey/src/away'))
-    await symlink(join(folder, 'outside.txt'), join(folder, 'web-grey/src/link.ts'))
-    for (const path of ['web-grey/src/away/a.ts', 'web-grey/src/away/b/a.ts', 'web-grey/src/link.ts', '../x.ts']) {
-      await expect(putOnDisk(folder, { [path]: 'x' }), path).rejects.toThrow()
-    }
-    expect(await readFile(join(folder, 'outside.txt'), 'utf8')).toBe('a secret')
-    expect(await readlink(join(folder, 'web-grey/src/link.ts'))).toContain('outside.txt')
   })
 })

@@ -124,7 +124,8 @@ describe('what may not be in it', () => {
 
   it.each([
     "import { useState } from 'react'",
-    "import { useAsk } from '../../../web/src/flows/use-ask'",
+    "import { useAsk } from '../../../web/src/flows'",
+    "import type { AskState } from '../../../web/src/flows/ask'",
     "import { createClient } from '../../../web/src/api/client'",
     "import type { PersonId } from '@anvaya/shared'",
     "import { Page } from '../Page'",
@@ -153,7 +154,16 @@ describe('what may not be in it', () => {
 describe('the design stays the designer’s', () => {
   it('keeps every step and every class, wherever they move to', () => {
     expect(check({ [ASK]: BARE.replace('data-step="ask.send"', '') })).toContain('ask.send')
-    expect(check({ [ASK]: BARE.replace('big round', 'small') })).toContain('big round')
+    expect(check({ [ASK]: BARE.replace('big round', 'big') })).toContain('round')
+    expect(check({ [ASK]: BARE.replace('big round', 'big surround') })).toContain('round')
     expect(check({ [ASK]: "export { Ask } from './Moved'\n", 'web-grey/src/screens/Moved.tsx': BARE })).toBe('')
+  })
+
+  it('may show them only at times', () => {
+    const live = BARE.replace('"big round"', "{isOn ? 'big round' : 'big'}").replace(
+      '"ask.send"',
+      "{isOn ? 'ask.send' : 'x'}",
+    )
+    expect(check({ [ASK]: live })).toBe('')
   })
 })

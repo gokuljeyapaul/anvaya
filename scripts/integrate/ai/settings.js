@@ -1,0 +1,45 @@
+/** Everything there is to choose about integrating with a model. The plan is shared with other projects, so be frugal. */
+export const settings = {
+  /** The label an owner puts on a pull request. */
+  label: 'integrate-it',
+  address: 'https://ollama.com/api/chat',
+  /** Chosen by measuring: docs/INTEGRATE_WITH_AI.md. */
+  model: 'glm-5.4',
+  /** Asked once when the first gives nothing that may be used. */
+  second: 'kimi-k2.7-code',
+  rounds: 3,
+  /** Both models together, over all rounds. */
+  callsInARun: 5,
+  runsInADay: 4,
+  /** What a model may write in one call, its thinking included. */
+  answerTokens: 32_000,
+  /** With more, a model wrote everything twice while thinking, and had no room left for its answer. */
+  think: 'low',
+  minutesForACall: 8,
+  size: {
+    /** Everything we send: about 4 letters for a token. */
+    promptLetters: 260_000,
+    /** Where we stop reading. */
+    answerLetters: 200_000,
+    fileLetters: 40_000,
+    allLetters: 150_000,
+    files: 16,
+    /** What went wrong in the round before. */
+    troubleLetters: 8_000,
+  },
+  /** By the names in ../designs.js. The model may write in these folders of its design only. */
+  designs: { grey: ['web-grey/src/'], app: ['web/src/screens/', 'web/src/components/'] },
+  /** What a model reads besides the design, from the same commit, because that is what its work has to fit. */
+  reads: {
+    documents: ['web/AGENTS.md', 'docs/FRONTEND.md'],
+    code: [
+      'web/src/flows/',
+      'web/src/api/client.ts',
+      'web/src/copy/en.ts',
+      'shared/src/models.ts',
+      'shared/src/safety.ts',
+    ],
+    /** Only the requests that the code and the design name. */
+    contract: 'shared/src/contract/',
+  },
+}
