@@ -3,9 +3,12 @@
 
 const BACKEND = /^(?:api|db|shared)\//
 /** What decides how everything is built and checked, or what an AI is measured by. Nobody takes that over unseen. */
-const BY_HAND = /^(?:\.|scripts\/|evals\/|[^/]*$)|(?:^|\/)(?:package(?:-lock)?\.json|\.[^/]+|[^/]+\.config\.[^/]+)$/
+const BY_HAND =
+  /^(?:\.|scripts\/|evals\/|[^/]*$)|(?:^|\/)(?:package(?:-lock)?\.json|\.[^/]+|wrangler\.[^/]+|[^/]+\.config\.[^/]+)$/
 /** Only words, so they are nobody's secret way in. */
 const WORDS = /\.md$/
+/** But these words tell every coding model how to work here. */
+const ORDERS = /(?:^|\/)(?:\.[^/]+\/.*|(?:AGENTS|CLAUDE|GEMINI|SKILL)[^/]*\.md)$/i
 const FILE = '100644'
 const PROGRAM = '100755'
 /** Only these are repeated in a comment. A name can hold anything. */
@@ -18,6 +21,11 @@ const filesIn = (tree) => new Map(tree.filter(({ type }) => type !== 'tree').map
 /** @param {File | undefined} one @param {File | undefined} other */
 const isSame = (one, other) => one?.sha === other?.sha && one?.mode === other?.mode
 
+/** @param {string} path */
+const isByHand = (path) => ORDERS.test(path) || (BY_HAND.test(path) && !WORDS.test(path))
+/** @param {Map<string, File>} now @param {Map<string, File>} was @param {string} path */
+const isNewIn = (now, was, path) => now.has(path) && !isSame(now.get(path), was.get(path))
+
 /**
  * What a pull request itself changes, by three trees: where it began, main now, and its own. An old branch lacks what
  * came to main since, and that is no change of its own. Nothing is read or run for this.
@@ -28,15 +36,18 @@ export function split({ before, main, own }) {
   const [was, now, is] = [filesIn(before), filesIn(main), filesIn(own)]
   /** @type {{ backend: Change[], tests: string[], byHand: string[], clash: string[] }} */
   const found = { backend: [], tests: [], byHand: [], clash: [] }
+  // Where main has put a file since, there is a folder of that name now.
+  const moved = new Set([...now.keys()].filter((path) => isNewIn(now, was, path)).flatMap(foldersOf))
   for (const path of [...new Set([...was.keys(), ...is.keys()])].toSorted()) {
     const [old, mine, theirs] = [was.get(path), is.get(path), now.get(path)]
     if (isSame(old, mine) || isSame(mine, theirs)) continue
     const isFile = [FILE, PROGRAM].includes(mine?.mode ?? FILE)
     if (!USUAL.test(path)) found.byHand.push(UNUSUAL)
     else if (path.startsWith('tests/') && isFile) found.tests.push(path)
-    else if ((BY_HAND.test(path) && !WORDS.test(path)) || !isFile) found.byHand.push(path)
+    else if (isByHand(path) || !isFile) found.byHand.push(path)
     else if (BACKEND.test(path)) {
-      if (!isSame(old, theirs)) found.clash.push(path)
+      if (!isSame(old, theirs) || moved.has(path) || foldersOf(path).some((one) => isNewIn(now, was, one)))
+        found.clash.push(path)
       else found.backend.push({ path, mode: mine?.mode ?? FILE, type: 'blob', sha: mine?.sha ?? null })
     }
   }

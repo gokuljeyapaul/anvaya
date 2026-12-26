@@ -1,18 +1,31 @@
 import process from 'node:process'
-import { branchOf, whoseBranch } from './backend.js'
-import { all, event, must, print, setting } from './github.js'
+import { branchNow, branchOf } from './backend.js'
+import { all, askGraphQl, event, must, print, setting } from './github.js'
 import { takeAway } from './release.js'
 
-const number = Number(event().pull_request.number)
+const { pull_request: pull, repository } = event()
+const number = Number(pull.number)
+const NOWHERE = '0'.repeat(40)
+const TAKE_AWAY = `mutation ($repository: ID!, $name: GitRefname!, $before: GitObjectID!, $after: GitObjectID!) {
+  updateRefs(input: { repositoryId: $repository, refUpdates: [{ name: $name, beforeOid: $before, afterOid: $after }] }) {
+    clientMutationId
+  }
+}`
 
 /** Our branch with its backend part goes too, unless somebody has worked there, or it has a pull request of its own. */
 async function clearBranch() {
-  if ((await whoseBranch(number)) !== 'us') return
+  const { whose, commit } = await branchNow(number)
+  if (whose !== 'us') return
   const [owner] = setting('GITHUB_REPOSITORY').split('/')
   const from = `${owner ?? ''}:${branchOf(number).replace('heads/', '')}`
   // It would be closed with its branch.
   if ((await all(`/pulls?head=${from}&state=open`)).length > 0) return
-  await must('DELETE', `/git/refs/${branchOf(number)}`)
+  // Only this way does GitHub look once more whether the branch is still where we saw it.
+  const { status, body } = await askGraphQl(TAKE_AWAY, {
+    ...{ repository: repository.node_id, name: `refs/${branchOf(number)}` },
+    ...{ before: commit, after: NOWHERE },
+  })
+  if (status !== 200 || body?.errors) throw new Error('GitHub didn’t take the branch away')
   print('The branch with its backend part is gone.')
 }
 

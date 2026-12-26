@@ -37,12 +37,12 @@ const print = (text) => void process.stdout.write(`${text}\n`)
  * The same screens with both backends, at the same time and without a film. Each has a database of its own.
  *
  * @param {{ id: string, name: string, folder: string }} design
- * @param {{ voice: string, work: string, note: (text: string) => Promise<void> }} tools
+ * @param {{ voice: string, work: string, note: (text: string) => Promise<void>, until: number, stop: AbortSignal }} tools
  * @param {string} beside where our screens are with main's backend
  */
-async function playBoth(design, { voice, work, note }, beside) {
-  const until = Date.now() + QUICK_WITHIN_MS
-  const stop = AbortSignal.timeout(QUICK_ENDS_MS)
+async function playBoth(design, { voice, work, note, until: latest, stop: end }, beside) {
+  const until = Math.min(Date.now() + QUICK_WITHIN_MS, latest)
+  const stop = AbortSignal.any([AbortSignal.timeout(QUICK_ENDS_MS), end])
   const quick = async (/** @type {string} */ whose, /** @type {string} */ project) => {
     const browser = await openBrowser(voice)
     const own = join(work, whose)
@@ -105,7 +105,7 @@ export async function film(designs, out, against = '') {
         await note(`${design.id}: the time was up`)
         continue
       }
-      const both = beside && (await playBoth(design, { voice, work, note }, beside.folder))
+      const both = beside && (await playBoth(design, { voice, work, note, until, stop }, beside.folder))
       const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
       const films = /** @type {Awaited<ReturnType<typeof cut>>[]} */ ([])

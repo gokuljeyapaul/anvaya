@@ -37,10 +37,25 @@ describe('the backend’s part of a pull request', () => {
     expect(now.refs).toMatchObject({ main: MAIN, 'backend-of/12': commit && now.commits.at(-1)?.sha })
   })
 
+  it('never needs force: what is new goes on top, and the same is not written again', async () => {
+    const first = (await run('split-off', { known: { trees, refs } })).now
+    const known = { trees, refs: first.refs, commits: first.commits }
+    const same = await run('split-off', { known })
+    expect([same.outputs.branch, same.now.refs]).toEqual(['ours', first.refs])
+    expect(writes(same.asked)).toEqual(['POST /git/trees'])
+
+    const more = { ...trees, abcdef0123: { ...OWN, 'api/src/index.ts': 'a3' } }
+    const { outputs, now } = await run('split-off', { known: { ...known, trees: more } })
+    expect(outputs.branch).toBe('ours')
+    expect(now.commits.at(-1)?.parents).toEqual([first.refs['backend-of/12'], MAIN])
+    expect(github.asked.find(({ method }) => method === 'PATCH')?.body).toEqual({ sha: now.refs['backend-of/12'] })
+  })
+
   it('is written anew only while nobody else has worked there', async () => {
     const first = (await run('split-off', { known: { trees, refs } })).now
     const { commits } = first
-    const again = await run('split-off', { known: { trees, refs: first.refs, commits } })
+    const newer = { ...trees, abcdef0123: { ...OWN, 'api/src/index.ts': 'a3' } }
+    const again = await run('split-off', { known: { trees: newer, refs: first.refs, commits } })
     expect(again.outputs.branch, again.said).toBe('ours')
     expect(writes(again.asked).at(-1)).toBe('PATCH /git/refs/heads/backend-of/12')
 
@@ -117,6 +132,25 @@ describe('the branch when the pull request is closed', () => {
     const theirs = { sha: 'cccccccccc', message: 'My own idea', parents: [] }
     const { now } = await closed({ refs: { ...refs, 'backend-of/12': theirs.sha }, commits: [theirs] })
     expect(now.refs).toHaveProperty(['backend-of/12'])
+  })
+
+  it('stays when somebody works there at that very moment', async () => {
+    const mine = await ours()
+    const theirs = { sha: 'cccccccccc', message: 'My own idea', parents: [mine.refs['backend-of/12'] ?? ''] }
+    const meanwhile: GitHub = {
+      ...github,
+      begin(more) {
+        const known = github.begin(more)
+        known.openFrom.filter = () => {
+          known.refs['backend-of/12'] = theirs.sha
+          return []
+        }
+        return known
+      },
+    }
+    const plan = { action: 'closed', known: { trees, ...mine, openFrom: [] } }
+    const { code, now } = await runWith(meanwhile, await newFolder(), 'clear', plan)
+    expect([code, now.refs['backend-of/12']]).toEqual([1, theirs.sha])
   })
 
   it('stays when a pull request of its own is open, because that would close with it', async () => {

@@ -2,7 +2,7 @@ import { fingerprint } from './gaps.js'
 /** @import { Gap } from './gaps.js' */
 
 /** @typedef {'needed' | 'not-needed' | 'breaks' | 'neither' | 'unknown'} Verdict */
-/** @typedef {{ flows: { id: string, stoppedAt: number | null }[], gaps: Gap[], error: string }} Played */
+/** @typedef {{ flows: { id: string, stoppedAt: number | null, help?: string }[], gaps: Gap[], error: string }} Played */
 
 /**
  * The same screens, played with main's backend and with the pull request's. What is different between the two can only
@@ -14,15 +14,16 @@ import { fingerprint } from './gaps.js'
 export function compare(main, own) {
   const ids = [...new Set([...main.flows, ...own.flows].map(({ id }) => id))]
   // Without anything built there are no flows, and that is about all of them.
-  const flows = (ids.length > 0 ? ids : ['ask']).flatMap((id) => {
+  const flows = (ids.length > 0 ? ids : ['ask']).map((id) => {
     const [before, after] = [howFar(main, id), howFar(own, id)]
-    if (before === null || after === null) return []
     const [lacked, lost] = [onlyIn(main, own, id), onlyIn(own, main, id)]
-    return [{ id, main: before, own: after, lacked, lost, verdict: judge(before, after, lacked, lost) }]
+    const losesHelp = after !== null && helpIn(own, id) < helpIn(main, id)
+    const verdict = losesHelp ? 'breaks' : judge(before, after, lacked, lost)
+    return { id, main: before, own: after, lacked, lost, losesHelp, verdict }
   })
-  const has = (/** @type {Verdict} */ one) => flows.some(({ verdict }) => verdict === one)
-  const order = /** @type {Verdict[]} */ (['breaks', 'needed', 'not-needed', 'neither'])
-  const verdict = order.find(has) ?? 'unknown'
+  // One that was played with only one of them could still turn out worse than the others.
+  const order = /** @type {Verdict[]} */ (['breaks', 'needed', 'unknown', 'not-needed', 'neither'])
+  const verdict = order.find((one) => flows.some((flow) => flow.verdict === one)) ?? 'unknown'
   return { verdict, filmWith: verdict === 'needed' || verdict === 'neither' ? 'own' : 'main', flows }
 }
 
@@ -38,8 +39,12 @@ function howFar({ flows, error }, id) {
   return flow ? (flow.stoppedAt ?? Infinity) : null
 }
 
-/** @param {number} before @param {number} after @param {boolean} lacked @param {boolean} lost @returns {Verdict} */
+/** All helplines are more than kind words, and those are more than nothing. @param {Played} played @param {string} id */
+const helpIn = ({ flows }, id) => ['words', 'lines'].indexOf(flows.find((one) => one.id === id)?.help ?? '') + 1
+
+/** @param {number | null} before @param {number | null} after @param {boolean} lacked @param {boolean} lost @returns {Verdict} */
 function judge(before, after, lacked, lost) {
+  if (before === null || after === null) return 'unknown'
   if (after < before || (after === before && lost)) return 'breaks'
   if (after > before || lacked) return 'needed'
   return after === Infinity ? 'not-needed' : 'neither'

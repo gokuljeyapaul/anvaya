@@ -1,10 +1,11 @@
-import { branchOf, firstLine, mainNow, readBackend, whoseBranch } from './backend.js'
+import { US, branchNow, branchOf, mainNow, ourWords, readBackend } from './backend.js'
 import { must, print, pullNumber, say, setting } from './github.js'
 import { standingStill } from './now.js'
 
 const number = pullNumber()
+
 /**
- * Puts the backend's files on top of main, as one commit of ours. GitHub does it with what it has already, so no file of
+ * Puts the backend's files on top of main, as a commit of ours. GitHub does it with what it has already, so no file of
  * the pull request comes here.
  *
  * @param {string} main
@@ -14,13 +15,16 @@ async function splitOff(main) {
   const { backend, clash, isWhole } = await readBackend(main, setting('COMMIT'))
   // What can't be put together by whole files is for a person.
   if (backend.length === 0 || clash.length > 0 || !isWhole) return ''
-  const whose = await whoseBranch(number)
+  const { whose, commit, tree: there } = await branchNow(number)
   if (whose === 'others') return 'theirs'
   const { tree: old } = await must('GET', `/git/commits/${main}`)
-  const tree = await must('POST', '/git/trees', { base_tree: old.sha, tree: backend })
-  const message = `${firstLine(number)}\n\nOnly api/, db/ and shared/, as they were at ${setting('COMMIT')}. The next push writes this anew.`
-  const { sha } = await must('POST', '/git/commits', { message, tree: tree.sha, parents: [main] })
-  if (whose === 'us') await must('PATCH', `/git/refs/${branchOf(number)}`, { sha, force: true })
+  const { sha: tree } = await must('POST', '/git/trees', { base_tree: old.sha, tree: backend })
+  if (tree === there) return 'ours'
+  const message = ourWords(number, tree)
+  const parents = whose === 'us' ? [commit, main] : [main]
+  const { sha } = await must('POST', '/git/commits', { message, tree, parents, author: US, committer: US })
+  // On top of what we saw, and never by force. If somebody has pushed meanwhile, GitHub refuses it.
+  if (whose === 'us') await must('PATCH', `/git/refs/${branchOf(number)}`, { sha })
   else await must('POST', '/git/refs', { ref: `refs/${branchOf(number)}`, sha })
   return 'ours'
 }

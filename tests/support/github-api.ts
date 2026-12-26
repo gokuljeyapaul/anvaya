@@ -1,46 +1,15 @@
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll } from 'vitest'
+import { sentWith } from './github-knows'
+import type { Known, Moves, Person, Written } from './github-knows'
 
 export const REPOSITORY = 'family/anvaya'
 const BOT = { login: 'github-actions[bot]', type: 'Bot' }
 
-interface Written {
-  number: number
-  id: number
-  body: string
-  state: string
-  title?: string
-  labels?: string[]
-  created_at?: string
-  user: { login: string; type: string }
-}
-/** What the stand-in for GitHub knows. */
-export interface Known {
-  /** Which files each commit has, by the commit. */
-  trees: Record<string, Record<string, string>>
-  refs: Record<string, string>
-  /** The branches that open pull requests come from. */
-  openFrom: string[]
-  commits: { sha: string; message: string; parents: string[] }[]
-  checks: { name: string; conclusion: string | null; html_url: string }[]
-  roles: Record<string, string>
-  files: string[]
-  /** Who brought which commit last. */
-  pushes: { after: string; actor: { login: string } | null }[]
-  /** The rest of what it says about the pull request. */
-  pull: object
-  isDraft: boolean
-  /** What it says when it is asked to make it a draft. */
-  drafts: 'yes' | 'refuses' | 'only says so'
-  comments: Written[]
-  issues: Written[]
-  /** Issues that somebody else opens right after ours. */
-  meanwhile: Written[]
-  assets: { id: number; name: string; type: string; bytes: number }[] | null
-  fails: RegExp | null
-}
+export type { Known } from './github-knows'
 export interface Asked {
   method: string
   path: string
@@ -56,20 +25,26 @@ export const byUs = (number: number, body: string, more: Partial<Written> = {}):
   ...more,
 })
 
-/** What was sent, or how long it is when it is a file. */
-async function sentWith(request: IncomingMessage): Promise<Record<string, unknown>> {
-  const pieces: Uint8Array[] = []
-  for await (const piece of request) pieces.push(piece as Uint8Array)
-  const sent = Buffer.concat(pieces)
-  if (request.headers['content-type'] !== 'application/json') return { bytes: sent.length }
-  return JSON.parse(sent.toString()) as Record<string, unknown>
-}
-
 /** Answers as api.github.com does, for the few things we ask. Nothing leaves this machine. */
 export async function standInGitHub() {
   let known: Known
   const asked: Asked[] = []
   let last = 500
+
+  /** Whether a commit is in the history of another. */
+  function isBefore(old: string, now: string): boolean {
+    if (old === now) return true
+    return (known.commits.find(({ sha }) => sha === now)?.parents ?? []).some((one) => isBefore(old, one))
+  }
+  /** Takes a branch away, but only while it is where it was said to be. */
+  function moved({ repository, name, before, after }: Moves): [number, unknown] {
+    const branch = name.replace('refs/heads/', '')
+    if (repository !== 'R_1' || known.refs[branch] !== before || /[^0]/.test(after)) {
+      return [200, { data: { updateRefs: null }, errors: [{ message: 'The ref is somewhere else' }] }]
+    }
+    known.refs = Object.fromEntries(Object.entries(known.refs).filter(([one]) => one !== branch))
+    return [200, { data: { updateRefs: { clientMutationId: null } } }]
+  }
 
   const answers: [RegExp, (parts: string[], body: Record<string, unknown>, type: string) => [number, unknown]][] = [
     [
@@ -106,20 +81,27 @@ export async function standInGitHub() {
         return sha && known.trees[sha] ? [200, { sha, tree: { sha: `tree-of-${sha}` } }] : [404, {}]
       },
     ],
-    [
-      /^DELETE \/git\/refs\/heads\/(.+)$/,
-      ([name = '']) => {
-        known.refs = Object.fromEntries(Object.entries(known.refs).filter(([one]) => one !== name))
-        return [204, null]
-      },
-    ],
     // GitHub leaves out the ones from elsewhere only when it is asked with the owner's name.
     [/^GET \/pulls\?head=family:(.+)$/, ([name = '']) => [200, known.openFrom.filter((one) => one === name)]],
-    [/^POST \/git\/trees$/, () => [201, { sha: 'new-tree' }]],
+    [
+      /^POST \/git\/trees$/,
+      (_parts, body) => {
+        const files = createHash('sha1').update(JSON.stringify(body))
+        return [201, { sha: files.digest('hex') }]
+      },
+    ],
     [
       /^POST \/git\/commits$/,
-      (_parts, { message, parents }) => {
-        const one = { sha: `d${String((last += 1))}`, message: String(message), parents: parents as string[] }
+      (_parts, { message, parents, tree, author, committer }) => {
+        const people = { author: author as Person, committer: committer as Person }
+        const sha = `d${String((last += 1))}`
+        const one = {
+          sha,
+          message: String(message),
+          parents: parents as string[],
+          tree: { sha: String(tree) },
+          ...people,
+        }
         known.commits.push(one)
         return [201, one]
       },
@@ -133,7 +115,9 @@ export async function standInGitHub() {
     ],
     [
       /^PATCH \/git\/refs\/heads\/(.+)$/,
-      ([name = ''], { sha }) => {
+      ([name = ''], { sha, force }) => {
+        const isOnTop = isBefore(known.refs[name] ?? '', String(sha))
+        if (!isOnTop && force !== true) return [422, { message: 'Update is not a fast forward' }]
         known.refs[name] = String(sha)
         return [200, {}]
       },
@@ -142,7 +126,8 @@ export async function standInGitHub() {
     [/^GET \/activity$/, () => [200, known.pushes]],
     [
       /^POST \/graphql$/,
-      () => {
+      (_parts, { query, variables }) => {
+        if (String(query).includes('updateRefs')) return moved(variables as Moves)
         if (known.drafts === 'refuses') {
           return [200, { data: null, errors: [{ message: 'Resource not accessible by integration' }] }]
         }

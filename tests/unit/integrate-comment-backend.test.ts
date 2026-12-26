@@ -43,6 +43,27 @@ describe('screens and backend in one pull request', () => {
     )
   })
 
+  it('says before everything else that the change takes the helplines away', () => {
+    const steps = [{ n: 1, name: 'check.help', says: 'Whom to call' }]
+    const help = (more: object) => ({
+      flows: [flow({ id: 'help', stoppedAt: null, steps, ...more })],
+      gaps: [],
+      error: '',
+    })
+    const [lines, words, none] = [help({ help: 'lines' }), help({ help: 'words' }), help({ stoppedAt: 1 })]
+    const lost = /^(?:<!--.*-->\n+)+> 🛑 .*change to the backend.*whom to call/
+    for (const own of [words, none]) expect(about({ main: lines, own })).toMatch(lost)
+    expect(about({ main: lines, own: words })).toMatch(/\| to the end, but without the helplines \|/)
+    for (const own of [lines, none]) expect(about({ main: own, own })).not.toMatch(lost)
+    // Nobody can be told anything by screens that can't be built.
+    const broken = { flows: [], gaps: [], error: 'It broke' }
+    expect(about({ main: lines, own: broken })).toMatch(lost)
+  })
+
+  it('says that no checks start for what this job writes there', () => {
+    expect(about(undefined)).toMatch(/starts no checks for what a workflow writes.*push once.*close and open/i)
+  })
+
   it('says plainly where it stopped, and blames no request when the other one couldn’t be built', () => {
     const gap = { kind: 'fails', method: 'GET', route: '/v1/moods', status: 500, flow: 'ask', step: 2 }
     const own = played(3, { gaps: [gap] })

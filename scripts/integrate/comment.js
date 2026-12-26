@@ -1,4 +1,4 @@
-import { aboutBackend, aboutBoth } from './comment-backend.js'
+import { aboutBackend, aboutBoth, losesHelp } from './comment-backend.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { markerOf } from './issues.js'
@@ -45,7 +45,8 @@ export function commentText({
 }) {
   const run = /\d+$/.exec(runUrl)?.[0]
   const mark = run ? `${MARKER}\n<!-- integrate-it:run:${run} -->` : MARKER
-  const first = withoutHelp(result?.designs ?? [], designs)
+  const played = (result?.designs ?? []).filter(({ id }) => designs.includes(id))
+  const first = [...played.filter(({ both }) => losesHelp(both)).map(takenAway), ...withoutHelp(played)]
   const head = [mark, ...first, ...(note === '' ? [] : [`> ${note}`]), '## integrate-it']
   // Without a draft nothing was started, so there is nothing else to say.
   if (note === NOTES.no) return fit([...head, FOOTER])
@@ -137,10 +138,14 @@ function aboutDesign(id, design, pictures, runUrl) {
 const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
   id === 'help' && (stoppedAt === null ? !help : steps.some(({ n, name }) => n === stoppedAt && name === 'check.help'))
 
-/** What matters most, before everything else. @param {Design[]} all @param {string[]} asked */
-const withoutHelp = (all, asked) =>
+/** @param {Design} design */
+const takenAway = ({ id }) =>
+  `> 🛑 **The change to the backend takes help away from somebody who isn’t well** (${designCalled(id)?.name ?? id}). With \`main\` the screens show whom to call, and with this PR’s backend they don’t, or not all of it. Please don’t bring it in like this.`
+
+/** What matters most, before everything else. @param {Design[]} all */
+const withoutHelp = (all) =>
   all
-    .filter(({ id, flows }) => asked.includes(id) && flows.some(isWithoutHelp))
+    .filter(({ flows }) => flows.some(isWithoutHelp))
     .map(
       ({ id }) =>
         `> 🛑 **Help isn’t shown to somebody who isn’t well** (${designCalled(id)?.name ?? id}). When \`check.help\` is true, the screen has to show whom they can call, whatever the status is, so that it can be read and tapped: the first numbers at once, and the others after one tap on \`help.more\` at most. Please put \`data-step="check.help"\` on it.`,

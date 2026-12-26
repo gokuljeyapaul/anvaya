@@ -43,10 +43,13 @@ describe('the same screens with main’s backend and with the pull request’s',
     ])
   })
 
-  it('says nothing about a flow that was only played with one of them', () => {
+  it('says that nobody knows about a flow that was only played with one of them', () => {
     expect(compare(played(null), { flows: [flow('listen', null)], gaps: [], error: '' })).toMatchObject({
       verdict: 'unknown',
-      flows: [],
+      flows: [
+        { id: 'ask', main: Infinity, own: null, verdict: 'unknown' },
+        { id: 'listen', main: null, own: Infinity, verdict: 'unknown' },
+      ],
     })
   })
 })
