@@ -1,7 +1,7 @@
 import type { CircleId, PersonId, SeenThing } from '@anvaya/shared'
 import { maySeeLetter } from '../../access/seeing-letters'
 import { maySeeMemory } from '../../access/seeing-memories'
-import { maySeePost } from '../../access/seeing-posts'
+import { isOpenIn, isPostOpenIn, maySeePost } from '../../access/seeing-posts'
 import { holdEveryPlaceOf, mustStillBeHere } from '../../access/still-in'
 import type { Param } from '../../access/viewer'
 import type { DatabasePort } from '../../integrations/ports'
@@ -21,11 +21,12 @@ const maySee = (kind: Kind, viewer: Param, now: Param) =>
     memory: maySeeMemory(viewer),
   })[kind]
 
+const isThere = { post: isPostOpenIn, memory: isOpenIn }
 /** Shared with a circle of theirs since they came there, as SQL. What is still to open there doesn't count yet. */
 const cameSince = (kind: 'post' | 'memory', viewer: Param) => `exists (
   select 1 from ${kind}_circle at join circle_member mine on mine.circle_id = at.circle_id
    where at.${kind}_id = ${kind}.id and mine.person_id = ${viewer} and mine.removed_at is null
-     and at.shared_at <= now() and at.shared_at > mine.came_at)`
+     and ${isThere[kind]('at')} and at.shared_at > mine.came_at)`
 /** To them alone, however long it waited. Or to everyone, and it landed since then. */
 const landedSince = (viewer: Param) => `(not letter.to_everyone or exists (
   select 1 from letter_delivery came join circle_member mine
@@ -46,7 +47,7 @@ export const isNewEntry = (row: string, viewer: Param) => `case ${row}.kind
 export async function circlesWithNewThings(db: DatabasePort, viewer: PersonId, now: Date): Promise<CircleId[]> {
   const shared = (kind: 'post' | 'memory') => `
     select at.circle_id from ${kind} join ${kind}_circle at on at.${kind}_id = ${kind}.id
-     where at.shared_at <= now() and ${isNew(kind, '$1')} and ${maySee(kind, '$1', '$2')}`
+     where ${isThere[kind]('at')} and ${isNew(kind, '$1')} and ${maySee(kind, '$1', '$2')}`
   const found = await db.query<{ id: CircleId }>(
     `select distinct circle_id as id from (
        ${shared('post')} union all ${shared('memory')} union all

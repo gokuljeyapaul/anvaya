@@ -5,7 +5,7 @@ import { tellNew } from '../../access/sight'
 import { isAllowedIn, isParent, isParentOf } from '../../access/children-here'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
-import { readersOf } from './forgetting'
+import { whoHearsOfName } from './forgetting'
 
 /**
  * The circle only for a parent who is in it. Pages from before there were second parents need one all the same, so then
@@ -66,7 +66,7 @@ export function createChildProfiles(db: DatabasePort) {
         const [before] = await tx.query<{ name: string }>('select name from child where id = $1 for update', [childId])
         if (!(await isParentOf(tx, parent, childId))) return null
         await tx.query('update child set name = $2, age_band = $3 where id = $1', [childId, name, ageBand])
-        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId))
+        if (before && before.name !== name) await tellNew(tx, await whoHearsOfName(tx, childId))
         return one(parent, childId, tx)
       })
     },

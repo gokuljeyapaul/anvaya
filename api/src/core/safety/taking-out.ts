@@ -1,6 +1,6 @@
 import type { CircleId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { isOpenIn } from '../../access/seeing-posts'
+import { isOpenIn, isPostOpenIn } from '../../access/seeing-posts'
 import { whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { holdThing } from './things'
@@ -10,7 +10,7 @@ type Out = 'post' | 'memory' | 'turn'
 
 /** Where each kind is in a circle, and others could see it there. */
 const IS_THERE: Record<Out, string> = {
-  post: `exists (select 1 from post_circle at where post_id = $1 and circle_id = $2 and ${isOpenIn('at')})`,
+  post: `exists (select 1 from post_circle at where post_id = $1 and circle_id = $2 and ${isPostOpenIn('at')})`,
   memory: `exists (select 1 from memory_circle at where memory_id = $1 and circle_id = $2 and ${isOpenIn('at')})`,
   turn: `exists (select 1 from turn join thread on thread.id = turn.thread_id
     where turn.id = $1 and thread.circle_id = $2 and turn.kind = 'story' and turn.speaker_confirmed_by is not null)`,

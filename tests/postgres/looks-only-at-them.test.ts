@@ -4,7 +4,7 @@ import type { Kind } from '../../api/src/access/sight-kinds'
 import { sightOf, whoSees } from '../../api/src/access/sight-looking'
 import type { DatabasePort } from '../../api/src/integrations/ports'
 import { createChildCircles } from '../../api/src/core/children/circles'
-import { readersOf } from '../../api/src/core/children/forgetting'
+import { forgetChildren } from '../../api/src/core/children/forgetting'
 import { createParents } from '../../api/src/core/children/parents'
 import { realDatabase } from './support/database'
 
@@ -73,7 +73,7 @@ const LISTS: Record<string, [alias: string, look: (db: DatabasePort) => Promise<
   'the children in a circle': ['person', (db) => createChildCircles(db, now).childrenIn(person, circle)],
   'the circles of a child': ['person', (db) => createChildCircles(db, now).of(person, child)],
   'the parents of a child': ['person', (db) => createParents(db, now).of(person, child)],
-  'who has the nickname of a child': ['member', (db) => readersOf(db, child)],
+  'who has the nickname of a child': ['member', (db) => forgetChildren(db, [{ id: child }])],
 }
 it.each(Object.entries(LISTS))('%s: without looking at everybody there is', async (_, [alias, look]) => {
   const found = await findsThem(look, alias)

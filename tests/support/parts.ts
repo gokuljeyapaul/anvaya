@@ -5,12 +5,13 @@ import { basename } from 'node:path'
  * These try a stop at every place, so they grow with the app.
  */
 const LONG: Record<string, number> = {
+  'gone-at-once.test.ts': 305,
   'lock-order-others.test.ts': 260,
   'lock-order-circles.test.ts': 250,
   'lock-order-posts.test.ts': 190,
-  'gone-at-once.test.ts': 155,
   'disputes-attacks.test.ts': 135,
   'lock-order-accounts.test.ts': 110,
+  'lock-order-children.test.ts': 107,
   'gatherings-attacked.test.ts': 77,
 }
 const SHORT = 8
