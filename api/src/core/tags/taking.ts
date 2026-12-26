@@ -17,13 +17,15 @@ export async function takeAway(
   { person, circleId }: { person: PersonId; circleId: CircleId },
   only = 'true',
 ): Promise<boolean> {
-  const [tag] = await tx.query<{ id: string; isRemembered: boolean }>(
-    `select id, ${IS_REMEMBERED} as "isRemembered" from tag
+  const [tag] = await tx.query<{ id: string }>(
+    `select id from tag
       where circle_id = $1 and person_id = $2 and not is_suggestion and not ${IS_EMPTY} and ${only} for update`,
     [circleId, person],
   )
   if (!tag) return false
-  if (tag.isRemembered) await empty(tx, tag.id)
+  // Asked only once it is held, or what somebody has just said of it would be missed.
+  const remembered = await tx.query(`select 1 from tag where id = $1 and ${IS_REMEMBERED}`, [tag.id])
+  if (remembered.length > 0) await empty(tx, tag.id)
   else await tx.query('delete from tag where id = $1', [tag.id])
   await startAnew(tx, await peopleIn(tx, [circleId]))
   return true
