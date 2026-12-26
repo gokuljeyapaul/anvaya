@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -289,6 +289,39 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
 | `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
+
+Saying that something is wrong, on anything that somebody else shared. What they reported is at `/me/reports`, and whom they blocked at `/me/blocked`:
+
+| Step                                              | On what                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `report.open`                                     | "Something is wrong here"                                                    |
+| `report.kind`                                     | Each kind of harm to choose                                                  |
+| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again |
+| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                         |
+| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                   |
+| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                            |
+| `blocking.open`                                   | From their own page to whom they blocked                                     |
+| `blocking.who`                                    | Each person who can be blocked                                               |
+| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
+| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                               |
+| `blocking.done`                                   | Seen once either was done                                                    |
+| `dispute.open`                                    | "Ask somebody to look", on what is held                                      |
+| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                            |
+| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed           |
+
+The pages of the two admins, at `/admin`. Nothing in the app leads there:
+
+| Step                                | On what                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `admin.password`, `admin.enter`     | Proving once more who they are. Without a password, the button asks the phone |
+| `admin.case`                        | Each one that waits                                                           |
+| `admin.look`                        | What shows the evidence                                                       |
+| `admin.child-yes`, `admin.child-no` | Only when a child may be in it, after a tap on `admin.look`                   |
+| `admin.evidence`                    | What was shared                                                               |
+| `admin.open`, `admin.closed`        | Letting it be seen, only after a look, and keeping it closed                  |
+| `admin.whose`, `admin.because`      | Asking whose it is, and each reason. Only for a child or an order             |
+| `admin.done`, `admin.back`          | Seen once it was decided, and back to all that waits                          |
+| `admin.leave`                       | Stopping                                                                      |
 
 The globe, on any page:
 
@@ -586,6 +619,23 @@ They have to be in sight before he can record. The question and the big button c
 - `report` hides something at once. `seeReports` and `takeBackReport` bring it back, but nothing that anybody reported as `child_sexual`: say before that only an admin can open it again. `too_many_tries` is after 10 in a day.
 - `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see their picture or what they share there." Sending to somebody you blocked is `you_blocked_them`.
 - A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
+
+### Reporting, blocking, and asking a person
+
+- `useReport({ kind, id })` is for one thing. Put it above whatever loads the thing: once it is reported, the thing is `not_found` for them. **Never say whom it was about, that anybody was told, or what happens to somebody.** "Thank you. You won't see it any more." is enough. Whoever shared it never learns that somebody reported it.
+- `needsAdmin` says that an admin has to open it again. Say it before they send `child_sexual`, and when they take it back.
+- `useReports` lists them by kind and day only. What was in it stays hidden, so it isn't linked.
+- `useBlocking` has everybody in their circles, and whom they blocked. Nobody else ever sees that.
+- `useDispute({ kind, id })` asks an admin to look at something of one's own. Offer it while `mayAskSomebody(check)`. Say before, and always all of it: "One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask." It is the same for everybody, so that nobody reads from it what was reported. Afterwards load the thing again.
+- While it is `disputed`: "Somebody will look at it. Until then it stays with you." When an admin let it be seen there is no `check` any more. When it stays closed the `check` is `held` again, with `answered`: `once` means that they can ask once more, `twice` that nobody looks again unless they change it. `answered` is only there for whoever asked, so never show it as something that others did.
+
+### The pages of the admins
+
+- **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
+- Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
+- Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
+- `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.
+- Closing an account or a circle, orders and the records have no flow yet. They are in the contract.
 
 ### Where to find help
 

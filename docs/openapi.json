@@ -15215,6 +15215,13 @@
               }
             ]
           },
+          "answered": {
+            "type": "string",
+            "enum": [
+              "once",
+              "twice"
+            ]
+          },
           "help": {
             "type": "boolean"
           }
