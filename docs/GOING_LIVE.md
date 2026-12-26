@@ -218,10 +218,10 @@ Tests against the real services never touch the place where families are. They h
 
 It takes about 10 minutes, once.
 
-1. **Supabase.** Make a second project, called `anvaya-test`. The free plan allows two. Choose **East US (North Virginia)** as its region, not Mumbai: GitHub's machines are in America, and one test asks the database about 50,000 times. Its password has only letters and digits. Say no to the **Data API**.
+1. **Supabase.** Make a second project, called `anvaya-staging`. The free plan allows two. Choose **East US (North Virginia)** as its region, not Mumbai: GitHub's machines are in America, and one test asks the database about 50,000 times. Its password has only letters and digits. Say no to the **Data API**.
 2. In its **Authentication** settings, under **Rate Limits**, switch on **IP address forwarding**.
-3. **Cloudflare.** Under **R2**, make a bucket called exactly `anvaya-test`. Give it no public address.
-4. Under **Manage API tokens** there, make an **Account API token** with **Object Read & Write**, for the bucket `anvaya-test` only. The page then shows three of the values below.
+3. **Cloudflare.** Under **R2**, make a bucket called exactly `anvaya-staging`. Give it no public address.
+4. Under **Manage API tokens** there, make an **Account API token** with **Object Read & Write**, for the bucket `anvaya-staging` only. The page then shows three of the values below.
 5. **GitHub.** Under **Settings**, **Environments**, open `staging`. Allow it only the branch `main`, and name no reviewers, or the tidying up waits for them.
 6. In it, save these seven as environment secrets. They have the same names as in `production`, and **every value is another one**, but for `R2_ENDPOINT`:
 
@@ -247,7 +247,7 @@ It takes about 10 minutes, once.
 | Say that the first family is coming                            | **Families are here**, once                                                              |
 | Clear what is no longer needed where families are              | **Clean up**, which runs every night. It never empties anything                          |
 
-The testing place has no address of its own. To try something there by hand, run the backend on your own machine with its seven keys in `api/.dev.vars` and `R2_BUCKET=anvaya-test`, as [API.md](API.md) says. Never put the keys of `production` there.
+The testing place has no address of its own. To try something there by hand, run the backend on your own machine with its seven keys in `api/.dev.vars` and `R2_BUCKET=anvaya-staging`, as [API.md](API.md) says. Never put the keys of `production` there.
 
 ### What keeps it apart
 
@@ -255,7 +255,7 @@ The testing place has no address of its own. To try something there by hand, run
 
 **Live test** and **Empty the test place** do nothing unless all of these hold. The workflow looks, and then the program looks again by itself:
 
-- The bucket is called exactly `anvaya-test`.
+- The bucket is called exactly `anvaya-staging`.
 - `DATABASE_URL` and `SUPABASE_URL` name the same project.
 - The database has the mark for testing. Supabase gives a project a random address, so this mark is its name. Only the first **Live test** puts it there, and only when there is no row, no login and no file at all.
 
