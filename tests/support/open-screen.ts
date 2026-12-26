@@ -54,6 +54,7 @@ export async function openScreen({ hasLive = true } = {}): Promise<OpenScreen> {
       look: () => screen.did.push('look'),
       cover: () => screen.did.push('cover'),
       uncover: () => screen.did.push('uncover'),
+      rings: () => undefined,
       now: () => Date.now(),
       random: () => 0.5,
     }),

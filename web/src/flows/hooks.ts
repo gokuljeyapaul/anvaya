@@ -10,7 +10,9 @@ import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import { askToShareOf } from './ask-to-share'
 import type { AskNeeds } from './ask-state'
-import { backend, childsPhone } from './backend'
+import { watchFront } from '../changes/true-page'
+import type { Joining } from '../changes/true-page'
+import { backend, call, childsPhone, truePage } from './backend'
 import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
@@ -56,14 +58,21 @@ import { createWaysIn } from './ways-in'
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
 
-const call = backend()
 const phone = {
   put: createPutFile(),
   listen: startRecording,
   sound: (): Sound => new Audio(),
 }
 
-type Screen<S> = Flow<S> & { open?: () => Promise<void>; close?: () => void }
+type Screen<S> = Flow<S> & { open?: () => Promise<void>; close?: () => void; kept?: Joining }
+
+let isWatched = false
+/** Only once somebody opens something, because only then there is a page. */
+function keepTrue(kept: Joining | undefined): () => void {
+  if (!isWatched) watchFront(truePage)
+  isWatched = true
+  return kept ? truePage.join(kept) : () => undefined
+}
 
 /**
  * Makes a flow once, opens it with the screen, and closes it with the screen. What it was made with never changes, so
@@ -73,8 +82,12 @@ function useFlow<S, F extends Screen<S>>(make: () => F & Flow<S>): [S, F] {
   const [flow] = useState(make)
   const state = useSyncExternalStore(flow.watch, flow.now)
   useEffect(() => {
+    const leave = keepTrue(flow.kept)
     void flow.open?.()
-    return () => flow.close?.()
+    return () => {
+      leave()
+      flow.close?.()
+    }
   }, [flow])
   return [state, flow]
 }
