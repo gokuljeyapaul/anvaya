@@ -183,6 +183,7 @@ jobs:
         run: node scripts/check-hyperdrive.js
       - name: Deploy
         env:
+          ADMINS: ${{ secrets.ADMINS }}
           VERSION: ${{ needs.choose.outputs.version }}
           EMAIL: ${{ vars.EMAIL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

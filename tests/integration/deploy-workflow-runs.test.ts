@@ -50,7 +50,7 @@ describe('releasing', () => {
         }
       })
       // The way to the database is Hyperdrive's alone.
-      expect(bundles[0]).toEqual(TO_THE_WORKER)
+      expect(bundles[0]).toEqual({ ...TO_THE_WORKER, ADMINS: 'none' })
       expect(handedOver.join('\n') + (one(DEPLOY)?.what ?? '')).toContain(CONNECTED.id)
     },
     SLOW,

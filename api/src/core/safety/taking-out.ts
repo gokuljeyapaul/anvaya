@@ -35,7 +35,7 @@ async function takeOut(
   const taken = await tx.query(
     `insert into taken_out (check_id, circle_id)
          select id, $2 from safety_check
-          where ${which.kind}_id = $1 and (status = 'fine' or (status = 'reported'
+          where ${which.kind}_id = $1 and (status = 'fine' or (status in ('reported', 'for_admin', 'disputed')
               and exists (select 1 from report where report.check_id = safety_check.id and report.by_id = $3))) and ${IS_THERE[which.kind]}
          on conflict do nothing returning 1`,
     [which.id, circleId, actor],

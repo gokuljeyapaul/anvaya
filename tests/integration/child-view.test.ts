@@ -20,18 +20,24 @@ beforeEach(async () => {
   world = await createWorld()
 })
 
+const isForAdmins = ({ access }: Endpoint) => access.who.startsWith('admin')
+
 describe('a phone in a child’s hand', () => {
   it('is refused everything else there is, now and whatever is added later', async () => {
     const { phone } = await handedOver(world)
     const cookie = world.cookieOf(phone)
     expect(cookie).not.toBe('')
     const others = Object.entries<Endpoint>(contract).filter(([name]) => !THEIRS.includes(name))
+    expect(others.filter(([, one]) => isForAdmins(one))).toHaveLength(11)
     const letThrough: string[] = []
-    for (const [name, { method, path }] of others) {
+    for (const [name, endpoint] of others) {
+      const { method, path } = endpoint
       const address = path.replaceAll(/:\w+/g, crypto.randomUUID())
       const headers = { cookie, 'content-type': 'application/json' }
       const answer = await world.send(method, address, headers, method === 'GET' ? '' : '{}')
-      if ((await answer.text()) !== JSON.stringify(problem(403, 'child_view_open'))) letThrough.push(name)
+      // Where only admins go, there is nothing for anybody. More in admins-and-a-childs-hand.test.ts.
+      const expected = isForAdmins(endpoint) ? problem(404, 'not_found') : problem(403, 'child_view_open')
+      if ((await answer.text()) !== JSON.stringify(expected)) letThrough.push(name)
     }
     expect(letThrough).toEqual([])
     must(await seeView(phone))
