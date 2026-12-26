@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useChildCircles`, `useParentRequests`, `useMyTag`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useChildCircles`, `useParentRequests`, `useMyTag`, `useSuggestedIn`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -669,8 +669,14 @@ They have to be in sight before he can record. The question and the big button c
 - **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
 - Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
-- `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.
-- Closing an account or a circle, orders and the records have no flow yet. They are in the contract.
+- `reasons` says what was found and by whom. The one who decides can add a reason of their own, one of `DecisionReason`, with `decide(…, reason)` and `shut(…, reason)`. It is only written down for the two of them: say so, and never make them give one.
+- **Closing an account or a circle:** `closableFor(one)` says what to offer. Say what it does to the family before they tap, and ask a second time:
+  - An account: they can't come in on any phone, and links that they sent stop. Once it is open again, a phone that was signed in before goes on without signing in. What they shared stays where it is.
+  - A circle, and there may be more than one for the same thing: everybody is taken out at once. Nothing is deleted.
+  - `now` can be undone by either of them, with `openAgain(of)`. `good` can't, once the other admin has asked for the same. Until then `closures` says `waits_for_the_other_admin`, and it is closed for now.
+- **An order:** `beginOrder()`, then `takeOrder(thingAt(address))`. `thingAt` reads the address of what the order names, also the one of the page to report it, `/report?turn=…`. It closes for everybody at once, wherever the same file is. Say that, and ask a second time. `not_possible` means that there is no such thing, or that nobody else ever saw it.
+- **The records:** `seeRecords()` has what both did, the last first. `by` is `me` or the other one. `choose(caseId)` opens what a line is about, which is how something decided long ago is found again. Lines about something of their own aren't there.
+- No name and no words belong into any list. A case about a name shows it after a tap like everything else.
 
 ### Where to find help
 
@@ -777,7 +783,7 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 
 ### Who am I here
 
-- Right after somebody has joined, ask `seeMyTag`. With a suggestion, show "Arjun says you are Meera's grandfather. Is that right?", and send it back with `setMyTag` for a yes. They can say something else, or nothing.
+- Right after somebody has joined, ask `seeMyTag`. `useSuggestedIn` finds the circle for you, or none, and then go on as before. With a suggestion, show "Arjun says you are Meera's grandfather. Is that right?", and send it back with `setMyTag` for a yes. They can say something else, or nothing.
 - Everybody in the circle sees `tag` on a member. It has `words`, or `of` and `what`, which each screen says in its own language: "Meera's dad", "மீராவின் அப்பா". Without `of`, only "grandfather". Never show it in another circle, and never guess one.
 - `callName` is what I call somebody and only I see it. Where there is one, show it first, and the tag below.
 - Before a parent names their child in a tag, say that everybody in this circle will read the nickname.

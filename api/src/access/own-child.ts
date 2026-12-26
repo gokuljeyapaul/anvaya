@@ -1,7 +1,7 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 import { isAllowedInAll, isParentOf } from './children-here'
-import { isStillIn } from './still-in'
+import { holdEveryPlaceIn, isStillIn } from './still-in'
 
 /** Only a parent hears that a child isn't allowed somewhere. To anybody else there is no such child. */
 export type NotForChild = 'not_found' | 'child_not_allowed_here'
@@ -9,6 +9,8 @@ export type NotForChild = 'not_found' | 'child_not_allowed_here'
 interface For {
   forChildId: ChildId | null | undefined
   circleIds: CircleId[]
+  /** For a letter: everybody in these circles stays there meanwhile. */
+  holdsEveryone?: boolean
 }
 
 /**
@@ -22,7 +24,7 @@ interface For {
 export async function whyNotForChild(
   tx: DatabasePort,
   adult: PersonId,
-  { forChildId, circleIds }: For,
+  { forChildId, circleIds, holdsEveryone = false }: For,
 ): Promise<NotForChild | null> {
   const isForNobody = forChildId === null || forChildId === undefined
   const isTheirs = !isForNobody && (await isParentOf(tx, adult, forChildId))
@@ -30,6 +32,8 @@ export async function whyNotForChild(
   // Whether they are in all of these is for whoever asks to say.
   await isStillIn(tx, adult, [...circleIds, ...home])
   if (isForNobody) return null
+  // Whoever leaves holds their place and then the children, so all the places come before the child here too.
+  if (holdsEveryone) await holdEveryPlaceIn(tx, circleIds)
   // Nobody else waits for whatever is just happening to the child: that alone would say that there is one.
   if (!isTheirs || !(await holdChild(tx, adult, forChildId))) return 'not_found'
   return (await isAllowedInAll(tx, forChildId, circleIds)) ? null : 'child_not_allowed_here'

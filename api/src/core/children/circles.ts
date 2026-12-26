@@ -54,11 +54,14 @@ export function createChildCircles(db: DatabasePort, now: () => Date) {
         async (tx) => {
           const refused = await whyNotAllow(tx, parent, { childId, circleId })
           if (refused) return refused
+          const wasAllowed = await isAllowedInAll(tx, childId, [circleId])
           await tx.query(
             'insert into child_circle (child_id, circle_id, person_id) values ($1, $2, $3) on conflict do nothing',
             [childId, circleId, parent],
           )
-          if (await isAllowedInAll(tx, childId, [circleId])) await tellNew(tx, await peopleIn(tx, [circleId]))
+          // While the other parent's yes is missing nobody hears of the first.
+          const isNew = !wasAllowed && (await isAllowedInAll(tx, childId, [circleId]))
+          if (isNew) await tellNew(tx, await peopleIn(tx, [circleId]))
           return 'allowed'
         },
       ),

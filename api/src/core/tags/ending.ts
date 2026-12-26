@@ -8,15 +8,18 @@ import { endSuggestion, takeAway } from './taking'
 export async function forgetTagsIn(tx: DatabasePort, circleId: CircleId, person: PersonId): Promise<void> {
   await takeAway(tx, { circleId, person })
   await endSuggestion(tx, person, circleId)
-  const others = await tx.query(
-    'update tag set of_person_id = null where circle_id = $1 and of_person_id = $2 returning 1',
+  const others = await tx.query<{ isSuggestion: boolean; to: PersonId }>(
+    `update tag set of_person_id = null where circle_id = $1 and of_person_id = $2
+     returning is_suggestion as "isSuggestion", person_id as to`,
     [circleId, person],
   )
   await tx.query('update invitation set tag_of_person_id = null where circle_id = $1 and tag_of_person_id = $2', [
     circleId,
     person,
   ])
-  if (others.length > 0) await startAnew(tx, await peopleIn(tx, [circleId]))
+  // A suggestion is read only by whoever it is for.
+  const isRead = others.some(({ isSuggestion }) => !isSuggestion)
+  await startAnew(tx, isRead ? await peopleIn(tx, [circleId]) : others.map(({ to }) => to))
 }
 
 /** For an account that closes. Whoever knew them has started anew by then. */

@@ -10823,6 +10823,9 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "reason": {
+                    "$ref": "#/components/schemas/DecisionReason"
                   }
                 },
                 "required": [
@@ -10926,6 +10929,9 @@
                       "now",
                       "good"
                     ]
+                  },
+                  "reason": {
+                    "$ref": "#/components/schemas/DecisionReason"
                   }
                 },
                 "required": [
@@ -16225,6 +16231,16 @@
               }
             ]
           },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "forGood": {
             "type": [
               "boolean",
@@ -16241,6 +16257,7 @@
           "because",
           "inTheirCircle",
           "of",
+          "reason",
           "forGood"
         ]
       },
@@ -16742,6 +16759,17 @@
           "kind",
           "granted",
           "changedAt"
+        ]
+      },
+      "DecisionReason": {
+        "type": "string",
+        "enum": [
+          "harmless",
+          "does_harm",
+          "without_a_yes",
+          "about_a_child",
+          "the_law",
+          "not_sure"
         ]
       },
       "Delivery": {

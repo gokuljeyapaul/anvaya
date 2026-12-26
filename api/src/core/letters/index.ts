@@ -86,7 +86,7 @@ export function createLetters(needs: LettersNeeds) {
     async send(sender: PersonId, input: Input<'sendLetter'>, sending?: Sending): Promise<Sent> {
       const { circleId, to, sendAs, forChildId } = input
       const send = async (tx: DatabasePort): Promise<Sent> => {
-        const notForChild = await whyNotForChild(tx, sender, { forChildId, circleIds: [circleId] })
+        const notForChild = await whyNotForChild(tx, sender, { forChildId, circleIds: [circleId], holdsEveryone: true })
         if (notForChild) return notForChild
         const people = await holdPeople(tx, circleId)
         const me = people.find(({ id }) => id === sender)

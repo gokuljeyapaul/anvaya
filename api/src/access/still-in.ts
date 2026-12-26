@@ -17,6 +17,15 @@ export async function holdCircles(tx: DatabasePort, circleIds: CircleId[]): Prom
   await tx.query('select 1 from circle where id = any($1::uuid[]) order by id for key share', [circleIds])
 }
 
+/** Until the transaction ends, nobody leaves these circles or is taken out. The circles must be held. */
+export async function holdEveryPlaceIn(tx: DatabasePort, circleIds: CircleId[]): Promise<void> {
+  await tx.query(
+    `select 1 from circle_member where circle_id = any($1::uuid[]) and removed_at is null
+      order by circle_id, person_id for share`,
+    [circleIds],
+  )
+}
+
 /** Whether someone is in all of these circles. Until the transaction ends, nobody can take them out. */
 export async function isStillIn(tx: DatabasePort, personId: PersonId, circleIds: CircleId[]): Promise<boolean> {
   await holdCircles(tx, circleIds)

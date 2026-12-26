@@ -2,8 +2,9 @@ import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Result } from '../../web/src/api/client'
 import { createChild } from '../support/children'
-import { newPerson, startAlone } from '../support/circles'
+import { leaveCircle, newPerson, startAlone } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { sendLetter } from '../support/letters'
 import {
   allowChild,
   askParent,
@@ -100,5 +101,16 @@ describe('children circle by circle, and two things at once', () => {
     const says = () => setMyTag(appa.call, circle, childs(childId, 'grandfather'))
     await atOnce('child', ...(isFirst ? [says, ends] : [ends, says]))
     expect(await tagSeen(arjun.call, circle, appa.id)).toBe(isFirst ? 'grandfather' : null)
+  })
+
+  it.each([true, false])('a letter for the child as the other parent leaves, first: %s', async (isFirst) => {
+    must(await askParent(meera.call, childId, arjun))
+    must(await becomeParent(arjun.call, childId, [circle]))
+    const letter = { to: { personId: appa.id }, text: 'Look', sendAs: 'now', forChildId: childId } as const
+    const writes = () => sendLetter(meera.call, circle, letter)
+    const leaves = () => leaveCircle(arjun.call, circle)
+    const answers = await atOnce('child', ...(isFirst ? [writes, leaves] : [leaves, writes]))
+    // Once Arjun's yes has gone with them, the child isn't allowed there.
+    expect(answers.map(({ ok }) => ok)).toEqual([true, isFirst])
   })
 })
