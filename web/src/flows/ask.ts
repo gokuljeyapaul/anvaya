@@ -1,9 +1,11 @@
-import type { Check, CircleId, Output, RequestInput, ThreadId } from '@anvaya/shared'
+import type { Check, CircleId, Output, RequestInput, ThreadId, Turn } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import type { PutFile } from '../recording/outbox'
-import { askable, askableIn, firstOf, placesToAdd } from './askable'
+import { askable, firstOf } from './askable'
 import type { Askable, Place } from './askable'
-import { askTrouble, uploadTrouble } from './ask-trouble'
+import { belongsTo, placesFor } from './ask-start'
+import type { AskStart } from './ask-start'
+import { askTrouble, troubleThere, uploadTrouble } from './ask-trouble'
 import type { AskTrouble } from './ask-trouble'
 import { hold } from './held'
 import type { Flow } from './held'
@@ -32,6 +34,8 @@ export type AskState =
       /** The circles where they may add somebody without an account. */
       addTo: Place[]
       adding: { is: 'no' | 'sending' } | { is: 'refused'; trouble: NewcomerTrouble }
+      /** Somebody else gets this same question, words and voice. Then there is nothing to say, only whom to choose. */
+      instead: Turn | null
       /** Typed instead of spoken. What was spoken goes first. */
       words: string
       recorder: RecorderState
@@ -78,7 +82,7 @@ export interface AskNeeds {
   listen: Listen
   sound: () => Sound
   /** What to begin with, such as the next question for the same person. */
-  start?: { personId?: string | undefined; circleId?: string | undefined; words?: string | undefined }
+  start?: AskStart
 }
 
 type Asking = Extract<AskState, { show: 'question' }>
@@ -133,31 +137,48 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       return
     }
     const [me, circles, limits] = all.data
+    const before = await questionBefore()
+    if (before && !before.ok) {
+      state.set({ show: troubleWith(before.error) })
+      return
+    }
     secondsAllowed = limits.messageSeconds
-    const people = circles.items.flatMap((circle) => askableIn(circle, me.id))
-    const addTo = placesToAdd(circles.items, me.id)
+    const { people, addTo, instead } = placesFor(circles.items, me.id, start, before?.data ?? null)
     if (people.length === 0 && addTo.length === 0) {
       state.set({ show: 'nobody' })
       return
     }
     state.set({
       ...{ show: 'question', people, who: firstOf(people, start), words: start.words ?? '', secondsAllowed },
-      ...{ addTo, adding: { is: 'no' } },
+      ...{ addTo, adding: { is: 'no' }, instead },
       ...{ recorder: recorder.now(), sending: false, trouble: null, sound: player.now() },
     })
   }
 
+  const questionBefore = async () =>
+    start.insteadOf === undefined ? null : call('seeThread', { threadId: start.insteadOf })
+
   async function ask({ recorder: heard, words }: Asking, who: Askable): Promise<void> {
     const { circleId, personId: tellerId, byLink } = who
     const send = (question: RequestInput<'ask'>['question']) =>
-      call('ask', { circleId, tellerId, question, withoutJoining: byLink })
+      call('ask', { circleId, tellerId, question, withoutJoining: byLink, ...belongsTo(start) })
     const asked: Used<Output<'ask'>> =
       heard.is === 'recorded'
         ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))
         : await send({ kind: 'text', text: words.trim() })
     if (asked.ok) showSent(who, asked.data)
-    else change({ sending: false, trouble: (asked.uploading ? uploadTrouble : askTrouble)(asked.error) })
+    else change({ sending: false, trouble: (asked.uploading ? uploadTrouble : troubleOf(byLink))(asked.error) })
   }
+
+  async function handOver(who: Askable): Promise<void> {
+    const threadId = start.insteadOf as ThreadId
+    const asked = await call('handOver', { threadId, tellerId: who.personId, withoutJoining: who.byLink })
+    if (asked.ok) showSent(who, asked.data)
+    else change({ sending: false, trouble: troubleOf(who.byLink)(asked.error) })
+  }
+
+  /** In a gathering `too_many_tries` can mean either, so without a link it is the gathering. */
+  const troubleOf = (byLink: boolean) => (byLink ? askTrouble : troubleThere)
 
   function showSent(who: Askable, { thread, linkUrl, expiresAt }: Output<'ask'>): void {
     const notByLink = who.joined ? 'joined' : 'must_join'
@@ -203,7 +224,8 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     if (asking.show !== 'question' || asking.sending || !asking.who || !isReady(asking)) return
     player.stop()
     change({ sending: true, trouble: null })
-    await ask(asking, asking.who)
+    if (asking.instead) await handOver(asking.who)
+    else await ask(asking, asking.who)
   }
 
   return {
@@ -256,5 +278,11 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
 }
 
 /** Is there something to send? */
-export const isReady = ({ who, recorder, words }: Pick<Asking, 'who' | 'recorder' | 'words'>): boolean =>
-  who !== null && (recorder.is === 'recorded' || (recorder.is !== 'recording' && words.trim() !== ''))
+export const isReady = ({
+  who,
+  instead,
+  recorder,
+  words,
+}: Pick<Asking, 'who' | 'instead' | 'recorder' | 'words'>): boolean =>
+  who !== null &&
+  (instead !== null || recorder.is === 'recorded' || (recorder.is !== 'recording' && words.trim() !== ''))

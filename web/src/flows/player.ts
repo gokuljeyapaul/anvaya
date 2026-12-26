@@ -1,3 +1,5 @@
+import type { TurnId } from '@anvaya/shared'
+import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
 import type { Refused } from './page'
@@ -21,6 +23,12 @@ export type PlayerState =
   | { is: 'loading'; what: string }
   | { is: 'playing'; what: string; atMs: number }
   | { is: 'failed'; what: string; why: PlayTrouble }
+
+/** What was said in a conversation. */
+export const voiceOf = (call: Call, turnId: TurnId) => async (): Promise<Address> => {
+  const address = await call('play', { turnId })
+  return address.ok ? { url: address.data.url } : { why: whyNoSound(address.error) }
+}
 
 export type Address = { url: string } | { why: PlayTrouble }
 /** An address, a recording on this phone, or how to ask for an address. Those last for minutes, so ask for each play. */

@@ -47,6 +47,8 @@ export interface Settings extends NewAccountsMax, MediaSettings {
   /** How many people a circle holds, and how many of them can be core members. */
   circlePeopleMax?: number
   circleCoreMax?: number
+  /** How many circles one person can be in. */
+  circlesPerPersonMax?: number
   /** How many things one person can say to the voice helper in a day. */
   helperDailyMax?: number
   /** How far a letter by post gets in a day, and how many days it takes at most. */
