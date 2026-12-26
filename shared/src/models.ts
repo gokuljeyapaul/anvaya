@@ -156,6 +156,20 @@ export const Circle = z.object({
 })
 export type Circle = z.infer<typeof Circle>
 
+/** On top of somebody's own Home, and no more than fit there. */
+export const MOST_PINNED = 3
+
+/** One of their own circles, with what only they are told. */
+export const CircleAtHome = Circle.extend({
+  /** Its place among those they pinned, from 1. */
+  pinned: z.int().min(1).max(MOST_PINNED).nullable(),
+  /** The newest on its timeline that they can see. */
+  lastArrivedAt: Timestamp.nullable(),
+  /** Something from there is in their news. */
+  hasNew: z.boolean(),
+})
+export type CircleAtHome = z.infer<typeof CircleAtHome>
+
 /** A page is a photo of something handwritten. A voice sample is recorded only to be copied. */
 export const MediaKind = z.enum(['voice', 'picture', 'video', 'page', 'voice_sample'])
 export type MediaKind = z.infer<typeof MediaKind>

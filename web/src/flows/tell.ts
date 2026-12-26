@@ -7,7 +7,7 @@ import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
 import type { PageTrouble, Refused } from './page'
-import { createPlayer, whyNoSound } from './player'
+import { createPlayer, voiceOf, whyNoSound } from './player'
 import type { PlayerState, Sound } from './player'
 import { createRecorder } from './recorder'
 import type { Listen, RecorderState } from './recorder'
@@ -222,10 +222,7 @@ export function createTell({ call, threadId, drafts, put, listen, sound }: TellN
         if (readAloud) await playReadAloud()
         return
       }
-      await player.play('question', async () => {
-        const address = await call('play', { turnId })
-        return address.ok ? { url: address.data.url } : { why: whyNoSound(address.error) }
-      })
+      await player.play('question', voiceOf(call, turnId))
     },
     playReadAloud,
     async playMine() {

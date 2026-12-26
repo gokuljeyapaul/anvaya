@@ -6,7 +6,7 @@ import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
-import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
+import { circleLimits } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
 import { createChildren } from './core/children'
@@ -19,6 +19,7 @@ import {
   forgetUnneeded,
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
+import { createHome } from './core/home'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import type { CleanUp, CleanUpInput } from './core/housekeeping'
 import { createLetters } from './core/letters'
@@ -68,7 +69,7 @@ export interface Anvaya {
 export function createAnvaya({ database, signIn, files, ai, email, ...forSafety }: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const limits = circleLimits(settings)
   const trash = createTrash({ ...settings, db: database, files })
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
   const guessing = createGuessing(counting)
@@ -249,6 +250,7 @@ export function createAnvaya({ database, signIn, files, ai, email, ...forSafety 
       newAccounts,
       phones,
       helper,
+      home: createHome({ db: database, circles, now }),
       invitations,
       letters,
       media,

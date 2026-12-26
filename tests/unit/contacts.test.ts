@@ -95,8 +95,12 @@ describe('the words', () => {
   })
 
   it.each(languages)('%s has them for every helpline, or for none', async (file) => {
-    const copy = (await import(`../../${file}`)) as Record<string, { help?: { about: Record<string, string> } }>
-    const help = Object.values(copy)[0]?.help
+    interface Help {
+      about: Record<string, string>
+    }
+    const copy = (await import(`../../${file}`)) as Record<string, { help?: Help | { $byPeople: Help } }>
+    const marked = Object.values(copy)[0]?.help
+    const help = marked && '$byPeople' in marked ? marked.$byPeople : marked
     // Without them, a language shows the English ones. A machine never translates these.
     if (!help) expect(file).not.toMatch(/en\.ts$/)
     else expect(Object.keys(help.about).toSorted()).toEqual(ids.toSorted())
@@ -134,5 +138,17 @@ describe('no number or address of somebody to turn to is written anywhere else',
     expect(files.length).toBeGreaterThan(5)
     const found = files.flatMap((file) => written(readFileSync(file, 'utf8')).map((what) => `${file}: ${what}`))
     expect(found).toEqual([])
+  })
+})
+
+const READS_THEM = /\.(abuse|privacy)\b|\{[^{}]*\b(abuse|privacy)\b[^{}]*\} = CONTACTS\b/
+
+describe('while nobody is named to write to about abuse or privacy', () => {
+  it.each(DESIGNS)('%s has no line or button for them', (folder) => {
+    // Whoever puts an address in takes this out, and shows it.
+    const shown = filesIn(join(folder, 'src')).filter(
+      (file) => /\.tsx?$/.test(file) && READS_THEM.test(readFileSync(file, 'utf8')),
+    )
+    expect(shown).toEqual([])
   })
 })
