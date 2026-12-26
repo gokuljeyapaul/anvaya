@@ -43,6 +43,8 @@ it('Arjun shares something once, whatever happens to the answer', async () => {
   await arjun.types('post.words', 'The mango tree, and the well')
   await arjun.taps('post.send')
   await arjun.sees('sent.see')
+  // It could only get the same answer.
+  expect(await arjun.isThere('post.send')).toBe(false)
   await told('Arjun', 'learns that it was sent already')
   await arjun.taps('sent.see')
   await arjun.sees('circle.card')

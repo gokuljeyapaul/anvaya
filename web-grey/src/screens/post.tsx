@@ -196,14 +196,16 @@ function Send({ state, flow }: Props) {
           </button>
         </>
       ) : (
-        <button
-          className="big"
-          disabled={sending || !isReadyToPost(state)}
-          onClick={() => void flow.send()}
-          data-step="post.send"
-        >
-          {sending ? copy.post.sending : sendTo(names(chosen), copy)}
-        </button>
+        trouble !== 'already_sent' && (
+          <button
+            className="big"
+            disabled={sending || !isReadyToPost(state)}
+            onClick={() => void flow.send()}
+            data-step="post.send"
+          >
+            {sending ? copy.post.sending : sendTo(names(chosen), copy)}
+          </button>
+        )
       )}
     </div>
   )

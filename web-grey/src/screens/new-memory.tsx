@@ -50,14 +50,16 @@ export function NewMemoryScreen() {
         {trouble === 'already_sent' && <SeeSent to="/me/timeline" />}
         {keeping && <StillSending />}
         {trouble === 'signed_out' && <SignInForm done={() => void flow.keep()} />}
-        <button
-          className="big"
-          disabled={!isReadyToKeep(state)}
-          onClick={() => void flow.keep()}
-          data-step="memory.keep"
-        >
-          {keeping ? copy.memory.keeping : copy.memory.keep}
-        </button>
+        {trouble !== 'already_sent' && (
+          <button
+            className="big"
+            disabled={!isReadyToKeep(state)}
+            onClick={() => void flow.keep()}
+            data-step="memory.keep"
+          >
+            {keeping ? copy.memory.keeping : copy.memory.keep}
+          </button>
+        )}
       </div>
     </Page>
   )
