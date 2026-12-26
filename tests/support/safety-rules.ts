@@ -129,6 +129,12 @@ export class Rules {
     if (this.now === 'suspected' && !this.decided.has(this.now)) this.waits()
   }
   disputes(): void {
+    // An admin is asked about today's words, because only that can end the no.
+    if (this.noes.size > 0) {
+      this.looked = this.now
+      this.waits()
+      return
+    }
     this.isWaitedFor = this.looked
     if (!this.disputed.has(this.looked)) this.disputed.set(this.looked, this.isOfTheLook() ? 'look' : 'reports')
     // Then it waits for an admin once more.
