@@ -31,13 +31,15 @@ describe('the data', () => {
   const { IN } = CONTACTS.countries
   const holds = (countries: object) => Contacts.safeParse({ ...CONTACTS, countries }).success
 
-  it('has an emergency number, a source and the day it was checked for every country', () => {
+  it('has an emergency number and a source for every country, and says whether a person checked it', () => {
     if (!IN) throw new Error('India is gone')
     const { emergency, helplines } = IN
     expect(holds({ IN })).toBe(true)
     expect(holds({ IN: { helplines } })).toBe(false)
-    expect(holds({ IN: { helplines, emergency: { ...emergency, source: undefined } } })).toBe(false)
+    expect(holds({ IN: { helplines, emergency: { ...emergency, sources: [] } } })).toBe(false)
     expect(holds({ IN: { helplines, emergency: { ...emergency, checked: 'yesterday' } } })).toBe(false)
+    expect(holds({ IN: { helplines, emergency: { ...emergency, checked: undefined } } })).toBe(false)
+    expect(holds({ IN: { helplines, emergency: { ...emergency, checked: '2026-12-26' } } })).toBe(true)
     expect(holds({ India: { helplines, emergency } })).toBe(false)
   })
 
