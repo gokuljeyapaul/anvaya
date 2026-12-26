@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
 import { createServer, request as ask } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
-import { IN_ENGLISH } from './made-up.js'
+import { REHEARSED } from './made-up.js'
 
 const TYPES = /** @type {Record<string, string>} */ ({
   '.html': 'text/html; charset=utf-8',
@@ -72,14 +72,9 @@ export async function openSite(heard) {
   }
 }
 
-/**
- * The AI in rehearsal only writes "[en-IN]" before a line. For whoever watches, its one story gets the English that a
- * real one would give it. Nothing else is touched.
- *
- * @param {string} body
- */
+/** Reads like a real translation, for whoever watches. Everything else stays as it is. @param {string} body */
 const translated = (body) =>
-  Object.entries(IN_ENGLISH).reduce((text, [line, english]) => text.replaceAll(`[en-IN] ${line}`, english), body)
+  Object.entries(REHEARSED).reduce((text, [rehearsed, real]) => text.replaceAll(rehearsed, real), body)
 
 /** Any address that isn't a file opens the app, which then looks at the address itself. */
 async function page(/** @type {string} */ folder, /** @type {string} */ url, /** @type {any} */ response) {

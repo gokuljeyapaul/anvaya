@@ -180,6 +180,15 @@ describe('the player', () => {
     expect(words(job('film').uses)).toBe('./.github/workflows/play.yml')
   })
 
+  it('has no cache anywhere, because the deploy with the live keys would read what was put into it', async () => {
+    for (const name of ['integrate-it.yml', 'play.yml']) {
+      expect((await textOf(name)).replaceAll('package-manager-cache: false', '')).not.toMatch(/^[^#]*cache/im)
+    }
+    // Left to itself, setup-node may keep one.
+    const node = stepsOf(play()).filter(({ uses }) => words(uses).includes('setup-node'))
+    expect(node.map((step) => inside(step.with)['package-manager-cache'])).toEqual(['false'])
+  })
+
   it('gives the code it plays no token, and keeps what it made for a week at most', () => {
     const steps = stepsOf(play())
     const checkout = steps.find(({ uses }) => words(uses).includes('checkout'))

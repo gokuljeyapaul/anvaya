@@ -2,8 +2,10 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { openBrowser } from '../../scripts/integrate/browser.js'
+import { inPage, openBrowser } from '../../scripts/integrate/browser.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
+import { findStep, showRing } from '../../scripts/integrate/look.js'
+import type { Take } from '../../scripts/integrate/play.js'
 import { playDesign } from '../../scripts/integrate/play-design.js'
 import { VOICES } from '../support/made/voices'
 import { temporaryFolders } from '../support/temporary'
@@ -46,13 +48,46 @@ it('plays every flow with the real backend, and finds only what the backend real
   expect(errors).toContain('answered 401')
 }, 120_000)
 
+it('keeps its ring around what it means, also when the page moves', async () => {
+  const tab = await browser.newPhone()
+  const page = '<p style="height:40px"></p><button data-step="a.b" style="width:90px;height:50px">Go</button>'
+  await inPage(tab, (html: string) => void (document.body.innerHTML = html), page)
+  await inPage(tab, findStep, ['a.b'])
+  await inPage(tab, showRing, false)
+  const above: unknown = await inPage(tab, async () => {
+    document.querySelector('p')?.style.setProperty('height', '200px')
+    await new Promise((done) => setTimeout(done, 700))
+    const [button, ring] = document.querySelectorAll('button, [data-integrate-it=ring]')
+    return (button?.getBoundingClientRect().top ?? 0) - (ring?.getBoundingClientRect().top ?? 0)
+  })
+  expect(Math.round(Number(above))).toBe(6)
+  await tab.close()
+}, 30_000)
+
+it('begins at 1 with the first thing that is there, and leaves out how the page came', async () => {
+  const [, ask] = FLOWS
+  if (!ask) throw new Error('No flows')
+  const takes: Take[] = []
+  const tools = { browser, voice, work: await newFolder(), note: () => Promise.resolve(), pace: 0, waits: 8000 }
+  const onTake = (take: Take) => Promise.resolve(void takes.push(take))
+  await playDesign(DESIGN, { ...tools, flows: [{ ...ask, steps: ask.steps.slice(0, 3) }], onTake })
+  const [take] = takes
+  // The step before it is optional, and this design has none.
+  expect(take?.steps.map(({ n, name }) => [n, name])).toEqual([
+    [1, 'sign-in.email'],
+    [2, 'sign-in.password'],
+  ])
+  expect(take?.waits[0]?.from).toBe(0)
+  expect(take?.steps[0]?.at).toBeLessThan((take?.waits[0]?.to ?? 0) + 200)
+}, 60_000)
+
 it('stops at the step that has to be there, not at one before it that may be missing', async () => {
   const steps = [
     { name: 'nobody.has-this', does: 'tap' as const, optional: true, says: 'It may be there' },
     { name: 'nobody.has-that', does: 'tap' as const, says: 'It has to be there' },
   ]
   const { flows } = await plays([{ id: 'ask', title: 'Nothing', on: 'A phone', steps }])
-  expect(flows).toMatchObject([{ stoppedAt: 2, steps: [{ n: 2, name: 'nobody.has-that' }] }])
+  expect(flows).toMatchObject([{ stoppedAt: 1, steps: [{ n: 1, name: 'nobody.has-that' }] }])
 }, 60_000)
 
 it('stops at a step that isn’t there, and still plays the other flows', async () => {
@@ -63,7 +98,8 @@ it('stops at a step that isn’t there, and still plays the other flows', async 
     { ...ask, steps: [...ask.steps.slice(0, 5), missing, ...ask.steps.slice(5)] },
     answer,
   ])
-  expect(flows.map(({ stoppedAt }) => stoppedAt)).toEqual([6, null])
-  expect(flows[0]?.steps.at(-1)).toMatchObject({ n: 6, name: 'ask.with-a-picture' })
-  expect(gaps.filter(({ step }) => step === 6)).toEqual([])
+  expect(flows.map(({ stoppedAt }) => stoppedAt)).toEqual([5, null])
+  expect(flows[0]?.steps.at(-1)).toMatchObject({ n: 5, name: 'ask.with-a-picture' })
+  // Something that isn't built yet is no gap of the backend's, so only the two of the page itself are there.
+  expect(gaps.map(({ kind }) => kind)).toEqual(['unknown', 'marked'])
 }, 120_000)
