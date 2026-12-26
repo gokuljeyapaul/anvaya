@@ -102,7 +102,10 @@ export const together = {
     choose: 'Choose one',
     own: 'In my own words',
     words: 'In a few words',
-    reads: byPeople(say('Everybody in this circle will read the nickname {name}.')),
+    reads: byPeople(
+      say('Nobody here knows the nickname {name} yet. After your yes, everybody in this circle reads it.'),
+    ),
+    allow: byPeople(say('Yes, {name} may be seen here')),
     save: 'Save',
     saving: 'One moment…',
     saved: 'Saved.',
@@ -121,7 +124,9 @@ export const together = {
       ...COMMON,
       words: 'Please write a few words, at most 40 letters, without a web address.',
       without_children: byPeople('This is a circle without children.'),
-      child_not_allowed: byPeople('That child may not be seen in this circle yet.'),
+      child_not_allowed: byPeople(
+        'That child may not be seen in this circle yet. It needs a yes from everybody who looks after them.',
+      ),
     } satisfies Record<TagTrouble, unknown>,
   },
 }

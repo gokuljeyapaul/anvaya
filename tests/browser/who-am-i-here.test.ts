@@ -1,15 +1,16 @@
 import { expect, it } from 'vitest'
-import { arjunStartsACircle, PAATI, PAATI_LOGIN } from '../support/people'
+import { arjunStartsACircle, must, PAATI, PAATI_LOGIN } from '../support/people'
 import { fitsLargeLetters } from './support/family'
 import { signsIn } from './support/play'
 import type { Tab } from './support/chrome'
+import type { Person } from './support/steps'
 import { playsWithTwoPhones } from './support/two-phones'
 
 const played = playsWithTwoPhones('who-am-i')
 
 /** The first one whose words begin like this. */
-async function chooses({ tab }: { tab: Tab }, step: string, words: string) {
-  await expect.poll(() => tab.run(`document.querySelector('[data-step="${step}"]') !== null`)).toBe(true)
+async function chooses({ tab, sees }: Person & { tab: Tab }, step: string, words: string) {
+  await sees(step)
   await tab.run(`(() => {
     const field = document.querySelector('[data-step="${step}"]')
     field.value = [...field.options].find(({ text }) => text.startsWith('${words}')).value
@@ -19,7 +20,7 @@ async function chooses({ tab }: { tab: Tab }, step: string, words: string) {
 
 it('Arjun suggests who Kamala is, and only her yes says it to the circle', async () => {
   const { origin, local, arjun, other: kamala, told } = played()
-  const { circle } = await arjunStartsACircle(local)
+  const { arjun: call, circle } = await arjunStartsACircle(local)
   await signsIn({ origin, arjun })
   const page = `${origin}/circles/${circle.id}`
 
@@ -57,6 +58,21 @@ it('Arjun suggests who Kamala is, and only her yes says it to the circle', async
   await fitsLargeLetters(kamala)
   await kamala.taps('tag.save')
   await kamala.sees('tag.saved')
+
+  // A tag can't say more about a child than the circle may know.
+  const { id: childId } = must(
+    await call('createChild', { circleId: circle.id, name: 'Kuttima', ageBand: '4-6', iAmTheirGuardian: true }),
+  )
+  await arjun.open(`${page}/who`)
+  await chooses(arjun, 'tag.what', 'Dad')
+  await chooses(arjun, 'tag.whose', 'Kuttima')
+  await arjun.sees('tag.allow-child')
+  expect(await arjun.isThere('tag.save')).toBe(false)
+  await told('Arjun', 'reads what a tag would tell about his child')
+  await arjun.taps('tag.allow-child')
+  await arjun.taps('tag.save')
+  await arjun.sees('tag.saved')
+  expect(must(await call('seeMyTag', { circleId: circle.id })).tag).toMatchObject({ of: { id: childId }, what: 'dad' })
 
   await arjun.open(page)
   await expect
