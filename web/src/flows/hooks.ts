@@ -13,6 +13,7 @@ import { backend, childsPhone } from './backend'
 import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
+import { createChildCircles } from './child-circles'
 import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createDispute } from './dispute'
@@ -31,6 +32,8 @@ import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
+import { createMyTag } from './my-tag'
+import { createParentRequests } from './parent-requests'
 import { createPosting } from './posting'
 import type { PostingNeeds } from './posting'
 import { createPreview } from './preview'
@@ -92,6 +95,11 @@ export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ ca
 export const useChildren = () => useFlow(() => createChildren(call))
 export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
 /** What they shared for one child. */
+/** Where a child is allowed, and the other parent. */
+export const useChildCircles = (childId: ChildId) => useFlow(() => createChildCircles(call, childId, NEWS_EVERY_MS))
+export const useParentRequests = () => useFlow(() => createParentRequests(call))
+/** Who they are in one circle. */
+export const useMyTag = (circleId: CircleId) => useFlow(() => createMyTag(call, circleId))
 export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
 /** The stories a child finds, as their adult sees them. */
 export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))
