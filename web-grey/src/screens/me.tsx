@@ -25,13 +25,7 @@ export function MeScreen() {
     <Page title={en.me.title} back="/" bar>
       <CheckNote check={state.me.check} words={en.me.check} />
       <Fields state={state} flow={flow} />
-      <MayAi
-        title={en.me.ai}
-        note={en.me.aiNote}
-        allowed={state.aiAllowed}
-        choose={(allowed) => void flow.allowAi(allowed)}
-        part="me"
-      />
+      <AboutAi state={state} flow={flow} />
       <Link to="/me/ways-in" className="big quiet" data-step="me.ways-in">
         {en.me.waysIn}
       </Link>
@@ -39,6 +33,54 @@ export function MeScreen() {
         {en.me.signOut}
       </button>
     </Page>
+  )
+}
+
+/** A no after a yes deletes something, so it is asked once more. */
+function AboutAi({ state: { aiAllowed, doing }, flow }: { state: Mine; flow: Flow }) {
+  const [isAsking, setIsAsking] = useState(false)
+  if (!isAsking || aiAllowed !== true) {
+    return (
+      <MayAi
+        title={en.me.ai}
+        note={en.me.aiNote}
+        allowed={aiAllowed}
+        choose={(allowed) => {
+          if (aiAllowed === true && !allowed) setIsAsking(true)
+          else if (allowed !== aiAllowed) void flow.allowAi(allowed)
+        }}
+        part="me"
+      />
+    )
+  }
+  const { title, goes, stays, yes, no } = en.me.aiSure
+  return (
+    <div role="group" aria-labelledby="sure-about-ai" className="card">
+      <b id="sure-about-ai">{title}</b>
+      <p>{goes}</p>
+      <p>{stays}</p>
+      <button
+        className="big"
+        disabled={doing === 'working'}
+        onClick={() => {
+          void flow.allowAi(false).then(() => {
+            setIsAsking(false)
+          })
+        }}
+        data-step="me.ai-yes-no"
+      >
+        {yes}
+      </button>
+      <button
+        className="plain"
+        onClick={() => {
+          setIsAsking(false)
+        }}
+        data-step="me.ai-keep"
+      >
+        {no}
+      </button>
+    </div>
   )
 }
 

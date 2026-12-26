@@ -19,10 +19,10 @@ it('Arjun says where he lives, sends a letter by slow post, and finds it on its 
   await livesIn(meera, 'Meera', ['Singapore', 'SG', 'Asia/Singapore'])
 
   await signsIn({ origin, arjun })
-  await arjun.taps('letters.open')
-  await expect
-    .poll(() => arjun.tab.run('document.body.innerText'), { timeout: 10_000 })
-    .toContain('None of your letters')
+  // Nothing is on its way yet, so nothing leads there.
+  await arjun.sees('help.need')
+  await new Promise((later) => setTimeout(later, 2000))
+  expect(await arjun.isThere('letters.open')).toBe(false)
   await arjun.open(`${origin}/post?circle=${cousins.id}`)
   await arjun.taps('post.way-write')
   await arjun.types('post.words', 'Do you remember the banyan tree?')

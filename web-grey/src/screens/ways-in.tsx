@@ -155,7 +155,7 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
         <p role="alert">{troubleIn(state, isFirst)}</p>
         <div className="col end">
           <button className="big" type="submit" disabled={state.doing} data-step="ways-in.save">
-            {state.doing ? words.going : words.go}
+            {state.doing ? words.going : words.go[isFirst ? 'firstPassword' : wish.is]}
           </button>
           <button className="plain" type="button" onClick={stop}>
             {words.not}
@@ -167,8 +167,10 @@ function Changing({ wish, state, flow, stop }: Props & { wish: Wish; stop: () =>
 }
 
 /** For a first password it can also be the email that is taken. Nobody says which. */
-const troubleIn = ({ trouble }: Ways, isFirst: boolean) =>
-  trouble && en.waysIn.trouble[isFirst && trouble === 'wrong' ? 'wrongFirst' : trouble]
+const troubleIn = ({ trouble, provesBy }: Ways, isFirst: boolean) => {
+  const wrong = provesBy === 'passkey' ? 'wrongPasskey' : 'wrong'
+  return trouble && en.waysIn.trouble[trouble === 'wrong' ? (isFirst ? 'wrongFirst' : wrong) : trouble]
+}
 
 function wordsFor(wish: Wish, { hasPassword }: Ways): { title: string; text: string } {
   const words = en.waysIn

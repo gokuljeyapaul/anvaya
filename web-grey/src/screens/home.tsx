@@ -1,5 +1,5 @@
 import type { Circle, NewsItem, PersonId } from '@anvaya/shared'
-import { nameIn, useHome } from '../../../web/src/flows'
+import { nameIn, useHome, useLettersOut } from '../../../web/src/flows'
 import type { Home } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { onDay } from '../dates'
@@ -23,11 +23,7 @@ export function HomeScreen() {
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
       <Envelopes envelopes={state.data.envelopes} circles={circles} />
-      {circles.length > 0 && (
-        <Link to="/letters" className="plain" data-step="letters.open">
-          {en.letters.open}
-        </Link>
-      )}
+      {circles.length > 0 && <ToLetters />}
       {others.length > 0 && (
         <section className="col">
           <h2>{en.home.alsoNew}</h2>
@@ -47,6 +43,17 @@ export function HomeScreen() {
         </section>
       )}
     </Page>
+  )
+}
+
+/** Only while there is one, or it would lead to an empty page. */
+function ToLetters() {
+  const [state] = useLettersOut()
+  if (state.show !== 'ready' || state.data.letters.length === 0) return null
+  return (
+    <Link to="/letters" className="plain" data-step="letters.open">
+      {en.letters.open}
+    </Link>
   )
 }
 

@@ -14,7 +14,7 @@ export const me = {
     city: 'Your city',
     country: 'Country',
     noCountry: 'Choose a country',
-    cityHint: 'A letter by post takes as long as it really would, so it has to know. You can leave both empty.',
+    cityHint: 'A letter by post takes as long as it really would, so we need your city. You can leave both empty.',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved.',
@@ -25,7 +25,14 @@ export const me = {
       too_long: 'That is too long to show.',
     },
     ai: 'May AI write down and translate what you say?',
-    aiNote: 'If you say no, what AI made of it before is deleted. Your recordings stay.',
+    aiNote: 'You can change this at any time. Your family hears you either way.',
+    aiSure: {
+      title: 'Stop AI, and delete what it made?',
+      goes: 'What AI made of what you said goes at once: the written words, the translations and the puppet shows.',
+      stays: 'Your recordings stay.',
+      yes: 'Yes, stop and delete it',
+      no: 'No, leave it as it is',
+    },
     waysIn: 'How you sign in',
     signOut: 'Sign out on this phone',
     trouble: {
@@ -45,6 +52,13 @@ export const me = {
     passkeyHint:
       'With a passkey there is nothing to remember. This phone knows you by your finger, your face or its code.',
     addPasskey: 'Use a passkey on this phone',
+    go: {
+      add_passkey: 'Use a passkey',
+      remove: 'Remove passkey',
+      code: 'Get a new code',
+      password: 'Save new password',
+      firstPassword: 'Save password',
+    },
     remove: 'Remove',
     removing: 'Remove this passkey?',
     removeText: 'It no longer opens your account. Your recovery code ends too, and you can get a new one afterwards.',
@@ -65,7 +79,6 @@ export const me = {
     newCode: 'Get a new code',
     newCodeText: 'The one from before no longer works.',
     others: 'Sign out on my other phones',
-    go: 'Do it',
     going: 'One moment…',
     not: 'Not now',
     did: {
@@ -75,7 +88,8 @@ export const me = {
       signed_out_others: 'Every other phone is signed out.',
     } satisfies Record<Did, string>,
     trouble: {
-      wrong: "That didn't fit. Check the password you have now.",
+      wrong: "That password isn't right.",
+      wrongPasskey: "That passkey isn't right.",
       wrongFirst: "That didn't work. Try again, or use another email.",
       email: "That isn't an email address. Please check it.",
       password_too_short: 'Please choose a password with at least 10 characters.',
@@ -87,6 +101,6 @@ export const me = {
       signed_out: SIGNED_OUT,
       not_found: FAILED,
       failed: FAILED,
-    } satisfies Record<WaysInTrouble | 'wrongFirst', string>,
+    } satisfies Record<WaysInTrouble | 'wrongFirst' | 'wrongPasskey', string>,
   },
 }
