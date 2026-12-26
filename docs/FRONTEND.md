@@ -406,6 +406,17 @@ export const forLinks: Language[] = []
 
 - Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
 - `byPeople` is for help, consent and the yes to AI with its answers, the check for harm and what is held, privacy, reporting, and what children may do. It takes one sentence or a whole group. A test looks for forgotten ones, but only by a few words.
+- What has to say the same in every design stands in [`web/src/flows/same-words`](../web/src/flows/same-words/index.ts): help, consent, privacy, children, reporting, and what the two admins read. So nobody has to check it once more for each design. Put your own words around it, and they come together in one tree: `words.children.open` is yours or the same one, wherever it is written. It throws when a design writes one of them itself.
+
+  ```ts
+  import { withSameWords } from '../../../web/src/flows/same-words'
+  import { say } from '../../../web/src/flows/say'
+
+  export const en = withSameWords({ ask: { title: 'What would you like to ask?' } })
+  // en.ask.title is yours, and en.ask.agree is "I agree. Send it", as everywhere.
+  ```
+
+  Change one of them only when its meaning has been decided anew, because it changes in all designs, and its translations have to be checked again.
 - A name can be filled in, and never a word such as "post" or "letter": give each its own sentence.
 
 **2. Connect it once,** in `src/copy/index.ts`. A design in `web-grey/` takes `speakIn` from `'../../../web/src/flows'`:
