@@ -11,9 +11,15 @@ const WANTS = {
   message:
     'They want to send somebody a message or a letter, or tell somebody something, also when that person is not in "names".',
   stop: 'They want to end this conversation.',
-  unclear:
-    'Anything else, such as a phone call, which is not a message. Also a name with nothing else, anything you are not sure of, and anything but a message or a question about someone who is not in "names".',
+  cannot_do:
+    'They want the app to do anything that is not in this list. It cannot phone, delete, invite, remove or change anything. Never pick the nearest thing instead.',
+  not_for_helper:
+    'They are not asking the app for anything: they talk to somebody beside them, or only tell or remember something. A name in it does not make it a message or a question.',
+  unclear: 'A name with nothing else, or anything you are not sure of.',
 }
+/** Two kinds of unclear. Asked only whether it was sure, the model nearly always was. */
+const BEYOND_IT = 'cannot_do'
+const NOT_FOR_IT = 'not_for_helper'
 const NOBODY: Understood = { want: 'unclear', name: null }
 
 /** Always the same words. What was said and the names go beside them, never into them. */
@@ -68,13 +74,14 @@ export function createHelper(call: CallSarvam): HelperPort {
   }
 }
 
-/** Whatever isn't exactly one of ours counts as not understood. */
+/** Whatever isn't exactly one of ours counts as not understood, and so does what it can't or needn't do. */
 function understoodIn(answer: unknown, names: string[]): Understood {
   try {
     const { want, name: written = null } = (answerIn(answer) ?? {}) as { want?: unknown; name?: unknown }
     // Now and then it writes the word instead of leaving the name out.
     const name = written === 'null' && !names.includes(written) ? null : written
-    if (typeof want !== 'string' || !Object.hasOwn(WANTS, want)) return NOBODY
+    if (typeof want !== 'string' || !Object.hasOwn(WANTS, want) || want === NOT_FOR_IT) return NOBODY
+    if (want === BEYOND_IT) return { ...NOBODY, isBeyondIt: true }
     if (name === null) return { want, name }
     return typeof name === 'string' && names.includes(name) ? { want, name } : NOBODY
   } catch (error) {
