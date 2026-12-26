@@ -123,6 +123,8 @@ describe('which designs', () => {
       expect(designsIn(change(file)), file).toEqual(['app'])
     }
     expect(designsIn(change('web/src/screens/a.tsx', 'web-grey/index.html'))).toEqual(['grey', 'app'])
+    expect(designsIn(change('web-lamp/src/screens/ask.tsx'))).toEqual(['lamp'])
+    expect(designsIn(change('web-lamp/src/app.tsx', 'web-grey/src/copy/en.ts'))).toEqual(['grey', 'lamp'])
   })
 
   it('counts a screen that was moved away', () => {
@@ -130,7 +132,14 @@ describe('which designs', () => {
   })
 
   it('finds none in anything else', () => {
-    const others = ['web/src/api/client.ts', 'web/src/flows/ask.ts', 'docs/web-grey/a.md', 'web-grey-2/a', 'api/a.ts']
+    const others = [
+      'web/src/api/client.ts',
+      'web/src/flows/ask.ts',
+      'docs/web-grey/a.md',
+      'web-grey-2/a',
+      'web-lamp-2/a',
+      'api/a.ts',
+    ]
     expect(designsIn(change(...others))).toEqual([])
     expect(designsIn([])).toEqual([])
   })
