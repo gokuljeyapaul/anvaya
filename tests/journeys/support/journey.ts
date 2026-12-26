@@ -61,6 +61,8 @@ export interface Setting {
   opens: () => Promise<Place>
   /** Whether what was made has to be taken away again. */
   staysAfterwards: boolean
+  /** A folder for what every journey leaves behind. The next release is tried on it. */
+  keepsIn?: string | undefined
   tells: boolean
 }
 let setting: Setting | undefined
@@ -85,6 +87,7 @@ export function journey(title: string, { rules, needs = [] }: About, tells: Tell
       try {
         await tells(journey)
         place.isWell()
+        await keeps(place, setting.keepsIn)
       } catch (error) {
         if (error instanceof Error) error.message = `${asList(told)}\n\nand then: ${error.message}`
         wrong.push(error)
@@ -97,6 +100,10 @@ export function journey(title: string, { rules, needs = [] }: About, tells: Tell
     },
     LONG,
   )
+}
+
+const keeps = async (place: Place, folder?: string) => {
+  if (folder) await place.keepsIn?.(`${folder}/${crypto.randomUUID()}.tar`)
 }
 
 const asList = (told: string[]) => told.map((what) => `  · ${what}`).join('\n')

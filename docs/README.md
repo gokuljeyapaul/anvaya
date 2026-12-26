@@ -20,6 +20,7 @@ Every coding agent can start from [AGENTS.md](../AGENTS.md). Most read it by the
 | Branches, pull requests, and who owns what   | [WORKFLOW.md](WORKFLOW.md)                                                   |
 | The order of work, and known gaps            | [BUILD_PLAN.md](BUILD_PLAN.md)                                               |
 | How to put it online                         | [GOING_LIVE.md](GOING_LIVE.md)                                               |
+| How a new version gets to families           | [RELEASING.md](RELEASING.md)                                                 |
 | What we keep about people                    | [PRIVACY.md](../PRIVACY.md)                                                  |
 
 When two of them disagree, the code's contract in `shared/src/contract.ts` is right first, then SPEC.md, then the rest. Fix the one that is wrong in the same pull request.
