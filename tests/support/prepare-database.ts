@@ -13,10 +13,17 @@ declare module 'vitest' {
 /** Runs once before all tests. Each test file loads this copy, which is far quicker than starting from nothing. */
 export default async function prepareDatabase(project: TestProject): Promise<() => Promise<void>> {
   const folder = await mkdtemp(join(tmpdir(), 'anvaya-tests-'))
-  const db = await migrate()
+  const removeIt = () => rm(folder, { recursive: true, force: true })
   const file = join(folder, 'database.tar')
-  await writeFile(file, new Uint8Array(await (await db.dumpDataDir('none')).arrayBuffer()))
-  await db.close()
+  try {
+    const db = await migrate()
+    await writeFile(file, new Uint8Array(await (await db.dumpDataDir('none')).arrayBuffer()))
+    await db.close()
+  } catch (error) {
+    // Nobody takes it away for us when this never ends well.
+    await removeIt()
+    throw error
+  }
   project.provide('preparedDatabase', file)
-  return () => rm(folder, { recursive: true })
+  return removeIt
 }
