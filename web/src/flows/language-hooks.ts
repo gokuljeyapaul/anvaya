@@ -1,3 +1,4 @@
+import type { Language } from '@anvaya/shared'
 import { useEffect, useSyncExternalStore } from 'react'
 import { overheard, plainBackend } from './backend'
 import { createLanguage } from './language'
@@ -5,7 +6,7 @@ import type { LanguageFlow, LanguageState } from './language'
 import type { Memory } from './language-choice'
 import { filesAt } from './language-files'
 import type { Copy, Langs, Words } from './say'
-import { spoken } from './words'
+import { isComplete, spoken } from './words'
 
 const KEPT_AS = 'anvaya.language'
 
@@ -36,11 +37,19 @@ export interface Speaking<En> {
   useLanguage: () => [LanguageState<Words<En>, Langs<En>>, LanguageFlow<Words<En>, Langs<En>>]
 }
 
-/** Once for each design, in its `src/copy/index.ts`. `addresses` is where each file of `languages/` is. */
-export function speakIn<En extends Copy>(en: En, addresses: Record<string, string>): Speaking<En> {
+/**
+ * Once for each design, in its `src/copy/index.ts`. `addresses` is where each file of `languages/` is. `forLinks` are
+ * those in which people checked what is agreed to, so a page behind a private link may be in them.
+ */
+export function speakIn<En extends Copy>(
+  en: En,
+  addresses: Record<string, string>,
+  forLinks: readonly Language[],
+): Speaking<En> {
   const flow = createLanguage({
     wordsIn: (file) => spoken(en, file),
     ...filesAt(addresses, fetch),
+    ...{ forLinks, isComplete: (file) => isComplete(en, file) },
     ...{ call: plainBackend, overheard },
     phoneLanguages: () => (typeof navigator === 'undefined' ? [] : navigator.languages),
     phone: memoryIn(() => localStorage),

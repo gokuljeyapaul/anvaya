@@ -82,6 +82,10 @@ function translationOf({ path, text, isForPeople }: Sentence, { byAi, byPeople }
   return found && isSame(found.en, text) ? found.to : null
 }
 
+/** Whether people translated and checked everything that no machine may, as it is now. */
+export const isComplete = (en: Copy, file: LanguageFile) =>
+  sentencesOf(en).every((one) => !one.isForPeople || translationOf(one, file) !== null)
+
 export function isSame(one: string | Forms, other: string | Forms): boolean {
   if (typeof one === 'string' || typeof other === 'string') return one === other
   const forms = Object.entries(one)

@@ -21,7 +21,7 @@ export interface LanguageState<W, L> {
   words: W
   /** For `lang` on a sentence that is still English. */
   langs: L
-  /** All there are, each by its own name. With only one there is nothing to choose, so show no globe. */
+  /** All that may be on this page, each by its own name. With only one there is nothing to choose, so show no globe. */
   options: { language: Language; tag: string; name: string }[]
   /** False only at the start, for 3 seconds at most, while the first words are on their way. */
   isReady: boolean
@@ -40,6 +40,9 @@ export interface LanguageNeeds<W, L> extends Pick<ChoiceNeeds, 'call' | 'overhea
   /** From `wordsFrom`. */
   wordsIn: (file: LanguageFile | 'stretched' | null) => { words: W; langs: L }
   offered: readonly Language[]
+  /** Those that a page behind a private link may be in. `isComplete` looks again once the words are here. */
+  forLinks: readonly Language[]
+  isComplete: (file: LanguageFile) => boolean
   load: (language: Language) => Promise<LanguageFile>
   phoneLanguages: () => readonly string[]
   show: (tag: string, direction: 'ltr' | 'rtl') => void
@@ -54,14 +57,23 @@ export function createLanguage<W, L>(needs: LanguageNeeds<W, L>): LanguageFlow<W
   let tapped: Language | null = null
   let coming: { language: Language; shown: Promise<boolean> } | null = null
   const files = new Map<Language, Promise<LanguageFile>>()
+  /** Listed for links, and then not complete. */
+  const refused = new Set<Language>()
   const choice = createChoice({
+    mayBeOnLinks: (one) => one === ENGLISH || (needs.forLinks.includes(one) && !refused.has(one)),
     ...{ ...needs, ours, phone: isStretched ? { ...phone, set: () => undefined } : phone },
-    changed: () => void show(wanted()),
+    changed() {
+      if (state.now().options.length !== mayBe().length) change({ options: optionsNow() })
+      void show(wanted())
+    },
     saved(isSaved) {
       change({ trouble: isSaved ? null : 'not_saved' })
     },
   })
-  const wanted = () => tapped ?? choice.now() ?? firstOf(needs.phoneLanguages(), ours) ?? ENGLISH
+  const mayBe = () => ours.filter(choice.mayShow)
+  const wanted = () => tapped ?? choice.now() ?? firstOf(needs.phoneLanguages(), mayBe()) ?? ENGLISH
+  const optionsNow = () =>
+    mayBe().map((language) => ({ language, tag: tagOf(language), name: OWN_NAMES[language] ?? language }))
 
   const state = hold<LanguageState<W, L>>({
     ...{
@@ -69,7 +81,7 @@ export function createLanguage<W, L>(needs: LanguageNeeds<W, L>): LanguageFlow<W
       tag: isStretched ? STRETCHED : ENGLISH,
       ...wordsIn(isStretched ? 'stretched' : null),
     },
-    options: ours.map((language) => ({ language, tag: tagOf(language), name: OWN_NAMES[language] ?? language })),
+    options: optionsNow(),
     ...{ isReady: isStretched || wanted() === ENGLISH, loading: null, isByAi: false, trouble: null },
   })
   const change = (more: Partial<LanguageState<W, L>>) => {
@@ -102,6 +114,13 @@ export function createLanguage<W, L>(needs: LanguageNeeds<W, L>): LanguageFlow<W
     const file = await (language === ENGLISH ? null : fileOf(language).catch(() => undefined))
     if (!isLatest()) return false
     coming = null
+    if (file && !needs.isComplete(file)) {
+      refused.add(language)
+      if (!choice.mayShow(language)) {
+        change({ options: optionsNow() })
+        return (await show(wanted())) && false
+      }
+    }
     if (file === undefined) {
       change({ loading: null, isReady: true, trouble: 'not_loaded' })
       return false
@@ -125,7 +144,7 @@ export function createLanguage<W, L>(needs: LanguageNeeds<W, L>): LanguageFlow<W
       clearTimeout(timer)
     },
     async choose(language) {
-      if (!ours.includes(language) || isStretched) return
+      if (!mayBe().includes(language) || isStretched) return
       tapped = language
       const isShown = await show(language)
       if (tapped === language) tapped = null

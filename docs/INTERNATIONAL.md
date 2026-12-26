@@ -25,6 +25,8 @@ People choose with the globe. English, Tamil, Hindi, Telugu, Kannada and Malayal
 
 In `en.ts` they stand inside `byPeople(...)`. The script leaves them out, and the app shows no machine's words in their place. A test also looks for words such as "harm" or "agree" outside of it. It knows only those words, so whoever writes the copy has to think too.
 
+**The page behind a private link waits for people.** Whoever opens it is asked there whether AI may write down their story, and nobody can agree to what they can't read. So it stays English until all of `byPeople` in that language is written and checked. Then add the language to `forLinks` in `en.ts`: a test refuses it before. Inside the app, a language may be there earlier, with those sentences in English.
+
 ### Having it translated
 
 ```sh

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { byPeople, say } from '../../web/src/flows/say'
-import { sentencesOf, wordsFrom } from '../../web/src/flows/words'
+import { isComplete, sentencesOf, wordsFrom } from '../../web/src/flows/words'
 import type { LanguageFile } from '../../web/src/flows/words'
 
 const NEVER = { checked: null, sentences: {} }
@@ -106,6 +106,23 @@ describe('a translation', () => {
       ...[['steps.0', false] as const, ['steps.1', false] as const],
       ...[['help.text', true] as const, ['help.call', true] as const, ['agree', true] as const],
     ])
+  })
+})
+
+describe('what is agreed to', () => {
+  const sentences = {
+    'help.text': { en: 'Help is here.', to: 'க' },
+    'help.call': { en: 'Call {name}', to: '{name} க' },
+    agree: { en: 'I agree', to: 'ச' },
+  }
+  const checked = '2026-12-26'
+  const withPeople = (byPeople: LanguageFile['byPeople']) => isComplete(en, { ...HINDI, byPeople })
+
+  it('is complete only when people checked every sentence as it is now', () => {
+    expect(withPeople({ checked, sentences })).toBe(true)
+    expect(withPeople({ checked: null, sentences })).toBe(false)
+    expect(withPeople({ checked, sentences: { ...sentences, agree: { en: 'I agree', to: null } } })).toBe(false)
+    expect(withPeople({ checked, sentences: { ...sentences, agree: { en: 'I said yes', to: 'ச' } } })).toBe(false)
   })
 })
 

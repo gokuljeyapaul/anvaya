@@ -1,55 +1,7 @@
-import type { Language } from '@anvaya/shared'
 import { describe, expect, it, vi } from 'vitest'
-import { filesAt } from '../../web/src/flows/language-files'
-import { createLanguage } from '../../web/src/flows/language'
-import { createOverheard } from '../../web/src/flows/overheard'
-import { wordsFrom } from '../../web/src/flows/words'
 import type { LanguageFile } from '../../web/src/flows/words'
-import { no, scripted, yes } from '../support/flows'
-
-const en = { go: 'Send' }
-const fileOf = (language: Language, to: string): LanguageFile => ({
-  language,
-  byAi: { checked: null, sentences: { go: { en: 'Send', to } } },
-  byPeople: { checked: null, sentences: {} },
-})
-const FILES: Record<string, LanguageFile> = { 'ta-IN': fileOf('ta-IN', 'அ'), 'hi-IN': fileOf('hi-IN', 'क') }
-
-/** What a phone keeps, for good or only for this tab. */
-function memory(first: string | null = null) {
-  const kept = { value: first }
-  return { kept, get: () => kept.value, set: (value: string | null) => void (kept.value = value) }
-}
-const profile = (language: Language) => ({
-  ...{ id: 'p', name: 'Meera', language, joined: true, city: null, timeZone: 'Asia/Kolkata', pictureId: null },
-})
-
-function family(more: { phone?: string[]; kept?: string; tab?: string; loads?: () => Promise<LanguageFile> } = {}) {
-  const backend = scripted({ seeProfile: no('sign_in_required'), updateProfile: yes({}) })
-  const overheard = createOverheard()
-  const shown: { tag: string; direction: string }[] = []
-  const [phone, tab] = [memory(more.kept), memory(more.tab)]
-  const loaded: string[] = []
-  const load = vi.fn((language: Language) => {
-    loaded.push(language)
-    const file = FILES[language]
-    return more.loads ? more.loads() : file ? Promise.resolve(file) : Promise.reject(new Error('none'))
-  })
-  const flow = createLanguage({
-    ...{
-      wordsIn: (file: Parameters<typeof wordsFrom>[1]) => wordsFrom(en, file),
-      offered: ['hi-IN', 'ta-IN'],
-      load,
-      call: backend.call,
-      overheard,
-    },
-    ...{ phoneLanguages: () => more.phone ?? ['en-US'], phone, tab },
-    show: (tag, direction) => shown.push({ tag, direction }),
-  })
-  const call = overheard.listenIn(backend.call)
-  return { flow, call, backend, loaded, shown, phone: phone.kept, tab: tab.kept, load }
-}
-const now = ({ flow }: ReturnType<typeof family>) => [flow.now().language, flow.now().words.go]
+import { no, yes } from '../support/flows'
+import { family, fileOf, now, profile } from '../support/language'
 
 describe('which language somebody sees first', () => {
   it.each<[string, { phone?: string[]; kept?: string; tab?: string }, string[]]>([
@@ -234,58 +186,5 @@ describe('somebody with an account', () => {
     await vi.waitFor(() => {
       expect(now(all)).toEqual(['hi-IN', 'क'])
     })
-  })
-})
-
-describe('the page behind a private link', () => {
-  const opened = async (more: Parameters<typeof family>[0] = {}) => {
-    const all = family(more)
-    all.backend.answers.seeQuestion = yes({ language: 'ta-IN' })
-    await all.call('seeQuestion', {})
-    await vi.waitFor(() => {
-      expect(all.flow.now().loading).toBeNull()
-    })
-    return all
-  }
-
-  it('is in the language of the link, which changes nothing on the phone of whoever opened it', async () => {
-    const all = await opened({ kept: 'hi-IN' })
-    expect([...now(all), all.phone.value]).toEqual(['ta-IN', 'அ', 'hi-IN'])
-  })
-
-  it('changes with the globe, also when it asks again or is loaded again', async () => {
-    const all = await opened()
-    await all.flow.choose('hi-IN')
-    await all.call('seeQuestion', {})
-    expect(now(all)).toEqual(['hi-IN', 'क'])
-    expect(all.backend.times('updateProfile')).toBe(0)
-    expect(now(await opened({ tab: all.tab.value ?? '' }))).toEqual(['hi-IN', 'क'])
-  })
-})
-
-describe('the files of a design', () => {
-  const ADDRESSES = { './languages/ta-IN.json': '/assets/ta-IN-x1.json', './languages/xx.json': '/assets/xx.json' }
-  const files = (response: () => Response) => {
-    const asked: string[] = []
-    const get = (url: unknown) => {
-      asked.push(String(url))
-      return Promise.resolve(response())
-    }
-    return { ...filesAt(ADDRESSES, get), asked }
-  }
-
-  it('say which languages there are, and come from where the build put them', async () => {
-    const all = files(() => Response.json(FILES['ta-IN']))
-    expect(all.offered).toEqual(['ta-IN'])
-    expect(await all.load('ta-IN')).toEqual(FILES['ta-IN'])
-    expect(all.asked).toEqual(['/assets/ta-IN-x1.json'])
-  })
-
-  it.each([
-    ['gone', () => new Response('', { status: 404 })],
-    ['a page of somebody else', () => new Response('<html>Please pay for Wi-Fi</html>')],
-    ['another language', () => Response.json(FILES['hi-IN'])],
-  ])('are refused when what comes is %s', async (_what, response) => {
-    await expect(files(response).load('ta-IN')).rejects.toThrow()
   })
 })

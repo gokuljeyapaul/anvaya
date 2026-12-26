@@ -119,7 +119,9 @@ describe('having the app translated', () => {
   it('tells the model who reads it, how to speak to them, and what to leave alone', async () => {
     await run()
     const [system, user] = sent[0]?.messages.map(({ content }) => content) ?? []
-    for (const word of ['Tamil', 'நீங்கள்', 'Anvaya', 'Appa', 'Paati', '{from}']) expect(system).toContain(word)
+    expect(system).toMatch(/correctly written standard/u)
+    for (const word of ['Tamil', 'சொல்லுங்கள்', 'நீங்கள்', 'Anvaya', 'Appa', 'Paati', '{from}'])
+      expect(system).toContain(word)
     expect(JSON.parse(user ?? '{}')).toMatchObject({ about: { join: 'Somebody opens an invitation.' } })
     expect(user).toContain('"place":"join.title"')
   })

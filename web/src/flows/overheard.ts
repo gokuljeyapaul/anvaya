@@ -6,6 +6,8 @@ export type Whose =
   | { who: 'person'; id: string; language: Language; isNew: boolean }
   /** Whoever answers from a private link. */
   | { who: 'link'; language: Language }
+  /** A page behind a private link is opening. */
+  | { who: 'link_opened' }
   | { who: 'nobody' }
 
 export interface Overheard {
@@ -21,12 +23,17 @@ export function createOverheard(): Overheard {
   const watching = new Set<(whose: Whose, asked: number) => void>()
   let count = 0
   const moment = () => (count += 1)
+  const tell = (whose: Whose, asked: number) => {
+    for (const heard of watching) heard(whose, asked)
+  }
   return {
     listenIn: (call) => async (name, input) => {
       const asked = moment()
+      // Before its answer, because what somebody agrees to there may be in the wrong language already.
+      if (name === 'seeQuestion') tell({ who: 'link_opened' }, asked)
       const result = await call(name, input)
       const whose = result.ok ? WHO[name]?.(result.data) : undefined
-      if (whose) for (const heard of watching) heard(whose, asked)
+      if (whose) tell(whose, asked)
       return result
     },
     watch(heard) {

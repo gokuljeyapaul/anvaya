@@ -3,12 +3,16 @@ import { z } from 'zod'
 import { isForPeopleOnly, wrongWithForms } from '../../scripts/app-words/check'
 import { OWN_NAMES } from '../../web/src/flows/languages'
 import type { Copy } from '../../web/src/flows/say'
-import { sentencesOf } from '../../web/src/flows/words'
-import type { Sentence } from '../../web/src/flows/words'
+import { isComplete, sentencesOf } from '../../web/src/flows/words'
+import type { LanguageFile, Sentence } from '../../web/src/flows/words'
 
 /** Every design whose words can be in other languages, which its `src/copy/index.ts` says. */
 const READY = import.meta.glob('../../web*/src/copy/index.ts', { query: '?raw', import: 'default' })
 const ENGLISH = import.meta.glob<Copy>('../../web*/src/copy/en.ts', { eager: true, import: 'en' })
+const FOR_LINKS = import.meta.glob<string[] | undefined>('../../web*/src/copy/en.ts', {
+  eager: true,
+  import: 'forLinks',
+})
 const FILES = import.meta.glob<unknown>('../../web*/src/copy/languages/*.json', { eager: true, import: 'default' })
 const folderOf = (path: string) => path.slice(0, path.indexOf('/src/copy/'))
 
@@ -16,7 +20,7 @@ const designs = Object.keys(READY).map((path) => {
   const folder = folderOf(path)
   const en = ENGLISH[`${folder}/src/copy/en.ts`]
   if (!en) throw new Error(`${folder} has no English words`)
-  return { folder, sentences: sentencesOf(en) }
+  return { folder, en, sentences: sentencesOf(en) }
 })
 const formsOf = ({ text }: Sentence) => (typeof text === 'string' ? [text] : Object.values(text))
 
@@ -103,5 +107,16 @@ describe('the files of each language', () => {
       return [...misplaced.map((at) => `${path} ${at} is only for people`), ...broken]
     })
     expect(wrong).toEqual([])
+  })
+})
+
+describe('the page behind a private link', () => {
+  it.each(designs)('$folder: is only in languages where people checked all that is agreed to', ({ folder, en }) => {
+    const listed = FOR_LINKS[`${folder}/src/copy/en.ts`] ?? []
+    const isReady = (language: string) => {
+      const file = FILES[`${folder}/src/copy/languages/${language}.json`]
+      return file !== undefined && isComplete(en, file as LanguageFile)
+    }
+    expect(listed.filter((language) => !isReady(language))).toEqual([])
   })
 })

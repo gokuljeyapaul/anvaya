@@ -11,6 +11,8 @@ export interface Memory {
 export interface ChoiceNeeds {
   /** Those the app has. */
   ours: readonly Language[]
+  /** Whether people checked what is agreed to in it. Only then it may be behind a private link. */
+  mayBeOnLinks: (language: Language) => boolean
   /** The plain one, so that this doesn't listen to itself. */
   call: Call
   overheard: Overheard
@@ -27,15 +29,21 @@ export interface ChoiceNeeds {
 type Person = Extract<Whose, { who: 'person' }>
 
 /** Which language somebody wants, and putting what they chose into their profile. */
-export function createChoice({ ours, call, overheard, phone, tab, changed, saved }: ChoiceNeeds) {
+export function createChoice({ ours, mayBeOnLinks, call, overheard, phone, tab, changed, saved }: ChoiceNeeds) {
   const ifOurs = (language: string | null | undefined) => ours.find((one) => one === language) ?? null
   /** Theirs until it is in their profile. */
   let chosen = ifOurs(tab.get())
-  let whose: Whose = { who: 'nobody' }
-  let savedAt = 0
+  let whose: Exclude<Whose, { who: 'link_opened' }> | { who: 'link'; language: null } = { who: 'nobody' }
+  /** Answers about a person from before this are too old. */
+  let since = 0
   let isSaving = false
   let hasTried = false
 
+  const mayShow = (language: Language) => whose.who !== 'link' || mayBeOnLinks(language)
+  const ifShown = (language: string | null | undefined) => {
+    const found = ifOurs(language)
+    return found && mayShow(found) ? found : null
+  }
   const personNow = (): Person | null => (whose.who === 'person' ? whose : null)
   const forget = () => {
     chosen = null
@@ -55,7 +63,7 @@ export function createChoice({ ours, call, overheard, phone, tab, changed, saved
     isSaving = true
     const isSaved = await putInProfile(call, id, language)
     isSaving = false
-    savedAt = overheard.moment()
+    since = overheard.moment()
     const person = personNow()
     if (isSaved && person?.id === id) whose = { ...person, language }
     // They may have chosen again meanwhile.
@@ -71,18 +79,28 @@ export function createChoice({ ours, call, overheard, phone, tab, changed, saved
     if (!chosen && ifOurs(person.language)) phone.set(person.language)
   }
 
-  overheard.watch((heard, asked) => {
-    // An answer from before their choice was saved still has the old one.
-    if (heard.who === 'person' && asked < savedAt) return
+  function hear(heard: Whose, asked: number): void {
+    if (heard.who === 'link_opened') {
+      since = asked
+      if (whose.who !== 'link') whose = { who: 'link', language: null }
+      return
+    }
     if (heard.who === 'person') meet(heard)
     if (heard.who === 'nobody') forget()
     whose = heard
+  }
+
+  overheard.watch((heard, asked) => {
+    // It may have the language from before their choice was saved, or be about whoever had this phone before the link.
+    if (heard.who === 'person' && asked < since) return
+    hear(heard, asked)
     if (heard.who !== 'nobody') changed()
     void save()
   })
 
   return {
-    now: () => chosen ?? (whose.who === 'nobody' ? null : ifOurs(whose.language)) ?? ifOurs(phone.get()),
+    mayShow,
+    now: () => ifShown(chosen) ?? (whose.who === 'nobody' ? null : ifShown(whose.language)) ?? ifShown(phone.get()),
     /** Once it is shown. */
     async choose(language: Language): Promise<void> {
       chosen = language

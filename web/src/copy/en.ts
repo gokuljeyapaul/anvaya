@@ -1,3 +1,4 @@
+import type { Language } from '@anvaya/shared'
 import { byPeople, say } from '../flows/say'
 
 /** Every visible English word lives here. The other languages are in `languages/`, and `index.ts` has the hooks. */
@@ -8,6 +9,7 @@ export const en = {
   /** For the globe. Each language has its own name beside this. */
   language: {
     choose: 'Language',
+    alsoStories: 'Your stories come in it too, once you are signed in.',
     byAi: 'AI translated these words, and nobody has checked them yet.',
     trouble: {
       not_loaded: 'That language did not come. Please try again.',
@@ -36,6 +38,12 @@ export const en = {
     danger: 'If you are in danger, call the emergency number where you are.',
   }),
 }
+
+/**
+ * The languages that a page behind a private link may be in: nobody can agree to what they can't read. Add one only once
+ * people checked everything in `byPeople` in it. A test looks.
+ */
+export const forLinks: Language[] = []
 
 /** For whoever translates: who reads each part, and when. */
 export const about = {

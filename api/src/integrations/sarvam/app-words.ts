@@ -6,19 +6,19 @@ import type { SarvamNeeds } from './client'
 
 /** With "medium" it thinks first, as for stories, and that counts too. */
 const MOST_WRITING = 16_000
-/** The "you" for somebody older, which is right for everybody. */
-const POLITE: Partial<Record<AppWords['to'], string>> = {
-  'ta-IN': 'நீங்கள்',
-  'hi-IN': 'आप',
-  'te-IN': 'మీరు',
-  'kn-IN': 'ನೀವು',
-  'ml-IN': 'നിങ്ങൾ',
+/** The "you" for somebody older, which is right for everybody, and the kind of form to write, where we know both. */
+const POLITE: Partial<Record<AppWords['to'], { you: string; form?: string }>> = {
+  'ta-IN': { you: 'நீங்கள்', form: 'சொல்லுங்கள், not சொல்லுங்க' },
+  'hi-IN': { you: 'आप' },
+  'te-IN': { you: 'మీరు' },
+  'kn-IN': { you: 'ನೀವು' },
+  'ml-IN': { you: 'നിങ്ങൾ' },
 }
 const names = new Intl.DisplayNames('en', { type: 'language' })
 
-const instructions = (language: string, you: string) =>
+const instructions = (language: string, { you, form }: { you: string; form?: string }) =>
   `You translate the words on the screens of Anvaya from English into ${language}. Anvaya is a private app in which a family asks its elders for their stories, hears them in their own voice, and keeps them. Whoever reads it may be 70 and may not read well.
-- Write as one speaks at home, short and warm: everyday spoken ${language}, never literary or official words. An English word that everybody says is fine, in ${language} letters.
+- Take the everyday words that everybody uses when speaking, short and warm, and never literary or official ones. But write them in simple, correctly written standard forms${form ? `, such as ${form}` : ''}: never as a dialect or a chat message spells them. An English word that everybody says is fine, in ${language} letters.
 - Speak to the reader with respect, with "${you}". Speak of others with respect too. Nobody's gender is known, so choose words that fit everybody.
 - "place" says where in the app a sentence is, and "about" what that part is for and who reads it. Read all of them first. A single word is mostly a button: write what a button says.
 - Copy whatever is in curly brackets exactly as it is, such as {from} or {name}, once each, in English letters. A name or a number comes in its place, so never join an ending to it. Build the sentence so that it needs none.
@@ -69,7 +69,7 @@ export function createAppWords(needs: SarvamNeeds): AppWordsPort {
 
 function bodyFor({ to, about, sentences }: AppWords) {
   const [short = to] = to.split('-')
-  const system = instructions(names.of(short) ?? to, POLITE[to] ?? 'the respectful "you"')
+  const system = instructions(names.of(short) ?? to, POLITE[to] ?? { you: 'the respectful "you"' })
   return {
     model: 'sarvam-105b',
     reasoning_effort: 'medium',

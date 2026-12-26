@@ -201,6 +201,7 @@ The globe changes the whole app to another language, before signing in and after
 **1. Write the English so that it can be translated,** in the design's `src/copy/en.ts`:
 
 ```ts
+import type { Language } from '@anvaya/shared'
 import { byPeople, say } from '../../../web/src/flows/say'
 
 export const en = {
@@ -211,6 +212,8 @@ export const en = {
 }
 /** For whoever translates: who reads a part, and when. */
 export const about = { title: 'On the page behind an invitation. They may not know the app yet.' }
+/** Languages in which people checked all of `byPeople`. */
+export const forLinks: Language[] = []
 ```
 
 - Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
@@ -222,14 +225,14 @@ export const about = { title: 'On the page behind an invitation. They may not kn
 ```ts
 /// <reference types="vite/client" />
 import { speakIn } from '../flows'
-import { en } from './en'
+import { en, forLinks } from './en'
 
 const ADDRESSES = import.meta.glob<string>('./languages/*.json', {
   eager: true,
   import: 'default',
   query: '?url&no-inline',
 })
-export const { useWords, useLanguage } = speakIn(en, ADDRESSES)
+export const { useWords, useLanguage } = speakIn(en, ADDRESSES, forLinks)
 ```
 
 **3. Take the words in each component,** and never import `en` there: `const words = useWords()`, then `words.send`, `words.title({ from: 'Meera' })` and `words.people({ count: 3 })`. What isn't a component gets them handed in.
@@ -260,6 +263,7 @@ function Globe() {
           {one.name}
         </button>
       ))}
+      <p>{words.language.alsoStories}</p>
       {isByAi && <p>{words.language.byAi}</p>}
       {trouble && <p role="status">{words.language.trouble[trouble]}</p>}
     </details>
@@ -271,7 +275,8 @@ function Globe() {
 - While `isByAi`, say that AI translated it. The words are in `web/src/copy/en.ts`.
 - At the very top, draw nothing while `isReady` is false, or English flashes first. That is 3 seconds at most.
 - **Which language it is, nobody has to tell it.** It listens to the requests. In this order: what was chosen in this tab, then the profile or the private link, then what this phone kept, then the languages of the phone, then English.
-- **Choosing also changes `language` in the profile,** and with it the language somebody reads stories in. If the app doesn't have that language yet, such as Marathi, the profile stays as it is. A choice behind a private link stays on that phone.
+- **Choosing also changes `language` in the profile,** and with it the language somebody reads stories in. If the app doesn't have that language yet, such as Marathi, the profile stays as it is. Say so beside the globe, as in the example. A choice behind a private link stays on that phone.
+- **Behind a private link** there are only the languages in `forLinks`, because nobody can agree to what they can't read. Otherwise that page is in English, and `options` leaves the others out. The flow sees to it, also when the list is wrong.
 - `<html lang>` and `dir` are set. A recording or a half-typed text survives a change, because nothing is loaded again.
 - For a new account or person, `state.language` is a good first choice in the field for the language.
 - Where a page can be [heard](#appa-answers), the recording stays in the language of the link.
