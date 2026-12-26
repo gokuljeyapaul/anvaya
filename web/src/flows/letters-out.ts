@@ -53,9 +53,9 @@ const isTravelling = ({ status }: Delivery) => status === 'on_its_way' || status
 
 function onTheirWay(letters: Letter[]): LetterOut[] {
   return letters
-    .map((letter) => ({ letter, travelsTo: (letter.deliveries ?? []).filter(isTravelling).toSorted(byDay) }))
+    .map((letter) => ({ letter, travelsTo: (letter.deliveries ?? []).filter(isTravelling).sort(byDay) }))
     .filter(({ travelsTo }) => travelsTo.length > 0)
-    .toSorted((one, other) => firstDay(one).localeCompare(firstDay(other)))
+    .sort((one, other) => firstDay(one).localeCompare(firstDay(other)))
 }
 
 const firstDay = ({ travelsTo: [first] }: LetterOut) => first?.landsAt ?? ''

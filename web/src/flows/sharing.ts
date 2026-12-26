@@ -55,7 +55,7 @@ const ofPost = ({ id, check, waits = [] }: Post, circleIds: CircleId[]): Shared 
 })
 
 function ofLetter({ id, check, deliveries, opensAt }: Letter, circleIds: CircleId[]): Shared {
-  const [first] = (deliveries ?? []).map(({ landsOn }) => landsOn).toSorted()
+  const [first] = (deliveries ?? []).map(({ landsOn }) => landsOn).sort()
   const waits = opensAt === undefined ? [] : circleIds.map((circleId) => ({ circleId, opensAt }))
   return {
     ...{ kind: 'letter', id, check: check ?? null, circleIds, landsOn: first ?? null },

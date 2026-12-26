@@ -19,7 +19,7 @@ export interface Country {
 /** By their names in a language, in its order. Never choose one for somebody. */
 export function countriesIn(language: Language): Country[] {
   const names = new Intl.DisplayNames([language, 'en'], { type: 'region' })
-  return CODES.map((code) => ({ code, name: names.of(code) ?? code })).toSorted((one, other) =>
+  return CODES.map((code) => ({ code, name: names.of(code) ?? code })).sort((one, other) =>
     one.name.localeCompare(other.name, language),
   )
 }

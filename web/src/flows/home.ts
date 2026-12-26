@@ -51,12 +51,12 @@ export function circlesInOrder(circles: CircleAtHome[]): CircleAtHome[] {
   const others = circles.filter(({ pinned }) => pinned === null)
   return [
     ...pinnedOf(circles),
-    ...others.toSorted((one, other) => (other.lastArrivedAt ?? '').localeCompare(one.lastArrivedAt ?? '')),
+    ...[...others].sort((one, other) => (other.lastArrivedAt ?? '').localeCompare(one.lastArrivedAt ?? '')),
   ]
 }
 
 const pinnedOf = (circles: CircleAtHome[]) =>
-  circles.filter(({ pinned }) => pinned !== null).toSorted((one, other) => Number(one.pinned) - Number(other.pinned))
+  circles.filter(({ pinned }) => pinned !== null).sort((one, other) => Number(one.pinned) - Number(other.pinned))
 
 /** At `three_pinned`, one has to go before another can come. */
 export type Pinning =
