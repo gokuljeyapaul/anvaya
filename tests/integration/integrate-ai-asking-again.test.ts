@@ -27,7 +27,7 @@ describe('asked again by each job', () => {
   it('goes on while everything is as it was', async () => {
     turns(settings.turnsInADay - 1)
     expect((await run('begin')).outputs).toContain('go=yes')
-    expect((await run('still')).outputs).toBe('go=yes\n')
+    expect((await run('still')).outputs).toMatch(/^go=yes$/m)
   })
 
   it.each<[string, () => unknown]>([
@@ -107,10 +107,11 @@ describe('asked again by each job', () => {
   })
 
   it('counts no job that only looked, and none of another day', async () => {
+    const free = 'go=yes\nspent={"run":0,"today":0}\n'
     turns(20, { conclusion: 'skipped' })
-    expect((await run('still')).outputs).toBe('go=yes\n')
+    expect((await run('still')).outputs).toBe(free)
     turns(20, { started_at: '2020-01-01T00:00:00Z' })
-    expect((await run('still')).outputs).toBe('go=yes\n')
+    expect((await run('still')).outputs).toBe(free)
   })
 
   describe('before something is written', () => {
@@ -235,6 +236,9 @@ describe('asked again by each job', () => {
     await writeFile(file, JSON.stringify({ ...state, calls: [evil] }))
     const { said } = await run('ask', { OLLAMA_API_KEY: KEY, ROUND: '2', PLAYED: 'failure' })
     expect(said).toMatch(/^Round 2\. /m)
-    expect(said).not.toMatch(/::|another model/)
+    // One order is our own: what was paid.
+    const [record, ...others] = said.split('\n').filter((line) => line.includes('::'))
+    expect([record, others]).toEqual(['::notice title=Paid at Token Factory::INR 0.0000', []])
+    expect(said).not.toMatch(/another model/)
   })
 })

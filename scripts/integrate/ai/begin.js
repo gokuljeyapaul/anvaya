@@ -1,3 +1,4 @@
+import './falls.js'
 import { designsIn } from '../designs.js'
 import { all, event, must, print, say, setting } from '../github.js'
 import { findDesign } from './design.js'

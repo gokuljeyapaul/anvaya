@@ -1,5 +1,6 @@
 import { plain } from '../untrusted.js'
 import { count } from './left.js'
+import { rupees } from './money.js'
 
 /** How we find our own comment again. */
 export const MARKER = '<!-- integrate-it-ai -->'
@@ -28,12 +29,13 @@ export function bestRound(rounds) {
  * @typedef {{ commit: string, branch: string }} Pushed
  * What a model, a design or a program said goes through `plain`, so nobody is called and nothing opens.
  * @typedef {{ remarks: import('./remarks.js').Remark[] | null, isWhole: boolean }} Backend
- * @param {{ repository: string, pushed: Pushed | null, best: Round | null, last: State | null, backend?: Backend | null, why?: string }} all
+ * @typedef {{ run: number, isExact: boolean }} Paid what this run paid, in rupees, as GitHub has it
+ * @param {{ repository: string, pushed: Pushed | null, best: Round | null, last: State | null, backend?: Backend | null, why?: string, paid?: Paid | null }} all
  *   `why` says, in our own words, why a round that gave something isn't in a branch
  */
-export function commentFor({ repository, pushed, best, last, backend = null, why = '' }) {
+export function commentFor({ repository, pushed, best, last, backend = null, why = '', paid = null }) {
   const design = last ? aboutDesign({ repository, pushed, best, last, why }) : []
-  const parts = [MARKER, ...design, ...(backend ? aboutBackend(backend) : [])]
+  const parts = [MARKER, ...design, ...(backend ? aboutBackend(backend) : []), ...aboutMoney(paid)]
   return parts.join('\n\n').slice(0, MOST_LETTERS) + '\n'
 }
 
@@ -74,6 +76,14 @@ function aboutBackend({ remarks, isWhole }) {
   const part = isWhole ? [] : ['The change is long, and it read only the first part.']
   return ['## The backend part: advice only', about, said, ...part]
 }
+
+/** @param {Paid | null} paid */
+const aboutMoney = (paid) =>
+  paid && paid.run > 0
+    ? [
+        `This run cost ${paid.isExact ? 'about' : 'at most'} ${rupees(paid.run)} at Token Factory, by list price before tax.`,
+      ]
+    : []
 
 /** @param {string} file */
 const place = (file) => `\`${String(file).replaceAll(/[^\w./-]/g, '')}\``

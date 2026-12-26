@@ -1,4 +1,4 @@
-import { ask, must, setting } from '../github.js'
+import { ask, must, Said, setting } from '../github.js'
 import { US } from './git.js'
 
 const MOST = 9
@@ -25,7 +25,7 @@ async function branchesOf(number) {
 export async function doneIn(number, sha) {
   for (const [name, end] of await branchesOf(number)) {
     const { status, body } = await ask('GET', `/compare/${encodeURIComponent(sha)}...${end}`)
-    if (status !== 200 && status !== 404) throw new Error(`GitHub answered ${String(status)} about a branch`)
+    if (status !== 200 && status !== 404) throw new Said(`GitHub answered ${String(status)} about a branch`)
     if (status === 200 && body.merge_base_commit?.sha === sha && body.ahead_by > 0) return name
   }
   return null
