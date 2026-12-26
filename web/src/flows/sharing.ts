@@ -1,6 +1,7 @@
-import type { Check, CircleId, Happened, Letter, LetterDraftId, LetterId, MediaId } from '@anvaya/shared'
+import type { Check, ChildId, CircleId, Happened, Letter, LetterDraftId, LetterId, MediaId } from '@anvaya/shared'
 import type { MemoryId, Post, PostId, SendId, Wait } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
+import { asForChild } from './for-child'
 import { newId } from './new-id'
 import type { Stopping } from './waiting'
 
@@ -14,6 +15,7 @@ export interface Written {
   draftId: LetterDraftId | null
   /** The same whenever this one thing is sent again. */
   sendId: SendId
+  forChild: ChildId | null
 }
 
 /** Something that was shared, and how it is getting on. */
@@ -67,13 +69,15 @@ const made = <T>(result: Result<T>, make: (data: T) => Shared): Result<Shared> =
 /** The only place from which a post or letter goes to circles. */
 export function createSharing(call: Call) {
   return {
-    async post({ draftId, ...written }: Written, circleIds: CircleId[]): Promise<Result<Shared>> {
-      const posted = await call('createPost', { ...written, circleIds, ...(draftId && { draftId }) })
+    async post({ draftId, forChild, ...written }: Written, circleIds: CircleId[]): Promise<Result<Shared>> {
+      const more = { ...(draftId && { draftId }), ...asForChild(forChild) }
+      const posted = await call('createPost', { ...written, circleIds, ...more })
       return made(posted, (post) => ofPost(post, circleIds))
     },
     async letter(written: Written, circleId: CircleId, sendAs: 'post' | { at: string }): Promise<Result<Shared>> {
-      const { text, mediaIds, draftId, sendId } = written
-      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, sendId, ...(draftId && { draftId }) } as const
+      const { text, mediaIds, draftId, forChild, sendId } = written
+      const more = { ...(draftId && { draftId }), ...asForChild(forChild) }
+      const letter = { circleId, to: 'everyone', text, mediaIds, sendAs, sendId, ...more } as const
       return made(await call('sendLetter', letter), (sent) => ofLetter(sent, [circleId]))
     },
     /** Who would see it there, and when. It has to be shown before they say yes. */
