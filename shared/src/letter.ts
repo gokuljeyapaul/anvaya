@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { LetterDraftId, LetterId } from './ids'
+import { CircleId, LetterDraftId, LetterId } from './ids'
 import { ForChild, Language, Media, Named, Timestamp } from './models'
 import { Check } from './safety'
 
@@ -41,6 +41,8 @@ export const Letter = z.object({
   forChild: ForChild.optional(),
   /** Null when it is for everyone in the circle. */
   to: Named.nullable(),
+  /** Where everybody has it, if the person looking is in there. Empty for one that is for one person only. */
+  circles: z.array(CircleId),
   text: z.string().nullable(),
   textFrom: TextFrom.optional(),
   /** In the order they were chosen. */

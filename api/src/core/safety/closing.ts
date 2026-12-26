@@ -5,7 +5,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
 import { createClosedFiles } from './closed-files'
 import { NOT_INTIMATE_UP_TO } from './rules'
-import type { Thing, Which } from './things'
+import type { Thing } from './things'
 
 /**
  * What was said of it as it is now. What an admin has let through since counts no more.

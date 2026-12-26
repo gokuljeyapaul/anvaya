@@ -18,7 +18,7 @@ import { createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import { besideOf, contentOf, holdThing, readThing, wasOpen } from './things'
-import type { Thing, Which } from './things'
+import type { SharedFile, Thing, Which } from './things'
 import { watched } from './watched'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds, ConcludingNeeds {
@@ -39,6 +39,8 @@ export class CheckNeeded extends Error {
 const MOST_TRIES = 5
 /** A check that goes on for longer doesn't end by itself any more. */
 const LONGEST_CHECK = '1 day'
+/** Cleaning mostly takes a moment. After these the look rests, and the next try is a minute away or more. */
+const LOOKS_AGAIN_AFTER_MS = [250, 500, 1000, 2000, 4000]
 
 const CHECK = `id, content, beside, attempts, author_id as "authorId",
   (select coalesce(wanted_name, name) from person where id = author_id) as "authorName",
@@ -110,8 +112,20 @@ export function createChecking(needs: CheckingNeeds) {
     looking.at(thing).catch(async (error: unknown) => {
       if (!(error instanceof NotCleanedYet)) throw error
       await cleanFiles()
-      return looking.at({ ...thing, files: (await readThing(db, which))?.files ?? [] })
+      return looking.at({ ...thing, files: await filesOnceClean(which) })
     })
+
+  /** Another request may be cleaning them right now, and then there was nothing left for us to clean. */
+  async function filesOnceClean(which: Which): Promise<SharedFile[]> {
+    const read = async () => (await readThing(db, which))?.files ?? []
+    let files = await read()
+    for (const ms of LOOKS_AGAIN_AFTER_MS) {
+      if (files.every(({ status }) => status !== 'waiting')) break
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      files = await read()
+    }
+    return files
+  }
 
   /** An admin who let it through never saw what is beside it, so then that counts by itself. */
   async function lookAtAll(which: Which, thing: Thing, check: Check): Promise<boolean> {

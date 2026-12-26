@@ -46,6 +46,9 @@ export const safety = {
   }),
   report: byPeople({
     open: 'Something is wrong here',
+    /** Where a question and its story stand on one page, so that a screen reader can tell them apart. */
+    openQuestion: 'Something is wrong with this question',
+    openStory: 'Something is wrong with this story',
     openName: {
       person: 'Something is wrong with this name or picture',
       circle: 'Something is wrong with the name of this circle',

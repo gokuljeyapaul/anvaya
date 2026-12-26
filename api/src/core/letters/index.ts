@@ -1,4 +1,4 @@
-import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, Letter, LetterDraftId, LetterId, MediaId, Output, PersonId } from '@anvaya/shared'
 import { saidNotThem } from '../../access/knowing'
 import { hasLanded, isOnItsWay, waitsForItsSender } from '../../access/seeing-letters'
 import { hasBlocked, OWN_CITY } from '../../access/safe'
@@ -15,7 +15,7 @@ import { createDrafts, orUnusable } from './drafts'
 import { createLanding, waitForAChild } from './landing'
 import type { LandingNeeds } from './landing'
 import { NOBODYS } from './leaving'
-import { landedFor, readEnvelopes, readLetters } from './reading'
+import { countSentOnTheWay, landedFor, readEnvelopes, readLetters } from './reading'
 import { createTranslations } from './translations'
 import { landingsOf } from './when'
 import type { Correspondent, Landing, Landings, LetterTimes } from './when'
@@ -135,7 +135,14 @@ export function createLetters(needs: LettersNeeds) {
 
     see: (viewer: PersonId, letterId: LetterId) => see(viewer, letterId),
     /** Still to land for them. Says nothing of what is inside. */
-    onTheWay: (reader: PersonId) => readEnvelopes(db, reader, now()),
+    /** What is coming to somebody, and how many of their own are still going. */
+    async onTheWay(person: PersonId): Promise<Output<'seeEnvelopes'>> {
+      const [items, sentOnTheWay] = await Promise.all([
+        readEnvelopes(db, person, now()),
+        countSentOnTheWay(db, person, now()),
+      ])
+      return { items, next: null, ...(sentOnTheWay > 0 && { sentOnTheWay }) }
+    },
 
     /** For its sender. One that waits for their yes has reached nobody yet. Whoever would have told its reader is waited for, so it can't land and be gone as well. */
     async takeBack(letterId: LetterId): Promise<'taken_back' | 'letter_landed' | 'not_found'> {
