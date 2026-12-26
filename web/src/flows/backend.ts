@@ -25,3 +25,4 @@ export const backend = (secrets: Pick<ClientOptions, 'linkToken' | 'invitationTo
 export const call = backend()
 /** One for the whole page, however many flows are open. */
 export const truePage = createTruePage({ call, overheard, childsPhone })
+overheard.watchSeen(truePage.seen)

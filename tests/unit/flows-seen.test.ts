@@ -59,7 +59,7 @@ describe('a list beside what was opened from it', () => {
 
   it('is no longer new in a circle', async () => {
     const { call, joins, opensPost } = beside()
-    const circle = createCircle({ call, circleId: 'home' as never })
+    const circle = createCircle({ call, circleId: 'home' as never, everyMs: 10_000 })
     await joins(circle)
     await opensPost()
     const now = circle.now()
@@ -70,7 +70,7 @@ describe('a list beside what was opened from it', () => {
     const { call, joins, asked } = beside({ markHeard: yes({ done: true }) })
     await joins(createHome(call))
     const before = asked('seeNews')
-    await call('markHeard', { threadId: 't' as never, turnId: 's' as never })
+    await call('markHeard', { threadId: 't', turnId: 's' })
     await vi.advanceTimersByTimeAsync(0)
     expect(asked('seeNews')).toBe(before + 1)
   })
