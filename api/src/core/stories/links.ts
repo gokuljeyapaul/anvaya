@@ -180,12 +180,12 @@ export async function cancelUnused(tx: DatabasePort, threadId: ThreadId): Promis
   endFor(tx, holders)
 }
 
-/** Whoever made them leaves the circle, or doesn't run it any more. The links open nothing then, though they still count. */
-export async function stopLinksOf(tx: DatabasePort, maker: PersonId, circleId: CircleId): Promise<void> {
+/** Whoever made them leaves the circle, or doesn't run it any more. Without a circle: an admin has closed their account. The links open nothing then, though they still count. */
+export async function stopLinksOf(tx: DatabasePort, maker: PersonId, circleId?: CircleId): Promise<void> {
   const holders = await tx.query<{ id: PersonId }>(
     `select link.person_id as id from link join thread on thread.id = link.thread_id
-      where thread.asked_by = $1 and thread.circle_id = $2 and used_at is null and cancelled_at is null and expires_at > now()`,
-    [maker, circleId],
+      where thread.asked_by = $1 and thread.circle_id = coalesce($2, thread.circle_id) and used_at is null and cancelled_at is null and expires_at > now()`,
+    [maker, circleId ?? null],
   )
   endFor(tx, holders)
 }

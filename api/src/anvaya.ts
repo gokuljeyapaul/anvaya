@@ -105,6 +105,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   })
   const admins = createAdmins({
     ...common,
+    ...forWaiting,
     files,
     trash,
     signIn,
