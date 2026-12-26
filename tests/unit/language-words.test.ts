@@ -95,6 +95,16 @@ describe('a translation', () => {
     expect([words.agree, words.help.text, langs.help.text]).toEqual(['I agree', 'Help is here.', 'en-IN'])
   })
 
+  it('that a machine added after a person was done is English until somebody has read it', () => {
+    const sentences = { go: { en: 'Send', to: 'क' }, 'steps.1': { en: 'Listen.', to: 'ङ', unread: true as const } }
+    const said = (checked: string | null) =>
+      wordsFrom({ ...en, steps: ['Open it.', 'Listen.'] }, { ...HINDI, byAi: { checked, sentences } })
+    const { words, langs } = said('2026-12-26')
+    expect([words.go, words.steps[1], langs.go, langs.steps[1]]).toEqual(['क', 'Listen.', undefined, 'en-IN'])
+    // Nobody has read any of it yet, so there is nothing to tell apart.
+    expect([said(null).words.go, said(null).words.steps[1]]).toEqual(['क', 'ङ'])
+  })
+
   it('that is still missing leaves English', () => {
     const byAi = { checked: null, sentences: { go: { en: 'Send', to: null } } }
     expect(wordsFrom(en, { ...HINDI, byAi }).words.go).toBe('Send')
@@ -123,6 +133,9 @@ describe('what is agreed to', () => {
     expect(withPeople({ checked: null, sentences })).toBe(false)
     expect(withPeople({ checked, sentences: { ...sentences, agree: { en: 'I agree', to: null } } })).toBe(false)
     expect(withPeople({ checked, sentences: { ...sentences, agree: { en: 'I said yes', to: 'ச' } } })).toBe(false)
+    expect(withPeople({ checked, sentences: { ...sentences, agree: { en: 'I agree', to: 'ச', unread: true } } })).toBe(
+      false,
+    )
   })
 })
 

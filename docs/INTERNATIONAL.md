@@ -53,7 +53,9 @@ Sarvam's chat model costs less than Sarvam Translate, and that one can't be told
 
 For a fluent reader. The file has the English and the translation of each sentence beside each other.
 
-- `byAi`: correct what is wrong in `to`. When all of it was read, write the day into `checked`. The app then no longer says that AI translated it. When a machine adds a sentence, `checked` goes back to `null`, and only the new sentences have `"unread": true`: the others need no second reading. If you stop halfway, take out `unread` where you are done. Otherwise leave the marks, they go by themselves.
+- `byAi`: correct what is wrong in `to`, and take out `"unread": true` wherever you have read a sentence. You can stop and go on whenever you like.
+- **The first time,** write the day into `checked` when all of it was read. From then on the language can be offered, and the app no longer says that AI translated it. **The marks have to go with it:** whatever still has `unread` beside a day stays English. If every sentence still has it, the tests and `translate-app` say so.
+- **Later,** the day stays. When a machine adds a sentence, only that one has `unread`, and people see it in English until you have read it.
 - `byPeople`: write what is `null`. Leave out nothing. Nothing of it is shown before its own `checked` has a day. After that, set it back to `null` yourself if you change something that nobody has read.
 - Leave `{name}` and the like as they are. `one` is for exactly 1, and `other` for the rest.
 
