@@ -111,8 +111,16 @@ Someone who already has an account returns, usually from a link.
 - **8.5** Signing out, or being removed from a circle, ends access at once.
 - **8.6** Someone with a passkey signs in without typing anything.
 - **8.7** Choosing a new password by email leaves whoever was in before with nothing: no phone, no passkey and no recovery code.
-- **8.9** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline.
-- **8.10** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards.
+- **8.9** What is new goes by when somebody could first hear it. A story confirmed days after it was told comes first, as on their timeline. What was there before they came into the circle isn’t new.
+- **8.10** Only what somebody has seen stops being new. A reply that comes while they listen is still new afterwards. What waits for them alone, such as a question from before they joined, is new until then too.
+- **8.11** A post, a letter or a memory from somebody else is new until this person has opened it. Nobody else is ever told whether they have.
+- **8.12** What is their own is never new, nor what came before they were in the circle, unless it is for them alone, nor what they can’t see. A letter is new once it has landed.
+
+What somebody has opened is kept only so that it isn't shown to them as new again. No answer, email or report tells anybody else, not the writer, not a core member, and not by a count or a time. It goes with the thing itself, with their account, and when they leave the circle or it closes. Coming back, they begin afresh: nothing from before is new.
+
+For them alone are the conversations they are one of the two people in, and letters to them and not to everyone. Those wait however long it takes them to join.
+
+The news holds only what is said in conversations. Its entries belong to a thread, and are what the voice helper plays. Posts, letters and memories say `isNew` on the timeline.
 
 ### 9. Invite more family
 
@@ -174,7 +182,7 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.15** For each of their circles they are told when something last arrived there, and whether something there is new for them. What they can’t see changes neither, not even the time.
 - **11.16** One person can be in up to 30 circles, which is a setting. After that they can’t start or join another, and are told why. An invitation stays good until they have left one.
 
-What arrived is what the timeline of that circle shows this person, their own things among it. A letter to only some isn’t on it. New is the same as in the news on Home (8.9 and 8.10): what somebody else asked, told or replied, until they have heard it.
+What arrived is what the timeline of that circle shows this person, their own things among it. A letter to only some isn’t on it. New is whatever on that timeline is new to them: what somebody else asked, told or replied, until they have heard it (8.9 and 8.10), and what somebody else posted, wrote to everyone or shared as a memory, until they have opened it (8.11 and 8.12). A letter to only some is marked as new on their own timeline.
 
 ### 12. Media
 
@@ -571,7 +579,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Memories     | memory, memory_circle, memory_thing                                                                                                   |
 | Voices       | voice, voice_circle                                                                                                                   |
 | Readings     | reading                                                                                                                               |
-| Timelines    | timeline_key                                                                                                                          |
+| Timelines    | timeline_key, seen                                                                                                                    |
 | Theatre      | show_choice                                                                                                                           |
 | Words        | kept_word, word_keeper                                                                                                                |
 | Consent      | consent                                                                                                                               |
