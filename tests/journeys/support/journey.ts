@@ -1,7 +1,7 @@
 import type { Language } from '@anvaya/shared'
 import { it } from 'vitest'
 import { noteRules } from './covered'
-import { NEEDS } from './place'
+import { NEEDS, onlyWithItsNeeds } from './place'
 import type { Need, Place } from './place'
 import { goesHome, joins, joinsWithPasskey, opensAccount, opensAccountWithPasskey, phoneIn } from './person'
 import type { Around, Person } from './person'
@@ -31,7 +31,8 @@ interface About {
 }
 type Tells = (journey: Journey) => Promise<void>
 
-const LONG = 180_000
+/** With others beside it, and a database far away. */
+const LONG = 300_000
 const some = () => crypto.getRandomValues(new Uint16Array(1))[0]?.toString(16) ?? '0'
 
 export function journeyIn(place: Place, onSay: (what: string) => void = () => undefined): Journey {
@@ -64,42 +65,56 @@ export interface Setting {
   /** A folder for what every journey leaves behind. The next release is tried on it. */
   keepsIn?: string | undefined
   tells: boolean
+  /** Only collects the journeys, for whoever wants them in another order. */
+  collects?: boolean
 }
 let setting: Setting | undefined
 export const setOutFrom = (chosen: Setting) => {
   setting = chosen
 }
 
+/** The journeys that were only collected, those with one of these names before the others. */
+export function collected(first: string[]): { name: string; run: () => void }[] {
+  const isFirst = ({ name }: { name: string }) => first.includes(name)
+  return [...waiting.filter(isFirst), ...waiting.filter((one) => !isFirst(one))]
+}
+const waiting: { name: string; run: () => void }[] = []
+
 /** One use case from beginning to end, told as it happens. */
 export function journey(title: string, { rules, needs = [] }: About, tells: Tells): void {
   noteRules(rules)
-  it(
-    `${title} (${rules.join(', ')})`,
-    async (context) => {
-      if (!setting) throw new Error('Journeys are run by all.test.ts')
-      const place = await setting.opens()
-      const missing = needs.filter((need) => !place.has.has(need)).map((need) => NEEDS[need])
-      if (missing.length > 0) context.skip(`Left out here, because ${missing.join(', and ')}.`)
+  const name = `${title} (${rules.join(', ')})`
+  const run = () => {
+    it(
+      name,
+      async (context) => {
+        if (!setting) throw new Error('Journeys are run by all.test.ts')
+        const place = await setting.opens()
+        const missing = needs.filter((need) => !place.has.has(need)).map((need) => NEEDS[need])
+        if (missing.length > 0) context.skip(`Left out here, because ${missing.join(', and ')}.`)
 
-      const told: string[] = []
-      const wrong: unknown[] = []
-      const journey = journeyIn(place, (what) => told.push(what))
-      try {
-        await tells(journey)
-        place.isWell()
-        await keeps(place, setting.keepsIn)
-      } catch (error) {
-        if (error instanceof Error) error.message = `${asList(told)}\n\nand then: ${error.message}`
-        wrong.push(error)
-      }
-      if (setting.tells) process.stdout.write(`\n${title}\n${asList(told)}\n`)
-      if (setting.staysAfterwards)
-        await goesHome(journey, journey.everybody).catch((error: unknown) => wrong.push(error))
-      if (wrong.length > 1) throw new AggregateError(wrong, wrong.map(String).join('\n\n'))
-      if (wrong.length > 0) throw wrong[0]
-    },
-    LONG,
-  )
+        const told: string[] = []
+        const wrong: unknown[] = []
+        const journey = journeyIn(onlyWithItsNeeds(place, needs), (what) => told.push(what))
+        try {
+          await tells(journey)
+          place.isWell()
+          await keeps(place, setting.keepsIn)
+        } catch (error) {
+          if (error instanceof Error) error.message = `${asList(told)}\n\nand then: ${error.message}`
+          wrong.push(error)
+        }
+        if (setting.tells) process.stdout.write(`\n${title}\n${asList(told)}\n`)
+        if (setting.staysAfterwards)
+          await goesHome(journey, journey.everybody).catch((error: unknown) => wrong.push(error))
+        if (wrong.length > 1) throw new AggregateError(wrong, wrong.map(String).join('\n\n'))
+        if (wrong.length > 0) throw wrong[0]
+      },
+      LONG,
+    )
+  }
+  if (setting?.collects) waiting.push({ name, run })
+  else run()
 }
 
 const keeps = async (place: Place, folder?: string) => {
