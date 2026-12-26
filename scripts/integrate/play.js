@@ -70,7 +70,8 @@ export async function play(
   await tab.ask('Page.navigate', { url })
 
   for (const [i, step] of steps.entries()) {
-    const n = i + 1
+    // By what is seen, so that the film has no numbers missing.
+    const n = take.steps.length + 1
     onStep(n)
     const from = now()
     if (step.elsewhere && newPhone) {
@@ -86,26 +87,28 @@ export async function play(
     const until = step.optional ? steps.findIndex((other, at) => at > i && !other.optional) : i
     const names = steps.slice(i, until + 1).map(({ name }) => name)
     const found = await waitFor(tab, names, step.named, patience, pace)
-    if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
+    // How the first page comes is of no interest, however short it is.
+    if (n === 1) take.waits = [{ from: 0, to: now() }]
+    else if (now() - from > LONG_MS) take.waits.push({ from: from + LONG_MS / 2, to: now() })
     if (found && found.name !== step.name) continue
     const { name, says } = found ? step : (steps[until] ?? step)
-    const played = { n: found ? n : until + 1, name, says, at: now(), still: now() }
+    const played = { n, name, says, at: now(), still: now() }
     take.steps.push(played)
     if (!found) {
-      take.stoppedAt = played.n
-      await mark(tab, take, played.n)
+      take.stoppedAt = n
+      await mark(tab, take, n)
       await pause(readingTime(says))
       played.still = now()
       break
     }
-    await inPage(tab, showRing, found)
+    await inPage(tab, showRing, found.isRound)
     const reads = readingTime(step.says)
     await pause(reads * 0.5)
     await mark(tab, take, n)
     if (step.does === 'write' && found.isField) await write(tab, found, step.words ?? '', pace)
     played.still = now()
     if (step.does === 'see') take.link ??= linkIn(found.says, new URL(url).origin)
-    else await tap(tab, found)
+    else await tap(tab, (await inPage(tab, findStep, [step.name], step.named).catch(() => null)) ?? found)
     await pause(250)
     await inPage(tab, hideRing).catch(() => {})
     await sleep(step.stays ?? 0)
@@ -136,10 +139,17 @@ async function prepare({ ask, on }, take, folder, begun) {
   })
 }
 
-/** @param {Tab} tab */
-function startFilming({ ask }) {
+/** For a moment while the first page comes, Chrome can't. @param {Tab} tab */
+async function startFilming({ ask }) {
   const [maxWidth, maxHeight] = [PHONE.width * PHONE.scale, PHONE.height * PHONE.scale]
-  return ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
+  for (let left = 30; ; left -= 1) {
+    try {
+      return await ask('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight })
+    } catch (error) {
+      if (left === 0) throw error
+      await sleep(LOOKS_EVERY_MS)
+    }
+  }
 }
 
 /** @param {Tab} tab @param {string[]} names @param {string | undefined} named @param {number} patience @param {number} pace */

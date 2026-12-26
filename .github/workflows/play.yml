@@ -53,10 +53,11 @@ jobs:
       - name: Put the changes on top
         if: inputs.patch != ''
         run: git apply --index "$RUNNER_TEMP/patch/changes.patch"
+      # Nothing is kept from here for other runs: what this code leaves behind could reach a deploy with live keys.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
       # Chrome is there already. The letters are for Tamil and our other languages.
       - name: Get what films are made with

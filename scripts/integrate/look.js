@@ -21,6 +21,8 @@ export function findStep(names, named) {
     if (!step) continue
     const field = step.matches(TYPED) ? step : step.querySelector(TYPED)
     const thing = field ?? step
+    for (const old of document.querySelectorAll('[data-integrate-it=here]')) old.removeAttribute('data-integrate-it')
+    thing.setAttribute('data-integrate-it', 'here')
     let box = thing.getBoundingClientRect()
     if (box.top < 0 || box.bottom > innerHeight) {
       thing.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -35,30 +37,34 @@ export function findStep(names, named) {
   return null
 }
 
-/** Shows softly what is meant. It is beside the page, and nothing can tap it. */
-export function showRing(/** @type {any} */ { x, y, width, height, isRound }) {
+/** Shows softly what is meant, and stays with it when the page moves. It is beside the page, and nothing can tap it. */
+export function showRing(/** @type {boolean} */ isRound) {
+  const thing = document.querySelector('[data-integrate-it=here]')
+  if (!thing) return
   const ring = document.createElement('div')
-  ring.setAttribute('data-integrate-it', '')
+  ring.setAttribute('data-integrate-it', 'ring')
   ring.setAttribute('aria-hidden', 'true')
-  const radius = isRound ? `${height / 2 + 6}px` : '22px'
   Object.assign(ring.style, {
-    ...{
-      position: 'fixed',
-      left: `${x - 6}px`,
-      top: `${y - 6}px`,
-      width: `${width + 12}px`,
-      height: `${height + 12}px`,
-    },
-    ...{ boxSizing: 'border-box', border: '3px solid #c8643c', borderRadius: radius, pointerEvents: 'none' },
+    ...{ position: 'fixed', boxSizing: 'border-box', border: '3px solid #c8643c', pointerEvents: 'none' },
     ...{ zIndex: '2147483647', opacity: '0', transition: 'opacity 300ms ease, transform 300ms ease' },
     ...{ transform: 'scale(1.04)', boxShadow: '0 0 0 6px rgb(200 100 60 / 18%)' },
   })
+  const follow = () => {
+    const { x, y, width, height } = thing.getBoundingClientRect()
+    const place = { left: x - 6, top: y - 6, width: width + 12, height: height + 12 }
+    for (const [name, value] of Object.entries(place)) ring.style.setProperty(name, `${value}px`)
+    ring.style.borderRadius = isRound ? `${height / 2 + 6}px` : '22px'
+    // What is gone needs no ring.
+    if (!thing.isConnected) ring.remove()
+    if (ring.isConnected) window.requestAnimationFrame(follow)
+  }
   document.documentElement.append(ring)
+  follow()
   window.requestAnimationFrame(() => Object.assign(ring.style, { opacity: '1', transform: 'none' }))
 }
 
 export function hideRing() {
-  for (const ring of document.querySelectorAll('[data-integrate-it]')) ring.remove()
+  for (const ring of document.querySelectorAll('[data-integrate-it=ring]')) ring.remove()
 }
 
 /** What a designer marked as missing in the backend, where somebody can see it. */
