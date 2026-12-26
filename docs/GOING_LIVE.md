@@ -188,20 +188,21 @@ If it stops, its last line says why. Put that right, and run it again. It can be
 
 3. When it is green, delete the token for setting up **in both places**: at Cloudflare, under **API tokens**, and on GitHub, the secret `CLOUDFLARE_SETUP_TOKEN`.
 
-## 7. Deploy
+## 7. Release, then deploy
 
-1. On GitHub, open **Actions**, then **Deploy**, then **Run workflow**, on `main`.
-2. Wait. It runs every test, makes the tables, checks the connection, puts Anvaya on the internet, and asks whether it is well. It is stopped after 30 minutes.
-3. Open `https://anvaya.dabll.ing/api/health`. It should say `{"ok":true}`.
+1. On GitHub, open **Actions**, then **Release**, then **Run workflow**, on `main`, and choose **release**. It tests everything and makes `v0.1.0`. Nothing is online yet.
+2. Read the note, which both owners are told of.
+3. Open **Actions**, then **Deploy**, then **Run workflow**, on `main`. Leave the tag empty for the newest release. It makes the tables, checks the connection, puts Anvaya on the internet, asks whether it is well, and lets a made-up family try it once.
+4. Open `https://anvaya.dabll.ing/api/health`. It should say `{"ok":true,"version":"v0.1.0"}`.
 
-Nothing goes live unless every step before it worked. If only the last one fails, the address may still be waiting for its certificate: open it yourself a few minutes later.
+[RELEASING.md](RELEASING.md) says what each of them does, and what to do when it goes wrong. The first time, nothing was live before, so nothing can be put back: when only the last steps fail, the address may still be waiting for its certificate. Run **Deploy** again a few minutes later.
 
 ## 8. The same day
 
 1. On GitHub, run **Clean up** once, with the choice **show**. It only says what it would clear.
 2. At Cloudflare, open the Worker called `anvaya`, and look at its logs for errors.
 
-Then see whether it all works, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
+**Deploy** has let a made-up family try it. To do that again, on a computer with the repository: `npm run try-live -- https://anvaya.dabll.ing`. It needs no key. A made-up family signs up, asks, answers aloud and listens, a neighbour is refused, and then all of them are gone again. It takes a few minutes at most, and costs less than half a rupee at Sarvam. Each run opens two accounts, so one internet connection has five runs a day. If the last line says no, somebody made up is still there: see [Start fresh](#starting-afresh-before-families-come).
 
 Then try everything yourselves, at the real address. Everything you made can go again: see [Start fresh](#starting-afresh-before-families-come). **Before the first family comes, run Families are here.**
 
@@ -333,7 +334,7 @@ To have another person agree each time, make an environment called `start-fresh`
 
 **Environment variable:** `EMAIL`. Left out, there is no email. `resend` turns it on.
 
-**Repository variable:** `TEASER`. Left out, the teaser isn't published. `on` turns it on.
+**Repository variables:** `TEASER`. Left out, the teaser isn't published. `on` turns it on. `LIVE_TEST`: with `required`, nothing is released without a live test on the testing place. Set it before families come.
 
 Everything else is in [api/wrangler.jsonc](../api/wrangler.jsonc), and is no secret.
 
@@ -355,7 +356,7 @@ Some of those hold down what the AI costs:
 
 `NEW_ACCOUNTS_DAILY_MAX` is how many accounts can be opened in a day, by everybody together. A good invitation still works after that. `NEW_ACCOUNTS_NETWORK_MAX` is how many of them can come from one internet connection, invited or not.
 
-Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, such as a wedding, an office or a hall with judges, because they all share one connection. Phone companies also put thousands of people behind one, so raise it too when strangers are turned away. If more than 200 may come in a day, raise `NEW_ACCOUNTS_DAILY_MAX` as well. Then run **Deploy**. Put them back afterwards, because they stop programs that open accounts without end.
+Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, such as a wedding, an office or a hall with judges, because they all share one connection. Phone companies also put thousands of people behind one, so raise it too when strangers are turned away. If more than 200 may come in a day, raise `NEW_ACCOUNTS_DAILY_MAX` as well. Then run **Release** and **Deploy**, because these are part of the code. Put them back afterwards, because they stop programs that open accounts without end.
 
 ## When something changes later
 
@@ -365,7 +366,7 @@ Raise `NEW_ACCOUNTS_NETWORK_MAX` before many people open accounts in one place, 
 - **The database or the bucket was replaced by another one:** both hold the same made-up id, so no clean-up removes anything while they differ. Put the right two together again.
 - **Any other key:** save it, then run **Deploy**.
 - **Before the first real person makes a passkey:** be sure of the address. Passkeys belong to `anvaya.dabll.ing`, and every one of them stops working if it changes. A password still works.
-- **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Set up** and **Deploy**. While there is only the teaser, run **Teaser** instead, and remove the old address from the Worker `anvaya-teaser` at Cloudflare, under **Domains**.
+- **Another address:** change `WEB_ORIGIN` and `routes` in `api/wrangler.jsonc`, and the address in `api/r2-cors.json`. Then run **Release**, **Set up** and **Deploy**. While there is only the teaser, run **Teaser** instead, and remove the old address from the Worker `anvaya-teaser` at Cloudflare, under **Domains**.
 
 ## What isn't proven
 
@@ -388,7 +389,9 @@ No real account existed while this was built. The first run is the first real te
 
 - Whether the four permissions of the token for deployments are enough.
 - The new address, its certificate, and `dabll.ing/anvaya`.
-- Whether the tests and the deployment fit into 30 minutes on GitHub.
+- Whether the deployment fits into 30 minutes on GitHub.
+- Whether Cloudflare lists and puts back versions as its published description says, and whether the token for deployments may do that.
+- Whether GitHub hands the keys of `staging` to **Live test** when **Release** calls it.
 
 **Running, on Cloudflare's free plan**
 
