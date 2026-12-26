@@ -1,4 +1,4 @@
-import type { Circle, CircleId, Member, Named, NewsItem, Profile, ThreadCard } from '@anvaya/shared'
+import type { Circle, Envelope, Member, Named, NewsItem, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { together } from './together'
 
@@ -7,27 +7,20 @@ export interface Home {
   circles: Circle[]
   /** What they haven't heard yet, the last to reach them first. */
   news: NewsItem[]
+  /** Letters to them that haven't landed. Only who each is from, and the day it comes. */
+  envelopes: Envelope[]
 }
 
 export async function loadHome(call: Call): Promise<Result<Home>> {
+  const coming = call('seeEnvelopes', {})
   const all = await together(call('seeProfile', {}), call('seeCircles', {}), call('seeNews', {}))
   if (!all.ok) return all
+  const envelopes = await coming
   const [me, circles, news] = all.data
-  return { ok: true, data: { me, circles: circles.items, news: news.items } }
-}
-
-export interface CirclePage {
-  me: Profile
-  circle: Circle
-  /** The last ones asked, as far as this person may hear something in them. */
-  questions: ThreadCard[]
-}
-
-export async function loadCircle(call: Call, circleId: CircleId): Promise<Result<CirclePage>> {
-  const all = await together(call('seeProfile', {}), call('seeCircle', { circleId }), call('seeThreads', { circleId }))
-  if (!all.ok) return all
-  const [me, circle, questions] = all.data
-  return { ok: true, data: { me, circle, questions: questions.items } }
+  return {
+    ok: true,
+    data: { me, circles: circles.items, news: news.items, envelopes: envelopes.ok ? envelopes.data.items : [] },
+  }
 }
 
 /** What the person looking calls somebody, such as "Appa", or else their own name. Null once they closed their account. */
