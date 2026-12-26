@@ -84,7 +84,7 @@ export function Asked({ question, page: { me, sound }, flow }: Pick<Props, 'page
         {forChild && <p className="soft">{copy.forChild({ name: forChild.name })}</p>}
         <SoundTrouble sound={sound} what={id} />
       </div>
-      <SomethingWrong what={{ kind: 'turn', id }} by={question.author} me={me} />
+      <SomethingWrong what={{ kind: 'turn', id }} by={question.author} me={me} says="openQuestion" />
     </>
   )
 }
@@ -135,7 +135,7 @@ function Told(props: ToldProps) {
       {part.mayConfirm && <Confirm story={story} name={name} page={page} flow={flow} />}
       {isMain && isHeard(story) && <p lang={langs.listen.confirm.done}>{copy.listen.confirm.done}</p>}
       {story.hasAudio && isHeard(story) && <OntoAShelf storyId={story.id} />}
-      <SomethingWrong what={what} by={story.author} me={page.me} />
+      <SomethingWrong what={what} by={story.author} me={page.me} says="openStory" />
     </>
   )
 }
