@@ -15,11 +15,13 @@ const RESULT_MAX = 500_000
  *
  * @param {{ folder: string, run: string, at: string | null }} where `at` is where its files will be. Null when nothing
  * is released, so nothing may lead there
- * @returns {{ played: number, all: number, help: string, text: string }} `help` is how that check went, as in a table
+ * @returns {{ played: number, all: number, isMade: boolean, help: string, text: string }} `help` is how that check
+ * went, as in a table
  */
 export function filmOf({ folder, run, at }) {
   const none = (/** @type {string} */ why) => ({
     played: 0,
+    isMade: false,
     all: WATCHED.length,
     help: 'skipped',
     text: `There is no film: ${why}`,
@@ -38,6 +40,7 @@ export function filmOf({ folder, run, at }) {
   const text = [...withoutHelp([design], [DESIGN]), about, BEGINS, ...short.slice(1), ...pictures, ENDS].join('\n\n')
   return {
     played,
+    isMade: true,
     all: WATCHED.length,
     help: howIsHelp(design.flows.find(({ id }) => id === 'help')),
     text: at === null ? `${text}\n\n[The run](${run}) has the film for 7 days.` : text,
