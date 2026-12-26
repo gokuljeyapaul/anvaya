@@ -1,5 +1,5 @@
 import { PersonId } from '@anvaya/shared'
-import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
+import type { Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
 import { closedForAdmins, isOpenChildCase, isOfItsFiles } from '../../access/decided'
 import { ONLY_IF_OPENED } from '../../access/opened'
@@ -10,6 +10,7 @@ import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import { answer } from './answering'
 import type { Case, NoCase } from './case'
+import { disputeOnce } from './disputing'
 import type { TellAdmins } from './opening'
 import { createHolds } from './holds'
 import { writeDown } from './records'
@@ -25,12 +26,8 @@ export interface DecidingNeeds {
   wake: () => void
 }
 
-const MOST_DISPUTES = 2
 /** As many as somebody can report. */
 const DAILY_MAX = 10
-
-/** What waits only for an admin has a status of its own, and its author gets it out of that by nothing they do. */
-const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
 export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
@@ -189,58 +186,18 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     /** By its author, about what it says now. Repeating it changes nothing, and nor does a third time. */
     async dispute(author: PersonId, { what }: Input<'dispute'>): Promise<'disputed' | 'not_found' | 'too_many_tries'> {
       const limit = { kind: 'dispute', of: author, most: DAILY_MAX }
-      const work = () => db.transaction((tx) => disputeOnce(tx, author, what))
+      const work = () => db.transaction((tx) => disputeOnce(tx, { linkSecret, tellAdmins }, author, what))
       const outcome = await counting.within([limit], work, (done) => done === 'disputed')
       wake()
       return outcome === 'nothing_new' ? 'disputed' : outcome
     },
   }
-
-  async function disputeOnce(tx: DatabasePort, author: PersonId, what: SafetyThing) {
-    await holdThing(tx, what)
-    const [check] = await tx.query<Held>(
-      `select id, status, content, about from safety_check where ${what.kind}_id = $1 and author_id = $2 for update`,
-      [what.id, author],
-    )
-    const thing = check && (await readThing(tx, what))
-    if (!thing) return 'not_found'
-    if (['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(check.status))
-      return 'nothing_new'
-    // Asked first, so that repeating it doesn't make an admin look again.
-    if (!(await mayDispute(tx, what.id, check.content))) return 'nothing_new'
-    const caseId = await tellAdmins(tx, { ...thing, author, content: check.content, about: check.about }, 'disputed')
-    const [disputed] = await tx.query<Pick<AdminCase, 'decision'>>(
-      'update admin_case set disputes = disputes + 1, is_disputed = true where id = $1 returning decision',
-      [caseId],
-    )
-    await tx.query(`update safety_check set status = ${DISPUTED}, disputed_from = status where id = $1`, [check.id])
-    if (disputed && disputed.decision !== 'waiting') await tellAdmins.again(tx, caseId)
-    return 'disputed'
-  }
-}
-
-/** Once and once more, and not while an admin hasn't answered the last time. */
-async function mayDispute(tx: DatabasePort, thingId: string, content: string): Promise<boolean> {
-  const over = await tx.query(
-    `select 1 from (select disputes, is_disputed and decision = 'waiting' as waits
-                      from admin_case where thing_id = $1 and content = $2 for update) before
-      where waits or disputes >= $3`,
-    [thingId, content, MOST_DISPUTES],
-  )
-  return over.length === 0
 }
 
 /** While it says what the case is about. */
 interface Looked {
   check: { id: string; status: string }
   thing: Thing
-}
-
-interface Held {
-  id: string
-  status: string
-  content: string
-  about: AdminCase['about']
 }
 
 /** Nothing of an order may stay behind when whoever took it is part of it. */

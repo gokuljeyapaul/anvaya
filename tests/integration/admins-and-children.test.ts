@@ -58,17 +58,20 @@ it('one report about a child waits for an admin, and nothing its author does end
   must(await changePost(arjun.call, id, { text: 'Only the moon' }))
   await looksHeld()
   must(await dispute(arjun.call, postOf(id)))
-  expect((await onlyCase(call)).id).toBe(caseId)
+  // About what it says today, because the old words have had their answer.
+  const { id: newer } = await onlyCase(call)
+  expect(newer).not.toBe(caseId)
+  must(await changePost(arjun.call, id, { text: 'Only the stars' }))
 
   // What they said meanwhile is looked at before anybody sees it.
   const release = holdBack(family)
-  must(await decide(call, caseId, 'open'))
+  must(await decide(call, newer, 'open'))
   expect(await seePost(meera.call, id)).toEqual(NOT_FOUND)
   release()
   await world.tick()
   await world.settle()
   expect(must(await seesIn(arjun.call, family.circle).then((data) => ({ ok: true as const, data })))).toContain(
-    'Only the moon',
+    'Only the stars',
   )
 })
 

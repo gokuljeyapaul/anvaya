@@ -15,6 +15,7 @@ const NOT_BY_NAME: Record<string, string> = {
 /** Code that writes to what the rules read, though nobody loses sight of anything by it, and why. */
 const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/admins/answering.ts': 'It only writes down what an admin answered. Its caller watches the thing.',
+  'api/src/core/admins/disputing.ts': 'It is closed already, and an admin is asked about it.',
   'api/src/core/admins/index.ts': 'A case goes with somebody to their account.',
   'api/src/core/admins/opening.ts': 'It only puts a case before the admins.',
   'api/src/core/changes/index.ts': 'It tells of what the clock has opened.',

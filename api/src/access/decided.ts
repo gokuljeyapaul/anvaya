@@ -28,6 +28,16 @@ export async function closedForAdmins(tx: DatabasePort, thingId: string): Promis
   return closed?.waits ? 'held' : null
 }
 
+/** Whether a no about a child stands, so that a yes to anything else would open nothing. */
+export async function isAfterANo(tx: DatabasePort, thingId: string): Promise<boolean> {
+  const noes = await tx.query(
+    `select 1 from admin_case where thing_id = $1 and said_no_at is not null
+        and not ${isNameKind('kind')} limit 1`,
+    [thingId],
+  )
+  return noes.length > 0
+}
+
 /**
  * What an admin decided about a thing while it said exactly this. Null when nobody has. It holds also while the case
  * waits once more, until somebody closes it by saying that it is about a child.
