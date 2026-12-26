@@ -3,7 +3,7 @@ name: Integrate with a model
 # After a pull request with the label "integrate-it" was filmed, a model connects its screens to the backend, and an owner
 # finds the result in the branch integrated/<number>. docs/INTEGRATE_WITH_AI.md says how.
 #
-# GitHub starts this from our main branch, whatever a pull request changes here. The jobs called "ask" have the key and
+# GitHub starts this from our main branch, whatever a pull request changes here. The jobs "ask" and "remark" have the key and
 # run nothing of a pull request. The jobs called "play" and "check" run it and have no key.
 on:
   workflow_run:
@@ -45,6 +45,7 @@ jobs:
       head: ${{ steps.begin.outputs.head }}
       main: ${{ steps.begin.outputs.main }}
       design: ${{ steps.begin.outputs.design }}
+      backend: ${{ steps.begin.outputs.backend }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -56,6 +57,37 @@ jobs:
         env:
           NUMBER: ${{ inputs.number }}
           GITHUB_TOKEN: ${{ github.token }}
+
+  remark:
+    name: remarks about the backend
+    needs: [may]
+    if: needs.may.outputs.go == 'yes' && needs.may.outputs.backend == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    permissions:
+      contents: read
+    outputs:
+      remarks: ${{ steps.read.outputs.remarks }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/integrate
+      - id: read
+        run: node scripts/integrate/ai/remark.js
+        env:
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          HEAD: ${{ needs.may.outputs.head }}
+          MAIN: ${{ needs.may.outputs.main }}
+          WORK: ${{ runner.temp }}/work
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.read.outputs.remarks == 'yes'
+        with:
+          name: remarks
+          path: ${{ runner.temp }}/work/remarks
+          retention-days: 7
 
   ask-1:
     name: ask 1
@@ -382,8 +414,8 @@ jobs:
 
   publish:
     name: publish
-    needs: [may, ask-1, play-1, check-1, ask-2, play-2, check-2, ask-3, play-3, check-3]
-    if: ${{ !cancelled() && needs.ask-1.outputs.asked == 'yes' }}
+    needs: [may, remark, ask-1, play-1, check-1, ask-2, play-2, check-2, ask-3, play-3, check-3]
+    if: ${{ !cancelled() && (needs.ask-1.outputs.asked == 'yes' || needs.remark.outputs.remarks == 'yes') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -395,6 +427,11 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/integrate
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: remarks
+          path: ${{ runner.temp }}/work/remarks
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         continue-on-error: true
         with:

@@ -29,6 +29,19 @@ export const settings = {
   },
   /** By the names in ../designs.js. The model may write in these folders of its design only. */
   designs: { grey: ['web-grey/src/'], app: ['web/src/screens/', 'web/src/components/'] },
+  /** What a model says about the backend part of the same pull request. It is asked once, and only advises. */
+  remarks: {
+    tokens: 16_000,
+    letters: 120_000,
+    folders: ['api/', 'db/', 'shared/'],
+    rules: [
+      { path: 'AGENTS.md' },
+      { path: 'docs/DOMAIN.md', part: '## 4.' },
+      { path: 'docs/ARCHITECTURE.md' },
+      { path: 'docs/DECISIONS.md' },
+      { path: 'docs/SAFETY.md' },
+    ],
+  },
   /** What a model reads besides the design, from the same commit, because that is what its work has to fit. */
   reads: {
     documents: ['web/AGENTS.md', 'docs/FRONTEND.md'],

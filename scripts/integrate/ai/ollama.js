@@ -11,10 +11,10 @@ const MINUTE = 60_000
 /**
  * Asks one model once, and never throws. What went wrong is told in our own words, so that nothing of the key or of the
  * line gets into a file that others can read.
- * @param {{ key: string, model: string, messages: { role: string, content: string }[], send: typeof fetch }} question
+ * @param {{ key: string, model: string, messages: { role: string, content: string }[], send: typeof fetch, tokens?: number }} question
  * @returns {Promise<Said>}
  */
-export async function askModel({ key, model, messages, send }) {
+export async function askModel({ key, model, messages, send, tokens = settings.answerTokens }) {
   const began = Date.now()
   const cost = { tokensIn: 0, tokensOut: 0, seconds: 0 }
   const end = (/** @type {{ ok: true, text: string } | { ok: false, why: string }} */ said) => ({
@@ -31,7 +31,7 @@ export async function askModel({ key, model, messages, send }) {
         messages,
         stream: true,
         think: settings.think,
-        options: { temperature: 0, num_predict: settings.answerTokens },
+        options: { temperature: 0, num_predict: tokens },
       }),
       // The key goes to this address and to no other.
       redirect: 'error',

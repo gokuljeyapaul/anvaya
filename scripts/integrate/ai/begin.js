@@ -42,10 +42,14 @@ async function begin() {
   const may = await mayIntegrate(asked, look)
   if (!may.go) return may.why
 
-  const designs = designsIn(await all(`/pulls/${String(number)}/files`))
+  const files = await all(`/pulls/${String(number)}/files`)
+  const designs = designsIn(files)
   if (designs.length !== 1) return 'It changes no design, or more than one. Give each its own pull request.'
   const main = await must('GET', '/git/ref/heads/main')
+  const { folders } = settings.remarks
+  const isBackend = files.some(({ filename }) => folders.some((folder) => String(filename).startsWith(folder)))
   say({ go: 'yes', number: String(number), head: pull.head.sha, main: main.object.sha, design: String(designs[0]) })
+  if (isBackend) say({ backend: 'yes' })
   return ''
 }
 

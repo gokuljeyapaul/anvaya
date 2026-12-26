@@ -45,8 +45,9 @@ export function openRepository(folder) {
       }
     },
 
-    /** What `git apply` takes. @type {(from: string, to: string) => string} */
-    patch: (from, to) => git(['diff', '--no-ext-diff', '--no-textconv', '--full-index', '--binary', from, to]),
+    /** What `git apply` takes. @type {(from: string, to: string, folders?: string[]) => string} */
+    patch: (from, to, folders = []) =>
+      git(['diff', '--no-ext-diff', '--no-textconv', '--full-index', '--binary', from, to, '--', ...folders]),
 
     /** The token is in nobody's list of programs, and is not kept. @type {(sha: string, branch: string, token: string) => void} */
     push(sha, branch, token) {

@@ -30,6 +30,17 @@ export function triedIn({ round, changes }, design, played) {
 }
 
 /**
+ * The remarks about the backend part, or null when nobody was asked. Only read as words.
+ * @returns {{ remarks: import('./remarks.js').Remark[] | null, isWhole: boolean, call: object } | null}
+ */
+export function remarksLeft() {
+  const text = readLeft('remarks', 'remarks.json')
+  if (text === null) return null
+  const { remarks, isWhole, call } = JSON.parse(text)
+  return { remarks: Array.isArray(remarks) ? remarks : null, isWhole: isWhole === true, call: call ?? {} }
+}
+
+/**
  * What the round before left. It passed through a run that also ran the pull request's code, so only its shape is
  * believed, and whoever uses `changes` asks the rules again.
  * @param {number} round

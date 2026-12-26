@@ -3,6 +3,7 @@ import { plain } from '../untrusted.js'
 /** How we find our own comment again. */
 export const MARKER = '<!-- integrate-it-ai -->'
 const MOST = 20
+const MOST_REMARKS = 5
 const MOST_LETTERS = 60_000
 
 /**
@@ -24,28 +25,57 @@ export function bestRound(rounds) {
 
 /**
  * What a model, a design or a program said goes through `plain`, so nobody is called and nothing opens.
- * @param {{ repository: string, commit: string | null, best: Round | null, last: State }} all
+ * @typedef {{ remarks: import('./remarks.js').Remark[] | null, isWhole: boolean }} Backend
+ * @param {{ repository: string, commit: string | null, best: Round | null, last: State | null, backend?: Backend | null }} all
  *   `commit` is what was pushed
  */
-export function commentFor({ repository, commit, best, last }) {
-  const number = String(last.number)
-  const branch = `integrated/${number}`
-  const address = `https://github.com/${repository}`
-  const from = last.sha.slice(0, 7)
-  const parts = [MARKER, '## integrate-it: connected by a model']
-  if (commit) {
-    parts.push(
-      `A model connected the screens at ${from} to the backend. Its work is in [\`${branch}\`](${address}/tree/${branch}): see [what it changed](${address}/commit/${commit}). Nothing was merged, and this pull request is as it was. The owners decide.`,
-    )
-  } else parts.push(`No model could connect the screens at ${from}. This pull request is as it was.`)
-
-  parts.push(...played(best?.tried ?? null))
-  const problems = best?.tried ? best.tried.problems : best ? [] : last.problems
-  parts.push(...listed('What went wrong', problems))
-  parts.push(...listed('What the model says the backend lacks', best?.state.needs ?? []))
-  parts.push(asked(last.calls))
+export function commentFor({ repository, commit, best, last, backend = null }) {
+  const design = last ? aboutDesign({ repository, commit, best, last }) : []
+  const parts = [MARKER, ...design, ...(backend ? aboutBackend(backend) : [])]
   return parts.join('\n\n').slice(0, MOST_LETTERS) + '\n'
 }
+
+/** @param {{ repository: string, commit: string | null, best: Round | null, last: State }} all */
+function aboutDesign({ repository, commit, best, last }) {
+  const branch = `integrated/${String(last.number)}`
+  const address = `https://github.com/${repository}`
+  const from = last.sha.slice(0, 7)
+  const what = commit
+    ? `A model connected the screens at ${from} to the backend. Its work is in [\`${branch}\`](${address}/tree/${branch}): see [what it changed](${address}/commit/${commit}). Nothing was merged, and this pull request is as it was. The owners decide.`
+    : `No model could connect the screens at ${from}. This pull request is as it was.`
+  const problems = best ? (best.tried?.problems ?? []) : last.problems
+  return [
+    '## integrate-it: connected by a model',
+    what,
+    ...played(best?.tried ?? null),
+    ...listed('What went wrong', problems),
+    ...listed('What the model says the backend lacks', best?.state.needs ?? []),
+    asked(last.calls),
+  ]
+}
+
+/** @param {Backend} backend */
+function aboutBackend({ remarks, isWhole }) {
+  const about =
+    'A model compared the backend part with our written rules. It only advises: it approves nothing, blocks nothing and changes nothing. A person still has to read the code.'
+  const said =
+    remarks === null
+      ? 'Its answer could not be used this time.'
+      : remarks.length === 0
+        ? 'It has no remarks, which doesn’t mean that all is well.'
+        : remarks
+            .slice(0, MOST_REMARKS)
+            .map(
+              ({ file, line, rule, why }) =>
+                `- ${place(file)}, line ${String(Number(line))}: ${plain(why)} The rule: ${plain(rule)}`,
+            )
+            .join('\n')
+  const part = isWhole ? [] : ['The change is long, and it read only the first part.']
+  return ['## The backend part: advice only', about, said, ...part]
+}
+
+/** @param {string} file */
+const place = (file) => `\`${String(file).replaceAll(/[^\w./-]/g, '')}\``
 
 /** @param {Tried | null} tried */
 function played(tried) {
