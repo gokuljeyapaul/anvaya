@@ -18,6 +18,8 @@ export interface Home {
   envelopes: Envelope[]
   /** Somebody asks them to look after a child together: `useParentRequests`. */
   parentRequests: ParentRequest[]
+  /** How many of their own haven't arrived everywhere. `useLettersOut` lists them. */
+  sentOnTheWay: number
 }
 
 export async function loadHome(call: Call): Promise<Result<Home>> {
@@ -31,7 +33,9 @@ export async function loadHome(call: Call): Promise<Result<Home>> {
   return {
     ok: true,
     data: {
-      ...{ me, circles: circles.items, news: news.items, envelopes: envelopes.ok ? envelopes.data.items : [] },
+      ...{ me, circles: circles.items, news: news.items },
+      envelopes: envelopes.ok ? envelopes.data.items : [],
+      sentOnTheWay: envelopes.ok ? (envelopes.data.sentOnTheWay ?? 0) : 0,
       parentRequests: requests.ok ? requests.data.items : [],
     },
   }

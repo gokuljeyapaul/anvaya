@@ -134,12 +134,11 @@ describe('until it lands', () => {
     }
   })
 
-  it('is told to nobody else, not even to whoever sent it', async () => {
+  it('is told to nobody else, and whoever sent it reads only how many are going', async () => {
     const { arjun, circle } = family
     const kavya = await relativeIn(world, circle, 'Kavya')
-    for (const { call } of [arjun, kavya]) {
-      expect(must(await seeEnvelopes(call))).toEqual({ items: [], next: null })
-    }
+    expect(must(await seeEnvelopes(kavya.call))).toEqual({ items: [], next: null })
+    expect(must(await seeEnvelopes(arjun.call))).toEqual({ items: [], next: null, sentOnTheWay: 1 })
   })
 
   it('shows its sender all of it, on the day it was sent', async () => {

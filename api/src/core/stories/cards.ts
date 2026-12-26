@@ -10,7 +10,9 @@ export type OnTimeline = Pick<Entry, 'kind' | 'from' | 'turn' | 'isNew'> & { gat
 interface Row {
   id: GatheringId
   first: { threadId: ThreadId; turnId: TurnId; kind: Entry['kind']; from: Named }
-  latest: GatheringCard['latest']
+  latest: Omit<GatheringCard['latest'], 'isSide'>
+  /** The newest is one of the `sides`. */
+  isSide: boolean
   sides: number
   waitingFor: GatheringCard['waitingFor']
   isNew: boolean
@@ -19,6 +21,10 @@ interface Row {
 const something = (name: 'first' | 'latest') => `
   json_build_object('threadId', ${name}.thread_id, 'turnId', ${name}.id, 'kind', ${name}.kind,
                     'from', ${named(`${name}_by`)}) as ${name}`
+
+/** A story told to a question that is in another thread, as SQL over something heard. Only what they may hear counts. */
+const isSide = (heard: 'heard' | 'latest') => `(${heard}.kind = 'story' and ${heard}.thread_id <> first.thread_id
+  and not exists (select 1 from turn where turn.thread_id = ${heard}.thread_id and turn.kind = 'question'))`
 
 /**
  * Gatherings for the timeline of somebody who is in their circle, with only what they may hear. While they read on, the
@@ -44,9 +50,8 @@ export async function readGatherings(
         order by gathering_id, arrived_at desc, created_at desc, id desc)
      select first.gathering_id as id, ${something('first')}, ${something('latest')},
             (select count(distinct heard.thread_id)::int from heard
-              where heard.gathering_id = first.gathering_id and heard.kind = 'story' and heard.thread_id <> first.thread_id
-                and not exists (select 1 from turn where turn.thread_id = heard.thread_id and turn.kind = 'question')
-            ) as sides,
+              where heard.gathering_id = first.gathering_id and ${isSide('heard')}) as sides,
+            ${isSide('latest')} as "isSide",
             (select coalesce(json_agg(json_build_object('threadId', thread.id, 'teller', ${named('teller')})
                                       order by thread.created_at, thread.id), '[]')
                from thread join person teller on teller.id = thread.teller_id
@@ -63,7 +68,7 @@ export async function readGatherings(
     rows.map(({ first }) => first.threadId),
   )
   return new Map(
-    rows.flatMap(({ id, isNew, first: { kind, from, ...first }, ...rest }) => {
+    rows.flatMap(({ id, isNew, isSide, latest, first: { kind, from, ...first }, ...rest }) => {
       const card = cards.find((one) => one.id === first.threadId)
       if (!card) return []
       const { circleId, askedBy, teller, askedAt, title, question, forChild, opensAt, waiting } = card
@@ -74,7 +79,18 @@ export async function readGatherings(
       }
       const about = { circleId, askedBy, teller, askedAt, question, waiting, ...called }
       const turn = { ...first, ...(kind === 'question' && forChild && { forChild }) }
-      return [[id as string, { kind, from, turn, isNew, gathering: { ...about, gatheringId: id, ...rest } }] as const]
+      return [
+        [
+          id as string,
+          {
+            kind,
+            from,
+            turn,
+            isNew,
+            gathering: { ...about, gatheringId: id, ...rest, latest: { ...latest, ...(isSide && { isSide }) } },
+          },
+        ] as const,
+      ]
     }),
   )
 }
