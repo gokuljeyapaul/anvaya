@@ -2,28 +2,30 @@ import type { AdminCase, AdminRecord } from '@anvaya/shared'
 import { useState } from 'react'
 import type { AdminState, Because, Evidence, useAdmin } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
-import { AdminTroubleNote } from './admin-trouble'
+import { AdminDecide } from './admin-decide'
+import { AdminDid, AdminTroubleNote } from './admin-trouble'
 import { Page } from './page'
 
 type Flow = ReturnType<typeof useAdmin>[1]
 type One = Extract<AdminState, { show: 'case' }>
-interface Props {
+export interface AdminCaseProps {
   state: One
   flow: Flow
 }
 
 /** One thing that waits. Nothing of what was shared is in sight before a tap, and never in the title or the address. */
-export function AdminCasePage({ state, flow }: Props) {
+export function AdminCasePage({ state, flow }: AdminCaseProps) {
   const [{ words: copy, langs }] = useLanguage()
-  const { one, evidence, trouble } = state
+  const { one, evidence, did, trouble } = state
   const words = copy.admin
   return (
     <Page title={words.why[one.why]} heading={<span lang={langs.admin.why.child}>{words.why[one.why]}</span>}>
       <div className="col roomy" lang={langs.admin.title}>
         <About one={one} />
+        <AdminDid what={did} />
         <AdminTroubleNote why={trouble} />
         {evidence ? <Shown evidence={evidence} /> : <Look state={state} flow={flow} />}
-        <Decide state={state} flow={flow} />
+        <AdminDecide state={state} flow={flow} />
         {(one.why === 'child' || one.why === 'order') && <Whose state={state} flow={flow} />}
         <button className="plain" onClick={() => void flow.back()} data-step="admin.back">
           {words.back}
@@ -47,6 +49,12 @@ function About({ one }: { one: AdminCase }) {
             <b>{harm[one.about]}</b>
           </>
         )}
+        {one.decision !== 'waiting' && (
+          <>
+            <br />
+            {copy.admin.did[one.decision]}
+          </>
+        )}
       </p>
       <section className="card outlined">
         <h2>{reasons}</h2>
@@ -64,7 +72,7 @@ function About({ one }: { one: AdminCase }) {
 }
 
 /** For what may be about a child, one more tap, so that nobody sees it by accident. */
-function Look({ state: { one, isWorking }, flow }: Props) {
+function Look({ state: { one, isWorking }, flow }: AdminCaseProps) {
   const [{ words: copy }] = useLanguage()
   const [isAsking, setIsAsking] = useState(false)
   const { look, written, child } = copy.admin
@@ -144,33 +152,9 @@ function File({ file: { kind, url } }: { file: Evidence['files'][number] }) {
   }
 }
 
-/** Letting it be seen needs a look. Keeping it closed is always safe. */
-function Decide({ state: { one, evidence, isWorking }, flow }: Props) {
-  const [{ words: copy }] = useLanguage()
-  const { open, closed, notYours } = copy.admin
-  if (!one.mayDecide) return <p>{notYours}</p>
-  return (
-    <div className="col">
-      <button className="big" disabled={isWorking} onClick={() => void flow.decide('closed')} data-step="admin.closed">
-        {closed}
-      </button>
-      {evidence && (
-        <button
-          className="big quiet"
-          disabled={isWorking}
-          onClick={() => void flow.decide('open')}
-          data-step="admin.open"
-        >
-          {open}
-        </button>
-      )}
-    </div>
-  )
-}
-
 const REASONS: Because[] = ['police_report', 'court_order', 'child_in_danger'] satisfies AdminRecord['because'][]
 
-function Whose({ state: { whose, isWorking }, flow }: Props) {
+function Whose({ state: { whose, isWorking }, flow }: AdminCaseProps) {
   const [{ words: copy }] = useLanguage()
   const { title, text, noEmail } = copy.admin.whose
   if (whose) {

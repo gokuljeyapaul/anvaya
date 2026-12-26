@@ -8,21 +8,25 @@ import type { Case } from './case'
 
 const AT = microseconds('at')
 
+type Why = 'because' | 'of' | 'forGood' | 'reason'
+const NOTHING_MORE = { because: null, of: null, forGood: null, reason: null }
+
 /** Part of what it is about, so nothing is ever done without a line. */
 export async function writeDown(
   tx: DatabasePort,
   by: PersonId,
   did: AdminRecord['did'],
   about: Pick<Case, 'id' | 'inTheirCircle'> | null = null,
-  { because = null, of = null, forGood = null }: Partial<Pick<AdminRecord, 'because' | 'of' | 'forGood'>> = {},
+  more: Partial<Pick<AdminRecord, Why>> = {},
 ): Promise<void> {
+  const { because, of, forGood, reason } = { ...NOTHING_MORE, ...more }
   await tx.query(
-    `insert into admin_record (by_id, did, case_id, in_their_circle, because, of, for_good, whose)
-     values ($1, $2, $3, $4, $5, $6, $7, array(
+    `insert into admin_record (by_id, did, case_id, in_their_circle, because, of, for_good, reason, whose)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, array(
        select author_id from admin_case where id = $3 and author_id is not null
        union select looked.author_id from admin_case join safety_check looked using (thing_id)
               where admin_case.id = $3 and looked.author_id is not null))`,
-    [by, did, about?.id ?? null, about?.inTheirCircle ?? false, because, of, forGood],
+    [by, did, about?.id ?? null, about?.inTheirCircle ?? false, because, of, forGood, reason],
   )
 }
 
@@ -35,7 +39,7 @@ export async function readRecords(
   const from = placeIn(before)
   if (from === undefined) return null
   const rows = await db.query<AdminRecord & Omit<Place, 'at'> & { place: string }>(
-    `select id, ${isoTime('at')} as at, by_id as by, did, case_id as "caseId", because, in_their_circle as "inTheirCircle", of, for_good as "forGood",
+    `select id, ${isoTime('at')} as at, by_id as by, did, case_id as "caseId", because, in_their_circle as "inTheirCircle", of, reason, for_good as "forGood",
             ${AT}::text as place
        from admin_record where ($1::bigint is null or (${AT}, id) < ($1::bigint, $2::uuid))
         and not $4 = any(whose) and not exists (select 1 from admin_case where admin_case.id = case_id and ${isTheirs('$4')})

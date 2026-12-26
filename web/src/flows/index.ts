@@ -1,5 +1,6 @@
 /** Everything a design needs to begin a family, ask, answer and listen, without any looks or words. See docs/FRONTEND.md. */
-export type { AdminFlow, AdminState, AdminTrouble, Because, Evidence, Whose } from './admin'
+export { closableFor } from './admin-acting'
+export type { AdminFlow, AdminState, AdminTrouble, Because, Closable, Evidence, Whose } from './admin-state'
 export type { AloudDoing, AloudItem, AloudPage, Wanted } from './aloud'
 export type { AnswerState, Question } from './answer'
 export { isReady } from './ask'
@@ -113,3 +114,4 @@ export type { Search, TimelinePage } from './timeline'
 export type { TranslationState } from './translation'
 export type { Stopped, Stopping, StopTrouble } from './waiting'
 export type { Did, WaysInState, WaysInTrouble } from './ways-in'
+export { thingAt } from './thing-at'
