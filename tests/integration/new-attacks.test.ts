@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calmFamily, NOTHING, waitIsOver, watches } from '../support/calm'
 import type { CalmFamily } from '../support/calm'
 import { openView } from '../support/children'
-import { invitationFor, invite, leaveCircle, relativeIn, setRole } from '../support/circles'
+import { invitationFor, invite, leaveCircle, PASSWORD, relativeIn, send, setRole } from '../support/circles'
 import type { Someone } from '../support/circles'
+import { closeCircle } from '../support/closing'
 import { beforeAppaJoins, joinsAsAppa, saysIsThem } from '../support/confirming'
 import { asks, tells } from '../support/conversations'
 import { hearsThread, seeNews } from '../support/home'
@@ -91,7 +92,7 @@ describe('the ring', () => {
   it('never lights up for what nobody can find there, once its author has left or it was taken out', async () => {
     const { world, meera, appa, arjun, circle } = family
     const all = await shares('Mangoes')
-    must(await meera.call('takeOutPost' as never, { circleId: circle.id, postId: all[0][1] } as never))
+    must(await send(meera.call, 'takeOutPost', { circleId: circle.id, postId: all[0][1] }))
     await ringOf(appa)
     must(await leaveCircle(arjun.call, circle))
     await world.settle()
@@ -161,6 +162,21 @@ it.each(['a post', 'a memory'])(
     expect(await kept()).toEqual([])
   },
 )
+
+it('nor after the circle closes, of what was taken out or taken back before', async () => {
+  const { world, arjun, meera, appa, circle } = family
+  const [post, memory] = await shares('Mangoes')
+  for (const { call } of [meera, appa]) {
+    for (const [kind, id] of [post, memory]) must(await markSeen(call, kind, id))
+  }
+  must(await send(meera.call, 'takeOutPost', { circleId: circle.id, postId: post[1] }))
+  must(await unshareMemory(arjun.call, memory[1], circle))
+  must(await leaveCircle(appa.call, circle))
+  expect(await kept(), 'Meera’s').toHaveLength(2)
+  must(await closeCircle(arjun.call, circle, circle.name, { password: PASSWORD }))
+  await world.settle()
+  expect(await kept()).toEqual([])
+})
 
 describe('somebody who took a place that was there', () => {
   it('sees no sign of what was between two until that one says it is them, and then it is new', async () => {

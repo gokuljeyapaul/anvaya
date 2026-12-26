@@ -83,17 +83,20 @@ export async function forgetSeenBy(tx: DatabasePort, personId: PersonId): Promis
   await tx.query('delete from seen where person_id = $1', [personId])
 }
 
-/** When somebody leaves a circle, or everybody because it closes. What they still see in another circle stays. */
+/**
+ * When somebody leaves a circle, or everybody because it closes. What is still shared with another circle of theirs
+ * stays. By what is left and not by what was shared here, because that may have been taken back before.
+ */
 export async function forgetSeenIn(tx: DatabasePort, circleId: CircleId, personId: PersonId | null): Promise<void> {
-  const onlyHere = (kind: 'post' | 'memory') => `(
-    seen.${kind}_id in (select ${kind}_id from ${kind}_circle where circle_id = $1) and not exists (
-      select 1 from ${kind}_circle other join circle_member mine on mine.circle_id = other.circle_id
-       where other.${kind}_id = seen.${kind}_id and other.circle_id <> $1
-         and mine.person_id = seen.person_id and mine.removed_at is null))`
+  const isNowhereElse = (kind: 'post' | 'memory') => `(seen.${kind}_id is not null and not exists (
+    select 1 from ${kind}_circle other join circle_member mine on mine.circle_id = other.circle_id
+     where other.${kind}_id = seen.${kind}_id and other.circle_id <> $1
+       and mine.person_id = seen.person_id and mine.removed_at is null))`
   await tx.query(
-    `delete from seen where ($2::uuid is null or seen.person_id = $2) and (
-       ${onlyHere('post')} or ${onlyHere('memory')}
-       or seen.letter_id in (select id from letter where circle_id = $1 and to_everyone))`,
+    `delete from seen
+      where seen.person_id in (select person_id from circle_member where circle_id = $1 and person_id = coalesce($2, person_id))
+        and (${isNowhereElse('post')} or ${isNowhereElse('memory')}
+             or seen.letter_id in (select id from letter where circle_id = $1 and to_everyone))`,
     [circleId, personId],
   )
 }
