@@ -24,7 +24,7 @@ export function createTakingOut(db: DatabasePort) {
       await tx.query('select 1 from circle where id = $1 for no key update', [circleId])
       if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
       await holdThing(tx, which)
-      return whileWatched(tx, [which as { kind: Out; id: string }], () => takeOut(tx, { actor, circleId, which }))
+      return whileWatched(tx, [which], () => takeOut(tx, { actor, circleId, which }))
     })
 }
 

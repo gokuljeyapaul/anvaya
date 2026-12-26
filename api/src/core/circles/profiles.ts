@@ -47,9 +47,7 @@ export function createProfiles(
           [personId, isNamed, name, language, timeZone, isPictured, pictureId],
         )
         await wantCity(tx, personId, city)
-        // What replaces another is only shown once it was looked at. What is taken away goes now.
-        const isLess = (pictureId === null && before.shown !== null) || (city === null && before.city !== null)
-        if (isLess) await startAnew(tx, await peopleAround(tx, personId))
+        await takeOffScreens(tx, personId, before, { pictureId, city })
         for (const id of over) if (id !== null) await media.drop(tx, id)
         const isChanged = isNamed || pictureId !== old || !isSame(before.city, city)
         if (isChanged) await safety.mark(tx, { kind: 'person', id: personId }, personId)
@@ -64,6 +62,17 @@ export function createProfiles(
 }
 
 export type Profiles = ReturnType<typeof createProfiles>
+
+/** What replaces another is only shown once it was looked at. What is taken away goes now. */
+async function takeOffScreens(
+  tx: DatabasePort,
+  person: PersonId,
+  { shown, city }: Shown,
+  wanted: Pick<Input<'updateProfile'>, 'pictureId' | 'city'>,
+) {
+  const isLess = (wanted.pictureId === null && shown !== null) || (wanted.city === null && city !== null)
+  if (isLess) await startAnew(tx, await peopleAround(tx, person))
+}
 
 function changesIn({ name, shown, wanted }: Shown, newName: string, picture: MediaId | null) {
   const old = wanted ?? shown

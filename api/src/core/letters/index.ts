@@ -113,7 +113,7 @@ export function createLetters(needs: LettersNeeds) {
         )
         if (!letter) throw new Error('An insert returned no id')
         await address(tx, letter.id, landings)
-        if (forChildId !== undefined) await waitForAChild(tx, letter.id, needs.shareWaitMinutes)
+        await waitForAChild(tx, letter.id, needs.shareWaitMinutes)
         await enclose(tx, letter.id, contents.mediaIds)
         await safety.mark(tx, { kind: 'letter', id: letter.id })
         const saved = await see(sender, letter.id, tx)

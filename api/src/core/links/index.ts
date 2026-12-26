@@ -21,6 +21,7 @@ interface Place {
   leftBehind: string[]
 }
 const PLACE = `path, place, move_wanted_at::text as "wantedAt", left_behind as "leftBehind"`
+const OURS = 'about/'
 const MOST_AT_ONCE = 20
 /** A little longer than a link works, so none is forgotten while it does. */
 const HELD_FOR = `interval '6 minutes'`
@@ -40,8 +41,12 @@ export interface LinksNeeds {
  * knows the place. Owns: file_link, file_place.
  */
 export function createLinks({ db, files, report, now }: LinksNeeds) {
-  const placesOf = (paths: readonly string[]) =>
-    db.query<Place>(`select ${PLACE} from file_place where path = any($1::text[])`, [paths])
+  /** What we keep there for ourselves never moves. It is also read inside a transaction, which would wait for this. */
+  async function placesOf(paths: readonly string[]): Promise<Place[]> {
+    const theirs = paths.filter((path) => !path.startsWith(OURS))
+    if (theirs.length === 0) return []
+    return db.query<Place>(`select ${PLACE} from file_place where path = any($1::text[])`, [theirs])
+  }
 
   async function placeOf(path: string): Promise<string> {
     return (await placesOf([path]))[0]?.place ?? path

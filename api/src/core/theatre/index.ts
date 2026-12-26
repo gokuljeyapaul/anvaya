@@ -59,8 +59,7 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
           [turnId, status, keepScenes, chooser, choice.tellerId],
         )
         if (saved.length === 0 && chooser !== choice.tellerId) return null
-        // What others saw of it may be less now.
-        if (choice.status === 'approved') await startAnew(tx, await peopleIn(tx, [choice.circleId]))
+        await takeOffScreens(tx, choice)
         return see(chooser, turnId, tx)
       })
     },
@@ -68,6 +67,11 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
 }
 
 export type Theatre = ReturnType<typeof createTheatre>
+
+/** Of one that everybody could see, there may be less now. */
+async function takeOffScreens(tx: DatabasePort, before: Choice): Promise<void> {
+  if (before.status === 'approved') await startAnew(tx, await peopleIn(tx, [before.circleId]))
+}
 
 /** Before their scenes go. New ones have to be looked at again, but a show that was turned off stays off. */
 export async function forgetApprovedShowsOf(tx: DatabasePort, teller: PersonId): Promise<void> {

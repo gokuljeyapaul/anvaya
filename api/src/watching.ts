@@ -34,7 +34,7 @@ export function watching(
     playLink: links.playLink,
     changes,
     /** Asks once, however much there is to do, and only moves files when one has to. */
-    async everyMinute(): Promise<void> {
+    everyMinute: async (): Promise<void> => {
       if (await changes.tick().catch(report)) await links.move()
     },
   }

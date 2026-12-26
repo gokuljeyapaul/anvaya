@@ -73,14 +73,14 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
 }
 
 /**
- * Until then nobody but its sender hears of it. One that was to land sooner lands at that moment, so it doesn't arrive
+ * Only one that is for a child. Until then nobody but its sender hears of it. One that was to land sooner lands at that moment, so it doesn't arrive
  * with a time at which its reader had nothing.
  */
 export async function waitForAChild(tx: DatabasePort, letterId: LetterId, minutes: number): Promise<void> {
   if (minutes === 0) return
   await tx.query(
     `with waiting as (
-       update letter set opens_at = ${AFTER_THE_WAIT('$2')} where id = $1 returning id, opens_at)
+       update letter set opens_at = ${AFTER_THE_WAIT('$2')} where id = $1 and child_id is not null returning id, opens_at)
      update letter_delivery set lands_at = greatest(lands_at, opens_at), lands_on = greatest(lands_on,
             (opens_at at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
        from waiting where letter_id = waiting.id`,
