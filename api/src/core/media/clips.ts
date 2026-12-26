@@ -1,8 +1,9 @@
 import type { AudioId, Media, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { clean, Unclean } from './cleaning'
+import type { Upload } from './cleaning'
 import { dropMedia } from './clearing'
-import { openUpload } from './look'
+import { openUpload, unlessGone } from './look'
 import type { MediaNeeds } from './needs'
 import type { createRecordings } from './recordings'
 import type { Refusal } from './rules'
@@ -18,17 +19,7 @@ type ClipNeeds = Pick<MediaNeeds, 'db' | 'files' | 'trash' | 'background' | 'lim
 
 /** Short sounds that are only ever listened to once, and recordings that wait to be sent. */
 export function createClips({ db, files, trash, background, limits, now, recordings }: ClipNeeds) {
-  async function read(owner: PersonId, audioId: AudioId): Promise<Blob | Refusal | null> {
-    const [media] = await db.query<{ contentType: string; path: string }>(
-      `select content_type as "contentType",
-              case when status = 'ready' then path else upload_path end as path
-         from media where id = $1 and owner_id = $2 and kind = 'voice' and deleted_at is null and ${UNUSED}`,
-      [audioId, owner],
-    )
-    const file = media && (await openUpload(files, media.path))
-    if (!file) return null
-    if (file.size > CLIP_MAX.bytes) return 'file_too_big'
-    const { contentType: type } = media
+  async function listenTo(type: string, file: Upload): Promise<Blob | Refusal> {
     try {
       // A phone writes the place into a recording, and nobody else may know that. Cleaning it twice changes nothing.
       const { content, heard } = await clean('voice', type, file)
@@ -41,6 +32,19 @@ export function createClips({ db, files, trash, background, limits, now, recordi
       if (error instanceof Unclean) return 'file_type_refused'
       throw error
     }
+  }
+
+  async function read(owner: PersonId, audioId: AudioId): Promise<Blob | Refusal | null> {
+    const [media] = await db.query<{ contentType: string; path: string }>(
+      `select content_type as "contentType",
+              case when status = 'ready' then path else upload_path end as path
+         from media where id = $1 and owner_id = $2 and kind = 'voice' and deleted_at is null and ${UNUSED}`,
+      [audioId, owner],
+    )
+    const file = media && (await openUpload(files, media.path))
+    if (!file) return null
+    if (file.size > CLIP_MAX.bytes) return 'file_too_big'
+    return unlessGone(files, media.path, listenTo(media.contentType, file))
   }
 
   return {

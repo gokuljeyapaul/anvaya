@@ -156,20 +156,6 @@ export const Circle = z.object({
 })
 export type Circle = z.infer<typeof Circle>
 
-/** On top of somebody's own Home, and no more than fit there. */
-export const MOST_PINNED = 3
-
-/** One of their own circles, with what only they are told. */
-export const CircleAtHome = Circle.extend({
-  /** Its place among those they pinned, from 1. */
-  pinned: z.int().min(1).max(MOST_PINNED).nullable(),
-  /** The newest on its timeline that they can see. */
-  lastArrivedAt: Timestamp.nullable(),
-  /** Something on its timeline is new to them, or something said there is in their news. */
-  hasNew: z.boolean(),
-})
-export type CircleAtHome = z.infer<typeof CircleAtHome>
-
 /** A page is a photo of something handwritten. A voice sample is recorded only to be copied. */
 export const MediaKind = z.enum(['voice', 'picture', 'video', 'page', 'voice_sample'])
 export type MediaKind = z.infer<typeof MediaKind>
@@ -219,6 +205,8 @@ export const Turn = z.object({
   /** Of something typed, or of a spoken question. Only for the one it was said to, and null until it is made. */
   readAloud: ReadAloud.nullable(),
   createdAt: Timestamp,
+  /** Until when whoever asked it can still stop it, because it is for a child. Nobody else knows of it before. */
+  opensAt: Timestamp.optional(),
   check: Check.optional(),
 })
 export type Turn = z.infer<typeof Turn>
@@ -258,6 +246,8 @@ export const ThreadCard = z.object({
   readAloud: ReadAloud.nullable(),
   /** No story yet, as far as the person looking may know, and nobody else was asked instead. */
   waiting: z.boolean(),
+  /** Until when whoever asked it can still stop it, because it is for a child. Nobody else knows of it before. */
+  opensAt: Timestamp.optional(),
   /** Of its question, for whoever asked it. */
   check: Check.optional(),
 })

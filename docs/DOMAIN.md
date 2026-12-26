@@ -55,6 +55,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Write a post, also spoken or by hand, share it, delete it                    | Owner                 | Yes             |
 | Correct a post. Others see that it changed, never when                       | Owner                 | Yes             |
 | See only the posts and memories they have kept private                       | Owner                 | Yes             |
+| See who would see it before sharing it, and stop it before it opens          | Owner                 | Yes             |
 | See only certain days of a timeline                                          | Member                | Yes             |
 | Send a letter now, later or by post, take it back, read it in their language | Sender, reader        | Yes             |
 | Gather and share a memory                                                    | Owner                 | Yes             |
@@ -65,6 +66,7 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | Ask something for their child                                                | Guardian              | Yes             |
 | See and hear the shelf                                                       | Child                 | Yes             |
 | Know what is new                                                             | Member                | Yes             |
+| Hear what an open screen has to take away                                    | Member                | Yes             |
 | Talk with the voice helper                                                   | Member                | Yes             |
 | **Keep safe**                                                                |                       |                 |
 | Agree that what they share is checked first                                  | Member                | Yes             |
@@ -96,9 +98,11 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Draft**                                                | A spoken or handwritten letter, turned into text                                                                                                                                                     | Its writer                            |
 | **Translation**                                          | A letter in one language                                                                                                                                                                             | The letter                            |
 | **Memory**                                               | Things gathered under a title                                                                                                                                                                        | Its owner                             |
+| **Sharing**                                              | One post or memory in one circle: who sees it, and when it opens. It is there to look at before it is made                                                                                           | Whoever owns the thing                |
 | **Media**                                                | A picture, video, page or voice file that one of these holds                                                                                                                                         | Its owner                             |
 | **Timeline**                                             | Everything above in order of time. Only for reading                                                                                                                                                  | A person or a circle                  |
 | **News**                                                 | What I haven't heard yet                                                                                                                                                                             | Me                                    |
+| **Changes**                                              | What I could see and can't any more, and whether there is anything new. Names only kinds and ids, and is kept for a day                                                                              | Me                                    |
 | **Voice**                                                | A copy that somebody allowed                                                                                                                                                                         | Its owner                             |
 | **Tale**                                                 | An old story from our shelf                                                                                                                                                                          | Everybody                             |
 | **Reading**                                              | A tale or story read aloud by AI                                                                                                                                                                     | Whoever asked                         |
@@ -158,6 +162,7 @@ The last column has the name each request goes by in the contract.
 | POST   | /me/passkeys/{id}/closure |                                                              | `removePasskey`   |
 | PUT    | /me/password              |                                                              | `addPassword`     |
 | GET    | /me/timeline              |                                                              | `seeTimeline`     |
+| GET    | /me/changes               | `?since=` what the last answer gave. Asked every few seconds | `seeChanges`      |
 | GET    | /me/news                  |                                                              | `seeNews`         |
 | PUT    | /me/news/{threadId}       | Up to which turn one has heard it. That much isn't news      | `markHeard`       |
 | PUT    | /me/seen                  | A post, letter or memory one has opened. Nobody else is told | `markSeen`        |
@@ -237,7 +242,8 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | GET    | /posts/{id}                           |                                                                         | `seePost`          |
 | DELETE | /posts/{id}                           |                                                                         | `deletePost`       |
 | PATCH  | /posts/{id}                           | Its words, when it happened, and which child it is for                  | `changePost`       |
-| PUT    | /posts/{id}/circles/{circleId}        |                                                                         | `sharePost`        |
+| GET    | /posts/{id}/circles/{circleId}        | Who would see it, and when. Shares nothing                              | `seePostSharing`   |
+| PUT    | /posts/{id}/circles/{circleId}        | With the mark from the GET                                              | `sharePost`        |
 | DELETE | /posts/{id}/circles/{circleId}        |                                                                         | `unsharePost`      |
 | GET    | /letters                              |                                                                         | `seeLetters`       |
 | POST   | /letters                              | `circleId` in the body                                                  | `sendLetter`       |
@@ -254,7 +260,8 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | GET    | /memories/{id}                        |                                                                         | `seeMemory`        |
 | PUT    | /memories/{id}                        |                                                                         | `changeMemory`     |
 | DELETE | /memories/{id}                        |                                                                         | `deleteMemory`     |
-| PUT    | /memories/{id}/circles/{circleId}     |                                                                         | `shareMemory`      |
+| GET    | /memories/{id}/circles/{circleId}     | Who would see it, and when. Shares nothing                              | `seeMemorySharing` |
+| PUT    | /memories/{id}/circles/{circleId}     | With the mark from the GET                                              | `shareMemory`      |
 | DELETE | /memories/{id}/circles/{circleId}     |                                                                         | `unshareMemory`    |
 | POST   | /media                                |                                                                         | `startMedia`       |
 | GET    | /media/{id}                           |                                                                         | `seeMedia`         |
@@ -316,3 +323,6 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **A gathering is found through any of its threads**, and has no list. A circle's timeline is that list. Whoever may hear only one thread never sees that there are others.
 - **`/sides/hint` is a POST that makes nothing.** Words nobody has shared don't belong in an address.
 - **Not now:** a child who asks, changing pictures in a post, how people are related. Each has a place here, so none needs a `v2`. How people are related goes into the relationship.
+- **`GET /posts/{id}/circles/{circleId}` answers before the two are joined.** It is about what a `PUT` there would do, so it has the same address, and one rule says who may ask.
+- **`/me/changes` isn't a list**, and holds nothing to read. It says what to drop, and that asking again is worth it. So there is one way out for private things, and each time access is checked.
+- **Keeping something for oneself has no address of its own.** A memory that is shared with nobody does it.

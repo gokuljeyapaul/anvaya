@@ -1,8 +1,10 @@
 import type { LetterId, PersonId } from '@anvaya/shared'
 import { isFine } from '../../access/safe'
+import { tellNew } from '../../access/sight'
 import { hasLanded, maySeeLetter } from '../../access/seeing-letters'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Messages } from '../messages'
+import { AFTER_THE_WAIT } from '../sharing'
 
 export interface LandingNeeds {
   db: DatabasePort
@@ -22,16 +24,20 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
   /** One that somebody is taking back or stopping right now is left for the next time. */
   function noteSome(): Promise<number> {
     return db.transaction(async (tx) => {
-      const landed = await tx.query<{ id: string }>(
+      const landed = await tx.query<{ id: string; reader: PersonId }>(
         `update letter_delivery set told_at = $1
           where id in (
             select id from letter_delivery
              where ${IS_NEW}
              order by lands_at, id limit $2 for update skip locked)
-         returning id`,
+         returning id, person_id as reader`,
         [now().toISOString(), MOST_AT_ONCE],
       )
       for (const { id } of landed) await noteLanded(tx, id)
+      await tellNew(
+        tx,
+        landed.map(({ reader }) => reader),
+      )
       return landed.length
     })
   }
@@ -64,4 +70,20 @@ export function createLanding({ db, now, noteLanded, messages }: LandingNeeds) {
       if (found) await messages.letterLanded({ ...found, deliveryId, letterId: delivery.letterId })
     },
   }
+}
+
+/**
+ * Only one that is for a child. Until then nobody but its sender hears of it. One that was to land sooner lands at that moment, so it doesn't arrive
+ * with a time at which its reader had nothing.
+ */
+export async function waitForAChild(tx: DatabasePort, letterId: LetterId, minutes: number): Promise<void> {
+  if (minutes === 0) return
+  await tx.query(
+    `with waiting as (
+       update letter set opens_at = ${AFTER_THE_WAIT('$2')} where id = $1 and child_id is not null returning id, opens_at)
+     update letter_delivery set lands_at = greatest(lands_at, opens_at), lands_on = greatest(lands_on,
+            (opens_at at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
+       from waiting where letter_id = waiting.id`,
+    [letterId, minutes],
+  )
 }

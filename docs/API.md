@@ -177,7 +177,7 @@ A private link is only for somebody's first story. When they are asked again, `l
 `POST /recordings`, `POST /question/recordings` and `POST /media` each take `contentType` and `bytes`, and answer with an address to `PUT` the file to within an hour.
 
 - Send exactly as many bytes as you said, or the storage refuses them.
-- The address to play or see a file works for 10 minutes. Ask again for each play, and never keep it.
+- The address to play or see a file works for 5 minutes, and ends before that when somebody who has it may no longer open the file. Ask again for each play, and once more when it stops loading. Never keep it.
 - What comes back isn't the same file: hidden details are taken out, and the sound or picture stays as it was.
 
 ## What AI makes of a story

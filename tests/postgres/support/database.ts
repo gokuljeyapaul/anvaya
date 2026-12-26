@@ -55,8 +55,11 @@ export function realDatabase({ empty = false } = {}): () => RealDatabase {
     made = { pool, url, port: asPort(app), heldUp: (count) => heldUp(pool, count) }
     if (empty) return
     const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).toSorted()
-    for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))
-  })
+    await oneAtATime(async () => {
+      for (const file of files) await pool.query(await readFile(join(MIGRATIONS, file), 'utf8'))
+    })
+    // Every other file may be first.
+  }, 120_000)
   afterAll(async () => {
     await end?.()
     // Also when it was made and the rest went wrong.
@@ -83,6 +86,21 @@ export function endsQuietly(pool: Pool): () => Promise<void> {
   return async () => {
     await pool.end()
     hasEnded = true
+  }
+}
+
+/**
+ * Migrations also change the app's login, which all databases of a server have in common, and Postgres refuses to change
+ * that twice at once. The lock is in the database that every file starts from.
+ */
+async function oneAtATime(work: () => Promise<void>): Promise<void> {
+  const server = new Pool({ connectionString: serverIn(process.env).href, max: 1 })
+  try {
+    // Held by the connection, so it ends with it whatever happens.
+    await server.query(`select pg_advisory_lock(hashtext('anvaya tests migrate'))`)
+    await work()
+  } finally {
+    await server.end()
   }
 }
 

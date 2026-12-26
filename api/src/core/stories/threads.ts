@@ -1,8 +1,10 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
-import { isTalking, mayHear, sideOf } from '../../access/hearing'
+import { isTalking, isWaiting, mayHear, sideOf } from '../../access/hearing'
+import { whileWatched } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import { checkFor } from '../../access/safe'
 import { titledAtFor, titleFor } from '../../access/title'
+import type { Param } from '../../access/viewer'
 import type { DatabasePort } from '../../integrations/ports'
 import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
@@ -31,7 +33,7 @@ export async function findThreads(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
             ${forChild('turn', '$2')} as "forChild",
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
-            ${isoTime('turn.created_at')} as "createdAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
+            ${isoTime('turn.created_at')} as "createdAt", ${opensAt('$2')} as "opensAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
        from turn join thread on thread.id = turn.thread_id join person author on author.id = turn.author_id
       where thread.id = any($1::uuid[]) and ${mayHear('$2')}
       order by turn.created_at, turn.id`,
@@ -43,7 +45,7 @@ export async function findThreads(
     const isOneOfThem = [thread.askedBy.personId, thread.teller.personId].includes(viewer)
     for (const row of rows.filter(({ threadId }) => threadId === thread.id)) {
       const isForThem = isOneOfThem && row.author.personId !== viewer
-      turns.push({ ...leaveOutNulls(row), ...(await describe(db, row, isForThem)) })
+      turns.push({ ...leaveOutNulls(row), ...(await describe(db, row, { id: viewer, isForThem })) })
     }
     found.push({ ...leaveOutTitle(thread), ...(near && { sideOf: near }), turns })
   }
@@ -60,6 +62,10 @@ export async function findThread(
   const [thread] = await findThreads(db, viewer, [threadId], describe)
   return thread ?? null
 }
+
+/** For whoever asked it, as SQL over `turn`. */
+export const opensAt = (viewer: Param) =>
+  `case when turn.author_id = ${viewer} and ${isWaiting('turn')} then ${isoTime('turn.opens_at')} end`
 
 type About = 'title' | 'changedAt' | 'check'
 /** As the database gives it. */
@@ -87,11 +93,13 @@ export function confirmSpeaker(
 ): Promise<Turn | 'not_found' | null> {
   return db.transaction(async (tx) => {
     if (!(await stillMay(tx, listener, 'confirm_speaker', { kind: 'turn', id: turnId }))) return 'not_found'
-    const [story] = await tx.query<{ threadId: ThreadId }>(
-      `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
+    const [story] = await whileWatched(tx, [{ kind: 'turn', id: turnId }], () =>
+      tx.query<{ threadId: ThreadId }>(
+        `update turn set speaker_confirmed_by = coalesce(speaker_confirmed_by, $2),
               speaker_confirmed_at = coalesce(speaker_confirmed_at, now())
         where id = $1 and kind = 'story' returning thread_id as "threadId"`,
-      [turnId, listener],
+        [turnId, listener],
+      ),
     )
     if (!story) return null
     const { turns } = await readThread(tx, listener, story.threadId, describe)

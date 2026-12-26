@@ -1,4 +1,4 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite'
+import type { PGlite } from '@electric-sql/pglite'
 import { expect } from 'vitest'
 import { createAnvaya } from '../../api/src/anvaya'
 import {
@@ -13,6 +13,7 @@ import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
 import { V1, WEB_ORIGIN } from './api'
+import { asPort } from './as-port'
 import { openBrowser } from './browser'
 import { createTestDatabase } from './database'
 import { LINK_SECRET } from './live'
@@ -84,6 +85,8 @@ export interface WorldOptions {
   safetyPersonDailyPaise?: number
   /** How long sharing waits for the first look before it answers `checking`. Otherwise long, for a slow machine. */
   safetyWaitMs?: number
+  /** How long what was private, or is for a child, waits. Not at all here, though the live app takes at least a minute. */
+  shareWaitMinutes?: number
   /** How long a message and a story may be. Otherwise an hour, so that other tests needn't care. */
   messageMostSeconds?: number
   storyMostSeconds?: number
@@ -164,6 +167,7 @@ export async function createWorld({
     linkSecret: LINK_SECRET,
     dailySharePaise: dailyLimitPaise,
     safetyWaitMs: 60_000,
+    shareWaitMinutes: 0,
     messageMostSeconds: 3600,
     storyMostSeconds: 3600,
     ...chosen,
@@ -274,25 +278,4 @@ export async function createWorld({
     },
   }
   return world
-}
-
-type Note = (sql: string) => void | Promise<void>
-
-/** `changed` gets the size of each change: a whole transaction, or a query on its own. */
-function asPort(db: PGlite | Transaction, note: Note, changed: number[]): DatabasePort {
-  return {
-    query: async <Row>(sql: string, params: readonly unknown[] = []) => {
-      await note(sql)
-      const { rows, affectedRows = 0 } = await db.query<Row>(sql, [...params])
-      if (!/^\s*select/i.test(sql)) changed.push(affectedRows)
-      return rows
-    },
-    transaction: async (work) => {
-      if (!('transaction' in db)) return work(asPort(db, note, changed))
-      const inside: number[] = []
-      const result = await db.transaction((tx) => work(asPort(tx, note, inside)))
-      changed.push(inside.reduce((sum, rows) => sum + rows, 0))
-      return result
-    },
-  }
 }

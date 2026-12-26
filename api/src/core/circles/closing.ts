@@ -1,7 +1,8 @@
-import type { CircleId, Input, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, LetterId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { forgetScreensOf, peopleIn, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
-import { forgetEveryChildOf } from '../children'
+import { forgetChildrenIn, forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
 import { forgetConversationsOf, forgetShareOf } from '../helper'
 import { forgetDraftsOf, forgetLettersIn, forgetLettersOf } from '../letters'
@@ -10,6 +11,7 @@ import { forgetSpendingOf } from '../../jobs'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
+import { forgetWaitingIn } from '../sharing'
 import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
@@ -64,6 +66,7 @@ export function createClosing(needs: CloseNeeds) {
         const circles = await circlesOf(tx, person)
         if (circles.some(({ isLastCore, hasOthers }) => isLastCore && hasOthers)) return 'last_core_member'
 
+        await startAnew(tx, await whoKnows(tx, person, locked))
         // First, as when they take it back themselves, so the two can't wait for each other.
         await endVoice(tx, trash, person)
         for (const { id, hasOthers } of circles) if (!hasOthers) await closeCircle(tx, id, needs)
@@ -118,6 +121,7 @@ export function createClosing(needs: CloseNeeds) {
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
     await forgetSeenBy(tx, person)
     await forgetMembership(tx, person)
+    await forgetScreensOf(tx, person)
     return readers
   }
 }
@@ -150,12 +154,25 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
       where circle_id = $1 and login_id is null`,
     [circleId],
   )
+  await startAnew(tx, await peopleIn(tx, [circleId]))
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
   await forgetSeenIn(tx, circleId, null)
+  await forgetChildrenIn(tx, circleId)
+  await forgetWaitingIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
+}
+
+/** Everybody who may have something of theirs: whoever is in a circle where they were, and whoever got a letter. */
+async function whoKnows(tx: DatabasePort, person: PersonId, circleIds: CircleId[]): Promise<PersonId[]> {
+  const letters = await tx.query<{ id: LetterId }>('select id from letter where from_id = $1', [person])
+  const readers = await peopleWhoSee(
+    tx,
+    letters.map(({ id }) => ({ kind: 'letter', id })),
+  )
+  return [...(await peopleIn(tx, circleIds)), ...readers]
 }
 
 /** Also those they have left, because their stories are still there. */

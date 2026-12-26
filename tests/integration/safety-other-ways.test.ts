@@ -7,7 +7,7 @@ import { appaTellsAStory, arjunStartsACircle, appaIn, appaJoins, ask, must, QUES
 import { seesInvitation } from '../support/invitations'
 import { BAD, badPicture, DOUBTFUL, found, NOT_FOUND, picturePost, safeFamily, seeReports } from '../support/safety'
 import { seeMedia, sends } from '../support/media'
-import { changeMemory, createMemory, put, seeMemory } from '../support/memories'
+import { changeMemory, createMemory, put, seeMemory, shareMemory } from '../support/memories'
 import { seePost, seesIn, writes } from '../support/timelines'
 import { createWorld } from '../support/world'
 
@@ -100,7 +100,7 @@ it('a picture that is already in a memory is checked when the memory is shared',
   const { id } = must(await createMemory(arjun.call, { title: 'Album', things: [put('media', mediaId)] }))
   await world.settle()
   expect(world.safety.asked).toEqual([])
-  must(await arjun.call('shareMemory', { memoryId: id, circleId: circle.id }))
+  must(await shareMemory(arjun.call, id, circle))
   await world.settle()
   expect(await seeMemory(meera.call, id)).toEqual(NOT_FOUND)
 })

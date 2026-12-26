@@ -3,13 +3,11 @@ import { endpoints } from '../endpoint'
 import { CircleId, InvitationId, PersonId } from '../ids'
 import {
   Circle,
-  CircleAtHome,
   City,
   Email,
   Invited,
   Language,
   Member,
-  MOST_PINNED,
   Name,
   NewName,
   Password,
@@ -18,6 +16,7 @@ import {
   TimeZone,
   Timestamp,
 } from '../models'
+import { CircleAtHome, MOST_PINNED } from '../home'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
 
 /** Someone without an account, by their name and by what the person adding them calls them. */

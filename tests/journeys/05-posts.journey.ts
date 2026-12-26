@@ -1,12 +1,12 @@
 import { expect } from 'vitest'
-import { posts, sends, theRamans } from './support/doings'
+import { posts, sends, shares, theRamans, theWaitGoesBy } from './support/doings'
 import { journey } from './support/journey'
 
 journey(
   'Meera writes something for herself, shares it, corrects it and takes it back',
-  { rules: ['12.2', '12.4', '13.1', '13.3', '13.7', '13.8', '13.10'] },
+  { rules: ['12.2', '12.4', '13.1', '13.3', '13.7', '13.8', '13.10', '27.1', '27.7', '27.9'], needs: ['time'] },
   async (all) => {
-    const { say, place, onlyTheseSee } = all
+    const { say, place, phone, onlyTheseSee } = all
     const { arjun, meera, ravi, nila, vikram, circle } = await theRamans(all)
     const cousins = await meera.does('startCircle', { name: 'Cousins' })
 
@@ -20,9 +20,20 @@ journey(
     say(
       'She shares it with the family. They see the words, the picture and when it was, and nobody outside sees anything.',
     )
-    await arjun.cannot('sharePost', { postId: post.id, circleId: circle.id })
-    await meera.does('sharePost', { postId: post.id, circleId: circle.id })
-    await meera.does('sharePost', { postId: post.id, circleId: cousins.id })
+    const there = { postId: post.id, circleId: circle.id }
+    const { people, mark } = await meera.does('seePostSharing', there)
+    expect(people.map(({ name }) => name).toSorted()).toEqual(['Arjun', 'Raman', 'Ravi'])
+    for (const somebody of [arjun, nila, vikram]) await somebody.cannot('seePostSharing', there)
+    await arjun.cannot('sharePost', { ...there, mark })
+    await meera.cannot('sharePost', { ...there, mark: 'something she never saw' }, 'look_again')
+    await shares(meera, { postId: post.id }, circle)
+    await shares(meera, { postId: post.id }, cousins)
+
+    say('For ten minutes she can still think again. Until then nobody else finds it, and only she reads that it waits.')
+    await onlyTheseSee({ kind: 'post', id: post.id }, [meera])
+    await onlyTheseSee({ kind: 'file', id: mediaId }, [meera])
+    expect((await meera.does('seePost', { postId: post.id })).waits).toHaveLength(2)
+    await theWaitGoesBy(place)
     await onlyTheseSee({ kind: 'post', id: post.id }, [arjun, meera, ravi])
     await onlyTheseSee({ kind: 'file', id: mediaId }, [arjun, meera, ravi])
     const seen = await arjun.does('seePost', { postId: post.id })
@@ -30,6 +41,10 @@ journey(
     expect([seen.circles, seen.createdAt], 'where else it is shared, and when it was written').toEqual([null, null])
     expect(JSON.stringify(await arjun.does('seeTimeline'))).not.toContain('Cousins')
     expect((await meera.does('seePosts', { private: true })).items).toEqual([])
+
+    say('Arjun leaves the page open. Whoever isn’t signed in is told nothing of what changes.')
+    const { next: since } = await arjun.does('seeChanges')
+    await phone().cannot('seeChanges', { since }, 'sign_in_required')
 
     say('She corrects the year. The others see that it was changed, and never when.')
     await ravi.cannot('changePost', { postId: post.id, text: 'Mine now' })
@@ -40,6 +55,10 @@ journey(
     say('She takes it out of the family again. It is hers alone, and the picture goes with it.')
     await ravi.cannot('unsharePost', { postId: post.id, circleId: circle.id })
     await meera.does('unsharePost', { postId: post.id, circleId: circle.id })
+    expect((await arjun.does('seeChanges', { since })).gone, 'what his page takes away by itself').toContainEqual({
+      kind: 'post',
+      id: post.id,
+    })
     await onlyTheseSee({ kind: 'post', id: post.id }, [meera])
     await onlyTheseSee({ kind: 'file', id: mediaId }, [meera])
 

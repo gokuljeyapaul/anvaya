@@ -18,10 +18,11 @@ export async function readLetters(
   letterIds: string[],
   now: Date,
 ): Promise<Letter[]> {
-  const letters = await db.query<Found<Letter>>(
+  const letters = await db.query<Found<Omit<Letter, 'opensAt'>> & { opensAt: string | null }>(
     `select letter.id, letter.text, letter.text_from as "textFrom", ${isoTime('letter.sent_at')} as "sentAt",
             ${forChild('letter', '$1')} as "forChild",
             ${checkFor({ kind: 'letter', id: 'letter.id' }, '$1')} as check,
+            case when letter.from_id = $1 and letter.opens_at > now() then ${isoTime('letter.opens_at')} end as "opensAt",
             (select ${NAMED} from person where person.id = letter.from_id) as "from",
             case when not letter.to_everyone then
               (select ${NAMED} from letter_delivery join person on person.id = person_id
@@ -42,7 +43,7 @@ export async function readLetters(
        from letter where letter.id = any($2::uuid[]) and ${maySeeLetter('$1', '$3')}`,
     [viewer, letterIds, now.toISOString()],
   )
-  return letters.map(leaveOutNulls)
+  return letters.map(({ opensAt, ...letter }) => ({ ...leaveOutNulls(letter), ...(opensAt !== null && { opensAt }) }))
 }
 
 /** What is still coming to them, the soonest first. Asks for nothing they may not know yet, and leaves out what waits. */

@@ -1,10 +1,14 @@
 import type { CircleId, Input, Member, PersonId, Role } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { endLinksTo, peopleIn, startAnew, tellNew, whileWatched } from '../../access/sight'
+import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { isStillIn } from '../../access/still-in'
 import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import type { Checking, Which } from '../safety'
+import { forgetWaitingOf } from '../sharing'
+import { forgetWaitingQuestionsOf, stopLinksOf } from '../stories'
 import { forgetSeenIn } from '../timelines'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
@@ -88,7 +92,9 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
         if (personId === viewer) return 'invalid_request'
         if (isThem !== undefined) {
           if (!(await couldBeSomebodyElse(tx, circleId, personId))) return 'invalid_request'
-          await saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem })
+          await whileWatched(tx, await whatIsBetween(tx, { circleId, viewer, personId, now: now() }), () =>
+            saveConfirmation(tx, { circleId, personId, saidBy: viewer, isThem }),
+          )
         }
         if (callName !== undefined) await saveCallName(tx, { circleId, callerId: viewer, personId, name: callName })
         if (callName !== undefined) greeted = await questionsStillOpen(tx, { circleId, viewer, personId })
@@ -124,6 +130,7 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     if (!member) return null
     const refused = await whyStay(tx, circleId, member)
     if (refused) return refused
+    await startAnew(tx, [personId])
     await tx.query('update circle_member set removed_at = now(), pin = null where circle_id = $1 and person_id = $2', [
       circleId,
       personId,
@@ -131,8 +138,12 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
     await endInvitations(tx, circleId, personId)
     await forgetSeenIn(tx, circleId, personId)
     await forgetChildrenOf(tx, personId, circleId)
+    await forgetWaitingQuestionsOf(tx, trash, personId, circleId)
+    await forgetWaitingOf(tx, personId, circleId)
     await stopLetters(tx, { circleId, personId, now: now() })
     await endVoiceIn(tx, trash, personId, circleId)
+    await stopLinksOf(tx, personId, circleId)
+    await takeFaceFrom(tx, circleId, personId)
     return 'removed'
   }
 
@@ -144,6 +155,39 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
 }
 
 export type Members = ReturnType<typeof createMembers>
+
+/** All that "Yes, that's them" or "Not them" opens or closes: what the two said and wrote to each other, and their voices. */
+async function whatIsBetween(
+  tx: DatabasePort,
+  { circleId, viewer, personId, now }: { circleId: CircleId; viewer: PersonId; personId: PersonId; now: Date },
+): Promise<Seen[]> {
+  const between = await tx.query<{ kind: 'turn' | 'letter' | 'reading'; id: string }>(
+    `select distinct on (thread.id) 'turn' as kind, turn.id from thread join turn on turn.thread_id = thread.id
+      where circle_id = $1 and (asked_by, teller_id) in (($2, $3), ($3, $2))
+     union all
+     select 'letter', letter.id from letter join letter_delivery on letter_id = letter.id
+      where circle_id = $1 and (from_id, person_id) in (($2, $3), ($3, $2))
+     union all
+     select 'reading', id from reading where circle_id = $1 and voice_of in ($2, $3)`,
+    [circleId, viewer, personId],
+  )
+  return between.map(({ kind, id }) => (kind === 'letter' ? { kind, id, now } : { kind, id }))
+}
+
+/** Whoever stays sees them no longer, so their list of people is asked for again. */
+async function takeFaceFrom(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<void> {
+  const others = await peopleIn(tx, [circleId])
+  const faces = await tx.query<{ path: string }>(
+    'select path from media join person on person.picture_id = media.id where person.id = $1',
+    [personId],
+  )
+  endLinksTo(
+    tx,
+    others,
+    faces.map(({ path }) => path),
+  )
+  await tellNew(tx, others)
+}
 
 /** A private link greets them by that name, and shows it to whoever holds the link. */
 function questionsStillOpen(
@@ -169,6 +213,7 @@ async function saveRole(tx: DatabasePort, circleId: CircleId, personId: PersonId
   if (role === 'core') return
   await endInvitations(tx, circleId, personId)
   await forgetChildrenOf(tx, personId, circleId)
+  await stopLinksOf(tx, personId, circleId)
 }
 
 async function couldBeSomebodyElse(tx: DatabasePort, circleId: CircleId, personId: PersonId): Promise<boolean> {
