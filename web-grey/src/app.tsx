@@ -1,10 +1,12 @@
 import { ChildId, CircleId, LetterId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { ReactNode } from 'react'
+import { useChildsPhone } from '../../web/src/flows'
 import { useLanguage, useWords } from './copy'
 import { Page } from './parts/page'
 import { useAddress } from './router'
 import { AnswerScreen } from './screens/answer'
 import { AskScreen } from './screens/ask'
+import { ChildViewScreen } from './screens/child-view'
 import { ChildScreen } from './screens/child'
 import { ChildrenScreen } from './screens/children'
 import { CircleScreen } from './screens/circle'
@@ -37,9 +39,14 @@ const PLACES = new Map<string, ReactNode>([
 
 export function App() {
   const [{ isReady }] = useLanguage()
-  const address = useAddress()
+  const isAChilds = useChildsPhone()
   // Or English is there for a moment, before the words of another language.
   if (!isReady) return null
+  return isAChilds ? <ChildViewScreen /> : <Place />
+}
+
+function Place() {
+  const address = useAddress()
   const { pathname, searchParams } = new URL(address, window.location.origin)
   const place = PLACES.get(pathname)
   if (place) return place

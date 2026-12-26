@@ -178,6 +178,13 @@ For parents. A child has no account, only a nickname and an age that a parent wr
 | `shelf.trouble.not_for_children` | This story can't go to a child. It has to be told aloud, you have to know the voice, and it has to be gentle. | இந்தக் கதையைக் குழந்தைக்குத் தர முடியாது. அது குரலில் சொல்லப்பட்டிருக்க வேண்டும், அந்தக் குரல் உங்களுக்குத் தெரிந்ததாக இருக்க வேண்டும், கதை மென்மையாக இருக்க வேண்டும். | This story can't be given to a child. It must be told by voice, you must know that voice, and the story must be gentle. |
 | `shelf.trouble.look_again`       | It has just changed. Please listen to it again.                                                               | இது இப்போதுதான் மாறியது. தயவுசெய்து மீண்டும் கேளுங்கள்.                                                                                             | It changed just now. Please listen again.                                                                               |
 
+## The phone in a child's hand
+
+| Where                        | English                                                                                                   | Tamil, a draft                                                                                                      | What the draft says                                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `view.before.text`           | {name} sees only the shelf, and can do nothing else here. You need your password or passkey to come back. | {name} — குழந்தைக்கு அலமாரி மட்டுமே தெரியும், இங்கே வேறு எதுவும் செய்ய முடியாது. திரும்பி வர உங்கள் கடவுச்சொல் அல்லது பாஸ்கீ தேவை. | {name}: the child sees only the shelf and can do nothing else here. To come back you need your password or passkey. |
+| `view.trouble.way_in_needed` | You have no password and no passkey yet, so you could not come back. Please add one first.                | உங்களிடம் இன்னும் கடவுச்சொல்லோ பாஸ்கீயோ இல்லை, அதனால் உங்களால் திரும்பி வர முடியாது. முதலில் ஒன்றைச் சேர்க்கவும்.                      | You have neither a password nor a passkey yet, so you can't come back. Add one first.                               |
+
 ## Afterwards
 
 1. Put the checked sentences into `byPeople` of `src/copy/languages/ta-IN.json`, each at the place in the first column, with the English as `en` and the Tamil as `to`.
