@@ -9,6 +9,23 @@
     <link rel="preload" as="font" type="font/woff2" href="/src/look/fonts/oswald.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/src/look/fonts/anek-latin.woff2" crossorigin />
     <title>Anvaya</title>
+    <!-- Files of our own: the live page may not show a picture that is written into the page itself. -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- What stands under a link that somebody sends. The same for each one, so a private link says nothing of a family. -->
+    <meta name="description" content="Missing home? Get connected." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Anvaya" />
+    <meta property="og:description" content="Missing home? Get connected." />
+    <!-- Whoever shows it wants a full address. vite.config.ts puts in where Anvaya lives. -->
+    <meta property="og:image" content="WHERE_IT_LIVES/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Two people face each other in front of a full moon. One of them holds a phone."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
