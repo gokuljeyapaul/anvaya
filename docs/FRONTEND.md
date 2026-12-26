@@ -546,7 +546,7 @@ They have to be in sight before he can record. The question and the big button c
 
 ### The pages of the admins
 
-- **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out. Nothing links to it, and no words about it are shown before `door`.
+- **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
 - Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
 - `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.

@@ -26,6 +26,8 @@ describe('a link to a file', () => {
     expect(left).toBeGreaterThan(9 * MINUTE_MS)
     expect(left).toBeLessThanOrEqual(10 * MINUTE_MS)
     expect((await r2.phone('GET', url)).status).toBe(200)
+    // Or what an admin saw, and a family's pictures, would stay on the phone when the page is long gone.
+    expect((await r2.phone('GET', url)).headers.get('cache-control')).toBe('private, no-store')
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(expiresAt) + 2000 })
     expect((await r2.phone('GET', url)).status).toBe(403)
   })

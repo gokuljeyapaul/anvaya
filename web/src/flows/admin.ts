@@ -22,10 +22,13 @@ export type Whose = Output<'askWhoItIs'>['people']
 export type Because = NonNullable<AdminRecord['because']>
 
 export type AdminState =
-  | { show: 'loading' }
-  /** For everybody who isn't an admin, signed in or not. Show exactly what an address that isn't there shows. */
+  /**
+   * For everybody who isn't an admin, signed in or not, and until we know, also when nothing can be reached. Show exactly
+   * what an address that isn't there shows.
+   */
   | { show: 'nothing_here' }
-  | { show: 'offline' | 'failed' }
+  /** Only for whoever got to the door before. */
+  | { show: 'loading' | 'offline' | 'failed' }
   /** They prove once more who they are. `isOver` when their 15 minutes have ended. */
   | {
       show: 'door'
@@ -86,7 +89,6 @@ const TROUBLE: Partial<Record<Refused, AdminTrouble>> = {
   not_yours_to_decide: 'not_yours',
   offline: 'offline',
 }
-const notNow = (error: Refused): AdminState => ({ show: error === 'offline' ? 'offline' : 'failed' })
 const troubleOf = (error: Refused): AdminTrouble => TROUBLE[error] ?? 'failed'
 /** As long as the backend knows them as an admin. */
 const LASTS_MS = 15 * 60_000
@@ -95,12 +97,17 @@ const NO_PROOF = { password: '' }
 
 /** The pages of the two admins, at `/admin`. Nothing of it is kept on the phone. */
 export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
-  const state = hold<AdminState>({ show: 'loading' })
+  const state = hold<AdminState>({ show: 'nothing_here' })
+  let isKnown = false
   let next: string | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let isInside = false
   /** Grows when the page is put away, so that no answer comes after that. */
   let visit = 0
+
+  /** A stranger without a connection would else see that there is something to load. */
+  const unless = (one: AdminState): AdminState => (isKnown ? one : { show: 'nothing_here' })
+  const notNow = (error: Refused) => unless({ show: error === 'offline' ? 'offline' : 'failed' })
 
   const forget = (then: AdminState) => {
     clearTimeout(timer)
@@ -112,12 +119,13 @@ export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
   /** Only an admin gets to the door. For everybody else nothing is there. */
   async function whatIsThere(isOver: boolean): Promise<AdminState> {
     const asked = await call('startAdmin', { proof: NO_PROOF })
-    if (asked.ok) return { show: 'failed' }
+    if (asked.ok) return unless({ show: 'failed' })
     if (asked.error === 'not_found') return { show: 'nothing_here' }
     if (asked.error !== 'invalid_request') return notNow(asked.error)
     const ways = await call('seeWaysIn', {})
     if (!ways.ok) return notNow(ways.error)
     const provesBy = ways.data.hasPassword ? 'password' : 'passkey'
+    isKnown = true
     return { show: 'door', provesBy, isWorking: false, isOver, trouble: null }
   }
 
@@ -127,7 +135,7 @@ export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
     const wasInside = isInside
     isInside = false
     // Nothing stays on the screen while we ask.
-    forget({ show: 'loading' })
+    forget(unless({ show: 'loading' }))
     const there = await whatIsThere(wasInside)
     if (mine === visit) state.set(there)
   }
@@ -135,6 +143,7 @@ export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
   /** Nothing stays on the screen of a phone that was put down. */
   function begin(): void {
     isInside = true
+    isKnown = true
     timer ??= setTimeout(() => {
       visit += 1
       void toTheDoor()
@@ -221,7 +230,8 @@ export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
     open: () => load(),
     close() {
       visit += 1
-      forget({ show: 'loading' })
+      isKnown = false
+      forget({ show: 'nothing_here' })
     },
     enter,
     async more() {
@@ -267,7 +277,7 @@ export function createAdmin(call: Call, passkeys: Passkeys): AdminFlow {
     async leave() {
       visit += 1
       isInside = false
-      forget({ show: 'loading' })
+      forget(unless({ show: 'loading' }))
       const ended = await call('endAdmin', {})
       state.set(ended.ok || ended.error === 'not_found' ? { show: 'left' } : notNow(ended.error))
     },

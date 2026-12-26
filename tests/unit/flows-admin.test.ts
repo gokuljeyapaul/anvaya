@@ -27,14 +27,28 @@ async function open(answers = {}, passkeys: Passkeys = NO_PASSKEYS) {
 const outside = { seeCases: no('not_found'), startAdmin: no('invalid_request'), seeWaysIn: WITH_PASSWORD }
 
 it.each([
-  [{ seeCases: no('not_found'), startAdmin: no('not_found') }, 'nothing_here'],
-  [{ seeCases: no('offline') }, 'offline'],
-  [{ seeCases: no('internal_error') }, 'failed'],
-  [{ ...outside, startAdmin: no('offline') }, 'offline'],
-  [{ ...outside, startAdmin: no('internal_error') }, 'failed'],
-  [{ ...outside, seeWaysIn: no('offline') }, 'offline'],
-])('shows with %o only %s', async (answers, show) => {
-  expect((await open(answers)).flow.now()).toEqual({ show })
+  { seeCases: no('not_found'), startAdmin: no('not_found') },
+  { seeCases: no('offline') },
+  { seeCases: no('internal_error') },
+  { ...outside, startAdmin: no('offline') },
+  { ...outside, startAdmin: no('internal_error') },
+])('shows nothing to anybody who may be a stranger, with %o', async (answers) => {
+  const seen: unknown[] = []
+  const flow = createAdmin(scripted(answers).call, NO_PASSKEYS)
+  seen.push(flow.now())
+  flow.watch(() => seen.push(flow.now()))
+  await flow.open()
+  for (const one of seen) expect(one).toEqual({ show: 'nothing_here' })
+})
+
+it('says to an admin that there is no connection', async () => {
+  const { flow, answers } = await open()
+  answers.seeCases = no('offline')
+  await flow.back()
+  expect(flow.now()).toEqual({ show: 'offline' })
+  answers.seeCases = no('internal_error')
+  await flow.open()
+  expect(flow.now()).toEqual({ show: 'failed' })
 })
 
 it('lets an admin in with a password, after a wrong one', async () => {
@@ -123,7 +137,7 @@ it('keeps nothing on the screen after 15 minutes, or when the page is put away',
   const looking = flow.look()
   flow.close()
   await looking
-  expect(flow.now()).toEqual({ show: 'loading' })
+  expect(flow.now()).toEqual({ show: 'nothing_here' })
   expect(vi.getTimerCount()).toBe(0)
 })
 
