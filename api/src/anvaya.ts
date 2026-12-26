@@ -1,6 +1,5 @@
 import type { TurnId } from '@anvaya/shared'
-import type { Hono } from 'hono'
-import type { Ports, Settings } from './anvaya-needs'
+import type { Anvaya, Ports, Settings } from './anvaya-needs'
 import { createCan } from './access/can'
 import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
@@ -9,6 +8,7 @@ import { createNewAccounts } from './access/new-accounts'
 import { circleLimits } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
+import { createAdmins, createTellAdmins, endingAdminsToo } from './core/admins'
 import { createChildren } from './core/children'
 import {
   closeCircle,
@@ -21,7 +21,6 @@ import {
 import { createHelper } from './core/helper'
 import { createHome } from './core/home'
 import { createHousekeeping, createWipe } from './core/housekeeping'
-import type { CleanUp, CleanUpInput } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
 import { createMemories } from './core/memories'
@@ -41,6 +40,7 @@ import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
 import type { EventKind } from './events'
 import { createConsent } from './consent'
+import { createAdminDoor } from './http/admin-door'
 import { createApp } from './http/create-app'
 import { addCallbacks } from './http/callbacks'
 import { createHandlers } from './http/handlers'
@@ -54,24 +54,15 @@ import { withSafetyLimits } from './safety-settings'
 import { SHARE_WAIT_MINUTES } from './share-wait'
 import { watching } from './watching'
 import type { DatabasePort } from './integrations/ports'
-
-export type { Ports, Settings } from './anvaya-needs'
-
-export interface Anvaya {
-  app: Hono
-  /** Retries and catches up. Called every few minutes. */
-  tick: () => Promise<void>
-  /** Clears what is no longer needed, or only says what would go. Never part of `tick`: a nightly run calls it. */
-  cleanUp: (input: CleanUpInput) => Promise<CleanUp>
-  /** Removes everybody and everything. Needs the exact name of this app. */
-  wipe: (input: { appName: string }) => Promise<void>
-}
+export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
 export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const now = settings.now ?? (() => new Date())
   const { ports, playLink, changes, everyMinute } = watching(outside, { ...settings, now })
-  const { database, signIn, files, ai, email, ...forSafety } = ports
+  const { database, signIn: kept, files, ai, email, ...forSafety } = ports
+  const signIn = endingAdminsToo(database, kept)
+  const common = { ...settings, db: database }
   const forWaiting = { shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
   const waiting = createWaiting(forWaiting)
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
@@ -90,6 +81,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
   }
   const can = createCan(database, now)
+  const tellAdmins = createTellAdmins((tx, caseId) => noteForEmail(tx, 'case_waits', caseId))
   const safety = createSafety({
     ...withSafetyLimits(settings),
     ...forSafety,
@@ -98,6 +90,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     counting,
     can,
     now,
+    tellAdmins,
     cleanFiles: () => events.tick(),
     wake: () => {
       settings.background(work().then(() => trash.empty()))
@@ -110,11 +103,21 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     dropMedia: (tx, mediaId) => dropMedia(tx, trash, mediaId),
   })
+  const admins = createAdmins({
+    ...common,
+    files,
+    trash,
+    signIn,
+    messages,
+    counting,
+    tellAdmins,
+    safety,
+    wake,
+  })
   const identity = createIdentity({ ...settings, signIn, db: database, safety, sendsEmail: email !== null })
   const circles = createCircles({ ...settings, db: database, limits, trash, now, safety })
   const invitations = createInvitations({
-    ...settings,
-    db: database,
+    ...common,
     signIn,
     messages,
     limits,
@@ -127,8 +130,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     wake,
   })
   const passkeys = createPasskeys({
-    ...settings,
-    db: database,
+    ...common,
     signIn,
     guessing,
     newAccounts,
@@ -151,8 +153,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     noteTried: (turnId) => void safety.lookAgain({ kind: 'turn', id: turnId }),
   })
   const media = createMedia({
-    ...settings,
-    db: database,
+    ...common,
     files,
     playLink,
     trash,
@@ -173,14 +174,14 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     wake,
   })
   const events = createEvents({
-    ...settings,
-    db: database,
+    ...common,
     handlers: {
       media_arrived: media.look,
       account_closed: (loginId) => identity.forgetLogin(loginId),
       letter_landed: (deliveryId) => letters.tell(deliveryId),
       invited: (invitationId) => invitations.tell(invitationId),
       something_left: (turnId) => messages.somethingLeft(turnId as TurnId),
+      case_waits: (caseId) => admins.tell(caseId),
     },
   })
   /** What was just let through may be a letter to tell somebody about, or a story to work on. Events come before jobs, because a job may need what they make. */
@@ -211,24 +212,20 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     forgetUnneeded: (tx, personIds) => forgetUnneeded(tx, trash, personIds),
   })
   const closing = createClosing({
-    ...settings,
-    db: database,
+    ...common,
     jobs,
     trash,
     now,
     noteClosed: (tx, loginId) => saveEvent(tx, 'account_closed', loginId),
     wake,
   })
-
   const posts = createPosts({ db: database, media, safety, waiting, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now, safety, waiting })
   const sharing = createSharing({ ...settings, ...forWaiting, db: database, safety })
-  const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const children = createChildren({
-    ...settings,
-    db: database,
+    ...common,
     now,
     jobs,
     theatre,
@@ -241,6 +238,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const helper = createHelper({ ...settings, db: database, can, aiFor: jobs.helperFor, media, letters, stories, now })
   const app = createApp(
     createHandlers({
+      admins,
       identity,
       children,
       profiles,
@@ -258,7 +256,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       memories,
       passkeys,
       posts,
-      timelines,
+      timelines: createTimelines(database, now),
       readings,
       safety,
       sharing,
@@ -272,6 +270,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       ...settings,
       checkDatabase: () => database.query('select 1'),
       can,
+      admins: createAdminDoor({ identity, sessions: admins.sessions }),
       identify: createIdentify({ identity, stories, guessing }),
       takeOver: createTakeOver({ identity, view: children.view }),
     },
@@ -284,8 +283,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     await trash.empty()
   }
   const housekeeping = createHousekeeping({
-    ...settings,
-    db: database,
+    ...common,
     files,
     trash,
     media,
