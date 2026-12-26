@@ -9,16 +9,6 @@ import { playsWithTwoPhones } from './support/two-phones'
 
 const played = playsWithTwoPhones('calm')
 
-/** No screen lets anybody choose a child yet, so what this page sends is for one. */
-const isForAChild = (childId: string) => `(() => {
-  const real = window.fetch
-  window.fetch = (url, how) => {
-    const isOne = how?.method === 'POST' && /\\/(posts|threads)$/.test(String(url))
-    const body = isOne && JSON.stringify({ ...JSON.parse(how.body), forChildId: '${childId}' })
-    return real(url, isOne ? { ...how, body } : how)
-  }
-})()`
-
 it('Arjun is told who will see it, can stop it before it opens, and what he takes back goes from an open screen', async () => {
   const { origin, local, arjun, other: paati, told } = played()
   const { arjun: call, circle } = await arjunStartsACircle(local)
@@ -34,7 +24,7 @@ it('Arjun is told who will see it, can stop it before it opens, and what he take
   const { id: secret } = must(
     await createPost(call, { text: 'I miss the sea', mediaIds: [], happened: null, circleIds: [] }),
   )
-  const child = must(await createChild(call, circle))
+  must(await createChild(call, circle))
   await signsIn({ origin, arjun })
 
   await arjun.open(`${origin}/posts/${secret}`)
@@ -89,11 +79,10 @@ it('Arjun is told who will see it, can stop it before it opens, and what he take
   expect(await paati.tab.run('document.body.innerText')).not.toContain('mango tree')
   await told('Kamala', 'sees that it is gone')
 
-  await arjun.tab.ask('Page.enable')
-  await arjun.tab.ask('Page.addScriptToEvaluateOnNewDocument', { source: isForAChild(child.id) })
   await arjun.open(`${origin}/post?circle=${circle.id}`)
   await arjun.taps('post.way-write')
   await arjun.types('post.words', 'Her first tooth')
+  await arjun.taps('post.child')
   await arjun.taps('post.send')
   if (await arjun.isThere('post.agree')) await arjun.taps('post.agree')
   await arjun.sees('calm.stop')
@@ -109,6 +98,7 @@ it('Arjun is told who will see it, can stop it before it opens, and what he take
   await arjun.taps('ask.who')
   await arjun.taps('ask.write')
   await arjun.types('ask.question', 'What did you play when you were small?')
+  await arjun.taps('ask.child')
   await arjun.taps('ask.send')
   await arjun.sees('calm.opens')
   expect(await arjun.tab.run('document.querySelector("h1").innerText')).toBe('It opens soon')

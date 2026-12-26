@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest'
+import { createChild } from '../support/children'
+import { arjunStartsACircle, must } from '../support/people'
+import { createPost, seePost } from '../support/timelines'
+import { signsIn } from './support/play'
+import { playsWithTwoPhones } from './support/two-phones'
+
+const played = playsWithTwoPhones('for-a-child')
+
+it('Arjun shares and asks something for his child, and finds it on the child’s page', async () => {
+  const { origin, local, arjun, told } = played()
+  const { arjun: call, circle } = await arjunStartsACircle(local)
+  const child = must(await createChild(call, circle))
+  const before = must(
+    await createPost(call, { text: 'She said crow', mediaIds: [], happened: null, circleIds: [circle.id] }),
+  )
+  await signsIn({ origin, arjun })
+  const words = () => arjun.tab.run('document.body.innerText')
+
+  await arjun.open(`${origin}/children/${child.id}`)
+  await arjun.taps('child.share')
+  await arjun.taps('post.way-write')
+  await arjun.types('post.words', 'Her first tooth')
+  await arjun.sees('post.child')
+  expect(await words()).toContain('reads the nickname Kuttima')
+  await told('Arjun', 'shares something for his child')
+  await arjun.taps('post.send')
+  if (await arjun.isThere('post.agree')) await arjun.taps('post.agree')
+  await arjun.sees('calm.opens')
+  await arjun.taps('post.back')
+  await arjun.sees('child.post')
+  expect(await arjun.says('child.post')).toContain('Her first tooth')
+  await told('Arjun', 'finds it on the child’s page')
+
+  await arjun.taps('child.ask')
+  await arjun.taps('ask.write')
+  await arjun.types('ask.question', 'Which lullaby did you sing?')
+  expect(await words()).toContain('reads the nickname Kuttima')
+  await told('Arjun', 'asks something for his child')
+  await arjun.taps('ask.send')
+  await arjun.sees('ask.link')
+  await arjun.sees('calm.opens')
+  expect(await words()).toContain('Send the link after that')
+  await told('Arjun', 'gets a link that opens later')
+
+  await arjun.open(`${origin}/posts/${before.id}`)
+  await arjun.taps('thing.change')
+  await arjun.taps('post.child')
+  await told('Arjun', 'says that an older post is for his child')
+  await arjun.taps('thing.save')
+  await expect
+    .poll(async () => must(await seePost(call, before.id)).forChild?.name, { timeout: 10_000 })
+    .toBe('Kuttima')
+  await expect.poll(words, { timeout: 10_000 }).toContain('for Kuttima')
+  await arjun.sees('calm.opens')
+  await told('Arjun', 'sees that it waits anew')
+}, 180_000)
