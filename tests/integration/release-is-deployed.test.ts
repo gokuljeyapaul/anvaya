@@ -20,6 +20,7 @@ describe('Deploy, before and after it touches what is live', () => {
       async () => {
         const newest = await choose('', both())
         expect(newest.outputs).toEqual({
+          at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as string,
           ...{ version: 'v0.2.0', commit: commits().wall, back: '', live: '' },
           ...{ 'back-commit': '', before: 'v0.1.0', attempt: '1' },
         })
@@ -51,6 +52,14 @@ describe('Deploy, before and after it touches what is live', () => {
       const run = { ...how, path: '.github/workflows/release.yml', ...more }
       return { ...both(), releases: [release, ...LAST().releases], runs: { [String(release.id)]: run } }
     }
+
+    it(
+      'knows the workflow also when GitHub adds the branch to its name',
+      async () => {
+        expect((await choose('', runSays({ path: '.github/workflows/release.yml@main' }))).code).toBe(0)
+      },
+      SLOW,
+    )
 
     it.each<[string, string, () => Partial<OnGitHub>, string]>([
       [
@@ -103,8 +112,9 @@ describe('Deploy, before and after it touches what is live', () => {
       async () => {
         const { code, names, changes } = await tell('success', 'yes', { ok: true, version: 'v0.2.0' })
         expect([code, names]).toEqual([0, ['v0.2.0: live', 'v0.1.0: was live']])
-        expect(changes.at(-1)).toMatchObject({ path: '/issues/40/comments' })
-        expect(JSON.stringify(changes.at(-1)?.sent)).toContain('v0.2.0 is live')
+        // First of all, whatever happens then.
+        expect(changes[0]).toMatchObject({ path: '/issues/40/comments' })
+        expect(JSON.stringify(changes[0]?.sent)).toContain('v0.2.0 is live')
         // They were called once, when it was released.
         expect(JSON.stringify(changes)).not.toMatch(/@\w/)
       },
@@ -119,7 +129,7 @@ describe('Deploy, before and after it touches what is live', () => {
       async (tried, why) => {
         const { code, names, changes } = await tell('success', 'yes', { ok: true, version: 'v0.2.0' }, tried)
         expect([code, names[0]]).toEqual([0, 'v0.2.0: live'])
-        const said = JSON.stringify(changes.at(-1)?.sent)
+        const said = JSON.stringify(changes[0]?.sent)
         expect(said).toContain('not tried to the end')
         expect(said).toContain(why)
       },
@@ -141,7 +151,7 @@ describe('Deploy, before and after it touches what is live', () => {
         const { code, names, changes } = await tell(result, begun, health)
         expect(code).toBe(1)
         expect(names).toEqual([name, 'v0.1.0: live'])
-        expect(JSON.stringify(changes.at(-1)?.sent)).toContain(said)
+        expect(JSON.stringify(changes[0]?.sent)).toContain(said)
       },
       SLOW,
     )

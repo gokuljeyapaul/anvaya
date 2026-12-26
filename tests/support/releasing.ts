@@ -71,7 +71,7 @@ export function releasesHere() {
     const workflow = await readWorkflow(file)
     const ran = runJob(workflow, inside(inside(workflow.jobs)[name]), asks(more), house, base())
     const { changes, releases } = await github.known()
-    return { ...ran, changes, names: releases.map((one) => one.name) }
+    return { ...ran, changes, releases, names: releases.map((one) => one.name) }
   }
 
   return { release, deployJob, LAST, history: () => history, commits: () => ({ first, merged, wall }) }
