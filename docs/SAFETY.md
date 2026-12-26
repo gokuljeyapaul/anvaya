@@ -78,7 +78,7 @@ How it went, the category, how sure the first look was in tenths, the version of
 - A letter or post made from a spoken draft is written down twice: for the draft, and for the check of the recording.
 - Of a film it sees 8 stills at most, and hears all of its sound. What is bad only between two stills passes, until somebody reports it.
 - An author whose post closes though they changed nothing can guess that somebody reported it. In a circle of three, two reports then point at both others.
-- An author who edits what was closed may guess why: something ordinary can open again after that, and what may be about a child doesn't until an admin has answered. When a look was wrong about that, changing the words doesn't help its author: they wait for an admin, and a new name isn't shown until then.
+- An author who edits what was closed may guess why: something ordinary can open again after that, and what may be about a child doesn't until an admin says yes. When a look was wrong about that, changing the words doesn't help its author: they wait for an admin, and a new name isn't shown until then.
 - It isn't given a child's nickname, because that goes to no AI. One that hurts can be answered with a report on what it stands on.
 - It can't see that a picture was shared without consent, only that it is intimate. A report has to say that.
 

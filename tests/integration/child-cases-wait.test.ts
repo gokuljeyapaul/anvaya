@@ -50,6 +50,12 @@ const isOpen = async (id: string) =>
   0
 const othersSee = async (id: string) => (await seePost(family.meera.call, id)).ok
 const childCases = async () => (await casesOf(admin.call)).filter(({ why }) => why === 'child')
+/** Also once it was decided, when no list has it any more. */
+const childCaseNow = async () => {
+  const { rows } = await family.world.db.query<{ id: string }>(`select id from admin_case where why = 'child'`)
+  if (!rows[0]) throw new Error('No child case')
+  return rows[0]
+}
 const changes = async (id: string, text: string) => {
   must(await changePost(family.arjun.call, id, { text }))
   await settles()
@@ -63,13 +69,19 @@ const foundAndChanged = async () => {
 }
 
 describe('what a look found', () => {
-  it.each(['open', 'closed'] as const)('its author changes it, and it waits until an admin says %s', async (says) => {
+  it.each(['open', 'closed'] as const)('its author changes it, and only a yes opens that. Here: %s', async (says) => {
     const id = await foundAndChanged()
     expect(await othersSee(id)).toBe(false)
     expect(must(await seePost(family.arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
     must(await decide(admin.call, (await onlyCase(admin.call)).id, says))
     await settles()
-    // The new words are nothing that anybody ever doubted.
+    expect(await othersSee(id)).toBe(says === 'open')
+    await changes(id, 'More mangoes')
+    expect(await othersSee(id)).toBe(says === 'open')
+    // They can still take back what they decided about the child.
+    must(await looksAt((await childCaseNow()).id))
+    must(await decide(admin.call, (await childCaseNow()).id, 'open'))
+    await settles()
     expect(await othersSee(id)).toBe(true)
   })
 
@@ -83,7 +95,7 @@ describe('what a look found', () => {
     const [child] = await childCases()
     must(await decide(admin.call, child?.id ?? '', 'closed'))
     await settles()
-    expect(await othersSee(id)).toBe(true)
+    expect(await othersSee(id)).toBe(false)
   })
 
   it('nor once it was taken back and shared again', async () => {
@@ -186,7 +198,7 @@ it('words that were changed before anybody had looked at them close the new ones
   expect(await childCases()).toMatchObject([{ decision: 'waiting' }])
   expect(await othersSee(id)).toBe(false)
   expect((await hears()).gone).toMatchObject([{ id }])
-  must(await decide(admin.call, (await onlyCase(admin.call)).id, 'closed'))
+  must(await decide(admin.call, (await onlyCase(admin.call)).id, 'open'))
   await settles()
   expect(await othersSee(id)).toBe(true)
 })
@@ -255,7 +267,7 @@ it('its author goes back to what it said before, and an admin is asked about tha
   expect(await isOpen(id)).toBe(false)
   expect(await casesOf(admin.call)).toEqual([])
   await changes(id, 'Mangoes')
-  expect(await isOpen(id)).toBe(true)
+  expect(await isOpen(id)).toBe(false)
 })
 
 it('the database refuses it too, wherever it is tried', async () => {
