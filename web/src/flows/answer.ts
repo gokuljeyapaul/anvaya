@@ -32,7 +32,7 @@ export type AnswerState = Always &
     | { show: 'loading' }
     | { show: 'offline' }
     | { show: 'failed' }
-    /** The link is good, but its question is just being looked at again. Opening it again in a moment works. */
+    /** The link is good, but its question is just being looked at again. Say so calmly: it opens by itself. */
     | { show: 'being_checked' }
     /** Answered already, older than a week, or taken back. Also when the address had no secret in it. */
     | { show: 'link_unusable' }
@@ -89,6 +89,7 @@ type Telling = Extract<AnswerState, { show: 'question' }>
 
 /** An address plays for ten minutes. */
 const ASK_AGAIN_AFTER_MS = 9 * 60_000
+const LOOK_AGAIN_MS = 5000
 const FIRST_WAIT_MS = 5000
 const LONGEST_WAIT_MS = 5 * 60_000
 
@@ -139,6 +140,7 @@ export function createAnswer({ call, secret, drafts, put, listen, sound, pages }
   }
 
   async function load(): Promise<void> {
+    clearTimeout(timer)
     const { show } = state.now()
     if (show === 'question' || show === 'sending' || show === 'sent') return
     const { toSend, recorded } = await keys
@@ -148,12 +150,12 @@ export function createAnswer({ call, secret, drafts, put, listen, sound, pages }
       await deliver()
       return
     }
-    state.set({ ...always(), show: 'loading' })
+    if (show !== 'being_checked') state.set({ ...always(), show: 'loading' })
     const unsent = await store.load(recorded)
     const mine = unsent && { audio: unsent.recording, contentType: unsent.contentType }
     const all = await together(call('seeQuestion', {}), call('seeLimits', {}))
     if (!all.ok) {
-      state.set({ ...always(), mine, show: whyNoQuestion(all.error) })
+      noQuestion(all.error, mine, show === 'being_checked')
       return
     }
     const [question, limits] = all.data
@@ -164,6 +166,13 @@ export function createAnswer({ call, secret, drafts, put, listen, sound, pages }
       ...{ show: 'question', question, mine, recorder: recorder.now() },
       ...{ secondsAllowed, aiAllowed: null, sound: player.now() },
     })
+  }
+
+  /** While he waits for it, a moment without a connection changes nothing. */
+  function noQuestion(error: Refused, mine: Recording | null, wasWaiting: boolean): void {
+    const why = wasWaiting && error === 'offline' ? 'being_checked' : whyNoQuestion(error)
+    state.set({ ...always(), mine, show: why })
+    if (why === 'being_checked' && watching.length > 0) timer = setTimeout(() => void open(), LOOK_AGAIN_MS)
   }
 
   const deliver = (wait = FIRST_WAIT_MS) => (delivering ??= tryToSend(wait).finally(() => (delivering = null)))

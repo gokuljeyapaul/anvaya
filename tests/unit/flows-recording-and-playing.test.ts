@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPlayer } from '../../web/src/flows/player'
+import type { Address } from '../../web/src/flows/player'
 import { createRecorder } from '../../web/src/flows/recorder'
 import { fakeMicrophone, fakeSound, VOICE } from '../support/flows'
 
@@ -85,8 +86,50 @@ describe('playing', () => {
 
   it('asks for the address each time, and says why when there is none', async () => {
     const player = createPlayer(fakeSound)
-    expect(await player.play('story', () => Promise.resolve({ why: 'still_working' }))).toBe('failed')
+    expect(await player.play('story', () => Promise.resolve({ why: 'offline' }))).toBe('failed')
+    expect(player.now()).toEqual({ is: 'failed', what: 'story', why: 'offline' })
+  })
+
+  it('waits calmly for a sound that is being made ready, and then plays it by itself', async () => {
+    const sound = fakeSound()
+    const player = createPlayer(() => sound)
+    let address: Address = { why: 'still_working' }
+    const seen = vi.fn()
+    player.watch(() => {
+      seen(player.now().is)
+    })
+    const played = player.play('story', () => Promise.resolve(address))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(player.now()).toEqual({ is: 'loading', what: 'story', gettingReady: true })
+    address = { url: 'https://files.test/story' }
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(player.now()).toMatchObject({ is: 'playing', what: 'story' })
+    expect(seen).not.toHaveBeenCalledWith('failed')
+    sound.end()
+    expect(await played).toBe('ended')
+  })
+
+  it('stops waiting for it when they stop, or play something else', async () => {
+    const sound = fakeSound()
+    const player = createPlayer(() => sound)
+    const ask = vi.fn(() => Promise.resolve({ why: 'still_working' as const }))
+    const played = player.play('story', ask)
+    await vi.advanceTimersByTimeAsync(1000)
+    void player.play('question', 'https://files.test/question')
+    expect(await played).toBe('stopped')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(player.now()).toMatchObject({ is: 'playing', what: 'question' })
+    expect(ask).toHaveBeenCalledTimes(1)
+    player.stop()
+  })
+
+  it('says at last that it takes too long, and still not that it went wrong', async () => {
+    const player = createPlayer(fakeSound)
+    const played = player.play('story', () => Promise.resolve({ why: 'still_working' }))
+    await vi.advanceTimersByTimeAsync(130_000)
+    expect(await played).toBe('failed')
     expect(player.now()).toEqual({ is: 'failed', what: 'story', why: 'still_working' })
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('asks for one more tap when the phone wants one, and then plays at once', async () => {

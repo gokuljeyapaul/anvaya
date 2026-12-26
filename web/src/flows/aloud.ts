@@ -128,8 +128,8 @@ export function createAloud({ call, circleId, sound, everyMs }: AloudNeeds): Alo
       await player.play(readingId, async () => {
         const seen = await call('seeReading', { readingId })
         if (!seen.ok) return { why: whyNoSound(seen.error) }
-        const { url } = seen.data
-        return url === null ? { why: 'still_working' } : { url }
+        const { url, status } = seen.data
+        return url === null ? { why: status === 'failed' ? 'failed' : 'still_working' } : { url }
       })
     },
     remove: (readingId) => does(() => call('deleteReading', { readingId }), nothing),
