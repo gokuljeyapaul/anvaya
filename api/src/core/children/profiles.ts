@@ -42,8 +42,8 @@ export function createChildProfiles(db: DatabasePort, now: () => Date) {
         if (!(await isStillCore(tx, guardianId, circleId))) return 'not_found'
         if (!(await hasRoom(tx, guardianId))) return 'children_full'
         const [made] = await tx.query<{ id: ChildId }>(
-          'insert into child (circle_id, guardian_id, name, age_band) values ($1, $2, $3, $4) returning id',
-          [circleId, guardianId, name, ageBand],
+          'insert into child (circle_id, name, age_band) values ($1, $2, $3) returning id',
+          [circleId, name, ageBand],
         )
         if (!made) throw new Error('An insert returned no child')
         // Whoever makes a profile says that they are the parent.

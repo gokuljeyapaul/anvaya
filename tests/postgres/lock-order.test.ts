@@ -48,7 +48,15 @@ const CHANGES: Record<string, Write> = {
   changeSamePost: ({ ravi, myPostId }) => changePost(ravi.call, myPostId, { text: 'Changed' }),
 }
 /** Those that lock more than a row or two. The others only share their locks with whatever isn't here. */
-const LOCKING_MOST = ['acceptInvitation', 'removeMember', 'closeCircle', 'deleteTurn', 'deletePost', 'changeSamePost']
+const LOCKING_MOST = [
+  'acceptInvitation',
+  'removeMember',
+  'closeCircle',
+  'deleteTurn',
+  'deletePost',
+  'changeSamePost',
+  'keepChildOut',
+]
 
 let accounts = 0
 async function newRavi(): Promise<People> {

@@ -112,8 +112,10 @@ it('a wait that is stopped, and everything else that nobody saw, is told to nobo
   const { arjun, meera, circle, childId } = family
   const hears = await watches(arjun.call)
   const postId = await writes(meera.call, 'Soon', [circle], { forChildId: childId })
-  must(await updateChild(meera.call, childId, { name: 'Ammu', ageBand: '4-6' }))
   must(await changePost(meera.call, postId, { forChildId: null }))
   expect(await hears()).toMatchObject(NOTHING)
+  // The nickname stands in the list of children who are here, so only that is new.
+  must(await updateChild(meera.call, childId, { name: 'Ammu', ageBand: '4-6' }))
+  expect(await hears()).toMatchObject({ ...NOTHING, hasNew: true })
   must(await seeChanges(arjun.call))
 })

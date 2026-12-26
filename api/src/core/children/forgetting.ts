@@ -6,6 +6,9 @@ import { peopleIn, startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { endWithoutParents, takeBackYes } from './ending'
 
+/** Nobody asked them, as SQL over `guardian`: they made the profile, or the one who did has gone. */
+const IS_MAKER = 'asked_by is null and agreed_at is not null'
+
 interface Going {
   person: PersonId
   now: Date
@@ -42,7 +45,7 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
       where of_child_id = $1 and person_id = $2 and not ${isAllowedIn('$1', 'tag.circle_id')}`,
     [childId, person],
   )
-  await handOver(tx, childId, person)
+  await handOver(tx, childId)
   await endWithoutParents(tx, childId, now)
   // Theirs may have been the only yes that was missing.
   const opened = (await allowedCircles(tx, childId)).filter((id) => !before.includes(id))
@@ -50,14 +53,15 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
 }
 
 /** The profile is the other one's now, and in its circle only while they are there. */
-async function handOver(tx: DatabasePort, childId: ChildId, from: PersonId): Promise<void> {
+async function handOver(tx: DatabasePort, childId: ChildId): Promise<void> {
+  await tx.query('update guardian set asked_by = null where child_id = $1 and agreed_at is not null', [childId])
   await tx.query(
-    `update child set guardian_id = other.person_id,
-            circle_id = (select circle_id from circle_member place
-                          where place.circle_id = child.circle_id and place.person_id = other.person_id and removed_at is null)
-       from guardian other
-      where child.id = $1 and child.guardian_id = $2 and other.child_id = child.id and other.agreed_at is not null`,
-    [childId, from],
+    `update child set circle_id = null
+      where id = $1 and not exists (
+        select 1 from circle_member place join guardian on guardian.person_id = place.person_id
+         where place.circle_id = child.circle_id and place.removed_at is null and guardian.child_id = child.id
+           and guardian.agreed_at is not null)`,
+    [childId],
   )
 }
 
@@ -66,7 +70,12 @@ async function handOver(tx: DatabasePort, childId: ChildId, from: PersonId): Pro
  * they are the guardian, so nobody inherits the child, unless there is another parent.
  */
 export async function forgetChildrenOf(tx: DatabasePort, circleId: CircleId, going: Going): Promise<void> {
-  await forgetWhere(tx, going, 'child.guardian_id = $1 and child.circle_id = $2', [circleId])
+  await forgetWhere(
+    tx,
+    going,
+    `child.circle_id = $2 and child.id in (select child_id from guardian where person_id = $1 and ${IS_MAKER})`,
+    [circleId],
+  )
 }
 
 /** Once somebody is out of a circle, their yes to it goes with them. */
@@ -86,7 +95,8 @@ export async function takeChildrenAlong(tx: DatabasePort, circleId: CircleId, go
 /** When a circle closes. What was made for a child of there may stand in another. */
 export async function forgetChildrenIn(tx: DatabasePort, circleId: CircleId, now: Date): Promise<void> {
   const makers = await tx.query<{ person: PersonId }>(
-    'select distinct guardian_id as person from child where circle_id = $1 order by 1',
+    `select distinct person_id as person from guardian where ${IS_MAKER} and child_id in (select id from child where circle_id = $1)
+      order by 1`,
     [circleId],
   )
   for (const { person } of makers) await forgetChildrenOf(tx, circleId, { person, now })

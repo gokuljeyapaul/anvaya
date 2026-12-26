@@ -33,7 +33,8 @@ create table tag (
 create index on tag (circle_id, of_person_id);
 create index on tag (of_child_id);
 
--- One or two people who look after a child. `agreed_at` is null for somebody who was asked. Nobody can take away the row of
+-- One or two people who look after a child. `agreed_at` is null for somebody who was asked, and `asked_by` for whoever made
+-- the profile, or has it now that the other has gone. Nobody can take away the row of
 -- another who has agreed.
 create table guardian (
   child_id uuid not null references child on delete cascade,
@@ -81,14 +82,6 @@ alter table child_shelf alter column put_by set not null, drop constraint child_
   add primary key (child_id, put_by, turn_id);
 create index on child_shelf (put_by);
 
--- `guardian_id` is whoever made the profile, and `circle_id` where. When they go and another parent stays, it is that one's
--- from then on, and is in no circle when that one isn't in this one. So neither goes with a place in a circle any more.
-alter table child
-  drop constraint child_circle_id_guardian_id_fkey,
-  alter column circle_id drop not null,
-  add foreign key (circle_id) references circle on delete set null,
-  add foreign key (guardian_id) references person;
-
 -- What there is already. Whoever made a profile has said that they are the parent. And a circle is allowed only where they
 -- have shared something for the child themselves: its people know the nickname from there. Not where the profile was only
 -- made, and not for a letter, or a question that only the two who talk have heard.
@@ -102,6 +95,13 @@ insert into child_circle (child_id, circle_id, person_id)
       ) shared on shared.child_id = child.id and shared.author_id = child.guardian_id
     join circle_member on circle_member.circle_id = shared.circle_id
      and circle_member.person_id = child.guardian_id and circle_member.removed_at is null;
+
+-- From now on `guardian` alone says whose a child is. `circle_id` is where the profile was made, and is empty once another
+-- parent stays who isn't in it, so it no longer goes with somebody's place there.
+alter table child
+  drop column guardian_id,
+  alter column circle_id drop not null,
+  add foreign key (circle_id) references circle on delete set null;
 
 -- Words in a tag are looked at, and can be reported, like a name. The two columns are worked out from the others, so they
 -- are made anew to know of it.
