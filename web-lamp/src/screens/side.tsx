@@ -27,8 +27,9 @@ export function SideScreen({ threadId }: { threadId: ThreadId }) {
 
 function Add({ state, flow }: { state: Writing; flow: Flow }) {
   const copy = useWords()
-  const [isWriting, setIsWriting] = useState(false)
   const { thread, members, recorder, words, mayAskAi, aiAllowed } = state
+  // The page may have been covered for a while. What they had written is there again.
+  const [isWriting, setIsWriting] = useState(words !== '')
   return (
     <Page
       title={copy.side.title}
