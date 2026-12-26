@@ -35,7 +35,13 @@ export interface WaysIn {
 export type Proof = { password: string } | { passkey: PasskeyAnswer }
 /** What a proof can be asked for. It is good for nothing else. */
 export type Change =
-  'add_passkey' | 'remove_passkey' | 'add_password' | 'new_recovery_code' | 'close_account' | 'close_circle'
+  | 'add_passkey'
+  | 'remove_passkey'
+  | 'add_password'
+  | 'new_recovery_code'
+  | 'close_account'
+  | 'close_circle'
+  | 'be_admin'
 
 const LANGUAGE = 'ta-IN'
 

@@ -23,6 +23,7 @@ export function createIdentify({ identity, stories, guessing }: IdentifyNeeds) {
     if (linkToken === null || caller.kind === 'child') return caller
 
     const holder = await stories.openLink(linkToken)
+    if (holder === 'still_working') throw new AppError(holder)
     if (holder) return caller.kind === 'member' ? { ...holder, signedInAs: caller.personId } : holder
     throw new AppError((await guessing.isOneTooMany(addressOf(request))) ? 'too_many_tries' : 'link_unusable')
   }

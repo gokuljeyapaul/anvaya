@@ -9,6 +9,7 @@ export const linkHolder = { who: 'link_holder' } as const
 export const invitationHolder = { who: 'invitation_holder' } as const
 export const signedIn = { who: 'signed_in' } as const
 export const childView = { who: 'child_view' } as const
+export const admin = { who: 'admin' } as const
 export const member = <T extends ThingKind, A extends ActionsOn[T]>(action: A, thing: T) =>
   ({ who: 'member', action, thing, param: `${thing}Id` }) as const
 

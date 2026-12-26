@@ -45,7 +45,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 5. A flow keeps what it was made with. Give the screen a `key` when it shows another thread, circle or link.
 6. `state.recorder` says how the recording is going, with the time left. It stops by itself, and a refused question keeps it.
 7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, `page`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
-8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. He can play it in every state where `mine` isn't null.
+8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. That also happens when Arjun changes what he calls him just then, because the question is looked at again. `being_checked` is the same for opening the page: the link is good, so say to open it again in a moment. He can play it in every state where `mine` isn't null.
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
 
@@ -81,12 +81,20 @@ For sharing something, `usePosting({ circleId })`, where a circle is only what t
 
 What became of it is `useThing`:
 
-- Before their own post goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more. `share(circleId, null)` takes it out of one.
+- Before their own post or memory goes to one more circle, show what `lookAtSharing(circleId)` says: who would see it, whether a child is in it, and until when they can stop it. Their yes is `share(circleId, mark)`. At `look_again`, look and ask once more.
+- `share(circleId, null)` takes it out of one. Say before that it goes for everybody there. Afterwards `doing` is `stopped`, and `how` says what is true: `unseen`, that it never opened there; `taken_back`, no more than that; `gone`, that nobody there can see it any more. It is about that circle only: somebody may see it in another one.
+- **At `gone`, they were looking at it, and it isn't there for them any more.** `useThing`, `useCircle`, `useGathering` and `useListen` have it. Show a calm sentence such as "This isn't here any more.", with a way home, never as something that went wrong, and never why. A voice has stopped by itself in the last two. Pictures, films and `useSounds` have to be drawn inside the page, so that they go with it.
 - `change`, `share`, `takeAway` and `translate`, with how it goes in `doing`. A post is one's own when its `circles` isn't null. At `left_circle`, offer `share(id, null)` for each circle in it that isn't in `circles` any more.
 - `takeAway` deletes a post, takes back a letter while `canTakeBack(letter)`, and otherwise removes only their own copy. Ask before, and say which of the three it is.
 - `translate` has AI put a letter in the reader's language. Leave the letter itself beside it.
 
-`useHome` also has `envelopes`: letters on their way to them, with who each is from and the day.
+`useHome` also has:
+
+- `envelopes`: letters on their way to them, with who each is from and the day.
+- `circles`, the oldest first, so that each can keep its place. `circlesInOrder(circles)` has the pinned ones first, and then the one where something arrived last.
+- `pin(circleId, pinned)`, which puts one after those that are pinned, or takes it away. How it goes is in `pinning`. At `three_pinned`, say that one has to go first.
+
+At the trouble `too_many_circles`, starting one or joining, say that they are in as many circles as one person can be, and that leaving one makes room.
 
 For the way in:
 
@@ -221,11 +229,35 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 | `thing.take-away`, `thing.yes-take-away`, `thing.gone`                | Deleting, taking back or removing it, the question whether they are sure, and what comes after |
 | `thing.delivery`                                                      | Whom a letter goes to, and how it is getting on, on each                                       |
 | `thing.translate`                                                     | Having a letter translated                                                                     |
+| `calm.opens`                                                          | When something opens, for whoever shared it. Nobody else ever sees this                        |
+| `calm.stop`, `calm.stopped`                                           | Stopping it before that, and what is said afterwards                                           |
+| `calm.warning`, `calm.share`, `calm.not`                              | Who would see it, before it goes to one more circle, with the yes and the no                   |
+| `calm.take-out`                                                       | The yes to taking it out of a circle where it is open, once they were asked                    |
+| `calm.gone`                                                           | Instead of a page whose thing was taken away while somebody looked at it                       |
+| `circle.pin`                                                          | Pins that circle, or takes the pin away. In the list of circles, on each                       |
 | `home.envelope`                                                       | Each letter on its way to them                                                                 |
+
+The globe, on any page:
+
+| Step              | On what                                                                  |
+| ----------------- | ------------------------------------------------------------------------ |
+| `language.open`   | Optional. What opens the list. Left out while there is only one language |
+| `language.choose` | Each language, by its own name                                           |
 
 The name of a field may be on the field itself, or on what is around it.
 
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
+
+#### Four more stories
+
+`integrate-it` also films these, once a design has them. Until then nothing is wrong: the comment only says "not there yet". Whoever has to be in the family already comes in by themselves. These are the steps in their order, those in brackets may be missing. Write the names out in the code, because they are looked for in what is built.
+
+| Story                                                      | The steps, in the order they are played                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Arjun changes his mind**, from home                      | `me.open`, `timeline.open`, `memory.open`, `memory.title`, `memory.words`, (`memory.year`), `memory.keep`, which opens the memory. There `thing.circle`, `calm.warning`, `calm.share`, `calm.opens`, `calm.stop`, `calm.stopped`                                   |
+| **Appa lends his voice**, from his home, then from Arjun’s | `me.open`, `voice.open`, `voice.record`, `voice.stop`, `voice.circle`, `voice.promise`, `voice.agree`, `voice.lend`, `voice.lent`. Then `circle.open`, `aloud.open`, (`aloud.is-them`), `aloud.tale`, `aloud.voice`, `aloud.ask`, `aloud.play`, `aloud.made-voice` |
+| **Everybody remembers it differently**, the same way       | `circle.open`, `circle.card`, `gathering.add-side`, (`side.write`), `side.words`, `side.send`, (`side.here`), `side.done`. Then `circle.open`, `circle.card`, `gathering.side`                                                                                     |
+| **For Kuttima**, from Arjun’s home                         | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
 
 ### Rules of thumb for a design
 
@@ -240,6 +272,95 @@ The name of a field may be on the field itself, or on what is around it.
 - **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
 - **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most. [Where to find help](#where-to-find-help) has the numbers and the words.
 - `shareLink(url, text)` needs both, and says what came of it.
+
+### Words in every language
+
+The globe changes the whole app to another language, before signing in and after. [INTERNATIONAL.md](INTERNATIONAL.md#the-languages-of-the-app) says how the words are made and who checks them.
+
+**1. Write the English so that it can be translated,** in the design's `src/copy/en.ts`:
+
+```ts
+import type { Language } from '@anvaya/shared'
+import { byPeople, say } from '../../../web/src/flows/say'
+
+export const en = {
+  send: 'Send',
+  title: say('{from} invites you'),
+  people: say({ one: 'Only you', other: '{count} people' }),
+  agree: byPeople('I agree. Send it'),
+}
+/** For whoever translates: who reads a part, and when. */
+export const about = { title: 'On the page behind an invitation. They may not know the app yet.' }
+/** Languages in which people checked all of `byPeople`. */
+export const forLinks: Language[] = []
+```
+
+- Whole sentences, never pieces put together: in other languages the order is another one. "You asked Appa" and "Meera asked Appa" are two sentences.
+- `byPeople` is for help, consent and the yes to AI with its answers, the check for harm and what is held, privacy, reporting, and what children may do. It takes one sentence or a whole group. A test looks for forgotten ones, but only by a few words.
+- A name can be filled in, and never a word such as "post" or "letter": give each its own sentence.
+
+**2. Connect it once,** in `src/copy/index.ts`. A design in `web-grey/` takes `speakIn` from `'../../../web/src/flows'`:
+
+```ts
+/// <reference types="vite/client" />
+import { speakIn } from '../flows'
+import { en, forLinks } from './en'
+
+const ADDRESSES = import.meta.glob<string>('./languages/*.json', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
+})
+export const { useWords, useLanguage } = speakIn(en, ADDRESSES, forLinks)
+```
+
+**3. Take the words in each component,** and never import `en` there: `const words = useWords()`, then `words.send`, `words.title({ from: 'Meera' })` and `words.people({ count: 3 })`. What isn't a component gets them handed in.
+
+- Numbers and lists follow the language by themselves: `words.for({ names: ['Meera', 'Arjun'] })`. For a day or a country, give a function that gets the language of the sentence: `{ day: (tag) => new Intl.DateTimeFormat(tag, { dateStyle: 'long' }).format(at) }`, or `{ country: countryIn('IN') }`. For a day on its own, take `state.tag`.
+- A sentence without a translation is English. `state.langs` has the same shape as the words, and says which: `<p lang={langs.agree}>{words.agree}</p>`. Set it at least on whatever stands in `byPeople`, so that a screen reader says it right.
+
+**4. Draw the globe,** on every page, also for whoever is signed out and behind a private link. This one has no looks:
+
+```tsx
+function Globe() {
+  const [{ options, language, loading, isByAi, trouble, words }, flow] = useLanguage()
+  if (options.length < 2) return null
+  return (
+    <details>
+      <summary data-step="language.open" aria-label={words.language.choose}>
+        🌐 {options.find((one) => one.language === language)?.name}
+      </summary>
+      {options.map((one) => (
+        <button
+          key={one.language}
+          lang={one.tag}
+          aria-pressed={one.language === language}
+          disabled={one.language === loading}
+          onClick={() => void flow.choose(one.language)}
+          data-step="language.choose"
+        >
+          {one.name}
+        </button>
+      ))}
+      <p>{words.language.alsoStories}</p>
+      {isByAi && <p>{words.language.byAi}</p>}
+      {trouble && <p role="status">{words.language.trouble[trouble]}</p>}
+    </details>
+  )
+}
+```
+
+- Show the name of the language beside the globe, always in its own letters: whoever is lost in the wrong language can read only that.
+- While `isByAi`, say that AI translated it. The words are in `web/src/copy/en.ts`.
+- At the very top, draw nothing while `isReady` is false, or English flashes first. That is 3 seconds at most.
+- **Which language it is, nobody has to tell it.** It listens to the requests. In this order: what was chosen in this tab, then the profile or the private link, then what this phone kept, then the languages of the phone, then English.
+- **Choosing also changes `language` in the profile,** and with it the language somebody reads stories in. If the app doesn't have that language yet, such as Marathi, the profile stays as it is. Say so beside the globe, as in the example. A choice behind a private link stays on that phone.
+- **Behind a private link** there are only the languages in `forLinks`, because nobody can agree to what they can't read. Otherwise that page is in English, and `options` leaves the others out. The flow sees to it, also when the list is wrong.
+- `<html lang>` and `dir` are set. A recording or a half-typed text survives a change, because nothing is loaded again.
+- For a new account or person, `state.language` is a good first choice in the field for the language.
+- Where a page can be [heard](#appa-answers), the recording stays in the language of the link.
+
+**5. Look for what doesn't fit.** Indian languages are often longer. Type `localStorage.setItem('anvaya.language', 'en-XA')` into the browser's console and load again: every word is now 40% longer. Nobody is offered that. `removeItem` ends it.
 
 ### Words for what went wrong
 
@@ -308,6 +429,14 @@ Before anything that can't be undone, and before a change to a way in, ask for a
 ### Home
 
 No single request gives the whole screen. `openPage` asks for `seeProfile`, `seeCircles` and `seeNews` together. News comes a page at a time, the last to reach them first. `markHeard` takes the `turnId` of the last turn the screen showed them, so a reply that comes while they listen is still new. `seeEnvelopes` has the letters on their way.
+
+For the ring of circles, each one from `seeCircles` has:
+
+- `pinned`, from 1 to 3, or null. The list itself is always oldest first, so put the pinned ones in front by this number.
+- `lastArrivedAt`, when the newest thing on that circle's timeline arrived for this person, or null. It is exactly `arrivedAt` of its first entry in `seeCircleTimeline`, and their own things count too.
+- `hasNew`, when something from there is in `seeNews`. It goes with `markHeard`. Posts, memories and letters move `lastArrivedAt` and never `hasNew`, because nobody says yet that they have seen them.
+
+`pinCircles` takes all of the pinned ones at once, in order. Send the whole list each time, also to take one away. Nobody else is told. For `too_many_circles`, from `startCircle` and `acceptInvitation`, say that they are in as many circles as one person can be, and that leaving one makes room. The invitation stays good.
 
 ### Appa answers
 
@@ -465,6 +594,18 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 - Say before a change that it begins the ten minutes anew. When a post comes to be for a child, their own memories with it in them wait anew too.
 - "Just for me" on something from a circle is `createMemory` with that one thing and no circles. Say that it is gone from there too when its owner takes it back. When nothing is left in it, say "What was here is gone.", and offer to delete it.
 
+In `web/src/flows` this is:
+
+| Where                     | What opens later                                   | Stopping it                                               |
+| ------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| `usePosting`, at `shared` | `waits` of each of the `things`                    | `stopSharing(id)`, and then its `stopping`                |
+| `useAsk`, at `sent`       | `opensAt`                                          | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+| `useThing`                | `waits` of a post or memory, `opensAt` of a letter | `share(circleId, null)` or `takeAway()`, and then `doing` |
+| `useGathering`            | `opensAt` of a question                            | `stopQuestion(turnId)`, and then `doing`                  |
+| `useListen`               | `question.opensAt`                                 | `stopQuestion()`, and then `stopped`, or else `stopping`  |
+
+Show the time once, such as "Opens at 10:42", and never let it tick. The flows look again by themselves, and then it is open. At `too_late`, say that it has opened already. Until it is open, no title says that it is shared or that somebody has it.
+
 ### Taking away at once
 
 Every open screen asks `seeChanges`. First ask without `since`, and only then for what the screen shows, so that nothing falls in between. Send each `next` back.
@@ -509,7 +650,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
 - Show one thing at a time. No counts, no "next", and nothing that starts by itself.
-- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way. Show a scene from its `startMs` until the next one's, by the time that the recording has reached. The first may begin later than the recording. Without a `startMs`, let the child turn the scenes by hand.
 - `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
 - If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
 
@@ -570,6 +711,10 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | Choosing a name, for anybody or a circle                                                                                            | Any text                                                             | No web address and no new line: `invalid_request`                                                                                                     |
 | `invite`                                                                                                                            |                                                                      | Can be `too_many_tries`, after 30 in a day                                                                                                            |
 | `join`                                                                                                                              |                                                                      | Can be `wrong_credentials` or `too_many_tries`, exactly as `signIn`                                                                                   |
+| **Circles at home**                                                                                                                 |                                                                      |                                                                                                                                                       |
+| `seeCircles`                                                                                                                        |                                                                      | New for each: `pinned`, `lastArrivedAt` and `hasNew`                                                                                                  |
+| `pinCircles`                                                                                                                        |                                                                      | New: `PUT /me/pinned-circles` with `{ circleIds }`                                                                                                    |
+| `startCircle`, `acceptInvitation`                                                                                                   |                                                                      | New refusal `too_many_circles`                                                                                                                        |
 | **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
 | `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
 | `seeThread`, `seeNews`                                                                                                              |                                                                      | New, and left out unless it is a side: `sideOf`                                                                                                       |

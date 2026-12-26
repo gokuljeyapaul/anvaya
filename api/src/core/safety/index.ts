@@ -13,10 +13,13 @@ export type { Checking } from './checking'
 export { forgetSafetyOf, forgetTitlesOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
-export type { Which } from './things'
-export { contentOf, holdThing, readThing } from './things'
+export type { SharedFile, Thing, Which } from './things'
+export { besideOf, circlesOf, contentOf, holdThing, ownWords, readThing } from './things'
 export { closeName } from './opening'
-export { holdCheck } from './reports'
+export { isName } from './closing'
+export { createClosedFiles } from './closed-files'
+export { holdCheck } from './held'
+export { watched } from './watched'
 
 /**
  * Whatever others may see is looked at first, and what they say about it afterwards.

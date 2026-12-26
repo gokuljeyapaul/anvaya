@@ -7,8 +7,11 @@ import { troubleWith } from './page'
 import type { PageTrouble, Refused } from './page'
 import { newSendId } from './sharing'
 
-/** `already_sent`: it was started, with the name from before. Lead them to their circles, where it is. */
-export type StartCircleTrouble = 'name' | 'already_sent' | PageTrouble
+/**
+ * `too_many_circles`: they are in as many as one person can be. Leaving one makes room. `already_sent`: it was started,
+ * with the name from before. Lead them to their circles, where it is.
+ */
+export type StartCircleTrouble = 'name' | 'too_many_circles' | 'already_sent' | PageTrouble
 
 export type StartCircleState =
   { show: 'form'; sending: boolean; trouble: StartCircleTrouble | null } | { show: 'started'; circle: Circle }
@@ -40,4 +43,5 @@ export function createStartCircle(call: Call): StartCircleFlow {
   }
 }
 
-const whyNot = (error: Refused): StartCircleTrouble => (error === 'already_sent' ? 'already_sent' : troubleWith(error))
+const whyNot = (error: Refused): StartCircleTrouble =>
+  error === 'too_many_circles' || error === 'already_sent' ? error : troubleWith(error)

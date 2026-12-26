@@ -18,6 +18,8 @@ export const ERROR_STATUS = {
   method_not_allowed: 405,
   // The circle has to change first, then the same request can work.
   circle_full: 409,
+  // They are in as many circles as one person can be. Leaving one makes room.
+  too_many_circles: 409,
   core_full: 409,
   last_core_member: 409,
   must_join_first: 409,
@@ -33,6 +35,10 @@ export const ERROR_STATUS = {
   check_needed: 409,
   // They blocked this person themselves, so nothing can go to them directly.
   you_blocked_them: 409,
+  // An admin can't decide about what they made or reported themselves.
+  not_yours_to_decide: 409,
+  // The settings of Anvaya still name this account, so it has to be taken out of there before it can close.
+  still_an_admin: 409,
   // A core member took it out of this circle.
   taken_out: 409,
   letter_landed: 409,

@@ -4,9 +4,11 @@ import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
 import type { SentOnce } from '../access/sent-once'
 import type { ChangesDoor } from '../core/changes'
+import type { Admins } from '../core/admins'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
+import type { Home } from '../core/home'
 import type { Letters } from '../core/letters'
 import type { MediaDoor } from '../core/media'
 import type { Memories } from '../core/memories'
@@ -22,6 +24,7 @@ import type { Voices } from '../core/voices'
 import type { Words } from '../core/words'
 import type { Identity } from '../identity'
 import { AppError } from './app-error'
+import { createAdminHandlers } from './admin-handlers'
 import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
@@ -36,6 +39,7 @@ import type { Handlers } from './types'
 
 export interface Modules {
   changes: ChangesDoor
+  admins: Admins
   children: Children
   circles: Circles
   closing: Closing
@@ -43,6 +47,7 @@ export interface Modules {
   newAccounts: NewAccounts
   phones: KnownPhones
   helper: Helper
+  home: Home
   profiles: Profiles
   identity: Identity
   invitations: Invitations
@@ -69,6 +74,7 @@ export interface Modules {
 /** Connects each endpoint to the module that does the work. No decisions are made here. */
 export function createHandlers({
   changes,
+  admins,
   children,
   circles,
   closing,
@@ -76,6 +82,7 @@ export function createHandlers({
   newAccounts,
   phones,
   helper,
+  home,
   profiles,
   identity,
   invitations,
@@ -101,11 +108,12 @@ export function createHandlers({
 
   return {
     ...createPasskeyHandlers(passkeys, refuseLink),
-    ...createCircleHandlers({ circles, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
+    ...createCircleHandlers({ circles, home, closing, phones, waysIn: passkeys.waysIn, invitations }, refuseLink),
     ...createChildrenHandlers(children, timelines),
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
     ...createSharingHandlers({ sharing, changes }),
+    ...createAdminHandlers(admins, passkeys.waysIn),
     ...createGatheringHandlers(stories, circles),
     ...createSendingHandlers({ circles, letters, memories, posts, sentOnce, stories }),
 
@@ -138,6 +146,7 @@ export function createHandlers({
     seeProfile: (_input, { caller }) => profiles.see(caller.personId),
     closeAccount: async ({ proof }, { caller: { personId }, address, setSession }) => {
       allow(await passkeys.waysIn.proveToClose(personId, 'close_account', proof, address), 'proved')
+      if (admins.sessions.isNamed(personId)) throw new AppError('still_an_admin')
       allow(await closing.account(personId), 'closed')
       setSession(null)
       return DONE

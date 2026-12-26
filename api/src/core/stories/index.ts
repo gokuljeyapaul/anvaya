@@ -195,6 +195,8 @@ export { readGatherings } from './cards'
 export { forgetStoriesIn, forgetStoriesOf, forgetWaitingQuestionsOf } from './closing'
 export type { ClosingNeeds } from './closing'
 export { handOverStories } from './deleting'
+export { circlesWithNews } from './news'
+export { A_QUESTION_HAS_OPENED } from './opening'
 export { LINKS_DAILY_MAX, stopLinksOf } from './links'
 export type { LinksMax } from './links'
 

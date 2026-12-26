@@ -1,4 +1,4 @@
-import type { Input, NewsItem, Output, PersonId, ThreadId } from '@anvaya/shared'
+import type { CircleId, Input, NewsItem, Output, PersonId, ThreadId } from '@anvaya/shared'
 import { heardSince, mayHear, sideOf } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
@@ -9,6 +9,22 @@ import type { Place } from '../page'
 import { isoTime } from '../time'
 
 const AT = microseconds('arrived_at')
+
+/** What others have said that $1 may hear and hasn't yet. */
+const IS_NEW = `turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at) and ${mayHear('$1')}`
+const WHEN_AND_HEARD = `
+       cross join lateral (select ${heardSince('$1')} as arrived_at) reached
+       left join heard on heard.thread_id = thread.id and heard.person_id = $1`
+
+/** Those that have something in the news of this person. */
+export async function circlesWithNews(db: DatabasePort, viewer: PersonId): Promise<Set<CircleId>> {
+  const found = await db.query<{ id: CircleId }>(
+    `select distinct thread.circle_id as id from turn join thread on thread.id = turn.thread_id ${WHEN_AND_HEARD}
+      where ${IS_NEW}`,
+    [viewer],
+  )
+  return new Set(found.map(({ id }) => id))
+}
 
 /** What others have said that this person may hear and hasn't yet, by when it reached them, the last first. Null when `before` is no place in it. */
 export async function newsFor(
@@ -25,14 +41,11 @@ export async function newsFor(
             ${sideOf('$1')} as "sideOf"
        from turn
        join thread on thread.id = turn.thread_id
-       join circle on circle.id = thread.circle_id
-       cross join lateral (select ${heardSince('$1')} as arrived_at) reached
+       join circle on circle.id = thread.circle_id ${WHEN_AND_HEARD}
        join person author on author.id = turn.author_id
        left join call_name called
          on called.circle_id = circle.id and called.caller_id = $1 and called.person_id = author.id
-       left join heard on heard.thread_id = thread.id and heard.person_id = $1
-      where turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at)
-        and ${mayHear('$1')} and ($2::bigint is null or (${AT}, turn.id) < ($2::bigint, $3::uuid))
+      where ${IS_NEW} and ($2::bigint is null or (${AT}, turn.id) < ($2::bigint, $3::uuid))
       order by ${AT} desc, turn.id desc limit $4`,
     [viewer, from?.at ?? null, from?.id ?? null, limit + 1],
   )

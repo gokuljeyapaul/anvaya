@@ -38,12 +38,13 @@ const asked = (things: readonly Seen[]) => [
 ]
 const kindsIn = (things: readonly Seen[]) => [...new Set(things.map(({ kind }) => kind))]
 
-/** With what the clock opens in a moment. */
+/** With what the clock opens in a moment. It begins with the people near the thing, so it never looks at everybody there is. */
 function watchersOf(kind: Kind): string {
   const { from, people, sees, soon = { sees, opens: 'null::timestamptz' } } = KINDS[kind]
   return `select '${kind}' as kind, ${kind}.id, watcher.id as "personId", null::text as path, null::boolean as "isClosed",
             case when ${soon.opens} > clock_timestamp() then extract(epoch from ${soon.opens})::float8 end as opens
-     from ${from} join person watcher on watcher.id in (${people}) where ${kind}.id in (${idsOf(kind)}) and ${soon.sees}`
+     from ${from} cross join lateral (${people}) as near (person_id) join person watcher on watcher.id = near.person_id
+    where ${kind}.id in (${idsOf(kind)}) and ${soon.sees}`
 }
 
 function filesOf(kind: Kind): string[] {

@@ -1,22 +1,21 @@
 import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createClient } from '../api/client'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
+import { backend } from './backend'
 import { createCircle } from './circle'
 import { createFile } from './file'
 import { createGathering } from './gathering'
 import type { Flow } from './held'
-import { loadHome } from './home'
+import { createHome } from './home'
 import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
-import { createPage } from './page'
 import { PAGE_WORDS } from './page-aloud'
 import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
@@ -34,11 +33,10 @@ import { createThing } from './thing'
 import type { Which } from './thing'
 import { createWaysIn } from './ways-in'
 
-const BASE_URL = '/api'
 /** An answer from Appa shows by itself, without a notification. */
 const NEWS_EVERY_MS = 10_000
 
-const call = createClient({ baseUrl: BASE_URL })
+const call = backend()
 const phone = {
   put: createPutFile(),
   listen: startRecording,
@@ -68,7 +66,7 @@ export const useProfile = () => useFlow(() => createProfile(call))
 export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
-export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
+export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: { circleId?: string | undefined }) =>
@@ -106,7 +104,7 @@ export function useSecret(): string | null {
 export const useAnswer = (secret: string) =>
   useFlow(() =>
     createAnswer({
-      call: createClient({ baseUrl: BASE_URL, linkToken: secret }),
+      call: backend({ linkToken: secret }),
       secret,
       drafts: createPhoneDrafts(),
       pages: { words: PAGE_WORDS, addresses: PAGE_ADDRESSES },
@@ -114,4 +112,4 @@ export const useAnswer = (secret: string) =>
     }),
   )
 export const useJoin = (secret: string) =>
-  useFlow(() => createJoin(createClient({ baseUrl: BASE_URL, invitationToken: secret }), browserPasskeys))
+  useFlow(() => createJoin(backend({ invitationToken: secret }), browserPasskeys))

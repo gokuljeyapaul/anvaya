@@ -13,7 +13,7 @@ import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor, Refusal } from '../media'
 import type { Describe } from './describing'
-import { holdGathering } from './holding'
+import { holdGathering, holdWholeGathering } from './holding'
 import { cancelUnused, createLink, createLinkCount, linkMadeWith, mayUseLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { findThread, readThread } from './threads'
@@ -25,6 +25,7 @@ export const ASKED_DAILY_MAX = 5
 
 export interface AskingNeeds extends LinkNeeds, LinkCounting, TurnsNeeds {
   db: DatabasePort
+  safety: TurnsNeeds['safety']
   counting: Pick<Counting, 'within'>
   media: Pick<MediaDoor, 'recordings' | 'mayMakeLink'>
 }
@@ -139,6 +140,7 @@ export function createAsking(needs: AskingNeeds, describe: Describe) {
         // Before anything else is held, as wherever something is made for a child.
         if (!(await holdOwnChild(tx, asker, { forChildId, circleIds: [circleId] }))) return 'not_found'
         if (!(await isStillIn(tx, asker, [circleId]))) return 'not_found'
+        if (gatheringId) await holdWholeGathering(tx, gatheringId)
         if (gatheringId && !(await mayAskFurther(tx, asker, circleId, gatheringId))) return 'not_found'
         if (startedFrom && !(await hearsThere(tx, asker, circleId, startedFrom))) return 'not_found'
         const no = await whyNot(tx, question)

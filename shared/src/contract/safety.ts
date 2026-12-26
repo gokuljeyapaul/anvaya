@@ -28,7 +28,18 @@ export const safety = endpoints({
     input: none,
     output: Done,
   },
-  /** Nobody is told who reported it. */
+  /** Once, and once more after an admin said no. After that it changes nothing. At most 10 a day: `too_many_tries`. */
+  dispute: {
+    method: 'POST',
+    path: '/disputes',
+    summary: 'Dispute that something of yours is held. An admin will then see that one thing',
+    tag: 'Safety',
+    statuses: [204],
+    access: signedIn,
+    input: z.object({ what: SafetyThing, letsAnAdminSeeIt: z.literal(true) }),
+    output: Done,
+  },
+  /** Nobody is told who reported it, not even an admin. */
   report: {
     method: 'POST',
     path: '/reports',
