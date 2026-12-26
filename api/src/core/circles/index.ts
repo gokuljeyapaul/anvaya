@@ -6,7 +6,8 @@ import { kindOf, PlainError } from '../plain-error'
 import type { Checking, Which } from '../safety'
 import type { Trash } from '../trash'
 import { createMembers } from './members'
-import { lockCircle, makePlace } from './places'
+import { pin } from './pinning'
+import { lockCircle, makePlace, mayBeInOneMore } from './places'
 import type { CircleLimits } from './places'
 import { findCircle, seeCircle, seeMember } from './see-circle'
 
@@ -27,12 +28,15 @@ const TODAY = `(now() at time zone 'utc')::date`
  * Owns: person, circle, circle_member, call_name, invitation, member_confirmation.
  */
 export function createCircles(needs: CirclesNeeds) {
-  const { db, safety, background, report } = needs
+  const { db, limits, safety, background, report } = needs
   return {
     /** Whoever starts it runs it. A first teller needs no login, and can also be added later. */
-    async start(starter: PersonId, { name, teller }: Input<'startCircle'>): Promise<Circle> {
-      const { circleId, named } = await db.transaction(async (tx) => {
-        await mustStillBeHere(tx, starter)
+    async start(
+      starter: PersonId,
+      { name, teller }: Input<'startCircle'>,
+    ): Promise<Circle | 'too_many_circles' | 'not_found'> {
+      const started = await db.transaction(async (tx) => {
+        if (!(await mayBeInOneMore(tx, starter, limits))) return null
         const circleId = await insertedId<CircleId>(
           tx,
           "insert into circle (name, wanted_name) values ('?', $1) returning id",
@@ -49,8 +53,13 @@ export function createCircles(needs: CirclesNeeds) {
         for (const which of named) await safety.mark(tx, which, starter)
         return { circleId, named }
       })
+      if (!started) return 'too_many_circles'
+      const { circleId, named } = started
       await safety.settled(...named)
-      return seeCircle(db, starter, circleId)
+      const circle = await findCircle(db, starter, circleId)
+      // Gone again already: they closed it on another phone, or their account, and then they are signed out.
+      if (!circle) await mustStillBeHere(db, starter)
+      return circle ?? 'not_found'
     },
 
     see: (viewer: PersonId, circleId: CircleId) => seeCircle(db, viewer, circleId),
@@ -95,6 +104,8 @@ export function createCircles(needs: CirclesNeeds) {
       return Promise.all(mine.map(({ id }) => seeCircle(db, viewer, id)))
     },
 
+    pin: (personId: PersonId, circleIds: CircleId[]) => pin(db, personId, circleIds),
+
     ...createMembers(needs),
   }
 }
@@ -104,6 +115,8 @@ export type { Closing } from './closing'
 export { forgetUnneeded } from './forgetting'
 export { createInvitations } from './invitations'
 export type { Invitations, Joined, JoinWith } from './invitations'
+export { pinnedBy } from './pinning'
+export type { CircleLimits } from './places'
 export { createProfiles } from './profiles'
 export type { Profiles } from './profiles'
 

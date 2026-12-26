@@ -4,10 +4,13 @@ import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
-import type { PageTrouble } from './page'
+import type { PageTrouble, Refused } from './page'
+
+/** `too_many_circles`: they are in as many as one person can be. Leaving one makes room. */
+export type StartCircleTrouble = 'name' | 'too_many_circles' | PageTrouble
 
 export type StartCircleState =
-  { show: 'form'; sending: boolean; trouble: 'name' | PageTrouble | null } | { show: 'started'; circle: Circle }
+  { show: 'form'; sending: boolean; trouble: StartCircleTrouble | null } | { show: 'started'; circle: Circle }
 
 export interface StartCircleFlow extends Flow<StartCircleState> {
   /** Whoever starts it runs it, and can invite. */
@@ -29,8 +32,11 @@ export function createStartCircle(call: Call): StartCircleFlow {
       state.set(
         started.ok
           ? { show: 'started', circle: started.data }
-          : { show: 'form', sending: false, trouble: troubleWith(started.error) },
+          : { show: 'form', sending: false, trouble: whyNot(started.error) },
       )
     },
   }
 }
+
+const whyNot = (error: Refused): StartCircleTrouble =>
+  error === 'too_many_circles' ? 'too_many_circles' : troubleWith(error)

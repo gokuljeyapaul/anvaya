@@ -215,7 +215,7 @@ async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<voi
   )
   await tx.query(
     `update circle_member set removed_at = coalesce(removed_at, now()), role = 'member', was_here_before = false,
-            invited_by = null
+            invited_by = null, pin = null
       where person_id = $1`,
     [person],
   )

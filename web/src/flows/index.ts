@@ -8,11 +8,13 @@ export { lineAt } from './captions'
 export type { Caption } from './captions'
 export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
-export type { Home } from './home'
+export type { Home, HomePage, Pinning } from './home'
 export type { GatheringPage, Part } from './gathering'
+export { countriesIn } from './countries'
+export type { Country } from './countries'
 export type { FileState } from './file'
 export { FILE_TYPES } from './files-up'
-export { nameIn } from './home'
+export { circlesInOrder, nameIn } from './home'
 export {
   useAnswer,
   useAsk,
@@ -22,19 +24,25 @@ export {
   useInvite,
   useJoin,
   useGathering,
+  useLettersOut,
   useListen,
   usePosting,
   useSecret,
+  useProfile,
   useSide,
   useSignIn,
   useSignUp,
   useSounds,
   useStartCircle,
   useTell,
+  useWaysIn,
   useThing,
 } from './hooks'
 export type { InviteState, NotJoined } from './invite'
 export type { JoinState } from './join'
+export type { LanguageFlow, LanguageState, LanguageTrouble } from './language'
+export { speakIn } from './language-hooks'
+export { countryIn } from './languages'
 export type { ListenState, Words } from './listen'
 export type { Newcomer, NewcomerTrouble } from './newcomer'
 export type { PageState, PageTrouble } from './page'
@@ -49,13 +57,16 @@ export type { RecorderState } from './recorder'
 export { shareLink } from './share'
 export type { Shared } from './share'
 export type { Shared as SharedThing, When } from './sharing'
+export type { LetterOut, LettersOut } from './letters-out'
+export type { ProfileState, ProfileTrouble, Written } from './profile'
 export { isReadyToAdd } from './side'
 export type { SideState, SideTrouble } from './side'
 export type { SignInState, SignInTrouble } from './sign-in'
 export type { SignUpState } from './sign-up'
-export type { StartCircleState } from './start-circle'
+export type { StartCircleState, StartCircleTrouble } from './start-circle'
 export type { TellState, TellTrouble } from './tell'
 export { canTakeBack } from './thing'
 export type { ChangeTrouble, Doing, Thing, ThingPage, Which } from './thing'
 export type { TranslationState } from './translation'
 export type { Stopped, Stopping, StopTrouble } from './waiting'
+export type { Did, WaysInState, WaysInTrouble } from './ways-in'

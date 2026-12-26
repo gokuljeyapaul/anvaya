@@ -18,6 +18,7 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/circles/forgetting.ts': 'Only somebody goes who is in no circle, story or letter any more.',
   'api/src/core/circles/index.ts': 'Whoever starts a circle comes into it.',
   'api/src/core/circles/joining.ts': 'Joining only opens things.',
+  'api/src/core/circles/pinning.ts': 'It only orders their own Home.',
   'api/src/core/circles/places.ts': 'It gives a place in a circle, and never takes one.',
   'api/src/core/circles/replacing.ts':
     'Everything goes on belonging to the same person. A block that comes along is in safety.',

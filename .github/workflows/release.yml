@@ -1,0 +1,255 @@
+name: Release
+
+# Tests what is on main, and makes a release of it. Nothing here touches what is live: that is Deploy.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Only check, or also make a release when all is well
+        type: choice
+        options: [check only, release]
+        default: check only
+      phones:
+        description: I tried this on real phones, an iPhone too
+        type: boolean
+        default: false
+      tamil:
+        description: Somebody who speaks Tamil read this
+        type: boolean
+        default: false
+      version:
+        description: Its number, such as v0.2.0. Empty takes the next one
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Every job works on the commit that main had when this was started, also when it is run again.
+jobs:
+  begin:
+    name: begin
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.begin.outputs.version }}
+      last: ${{ steps.begin.outputs.last }}
+      last-commit: ${{ steps.begin.outputs.last-commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Which release would this be?
+        id: begin
+        env:
+          COMMIT: ${{ github.sha }}
+          WHAT: ${{ inputs.what }}
+          VERSION: ${{ inputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/begin.js
+
+  regression:
+    needs: begin
+    uses: ./.github/workflows/full-regression.yml
+
+  compatible:
+    name: what people have now goes on working
+    needs: begin
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          path: now
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: now/.nvmrc
+          package-manager-cache: false
+      - name: The first release has nothing to compare with
+        if: needs.begin.outputs.last == ''
+        run: echo 'The first release, so nothing to compare with.' | tee -a "$GITHUB_STEP_SUMMARY"
+      # By its commit, because a tag can be moved.
+      - name: Get the last release
+        if: needs.begin.outputs.last != ''
+        env:
+          LAST_COMMIT: ${{ needs.begin.outputs.last-commit }}
+        run: |
+          git clone --quiet --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" last
+          git -C last checkout --quiet "$LAST_COMMIT"
+      - name: Install what both need
+        if: needs.begin.outputs.last != ''
+        run: |
+          (cd now && npm ci --ignore-scripts)
+          (cd last && npm ci --ignore-scripts)
+      - name: Would a page that is open now go on working?
+        id: contract
+        if: needs.begin.outputs.last != ''
+        run: node now/scripts/release/compatible.js contract last
+      # Without a new migration the database stays as it is, and the last release was tried with that one already.
+      - name: Fill databases as people do with the last release
+        if: needs.begin.outputs.last != '' && steps.contract.outputs.migrations != '0'
+        run: |
+          mkdir kept
+          cd last && JOURNEYS_KEEP="$GITHUB_WORKSPACE/kept" npm run test:journeys
+      - name: Is everything still there after the new migrations?
+        if: needs.begin.outputs.last != '' && steps.contract.outputs.migrations != '0'
+        run: node now/scripts/release/compatible.js data last kept
+      # For a while both run at once, and it has to work when a release is put back.
+      - name: Does the last release work with the new database?
+        if: needs.begin.outputs.last != '' && steps.contract.outputs.migrations != '0'
+        run: |
+          rm -r last/db/migrations
+          cp -r now/db/migrations last/db/migrations
+          cd last && npm run test:journeys
+
+  testing-place:
+    name: is there a place for testing
+    needs: begin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    outputs:
+      missing: ${{ steps.look.outputs.missing }}
+      is-ready: ${{ steps.look.outputs.is-ready }}
+    steps:
+      - name: Is everything saved?
+        id: look
+        env:
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          missing=""
+          for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
+            SUPABASE_SECRET_KEY SUPABASE_URL; do
+            if [ -z "${!name}" ]; then
+              echo "Not saved in the environment called staging: $name"
+              missing="$missing $name"
+            fi
+          done
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
+          if [ -z "$missing" ]; then echo "is-ready=yes" >> "$GITHUB_OUTPUT"; else echo "So there is no live test."; fi
+
+  live-test:
+    needs: testing-place
+    if: needs.testing-place.outputs.is-ready == 'yes'
+    uses: ./.github/workflows/live-test.yml
+    # It reads only the seven that it names, from the environment staging.
+    secrets: inherit
+
+  # With the backend in rehearsal, so it needs no key.
+  film:
+    needs: begin
+    uses: ./.github/workflows/play.yml
+    with:
+      commit: ${{ github.sha }}
+      designs: app
+      exactly: true
+
+  check:
+    name: put together
+    needs: [begin, regression, compatible, testing-place, live-test, film]
+    # Also when something failed, to say so.
+    if: always() && needs.begin.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      note: ${{ steps.check.outputs.note }}
+      score: ${{ steps.check.outputs.score }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # Without a film there is still a release, and its note says why.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: film
+          path: ${{ runner.temp }}/film
+      - name: Can this be released?
+        id: check
+        env:
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ needs.begin.outputs.version }}
+          LAST: ${{ needs.begin.outputs.last }}
+          WHAT: ${{ inputs.what }}
+          FILM: ${{ runner.temp }}/film
+          LAST_COMMIT: ${{ needs.begin.outputs.last-commit }}
+          REGRESSION: ${{ needs.regression.result }}
+          TESTS: ${{ needs.regression.outputs.tests }}
+          COMPATIBLE: ${{ needs.compatible.result }}
+          LIVE: ${{ needs.live-test.result }}
+          JOURNEYS: ${{ needs.live-test.outputs.journeys }}
+          TESTING_PLACE: ${{ needs.testing-place.result }}
+          MISSING: ${{ needs.testing-place.outputs.missing }}
+          LIVE_TEST: ${{ vars.LIVE_TEST }}
+          PHONES: ${{ inputs.phones }}
+          TAMIL: ${{ inputs.tamil }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/check.js
+
+  publish:
+    name: release
+    needs: [begin, live-test, check]
+    if: always() && needs.check.result == 'success' && inputs.what == 'release' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that may write. It is given no key, installs nothing, and reads only the scripts of a release.
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            package.json
+            scripts/release
+            scripts/integrate
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # Without a film there is still a release, and its note says why.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: film
+          path: ${{ runner.temp }}/film
+      - name: Make the tag and the release, and tell the owners
+        env:
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ needs.begin.outputs.version }}
+          FILM: ${{ runner.temp }}/film
+          LAST: ${{ needs.begin.outputs.last }}
+          NOTE: ${{ needs.check.outputs.note }}
+          SCORE: ${{ needs.check.outputs.score }}
+          LIVE: ${{ needs.live-test.result }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish.js

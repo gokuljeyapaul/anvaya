@@ -95,8 +95,12 @@ describe('the words', () => {
   })
 
   it.each(languages)('%s has them for every helpline, or for none', async (file) => {
-    const copy = (await import(`../../${file}`)) as Record<string, { help?: { about: Record<string, string> } }>
-    const help = Object.values(copy)[0]?.help
+    interface Help {
+      about: Record<string, string>
+    }
+    const copy = (await import(`../../${file}`)) as Record<string, { help?: Help | { $byPeople: Help } }>
+    const marked = Object.values(copy)[0]?.help
+    const help = marked && '$byPeople' in marked ? marked.$byPeople : marked
     // Without them, a language shows the English ones. A machine never translates these.
     if (!help) expect(file).not.toMatch(/en\.ts$/)
     else expect(Object.keys(help.about).toSorted()).toEqual(ids.toSorted())

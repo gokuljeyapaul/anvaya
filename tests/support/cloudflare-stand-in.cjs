@@ -25,6 +25,8 @@ globalThis.fetch = async (input, { method = 'GET', headers, body } = {}) => {
   const state = know()
   if (host === 'madeupproject.supabase.co' && pathname === '/auth/v1/settings')
     return supabase(state, new Headers(headers))
+  if (host === 'anvaya.dabll.ing' && state.health !== null) return Response.json(state.health)
+  if (host === 'api.sarvam.ai' && state.sarvamSays !== 0) return Response.json({}, { status: state.sarvamSays })
   if (host !== 'api.cloudflare.com' || path === undefined) throw new Error(`Nobody lives at ${host}`)
   if (state.silent) throw new Error('No answer')
   const allowed = new Headers(headers).get('authorization') === `Bearer ${state.token}` && account === state.account
@@ -55,6 +57,7 @@ function supabase({ supabaseKey, supabaseSays: { status, body } }, headers) {
 
 function answer(state, method, path, sent) {
   if (path === '/workers/domains' && method === 'GET') return [200, state.addresses]
+  if (path === '/workers/scripts/anvaya/deployments') return deployments(state, method, sent)
   const [, service] = /^\/workers\/scripts\/([^/]+)\/domains\/records$/.exec(path) ?? []
   if (service !== undefined && method === 'PUT') return giveAddress(state, service, sent)
   const [, area, id, more] =
@@ -64,6 +67,17 @@ function answer(state, method, path, sent) {
   if (area === 'hyperdrive/configs') return hyperdrives(state, method, id, sent)
   if (area === 'r2/buckets') return bucket(state, `${method} ${more}`, id, sent)
   return [404, 7003]
+}
+
+function deployments(state, method, sent) {
+  if (method === 'POST') {
+    state.answering = sent.versions.map((one) => one.version_id)
+    return [200, sent]
+  }
+  if (state.answering.length === 0) return [404, 10007]
+  const [version_id] = state.answering
+  if (state.answering.length > 1) state.answering.shift()
+  return [200, { deployments: [{ versions: [{ version_id, percentage: 100 }] }] }]
 }
 
 /** As wrangler asks for it. It takes an address from another Worker, or from a DNS record, only when told to. */

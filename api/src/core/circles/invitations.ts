@@ -4,7 +4,7 @@ import type { Counting } from '../../access/counting'
 import type { Guessing, Knock } from '../../access/guessing'
 import type { NewAccounts } from '../../access/new-accounts'
 import { hashOfLink, signedWith } from '../../access/secret-token'
-import { AccountClosed, mustStillBeHere } from '../../access/still-in'
+import { AccountClosed } from '../../access/still-in'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 import type { Checking } from '../safety'
@@ -14,7 +14,7 @@ import { createJoinWithLogin } from './joining-with-login'
 import type { JoinedWithLogin } from './joining-with-login'
 import { findOpen, OPEN, readInvited } from './open-invitations'
 import type { Invitation } from './open-invitations'
-import { hasRoom, lockCircle, takePlace } from './places'
+import { hasRoom, lockCircle, mayBeInOneMore, takePlace } from './places'
 import type { CircleLimits } from './places'
 import { replace } from './replacing'
 
@@ -212,21 +212,23 @@ export function createInvitations(needs: InvitationsNeeds) {
     },
 
     /** For someone signed in. One that came by email is no good to an account with another email. */
-    async accept(personId: PersonId, token: string): Promise<'accepted' | NoEntry> {
+    async accept(personId: PersonId, token: string): Promise<'accepted' | NoEntry | 'too_many_circles'> {
       const hash = await hashOf(token)
       const invitation = await findOpen(db, hash)
       if (!invitation || !(await mayBeFor(personId, invitation.email))) return 'link_unusable'
 
       const accepted = await db.transaction(async (tx) => {
         await lockCircle(tx, invitation.circleId)
-        const already = await tx.query(
-          'select 1 from circle_member where circle_id = $1 and person_id = $2 and removed_at is null',
+        // A place they had before is held as well, because places come before the person.
+        const [before] = await tx.query<{ isIn: boolean }>(
+          `select removed_at is null as "isIn" from circle_member
+            where circle_id = $1 and person_id = $2 for no key update`,
           [invitation.circleId, personId],
         )
-        if (already.length > 0) return 'link_unusable'
+        if (before?.isIn) return 'link_unusable'
+        if (!(await mayBeInOneMore(tx, personId, limits))) return 'too_many_circles'
         const mine = await claim(tx, hash)
         if (typeof mine === 'string') return mine
-        await mustStillBeHere(tx, personId)
         await welcome(tx, mine, personId)
         if (mine.personId === null) return 'accepted'
         await takePlace(tx, { ...mine, personId })
