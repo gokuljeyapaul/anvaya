@@ -10,6 +10,7 @@ export const ThreadId = uuid().brand<'ThreadId'>()
 /** Shared by every thread that belongs to one question. It opens nothing by itself, and says nothing about any of them. */
 export const GatheringId = uuid().brand<'GatheringId'>()
 export const TurnId = uuid().brand<'TurnId'>()
+export const TagId = uuid().brand<'TagId'>()
 export const WordId = uuid().brand<'WordId'>()
 export const InvitationId = uuid().brand<'InvitationId'>()
 export const MediaId = uuid().brand<'MediaId'>()
@@ -26,9 +27,12 @@ export const PendingId = uuid().brand<'PendingId'>()
 export const PasskeyId = uuid().brand<'PasskeyId'>()
 export const ChildId = uuid().brand<'ChildId'>()
 export const ReportId = uuid().brand<'ReportId'>()
+/** Made up by a phone, once for each thing that somebody sends. */
+export const SendId = uuid().brand<'SendId'>()
 export const AdminCaseId = uuid().brand<'AdminCaseId'>()
 export const AudioId = uuid().brand<'AudioId'>()
 
+export type SendId = z.infer<typeof SendId>
 export type PersonId = z.infer<typeof PersonId>
 export type CircleId = z.infer<typeof CircleId>
 export type ThreadId = z.infer<typeof ThreadId>

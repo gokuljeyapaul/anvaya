@@ -1,10 +1,12 @@
 import type { CircleId } from '@anvaya/shared'
+import { useState } from 'react'
 import { useInvite } from '../../../web/src/flows'
 import type { InviteState } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { NewcomerForm } from '../parts/newcomer'
 import { NotNow, Page } from '../parts/page'
 import { ShareLink } from '../parts/share-link'
+import { NO_TAG, TagFields, tagFrom } from '../parts/tag'
 import { Link } from '../router'
 
 type Flow = ReturnType<typeof useInvite>[1]
@@ -37,6 +39,8 @@ export function InviteScreen({ circleId }: { circleId: CircleId }) {
 function Whom({ state, flow }: { state: Extract<InviteState, { show: 'form' }>; flow: Flow }) {
   const copy = useWords()
   const { circle, notJoined, sending, trouble } = state
+  const [typed, setTyped] = useState(NO_TAG)
+  const tag = tagFrom(typed)
   return (
     <Page title={copy.invite.title} back={`/circles/${circle.id}`}>
       <p className="soft">{copy.invite.into({ circle: circle.name })}</p>
@@ -63,8 +67,11 @@ function Whom({ state, flow }: { state: Extract<InviteState, { show: 'form' }>; 
         sending={sending}
         words={copy.invite}
         steps={{ name: 'invite.name', go: 'invite.go' }}
-        send={(who) => void flow.invite(who)}
-      />
+        send={(who) => void flow.invite(who, tag)}
+      >
+        <TagFields tag={typed} change={setTyped} label={copy.tag.theirs} others={circle.members} />
+        {tag && <p className="small soft">{copy.tag.theySay}</p>}
+      </NewcomerForm>
     </Page>
   )
 }

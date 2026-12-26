@@ -1,5 +1,6 @@
 import type { CircleId, Input, LetterId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { forgetSentOnce } from '../../access/sent-once'
 import { forgetScreensOf, peopleIn, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetChildrenIn, forgetEveryChildOf } from '../children'
@@ -16,6 +17,8 @@ import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
+import { forgetTagsOf } from '../tags'
+import { forgetSeenBy, forgetSeenIn } from '../timelines'
 import type { Trash } from '../trash'
 import { endVoice, forgetVoicesIn } from '../voices'
 import { forgetWordsOf } from '../words'
@@ -100,8 +103,9 @@ export function createClosing(needs: CloseNeeds) {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetSpendingOf(tx, person)
+    await forgetSentOnce(tx, person)
     await forgetPasskeysOf(tx, person)
-    await forgetEveryChildOf(tx, person)
+    await forgetEveryChildOf(tx, { person, now: now() })
     await forgetWordsOf(tx, person)
     await forgetWhoAsked(tx, person)
     await forgetConsentOf(tx, person)
@@ -119,6 +123,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetMediaOf(tx, trash, person)
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
+    await forgetSeenBy(tx, person)
     await forgetMembership(tx, person)
     await forgetScreensOf(tx, person)
     return readers
@@ -157,7 +162,8 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
-  await forgetChildrenIn(tx, circleId)
+  await forgetSeenIn(tx, circleId, null)
+  await forgetChildrenIn(tx, circleId, needs.now())
   await forgetWaitingIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
@@ -221,6 +227,7 @@ async function runsAShutOne(tx: DatabasePort, person: PersonId): Promise<boolean
 async function forgetMembership(tx: DatabasePort, person: PersonId): Promise<void> {
   await tx.query('update circle_member set invited_by = null where invited_by = $1', [person])
   await tx.query('delete from member_confirmation where person_id = $1', [person])
+  await forgetTagsOf(tx, person)
   await tx.query('delete from call_name where $1 in (caller_id, person_id)', [person])
   await tx.query(
     `delete from circle_member where person_id = $1 and not exists (

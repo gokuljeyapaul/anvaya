@@ -54,7 +54,7 @@ describe('11. Circles and profiles: changing what is there', () => {
   const memberSeenBy = async (call: Call, id: string) => (await membersOf(call, circle)).find((one) => one.id === id)
 
   it('11.7 A core member can rename a circle.', async () => {
-    const rename = (call: Call, name: string) => send<Circle>(call, 'renameCircle', { circleId: circle.id, name })
+    const rename = (call: Call, name: string) => send<Circle>(call, 'changeCircle', { circleId: circle.id, name })
     expect(await rename(meera.call, "Meera's now")).toEqual(HIDDEN)
     expect(await rename(arjun, '  ')).toEqual(INVALID)
 

@@ -44,7 +44,7 @@ it('asks version 1, and sends a body only where there can be one', async () => {
 
 it('hands screens the same as ever when it is done, new, or on its way', async () => {
   expect(await hearing(nothing).call('signOut', {})).toEqual({ ok: true, data: { done: true } })
-  const circle = { id: IDS.circle, name: 'Raman family', members: [] }
+  const circle = { id: IDS.circle, name: 'Raman family', members: [], withoutChildren: false }
   for (const status of [200, 201, 202]) {
     const { call } = hearing(() => Response.json(circle, { status }))
     expect(await call('startCircle', { name: 'Raman family' })).toEqual({ ok: true, data: circle })
@@ -70,7 +70,7 @@ describe('an app from before', () => {
   const at = '2026-12-30T09:00:00.000Z'
   const from = { personId: IDS.appa, name: 'Raman' }
   const entry = (kind: string, id: string): Entry & Record<string, unknown> => ({
-    ...{ id, kind, from, arrivedAt: at, happened: null, circles: [], private: false },
+    ...{ id, kind, from, arrivedAt: at, happened: null, circles: [], private: false, isNew: false },
     ...{ post: null, letter: null, memory: null, turn: { threadId: IDS.thread, turnId: id } },
   })
   const answering = (body: object) => hearing(() => Response.json(body)).call

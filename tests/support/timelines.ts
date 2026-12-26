@@ -44,6 +44,8 @@ export interface Entry {
   from: { personId: string; name: string }
   circles: { id: string; name: string }[]
   private: boolean
+  /** Somebody else's, and not opened or heard yet by the person looking. */
+  isNew: boolean
   post: Post | null
   turn: { threadId: string; turnId: string; forChild?: ForChild } | null
   /** Only of a question with everything that belongs to it, which is one entry. */
@@ -111,10 +113,11 @@ export const seesIn = async (call: Call, circle: Home, paging?: Paging) =>
   wordsOf(must(await seeCircleTimeline(call, circle, paging)))
 
 export async function joins(world: World, circle: Home, { id }: Pick<Someone, 'id'>): Promise<void> {
-  await world.db.query(`insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')`, [
-    circle.id,
-    id,
-  ])
+  await world.db.query(
+    `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'member')
+     on conflict (circle_id, person_id) do update set removed_at = null`,
+    [circle.id, id],
+  )
 }
 
 /** Every page until the end, with something happening after each one. */

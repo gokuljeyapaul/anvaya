@@ -74,7 +74,7 @@ describe('a refusal', () => {
 })
 
 it('HEAD says what GET would, without the body, and needs no Origin', async () => {
-  const circle = { id: IDS.circle, name: 'Raman family', members: [] }
+  const circle = { id: IDS.circle, name: 'Raman family', members: [], withoutChildren: false }
   const { app } = testApp({ seeCircle: () => Promise.resolve(circle) }, allowed)
   const response = await app.request(requestWith('HEAD', '/circles/:circleId', {}))
   expect([response.status, await response.text()]).toEqual([200, ''])
@@ -196,7 +196,7 @@ describe('a change from another website', () => {
 describe('someone who may not', () => {
   const forAdmins = withBodies.filter(({ name }) => isForAdmins(name))
   /** Whose they are is only looked at once what was sent is in the right shape, so that tells nobody anything. */
-  const OWN_CHECK = ['block', 'removePasskey', 'tellHelper']
+  const OWN_CHECK = ['becomeParent', 'block', 'removePasskey', 'tellHelper']
   const things = withBodies.filter(
     ({ name, path }) => path.includes('Id') && !isForAdmins(name) && !OWN_CHECK.includes(name),
   )

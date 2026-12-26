@@ -38,7 +38,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 `web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening, a circle's page and sharing except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `usePosting`, `useAsk`, `useGathering`, `useSide`, `useTimeline`, `useNewMemory`, `useMyVoice`, `useAloud`, `useProfile`, `useWaysIn`, `useChildren`, `useChild`, `useChildCircles`, `useParentRequests`, `useMyTag`, `useSuggestedIn`, `useLettersOut`, `useAnswer`, `useTell`, `useListen`, `useReport`, `useReports`, `useBlocking`, `useDispute` or `useAdmin`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -52,7 +52,7 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 For a circle's page:
 
 - `useCircle` gives `timeline`, the last to arrive first. A question with all that belongs to it is one card, with `entry.gathering`: [A question gathers the family](#a-question-gathers-the-family). Show nothing for an `entry.kind` you don't know. Rather than numbered pages there is `more()`, while `more` isn't `none`.
-- `isNew` is only for gatherings. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `isNew` stays until something was opened, or heard. `useThing` and `useGathering` say that by themselves. Never show or hint to anybody that it was seen.
 - `useGathering(threadId)` opens a question with its story, the sides and what was asked further, from any of its threads. `useListen` is the same for one thread alone. Both say by themselves what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
 - `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
@@ -292,25 +292,32 @@ Sharing something, at `/post?circle=...`, and what its writer can do with it aft
 
 Children, at `/children`, and one of them at `/children/:childId`:
 
-| Step                                                                         | On what                                                                                                 |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `children.open`                                                              | From one's own page to them                                                                             |
-| `children.child`                                                             | Each child, to their page                                                                               |
-| `children.new`                                                               | Opening the fields for a new one. Optional when they are in sight                                       |
-| `child.name`, `child.age`                                                    | The nickname and the age group, also when they are changed                                              |
-| `child.guardian`                                                             | Saying that they are the parent or guardian                                                             |
-| `child.make`                                                                 | Making the profile                                                                                      |
-| `child.change`, `child.save`, `child.saved`                                  | Changing it, keeping that, and seen once it is kept                                                     |
-| `child.share`, `child.ask`                                                   | From a child's page to sharing or asking something for them                                             |
-| `child.post`                                                                 | Each thing that they shared for the child, on the child's page                                          |
-| `post.child`, `ask.child`                                                    | Each child, when something is shared or asked. Only for whoever looks after one                         |
-| `shelf.choose`, `shelf.child`                                                | On a story, for whoever looks after a child: choose it for them. The second only with several children  |
-| `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`         | A parent gives it a title, looks at what the child would get, hears all of it, and puts it on the shelf |
-| `shelf.again`, `shelf.off`                                                   | On the child's page: look at a changed story again, or take one off                                     |
-| `child.hand-over`, `view.open`                                               | A parent gives the phone to the child: what it means first, then doing it                               |
-| `view.story`, `view.play`, `view.back`                                       | The child's own: a story on the shelf, hearing it, back to the shelf                                    |
-| `view.leave`, `view.password`, `view.yes-leave`, `view.passkey`, `view.stay` | The adult takes the phone back with their password or passkey, or it was the child who tapped           |
-| `child.remove`, `child.yes-remove`, `child.removed`                          | Removing it, the yes once they know what goes, and what comes after                                     |
+| Step                                                                                                 | On what                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `children.open`                                                                                      | From one's own page to them                                                                                                         |
+| `children.child`                                                                                     | Each child, to their page                                                                                                           |
+| `children.new`                                                                                       | Opening the fields for a new one. Optional when they are in sight                                                                   |
+| `child.name`, `child.age`                                                                            | The nickname and the age group, also when they are changed                                                                          |
+| `child.guardian`                                                                                     | Saying that they are the parent or guardian                                                                                         |
+| `child.circle`                                                                                       | Each circle where a new child will be allowed at once                                                                               |
+| `child.make`                                                                                         | Making the profile                                                                                                                  |
+| `child.change`, `child.save`, `child.saved`                                                          | Changing it, keeping that, and seen once it is kept                                                                                 |
+| `child.share`, `child.ask`                                                                           | From a child's page to sharing or asking something for them                                                                         |
+| `child.post`                                                                                         | Each thing that they shared for the child, on the child's page                                                                      |
+| `post.child`, `ask.child`                                                                            | Each child, when something is shared or asked. Only for whoever looks after one                                                     |
+| `shelf.choose`, `shelf.child`                                                                        | On a story, for whoever looks after a child: choose it for them. The second only with several children                              |
+| `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`                                 | A parent gives it a title, looks at what the child would get, hears all of it, and puts it on the shelf                             |
+| `shelf.again`, `shelf.off`                                                                           | On the child's page: look at a changed story again, or take one off                                                                 |
+| `child.hand-over`, `view.open`                                                                       | A parent gives the phone to the child: what it means first, then doing it                                                           |
+| `view.story`, `view.play`, `view.back`                                                               | The child's own: a story on the shelf, hearing it, back to the shelf                                                                |
+| `view.leave`, `view.password`, `view.yes-leave`, `view.passkey`, `view.stay`                         | The adult takes the phone back with their password or passkey, or it was the child who tapped                                       |
+| `child.place`, `child.allow`, `child.keep-out`, `child.yes-keep-out`                                 | On the child's page: each circle and how it is there, saying yes to it, taking the child out, and the yes to that                   |
+| `parent.ask`, `parent.yes-ask`, `parent.take-back`, `parent.step-back`, `parent.yes-step-back`       | Asking somebody to be the other parent, once they know what that means. Taking that back. Stepping back oneself                     |
+| `parent.request`, `parent.circle`, `parent.guardian`, `parent.yes`, `parent.no`                      | For whoever is asked, at home and at `/children`: the question, each circle, that they are the parent or guardian, and their answer |
+| `post.allow-child`, `ask.allow-child`                                                                | Their own yes to a circle where the child isn't allowed yet                                                                         |
+| `circle.child`                                                                                       | Each child on a circle's page                                                                                                       |
+| `tag.open`, `tag.agree`, `tag.words`, `tag.whose`, `tag.what`, `tag.save`, `tag.remove`, `tag.saved` | Who they are in this circle: yes to a suggestion, their own words, or whose and what                                                |
+| `child.remove`, `child.yes-remove`, `child.removed`                                                  | Removing it, the yes once they know what goes, and what comes after                                                                 |
 
 Saying that something is wrong, on anything that somebody else shared. What they reported is at `/me/reports`, and whom they blocked at `/me/blocked`:
 
@@ -355,6 +362,17 @@ The globe, on any page:
 The name of a field may be on the field itself, or on what is around it.
 
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
+
+#### Four more stories
+
+`integrate-it` also films these, once a design has them. Until then nothing is wrong: the comment only says "not there yet". Whoever has to be in the family already comes in by themselves. These are the steps in their order, those in brackets may be missing. Write the names out in the code, because they are looked for in what is built.
+
+| Story                                                      | The steps, in the order they are played                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Arjun changes his mind**, from home                      | `me.open`, `timeline.open`, `memory.open`, `memory.title`, `memory.words`, (`memory.year`), `memory.keep`, which opens the memory. There `thing.circle`, `calm.warning`, `calm.share`, `calm.opens`, `calm.stop`, `calm.stopped`                                   |
+| **Appa lends his voice**, from his home, then from Arjun’s | `me.open`, `voice.open`, `voice.record`, `voice.stop`, `voice.circle`, `voice.promise`, `voice.agree`, `voice.lend`, `voice.lent`. Then `circle.open`, `aloud.open`, (`aloud.is-them`), `aloud.tale`, `aloud.voice`, `aloud.ask`, `aloud.play`, `aloud.made-voice` |
+| **Everybody remembers it differently**, the same way       | `circle.open`, `circle.card`, `gathering.add-side`, (`side.write`), `side.words`, `side.send`, (`side.here`), `side.done`. Then `circle.open`, `circle.card`, `gathering.side`                                                                                     |
+| **For Kuttima**, from Arjun’s home                         | `circle.open`, `circle.card`, `shelf.choose`, (`shelf.child`), `shelf.title`, `shelf.look`, `shelf.play`, `shelf.put`, `shelf.back`, `child.hand-over`, `view.open`. Then in the child’s hand `view.story`, `view.play`, `view.back`, `view.leave`                 |
 
 ### Rules of thumb for a design
 
@@ -531,7 +549,9 @@ For the ring of circles, each one from `seeCircles` has:
 
 - `pinned`, from 1 to 3, or null. The list itself is always oldest first, so put the pinned ones in front by this number.
 - `lastArrivedAt`, when the newest thing on that circle's timeline arrived for this person, or null. It is exactly `arrivedAt` of its first entry in `seeCircleTimeline`, and their own things count too.
-- `hasNew`, when something from there is in `seeNews`. It goes with `markHeard`. Posts, memories and letters move `lastArrivedAt` and never `hasNew`, because nobody says yet that they have seen them.
+- `hasNew`, when something on that circle's timeline has `isNew`. It goes once all of that was heard or opened. A letter to them alone isn't on it, and has `isNew` on their own timeline.
+
+Every entry of a timeline has `isNew`. Call `markSeen` with `{ what: { kind, id } }` once a post, letter or memory was really open on the screen, not when it only went past in a list, and `markHeard` for a conversation, as before. Loading something never marks it. Never show or hint to anybody that somebody has seen something: nobody is told, so there is nothing to show. Nothing from before they came into a circle is new, in `GET /me/news` too. Only what is for them alone waits, such as a question from before they joined.
 
 `pinCircles` takes all of the pinned ones at once, in order. Send the whole list each time, also to take one away. Nobody else is told. For `too_many_circles`, from `startCircle` and `acceptInvitation`, say that they are in as many circles as one person can be, and that leaving one makes room. The invitation stays good.
 
@@ -554,6 +574,23 @@ For the ring of circles, each one from `seeCircles` has:
 - It stops by itself when he records, plays something else or sends. A `tap_again` is as for any other sound.
 - What he hears has to be what he sees, so take these English sentences from `PAGE_WORDS['en-IN']`. Only names are left out: "to your family" stands for "to Arjun".
 - The sentences, and how to check and record them, are in [TO_CHECK.md](../web/src/copy/answer-page/TO_CHECK.md).
+
+### Sending once
+
+`createPost`, `sendLetter`, `createMemory`, `ask` and `startCircle` take a `sendId`, so that pressing "Send" again never sends a second one.
+
+- Make it with `crypto.randomUUID()` when somebody begins to write or record, and keep it beside the draft, also over a reload. Send the same one until an answer comes: at `offline`, `failed`, or after closing the page.
+- Any answer that works is the thing they sent, whether it was new or not. Show it as sent.
+- Keep the files that are up already, with their ids. Another `mediaId` or `audioId` is other content. Only at `invalid_request` upload them again, and that can keep the `sendId`.
+- At `already_sent`, what they sent first did arrive, and they changed something afterwards. Say "This was sent already, as it was before you changed it." Show them the first one, where they can correct it. Never make a new `sendId` by yourself.
+- At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
+- Make a new one for the next thing.
+
+`usePosting`, `useNewMemory`, `useAsk` and `useStartCircle` do this by themselves. At the trouble `already_sent`, say the sentence above and lead to the circle. For a memory, lead to their timeline. For starting a circle, say that it was started with the name from before, and lead to their circles.
+
+- **They keep nothing over a reload**, neither the words nor the `sendId`, so nobody else who uses that phone finds them. When the page was closed before an answer came, the thing may be in the circle already. So go to the circle first when they come back, not to an empty field.
+- Two tabs are two things, because somebody pressed "Send" in both.
+- The backend forgets a `sendId` after 30 days, and then the same one makes a second thing. Whoever keeps a draft on the phone has to throw it away before that, and when they sign out.
 
 ### Asking, listening and replying
 
@@ -579,7 +616,7 @@ For the ring of circles, each one from `seeCircles` has:
 
 ### Looking after a circle
 
-For core members: `renameCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it. `addMember` adds somebody without an account, such as a second grandparent, to a circle that is there already. They can be asked by a private link like the first. For `circle_full`, there are too many in it.
+For core members: `changeCircle`, `invite`, `seeInvitations`, `takeBackInvitation`, `changeMember` and `removeMember`. `changeMember` chooses other core members. It also corrects the name, language and city of somebody who hasn't joined, so offer that only while `joined` is false. Everybody can choose what they call somebody, with `callName` in `changeRelationship`, and nobody else sees it. `addMember` adds somebody without an account, such as a second grandparent, to a circle that is there already. They can be asked by a private link like the first. For `circle_full`, there are too many in it.
 
 `seeConsents` has what somebody said yes to, for their settings, and `setConsent` changes the one about AI. Before a no, say what it does: "What AI wrote down, translated and made of your stories will be deleted. Your recordings stay, and so do words somebody kept." After a yes it is made again, which can take a while.
 
@@ -624,7 +661,7 @@ They have to be in sight before he can record. The question and the big button c
 - `needsAdmin` says that an admin has to open it again. Say it before they send `child_sexual`, and when they take it back.
 - `useReports` lists them by kind and day only. What was in it stays hidden, so it isn't linked.
 - `useBlocking` has everybody in their circles, and whom they blocked. Nobody else ever sees that.
-- `useDispute({ kind, id })` asks an admin to look at something of one's own. Offer it while `mayAskSomebody(check)`. Say before: "One of the two people who look after Anvaya reads or hears this one thing, and nothing else of yours." Afterwards load the thing again.
+- `useDispute({ kind, id })` asks an admin to look at something of one's own. Offer it while `mayAskSomebody(check)`. Say before, and always all of it: "One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask." It is the same for everybody, so that nobody reads from it what was reported. Afterwards load the thing again.
 - While it is `disputed`: "Somebody will look at it. Until then it stays with you." When an admin let it be seen there is no `check` any more. When it stays closed the `check` is `held` again, with `answered`: `once` means that they can ask once more, `twice` that nobody looks again unless they change it. `answered` is only there for whoever asked, so never show it as something that others did.
 
 ### The pages of the admins
@@ -632,8 +669,14 @@ They have to be in sight before he can record. The question and the big button c
 - **At `nothing_here`, `/admin` shows exactly what an address shows that isn't there.** Also to whoever is signed out or has no connection, and before we know. Nothing links to it, and no words about it are shown before `door`.
 - Evidence is there only after `look()`. For `why: 'child'` ask a second time, and then call `look(true)`. Each look is written down, so say so.
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
-- `reasons` says what was found and by whom. The one who decides gives no reason of their own, because the backend keeps none.
-- Closing an account or a circle, orders and the records have no flow yet. They are in the contract.
+- `reasons` says what was found and by whom. The one who decides can add a reason of their own, one of `DecisionReason`, with `decide(…, reason)` and `shut(…, reason)`. It is only written down for the two of them: say so, and never make them give one.
+- **Closing an account or a circle:** `closableFor(one)` says what to offer. Say what it does to the family before they tap, and ask a second time:
+  - An account: they can't come in on any phone, and links that they sent stop. Once it is open again, a phone that was signed in before goes on without signing in. What they shared stays where it is.
+  - A circle, and there may be more than one for the same thing: everybody is taken out at once. Nothing is deleted.
+  - `now` can be undone by either of them, with `openAgain(of)`. `good` can't, once the other admin has asked for the same. Until then `closures` says `waits_for_the_other_admin`, and it is closed for now.
+- **An order:** `beginOrder()`, then `takeOrder(thingAt(address))`. `thingAt` reads the address of what the order names, also the one of the page to report it, `/report?turn=…`. It closes for everybody at once, wherever the same file is. Say that, and ask a second time. `not_possible` means that there is no such thing, or that nobody else ever saw it.
+- **The records:** `seeRecords()` has what both did, the last first. `by` is `me` or the other one. `choose(caseId)` opens what a line is about, which is how something decided long ago is found again. Lines about something of their own aren't there.
+- No name and no words belong into any list. A case about a name shows it after a tap like everything else.
 
 ### Where to find help
 
@@ -671,7 +714,7 @@ These are the words, also in `web/src/copy/en.ts`. Another language shows them i
 
 ### Pictures, videos and voices
 
-`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: the backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
+`startMedia` gives an address, the phone sends the file there, and `finishMedia` says that it arrived. Then `seeMedia` until it is `ready`: before that, nothing can be made with it, and `createPost` answers `invalid_request`. The backend first takes out hidden details, such as where a picture was taken. `web/src/recording/put-file.ts` sends a file.
 
 ### Timelines and posts
 
@@ -738,12 +781,31 @@ Every open screen asks `seeChanges`. First ask without `since`, and only then fo
 - `askForReading`, then `seeReading` until it is `ready`. If nobody lent the voice, it comes in the standard one. Always show that AI made it, and whose voice it copies.
 - For a member who is `invited`, ask "Is this really Appa?" before offering his voice.
 
+### Who am I here
+
+- Right after somebody has joined, ask `seeMyTag`. `useSuggestedIn` finds the circle for you, or none, and then go on as before. With a suggestion, show "Arjun says you are Meera's grandfather. Is that right?", and send it back with `setMyTag` for a yes. They can say something else, or nothing.
+- Everybody in the circle sees `tag` on a member. It has `words`, or `of` and `what`, which each screen says in its own language: "Meera's dad", "மீராவின் அப்பா". Without `of`, only "grandfather". Never show it in another circle, and never guess one.
+- `callName` is what I call somebody and only I see it. Where there is one, show it first, and the tag below.
+- Before a parent names their child in a tag, say that everybody in this circle will read the nickname.
+
 ### Children
 
-A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else ever sees the profile. They see the nickname only on what the adult posts or sends for the child.
+A child has no account. A core member keeps a profile for their own child, chooses the stories, and hands over the phone. Nobody else but a second parent ever sees the profile. Others see the nickname where the child is allowed, and on what a parent posts or sends for the child.
 
-- `seeChildren` lists the children they look after, and `seeChild` is one of them. `useChildren` has them, with `homes`, the circles where they may make a profile. `useChild` changes and removes one. Without `homes`, don't offer a new one, but say that somebody who runs a circle can make it.
+- `seeChildren` lists the children they look after, and `seeChild` is one of them. Its `circleId` is only for older pages, and may lead nowhere. Go by `seeChildCircles`. `useChildren` has them, with `homes`, the circles where they may make a profile. `useChild` changes and removes one. Without `homes`, don't offer a new one, but say that somebody who runs a circle can make it.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
+- A child is in no circle at first. `seeChildCircles` says where they are allowed and whose yes is missing, and `allowChild` is this parent's own yes. Say first that everybody there will see the nickname and who the parents are. `keepChildOut` takes everything made for the child away from that circle at once, and a new yes brings nothing back, so say that too. Never write that the other parent said no: we only know that a yes is missing.
+- For `child_not_allowed_here`, offer `allowChild`. For `circle_without_children`, say that this circle has no children in it.
+- `askParent` asks somebody to look after the child too. They find it with `seeParentRequests`. Show the child's nickname, who asks, and each circle with a switch that is off. `becomeParent` sends those they switched on. `stepBack` is the no, and also how a parent stops. For `last_parent`, offer `removeChild`, and for `not_only_parent` offer `stepBack`.
+- `seeCircleChildren` shows the children of a circle, "with Meera". They aren't in the list of members.
+- **The flows for it.** Several circles or two parents show only where there are any. For one parent in one circle it is one tap, as before:
+  - `newChildFrom(state.data, circleId)` is what a new profile begins with: the circle they come from is chosen, or their only one. Pass it on to `make`, as `allowedIn`, with what they changed. Say beside the button "Everybody in Raman family will see the nickname." At `not_allowed_yet` the profile is there, but a yes didn't arrive: the child's page shows that.
+  - `useChildCircles(childId)` has `places`, each with what it `is`. `allowed`. `waits_for_me`: "Meera has said yes. The child is there once you say yes too." `waits_for_other`: "It waits for Meera's yes." `out`. `without_children`: nothing to press. When `amIn` is false, only the other parent is in that circle: show its name, never as a link. `allow` and `keepOut` change this parent's own yes.
+  - `other` is the second parent, who may not have answered yet: "Meera has been asked." Without one, `mayAsk` has whom to ask, and `askParent` asks. Say before that they decide as much as this one then, that the child goes from every circle they don't say yes to, and that nobody can put them out again.
+  - `useParentRequests` is for whoever is asked. `useHome` has the same as `parentRequests`, because they may never have opened `/children`. Begin with every circle off, and say that the child goes from those that stay off. At `look_again` it was taken back or has changed.
+  - `usePosting` and `useAsk` say `child_not_allowed`, with `notAllowed`: for each circle whether `needsMyYes`, and who else it `waitsFor`. `allowChild()` is their yes, and then it goes. Without `needsMyYes` there is nothing to press, but they can choose another circle, or nobody.
+  - `useMyTag(circleId)` is who they are in one circle. `agree()` is yes to what was suggested. For a child in `children` that isn't `isKnownHere`, say first that everybody in this circle will read the nickname. `useInvite` takes a suggestion as a second thing: `invite(who, tag)`.
+  - `useCircle` has the `children` of a circle.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
 - `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
@@ -754,7 +816,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.
 - Show one thing at a time. No counts, no "next", and nothing that starts by itself.
-- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way.
+- `scenes` is the puppet show, and is empty when none was approved. Mark it as an alpha feature. The recording plays either way. Show a scene from its `startMs` until the next one's, by the time that the recording has reached. The first may begin later than the recording. Without a `startMs`, let the child turn the scenes by hand.
 - `leaveChildView` takes the adult's password or passkey. For a passkey, ask `startLeavingChildView` first, as [API.md](API.md#a-childs-view) explains. After ten wrong passwords it is `too_many_tries` until the next day. A passkey still works, and so does removing the profile from another phone.
 - If the profile is removed meanwhile, the answer is `sign_in_required`. The phone is signed out.
 
@@ -786,7 +848,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `seeThread`, `seeThreads`, and `thread` from `ask`                                                                                  | `askedBy` is an id                                                   | `askedBy` is `{ personId, name }`                                                                                                                     |
 | The same three                                                                                                                      | `tellerId`                                                           | `teller`, as `{ personId, name }`                                                                                                                     |
 | A turn: `reply`, `confirmSpeaker`, and `turns` in a thread                                                                          | `authorId`                                                           | `author`, as `{ personId, name }`                                                                                                                     |
-| A member: `seeCircle`, `seeCircles`, `seeMembers`, `seeMember`, `startCircle`, `renameCircle`, `changeMember`, `changeRelationship` | `invitedBy` is an id or null                                         | `invitedBy` is `{ personId, name }` or null. Null as well once whoever invited them has left                                                          |
+| A member: `seeCircle`, `seeCircles`, `seeMembers`, `seeMember`, `startCircle`, `changeCircle`, `changeMember`, `changeRelationship` | `invitedBy` is an id or null                                         | `invitedBy` is `{ personId, name }` or null. Null as well once whoever invited them has left                                                          |
 | `author` of a post, `owner` of a memory, `askedBy` and `voice.person` of a reading, `invitedBy` in `seeInvitations`, `seeVoices`    | `name` is always text                                                | The type now says that `name` can be null, as everywhere else                                                                                         |
 | **In the listener's language**                                                                                                      |                                                                      |                                                                                                                                                       |
 | A turn: `ask`, `reply`, `confirmSpeaker`, and `turns` in a thread. Also a question in `seeThreads`                                  |                                                                      | New: `readAloud`, as `{ text, url, expiresAt }` or null. Only for whoever it was said to                                                              |
@@ -818,6 +880,8 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | **Circles at home**                                                                                                                 |                                                                      |                                                                                                                                                       |
 | `seeCircles`                                                                                                                        |                                                                      | New for each: `pinned`, `lastArrivedAt` and `hasNew`                                                                                                  |
 | `pinCircles`                                                                                                                        |                                                                      | New: `PUT /me/pinned-circles` with `{ circleIds }`                                                                                                    |
+| `markSeen`                                                                                                                          |                                                                      | New: `PUT /me/seen` with `{ what: { kind, id } }`                                                                                                     |
+| `seeTimeline`, `seeCircleTimeline`                                                                                                  |                                                                      | New for each entry: `isNew`                                                                                                                           |
 | `startCircle`, `acceptInvitation`                                                                                                   |                                                                      | New refusal `too_many_circles`                                                                                                                        |
 | **A question gathers the family**                                                                                                   |                                                                      |                                                                                                                                                       |
 | `seeTimeline`, `seeCircleTimeline`                                                                                                  | A question, its story and each reply are an entry each               | One entry, with `gathering`                                                                                                                           |
@@ -825,6 +889,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
 | `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
+| `createPost`, `sendLetter`, `createMemory`, `ask`, `startCircle`                                                                    | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |
 

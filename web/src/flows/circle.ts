@@ -1,4 +1,4 @@
-import type { Circle, CircleId, Profile } from '@anvaya/shared'
+import type { ChildHere, Circle, CircleId, Profile } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { madeOf } from './held'
 import type { Flow } from './held'
@@ -11,6 +11,8 @@ import { together } from './together'
 /** The last to arrive comes first. */
 export interface CirclePage extends TimelineShown {
   circle: Circle
+  /** Those whose every parent has said yes. They aren't members: show them with their parents, as in "with Meera". */
+  children: ChildHere[]
 }
 
 export interface CircleFlow extends Flow<PageState<CirclePage>> {
@@ -28,15 +30,16 @@ interface CircleNeeds {
 export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFlow {
   const older = createOlder((before) => call('seeCircleTimeline', { circleId, before }))
 
-  async function load(): Promise<Result<{ me: Profile; circle: Circle }>> {
+  async function load(): Promise<Result<{ me: Profile; circle: Circle; children: ChildHere[] }>> {
+    const coming = call('seeCircleChildren', { circleId })
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
-      call('seeNews', { limit: 50 }),
     )
     if (!all.ok) return all
-    const [me, circle, first, news] = all.data
-    await older.begin(first, news)
-    return { ok: true, data: { me, circle } }
+    const [me, circle, first] = all.data
+    await older.begin(first)
+    const children = await coming
+    return { ok: true, data: { me, circle, children: children.ok ? children.data.items : [] } }
   }
 
   const page = createPage(load, everyMs)

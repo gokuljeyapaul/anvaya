@@ -1,17 +1,18 @@
-import type { CircleId, Output, RequestInput, ThreadId } from '@anvaya/shared'
+import type { CircleId, Output, PersonId, RequestInput, ThreadId } from '@anvaya/shared'
 import { createAfterAsking } from './after-asking'
 import { belongsTo, placesFor } from './ask-start'
 import type { AskFlow, AskNeeds, AskState } from './ask-state'
 import { askTrouble, troubleThere, uploadTrouble } from './ask-trouble'
 import { askable, firstOf } from './askable'
 import type { Askable } from './askable'
-import { asForChild, childrenFor } from './for-child'
+import { asForChild, childrenFor, sayYesTo, whereNotAllowed } from './for-child'
 import { hold } from './held'
 import { newcomerTrouble, readNewcomer } from './newcomer'
 import type { Newcomer } from './newcomer'
 import { troubleWith } from './page'
 import { createPlayer } from './player'
 import { createRecorder } from './recorder'
+import { newSendId } from './sharing'
 import { together } from './together'
 import { createUploads } from './upload'
 import type { Used } from './upload'
@@ -22,9 +23,11 @@ type Sent = Extract<AskState, { show: 'sent' }>
 export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): AskFlow {
   const state = hold<AskState>({ show: 'loading' })
   const uploads = createUploads(call, put)
+  const sendId = newSendId()
   const player = createPlayer(sound)
   const after = createAfterAsking(call)
   let secondsAllowed = 0
+  let myId: PersonId | null = null
   const recorder = createRecorder(() => secondsAllowed, listen)
   let watching: (() => void)[] = []
 
@@ -78,6 +81,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       return
     }
     secondsAllowed = limits.messageSeconds
+    myId = me.id
     const { people, addTo, instead } = placesFor(circles.items, me.id, start, before?.data ?? null)
     if (people.length === 0 && addTo.length === 0) {
       state.set({ show: 'nobody' })
@@ -101,6 +105,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
         tellerId,
         question,
         withoutJoining: byLink,
+        sendId,
         ...belongsTo(start),
         ...asForChild(forChild),
       })
@@ -108,6 +113,8 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       heard.is === 'recorded'
         ? await uploads.use(heard.recording, (audioId) => send({ kind: 'audio', audioId }))
         : await send({ kind: 'text', text: words.trim() })
+    if (!asked.ok && asked.error === 'child_not_allowed_here' && forChild !== null && myId !== null)
+      change({ notAllowed: await whereNotAllowed(call, { childId: forChild, me: myId }, [circleId]) })
     if (asked.ok) showSent(who, asked.data)
     else change({ sending: false, trouble: (asked.uploading ? uploadTrouble : troubleOf(byLink))(asked.error) })
   }
@@ -163,7 +170,7 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
     const asking = state.now()
     if (asking.show !== 'question' || asking.sending || !asking.who || !isReady(asking)) return
     player.stop()
-    change({ sending: true, trouble: null })
+    change({ sending: true, trouble: null, notAllowed: [] })
     if (asking.instead) await handOver(asking.who)
     else await ask(asking, asking.who)
   }
@@ -179,11 +186,18 @@ export function createAsk({ call, put, listen, sound, start = {} }: AskNeeds): A
       for (const leave of watching.splice(0)) leave()
     },
     choose(who) {
-      change({ who, trouble: null })
+      change({ who, trouble: null, notAllowed: [] })
     },
     add,
     chooseChild(forChild) {
-      change({ forChild })
+      change({ forChild, trouble: null, notAllowed: [] })
+    },
+    async allowChild() {
+      const now = state.now()
+      if (now.show !== 'question' || now.sending || now.forChild === null) return
+      const said = await sayYesTo(call, now.forChild, now.notAllowed)
+      if (said?.ok) await send()
+      else if (said) change({ trouble: askTrouble(said.error) })
     },
     write(words) {
       change({ words })

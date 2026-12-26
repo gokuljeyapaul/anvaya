@@ -4,6 +4,7 @@ import { useLanguage } from '../copy'
 import { Field } from '../parts/fields'
 import { Page } from '../parts/page'
 import { Picker } from '../parts/picker'
+import { SeeSent, StillSending, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
 import { WhenHappened } from '../parts/when-happened'
 import { goTo } from '../router'
@@ -12,6 +13,7 @@ import { goTo } from '../router'
 export function NewMemoryScreen() {
   const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useNewMemory()
+  useLeftWhileSending(state.show !== 'kept' && state.keeping, '/me/timeline')
   const kept = state.show === 'kept' ? state.memoryId : null
   useEffect(() => {
     if (kept !== null) goTo(`/memories/${kept}`, { instead: true })
@@ -45,15 +47,19 @@ export function NewMemoryScreen() {
       <div className="col end">
         <p lang={langs.memory.forYou}>{copy.memory.forYou}</p>
         <p role="alert">{trouble && copy.post.trouble[trouble]}</p>
+        {trouble === 'already_sent' && <SeeSent to="/me/timeline" />}
+        {keeping && <StillSending />}
         {trouble === 'signed_out' && <SignInForm done={() => void flow.keep()} />}
-        <button
-          className="big"
-          disabled={!isReadyToKeep(state)}
-          onClick={() => void flow.keep()}
-          data-step="memory.keep"
-        >
-          {keeping ? copy.memory.keeping : copy.memory.keep}
-        </button>
+        {trouble !== 'already_sent' && (
+          <button
+            className="big"
+            disabled={!isReadyToKeep(state)}
+            onClick={() => void flow.keep()}
+            data-step="memory.keep"
+          >
+            {keeping ? copy.memory.keeping : copy.memory.keep}
+          </button>
+        )}
       </div>
     </Page>
   )

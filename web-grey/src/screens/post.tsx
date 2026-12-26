@@ -1,14 +1,16 @@
 import type { Member, PersonId } from '@anvaya/shared'
 import { useState } from 'react'
-import { isReadyToPost, usePosting } from '../../../web/src/flows'
+import { isReadyToPost, nameIn, usePosting } from '../../../web/src/flows'
 import type { PostingState } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
 import { Icon } from '../parts/icons'
+import { NotYet } from '../parts/not-yet'
 import { NotNow, Page } from '../parts/page'
 import { Picker } from '../parts/picker'
 import { ReadForMe } from '../parts/read-for-me'
 import { ForWhom, When } from '../parts/for-whom'
+import { SeeSent, StillSending, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { WhenHappened } from '../parts/when-happened'
@@ -32,6 +34,8 @@ export function PostScreen({ circleId, childId }: From) {
   const copy = useWords()
   const [state, flow] = usePosting({ circleId, childId })
   const back = backTo({ circleId, childId })
+  const isWriting = state.show === 'writing'
+  useLeftWhileSending(isWriting && state.sending, whereItGoes(isWriting ? state.chosen : []))
   if (state.show === 'writing') return <Write state={state} flow={flow} back={back} />
   if (state.show === 'shared') return <SharedScreen state={state} flow={flow} back={back} />
   if (state.show === 'no_circle') {
@@ -46,6 +50,8 @@ export function PostScreen({ circleId, childId }: From) {
   }
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
+
+const whereItGoes = ([first]: string[]) => (first === undefined ? '/' : `/circles/${first}`)
 
 function backTo({ circleId, childId }: From): string {
   if (childId !== undefined) return `/children/${childId}`
@@ -169,13 +175,37 @@ function sendTo([circle, ...more]: string[], copy: Said): string {
   return more.length === 0 ? copy.post.sendTo({ circle }) : copy.post.sendToMore({ count: more.length + 1 })
 }
 
+const membersOf = (circles: Writing['circles']) => circles.flatMap(({ members }) => members)
+
+function TroubleNote({ why }: { why: Writing['trouble'] }) {
+  const [{ words: copy, langs }] = useLanguage()
+  return (
+    <p role="alert" lang={why ? langs.post.trouble[why] : undefined}>
+      {why && copy.post.trouble[why]}
+    </p>
+  )
+}
+
+/** Sending the same again would only give the same answer. While it waits for somebody else's yes, they can try again. */
+const isStuck = ({ trouble, notAllowed }: Writing) =>
+  trouble === 'already_sent' || notAllowed.some(({ needsMyYes }) => needsMyYes)
+
 function Send({ state, flow }: Props) {
   const [{ words: copy, langs }] = useLanguage()
   const { trouble, circles, chosen, sending, sentTo, cityNeeded } = state
   const names = (ids: typeof chosen) => circles.filter(({ id }) => ids.includes(id)).map(({ name }) => name)
   return (
     <div className="col end">
-      <p role="alert">{trouble && copy.post.trouble[trouble]}</p>
+      <TroubleNote why={trouble} />
+      <NotYet
+        {...state}
+        circleName={(circleId) => names([circleId])[0]}
+        callOf={(one) => nameIn(membersOf(circles), one)}
+        allow={flow.allowChild}
+        step="post.allow-child"
+      />
+      {trouble === 'already_sent' && <SeeSent to={whereItGoes(chosen)} />}
+      {sending && <StillSending />}
       <CityNeeded people={cityNeeded} me={state.me.id} />
       {sentTo.length > 0 && <p>{copy.post.sentTo({ names: names(sentTo) })}</p>}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
@@ -189,14 +219,16 @@ function Send({ state, flow }: Props) {
           </button>
         </>
       ) : (
-        <button
-          className="big"
-          disabled={sending || !isReadyToPost(state)}
-          onClick={() => void flow.send()}
-          data-step="post.send"
-        >
-          {sending ? copy.post.sending : sendTo(names(chosen), copy)}
-        </button>
+        !isStuck(state) && (
+          <button
+            className="big"
+            disabled={sending || !isReadyToPost(state)}
+            onClick={() => void flow.send()}
+            data-step="post.send"
+          >
+            {sending ? copy.post.sending : sendTo(names(chosen), copy)}
+          </button>
+        )
       )}
     </div>
   )

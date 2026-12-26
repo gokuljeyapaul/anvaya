@@ -1,0 +1,63 @@
+import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
+import type { DatabasePort } from '../integrations/ports'
+import type { Viewer } from './viewer'
+
+/** Whether somebody looks after a child, as SQL. The one definition. Whoever was only asked doesn't. */
+export const isParent = (child: string, person: string) => `exists (
+  select 1 from guardian mine where mine.child_id = ${child} and mine.person_id = ${person} and mine.agreed_at is not null)`
+
+/**
+ * Whether a child is allowed in a circle, as SQL. The one definition: every parent has said yes to it. One who was only
+ * asked doesn't count yet.
+ */
+export const isAllowedIn = (child: string, circle: string) => `(
+  exists (select 1 from guardian allowed where allowed.child_id = ${child} and allowed.agreed_at is not null)
+  and not exists (
+    select 1 from guardian missing
+     where missing.child_id = ${child} and missing.agreed_at is not null and not exists (
+       select 1 from child_circle yes
+        where yes.child_id = missing.child_id and yes.person_id = missing.person_id and yes.circle_id = ${circle})))`
+
+/** Whether a parent of the child is in the circle now, as SQL. Without one, the child isn't there either. */
+export const hasParentIn = (child: string, circle: string) => `exists (
+  select 1 from guardian here join circle_member place on place.person_id = here.person_id
+   where here.child_id = ${child} and here.agreed_at is not null
+     and place.circle_id = ${circle} and place.removed_at is null)`
+
+/** Whether they are in it, or come back to it once it opens again, as SQL over `place`. Nothing may end meanwhile. */
+export const KEEPS_PLACE = `(place.removed_at is null
+  or place.removed_at = (select shut_at from circle where circle.id = place.circle_id))`
+
+/**
+ * Whether somebody reads a child's nickname on a question they can hear, as SQL over `turn`. The two who talk always did.
+ * The others do where the child is allowed.
+ */
+export const mayReadNameOnTurn = (viewer: Viewer | 'null') => `(select ${viewer}::uuid is null
+    or ${viewer} in (asked.asked_by, asked.teller_id) or ${isAllowedIn('turn.child_id', 'asked.circle_id')}
+  from thread asked where asked.id = turn.thread_id)`
+
+export async function isParentOf(db: DatabasePort, person: PersonId, childId: ChildId): Promise<boolean> {
+  return (await db.query(`select 1 where ${isParent('$1', '$2')}`, [childId, person])).length > 0
+}
+
+/** Whether the child is allowed in all of these. The child must be held, or it is true only for this moment. */
+export async function isAllowedInAll(db: DatabasePort, childId: ChildId, circleIds: CircleId[]): Promise<boolean> {
+  const refused = await db.query(
+    `select 1 from unnest($2::uuid[]) as wanted (id) where not ${isAllowedIn('$1', 'wanted.id')} limit 1`,
+    [childId, circleIds],
+  )
+  return refused.length === 0
+}
+
+export async function isWithoutChildren(db: DatabasePort, circleId: CircleId): Promise<boolean> {
+  return (await db.query('select 1 from circle where id = $1 and without_children', [circleId])).length > 0
+}
+
+export async function allowedCircles(db: DatabasePort, childId: ChildId): Promise<CircleId[]> {
+  const circles = await db.query<{ id: CircleId }>(
+    `select distinct circle_id as id from child_circle
+      where child_id = $1 and ${isAllowedIn('$1', 'child_circle.circle_id')} order by 1`,
+    [childId],
+  )
+  return circles.map(({ id }) => id)
+}

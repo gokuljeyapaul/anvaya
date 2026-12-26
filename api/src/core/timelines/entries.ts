@@ -7,6 +7,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import { named } from '../named'
 import { happened, happenedOn } from '../posts'
 import { isoTime } from '../time'
+import { isNewEntry } from './new'
 
 /** Exactly where an entry is: the day it happened, if that matters, when it arrived, and its id to tell twins apart. */
 type Spot = [happened: number, arrived: string, id: string]
@@ -168,6 +169,7 @@ export async function readEntries(db: DatabasePort, wanted: Wanted): Promise<Ent
                      or circle.id in (select shared.circle_id from shared where shared.id = page.id))
             ) as circles,
             page.kind in ('post', 'memory') and not exists (select 1 from shared where shared.id = page.id) as private,
+            ${isNewEntry('page', '$1')} as "isNew",
             json_build_array(page.first, ${EXACTLY}, page.id) as place
        from page join person sender on sender.id = page.from_id
       order by page.first desc, page.arrived_at desc, page.id desc`,

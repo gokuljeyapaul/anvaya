@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Needs } from '../../scripts/app-words/main'
 import { translateApp } from '../../scripts/app-words/main'
 import type { Notes } from '../../scripts/app-words/notes'
@@ -179,6 +179,18 @@ describe('Sarvam as the last reader', () => {
     writeFileSync(join(folder, 'languages/ta-IN.json'), JSON.stringify(file))
     await vetApp(needs(send, yes))
     expect(sent[1]?.sentences.map(({ english }) => english)).toEqual(['Send it'])
+  })
+
+  it('asks about few at once and waits long, because an answer that is cut off is paid for too', async () => {
+    const en = Object.fromEntries(Array.from({ length: 45 }, (_, n) => [`s${String(n)}`, `Send ${String(n)}`]))
+    const { send: free } = both({ first: ({ english }) => english.replace('Send', SEND) })
+    await translateApp(needs(free, { en }))
+    const { sent, send } = standIn(() => null)
+    const waits = vi.spyOn(AbortSignal, 'timeout')
+    await vetApp(needs(send, { ...yes, en }))
+    expect(sent.map(({ sentences }) => sentences.length)).toEqual([22, 22, 1])
+    expect(waits.mock.calls).toEqual([[300_000], [300_000], [300_000]])
+    waits.mockRestore()
   })
 
   it('reads only the doubtful ones when asked to', async () => {

@@ -30,6 +30,7 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/media/recordings.ts': 'A recording is used for the first time.',
   'api/src/core/media/start.ts': 'A file is new.',
   'api/src/core/memories/things.ts': 'Only used by change, and a memory stays in sight whatever is in it.',
+  'api/src/core/children/profiles.ts': 'A profile is new, or the child is called something else.',
   'api/src/core/readings/index.ts': 'A reading is new.',
   'api/src/core/safety/closed-files.ts': 'It notes what was said. What holds the file follows in everywhere.',
   'api/src/core/safety/due.ts': 'It notes when somebody looks next.',
@@ -37,6 +38,10 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
   'api/src/core/safety/looking.ts': 'It notes a fingerprint. What holds the file follows in everywhere.',
   'api/src/core/safety/new-person.ts': 'An account is new.',
+  'api/src/core/tags/index.ts':
+    'What somebody said before goes first, in taking.ts. Others read words from before until the new ones are fine.',
+  'api/src/core/tags/suggesting.ts':
+    'A suggestion is new, and only its person sees it. A name that is handed over goes on being the same person’s.',
   'api/src/core/stories/asking.ts': 'A question is new, also when it goes to somebody else.',
   'api/src/core/stories/gathering.ts': 'Nobody hears more or less of a side that leaves its gathering.',
   'api/src/core/stories/opening.ts': 'It tells of a question that the clock has opened.',

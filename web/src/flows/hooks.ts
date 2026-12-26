@@ -4,17 +4,18 @@ import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
 import { createPutFile } from '../recording/put-file'
 import { asSample } from '../recording/sample'
+import { createAdmin } from './admin'
 import { createAloud } from './aloud'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import { askToShareOf } from './ask-to-share'
 import type { AskNeeds } from './ask-state'
 import { backend, childsPhone } from './backend'
+import { createBlocking } from './blocking'
 import { createChildPosts } from './child-posts'
 import { createChildView, createHandOver } from './child-view'
+import { createChildCircles } from './child-circles'
 import { createChild, createChildren } from './children'
-import { createAdmin } from './admin'
-import { createBlocking } from './blocking'
 import { createCircle } from './circle'
 import { createDispute } from './dispute'
 import { createFile } from './file'
@@ -32,18 +33,21 @@ import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
+import { createMyTag } from './my-tag'
+import { createParentRequests } from './parent-requests'
 import { createPosting } from './posting'
 import type { PostingNeeds } from './posting'
 import { createPreview } from './preview'
 import { createProfile } from './profile'
-import { createShelf } from './shelf'
 import { createReport, createReports } from './report'
+import { createShelf } from './shelf'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
 import { createSounds } from './sounds'
 import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
+import { createSuggestedIn } from './suggested-in'
 import { createThing } from './thing'
 import type { ThingFlow, Which } from './thing'
 import { createTimeline } from './timeline'
@@ -93,6 +97,13 @@ export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ ca
 export const useChildren = () => useFlow(() => createChildren(call))
 export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
 /** What they shared for one child. */
+/** Where a child is allowed, and the other parent. */
+export const useChildCircles = (childId: ChildId) => useFlow(() => createChildCircles(call, childId, NEWS_EVERY_MS))
+export const useParentRequests = () => useFlow(() => createParentRequests(call))
+/** Who they are in one circle. */
+export const useMyTag = (circleId: CircleId) => useFlow(() => createMyTag(call, circleId))
+/** For right after joining. */
+export const useSuggestedIn = () => useFlow(() => createSuggestedIn(call))
 export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
 /** The stories a child finds, as their adult sees them. */
 export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))

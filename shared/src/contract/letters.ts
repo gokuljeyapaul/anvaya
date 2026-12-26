@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { ChildId, CircleId, LetterDraftId, LetterId, PersonId } from '../ids'
+import { ChildId, CircleId, LetterDraftId, LetterId, PersonId, SendId } from '../ids'
 import { Envelope, Letter, LetterDraft, LetterTranslation } from '../letter'
 import { Language, Timestamp } from '../models'
 import { Done, listOf, MediaIds, member, none, Paging, signedIn, Text } from './parts'
@@ -17,7 +17,7 @@ export const letters = endpoints({
     path: '/letters',
     summary: 'Send a letter to one person, or to everyone in a circle',
     tag: 'Letters',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/letters/:letterId', from: 'id' },
     access: member('send_letter', 'circle'),
     input: z
@@ -31,6 +31,8 @@ export const letters = endpoints({
         draftId: LetterDraftId.optional(),
         /** Their own child, whom they send it for. They stay its writer. */
         forChildId: ChildId.optional(),
+        /** The same thing sent again under the same id gives back the first, with 200. */
+        sendId: SendId.optional(),
       })
       .refine(({ text, mediaIds, draftId }) => text !== null || mediaIds.length > 0 || draftId !== undefined),
     output: Letter,

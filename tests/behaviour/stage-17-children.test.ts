@@ -35,7 +35,7 @@ describe('17. Children', () => {
     world = await createWorld()
   })
 
-  it("17.1 A child's profile always belongs to one core member who says they are the parent or guardian. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.", async () => {
+  it("17.1 A child's profile always belongs to one or two people who each say they are the parent or guardian. A core member makes it. It is a nickname and an age group. It has no email, password, passkey, sign-in or private link.", async () => {
     const { meera, arjun, circle, child } = await withAChild(world)
     expect(child).toEqual({ id: child.id, circleId: circle.id, name: KAVYA.name, ageBand: KAVYA.ageBand })
     expect(must(await seeChildren(arjun.call)).items).toEqual([])
@@ -84,7 +84,9 @@ describe('17. Children', () => {
     await approves(family, [0])
     await shelves(meera.call, child.id, storyId)
     must(await openView(meera.call, child.id))
-    expect(must(await seeStory(meera.call, storyId)).scenes).toEqual([TOOTH_SHOW.scenes[0]])
+    expect(must(await seeStory(meera.call, storyId)).scenes).toEqual([
+      { ...(TOOTH_SHOW.scenes[0] as object), startMs: 0 },
+    ])
   })
 
   it("17.5 Removing the child's profile removes everything kept for them.", async () => {

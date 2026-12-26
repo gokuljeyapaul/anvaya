@@ -1,4 +1,4 @@
-import type { Circle, CircleId, PersonId, RequestInput } from '@anvaya/shared'
+import type { Circle, CircleId, NewTag, PersonId, RequestInput } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
@@ -29,10 +29,10 @@ export type InviteState =
 
 export interface InviteFlow extends Flow<InviteState> {
   open: () => Promise<void>
-  /** Somebody new to the circle. */
-  invite: (who: Newcomer) => Promise<void>
+  /** Somebody new to the circle. `tag`: who they are there. Only they see that, and only their own yes makes it theirs. */
+  invite: (who: Newcomer, tag?: NewTag) => Promise<void>
   /** Everything they told already stays theirs. */
-  inviteToTheirPlace: (who: NotJoined) => Promise<void>
+  inviteToTheirPlace: (who: NotJoined, tag?: NewTag) => Promise<void>
   another: () => void
 }
 
@@ -70,11 +70,12 @@ export function createInvite({ call, circleId }: { call: Call; circleId: CircleI
       if (circle.ok) showForm(circle.data)
       else state.set({ show: troubleWith(circle.error) })
     },
-    invite(typed) {
+    invite(typed, tag) {
       const newcomer = readNewcomer(typed)
-      return newcomer ? send(newcomer.callName, { kind: 'new', ...newcomer }) : send('', null)
+      return newcomer ? send(newcomer.callName, { kind: 'new', ...newcomer, ...(tag && { tag }) }) : send('', null)
     },
-    inviteToTheirPlace: ({ personId, name }) => send(name, { kind: 'already_here', personId }),
+    inviteToTheirPlace: ({ personId, name }, tag) =>
+      send(name, { kind: 'already_here', personId, ...(tag && { tag }) }),
     another() {
       const before = state.now()
       if (before.show === 'invited') showForm(before.circle)

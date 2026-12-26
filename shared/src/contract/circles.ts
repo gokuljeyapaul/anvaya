@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { CircleId, InvitationId, PersonId } from '../ids'
+import { CircleId, InvitationId, PersonId, SendId } from '../ids'
 import {
   Circle,
   City,
@@ -17,16 +17,8 @@ import {
   Timestamp,
 } from '../models'
 import { CircleAtHome, MOST_PINNED } from '../home'
+import { Invitee, Newcomer } from './invitee'
 import { invitationHolder, signedIn, listOf, member, none, Done, Proven } from './parts'
-
-/** Someone without an account, by their name and by what the person adding them calls them. */
-const Newcomer = z.object({ name: NewName, callName: NewName, language: Language })
-
-/** Someone already in the circle without a login, such as Appa, or someone new to it. */
-const Invitee = z.union([
-  z.object({ kind: z.literal('already_here'), personId: PersonId }),
-  Newcomer.extend({ kind: z.literal('new') }),
-])
 
 const InCircle = z.object({ circleId: CircleId, personId: PersonId })
 
@@ -64,12 +56,15 @@ export const circles = endpoints({
     path: '/circles',
     summary: 'Start a circle',
     tag: 'Circles',
-    statuses: [201],
+    statuses: [201, 200],
     made: { at: '/circles/:circleId', from: 'id' },
     access: signedIn,
     input: z.object({
       name: NewName,
       teller: Newcomer.optional(),
+      withoutChildren: z.boolean().optional(),
+      /** The same thing sent again under the same id gives back the first, with 200. */
+      sendId: SendId.optional(),
     }),
     output: Circle,
   },
@@ -83,14 +78,20 @@ export const circles = endpoints({
     input: z.object({ circleId: CircleId }),
     output: Circle,
   },
-  renameCircle: {
+  /**
+   * Its name, or whether children can be in it. Making it one without children takes whatever is there for a child away at
+   * once, and changing it back brings nothing back.
+   */
+  changeCircle: {
     method: 'PATCH',
     path: '/circles/:circleId',
-    summary: 'Rename a circle',
+    summary: 'Rename a circle, or keep children out of it',
     tag: 'Circles',
     statuses: [200],
-    access: member('rename_circle', 'circle'),
-    input: z.object({ circleId: CircleId, name: NewName }),
+    access: member('change_circle', 'circle'),
+    input: z
+      .object({ circleId: CircleId, name: NewName.optional(), withoutChildren: z.boolean().optional() })
+      .refine(({ name, withoutChildren }) => name !== undefined || withoutChildren !== undefined),
     output: Circle,
   },
   /** The name exactly as it is, so nobody closes the wrong one, and a fresh proof. Everything in it goes, for everyone. */

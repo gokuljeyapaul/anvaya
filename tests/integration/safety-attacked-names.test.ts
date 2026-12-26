@@ -42,7 +42,7 @@ it('a name can still be closed by reports while its owner has another one waitin
 
 it('so can the name of a circle', async () => {
   const { world, arjun, meera, appa, circle } = await safeFamily()
-  must(await arjun.call('renameCircle', { circleId: circle.id, name: `Something else ${BAD}` }))
+  must(await arjun.call('changeCircle', { circleId: circle.id, name: `Something else ${BAD}` }))
   await world.settle()
   for (const { call } of [meera, appa]) must(await report(call, { kind: 'circle', id: circle.id }))
   expect(must(await appa.call('seeCircle', { circleId: circle.id })).name).toBe('?')

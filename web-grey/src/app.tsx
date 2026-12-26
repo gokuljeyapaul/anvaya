@@ -21,6 +21,7 @@ import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
 import { LettersScreen } from './screens/letters'
 import { MeScreen } from './screens/me'
+import { MyTagScreen } from './screens/my-tag'
 import { MyVoiceScreen } from './screens/my-voice'
 import { NewMemoryScreen } from './screens/new-memory'
 import { PostScreen } from './screens/post'
@@ -37,7 +38,6 @@ const PLACES = new Map<string, ReactNode>([
   ['/', <HomeScreen key="/" />],
   ['/circles', <CirclesScreen key="/circles" />],
   ['/me', <MeScreen key="/me" />],
-  ['/children', <ChildrenScreen key="/children" />],
   ['/me/timeline', <TimelineScreen key="/me/timeline" />],
   ['/me/memory', <NewMemoryScreen key="/me/memory" />],
   ['/me/voice', <MyVoiceScreen key="/me/voice" />],
@@ -54,6 +54,7 @@ const PLACES = new Map<string, ReactNode>([
 const OF_A_CIRCLE = new Map<string | undefined, typeof CircleScreen>([
   ['invite', InviteScreen],
   ['aloud', AloudScreen],
+  ['who', MyTagScreen],
 ])
 
 export function App() {
@@ -78,6 +79,7 @@ function Place() {
     }
     return <AskScreen key={address} start={start} />
   }
+  if (pathname === '/children') return <ChildrenScreen key={address} from={given('circle')} />
   if (pathname === '/post') return <PostScreen key={address} circleId={given('circle')} childId={given('child')} />
   if (pathname === '/report') return <ReportScreen key={address} asked={searchParams} />
   return <OneOf pathname={pathname} added={searchParams.get('added')} />

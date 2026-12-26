@@ -77,6 +77,12 @@ it('Paati tells, Arjun adds his side and asks further, and somebody else can be 
   await arjun.sees('gathering.add-side')
   must(await addSide(lakshmi.call, story.threadId, 'She told me about that umbrella every June.'))
 
+  await arjun.open(`${origin}/circles/${circle.id}`)
+  await arjun.sees('circle.card')
+  // Paati told the story, and Amma only added to it.
+  expect(await arjun.says('circle.card')).toContain('Amma added to it · One side added')
+  await told('Arjun', 'sees that Amma added to it')
+  await arjun.open(`${origin}/threads/${thread.id}`)
   await arjun.taps('gathering.add-side')
   await arjun.sees('side.record')
   await told('Arjun', 'can say his side')

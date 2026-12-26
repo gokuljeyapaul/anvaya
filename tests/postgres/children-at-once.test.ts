@@ -49,7 +49,7 @@ it('the last of an adult’s twelve profiles goes to one child, also in two circ
     const made = await Promise.all([home, other, home, other].map((circle) => createChild(call, circle)))
     expect(made.filter(({ ok }) => ok)).toHaveLength(1)
     for (const one of made) if (!one.ok) expect(one.error).toBe('children_full')
-    const { rows } = await database().pool.query('select 1 from child where guardian_id = $1', [id])
+    const { rows } = await database().pool.query('select 1 from guardian where person_id = $1', [id])
     expect(rows).toHaveLength(CHILDREN_MAX)
   }
 }, 30_000)

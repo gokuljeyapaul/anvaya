@@ -66,8 +66,6 @@ interface VoiceNeeds {
 /** No longer than a sample may be, with a little room. */
 const SECONDS = 14
 const SHORTEST_MS = 3000
-const LOOK_AGAIN_MS = 1000
-const MOST_LOOKS = 60
 
 const TROUBLE: Partial<Record<Refused, VoiceTrouble>> = {
   file_type_refused: 'sample_refused',
@@ -113,18 +111,6 @@ export function createMyVoice({ call, put, listen, sound, asSample }: VoiceNeeds
     mine.set({ ...mine.now(), ...more })
   }
 
-  /** It can be used once hidden details were taken out of it. */
-  async function untilReady(mediaId: MediaId): Promise<Lent> {
-    for (let look = 0; look < MOST_LOOKS; look += 1) {
-      const seen = await call('seeMedia', { mediaId })
-      if (!seen.ok) return refused(seen.error)
-      if (seen.data.status === 'ready') return { ok: true }
-      if (seen.data.status === 'refused') return no('sample_refused')
-      await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))
-    }
-    return no('failed')
-  }
-
   async function sendSample(recording: Blob): Promise<{ ok: true; id: MediaId } | Extract<Lent, { ok: false }>> {
     try {
       if (made?.of !== recording) made = { of: recording, sample: await asSample(recording) }
@@ -136,9 +122,7 @@ export function createMyVoice({ call, put, listen, sound, asSample }: VoiceNeeds
     const sent = await filesUp.send([{ kind: 'voice_sample', file: audio, contentType: 'audio/wav' }], 'voice')
     if (!sent.ok) return refused(sent.error)
     const [id] = sent.data
-    if (id === undefined) return no('failed')
-    const ready = await untilReady(id)
-    return ready.ok ? { ok: true, id } : ready
+    return id === undefined ? no('failed') : { ok: true, id }
   }
 
   async function lendIt({ recorder: heard, lent, chosen }: MyVoice): Promise<Lent> {

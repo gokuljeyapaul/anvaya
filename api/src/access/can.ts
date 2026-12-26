@@ -13,6 +13,7 @@ import {
 } from '@anvaya/shared'
 import type { Action, ActionsOn, PersonId, ThingKind } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
+import { isParentOf } from './children-here'
 import { isTalking, isTheirOwn, isWaiting, mayHear } from './hearing'
 import { maySeeLetter } from './seeing-letters'
 import { maySeeMedia } from './seeing-media'
@@ -81,7 +82,7 @@ const RULES: Record<Action, Rule> = {
   set_role: isCore,
   set_member_city: isCore,
   correct_member: isCore,
-  rename_circle: isCore,
+  change_circle: isCore,
   close_circle: isCore,
   delete: hasTold,
   see_media: maySee,
@@ -272,10 +273,10 @@ async function isKeepingWord({ db }: Asked, personId: PersonId, wordId: string):
   return rows.length > 0
 }
 
-/** Nobody else, not even another core member, may know that the child is there. */
+/** One of the parents. Nobody else, not even another core member, may know that the child is there. */
 async function isGuardian({ db }: Asked, personId: PersonId, childId: string): Promise<boolean> {
   if (!ChildId.safeParse(childId).success) return false
-  return (await db.query('select 1 from child where id = $1 and guardian_id = $2', [childId, personId])).length > 0
+  return isParentOf(db, personId, childId as ChildId)
 }
 
 async function isShownReading({ db }: Asked, personId: PersonId, readingId: string): Promise<boolean> {

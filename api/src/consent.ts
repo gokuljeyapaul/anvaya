@@ -1,11 +1,15 @@
-import type { PersonId } from '@anvaya/shared'
+import type { Consent, Input, PersonId } from '@anvaya/shared'
 import { readConsents, setConsent } from './core/consent'
 import { forgetConversationsOf } from './core/helper'
 import { forgetWhatAiMadeOf } from './core/readings'
 import type { Trash } from './core/trash'
-import type { Modules } from './http/handlers'
 import type { DatabasePort } from './integrations/ports'
 import type { Jobs } from './jobs'
+
+export interface ConsentDoor {
+  see: (personId: PersonId) => Promise<Consent[]>
+  choose: (personId: PersonId, choice: Input<'setConsent'>) => Promise<void>
+}
 
 interface ConsentNeeds {
   db: DatabasePort
@@ -16,7 +20,7 @@ interface ConsentNeeds {
 }
 
 /** A no takes everything along that AI made, in one transaction. A yes has it made again. */
-export function createConsent({ db, jobs, trash, wake, background }: ConsentNeeds): Modules['consent'] {
+export function createConsent({ db, jobs, trash, wake, background }: ConsentNeeds): ConsentDoor {
   const whatAiMadeOf = (tx: DatabasePort, personId: PersonId) => ({
     forget: async () => {
       await forgetConversationsOf(tx, personId)

@@ -109,7 +109,9 @@ Sarvam calling back and the nightly work are not users of this API. They have no
 | **Voice**                                                | A copy that somebody allowed                                                                                                                                                                         | Its owner                             |
 | **Tale**                                                 | An old story from our shelf                                                                                                                                                                          | Everybody                             |
 | **Reading**                                              | A tale or story read aloud by AI                                                                                                                                                                     | Whoever asked                         |
-| **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                                 | One guardian                          |
+| **Child**                                                | A nickname, an age group and a shelf                                                                                                                                                                 | One or two parents                    |
+| **A child in a circle**                                  | Allowed there while every parent says yes                                                                                                                                                            | Each parent, their own yes            |
+| **Tag**                                                  | Who somebody says they are in one circle                                                                                                                                                             | Whom it is about                      |
 | **Child session**                                        | A phone in a child's hand                                                                                                                                                                            | The guardian                          |
 | **Helper conversation**                                  | One talk with the voice helper                                                                                                                                                                       | One person                            |
 | **Agreement**                                            | That what I share is checked first, and since when                                                                                                                                                   | A person                              |
@@ -171,6 +173,7 @@ The last column has the name each request goes by in the contract.
 | GET    | /me/changes               | `?since=` what the last answer gave. Asked every few seconds | `seeChanges`      |
 | GET    | /me/news                  |                                                              | `seeNews`         |
 | PUT    | /me/news/{threadId}       | Up to which turn one has heard it. That much isn't news      | `markHeard`       |
+| PUT    | /me/seen                  | A post, letter or memory one has opened. Nobody else is told | `markSeen`        |
 | PUT    | /me/pinned-circles        | All of them at once, in order                                | `pinCircles`      |
 | GET    | /me/voice                 |                                                              | `seeVoice`        |
 | PUT    | /me/voice                 | The only way to say yes                                      | `lendVoice`       |
@@ -185,7 +188,7 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | GET    | /circles                                      |                                                                      | `seeCircles`         |
 | POST   | /circles                                      |                                                                      | `startCircle`        |
 | GET    | /circles/{id}                                 |                                                                      | `seeCircle`          |
-| PATCH  | /circles/{id}                                 | Its name                                                             | `renameCircle`       |
+| PATCH  | /circles/{id}                                 | Its name, and whether it is without children                         | `changeCircle`       |
 | POST   | /circles/{id}/closure                         |                                                                      | `closeCircle`        |
 | GET    | /circles/{id}/members                         |                                                                      | `seeMembers`         |
 | GET    | /circles/{id}/members/{personId}              |                                                                      | `seeMember`          |
@@ -193,6 +196,11 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 | DELETE | /circles/{id}/members/{personId}              |                                                                      | `removeMember`       |
 | DELETE | /circles/{id}/members/me                      |                                                                      | `leaveCircle`        |
 | PATCH  | /circles/{id}/members/{personId}/relationship | `isThem` and `callName`                                              | `changeRelationship` |
+| GET    | /circles/{id}/members/me/tag                  | Who I am here, and what was suggested                                | `seeMyTag`           |
+| PUT    | /circles/{id}/members/me/tag                  | My words, or whose and what                                          | `setMyTag`           |
+| DELETE | /circles/{id}/members/me/tag                  |                                                                      | `removeMyTag`        |
+| DELETE | /circles/{id}/members/{personId}/tag          | Core member                                                          | `takeOutTag`         |
+| GET    | /circles/{id}/children                        | Those who are allowed here, with their parents                       | `seeCircleChildren`  |
 | GET    | /circles/{id}/invitations                     |                                                                      | `seeInvitations`     |
 | POST   | /circles/{id}/invitations                     |                                                                      | `invite`             |
 | DELETE | /circles/{id}/invitations/{invitationId}      |                                                                      | `takeBackInvitation` |
@@ -275,33 +283,42 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 
 ### Voices, children and the helper
 
-|        | Address                                  |                                | Name                    |
-| ------ | ---------------------------------------- | ------------------------------ | ----------------------- |
-| GET    | /tales                                   |                                | `seeTales`              |
-| GET    | /circles/{id}/readings                   |                                | `seeReadings`           |
-| POST   | /circles/{id}/readings                   |                                | `askForReading`         |
-| GET    | /readings/{id}                           |                                | `seeReading`            |
-| DELETE | /readings/{id}                           |                                | `deleteReading`         |
-| GET    | /children                                |                                | `seeChildren`           |
-| POST   | /children                                | `circleId` in the body         | `createChild`           |
-| GET    | /children/{id}                           |                                | `seeChild`              |
-| PUT    | /children/{id}                           |                                | `updateChild`           |
-| DELETE | /children/{id}                           |                                | `removeChild`           |
-| GET    | /children/{id}/posts                     | One's own posts for that child | `seeChildPosts`         |
-| GET    | /children/{id}/stories                   |                                | `seeShelf`              |
-| PUT    | /children/{id}/stories/{turnId}          |                                | `putOnShelf`            |
-| DELETE | /children/{id}/stories/{turnId}          |                                | `takeOffShelf`          |
-| POST   | /children/{id}/previews                  | Keeps nothing                  | `previewForChild`       |
-| POST   | /child-sessions                          | `childId` in the body          | `openChildView`         |
-| GET    | /child-sessions/current                  |                                | `seeChildView`          |
-| GET    | /child-sessions/current/stories          |                                | `seeChildStories`       |
-| GET    | /child-sessions/current/stories/{turnId} |                                | `seeChildStory`         |
-| POST   | /child-sessions/current/closure          |                                | `leaveChildView`        |
-| POST   | /child-sessions/current/closure/options  |                                | `startLeavingChildView` |
-| GET    | /helper                                  | Whether there is one           | `seeHelper`             |
-| POST   | /helper/conversations                    | Ends the one before            | `startHelper`           |
-| POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone   | `tellHelper`            |
-| DELETE | /helper/conversations/{id}               |                                | `endHelper`             |
+|        | Address                                  |                                         | Name                    |
+| ------ | ---------------------------------------- | --------------------------------------- | ----------------------- |
+| GET    | /tales                                   |                                         | `seeTales`              |
+| GET    | /circles/{id}/readings                   |                                         | `seeReadings`           |
+| POST   | /circles/{id}/readings                   |                                         | `askForReading`         |
+| GET    | /readings/{id}                           |                                         | `seeReading`            |
+| DELETE | /readings/{id}                           |                                         | `deleteReading`         |
+| GET    | /children                                |                                         | `seeChildren`           |
+| POST   | /children                                | `circleId` in the body                  | `createChild`           |
+| GET    | /children/{id}                           |                                         | `seeChild`              |
+| PUT    | /children/{id}                           |                                         | `updateChild`           |
+| DELETE | /children/{id}                           |                                         | `removeChild`           |
+| GET    | /children/{id}/circles                   | Where allowed, and whose yes is missing | `seeChildCircles`       |
+| PUT    | /children/{id}/circles/{circleId}        | One parent's yes                        | `allowChild`            |
+| DELETE | /children/{id}/circles/{circleId}        | One no is enough                        | `keepChildOut`          |
+| GET    | /children/{id}/parents                   | With whoever was asked                  | `seeParents`            |
+| PUT    | /children/{id}/parents/{personId}        | Asks them                               | `askParent`             |
+| DELETE | /children/{id}/parents/{personId}        | Until they said yes                     | `takeBackAsking`        |
+| PUT    | /children/{id}/parents/me                | Their own yes, and to which circles     | `becomeParent`          |
+| DELETE | /children/{id}/parents/me                | A no, or stepping back                  | `stepBack`              |
+| GET    | /me/parent-requests                      |                                         | `seeParentRequests`     |
+| GET    | /children/{id}/posts                     | One's own posts for that child          | `seeChildPosts`         |
+| GET    | /children/{id}/stories                   |                                         | `seeShelf`              |
+| PUT    | /children/{id}/stories/{turnId}          |                                         | `putOnShelf`            |
+| DELETE | /children/{id}/stories/{turnId}          |                                         | `takeOffShelf`          |
+| POST   | /children/{id}/previews                  | Keeps nothing                           | `previewForChild`       |
+| POST   | /child-sessions                          | `childId` in the body                   | `openChildView`         |
+| GET    | /child-sessions/current                  |                                         | `seeChildView`          |
+| GET    | /child-sessions/current/stories          |                                         | `seeChildStories`       |
+| GET    | /child-sessions/current/stories/{turnId} |                                         | `seeChildStory`         |
+| POST   | /child-sessions/current/closure          |                                         | `leaveChildView`        |
+| POST   | /child-sessions/current/closure/options  |                                         | `startLeavingChildView` |
+| GET    | /helper                                  | Whether there is one                    | `seeHelper`             |
+| POST   | /helper/conversations                    | Ends the one before                     | `startHelper`           |
+| POST   | /helper/conversations/{id}/turns         | For 10 minutes, on one phone            | `tellHelper`            |
+| DELETE | /helper/conversations/{id}               |                                         | `endHelper`             |
 
 ### Keeping safe
 
@@ -344,7 +361,9 @@ The home screen has no address, because it is a screen: `/me`, `/circles` and `/
 - **`thread` and `turn`** stay as names. A question, a story and a reply are kinds of turn, and share their rules.
 - **A gathering is found through any of its threads**, and has no list. A circle's timeline is that list. Whoever may hear only one thread never sees that there are others.
 - **`/sides/hint` is a POST that makes nothing.** Words nobody has shared don't belong in an address.
-- **Not now:** a child who asks, changing pictures in a post, how people are related. Each has a place here, so none needs a `v2`. How people are related goes into the relationship.
+- **Not now:** a child who asks, changing pictures in a post, a family tree. Each has a place here, so none needs a `v2`. A tree is drawn from tags.
 - **`GET /posts/{id}/circles/{circleId}` answers before the two are joined.** It is about what a `PUT` there would do, so it has the same address, and one rule says who may ask.
+- **A tag isn't in the relationship.** That is what I call somebody and nobody else sees it. A tag is what they say of themselves to the whole circle. Two rules, so two addresses.
+- **`/children/{id}/parents/me` is refused by its handler.** Whoever was asked is no parent yet, so `look_after` can't say who may.
 - **`/me/changes` isn't a list**, and holds nothing to read. It says what to drop, and that asking again is worth it. So there is one way out for private things, and each time access is checked.
 - **Keeping something for oneself has no address of its own.** A memory that is shared with nobody does it.

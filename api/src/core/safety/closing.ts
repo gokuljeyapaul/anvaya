@@ -6,8 +6,9 @@ import { createClosedFiles } from './closed-files'
 import { NOT_INTIMATE_UP_TO } from './rules'
 import type { Thing, Which } from './things'
 
+const NAMES: Which['kind'][] = ['person', 'circle', 'thread', 'tag']
 /** One false report would otherwise take somebody's name away in all their circles. */
-export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle' || kind === 'thread'
+export const isName = ({ kind }: Which) => NAMES.includes(kind)
 
 /**
  * What was said of it as it is now. What an admin has let through since counts no more.

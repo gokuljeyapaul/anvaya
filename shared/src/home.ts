@@ -10,7 +10,7 @@ export const CircleAtHome = Circle.extend({
   pinned: z.int().min(1).max(MOST_PINNED).nullable(),
   /** The newest on its timeline that they can see. */
   lastArrivedAt: Timestamp.nullable(),
-  /** Something from there is in their news. */
+  /** Something on its timeline is new to them, or something said there is in their news. */
   hasNew: z.boolean(),
 })
 export type CircleAtHome = z.infer<typeof CircleAtHome>

@@ -1,5 +1,6 @@
 import type { Person, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
+import { suggest } from '../tags'
 import type { Invitation } from './open-invitations'
 import { addMember, saveCallName, takePlace } from './places'
 
@@ -17,7 +18,7 @@ export async function addNewcomer(tx: DatabasePort, invitation: Invitation, logi
 }
 
 /** To someone who is in the circle already. `claim` has just seen that they have none. */
-export async function giveLogin(tx: DatabasePort, { circleId, personId, invitedBy }: Invitation, loginId: string) {
+export async function giveLogin(tx: DatabasePort, { id, circleId, personId, invitedBy }: Invitation, loginId: string) {
   if (personId === null) throw new Error('This invitation is for someone new')
   // Their place comes before they do, as when somebody writes to them, so the two can't wait for each other.
   await takePlace(tx, { circleId, personId, invitedBy })
@@ -29,6 +30,7 @@ export async function giveLogin(tx: DatabasePort, { circleId, personId, invitedB
   if (!person) throw new Error('A place was taken twice')
   // From now on it is their own name, whoever gave it to them.
   await tx.query('update safety_check set author_id = person_id where person_id = $1', [personId])
+  await suggest(tx, id, { circleId, personId })
   return person
 }
 
@@ -44,4 +46,5 @@ export async function welcome(
   await addMember(tx, { circleId, personId, invitedBy })
   await tx.query('update invitation set person_id = $2 where id = $1 and person_id is null', [id, personId])
   if (callName !== null) await saveCallName(tx, { circleId, callerId: invitedBy, personId, name: callName })
+  await suggest(tx, id, { circleId, personId })
 }

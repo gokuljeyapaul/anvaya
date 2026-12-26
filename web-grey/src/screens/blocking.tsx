@@ -5,6 +5,7 @@ import type { BlockingPage } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import { NotNow, Page } from '../parts/page'
 import { SafetyTroubleNote } from '../parts/safety-trouble'
+import { WrongName } from '../parts/something-wrong'
 
 type Flow = ReturnType<typeof useBlocking>[1]
 interface Props {
@@ -114,6 +115,7 @@ function Sure({ who, name, page, flow, keep }: Props & { who: Member; name: stri
       <button className="plain" onClick={keep} data-step="blocking.keep">
         {no}
       </button>
+      <WrongName kind="person" id={who.id} />
     </section>
   )
 }

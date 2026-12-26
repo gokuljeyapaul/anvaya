@@ -5,6 +5,7 @@ import { openView, VIEW_OPEN } from '../support/children'
 import { leaveCircle, newPerson, relativeIn, removeMember, send, startAlone } from '../support/circles'
 import { minutesPass } from '../support/letter-drafts'
 import { changeMemory, createMemory, put, seeMemorySharing, shareMemoryWith } from '../support/memories'
+import { allowChild } from '../support/parents'
 import { must } from '../support/people'
 import { block, found, NOT_FOUND } from '../support/safety'
 import {
@@ -120,6 +121,7 @@ describe('while something waits', () => {
       cousins.id,
       arjun.id,
     ])
+    must(await allowChild(meera.call, childId, cousins))
     const postId = await writes(meera.call, 'Her song', [circle], { forChildId: childId })
     await waitIsOver(world)
     must(await sharePost(meera.call, postId, cousins))

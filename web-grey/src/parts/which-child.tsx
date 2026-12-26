@@ -2,7 +2,7 @@ import type { ChildId } from '@anvaya/shared'
 import type { ForOne } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 
-interface Props extends ForOne {
+interface Props extends Pick<ForOne, 'children' | 'forChild'> {
   choose: (childId: ChildId | null) => void
   step: 'post.child' | 'ask.child'
 }

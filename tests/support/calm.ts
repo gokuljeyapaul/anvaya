@@ -1,5 +1,5 @@
 import type { Call } from '../../web/src/api/client'
-import { createChild } from './children'
+import { createChild, removeChild } from './children'
 import { send, setRole } from './circles'
 import { minutesPass } from './letter-drafts'
 import { must } from './people'
@@ -56,3 +56,18 @@ export const drops = ({ startAnew, gone }: Changes, id: string) => startAnew || 
 
 /** How far away a time is, in minutes. */
 export const minutesUntil = (time = '') => (Date.parse(time) - Date.now()) / 60_000
+
+/**
+ * What everybody in the circle hears when a child for whom nothing was ever made goes. They read who the children are
+ * there, so they hear that much, and what was made for one, but can't be seen, must add nothing to it.
+ */
+export async function hearsWhenAnyChildGoes(
+  { meera, circle }: CalmFamily,
+  hears: () => Promise<Changes>,
+): Promise<Partial<Changes>> {
+  const { id } = must(await createChild(meera.call, circle))
+  await hears()
+  must(await removeChild(meera.call, id))
+  const { startAnew, gone, hasNew } = await hears()
+  return { startAnew, gone, hasNew }
+}

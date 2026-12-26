@@ -2,6 +2,7 @@ import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { circlesOf, ownWords } from '../safety'
 import type { SharedFile, Which } from '../safety'
+import { parentsOf } from './case'
 
 /** Something as it was looked at, which may have changed since. */
 export interface ForAdmins extends Which {
@@ -43,7 +44,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
       `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
               coalesce(looked.reporters, '{}'), array(${circlesOf({ kind }, '$2')}), $9::text[],
-              array(${GUARDIANS})
+              array(${parentsOf('$2::uuid')})
          from (select 1) one left join safety_check looked on looked.thing_id = $2::uuid
        on conflict (thing_id, content) do update
          set version = admin_case.version + 1,
@@ -63,13 +64,6 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
   }
   return Object.assign(tell, { again })
 }
-
-/** Of the child that it was made for, also of an answer or a side to what was asked for that child. */
-const GUARDIANS = `select guardian_id from child where id in (
-  select child_id from post where id = $2::uuid union select child_id from letter where id = $2::uuid
-  union select asked.child_id from turn asked join thread on thread.id = asked.thread_id
-         where gathering_id in (select gathering_id from thread
-                                 where id = $2::uuid or id = (select thread_id from turn where id = $2::uuid)))`
 
 /** Whoever takes an order knows of it. That it is about a child is news, whatever was decided before. */
 function isNews(why: Why, before?: Pick<AdminCase, 'why' | 'decision'>): boolean {

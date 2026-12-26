@@ -6,7 +6,9 @@ import { useLanguage, useWords } from '../copy'
 import { Choice } from '../parts/fields'
 import { Icon } from '../parts/icons'
 import { NewcomerForm } from '../parts/newcomer'
+import { NotYet } from '../parts/not-yet'
 import { NotNow, Page } from '../parts/page'
+import { SeeSent, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
 import { Talk } from '../parts/talk'
 import { WhichChild } from '../parts/which-child'
@@ -19,6 +21,8 @@ type Asking = Extract<AskState, { show: 'question' }>
 export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useAsk>[0]> }) {
   const copy = useWords()
   const [state, flow] = useAsk(start)
+  const isAsking = state.show === 'question'
+  useLeftWhileSending(isAsking && state.sending, whereItGoes(isAsking ? state.who : null))
   if (state.show === 'question') return <Question state={state} flow={flow} />
   if (state.show === 'sent') return <SentScreen state={state} flow={flow} />
   if (state.show === 'stopped') return <StoppedScreen how={state.how} />
@@ -34,6 +38,8 @@ export function AskScreen({ start }: { start: NonNullable<Parameters<typeof useA
   }
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
+
+const whereItGoes = (who: Asking['who']) => (who ? `/circles/${who.circleId}` : '/')
 
 function Question({ state, flow }: { state: Asking; flow: Flow }) {
   // With nobody there yet, somebody new is all there is to choose.
@@ -140,13 +146,24 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
   )
 }
 
+/** Sending the same again would only give the same answer. While it waits for somebody else's yes, they can try again. */
+const isStuck = ({ trouble, notAllowed }: Asking) =>
+  trouble === 'check_needed' || trouble === 'already_sent' || notAllowed.some(({ needsMyYes }) => needsMyYes)
+
 function Send({ state, flow }: { state: Asking; flow: Flow }) {
   const copy = useWords()
-  const { who, trouble, sending, recorder } = state
+  const { people, who, trouble, sending, recorder } = state
   return (
     <div className="col end">
-      <Trouble trouble={trouble} flow={flow} />
-      {trouble !== 'check_needed' && (
+      <Trouble trouble={trouble} flow={flow} sentTo={whereItGoes(who)} />
+      <NotYet
+        {...state}
+        circleName={() => who?.circleName}
+        callOf={({ personId, name }) => people.find((one) => one.personId === personId)?.name ?? name}
+        allow={flow.allowChild}
+        step="ask.allow-child"
+      />
+      {!isStuck(state) && (
         <button
           className="big"
           disabled={sending || recorder.is === 'recording' || !isReady(state)}
@@ -226,11 +243,14 @@ function Write({ state: { words, recorder }, flow }: { state: Asking; flow: Flow
   )
 }
 
-function Trouble({ trouble, flow }: { trouble: Asking['trouble']; flow: Flow }) {
+function Trouble({ trouble, flow, sentTo }: { trouble: Asking['trouble']; flow: Flow; sentTo: string }) {
   const [{ words: copy, langs }] = useLanguage()
   return (
     <>
-      <p role="alert">{trouble && copy.ask.trouble[trouble]}</p>
+      <p role="alert" lang={trouble ? langs.ask.trouble[trouble] : undefined}>
+        {trouble && copy.ask.trouble[trouble]}
+      </p>
+      {trouble === 'already_sent' && <SeeSent to={sentTo} />}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' && (
         <>
