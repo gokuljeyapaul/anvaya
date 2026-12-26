@@ -47,6 +47,17 @@ Who looks like whom comes only from what you call somebody: Paati is a grandmoth
 
 There is no bar of tabs. Home is a landscape: the newest thing in the light, then what is on its way, then a hill for each circle with its people on it. You walk to a circle, and back. "Ask" is under your thumb on both.
 
+## How much room there is
+
+One thing fills the page: a voice, somebody, or what they wrote. The rest is one tap away.
+
+- **A phone**: the night above, the day below. What somebody asked is in the night, and the voice that answers is the first thing by day.
+- **From 720 px**: the night stands on the left and stays, and the day is read on the right. The title is large and right above whoever the page is about. They stand at the bottom of the night, as big as it allows. On a tablet all letters are larger too.
+- **From 1200 px**: what is opened from a timeline takes the place of the night, and the timeline stays where it was. The one that is open has the light.
+- **Letters of 24 px on 360**: the puppet leaves its room to the words. The lamp stays in reach of a thumb, however long the question is.
+
+A letter is written so large that it fills its page. What can be done with it is said quietly at the end.
+
 ## How it moves
 
 A light breathes while it listens. A curtain lifts a little when you come near it. In the show they walk, talk and laugh in small swings, as if on a stick. Nothing else moves. If a phone asks for calm, nothing moves at all, and nothing is missing.
@@ -69,7 +80,7 @@ The word is always there. The light only helps.
 
 ## Quiet pages
 
-Sharing, consent, privacy, safety, reports, a hard day, a death, and admin have no puppets, no big capitals, no joke and nothing that moves. A narrow night is above and all the rest is day.
+Sharing, consent, privacy, safety, reports, a hard day, a death, and admin have no puppets, no big capitals, no joke and nothing that moves. A narrow night with only the title is above or on the left, and all the rest is day. When somebody has a hard day, the puppets leave the page, and whom to call comes first.
 
 ## Never
 
