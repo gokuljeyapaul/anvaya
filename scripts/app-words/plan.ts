@@ -1,5 +1,5 @@
 import type { Language } from '@anvaya/shared'
-import type { AppWords } from '../../api/src/integrations/app-words-port'
+import type { AppWords, Written } from '../../api/src/integrations/app-words-port'
 import type { Forms } from '../../web/src/flows/say'
 import { isSame } from '../../web/src/flows/words'
 import type { LanguageFile, Sentence, Translated } from '../../web/src/flows/words'
@@ -97,7 +97,7 @@ export function withMade(
     .map(({ path, text }): [string, Translated] => [path, { en: text, to: null }])
   return {
     language: file.language,
-    byAi: { checked: isAllRead ? file.byAi.checked : null, sentences: byAi },
+    byAi: { ...file.byAi, checked: isAllRead ? file.byAi.checked : null, sentences: byAi },
     // Whatever people wrote stays, also when the English has changed since. It just isn't shown then.
     byPeople: { ...file.byPeople, sentences: { ...Object.fromEntries(empty), ...file.byPeople.sentences } },
   }
@@ -110,13 +110,16 @@ export const forPeopleToWrite = (sentences: Sentence[], { byPeople }: LanguageFi
     return one.isForPeople && saysSomething(one) && !(there?.to && isSame(there.en, one.text))
   })
 
-export const batchesOf = (wanted: Wanted[]) =>
-  Array.from({ length: Math.ceil(wanted.length / SENTENCES_AT_ONCE) }, (_, n) =>
-    wanted.slice(n * SENTENCES_AT_ONCE, (n + 1) * SENTENCES_AT_ONCE),
-  )
+export const batchesOf = <T>(all: T[], atOnce = SENTENCES_AT_ONCE): T[][] =>
+  Array.from({ length: Math.ceil(all.length / atOnce) }, (_, n) => all.slice(n * atOnce, (n + 1) * atOnce))
 
 const NO_FORM = 'text'
 const idOf = (at: number, form: string) => `${String(at)}.${form}`
+/** Which one of a batch it is, and which form of it. */
+export function idsOf(id: string) {
+  const [at = '', form = NO_FORM] = id.split('.')
+  return { at: Number(at), form }
+}
 
 /** With only those notes that are about something in it. */
 export function asked(batch: Wanted[], notes: Record<string, string>, to: Language): AppWords {
@@ -132,6 +135,15 @@ export function asked(batch: Wanted[], notes: Record<string, string>, to: Langua
     ),
   }
 }
+
+/** The same with what stands there now, one for each of the batch. */
+export const withText = ({ sentences, ...words }: AppWords, texts: (string | Forms)[]): Written => ({
+  ...words,
+  sentences: sentences.map((one) => {
+    const text = texts[idsOf(one.id).at] ?? ''
+    return { ...one, text: typeof text === 'string' ? text : formOf(text, one.count as Intl.LDMLPluralRule) }
+  }),
+})
 
 /** Null when a part of it didn't come. */
 export function answered(

@@ -112,7 +112,14 @@ describe('with files on a disk', () => {
     writeFileSync(join(web, 'languages/ta-IN.json'), JSON.stringify(file({ go: unread('Send it now', 'அ') })))
     const said: string[] = []
     const never = () => Promise.reject(new Error('Nobody may be asked'))
-    const needs = { about: {}, language: 'ta-IN', settings: { SARVAM_API_KEY: 'made-up' }, ask: never, send: never }
+    const needs = {
+      about: {},
+      today: DAY,
+      language: 'ta-IN',
+      settings: { SARVAM_API_KEY: 'made-up' },
+      ask: never,
+      send: never,
+    }
     const line = (one: string) => void said.push(one)
     expect(await translateApp({ ...needs, folder: grey, others: [web], en: { go: 'Send it now' }, say: line })).toBe(0)
     const made = JSON.parse(readFileSync(join(grey, 'languages/ta-IN.json'), 'utf8')) as LanguageFile

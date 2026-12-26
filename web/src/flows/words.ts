@@ -14,6 +14,8 @@ export interface Part {
   checked: string | null
   /** By their place in the copy, such as `join.title`. */
   sentences: Record<string, Translated>
+  /** Which kind of AI did what, and on which day. */
+  by?: { what: 'translated' | 'read'; by: string; on: string }[]
 }
 /** One language of a design, in `src/copy/languages/`. */
 export interface LanguageFile {

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runnerImport } from 'vite'
+import { ask, say, today } from './terminal.js'
 
 const ROOT = join(import.meta.dirname, '../..')
 export const copyOf = (/** @type {string} */ design) => join(ROOT, design, 'src/copy')
@@ -26,4 +27,19 @@ export async function designs() {
       return { name, en, about, files: files.map((file) => JSON.parse(readFileSync(join(folder, file), 'utf8'))) }
     }),
   )
+}
+
+/** What translating or reading a design needs, or null when there is no such design. */
+export async function needsOf(
+  /** @type {string[]} */ [language, design = 'web'],
+  script = 'scripts/app-words/main.ts',
+) {
+  if (!names().includes(design)) {
+    say(`There is no design called ${design}.`)
+    return null
+  }
+  const others = names().filter((name) => name !== design)
+  const { en, about = {} } = await read(`${design}/src/copy/en.ts`)
+  const given = { folder: copyOf(design), others: others.map(copyOf), en, about, language, today, say, ask }
+  return { module: await read(script), given: { ...given, settings: process.env, send: fetch } }
 }

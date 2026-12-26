@@ -41,7 +41,10 @@ function deltaOf({ name, en, about, files }: Design, file: LanguageFile, designs
   const free = missingFrom(sentences, file).length - wanted.length
   const said = new Set(sentences.map(({ path }) => path))
   const gone = Object.keys(file.byAi.sentences).filter((path) => !said.has(path)).length
-  const paise = batchesOf(wanted).reduce((sum, one) => sum + sarvam.mostPaise(asked(one, about, file.language)), 0)
+  const paise = batchesOf(wanted).reduce(
+    (sum, one) => sum + sarvam.mostPaise.translate(asked(one, about, file.language)),
+    0,
+  )
   const now = withMade(sentences, file, []).byAi.sentences
   const toRead = sentences.filter(({ path }) => now[path]?.unread)
   const toWrite = forPeopleToWrite(sentences, file)

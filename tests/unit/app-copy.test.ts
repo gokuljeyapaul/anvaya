@@ -27,6 +27,7 @@ const formsOf = ({ text }: Sentence) => (typeof text === 'string' ? [text] : Obj
 const Text = z.union([z.string().min(1), z.strictObject({ one: z.string().optional(), other: z.string() })])
 const Part = z.strictObject({
   checked: z.iso.date().nullable(),
+  by: z.array(z.strictObject({ what: z.enum(['translated', 'read']), by: z.string(), on: z.iso.date() })).optional(),
   sentences: z.record(
     z.string(),
     z.strictObject({ en: Text, to: Text.nullable(), unread: z.literal(true).optional() }),
