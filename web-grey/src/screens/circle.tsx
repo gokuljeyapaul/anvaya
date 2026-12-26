@@ -1,6 +1,7 @@
 import type { Circle, CircleId, PersonId, ThreadCard } from '@anvaya/shared'
 import { nameIn, useCircle } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { CheckNote } from '../parts/check-note'
 import { Face } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
 import { Link } from '../router'
@@ -13,6 +14,7 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const mayInvite = circle.members.some(({ id, role }) => id === me.id && role === 'core')
   return (
     <Page title={circle.name} back="/" bar>
+      <CheckNote check={circle.check} words={en.check} />
       <section className="col">
         <h2>{en.circle.people}</h2>
         <ul className="people">

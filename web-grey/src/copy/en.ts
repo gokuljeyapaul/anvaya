@@ -16,6 +16,16 @@ export const en = {
   forChild: (name: string) => `for ${name}`,
   bar: { label: 'Main', home: 'Home', ask: 'Ask', circles: 'Circles' },
 
+  /** Of anything they shared that has no words of its own. */
+  check: {
+    checking: 'It is being checked. Others see it as soon as that is done.',
+    waiting: "We can't check it right now. Others see it as soon as we could.",
+    held: "This stays with you. We weren't sure that it is safe to share.",
+    too_long: 'It is kept, but too long to share for now.',
+    help: 'If something is hard right now, you are not alone. Please talk to somebody you trust today.',
+    call: (name: string, number: string) => `Call ${name}, ${number}`,
+  },
+
   trouble: {
     offline: {
       title: 'No connection',
@@ -167,7 +177,6 @@ export const en = {
       waiting: "We can't check it right now. The link works as soon as we could.",
       held: "This stays with you. We weren't sure that it is safe to share, so the link won't work. Please ask in another way.",
       too_long: 'It is kept, but too long to share.',
-      help: 'If something is hard right now, you are not alone. Please talk to somebody you trust today.',
     },
   },
 

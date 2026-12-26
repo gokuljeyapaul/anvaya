@@ -127,7 +127,7 @@ function Thanks({ state }: { state: Sent }) {
       <p data-step="answer.thanks">
         {check && check.status !== 'fine' ? en.tell.thanks.closed : en.tell.thanks.open(whoAsked(state))}
       </p>
-      {check && <CheckNote check={check} words={en.tell.check} />}
+      <CheckNote check={check} words={en.tell.check} />
       <div className="col end">
         <Link to={`/threads/${thread.id}`} className="big">
           {en.tell.see}

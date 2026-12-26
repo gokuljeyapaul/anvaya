@@ -107,6 +107,7 @@ function Ask({ state, flow, add }: { state: Asking; flow: Flow; add: () => void 
             void flow.stop()
             setIsWriting(true)
           }}
+          data-step="ask.write"
         >
           <Icon name="pen" />
           {en.ask.write}

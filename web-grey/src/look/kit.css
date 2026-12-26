@@ -205,6 +205,10 @@ a.icon {
   background: var(--strong);
   color: var(--on-strong);
 }
+.card.strong .big.quiet {
+  color: inherit;
+  border-color: currentColor;
+}
 .card.outlined {
   background: none;
   border: 1.5px solid var(--line);

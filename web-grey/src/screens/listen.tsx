@@ -50,24 +50,27 @@ function NoStoryYet({ isMine, name, threadId }: { isMine: boolean; name: string;
 
 function TheQuestion({ state: { question, sound }, flow }: { state: Seen; flow: Flow }) {
   if (!question) return null
-  const { id, hasAudio, text, readAloud, forChild } = question
+  const { id, hasAudio, text, readAloud, forChild, check } = question
   return (
-    <div className="card">
-      <div className="row">
-        {hasAudio && (
-          <PlayButton
-            sound={sound}
-            what={id}
-            label={en.listen.hearQuestion}
-            play={() => void flow.play(id)}
-            stop={flow.quiet}
-          />
-        )}
-        <p className={`grow ${(text ?? readAloud) ? 'quote' : ''}`}>{text ?? readAloud?.text ?? en.listen.spoken}</p>
+    <>
+      <div className="card">
+        <div className="row">
+          {hasAudio && (
+            <PlayButton
+              sound={sound}
+              what={id}
+              label={en.listen.hearQuestion}
+              play={() => void flow.play(id)}
+              stop={flow.quiet}
+            />
+          )}
+          <p className={`grow ${(text ?? readAloud) ? 'quote' : ''}`}>{text ?? readAloud?.text ?? en.listen.spoken}</p>
+        </div>
+        {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
+        <SoundTrouble sound={sound} what={id} />
       </div>
-      {forChild && <p className="small soft">{en.forChild(forChild.name)}</p>}
-      <SoundTrouble sound={sound} what={id} />
-    </div>
+      <CheckNote check={check} words={en.check} />
+    </>
   )
 }
 
@@ -156,12 +159,14 @@ function WhoHearsIt({ state, flow, teller }: { state: Story; flow: Flow; teller:
   const { story, mayConfirm } = state
   return (
     <>
-      {story.check && <CheckNote check={story.check} words={en.tell.check} />}
+      <CheckNote check={story.check} words={en.tell.check} />
       {mayConfirm && <Confirm state={state} flow={flow} teller={teller} />}
-      {story.speakerConfirmed && !story.check && <p className="small soft">{en.listen.confirm.done}</p>}
+      {story.speakerConfirmed && isOpen(story) && <p className="small soft">{en.listen.confirm.done}</p>}
     </>
   )
 }
+
+const isOpen = ({ check }: Turn) => !check || check.status === 'fine'
 
 function Confirm({ state: { confirming, trouble }, flow, teller }: { state: Story; flow: Flow; teller: string }) {
   const { title, text, yes, saving } = en.listen.confirm

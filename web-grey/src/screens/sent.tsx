@@ -14,6 +14,7 @@ export function SentScreen({ state, flow }: { state: Sent; flow: Flow }) {
   const title = reach === 'must_join' ? en.sent.mustJoin.title(who.name) : en.sent.title[reach](who.name)
   return (
     <Page title={title}>
+      <CheckNote check={check} words={en.sent.check} />
       {reach === 'link' && (
         <ol className="col">
           {en.sent.steps.map((step, n) => (
@@ -27,7 +28,6 @@ export function SentScreen({ state, flow }: { state: Sent; flow: Flow }) {
         </ol>
       )}
       {reach === 'joined' && <p className="soft">{en.sent.joined}</p>}
-      {check && <CheckNote check={check} words={en.sent.check} />}
       {reach === 'link' && check?.status !== 'held' && (
         <ShareLink url={linkUrl} text={en.sent.shareText(who.name)} note={en.sent.once} step="ask.link" />
       )}
