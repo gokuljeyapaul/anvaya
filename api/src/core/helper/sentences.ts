@@ -7,6 +7,7 @@ type ItemKind = HelperItem['kind']
 interface Sentences {
   hello: string
   notUnderstood: string
+  cannot: string
   news: (count: number, first: string[]) => string
   noNews: string
   item: (kind: ItemKind, from: string | null) => string
@@ -28,6 +29,7 @@ const ENGLISH: Sentences = {
   hello:
     'Hello. I am a computer, and I can help you here. Ask me for news, or to play something, ask a question or send a message.',
   notUnderstood: 'I did not understand. You can ask for news, play something, ask a question or send a message.',
+  cannot: "I can't do that here. You can ask for news, play something, ask a question or send a message.",
   news: (count, first) =>
     `You have ${String(count)} new: ${first.join(', ')}${count > first.length ? ', and more' : ''}. Which one shall I play?`,
   noNews: 'There is nothing new.',
@@ -62,6 +64,8 @@ const TAMIL: Sentences = {
   hello:
     'வணக்கம். நான் ஒரு கணினி, உங்களுக்கு உதவுவேன். புதிய செய்தி உண்டா என்று கேட்கலாம், எதையாவது கேட்கலாம், கேள்வி கேட்கலாம், செய்தி அனுப்பலாம்.',
   notUnderstood: 'எனக்குப் புரியவில்லை. புதிய செய்தி உண்டா என்று கேட்கலாம், கேள்வி கேட்கலாம், செய்தி அனுப்பலாம்.',
+  // Not checked by anybody fluent yet.
+  cannot: 'அதை என்னால் இங்கே செய்ய முடியாது. புதிய செய்தி உண்டா என்று கேட்கலாம், கேள்வி கேட்கலாம், செய்தி அனுப்பலாம்.',
   news: (count, first) =>
     `புதியவை ${String(count)}: ${first.join(', ')}${count > first.length ? ', இன்னும் சில' : ''}. எதைக் கேட்க வேண்டும்?`,
   noNews: 'புதிதாக எதுவும் இல்லை.',
