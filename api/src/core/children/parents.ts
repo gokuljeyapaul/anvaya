@@ -3,6 +3,7 @@ import { allowedCircles, IS_HEARD, isAllowedIn, isParentOf } from '../../access/
 import { nameFor } from '../../access/safe'
 import { tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
+import { keepOutOfCases } from '../admins'
 import { named } from '../named'
 import { takeBackYes } from './ending'
 import { forgetChildren, stepBackFrom } from './forgetting'
@@ -103,6 +104,7 @@ export function createParents(db: DatabasePort, now: () => Date) {
           const others = allowed.filter((id) => !circleIds.includes(id))
           for (const circleId of others) await takeBackYes(tx, { childId, circleId, now: now() }, person)
           await tellNew(tx, await parentsOf(tx, childId))
+          await keepOutOfCases(tx, person)
           return 'agreed'
         },
       )

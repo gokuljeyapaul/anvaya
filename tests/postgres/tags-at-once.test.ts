@@ -131,7 +131,6 @@ describe('two tags that somebody sets on two phones', () => {
           const { at, goOn, ends } = await port.stop(() => setMyTag(arjun.call, circle, one), {
             after,
             onlyHolding: true,
-            onlyLocking: true,
           })
           if (at === null) {
             must(await ends)
