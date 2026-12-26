@@ -24,3 +24,5 @@ alter table safety_check
     (coalesce(post_id, letter_id, memory_id, turn_id, person_id, circle_id, thread_id, invitation_id)) stored,
   add constraint safety_check_of_one_thing
     check (num_nonnulls(post_id, letter_id, memory_id, turn_id, person_id, circle_id, thread_id, invitation_id) = 1);
+-- Any index on `thing_id` went with it, and a change with a lower number may have made this one.
+create index if not exists safety_check_thing_id_idx on safety_check (thing_id);
