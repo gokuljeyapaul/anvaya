@@ -2,6 +2,7 @@ import { aboutBackend, aboutBoth, losesHelp } from './comment-backend.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { markerOf } from './issues.js'
+import { ALL, isMore } from './more-flows.js'
 /** @import { Gap } from './gaps.js' */
 /** @import { Backend } from './comment-backend.js' */
 /** @import { Design, Flow } from './untrusted.js' */
@@ -121,9 +122,10 @@ export function aboutDesign(id, design, pictures, runUrl) {
   const whole = pictures.get(`${id}-whole.mp4`)
   const words = pictures.get(`${id}-whole.vtt`)
   const links = [whole && `[The whole film](${whole})`, words && `[its subtitles](${words})`].filter(Boolean)
-  const left = FLOWS.filter((flow) => !design.flows.some((one) => one.id === flow.id))
+  const left = ALL.filter((flow) => !design.flows.some((one) => one.id === flow.id))
   const lines = [
-    ...design.flows.map((flow) => `- ${aboutFlow(id, flow, pictures)}`),
+    ...design.flows.filter((flow) => !isNotThere(flow)).map((flow) => `- ${aboutFlow(id, flow, pictures)}`),
+    ...notThereYet(design.flows.filter(isNotThere)),
     ...left.map(({ title }) => `- ▫️ **${title}**: not filmed this time. [The run](${runUrl}) says why`),
   ]
   const gifs = design.flows.flatMap((flow) => picture(pictures.get(`${id}-${flow.id}.gif`), titleOf(flow), 240))
@@ -164,7 +166,24 @@ function aboutHelp(flow, name) {
 export const hasNoNames = ({ stoppedAt, steps }) => stoppedAt !== null && steps.every(({ n }) => n === stoppedAt)
 
 /** Ours when we know the flow, and otherwise only its short name. @param {Flow} flow */
-const titleOf = ({ id }) => FLOWS.find((flow) => flow.id === id)?.title ?? id
+const titleOf = ({ id }) => ALL.find((flow) => flow.id === id)?.title ?? id
+
+/** A story that a design needn't have, and that this one can't play yet. @param {Flow} flow */
+export const isNotThere = ({ id, stoppedAt }) => isMore(id) && stoppedAt !== null
+
+/** @param {Flow} flow */
+const waitsFor = ({ stoppedAt, steps }) =>
+  steps.find(({ n }) => n === stoppedAt)?.name.replaceAll(/[^\w.-]/g, '') ?? 'a step'
+
+/** All of them in one quiet line. @param {Flow[]} flows */
+function notThereYet(flows) {
+  if (flows.length === 0) return []
+  const each = flows.map((flow) => {
+    const from = flow.stoppedAt === 1 ? '' : ` (it waits for \`${waitsFor(flow)}\`)`
+    return `**${titleOf(flow)}**${from}`
+  })
+  return [`- ▫️ Not there yet: ${each.join(', ')}`]
+}
 
 /** @param {string} id @param {Flow} flow @param {Pictures} pictures */
 function aboutFlow(id, flow, pictures) {
@@ -173,7 +192,7 @@ function aboutFlow(id, flow, pictures) {
   if (flow.id === 'help') return aboutHelp(flow, name)
   if (flow.stoppedAt === null) return `✅ **${name}**: played to the end, ${String(flow.steps.length)} steps`
   const step = flow.steps.find(({ n }) => n === flow.stoppedAt)
-  const what = step ? ` (${step.says}). It waited for \`${step.name.replaceAll(/[^\w.-]/g, '')}\`` : ''
+  const what = step ? ` (${step.says}). It waited for \`${waitsFor(flow)}\`` : ''
   return `⏸️ **${name}**: stopped at step ${String(flow.stoppedAt)}${what}, which isn’t there yet`
 }
 
@@ -230,7 +249,7 @@ export function withNote(text, note) {
  */
 export function issueText(gap, { number, design, runUrl }) {
   const title = `Backend: ${nameOf(gap).replaceAll('`', '')}`
-  const flow = FLOWS.find(({ id }) => id === gap.flow)?.title ?? gap.flow
+  const flow = ALL.find(({ id }) => id === gap.flow)?.title ?? gap.flow
   const what = {
     fails: `A screen asked for this, and the backend broke with ${String(gap.status)}.`,
     unknown: 'A screen asked for this, and the backend doesn’t know it.',

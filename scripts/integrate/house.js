@@ -6,6 +6,8 @@ import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { runnerImport } from 'vite'
 import { ARJUN, CIRCLE } from './made-up.js'
+import { familyOf } from './family.js'
+import { visitorOf } from './visitor.js'
 
 export const PROJECT = join(import.meta.dirname, '../..')
 const STARTS_WITHIN_MS = 60_000
@@ -54,30 +56,15 @@ export async function openHouse(origin, voice, project = PROJECT) {
 
 /** @param {{ url: string, origin: string, project: string }} where @param {Uint8Array<ArrayBuffer>} sound */
 async function moveIn({ url, origin, project }, sound) {
-  /** What the browser would keep, and we have to give back. */
-  let cookies = ''
-  /** @param {string} method @param {string} path @param {object} [body] @param {string} [link] */
-  async function does(method, path, body, link) {
-    const answer = await fetch(`${url}/v1${path}`, {
-      method,
-      headers: {
-        origin,
-        cookie: link ? '' : cookies,
-        ...(body && { 'content-type': 'application/json' }),
-        ...(link && { [linkHeader]: link }),
-      },
-      ...(body && { body: JSON.stringify(body) }),
-    })
-    const set = answer.headers.getSetCookie().map((one) => one.split(';')[0])
-    if (set.length > 0) cookies = set.join('; ')
-    if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`)
-    return answer.status === 204 ? null : answer.json()
-  }
   const { module: shared } = await runnerImport(join(project, 'shared/src/index.ts'), {
     configFile: false,
     logLevel: 'error',
   })
-  const linkHeader = shared.LINK_HEADER
+  const { LINK_HEADER: linkHeader, contract } = shared
+  const visitor = (/** @type {string} */ invitation = '') =>
+    visitorOf({ url, origin, contract, headers: invitation && { [shared.INVITATION_HEADER]: invitation } })
+  const arjun = visitor()
+  const { does } = arjun
 
   await does('POST', '/accounts', ARJUN)
   await does('PUT', '/me/consents/ai_processing', { granted: true })
@@ -87,7 +74,7 @@ async function moveIn({ url, origin, project }, sound) {
   /** @param {string} path @param {string} [link] */
   async function records(path, link) {
     const about = { contentType: 'audio/wav', bytes: sound.length }
-    const { audioId, uploadUrl } = await does('POST', path, about, link)
+    const { audioId, uploadUrl } = await does('POST', path, about, link && { [linkHeader]: link })
     const headers = { 'content-type': about.contentType, 'if-none-match': '*' }
     const sent = await fetch(uploadUrl, { method: 'PUT', headers, body: sound })
     if (!sent.ok) throw new Error(`A recording was refused with ${sent.status}`)
@@ -98,7 +85,9 @@ async function moveIn({ url, origin, project }, sound) {
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
     /** Arjun's, so that a phone of his can be signed in already. */
-    session: () => cookies.split('; ').map((one) => /** @type {[string, string]} */ (one.split(/=(.*)/s).slice(0, 2))),
+    session: arjun.session,
+    /** The others, for the stories that need them. */
+    ...familyOf({ arjun, circle, appaId: appa.id, visitor }),
     /** Asks Appa aloud, and gives back the private link. */
     async asked() {
       const question = { kind: 'audio', audioId: await records('/recordings') }
@@ -110,7 +99,7 @@ async function moveIn({ url, origin, project }, sound) {
     async answered(linkUrl) {
       const secret = new URL(linkUrl).hash.slice(1)
       const audioId = await records('/question/recordings', secret)
-      await does('PUT', '/question/answer', { audioId, aiAllowed: true }, secret)
+      await does('PUT', '/question/answer', { audioId, aiAllowed: true }, { [linkHeader]: secret })
       await eventually(PATIENCE_MS, this.hasNews)
     },
     hasNews: async () => (await does('GET', '/me/news')).items.length > 0,
