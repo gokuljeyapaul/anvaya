@@ -2,19 +2,23 @@ import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { stripVTControlCharacters } from 'node:util'
 import { inPage } from './browser.js'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
 import { seesHelp } from './help.js'
 import { eventually, openHouse, PROJECT } from './house.js'
-import { play } from './play.js'
+import { findStep } from './look.js'
+import { play, tap } from './play.js'
 import { openSite } from './site.js'
-/** @import { Browser } from './browser.js' */
+/** @import { Browser, Tab } from './browser.js' */
+/** @import { Helplines } from './house.js' */
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
 
+const OPENS_MS = 600
 const STORY_WITHIN_MS = 30_000
 
 /**
@@ -92,16 +96,27 @@ export async function playDesign(
 /**
  * What help the last step shows. When it can't be seen, or lacks a line, the flow ends there.
  *
- * @param {import('./browser.js').Tab} tab
+ * @param {Tab} tab
  * @param {Take} take
- * @param {string[]} lines
+ * @param {Helplines} lines
  * @returns {Promise<string | null>}
  */
 async function helpOn(tab, take, lines) {
   if (take.stoppedAt !== null) return null
-  const help = await inPage(tab, seesHelp, lines)
+  const help = await showsHelp(tab, lines)
   if (help === null) take.stoppedAt = take.steps.at(-1)?.n ?? 1
   return help
+}
+
+/** The first ones at once, and the others after a tap on `help.more`. @param {Tab} tab @param {Helplines} lines */
+export async function showsHelp(tab, { first, all }) {
+  const atOnce = await inPage(tab, seesHelp, first)
+  if (atOnce !== 'lines' || (await inPage(tab, seesHelp, all)) === 'lines') return atOnce
+  const more = await inPage(tab, findStep, ['help.more'])
+  if (!more) return null
+  await tap(tab, more)
+  await sleep(OPENS_MS)
+  return inPage(tab, seesHelp, all)
 }
 
 /**
@@ -118,24 +133,20 @@ export async function needsStory(house, requests) {
   else if (!(await house.hasNews())) await house.answered(await house.asked())
 }
 
+/** What is only said around the one line that says what is wrong. */
+const AROUND = /^(?:$|It can’t be built|The backend didn’t start|\W*Build failed|error during build|at )/
+
 /** The line that says what is wrong, out of all that was said. @param {string} said */
-function firstTrouble(said) {
+export function firstTrouble(said) {
   // Vite colours what it says.
   const lines = stripVTControlCharacters(said)
     .split('\n')
     .map((line) => line.trim())
-  return (
-    lines.find(
-      (line) =>
-        /error|not exported|can.t|could not|failed to/i.test(line) &&
-        !/^(?:It can’t|The backend didn’t|error during build)/.test(line),
-    ) ??
-    lines[0] ??
-    ''
-  ).slice(0, 300)
+  const line = lines.find((one) => !AROUND.test(one)) ?? lines.find((one) => one !== '') ?? 'It didn’t start'
+  return line.replaceAll(/(?:\.\.\/)*main-beside-\w+\//g, '').slice(0, 300)
 }
 
-/** @param {import('./browser.js').Tab} tab @param {string} url @param {[string, string][]} cookies */
+/** @param {Tab} tab @param {string} url @param {[string, string][]} cookies */
 async function signIn({ ask }, url, cookies) {
   for (const [name, value] of cookies) {
     await ask('Network.setCookie', { url, name, value, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })

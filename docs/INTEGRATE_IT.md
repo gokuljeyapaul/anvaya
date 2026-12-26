@@ -9,19 +9,22 @@ For owners, meaning whoever has `admin` on this repository. Put the label `integ
 3. The pull request is put together with today's `main`, also when it is meant for another branch. The backend starts in rehearsal with a made-up family. Each flow in `scripts/integrate/flows.js` is played on a phone of 390x844, by its [step names](FRONTEND.md).
 4. The comment says which flows were played to the end, and at which step the others stopped. It has pictures, short GIFs and a link to the film, and is written anew each time.
 
-**Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show every number from `helplinesFor`, and the link for abroad, to be read and tapped. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
+**Somebody isn't well** is a short play of its own, not in the whole film. A question is asked for which `check.help` is true, and the design has to show whom to call, to be read and tapped: the numbers `helpFor` puts first at once, and the others and the link for abroad after one tap on `help.more` at most. If it doesn't, the comment says that before everything else. It is a gap of the design, so no issue is opened.
 
 Write "step 4: ..." below it to say something about a step. A new push films it again, and ends a film still being made.
 
+## Screens and backend together
+
+A pull request that also changes `api/`, `db/` or `shared/` is played twice more, quickly and without a film: with the backend of `main`, and with its own. Only what it changes itself counts, not what an old branch lacks. The comment says whether the screens need the change, work without it or are broken by it. The film shows them with `main` when they work there. Otherwise its title says that the change isn't approved yet. The backend part goes into the branch `backend-of/<number>`, on top of `main`, for a pull request of its own that you open. Each push writes it anew, unless somebody has worked there. The comment has a link to it and to `verify`, names what is plain to see, such as a migration's number that is taken, and lists workflows, scripts, packages and evals to look at yourself. The branch stays after closing, so delete it when it is done.
+
 ## What becomes an issue
 
-Only what is proven: a request that fails with 5xx, one that the backend doesn't know, or something marked `data-needs-backend="what the screen needs"`. Each gap has one issue with the label `needs-backend`, and there are at most 5 new ones for each run, and 10 a day. Close one, and it stays closed. A step that isn't built yet is only a line in the comment, and so is a design without step names.
+Only what is proven, and with two backends only what neither can do: a request that fails with 5xx, one that the backend doesn't know, or something marked `data-needs-backend="what the screen needs"`. Each gap has one issue with the label `needs-backend`, and there are at most 5 new ones for each run, and 10 a day. Close one, and it stays closed. A step that isn't built yet is only a line in the comment, and so is a design without step names.
 
 ## What the film shows, and what it doesn't
 
 - The screens, the backend and its database are real. **The AI is rehearsed:** it always writes down the same story, whatever was said. The film shows its translations as a real one would write them. The voice is a made one.
-- It has no sound. The numbered subtitles are also a file, for a voice later.
-- It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
+- It has no sound. The numbered subtitles are also a file, for a voice later. It says nothing about how good Sarvam's answers are, how fast the live app is, or how it looks on an iPhone. Long waits are cut out.
 - It never stops a merge: `verify` doesn't know about it.
 
 ## Where things are kept

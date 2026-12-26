@@ -18,7 +18,13 @@ const ERRORS_MAX = 100_000
 const BEGINS_WITHIN_MS = 5 * 60_000
 
 const QUICK_WITHIN_MS = 2 * 60_000
-const UNAPPROVED = 'Needs a backend change that isn’t approved yet'
+/** When there are two backends, each flow is played three times. */
+const BEGINS_SOONER_MS = 30_000
+/** For the title, when the film shows the backend of the pull request. @type {Record<string, string>} */
+const UNAPPROVED = {
+  needed: 'Needs a backend change that isn’t approved yet',
+  neither: 'With a backend change that isn’t approved yet',
+}
 
 /** @param {string} text */
 const print = (text) => void process.stdout.write(`${text}\n`)
@@ -61,7 +67,7 @@ export async function film(designs, out, against = '') {
   await rm(out, { recursive: true, force: true })
   await mkdir(out, { recursive: true })
   const work = await mkdtemp(join(tmpdir(), 'anvaya-film-'))
-  const until = Date.now() + BEGINS_WITHIN_MS
+  let until = Date.now() + BEGINS_WITHIN_MS
   let written = 0
   const note = async (/** @type {string} */ text) => {
     const line = `${text.slice(0, ERRORS_MAX - written)}\n`
@@ -78,18 +84,21 @@ export async function film(designs, out, against = '') {
     const voice = join(work, 'voice.wav')
     const story = join(PROJECT, 'tests/recorded/tooth-story.webm')
     await ffmpeg('-i', story, '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', '-bitexact', voice)
-    if (against !== '' && (await isBackendChanged(against))) beside = await mainBeside(against)
+    if (against !== '' && (await isBackendChanged(against))) {
+      beside = await mainBeside(against)
+      until -= BEGINS_SOONER_MS
+    }
     browser = await openBrowser(voice)
     for (const design of designs) {
       const both = beside && (await playBoth(design, { voice, work, note }, beside.folder))
-      const isMain = both !== null && compare(both.main, both.own).filmWith === 'main'
-      const project = isMain && beside ? beside.folder : PROJECT
+      const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
+      const project = beside && filmWith === 'main' ? beside.folder : PROJECT
       const films = /** @type {Awaited<ReturnType<typeof cut>>[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
         const made = await cut(take, {
-          ...{ tab, design: design.name, note: both && !isMain ? UNAPPROVED : '' },
+          ...{ tab, design: design.name, note: UNAPPROVED[verdict] ?? '' },
           ...{ folder: work, out, name },
         })
         await tab.close()

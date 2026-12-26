@@ -118,16 +118,18 @@ async function moveIn({ url, origin, project }, sound) {
 }
 
 /**
- * What Arjun has to be shown when he isn't well: every number for a grown-up, and where to look abroad. None when the
- * contract is from before there were any.
+ * What Arjun has to be shown when he isn't well: `first` at once, and `all` after one tap at most. They are every number
+ * for a grown-up, and where to look abroad. None when the contract is from before there were any.
  *
+ * @typedef {{ first: string[], all: string[] }} Helplines
  * @param {any} shared
- * @returns {string[]}
+ * @returns {Helplines}
  */
-export function helplinesIn({ helplinesFor, HOME_COUNTRY, CONTACTS }) {
-  if (!HOME_COUNTRY) return []
-  const numbers = helplinesFor(HOME_COUNTRY, false).flatMap((/** @type {any} */ { phones }) => phones)
-  return [...numbers, new URL(CONTACTS.helplineDirectory).host]
+export function helplinesIn({ helplinesFor, helpFor, HOME_COUNTRY, CONTACTS }) {
+  if (!HOME_COUNTRY) return { first: [], all: [] }
+  const phonesOf = (/** @type {{ phones: string[] }[]} */ lines) => lines.flatMap(({ phones }) => phones)
+  const all = [...phonesOf(helplinesFor(HOME_COUNTRY, false)), new URL(CONTACTS.helplineDirectory).host]
+  return { first: helpFor ? phonesOf(helpFor(HOME_COUNTRY, false).first) : all, all }
 }
 
 /** @param {any} shared @returns {(method: string, path: string) => boolean} */
