@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { isForPeopleOnly, wrongWithForms } from '../../scripts/app-words/check'
+import { hasOnlyMarks } from '../../scripts/app-words/plan'
 import { OWN_NAMES } from '../../web/src/flows/languages'
 import type { Copy } from '../../web/src/flows/say'
 import { isComplete, sentencesOf } from '../../web/src/flows/words'
@@ -112,6 +113,10 @@ describe('the files of each language', () => {
     })
     expect(wrong).toEqual([])
   })
+})
+
+it('no file has a day beside marks on every sentence, which would leave all of it English', () => {
+  expect(files.filter(({ file }) => hasOnlyMarks(file)).map(({ path }) => path)).toEqual([])
 })
 
 describe('the page behind a private link', () => {
