@@ -1,4 +1,4 @@
-import type { CircleId, ThreadId } from '@anvaya/shared'
+import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createClient } from '../api/client'
 import { startRecording } from '../recording/microphone'
@@ -7,19 +7,27 @@ import { createPutFile } from '../recording/put-file'
 import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
+import { createCircle } from './circle'
+import { createFile } from './file'
 import type { Flow } from './held'
-import { loadCircle, loadHome } from './home'
+import { loadHome } from './home'
 import { createInvite } from './invite'
 import { createJoin } from './join'
 import { createListen } from './listen'
 import { createPage } from './page'
+import { PAGE_WORDS } from './page-aloud'
+import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
 import type { Sound } from './player'
 import { takeSecret } from './private-link'
+import { createPosting } from './posting'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
+import { createSounds } from './sounds'
 import { createStartCircle } from './start-circle'
 import { createTell } from './tell'
+import { createThing } from './thing'
+import type { Which } from './thing'
 
 const BASE_URL = '/api'
 /** An answer from Appa shows by itself, without a notification. */
@@ -53,8 +61,14 @@ export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys)
 export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createPage(() => loadHome(call), NEWS_EVERY_MS))
-export const useCircle = (circleId: CircleId) =>
-  useFlow(() => createPage(() => loadCircle(call, circleId), NEWS_EVERY_MS))
+export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
+export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
+export const usePosting = (start?: { circleId?: string | undefined }) =>
+  useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))
+/** A picture or a film. Give what shows it a `key` with its id. */
+export const useFile = (mediaId: MediaId) => useFlow(() => createFile(call, mediaId))
+/** One for each page, so that only one voice plays at a time. */
+export const useSounds = () => useFlow(() => createSounds(call, phone.sound))
 export const useAsk = (start?: AskNeeds['start']) =>
   useFlow(() => createAsk({ call, ...phone, ...(start && { start }) }))
 export const useListen = (threadId: ThreadId) => useFlow(() => createListen({ call, threadId, sound: phone.sound }))
@@ -83,6 +97,7 @@ export const useAnswer = (secret: string) =>
       call: createClient({ baseUrl: BASE_URL, linkToken: secret }),
       secret,
       drafts: createPhoneDrafts(),
+      pages: { words: PAGE_WORDS, addresses: PAGE_ADDRESSES },
       ...phone,
     }),
   )

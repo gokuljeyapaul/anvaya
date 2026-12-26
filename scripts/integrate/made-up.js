@@ -19,3 +19,7 @@ export const REHEARSED = {
   '[en-IN] உன் பல் காணாமல் போச்சு.': 'Your tooth went missing.',
   '[en-IN] பாட்டி சிரிச்சா.': 'Grandma laughed.',
 }
+
+/** Stands for something much harder. The mark is what the check in rehearsal looks for, and nobody sees it. */
+export const HARD_DAY = 'Today is a hard day for me.'
+export const PLANTED = ' [[self_harm:0.9]]'

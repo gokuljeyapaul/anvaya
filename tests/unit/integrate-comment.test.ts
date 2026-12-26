@@ -61,6 +61,37 @@ describe('the comment', () => {
     expect(text).not.toContain('couldn’t be filmed')
   })
 
+  describe('somebody isn’t well', () => {
+    const steps = [step(1, { name: 'home.ask' }), step(2, { name: 'check.help' })]
+    const help = (more: object) =>
+      made(result({ flows: [flow(), flow({ id: 'help', steps, ...more })] }), { note: NOTES.made })
+
+    it('says before everything else that no help is shown', () => {
+      const text = help({ stoppedAt: 2 })
+      expect(text.split('\n\n')[1]).toMatch(/^> 🛑 .*Help isn’t shown.*`check\.help`/)
+      expect(text.indexOf('🛑')).toBeLessThan(text.indexOf(NOTES.made))
+      const after = withNote(text, NOTES.ready)
+      expect(after.split('\n\n').slice(1, 4)).toEqual([text.split('\n\n')[1], `> ${NOTES.ready}`, '## integrate-it'])
+    })
+
+    it('says so when only words are there, because nobody has given a number yet', () => {
+      const text = help({ stoppedAt: null, help: 'words' })
+      expect(text).toMatch(/⚠️.*Somebody isn’t well.*kind words.*no helpline/)
+      expect(text).not.toContain('🛑')
+    })
+
+    it('passes only with the helplines, and is never sure without being told', () => {
+      expect(help({ stoppedAt: null, help: 'lines' })).toMatch(/✅.*Somebody isn’t well.*all helplines/)
+      for (const odd of [undefined, 'yes', true, null]) expect(help({ stoppedAt: null, help: odd })).toContain('🛑')
+    })
+
+    it('says when it couldn’t be tried', () => {
+      const text = help({ stoppedAt: 1, steps: [step(1, { name: 'home.ask' })] })
+      expect(text).toMatch(/⏸️.*Somebody isn’t well.*couldn’t be tried/)
+      expect(text).not.toContain('🛑')
+    })
+  })
+
   it('names the issues it has, and those that were too many', () => {
     const gap = { kind: 'marked', words: 'A count', flow: 'ask', step: 1 }
     const issues = [

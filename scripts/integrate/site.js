@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
 import { createServer, request as ask } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
-import { REHEARSED } from './made-up.js'
+import { HARD_DAY, PLANTED, REHEARSED } from './made-up.js'
 
 const TYPES = /** @type {Record<string, string>} */ ({
   '.html': 'text/html; charset=utf-8',
@@ -38,24 +38,26 @@ export async function openSite(heard) {
         answer.pipe(response)
         return
       }
-      /** @type {Uint8Array[]} */
-      const parts = []
-      answer
-        .on('data', (part) => parts.push(part))
-        .on('end', () => {
-          const body = Buffer.from(translated(Buffer.concat(parts).toString()))
-          // It is sent in one piece now, whichever way it came.
-          const headers = { ...answer.headers, 'content-length': body.length }
-          delete headers['transfer-encoding']
-          response.writeHead(status, headers).end(body)
-        })
+      void textOf(answer).then((text) => {
+        const body = Buffer.from(translated(text))
+        // It is sent in one piece now, whichever way it came.
+        const headers = { ...answer.headers, 'content-length': body.length }
+        delete headers['transfer-encoding']
+        response.writeHead(status, headers).end(body)
+      })
     })
     passed.on('error', () => {
       heard({ method, path, status: 0 })
       if (!response.headersSent) response.writeHead(502)
       response.end()
     })
-    request.pipe(passed)
+    if (!String(headers['content-type']).startsWith('application/json')) return void request.pipe(passed)
+    void textOf(request).then((text) => {
+      const body = Buffer.from(text.replaceAll(HARD_DAY, HARD_DAY + PLANTED))
+      passed.removeHeader('transfer-encoding')
+      passed.setHeader('content-length', body.length)
+      passed.end(body)
+    })
   })
   await new Promise((done) => server.listen(0, '127.0.0.1', () => done(undefined)))
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
@@ -72,9 +74,19 @@ export async function openSite(heard) {
   }
 }
 
+/** Everything that comes, in one piece. @param {import('node:http').IncomingMessage} from */
+async function textOf(from) {
+  const parts = []
+  for await (const part of from) parts.push(part)
+  return Buffer.concat(parts).toString()
+}
+
 /** Reads like a real translation, for whoever watches. Everything else stays as it is. @param {string} body */
 const translated = (body) =>
-  Object.entries(REHEARSED).reduce((text, [rehearsed, real]) => text.replaceAll(rehearsed, real), body)
+  Object.entries(REHEARSED).reduce(
+    (text, [rehearsed, real]) => text.replaceAll(rehearsed, real),
+    body.replaceAll(PLANTED, ''),
+  )
 
 /** Any address that isn't a file opens the app, which then looks at the address itself. */
 async function page(/** @type {string} */ folder, /** @type {string} */ url, /** @type {any} */ response) {

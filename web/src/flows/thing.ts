@@ -1,0 +1,146 @@
+import type { Circle, CircleId, Letter, LetterId, Member, Memory, MemoryId } from '@anvaya/shared'
+import type { Post, PostId, Profile, RequestInput } from '@anvaya/shared'
+import type { Call, Result } from '../api/client'
+import { hold, madeOf } from './held'
+import type { Flow } from './held'
+import { createPage } from './page'
+import type { PageState, Refused } from './page'
+import { createSharing } from './sharing'
+import { together } from './together'
+import { createTranslation } from './translation'
+import type { TranslationState } from './translation'
+
+/** What has a page of its own. A question or story has `useListen`. */
+export type Which = { kind: 'post'; id: PostId } | { kind: 'letter'; id: LetterId } | { kind: 'memory'; id: MemoryId }
+export type Thing =
+  { kind: 'post'; post: Post } | { kind: 'letter'; letter: Letter } | { kind: 'memory'; memory: Memory }
+
+/** Nothing changed then. `landed`: a letter can't be taken back any more. `left_circle`: take it out of the circles they left. */
+export type ChangeTrouble =
+  'offline' | 'signed_out' | 'landed' | 'left_circle' | 'taken_out' | 'check_needed' | 'too_long' | 'failed'
+export type Doing = { is: 'nothing' | 'working' | 'taken_away' } | { is: 'refused'; why: ChangeTrouble }
+
+export interface ThingPage {
+  me: Profile
+  circles: Circle[]
+  /** Of all their circles, for `nameIn`. */
+  members: Member[]
+  thing: Thing
+  doing: Doing
+  /** Of a letter. Made by AI: say so, and leave the letter itself beside it. */
+  translation: TranslationState
+}
+
+export interface ThingFlow extends Flow<PageState<ThingPage>> {
+  open: () => Promise<void>
+  close: () => void
+  /** Of their own post. What is left out stays as it is. Says whether it worked. */
+  change: (what: Omit<RequestInput<'changePost'>, 'postId'>) => Promise<boolean>
+  /** Deletes their post, takes back a letter that hasn't landed, or removes their own copy of one that has. */
+  takeAway: () => Promise<void>
+  /** Their own post, in one more circle or in one less. */
+  share: (circleId: CircleId, shared: boolean) => Promise<void>
+  /** Asks AI for the letter in the reader's own language. */
+  translate: () => Promise<void>
+}
+
+const TROUBLE: Partial<Record<Refused, ChangeTrouble>> = {
+  offline: 'offline',
+  sign_in_required: 'signed_out',
+  letter_landed: 'landed',
+  left_circle: 'left_circle',
+  taken_out: 'taken_out',
+  check_needed: 'check_needed',
+  too_long_to_share: 'too_long',
+}
+
+const made = <T>(result: Result<T>, make: (data: T) => Thing): Result<Thing> =>
+  result.ok ? { ok: true, data: make(result.data) } : result
+
+async function load(call: Call, which: Which): Promise<Result<Thing>> {
+  switch (which.kind) {
+    case 'post':
+      return made(await call('seePost', { postId: which.id }), (post) => ({ kind: 'post', post }))
+    case 'letter':
+      return made(await call('seeLetter', { letterId: which.id }), (letter) => ({ kind: 'letter', letter }))
+    case 'memory':
+      return made(await call('seeMemory', { memoryId: which.id }), (memory) => ({ kind: 'memory', memory }))
+  }
+}
+
+/** Until it has landed for somebody, and only for whoever sent it. */
+export const canTakeBack = ({ deliveries }: Pick<Letter, 'deliveries'>): boolean =>
+  deliveries?.every(({ status }) => status === 'on_its_way' || status === 'waits_for_you') ?? false
+
+export function createThing(call: Call, which: Which, everyMs?: number): ThingFlow {
+  let isOpen = false
+  const doing = hold<Doing>({ is: 'nothing' })
+  const translation = createTranslation(call)
+  const sharing = createSharing(call)
+  const page = createPage(async () => {
+    const all = await together(call('seeProfile', {}), call('seeCircles', {}), load(call, which))
+    if (!all.ok) return all
+    const [me, { items: circles }, thing] = all.data
+    return { ok: true, data: { me, circles, members: circles.flatMap(({ members }) => members), thing } }
+  }, everyMs)
+
+  function now(): PageState<ThingPage> {
+    const state = page.now()
+    if (state.show !== 'ready') return state
+    return { show: 'ready', data: { ...state.data, doing: doing.now(), translation: translation.now() } }
+  }
+  const state = madeOf([page, doing, translation], now)
+
+  async function does(what: () => Promise<Result<unknown>>, after: Doing['is'] & ('nothing' | 'taken_away')) {
+    if (doing.now().is === 'working') return false
+    doing.set({ is: 'working' })
+    const done = await what()
+    // It has to be the new one that they see next.
+    if (done.ok && after === 'nothing' && isOpen) await page.open()
+    doing.set(done.ok ? { is: after } : { is: 'refused', why: TROUBLE[done.error] ?? 'failed' })
+    return done.ok
+  }
+
+  function removal(thing: Thing): Promise<Result<unknown>> | null {
+    if (thing.kind === 'post') return call('deletePost', { postId: thing.post.id })
+    if (thing.kind === 'memory') return null
+    const { letter } = thing
+    const { id: letterId } = letter
+    return canTakeBack(letter) ? call('takeBackLetter', { letterId }) : call('removeLetter', { letterId })
+  }
+
+  return {
+    now: state.now,
+    watch: state.watch,
+    open() {
+      isOpen = true
+      return page.open()
+    },
+    close() {
+      isOpen = false
+      page.close()
+      translation.close()
+    },
+    async change(what) {
+      if (which.kind !== 'post') return false
+      return does(() => call('changePost', { postId: which.id, ...what }), 'nothing')
+    },
+    async takeAway() {
+      const seen = page.now()
+      if (seen.show !== 'ready' || doing.now().is === 'working') return
+      const going = removal(seen.data.thing)
+      if (!going) return
+      // Looking again would say that it is not found.
+      page.close()
+      const isGone = await does(() => going, 'taken_away')
+      if (!isGone && isOpen) await page.open()
+    },
+    async share(circleId, shared) {
+      if (which.kind === 'post') await does(() => sharing.show(which.id, circleId, shared), 'nothing')
+    },
+    async translate() {
+      const seen = page.now()
+      if (which.kind === 'letter' && seen.show === 'ready') await translation.ask(which.id, seen.data.me.language)
+    },
+  }
+}

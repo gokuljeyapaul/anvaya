@@ -46,6 +46,22 @@ describe('the workflow that asks a model', () => {
     'sparse-checkout': 'scripts/integrate',
   }
 
+  it('reads what came of the film before it asks to connect anything, and remarks without that', () => {
+    const { may, remark, 'ask-1': ask } = Object.fromEntries(jobs)
+    const [, film = {}, begin = {}] = stepsOf(may ?? {})
+    expect(film.if).toBe("github.event_name == 'workflow_run'")
+    expect(film['continue-on-error']).toBe('true')
+    expect(inside(film.with)).toEqual({
+      name: 'film',
+      path: '${{ runner.temp }}/work/film',
+      'run-id': '${{ github.event.workflow_run.id }}',
+      'github-token': '${{ github.token }}',
+    })
+    expect(inside(begin.env).WORK).toBe('${{ runner.temp }}/work')
+    expect(ask?.if).toBe("needs.may.outputs.connect == 'yes'")
+    expect(remark?.if).toBe("needs.may.outputs.backend == 'yes'")
+  })
+
   it('keeps the key where nothing of the pull request runs', () => {
     expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds + 1).fill('secrets.OLLAMA_API_KEY'))
     expect(text).not.toContain('inherit')
