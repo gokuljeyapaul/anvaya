@@ -59,7 +59,7 @@ export function createAfterSharing(call: Call): AfterSharing {
     },
     async stop(id) {
       const one = state.now().find((thing) => thing.id === id)
-      const [first] = one?.waits.map(({ opensAt }) => opensAt).toSorted() ?? []
+      const [first] = one?.waits.map(({ opensAt }) => opensAt).sort() ?? []
       if (!one || !first || isDone(one)) return
       change(id, { stopping: { is: 'working' } })
       const done = await sharing.stop(one)
