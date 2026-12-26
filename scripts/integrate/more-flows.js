@@ -123,8 +123,8 @@ export async function isDrawnIn(folder, { of }) {
   return false
 }
 
-/** What the flows that every design has take, to be played. */
-const A_DESIGN_MS = 2.5 * 60_000
+/** What the flows that every design has take, and one more that has begun just before. */
+const A_DESIGN_MS = 4 * 60_000
 
 /** After this none of them begins, so that the next design still has its time. @param {number} until @param {number} designsLeft */
 export const moreUntil = (until, designsLeft) => until - designsLeft * A_DESIGN_MS

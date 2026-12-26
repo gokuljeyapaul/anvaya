@@ -17,8 +17,11 @@ import { together, toVtt } from './subtitles.js'
 /** @import { PlayedFlow } from './play-design.js' */
 
 const ERRORS_MAX = 100_000
-/** No flow begins after this, so that the workflow has time to keep what there is. */
-export const BEGINS_WITHIN_MS = 5 * 60_000
+/**
+ * No flow begins after this, so that the workflow has time to keep what there is. Those that every design has take about
+ * three minutes, and the four in more-flows.js five.
+ */
+export const BEGINS_WITHIN_MS = 8 * 60_000
 
 const QUICK_WITHIN_MS = 2 * 60_000
 const QUICK_ENDS_MS = 2.5 * 60_000
