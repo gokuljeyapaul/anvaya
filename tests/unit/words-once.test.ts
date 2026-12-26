@@ -68,6 +68,10 @@ describe('a sentence that another design has already', () => {
   })
 })
 
+it('asks for no translation of a name by itself', () => {
+  expect(wantedIn({ hello: say('{name},'), rest: say('{name} is here') }, file({}))).toEqual(['{name} is here'])
+})
+
 describe('what a reader has to read', () => {
   const en = { go: 'Send it now', stop: 'Stop it now' }
 
