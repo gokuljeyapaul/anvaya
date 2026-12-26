@@ -138,7 +138,8 @@ describe("the live app's own login", () => {
       expect({ name, ...table }).toEqual({
         name,
         secured: true,
-        used: true,
+        // What admins did can only be added to and read. "admins-at-once" tries the rest.
+        used: name !== 'admin_record',
         more: false,
         policies: [
           {

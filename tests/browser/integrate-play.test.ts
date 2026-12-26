@@ -7,7 +7,10 @@ import { ffmpeg } from '../../scripts/integrate/cut.js'
 import { writeWhole } from '../../scripts/integrate/film.js'
 import type { Made } from '../../scripts/integrate/film.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
+import { TOOTH_STORY } from '../../scripts/integrate/made-up.js'
+import { openHouse } from '../../scripts/integrate/house.js'
 import { findStep, showRing } from '../../scripts/integrate/look.js'
+import { MORE } from '../../scripts/integrate/more-flows.js'
 import type { Take } from '../../scripts/integrate/play.js'
 import { playDesign } from '../../scripts/integrate/play-design.js'
 import { VOICES } from '../support/made/voices'
@@ -65,6 +68,47 @@ it('keeps its ring around what it means, also when the page moves', async () => 
     return (button?.getBoundingClientRect().top ?? 0) - (ring?.getBoundingClientRect().top ?? 0)
   })
   expect(Math.round(Number(above))).toBe(6)
+  await tab.close()
+}, 30_000)
+
+it('looks for the other stories in what was built, and takes no time over one that isn’t there', async () => {
+  const { flows, errors } = await plays(MORE)
+  expect(
+    flows.map(({ id, stoppedAt }) => [id, stoppedAt]),
+    errors,
+  ).toEqual(MORE.map(({ id }) => [id, 1]))
+}, 60_000)
+
+it('lets the family in that a story needs, each on a phone of their own', async () => {
+  const house = await openHouse('http://localhost:5999', voice)
+  try {
+    // Without a film before it, nobody has told a story for the child yet.
+    expect(await house.hasNews()).toBe(false)
+    expect(await house.comesFirst('child')).toEqual({ title: TOOTH_STORY, show: 'approved' })
+    for (const { id } of MORE) if (id !== 'child') await house.comesFirst(id)
+    const sessions = await Promise.all(
+      ['Arjun', 'Appa', 'Amma'].map(async (name) => new Map(await house.sessionOf(name)).get('__Host-session')),
+    )
+    expect(sessions).not.toContain(undefined)
+    expect(new Set(sessions).size).toBe(3)
+    // Each phone is signed in by itself, so one in a child's hand holds up no other.
+    expect(new Map(await house.sessionOf('Arjun')).get('__Host-session')).not.toBe(sessions[0])
+  } finally {
+    await house.close()
+  }
+}, 60_000)
+
+it('brings out what lies half under a bar, so that a tap reaches it', async () => {
+  const tab = await browser.newPhone()
+  const { innerWidth: wide, innerHeight: high } = (await inPage(tab, () => ({ innerWidth, innerHeight }))) as Record<
+    'innerWidth' | 'innerHeight',
+    number
+  >
+  const page = `<p style="height:${String(high - 90)}px"></p><button data-step="a.b" style="height:50px">Go</button>
+    <p style="height:900px"></p><nav style="position:fixed;left:0;bottom:0;width:${String(wide)}px;height:70px;background:#fff">Home</nav>`
+  await inPage(tab, (html: string) => void (document.body.innerHTML = html), page)
+  const { y, height } = (await inPage(tab, findStep, ['a.b'])) as { y: number; height: number }
+  expect(y + height).toBeLessThan(high - 70)
   await tab.close()
 }, 30_000)
 
