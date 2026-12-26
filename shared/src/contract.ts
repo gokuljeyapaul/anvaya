@@ -4,6 +4,7 @@ import { children } from './contract/children'
 import { circles } from './contract/circles'
 import { helper } from './contract/helper'
 import { letters } from './contract/letters'
+import { limits } from './contract/limits'
 import { media } from './contract/media'
 import { memories } from './contract/memories'
 import { passkeys } from './contract/passkeys'
@@ -19,6 +20,7 @@ export const contract = {
   ...circles,
   ...helper,
   ...letters,
+  ...limits,
   ...media,
   ...memories,
   ...passkeys,

@@ -12,4 +12,6 @@ export interface Understood {
   want: string
   /** One of the names it was given, or null. */
   name: string | null
+  /** They want something that the helper has no way to do. `want` is then `unclear`. */
+  isBeyondIt?: boolean
 }

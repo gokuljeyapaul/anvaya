@@ -1,2 +1,4 @@
 # What Sarvam was paid for, kept until somebody clears it. See README.md.
 .asked/
+# What each run saw, for comparing two of them.
+.runs/

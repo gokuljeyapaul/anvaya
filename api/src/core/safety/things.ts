@@ -18,6 +18,8 @@ export interface Thing extends Which {
   files: SharedFile[]
   /** Somebody else could see it. */
   isShared: boolean
+  /** Told as the first answer to a question. */
+  isStory: boolean
 }
 
 export interface SharedFile {
@@ -46,7 +48,10 @@ interface Parts {
   files: string
 }
 /** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
-const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; isShared?: string; shown?: Parts }> = {
+const LOOKED_AT: Record<
+  CheckedKind,
+  Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
+> = {
   post: {
     author: 'post.author_id',
     words: 'post.text',
@@ -66,6 +71,7 @@ const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; i
   },
   turn: {
     author: 'turn.author_id',
+    isStory: `turn.kind = 'story'`,
     // All who answer through the links of one person have one part together, beside that person's own.
     payer: `(select md5('links/' || thread.asked_by)::uuid from thread join person teller on teller.id = turn.author_id
       where thread.id = turn.thread_id and teller.login_id is null)`,
@@ -102,11 +108,11 @@ const LOOKED_AT: Record<CheckedKind, Parts & { author: string; payer?: string; i
 
 /** Null when it has gone. */
 export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
-  const { author, payer = 'null', isShared = 'true', shown, ...newest } = LOOKED_AT[kind]
+  const { author, payer = 'null', isShared = 'true', isStory = 'false', shown, ...newest } = LOOKED_AT[kind]
   const { words, files } = (as && shown) ?? newest
   const [thing] = await db.query<Omit<Thing, keyof Which>>(
     `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}], null)) as words,
-            coalesce(${files}, '[]') as files, ${isShared} as "isShared"
+            coalesce(${files}, '[]') as files, ${isShared} as "isShared", ${isStory} as "isStory"
        from ${kind} where ${kind}.id = $1`,
     [id],
   )
@@ -131,3 +137,48 @@ export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<
 /** Changes with what is in it, and says nothing about that to whoever hasn't our secret. */
 export const contentOf = (secret: string, { words, files }: Thing) =>
   signedWith(secret, `safety/content/${JSON.stringify([words, files.map(({ id, path }) => id ?? path)])}`)
+
+/** Everything that a file is in, but for people, whose picture is closed by itself. */
+export const whatHolds = (db: DatabasePort, print: string) =>
+  db.query<Which>(
+    `with file as (select id, path from media where print = $1)
+     select 'post' as kind, post_id as id from post_media where media_id in (select id from file)
+     union select 'letter', letter_id from letter_media where media_id in (select id from file)
+     union select 'memory', memory_id from memory_thing where media_id in (select id from file)
+     union select 'turn', id from turn where audio_path in (select path from file)`,
+    [print],
+  )
+
+const filesWhere = async (db: DatabasePort, which: string, value: string) => {
+  const found = await db.query<{ file: SharedFile }>(
+    `select file from (select ${FILE} as file from media where ${which}) found`,
+    [value],
+  )
+  return found.map(({ file }) => file)
+}
+const READY = `media.status = 'ready' and media.deleted_at is null`
+/** No more than somebody can read at once. */
+export const MOST_AT_ONCE = 10
+
+export const fileAt = async (db: DatabasePort, path: string) => (await filesWhere(db, 'path = $1', path))[0] ?? null
+export const copyOf = async (db: DatabasePort, print: string) =>
+  (await filesWhere(db, `print = $1 and ${READY} limit 1`, print))[0] ?? null
+export const withoutPrint = (db: DatabasePort, print: string) =>
+  filesWhere(
+    db,
+    `print is null and ${READY} and bytes in (select bytes from media known where known.print = $1)
+      limit ${String(MOST_AT_ONCE)}`,
+    print,
+  )
+
+const CIRCLES: Record<CheckedKind, (id: string) => string> = {
+  post: (id) => `select circle_id from post_circle where post_id = ${id}`,
+  memory: (id) => `select circle_id from memory_circle where memory_id = ${id}`,
+  letter: (id) => `select circle_id from letter where id = ${id}`,
+  turn: (id) => `select circle_id from thread where id = (select thread_id from turn where id = ${id})`,
+  person: (id) => `select circle_id from circle_member where person_id = ${id} and removed_at is null`,
+  circle: (id) => `select id from circle where id = ${id}`,
+  invitation: (id) => `select circle_id from invitation where id = ${id}`,
+}
+/** Where it is shared, as SQL. */
+export const circlesOf = ({ kind }: Pick<Which, 'kind'>, id = '$1') => CIRCLES[kind](`${id}::uuid`)

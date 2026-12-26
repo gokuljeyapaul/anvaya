@@ -35,6 +35,10 @@ journey(
     await appasPhone.cannot('seeCircle', { circleId: circle.id }, 'sign_in_required')
     await appasPhone.cannot('seeThread', { threadId: thread.id }, 'sign_in_required')
 
+    say('His phone asks how long he may talk. A story may take longer than an ordinary message.')
+    const { messageSeconds, storySeconds } = await appasPhone.does('seeLimits')
+    expect(storySeconds).toBeGreaterThanOrEqual(messageSeconds)
+
     say('He talks for a while and says no to AI. His phone loses the line and sends the same answer again.')
     const spare = await records(place, appasPhone, true)
     const audioId = await records(place, appasPhone, true)
