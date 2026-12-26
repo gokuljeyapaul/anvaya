@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process'
 /** What our own history says. Needs all of it, with the tags. @param {string[]} words */
 const git = (...words) => execFileSync('git', words, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trimEnd()
 
+/** Git's own name for a folder with nothing in it. */
+const NOTHING = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
 /** @param {string} text */
 const linesOf = (text) => text.split('\n').filter((line) => line !== '')
 /** @param {string | null} last */
@@ -24,30 +27,39 @@ export function daysSince(path) {
 }
 
 /**
- * Every pull request that was merged, the newest first. Merging main into a branch isn't one.
+ * Everything that came to main, the newest first: a pull request, or what somebody put there without one.
  *
  * @param {string | null} last
- * @returns {{ number: number, owner: string, commit: string, title: string, author: string, files: [string, string][] }[]}
+ * @returns {{ number: number | null, commit: string, title: string, author: string, files: [string, string][] }[]}
  */
 export function mergedSince(last) {
-  const log = git('log', '--first-parent', '--merges', '--format=%H%x1f%s%x1f%an%x1f%b%x1e', since(last))
+  const log = git('log', '--first-parent', '--format=%H%x1f%s%x1f%an%x1f%b%x1e', since(last))
   return log.split('\x1e').flatMap((one) => {
     const [commit = '', subject = '', author = '', body = ''] = one.trim().split('\x1f')
-    const [, number, owner] = /^Merge pull request #(\d+) from ([\w.-]+)\//.exec(subject) ?? []
-    if (number === undefined || owner === undefined) return []
-    const title = body.trim().split('\n')[0] || subject
-    return [
-      { number: Number(number), owner, commit, title, author: authorOf(commit) ?? author, files: filesOf(commit) },
-    ]
+    if (commit === '') return []
+    const [, merged] = /^Merge pull request #(\d+) from /.exec(subject) ?? []
+    // Merged as one commit, GitHub puts the number at the end.
+    const [, put] = /\(#(\d+)\)$/.exec(subject) ?? []
+    const number = merged ?? put
+    const title = (merged && body.trim().split('\n')[0]) || subject
+    const wrote = (merged && authorOf(commit)) || author
+    const files = filesBetween(before(commit), commit)
+    return [{ number: number ? Number(number) : null, commit, title, author: wrote, files }]
   })
 }
 
 /** Who wrote it, not who merged it. @param {string} merge */
 const authorOf = (merge) => linesOf(git('log', '-1', '--format=%an', `${merge}^2`))[0] ?? null
 
-/** @param {string} merge @returns {[string, string][]} */
-const filesOf = (merge) =>
-  linesOf(git('diff', '--name-status', '--no-renames', `${merge}^1`, merge)).map((line) => {
+/** What main was before it. Nothing at all, for the very first. @param {string} commit */
+const before = (commit) => git('log', '-1', '--format=%P', commit).split(' ')[0] || NOTHING
+
+/** All that is different, however it came there. @param {string | null} last */
+export const filesSince = (last) => filesBetween(last ?? NOTHING, 'HEAD')
+
+/** @param {string} from @param {string} to @returns {[string, string][]} */
+const filesBetween = (from, to) =>
+  linesOf(git('diff', '--name-status', '--no-renames', from, to)).map((line) => {
     const [how = '', name = ''] = line.split('\t')
     return [how, name]
   })

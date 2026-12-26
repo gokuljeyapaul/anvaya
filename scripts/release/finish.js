@@ -1,42 +1,53 @@
-import { setTimeout as wait } from 'node:timers/promises'
-import { all, must, print, setting, stop, summarise } from './github.js'
-import { liveOf, nameOf, oursOf } from './releases.js'
+import { all, attach, must, print, setting, stop, summarise } from './github.js'
+import { whatAnswers } from './live.js'
+import { nameOf, oursOf, stateFile, stateOf } from './releases.js'
 import { LIVE, MAKER } from './settings.js'
+/** @import { State } from './releases.js' */
 
 /** Says how a deployment went, on the release and where the owners were told of it. Knows no key of what is live. */
 const TRIES = 6
-const PAUSE_MS = 10_000
-const [version, result, hasBegun] = [setting('VERSION'), setting('RESULT'), setting('BEGUN') === 'yes']
+/** Why a made-up family didn't get to the end, when that says nothing about Anvaya. */
+const HELD_UP = /** @type {Record<string, string>} */ ({
+  limit: 'a daily limit is reached. Try it yourself tomorrow',
+  'nobody looked': 'Sarvam didn’t answer in time. Try it yourself soon',
+})
+const [version, result, begun] = [setting('VERSION'), setting('RESULT'), setting('BEGUN')]
 if (version === '') stop('Nothing was chosen, so nothing was touched.')
-if (!hasBegun) {
-  const why = 'It stopped before anything was changed. What was live still is.'
-  await comment(`${version} was not deployed. ${why} ${seeRun()}`)
-  stop(why)
-}
 
-const releases = await all('/releases')
-const ours = oursOf(releases)
+const ours = oursOf(await all('/releases'))
 const release = ours.find(({ tag_name: tag }) => tag === version)
 if (!release) stop(`The release ${version} is gone.`)
-const now = await whatAnswers()
+const now = await whatAnswers(TRIES)
+// Without a word from the machine it may have died, at any moment.
+const isUntouched = result === 'skipped' || begun === 'no'
+const isWell = result === 'success' && now === version
 
-if (result === 'success' && now === version) {
-  const before = liveOf(releases)
-  if (before && before.id !== release.id)
-    await must('PATCH', `/releases/${before.id}`, { name: nameOf(before.tag_name, 'was live') })
-  await must('PATCH', `/releases/${release.id}`, {
-    name: nameOf(version, 'live'),
-    prerelease: false,
-    make_latest: 'true',
-  })
-  await comment(`**${version} is live** at ${LIVE}. ${seeRun()}`)
-  summarise(`**${version} is live** at ${LIVE}.`)
+const answers = ours.find(({ tag_name: tag }) => tag === now)
+if (!isUntouched && now !== version) await note(release, 'failed')
+// Whatever answers is live, also when this went wrong. Only the title is for people, and the file is what counts.
+if (answers) {
+  for (const one of ours) if (one !== answers && one !== release && stateOf(one) === 'live') await note(one, 'was live')
+  if (isWell || stateOf(answers) !== 'live') await note(answers, 'live')
+}
+
+if (isWell) {
+  await must('PATCH', `/releases/${release.id}`, { prerelease: false, make_latest: 'true' })
+  const why = HELD_UP[setting('TRIED')]
+  const said = why
+    ? `**${version} is live, but was not tried to the end:** ${why}. It answers at ${LIVE}.`
+    : `**${version} is live** at ${LIVE}.`
+  await comment(`${said} ${seeRun()}`)
+  summarise(said)
 } else {
-  // The one that is live and was deployed anew stays the live one, when it still answers.
-  if (now !== version) await must('PATCH', `/releases/${release.id}`, { name: nameOf(version, 'failed') })
-  const said = `**${version} did not go well.** ${whatIsThere()} Changes to the database stay, and nothing that anybody made is lost.`
+  const said = `**${version} did not go well.** ${howFar()} ${whatIsThere()}`
   await comment(`${said} ${seeRun()}`)
   stop(said)
+}
+
+function howFar() {
+  if (isUntouched) return 'It stopped before anything was changed.'
+  const stays = 'Changes to the database stay, and nothing that anybody made is lost.'
+  return begun === 'yes' ? stays : `Nobody knows how far it came: its machine said nothing more. ${stays}`
 }
 
 function whatIsThere() {
@@ -45,19 +56,11 @@ function whatIsThere() {
   return now === version ? `It does answer at ${LIVE}, so look at the run.` : `${now} answers at ${LIVE} now.`
 }
 
-/** The version that answers. Null when nothing is well there. */
-async function whatAnswers() {
-  for (let tries = 1; ; tries += 1) {
-    try {
-      const answer = await fetch(`${LIVE}/api/health`, { signal: AbortSignal.timeout(PAUSE_MS) })
-      const { ok, version: named } = await answer.json()
-      if (answer.ok && ok === true) return /^v[\d.]+$/.test(named) ? String(named) : ''
-    } catch {
-      // It is asked again.
-    }
-    if (tries === TRIES) return null
-    await wait(PAUSE_MS)
-  }
+/** @param {typeof ours[0]} one @param {State} state */
+async function note(one, state) {
+  const file = stateFile(Number(setting('GITHUB_RUN_ID')), Number(setting('GITHUB_RUN_ATTEMPT')), state)
+  await attach(one, file, '{}')
+  await must('PATCH', `/releases/${one.id}`, { name: nameOf(one.tag_name, state) })
 }
 
 function seeRun() {

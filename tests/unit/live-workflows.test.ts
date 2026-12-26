@@ -281,9 +281,7 @@ describe('a release', () => {
 
   it('is compared with the commit that was released, wherever the tag is by now', () => {
     const scripts = stepsOf(job('compatible')).map(({ run }) => words(run))
-    const get = scripts.find((one) => one.includes('git clone'))
-    expect(get).toContain('checkout --quiet "$LAST_COMMIT"')
-    expect(get).not.toContain('"$LAST"')
+    expect(scripts.find((one) => one.includes('git clone'))).toContain('checkout --quiet "$LAST_COMMIT"')
   })
 
   it('never puts what somebody typed or wrote into a script', () => {

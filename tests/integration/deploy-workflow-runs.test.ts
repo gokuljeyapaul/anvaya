@@ -202,7 +202,7 @@ describe('releasing', () => {
   it(
     'leaves the database as it is when it goes back to an older release',
     async () => {
-      const { code, output, at } = await release({ back: 'v0.3.0' })
+      const { code, output, at } = await release({ chosen: { back: 'v0.3.0' } })
       expect(code, output).toBe(0)
       expect(at(MIGRATE)).toBe(-1)
       expect(at(DEPLOY)).toBeGreaterThan(0)
@@ -221,10 +221,10 @@ describe('releasing', () => {
   )
 
   it.each<[string, NonNullable<Parameters<typeof release>[0]>, string]>([
-    ['only the failed part is run again, days later', { chosenAt: '2' }, 'Run all jobs again'],
+    ['only the failed part is run again, days later', { chosen: { attempt: '2' } }, 'Run all jobs again'],
     [
       'something else went live since',
-      { before: 'v0.1.0', known: { health: { ok: true, version: 'v0.1.5' } } },
+      { chosen: { before: 'v0.1.0' }, known: { health: { ok: true, version: 'v0.1.5' } } },
       'v0.1.5',
     ],
     ['Sarvam refuses the key', { known: { sarvamSays: 403 } }, 'Sarvam refused the key'],

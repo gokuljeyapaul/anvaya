@@ -42,6 +42,8 @@ export interface Services {
   takeOver?: (caller: Caller, oldToken: string | null, newToken: string) => Promise<void>
   /** Which release this is. Anybody may know. Without one, it was started from the code. */
   version?: string
+  /** Which run of Deploy put it there. Tells two deployments of one release apart. */
+  deployment?: string
   /** Fails when the database can't be reached. */
   checkDatabase?: () => Promise<unknown>
   /** Receives unexpected errors. Must never log names, words or recordings. */

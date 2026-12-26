@@ -22,10 +22,17 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Also which workflow made a release.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.choose.outputs.version }}
       commit: ${{ steps.choose.outputs.commit }}
       back: ${{ steps.choose.outputs.back }}
+      back-commit: ${{ steps.choose.outputs.back-commit }}
+      before: ${{ steps.choose.outputs.before }}
+      attempt: ${{ steps.choose.outputs.attempt }}
       live: ${{ steps.choose.outputs.live }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -63,10 +70,12 @@ jobs:
         if: needs.choose.outputs.back != ''
         env:
           BACK: ${{ needs.choose.outputs.back }}
+          # By its commit, because a tag can be moved.
+          BACK_COMMIT: ${{ needs.choose.outputs.back-commit }}
         run: |
           npm ci --ignore-scripts
           rm -r db/migrations
-          git checkout --quiet "$BACK" -- db/migrations
+          git checkout --quiet "$BACK_COMMIT" -- db/migrations
           if npm run test:journeys; then exit 0; fi
           echo "**It can't go back:** the older release doesn't work with the database as $BACK left it. Nothing was touched." |
             tee -a "$GITHUB_STEP_SUMMARY"
@@ -81,9 +90,14 @@ jobs:
     timeout-minutes: 30
     environment: production
     outputs:
-      begun: ${{ steps.mark.outputs.begun }}
+      # Empty only when the machine died, and then nobody knows how far it came.
+      begun: ${{ steps.mark.outputs.begun || steps.start.outputs.begun }}
+      tried: ${{ steps.family.outputs.tried }}
     # Anybody can read what this prints: never a setting, only the name of one.
     steps:
+      - name: Nothing is touched yet
+        id: start
+        run: echo "begun=no" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
@@ -126,6 +140,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/release/worker.js remember
+      - name: Is it still as it was when this was chosen?
+        env:
+          ATTEMPT: ${{ needs.choose.outputs.attempt }}
+          BEFORE: ${{ needs.choose.outputs.before }}
+        run: node scripts/release/still-so.js
+      - name: Does Sarvam take the key?
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: node scripts/release/ai-key.js
       - name: Is the tag still where it was?
         env:
           VERSION: ${{ needs.choose.outputs.version }}
@@ -182,13 +205,15 @@ jobs:
       - name: Is it well?
         env:
           VERSION: ${{ needs.choose.outputs.version }}
-        # A new address can take a few minutes to get its certificate. Three times, because the old one may still answer.
+        # A new address can take a few minutes to get its certificate. Three times, because the old one may still
+        # answer. It may be the same release with an old key, so it has to be this very deployment.
         run: |
           home=$(node scripts/where-it-lives.js)
           well=0
           for _ in $(seq 30); do
             answer=$(curl --fail --silent --show-error --max-time 10 "$home/api/health" || true)
-            if [[ "$answer" == *'"ok":true'* && "$answer" == *"\"version\":\"$VERSION\""* ]]; then
+            if [[ "$answer" == *'"ok":true'* && "$answer" == *"\"version\":\"$VERSION\""* &&
+              "$answer" == *"\"deployment\":\"$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\""* ]]; then
               well=$((well + 1))
             else
               well=0
@@ -200,16 +225,20 @@ jobs:
           exit 1
       # A made-up family opens two accounts, asks and answers, and is gone again. Once only: it costs a little.
       - name: Does it work for a family?
+        id: family
         timeout-minutes: 10
         run: |
           code=0
           npm run try-live -- "$(node scripts/where-it-lives.js)" || code=$?
-          if [ "$code" = 2 ]; then
-            echo "**Not tried to the end:** a daily limit is reached, or Sarvam doesn't answer. It stays live." |
-              tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          exit "$code"
+          case "$code" in
+            0) tried=yes; why= ;;
+            2) tried=limit; why="a daily limit is reached" ;;
+            3) tried="nobody looked"; why="Sarvam didn’t answer in time" ;;
+            *) exit "$code" ;;
+          esac
+          echo "tried=$tried" >> "$GITHUB_OUTPUT"
+          if [ -z "$why" ]; then exit 0; fi
+          echo "**Not tried to the end:** $why. It stays live." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Put back what was live before
         if: failure() || cancelled()
         env:
@@ -247,5 +276,6 @@ jobs:
           VERSION: ${{ needs.choose.outputs.version }}
           RESULT: ${{ needs.deploy.result }}
           BEGUN: ${{ needs.deploy.outputs.begun }}
+          TRIED: ${{ needs.deploy.outputs.tried }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release/finish.js

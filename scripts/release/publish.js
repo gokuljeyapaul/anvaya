@@ -25,7 +25,11 @@ const release = await must('POST', '/releases', {
   draft: true,
   prerelease: true,
 })
-const record = { version, commit, score: Number(score), live: setting('LIVE') === 'success' ? 'went well' : '' }
+const record = {
+  ...{ version, commit, score: Number(score), live: setting('LIVE') === 'success' ? 'went well' : '' },
+  // Deploy asks for both: what is live may be another one by then, and only the workflow Release makes releases.
+  ...{ last: setting('LAST') || null, run: Number(setting('GITHUB_RUN_ID')) },
+}
 await attach(release, RECORD, JSON.stringify(record))
 const { html_url: address } = await must('PATCH', `/releases/${release.id}`, { draft: false, make_latest: 'false' })
 

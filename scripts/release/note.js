@@ -25,6 +25,7 @@ const MOST_FOR_CHANGES = 60_000
 const MOST_IN_A_LIST = 40
 const FEW = 3
 const KINDS = /** @type {const} */ ({ new: 'New', better: 'Better', repaired: 'Repaired' })
+const SECURITY = /\b(?:security|vulnerab\w*|leaks?|leaked)\b/i
 const RESULTS = /** @type {Record<string, string>} */ ({
   success: 'went well',
   skipped: 'not tested',
@@ -172,12 +173,23 @@ function watch({ migrations, changes, last }) {
   ].join('\n')
 }
 
+/** Repairs that keep people safe. Going back would undo them. @param {Change[]} changes */
+const safetyRepairs = (changes) =>
+  changes.filter(
+    ({ kind, title, risky }) =>
+      SECURITY.test(title) || (kind === 'repaired' && risky.some((what) => what !== 'the database')),
+  )
+
 /** @param {Told} told */
-function goingBack({ last, version }) {
+function goingBack({ last, version, changes }) {
   if (last === null)
     return `There is nothing before ${version} to go back to. When it isn’t well, it stays as it is until a newer release is deployed.`
+  const repairs = safetyRepairs(changes).map(({ title }) => title)
   return [
     `When ${version} isn’t well right after deploying, **Deploy** puts the one before back by itself.`,
     `Later, run **Deploy** with the tag \`${last}\`. It first tries whether that one still works with the database as it is now, and refuses if not. Changes to the database are never undone, and nothing that families made since is lost.`,
+    ...(repairs.length > 0
+      ? [`**Think twice.** Going back undoes these repairs, which keep people safe:\n\n${list(repairs, '')}`]
+      : []),
   ].join('\n\n')
 }

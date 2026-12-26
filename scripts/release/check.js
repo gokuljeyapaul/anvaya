@@ -1,31 +1,38 @@
 import { gzipSync } from 'node:zlib'
 import { NEVER_USED } from '../../tests/journeys/support/left-out.ts'
-import { describeChange } from './changes.js'
+import { describeChange, risksIn } from './changes.js'
 import { compareContracts } from './contract.js'
 import { all, ask, setting, stop, summarise, tell } from './github.js'
-import { daysSince, fileAt, knownLimits, mergedSince, migrationsSince, settingsSince } from './history.js'
+import { daysSince, fileAt, filesSince, knownLimits, mergedSince, migrationsSince, settingsSince } from './history.js'
 import { noteOf } from './note.js'
 import { scoreOf, whatFailed } from './score.js'
 
 /** Puts together what every check said. Ends red when something failed that must go well, and then nothing is released. */
 const [last, version, commit] = [setting('LAST') || null, setting('VERSION'), setting('COMMIT')]
+/** Its commit, because a tag can be moved. */
+const lastCommit = setting('LAST_COMMIT') || null
 const repository = `${setting('GITHUB_SERVER_URL')}/${setting('GITHUB_REPOSITORY')}`
 const run = `${repository}/actions/runs/${setting('GITHUB_RUN_ID')}`
 
+/** What a change is, that came without a pull request. */
+const NOBODY = { status: 404, body: null }
+
 const contract = JSON.parse(fileAt('docs/openapi.json'))
 const requests = Object.values(contract.paths).flatMap((methods) => Object.keys(Object(methods))).length
-const changes = await Promise.all(mergedSince(last).map(withItsWords))
+const changes = await Promise.all(mergedSince(lastCommit).map(withItsWords))
 const proven = {
   regression: setting('REGRESSION'),
   compatible: setting('COMPATIBLE'),
   live: setting('LIVE'),
+  testingPlace: howIsTheTestingPlace(),
+  isFirst: last === null,
   isLiveNeeded: setting('LIVE_TEST') === 'required',
   film: false,
   phones: setting('PHONES') === 'true',
   tamil: setting('TAMIL') === 'true',
   covered: { used: requests - Object.keys(NEVER_USED).length, all: requests },
   changes: changes.length,
-  risky: [...new Set(changes.flatMap(({ risky }) => risky))],
+  risky: risksIn(filesSince(lastCommit)),
   attempt: Number(setting('GITHUB_RUN_ATTEMPT')),
   bugs: await openBugs(),
   aiDays: daysSince('evals/recorded'),
@@ -35,11 +42,11 @@ const score = scoreOf(proven)
 const note = noteOf({
   ...{ version, last, commit, repository, run, changes, score },
   contract:
-    last === null
+    lastCommit === null
       ? { broken: [], added: [] }
-      : compareContracts(JSON.parse(fileAt('docs/openapi.json', last)), contract),
-  migrations: migrationsSince(last),
-  settings: settingsSince(last),
+      : compareContracts(JSON.parse(fileAt('docs/openapi.json', lastCommit)), contract),
+  migrations: migrationsSince(lastCommit),
+  settings: settingsSince(lastCommit),
   limits: knownLimits(),
   checks: [
     {
@@ -82,9 +89,16 @@ function counted(name, what) {
   return count === '' ? '' : `${count} ${what}`
 }
 
+/** @returns {'ready' | 'missing' | 'unknown'} */
+function howIsTheTestingPlace() {
+  if (setting('TESTING_PLACE') !== 'success') return 'unknown'
+  return setting('MISSING') === '' ? 'ready' : 'missing'
+}
+
 function aboutLive() {
+  if (proven.testingPlace === 'unknown') return 'Nobody could look whether the testing place has its keys'
   if (proven.live !== 'skipped') return counted('JOURNEYS', 'journeys')
-  return setting('MISSING') === ''
+  return proven.testingPlace === 'ready'
     ? 'It was never started'
     : `Not saved in the environment staging: ${setting('MISSING')}`
 }
@@ -96,7 +110,7 @@ function ticked(isTicked) {
 
 /** Its words and its author as GitHub knows them, when that number is really the one that was merged here. */
 async function withItsWords(/** @type {ReturnType<typeof mergedSince>[number]} */ merged) {
-  const { status, body: pull } = await ask('GET', `/pulls/${merged.number}`)
+  const { status, body: pull } = merged.number === null ? NOBODY : await ask('GET', `/pulls/${merged.number}`)
   const isIt = status === 200 && pull?.merge_commit_sha === merged.commit
   return describeChange({
     number: merged.number,
