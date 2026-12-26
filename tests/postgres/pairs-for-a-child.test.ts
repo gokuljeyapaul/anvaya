@@ -36,6 +36,8 @@ beforeEach(async () => {
 
 /** Whoever says that they are a child's parent is asked first. */
 async function family(hasTwo: boolean) {
+  // The new names are still being looked at, and emptying tables under that would meet it in a deadlock.
+  await outside.settle()
   await database().pool.query('truncate circle, child, guess cascade')
   circle = must(await startAlone(meera.call, 'Raman family'))
   const add = `insert into circle_member (circle_id, person_id, role) values ($1, $2, 'core')`

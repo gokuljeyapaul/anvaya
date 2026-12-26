@@ -1,30 +1,37 @@
 import { basename } from 'node:path'
 
 /**
- * Seconds on GitHub of the tests with a real Postgres that take long. The rest take a few each.
+ * Seconds on GitHub of the tests with a real Postgres that take long, on 26 December 2026. The rest take a few each.
  * These try a stop at every place, so they grow with the app.
  */
 const LONG: Record<string, number> = {
-  'lock-order-others.test.ts': 338,
-  'gone-at-once.test.ts': 304,
-  'lock-order-circles.test.ts': 232,
-  'lock-order-posts.test.ts': 179,
-  'lock-order-accounts.test.ts': 171,
-  'lock-order-children.test.ts': 142,
-  'disputes-attacks.test.ts': 92,
-  'gatherings-attacked.test.ts': 88,
-  'pairs-for-a-child.test.ts': 87,
-  'child-cases-wait-at-once.test.ts': 83,
+  'lock-order-circles.test.ts': 365,
+  'lock-order-others.test.ts': 290,
+  'lock-order-children.test.ts': 227,
+  'lock-order-stories.test.ts': 212,
+  'gone-at-once.test.ts': 203,
+  'lock-order-accounts.test.ts': 192,
+  'lock-order-posts.test.ts': 189,
+  'pairs-for-a-child.test.ts': 165,
+  'gatherings-attacked.test.ts': 101,
+  'disputes-attacks.test.ts': 78,
+  'child-cases-wait-at-once.test.ts': 54,
+  'closed-files-at-once.test.ts': 41,
+  'tags-at-once.test.ts': 25,
+  'admins-at-once.test.ts': 23,
 }
-const SHORT = 8
+const SHORT = 4
 
-const secondsOf = (path: string) => LONG[basename(path)] ?? SHORT
+export const secondsOf = (path: string) => LONG[basename(path)] ?? SHORT
+
+/** The longest first. A part runs several files beside each other, and a long one that starts last keeps it waiting. */
+export const longestFirst = (paths: string[], seconds = secondsOf) =>
+  paths.toSorted((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1))
 
 /** Every path in exactly one part, the longest first, each to the part with the least to do. */
 export function partsOf(paths: string[], count: number, seconds = secondsOf): string[][] {
   const parts = Array.from({ length: count }, () => ({ seconds: 0, paths: [] as string[] }))
-  const longestFirst = paths.toSorted((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1))
-  for (const path of longestFirst) {
+  for (const path of longestFirst(paths, seconds)) {
     const least = parts.reduce((one, other) => (other.seconds < one.seconds ? other : one))
     least.paths.push(path)
     least.seconds += seconds(path)

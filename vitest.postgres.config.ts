@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import { BaseSequencer } from 'vitest/node'
 import type { TestSpecification } from 'vitest/node'
-import { partsOf } from './tests/support/parts'
+import { longestFirst, partsOf } from './tests/support/parts'
 
 /** `--shard` on its own deals the files out by a fingerprint of their name, and the three longest came together. */
 class ByLength extends BaseSequencer {
@@ -12,6 +12,11 @@ class ByLength extends BaseSequencer {
       count,
     )[index - 1]
     return Promise.resolve(files.filter(({ moduleId }) => mine?.includes(moduleId)))
+  }
+
+  override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const places = longestFirst(files.map(({ moduleId }) => moduleId))
+    return Promise.resolve(files.toSorted((a, b) => places.indexOf(a.moduleId) - places.indexOf(b.moduleId)))
   }
 }
 

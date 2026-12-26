@@ -4,6 +4,16 @@ import type { Case } from './case'
 
 type Everywhere = Checking['everywhere']
 
+/** The same file may be in another case about this thing, where a no still stands. */
+async function withoutNo(tx: DatabasePort, thingId: string, paths: string[]): Promise<string[]> {
+  const closed = await tx.query<{ path: string }>(
+    `select path from admin_case join child_case on child_case.id = child_case_id, unnest(paths) path
+      where admin_case.thing_id = $1 and said_no_at is not null`,
+    [thingId],
+  )
+  return paths.filter((one) => !closed.some(({ path }) => path === one))
+}
+
 /** A child case that its author has changed the words of since. */
 export interface Older {
   content: string
@@ -27,7 +37,9 @@ export function createHolds({ open, close }: Everywhere) {
       `select coalesce(array_agg(distinct path), '{}') as paths from child_case, unnest(paths) path where id = any($1::uuid[])`,
       [[childCaseId, ...(decision === 'closed' ? older.map((one) => one.childCaseId) : [])]],
     )
-    await (decision === 'open' ? open : close)(kept?.paths ?? [], what.id, 'child_sexual', tx)
+    const paths = kept?.paths ?? []
+    if (decision === 'closed') await close(paths, what.id, 'child_sexual', tx)
+    else await open(await withoutNo(tx, what.id, paths), what.id, 'child_sexual', tx)
   }
 
   async function answerAnOrder(tx: DatabasePort, { id }: Case, decision: 'open' | 'closed'): Promise<void> {
