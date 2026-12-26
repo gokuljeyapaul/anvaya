@@ -2,12 +2,12 @@ import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
 import { isParent } from '../../access/children-here'
 import { peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
-import { takeAway } from './taking'
+import { endSuggestion, takeAway } from './taking'
 
 /** Somebody has left this circle. Who they were there goes with them, and their name goes from the tags of others. */
 export async function forgetTagsIn(tx: DatabasePort, circleId: CircleId, person: PersonId): Promise<void> {
   await takeAway(tx, { circleId, person })
-  await tx.query('delete from tag where circle_id = $1 and person_id = $2 and is_suggestion', [circleId, person])
+  await endSuggestion(tx, person, circleId)
   const others = await tx.query(
     'update tag set of_person_id = null where circle_id = $1 and of_person_id = $2 returning 1',
     [circleId, person],

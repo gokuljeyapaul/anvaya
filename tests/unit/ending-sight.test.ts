@@ -38,6 +38,8 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
   'api/src/core/safety/looking.ts': 'It notes a fingerprint. What holds the file follows in everywhere.',
   'api/src/core/safety/new-person.ts': 'An account is new.',
+  'api/src/core/tags/index.ts':
+    'What somebody said before goes first, in taking.ts. Others read words from before until the new ones are fine.',
   'api/src/core/tags/suggesting.ts':
     'A suggestion is new, and only its person sees it. A name that is handed over goes on being the same person’s.',
   'api/src/core/stories/asking.ts': 'A question is new, also when it goes to somebody else.',

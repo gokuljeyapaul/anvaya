@@ -7,7 +7,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { Checking, Which } from '../safety'
 import { partsOf, whyNotNamed } from './naming'
 import type { NotNamed } from './naming'
-import { takeAway } from './taking'
+import { endSuggestion, takeAway } from './taking'
 
 export { forgetTagsIn, forgetTagsOf, nameNoChild } from './ending'
 export { whyNotNamed } from './naming'
@@ -44,7 +44,7 @@ export function createTags({ db, safety }: TagsNeeds) {
       `insert into tag (circle_id, person_id, wanted_words, what, of_person_id, of_child_id)
        values ($1, $2, $3, $4, $5, $6)
        on conflict (circle_id, person_id, is_suggestion) do update
-         set wanted_words = excluded.wanted_words, what = excluded.what,
+         set words = case when excluded.what is null then tag.words end, wanted_words = excluded.wanted_words, what = excluded.what,
              of_person_id = excluded.of_person_id, of_child_id = excluded.of_child_id
        returning id`,
       [circleId, person, ...parts],
@@ -97,8 +97,5 @@ export function createTags({ db, safety }: TagsNeeds) {
       }),
   }
 }
-
-const endSuggestion = (tx: DatabasePort, person: PersonId, circleId: CircleId) =>
-  tx.query('delete from tag where circle_id = $1 and person_id = $2 and is_suggestion', [circleId, person])
 
 export type Tags = ReturnType<typeof createTags>

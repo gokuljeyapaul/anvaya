@@ -40,3 +40,7 @@ async function empty(tx: DatabasePort, id: string): Promise<void> {
     [id],
   )
 }
+
+/** What was suggested to them, which nobody but they themselves could see. */
+export const endSuggestion = (tx: DatabasePort, person: PersonId, circleId: CircleId) =>
+  tx.query('delete from tag where circle_id = $1 and person_id = $2 and is_suggestion', [circleId, person])
