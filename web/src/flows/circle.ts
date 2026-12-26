@@ -1,6 +1,6 @@
 import type { Circle, CircleId, Entry, Output, Profile, Thread, ThreadCard, ThreadId } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
-import { hold } from './held'
+import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import { createPage } from './page'
 import type { PageState } from './page'
@@ -96,13 +96,7 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     }
     return { show: 'ready', data }
   }
-  // React wants the same answer until something has changed.
-  const state = hold(now())
-  const tell = () => {
-    state.set(now())
-  }
-  page.watch(tell)
-  more.watch(tell)
+  const state = madeOf([page, more], now)
 
   return {
     now: state.now,

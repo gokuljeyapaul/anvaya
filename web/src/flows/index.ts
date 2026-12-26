@@ -10,6 +10,7 @@ export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
 export type { Home } from './home'
 export type { FileState } from './file'
+export { FILE_TYPES } from './files-up'
 export { nameIn } from './home'
 export {
   useAnswer,
@@ -20,6 +21,7 @@ export {
   useInvite,
   useJoin,
   useListen,
+  usePosting,
   useSecret,
   useSignIn,
   useSignUp,
@@ -34,11 +36,18 @@ export type { ListenState, Words } from './listen'
 export type { Newcomer, NewcomerTrouble } from './newcomer'
 export type { PageState, PageTrouble } from './page'
 export type { PlayerState, PlayTrouble } from './player'
+export type { PostTrouble } from './post-trouble'
+export { canBeRead, isReadyToPost } from './posting-state'
+export type { Picked, PostingState } from './posting-state'
+export type { ReadingState, ReadingTrouble } from './reading'
 export type { RecorderState } from './recorder'
 export { shareLink } from './share'
 export type { Shared } from './share'
+export type { Shared as SharedThing, When } from './sharing'
 export type { SignInState, SignInTrouble } from './sign-in'
 export type { SignUpState } from './sign-up'
 export type { StartCircleState } from './start-circle'
 export type { TellState, TellTrouble } from './tell'
-export type { Thing, ThingPage, Which } from './thing'
+export { canTakeBack } from './thing'
+export type { ChangeTrouble, Doing, Thing, ThingPage, Which } from './thing'
+export type { TranslationState } from './translation'
