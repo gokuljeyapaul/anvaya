@@ -32,7 +32,7 @@ create table admin_case (
 create index on admin_case (check_id);
 create index on admin_case (child_case_id);
 create index on admin_case (opened_at) where decision = 'waiting';
-create index on safety_check (thing_id);
+create index if not exists safety_check_thing_id_idx on safety_check (thing_id);
 
 -- An account or its circles, closed because of a case. For good takes a second admin.
 create table admin_closure (
