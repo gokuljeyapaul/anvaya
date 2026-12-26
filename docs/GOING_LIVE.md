@@ -396,7 +396,7 @@ No real account existed while this was built. The first run is the first real te
 **Running, on Cloudflare's free plan**
 
 - **Computing time.** The free plan allows 10 ms for each request and each minute's look. Here, cleaning a big picture took 22 to 56 ms and a 50 MB video 31 to 73 ms. So pictures and videos may well need the paid plan. What one quiet minute takes there hasn't been measured.
-- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 10 of them, so 14,400 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
+- **Questions to the database.** The free plan allows 100,000 a day. Every minute Anvaya looks whether there is something to do, which takes 13 of them, so 18,720 a day while nobody uses it. The rest is for people. How many a busy family uses hasn't been measured. Over the limit, everything that needs the database fails until midnight UTC.
 
 **Testing against the real services**
 

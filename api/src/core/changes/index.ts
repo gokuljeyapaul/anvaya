@@ -2,6 +2,8 @@ import type { Changes, Gone, PersonId } from '@anvaya/shared'
 import { KINDS } from '../../access/sight-kinds'
 import { stillSeen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
+import { A_LETTER_HAS_LANDED } from '../letters'
+import { A_QUESTION_HAS_OPENED } from '../stories'
 import { createSeals } from './seals'
 
 /** Changes are kept for a day. A screen has to come back a little before that, so nothing goes that it hasn't heard. */
@@ -23,6 +25,13 @@ interface Heard {
   gone: Gone[]
 }
 
+/** What the minute's one look found. */
+export interface Due {
+  /** A letter has landed or a question has opened, and nobody was told yet. */
+  hasToTell: boolean
+  hasToMove: boolean
+}
+
 /** What an open screen has to take away, and whether there is anything new. Owns: change. */
 export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesNeeds) {
   const seals = createSeals(linkSecret)
@@ -42,11 +51,12 @@ export function createChanges({ db, linkSecret, askAgainSeconds, now }: ChangesN
 
     /**
      * Every minute, all in one statement: tells of what the clock has opened meanwhile, and forgets what is old.
-     * True when a file has yet to move.
+     * Says too whether somebody has yet to be told of a letter or a question, and whether a file has yet to move.
      */
-    async tick(): Promise<boolean> {
-      const [done] = await db.query<{ hasToMove: boolean }>(EVERY_MINUTE)
-      return done?.hasToMove ?? false
+    async tick(): Promise<Due> {
+      const [due] = await db.query<Due>(EVERY_MINUTE, [now().toISOString()])
+      if (!due) throw new Error('The database did not say what there is to do')
+      return due
     },
   }
 
@@ -105,7 +115,8 @@ const EVERY_MINUTE = `
        ${opened('post')}, ${opened('memory')},
        told as (
          insert into change (person_id, what) select distinct id, 'new' from (${readers('post')} union ${readers('memory')}) reader)
-  select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove"`
+  select exists (select 1 from file_place where move_wanted_at is not null or left_behind <> '{}') as "hasToMove",
+         ${A_LETTER_HAS_LANDED} or ${A_QUESTION_HAS_OPENED} as "hasToTell"`
 
 const MOST_WRITTEN = 90
 

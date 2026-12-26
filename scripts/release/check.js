@@ -22,7 +22,7 @@ const HELP = /** @type {Record<string, string>} */ ({
   success: 'All helplines are shown, and can be tapped',
   partly: 'Kind words are shown, but no helpline',
   failure: 'No help is shown, or a helpline is missing',
-  skipped: 'The app has no screens for it yet, or it couldn’t be played',
+  skipped: 'Nobody could get as far as that',
 })
 
 const contract = JSON.parse(fileAt('docs/openapi.json'))
@@ -40,6 +40,8 @@ const proven = {
   testingPlace: howIsTheTestingPlace(),
   isFirst: last === null,
   isLiveNeeded: setting('LIVE_TEST') === 'required',
+  // When in doubt, there is no release. Only while nothing can be played yet, nobody could need it there.
+  isHelpMissing: film.isMade && film.help !== 'success',
   film,
   phones: setting('PHONES') === 'true',
   tamil: setting('TAMIL') === 'true',

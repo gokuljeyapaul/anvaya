@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { stripVTControlCharacters } from 'node:util'
 import { inPage } from './browser.js'
 import { FLOWS } from './flows.js'
 import { gapsIn } from './gaps.js'
@@ -16,6 +17,7 @@ import { openSite } from './site.js'
 /** @import { Flow } from './flows.js' */
 /** @import { Asked } from './gaps.js' */
 /** @import { Take } from './play.js' */
+/** @typedef {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }} PlayedFlow */
 
 const OPENS_MS = 600
 const STORY_WITHIN_MS = 30_000
@@ -26,31 +28,35 @@ const STORY_WITHIN_MS = 30_000
  * @param {{ id: string, name: string, folder: string }} design
  * @param {{
  *   browser: Browser, voice: string, work: string, note: (text: string) => Promise<void>, flows?: Flow[],
- *   pace?: number, waits?: number, until?: number, onTake?: (take: Take) => Promise<void>,
- * }} tools `work` is a folder for what is only needed meanwhile, `onTake` makes the film, and
- * after `until` no other flow begins
+ *   project?: string, pace?: number, waits?: number, until?: number, stop?: AbortSignal,
+ *   onTake?: (take: Take, flow: PlayedFlow) => Promise<void>,
+ * }} tools `work` is a folder for what is only needed meanwhile, and `onTake` makes the film. After `until` no other
+ * flow begins, and `stop` ends the one that is being played
  */
 export async function playDesign(
   design,
-  { browser, voice, work, note, flows: all = FLOWS, until = Infinity, onTake, ...how },
+  { browser, voice, work, note, flows: all = FLOWS, project = PROJECT, until = Infinity, stop, onTake, ...how },
 ) {
   /** @type {Asked[]} */
   const requests = []
   let [flow, step] = ['', 0]
   const site = await openSite((request) => void requests.push({ ...request, flow, step }))
-  /** @type {{ id: string, stoppedAt: number | null, steps: { n: number, name: string, says: string }[], help?: string }[]} */
+  /** @type {PlayedFlow[]} */
   const flows = []
   /** @type {Take['marks']} */
   const marks = []
   /** @type {Awaited<ReturnType<typeof openHouse>> | undefined} */
   let house
+  // Before that, nothing could be played at all, and that says something about the backend these are built with.
+  let [isOpen, error] = [false, '']
   try {
-    site.show(await build(resolve(PROJECT, design.folder), join(work, design.id)))
-    house = await openHouse(site.origin, voice)
+    site.show(await build(project, resolve(project, design.folder), join(work, design.id)))
+    house = await openHouse(site.origin, voice, project)
     site.connect(house.port)
+    isOpen = true
     let link = null
     for (const one of all) {
-      if (Date.now() > until) {
+      if (Date.now() > until || stop?.aborted) {
         await note(`${design.id}-${one.id}: the time was up`)
         continue
       }
@@ -60,21 +66,29 @@ export async function playDesign(
       const tab = await browser.newPhone()
       if (one.id === 'listen' || one.id === 'help') await signIn(tab, site.origin, house.session())
       const url = one.id === 'answer' && link ? link : `${site.origin}/`
-      const take = await play(tab, one, {
+      const playing = play(tab, one, {
         ...{ ...how, url, folder: work, newPhone: browser.newPhone },
         onStep: (n) => void (step = n),
       })
+      const take = await orStopped(playing, stop)
+      if (take === null) {
+        await note(`${design.id}-${one.id}: the time was up`)
+        continue
+      }
       if (one.id === 'ask') link = take.link ?? link
       const help = one.id === 'help' && (await helpOn(tab, take, house.helplines))
       await tab.close()
-      await onTake?.(take)
       marks.push(...take.marks)
       const steps = take.steps.map(({ n, name, says }) => ({ n, name, says }))
-      flows.push({ id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) })
+      const played = { id: one.id, stoppedAt: take.stoppedAt, steps, ...(help && { help }) }
+      flows.push(played)
+      await onTake?.(take, played)
       for (const error of take.errors) await note(`${design.id}-${one.id}, the page: ${error}`)
     }
-  } catch (error) {
-    await note(`${design.id}: ${/** @type {Error} */ (error).stack}`)
+  } catch (thrown) {
+    const { message, stack } = /** @type {Error} */ (thrown)
+    if (!isOpen) error = firstTrouble(message)
+    await note(`${design.id}: ${stack}`)
   }
   for (const { method, path, status, ...where } of requests) {
     if (status >= 400 || status === 0) {
@@ -84,7 +98,25 @@ export async function playDesign(
   if (house) await note(`${design.id}, the backend said:\n${house.said()}`)
   await house?.close()
   site.close()
-  return { id: design.id, flows, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+  return { id: design.id, flows, error, gaps: gapsIn({ requests, marks, isKnown: house?.isKnown ?? (() => true) }) }
+}
+
+/**
+ * What was played, or null when it was stopped before. Then it may go on for a moment, and nobody listens any more.
+ *
+ * @param {Promise<Take>} playing
+ * @param {AbortSignal | undefined} stop
+ * @returns {Promise<Take | null>}
+ */
+function orStopped(playing, stop) {
+  if (!stop) return playing
+  const stopped = /** @type {Promise<null>} */ (
+    new Promise((resolve) => {
+      stop.addEventListener('abort', () => resolve(null), { once: true })
+    })
+  )
+  playing.catch(() => {})
+  return Promise.race([playing, stopped])
 }
 
 /**
@@ -127,6 +159,19 @@ export async function needsStory(house, requests) {
   else if (!(await house.hasNews())) await house.answered(await house.asked())
 }
 
+/** What is only said around the one line that says what is wrong. */
+const AROUND = /^(?:$|It can’t be built|The backend didn’t start|\W*Build failed|error during build|at )/
+
+/** The line that says what is wrong, out of all that was said. @param {string} said */
+export function firstTrouble(said) {
+  // Vite colours what it says.
+  const lines = stripVTControlCharacters(said)
+    .split('\n')
+    .map((line) => line.trim())
+  const line = lines.find((one) => !AROUND.test(one)) ?? 'It didn’t start'
+  return line.replaceAll(/(?:\.\.\/)*main-beside-\w+\//g, '').slice(0, 300)
+}
+
 /** @param {Tab} tab @param {string} url @param {[string, string][]} cookies */
 async function signIn({ ask }, url, cookies) {
   for (const [name, value] of cookies) {
@@ -134,10 +179,10 @@ async function signIn({ ask }, url, cookies) {
   }
 }
 
-/** @param {string} folder @param {string} to @returns {Promise<string>} */
-async function build(folder, to) {
+/** @param {string} project @param {string} folder @param {string} to @returns {Promise<string>} */
+async function build(project, folder, to) {
   await stat(join(folder, 'index.html'))
-  const vite = join(PROJECT, 'node_modules/vite/bin/vite.js')
+  const vite = join(project, 'node_modules/vite/bin/vite.js')
   const child = spawn(process.execPath, [vite, 'build', folder, '--outDir', to, '--emptyOutDir', '--logLevel', 'warn'])
   let said = ''
   for (const from of [child.stdout, child.stderr]) from.on('data', (some) => (said += String(some)))

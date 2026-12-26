@@ -1,8 +1,11 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { inPage, openBrowser } from '../../scripts/integrate/browser.js'
+import { ffmpeg } from '../../scripts/integrate/cut.js'
+import { writeWhole } from '../../scripts/integrate/film.js'
+import type { Made } from '../../scripts/integrate/film.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
 import { findStep, showRing } from '../../scripts/integrate/look.js'
 import type { Take } from '../../scripts/integrate/play.js'
@@ -104,3 +107,54 @@ it('stops at a step that isn’t there, and still plays the other flows', async 
   // Something that isn't built yet is no gap of the backend's, so only the two of the page itself are there.
   expect(gaps.map(({ kind }) => kind)).toEqual(['unknown', 'marked'])
 }, 120_000)
+
+it('ends by itself in the middle of a flow when the time is up, and keeps what was played', async () => {
+  const [help, begin] = FLOWS
+  if (!help || !begin) throw new Error('No flows')
+  const slow = { ...begin, steps: [{ name: 'nobody.has-this', does: 'tap' as const, says: 'It never comes' }] }
+  const errors: string[] = []
+  const taken: string[] = []
+  const began = Date.now()
+  const stop = new AbortController()
+  const { flows, gaps } = await playDesign(DESIGN, {
+    ...{
+      browser,
+      voice,
+      work: await newFolder(),
+      pace: 0,
+      waits: 60_000,
+      flows: [help, slow, begin],
+    },
+    note: (text) => Promise.resolve(void errors.push(text)),
+    stop: stop.signal,
+    onTake: ({ id }) => {
+      taken.push(id)
+      setTimeout(() => {
+        stop.abort()
+      }, 2000)
+      return Promise.resolve()
+    },
+  })
+  expect([taken, flows.map(({ id }) => id)]).toEqual([['help'], ['help']])
+  // What the backend lacks is still told.
+  expect(gaps.map(({ kind }) => kind)).toEqual(['unknown', 'marked'])
+  expect(errors.filter((text) => text === 'grey-begin: the time was up')).toHaveLength(2)
+  expect(Date.now() - began).toBeLessThan(45_000)
+}, 60_000)
+
+it('has a whole film after each one, so that being ended loses only what isn’t cut yet', async () => {
+  const [folder, out] = [await newFolder(), await newFolder()]
+  const to = join(out, 'grey-whole')
+  const films: Made[] = []
+  const lengths = []
+  for (const name of ['one', 'two']) {
+    const film = join(folder, `${name}.mp4`)
+    await ffmpeg('-f', 'lavfi', '-i', 'color=red:s=64x64:r=25:d=1', '-c:v', 'libx264', film)
+    films.push({ film, length: 1000, lines: [{ n: 1, says: name, from: 0, to: 1000 }] })
+    await writeWhole(films, folder, to)
+    lengths.push((await stat(`${to}.mp4`)).size)
+  }
+  expect(lengths[1]).toBeGreaterThan(lengths[0] ?? Infinity)
+  expect(await readFile(`${to}.vtt`, 'utf8')).toMatch(/one[^]*two/)
+  expect((await readdir(out)).toSorted()).toEqual(['grey-whole.mp4', 'grey-whole.vtt'])
+}, 60_000)

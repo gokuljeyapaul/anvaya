@@ -19,25 +19,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  postgres:
+    uses: ./.github/workflows/postgres.yml
+
   regression:
     name: regression
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
       tests: ${{ steps.verify.outputs.tests }}
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          # Made up. This server lives only as long as the job, and nothing outside can reach it.
-          POSTGRES_PASSWORD: made-up
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -53,7 +43,4 @@ jobs:
           npm run verify | tee "$RUNNER_TEMP/verify.txt"
           tests=$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/verify.txt" | sed -nE 's/^ *Tests .*\b([0-9]+) passed.*/\1/p' | head -1)
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
-      - run: npm run test:postgres
-        env:
-          POSTGRES_URL: postgres://postgres:made-up@localhost:5432/postgres
       - run: npm run test:browser

@@ -30,7 +30,8 @@ jobs:
   play:
     name: play
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    # The player stops playing after 6 minutes, and after 7 and a half with two backends. Then it still cuts the films.
+    timeout-minutes: 15
     # Whatever this code tries, GitHub gives it no cache, neither to read nor to fill.
     cache-mode: none
     steps:
@@ -43,7 +44,12 @@ jobs:
       - name: Put the commit together with main
         env:
           COMMIT: ${{ inputs.commit }}
+          EXACTLY: ${{ inputs.exactly }}
+          PATCH: ${{ inputs.patch }}
         run: |
+          # With another backend than main's, it is played with both. A release has only its own, and a model's changes
+          # are only about screens.
+          if [ "$EXACTLY" != true ] && [ -z "$PATCH" ]; then echo "AGAINST=$(git rev-parse HEAD)" >> "$GITHUB_ENV"; fi
           git config user.name integrate-it
           git config user.email integrate-it@example.com
           if ! git merge --quiet --no-edit "$COMMIT"; then
@@ -71,6 +77,8 @@ jobs:
           sudo apt-get update --quiet=2
           sudo apt-get install --quiet=2 --yes --no-install-recommends ffmpeg fonts-inter fonts-noto-core > /dev/null
       - name: Play and film
+        # Should it hang, only this step ends, and what there is goes on to the comment.
+        timeout-minutes: 12
         env:
           DESIGNS: ${{ inputs.designs }}
         run: node scripts/integrate/film.js "$RUNNER_TEMP/film"
