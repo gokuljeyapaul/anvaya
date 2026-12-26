@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#0a0b1a" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/src/look/fonts/anton.woff2"
+      crossorigin
+      fetchpriority="low"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/src/look/fonts/oswald.woff2"
+      crossorigin
+      fetchpriority="low"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/src/look/fonts/anek-latin.woff2"
+      crossorigin
+      fetchpriority="low"
+    />
+    <title>Anvaya</title>
+    <!-- Files of our own: the live page may not show a picture that is written into the page itself. -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- What stands under a link that somebody sends. The same for each one, so a private link says nothing of a family. -->
+    <meta name="description" content="Missing home? Get connected." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Anvaya" />
+    <meta property="og:description" content="Missing home? Get connected." />
+    <!-- Whoever shows it wants a full address. vite.config.ts puts in where Anvaya lives. -->
+    <meta property="og:image" content="WHERE_IT_LIVES/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Two people face each other in front of a full moon. One of them holds a phone."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <!-- On a slow phone this moon is there long before the app, which then takes its place. -->
+    <div id="root"><img class="coming" src="/icon.svg" alt="Anvaya" width="96" height="96" /></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

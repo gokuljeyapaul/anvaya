@@ -1,0 +1,240 @@
+/* The child's room is the front row. It is dark, and only the stages are lit. */
+.room {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px var(--side) 24px;
+}
+.room > * {
+  width: 100%;
+  max-width: var(--wide);
+  margin-inline: auto;
+}
+.room .last {
+  margin-top: auto;
+}
+.room > .word,
+.room > .press {
+  width: auto;
+}
+
+/* All the stages share the room there is. */
+.stages {
+  display: grid;
+  gap: 22px;
+  flex: 1;
+  max-height: 62rem;
+}
+/* A small stage whose curtain is still closed. */
+.curtain {
+  container-type: inline-size;
+  --cloth: var(--red);
+  --fold: var(--red-fold);
+  position: relative;
+  display: grid;
+  align-content: start;
+  text-align: center;
+  min-height: 172px;
+  padding: 26px 24px 54px;
+  background: var(--moon);
+  border-top: 10px solid var(--light);
+  overflow: hidden;
+  color: var(--night);
+}
+.curtain:nth-of-type(3n + 2) {
+  --cloth: var(--ember);
+  --fold: var(--ember-fold);
+}
+.curtain:nth-of-type(3n) {
+  --cloth: var(--other-light);
+  --fold: var(--other-fold);
+}
+.curtain .cloth {
+  position: absolute;
+  inset: 0 0 calc(var(--shoes) / 5);
+  background: repeating-linear-gradient(90deg, var(--cloth) 0 26px, var(--fold) 26px 40px);
+  transition: transform 260ms ease-in;
+}
+.curtain:is(:hover, :focus-visible, [aria-busy='true']) .cloth {
+  transform: translateY(-10px);
+}
+/* The curtain is what is measured, so it is said to what hangs in it. */
+.curtain > .cloth,
+.curtain > .feet {
+  --shoes: clamp(150px, 40cqi, 270px);
+}
+.curtain .title,
+.curtain .from {
+  position: relative;
+}
+.curtain .title {
+  font-size: clamp(1.9rem, 10.4cqi, 4rem);
+}
+.curtain .from {
+  font: 600 max(1.25rem, 5cqi) / 1.3 var(--sign);
+}
+.curtain .feet {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--shoes);
+  margin-left: calc(var(--shoes) / -2);
+  color: var(--night);
+}
+
+/* The curtain is open. */
+.theatre {
+  position: relative;
+  width: 100vw;
+  max-width: min(44rem, 62svh);
+  margin-inline: calc(var(--side) * -1);
+  align-self: center;
+  overflow: hidden;
+  border-top: 12px solid var(--light);
+}
+.theatre svg {
+  width: 100%;
+  --cut: var(--moon);
+}
+.theatre .screen {
+  fill: var(--moon);
+}
+.theatre .glow {
+  fill: var(--glow);
+}
+.theatre .place {
+  fill: var(--afar);
+}
+.theatre .drape {
+  fill: var(--red);
+}
+.theatre .drape-fold {
+  fill: var(--drape-fold);
+}
+.theatre .floor {
+  fill: var(--plum);
+}
+.theatre .thing {
+  fill: var(--night);
+  color: var(--night);
+}
+.theatre .imagined {
+  opacity: 0.55;
+}
+.theatre .acts {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.theatre .talk .acts,
+.theatre .eat .acts {
+  animation: sway 1.8s ease-in-out infinite alternate;
+}
+.theatre .laugh .acts,
+.theatre .surprise .acts {
+  animation: hop 0.5s ease-in-out infinite alternate;
+}
+.theatre .enter .acts {
+  animation: enter 0.9s ease-out both;
+}
+.theatre .grow .acts {
+  animation: grow 1.4s ease-out both;
+}
+.theatre .vanish .acts {
+  animation: grow 1.4s ease-in reverse both;
+}
+.theatre .cry .acts {
+  transform: rotate(5deg);
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes hop {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes enter {
+  from {
+    transform: translateX(-160px);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scale(0.2);
+  }
+}
+.theatre .flame {
+  fill: var(--ember);
+}
+.room .light {
+  margin-inline: auto;
+}
+.room .light.lamp {
+  width: 128px;
+  height: 128px;
+}
+/* Not the same feet under every curtain. */
+.curtain:nth-of-type(3n + 2) .feet {
+  scale: -1 1;
+  translate: 34%;
+}
+.curtain:nth-of-type(3n) .feet {
+  translate: -30%;
+}
+.curtain .title {
+  text-wrap: balance;
+}
+
+/* On its side there is a stage next to the other, and a show as high as the screen with its lamp beside it. */
+@media (min-width: 35em) and (orientation: landscape) {
+  .room > .stages {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    max-height: 48rem;
+  }
+  .room:has(> .stages) > .title {
+    max-width: none;
+  }
+  .stages > .curtain {
+    padding-top: clamp(20px, 9svh, 96px);
+  }
+  .room.show {
+    display: grid;
+    grid-template-columns: min(72vw, 114.7svh) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(20px, 4vw, 72px);
+    padding-block: 0 24px;
+    padding-inline-start: 0;
+    justify-items: center;
+  }
+  .show > * {
+    grid-column: 2;
+  }
+  .show > .title {
+    align-self: end;
+    padding-top: 16px;
+    text-align: center;
+    font-size: min(2.6rem, 4.6vw, 9svh);
+  }
+  .show > .theatre {
+    grid-area: 1 / 1 / -1 / 1;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: 0;
+  }
+  .room.show .light.lamp {
+    width: min(16vw, 30svh);
+    height: min(16vw, 30svh);
+  }
+  .show > .last {
+    align-self: end;
+  }
+}

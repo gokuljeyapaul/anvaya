@@ -6,6 +6,7 @@ import { Link } from '../router'
 import { Globe } from './globe'
 import { NeedHelp } from './help'
 import { Icon } from './icons'
+import { Forgotten } from './forgotten'
 import { SignInForm } from './sign-in-form'
 
 interface PageProps {
@@ -106,6 +107,7 @@ export function NotNow({ show, again }: { show: 'loading' | 'gone' | PageTrouble
       <Page title={copy.signIn.title}>
         <p className="soft">{copy.signIn.text}</p>
         <SignInForm done={again} />
+        <Forgotten />
         <p className="small soft middle">{copy.signIn.newHere}</p>
         <Link to="/sign-up" className="plain" data-step="sign-up.open">
           {copy.signUp.open}

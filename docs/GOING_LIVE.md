@@ -212,7 +212,7 @@ Do [step 8](#8-the-same-day). Then try these at the real address. Each has only 
 
 - `https://anvaya.dabll.ing/#demo-day-1` still shows the player of our first film. The address was given to others.
 - Any other address, such as `https://anvaya.dabll.ing/join`, shows the design.
-- Both of you make an account, one with a passkey and one with a password. Sign out, and come back.
+- Both of you make an account at `https://anvaya.dabll.ing/sign-up`, one with a passkey and one with a password. Sign out, and come back. While the teaser is in front, reloading at `/` shows the teaser. Your things are at any other address, such as `/circles`.
 - Record something **on a phone**, an iPhone too, and share it. It has to arrive in the bucket, and open for the other one. That also shows whether Sarvam answers when it looks at it.
 - Ask a question, send its private link to another phone, and answer aloud there. When the written words appear a few minutes later, Sarvam called back.
 - At Cloudflare, open the Worker `anvaya`, then **Metrics**, and look at **CPU time** and at errors. The free plan allows 10 ms for each request. If many need more, or errors say that the limit was exceeded, take the paid plan before the second release. Send a photo and a film first, because those need the most.

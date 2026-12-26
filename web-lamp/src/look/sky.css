@@ -1,0 +1,257 @@
+/* Every page is a night with a light in it, and under it the ground where one reads. */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.night {
+  background: var(--night);
+  color: var(--paper);
+}
+.sky,
+.heaven,
+.room {
+  background: var(--sky);
+}
+.sky {
+  position: relative;
+  padding: calc(12px + env(safe-area-inset-top)) var(--side) 52px;
+}
+.sky {
+  container-type: inline-size;
+}
+.sky > *,
+.reads,
+.hill > * {
+  max-width: var(--wide);
+  margin-inline: auto;
+  width: 100%;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-bottom: 8px;
+}
+.home-sign {
+  font: 400 1.75rem/48px var(--loud);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--moon);
+}
+.back {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-left: -10px;
+}
+.back svg {
+  width: 36px;
+}
+.top > :first-child {
+  margin-inline-end: auto;
+}
+.ground {
+  position: relative;
+  flex: 1;
+  padding: 44px var(--side) 48px;
+  margin-top: -32px;
+  background: var(--paper);
+  border-radius: 62% 38% 0 0 / 32px 26px 0 0;
+}
+.reads {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--far);
+}
+.reads > :not(.press, .word, .light, .choice) {
+  width: 100%;
+}
+.sky.low {
+  padding-bottom: 44px;
+}
+/* Consent, trouble and whatever is hard: a sign, and nobody beside it. */
+.quiet > .sky .title {
+  font: 600 min(2.25rem, 11cqi) / 1.2 var(--sign);
+  text-transform: none;
+}
+.quiet > .sky {
+  padding-bottom: 20px;
+}
+.quiet > .ground {
+  margin-top: 0;
+  padding-top: 30px;
+  border-radius: 0;
+}
+
+/* Somebody in the light. */
+.edge {
+  color: var(--ember);
+  --cut: var(--ember);
+}
+.body {
+  color: var(--night);
+}
+.edge,
+.body {
+  fill: currentColor;
+}
+.lit {
+  display: block;
+  overflow: visible;
+  --cut: var(--moon);
+}
+.lit .moon {
+  fill: var(--moon);
+}
+.lit .craters {
+  fill: var(--crater);
+}
+.lit .hill-line {
+  fill: var(--night);
+}
+
+.phase {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.beside > .rise {
+  flex: 0 0 max(120px, 42%);
+}
+.beside > .stack {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  align-self: center;
+  padding-bottom: 20px;
+}
+.beside > .under {
+  flex: 1 0 100%;
+  padding-bottom: 12px;
+}
+.rise {
+  width: calc(100% + 12px);
+  margin-bottom: -52px;
+  --cut: var(--moon);
+}
+.rise .moon,
+.lit .moon {
+  fill: var(--moon);
+}
+.rise .craters {
+  fill: var(--crater);
+}
+/* The question lies between them and the ground, so they stand on it. */
+.beside:has(> .under) > .rise {
+  flex-basis: max(96px, 30%);
+  margin-bottom: 0;
+}
+.beside:has(> .under) > .stack {
+  align-self: flex-end;
+  padding-bottom: 8px;
+}
+.stars {
+  fill: var(--sand);
+}
+.near-hill {
+  fill: var(--plum);
+}
+.far-hill {
+  fill: var(--berry);
+}
+
+.lamp-body {
+  fill: var(--night);
+  stroke: var(--ember);
+  stroke-width: 3;
+}
+.wick {
+  fill: none;
+  stroke: var(--light);
+  stroke-width: 3;
+  stroke-dasharray: 5 6;
+}
+.first .lit {
+  width: min(100%, 25rem);
+  margin: -20px auto 0;
+}
+/* Two short sentences, each on a line of its own. */
+.first .shout {
+  --shout: min(13.4cqi, 6.5rem, 12svh);
+}
+.first .stack {
+  position: relative;
+  margin-top: -6px;
+  padding-bottom: 20px;
+}
+.hill.last {
+  padding-block: 22px 60px;
+  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+  background: var(--plum);
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  font-weight: 500;
+}
+
+.heaven {
+  position: relative;
+  display: block;
+  justify-self: stretch;
+  margin-inline: calc(var(--side) * -1);
+  padding-inline: var(--side);
+}
+.heaven .lit {
+  margin-inline: auto;
+}
+.sky.first {
+  background: var(--night);
+  padding-top: 0;
+}
+.first .heaven {
+  max-width: none;
+  width: auto;
+  padding-top: 12px;
+}
+.first .heaven .top {
+  max-width: var(--wide);
+  margin-inline: auto;
+}
+
+/* Their letters are so large that the words need the room. */
+@container (width < 17rem) {
+  .beside > .rise,
+  .beside > .stack > br {
+    display: none;
+  }
+  .sky .title {
+    font-size: min(var(--title), 6svh);
+  }
+}
+
+/* Only where the night has room for it. */
+.rise.for-room {
+  display: none;
+}
+
+/* Before the app is there. */
+#root:has(> .coming) {
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  background: var(--night);
+}

@@ -30,6 +30,7 @@ export const about = {
   mine: 'What people can do with something they shared.',
   letters: 'A letter takes days to arrive, as by post. The one who wrote it reads this.',
   envelopes: 'A letter that is still on its way to the reader. They see who it is from, and nothing else.',
+  forgotten: 'For somebody who forgot their password, and gets an email with a link to choose a new one.',
   waysIn: 'How somebody signs in. A passkey is the finger, the face or the code of the phone, instead of a password.',
   recovery: 'A code to write on paper, for the day the phone is lost.',
 }

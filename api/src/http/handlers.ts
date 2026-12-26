@@ -115,7 +115,7 @@ export function createHandlers({
     ...createChildrenHandlers(children, timelines, lines),
     ...createParentsHandlers(children, tags),
     ...createHelperHandlers(helper),
-    ...createSafetyHandlers(safety),
+    ...createSafetyHandlers(safety, identity.sendsEmail),
     ...createSharingHandlers({ sharing, changes }),
     ...createAdminHandlers(admins, passkeys.waysIn),
     ...createGatheringHandlers(stories, circles),

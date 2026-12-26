@@ -19,6 +19,8 @@ If you own one of these marks and would like it changed or removed, [open an iss
 
 The lettering in the pictures is drawn from [Anton](https://fonts.google.com/specimen/Anton) and [Oswald](https://fonts.google.com/specimen/Oswald), both shared under the SIL Open Font License 1.1.
 
+The design in `web-lamp` sends Anton and Oswald along, and [Anek](https://github.com/EkType/Anek) by Ek Type for everything that is read, in Latin, Tamil, Devanagari and Telugu. Anek has the same licence. The files are the unchanged subsets that [Fontsource](https://fontsource.org) offers, and the licence lies [beside them](web-lamp/src/look/fonts/OFL.txt).
+
 ## Code from others
 
 The packages Anvaya uses keep their own licences. They're listed in `package-lock.json`.
