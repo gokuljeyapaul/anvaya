@@ -47,6 +47,21 @@ describe('what a run pays', () => {
     expect(await spent()).toEqual({ run: 1.75, today: 3.75 })
   })
 
+  it('has every run in it that goes on over midnight, whenever GitHub last changed its entry', async () => {
+    const jobs = [job(3, 'ask 1', 2)]
+    runs({ 60: jobs })
+    const listed = { id: 60, conclusion: null, updated_at: '2020-01-01T00:00:00Z' }
+    github.known['/actions/workflows/integrate-with-ai.yml/runs'] = { workflow_runs: [listed] }
+    expect(await spent()).toEqual({ run: 0, today: 2 })
+    github.known['/actions/runs/60/jobs'] = {
+      jobs: Array(settings.turnsInADay)
+        .fill(jobs)
+        .flat()
+        .map((one: object, i) => ({ ...one, name: `ask ${String(i)}` })),
+    }
+    expect((await run('still')).outputs).toBe('go=no\n')
+  })
+
   it('has this run in it before GitHub lists it', async () => {
     runs({})
     github.known['/actions/runs/77/jobs'] = { jobs: [job(1, 'ask 1', 1.5)] }

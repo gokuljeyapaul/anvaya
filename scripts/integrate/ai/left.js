@@ -1,3 +1,4 @@
+import { Said } from '../github.js'
 import { plain } from '../untrusted.js'
 import { settings } from './settings.js'
 
@@ -11,7 +12,7 @@ export const count = (n) => (typeof n === 'number' && Number.isFinite(n) && n >=
 
 /** @returns {never} */
 function refuse() {
-  throw new Error('The round before left something that is not ours')
+  throw new Said('The round before left something that is not ours')
 }
 
 /** @param {any} all @param {(one: any) => any} read */

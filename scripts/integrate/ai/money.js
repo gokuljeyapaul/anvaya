@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { Said } from '../github.js'
 import { settings } from './settings.js'
 
 const MILLION = 1_000_000
@@ -11,7 +12,7 @@ const TITLE = 'Paid at Token Factory'
 /** @param {string} model */
 function pricesOf(model) {
   const found = Object.entries(settings.tokenFactory.prices).find(([name]) => name === model)?.[1]
-  if (!found) throw new Error('This model has no price in the settings')
+  if (!found) throw new Said('This model has no price in the settings')
   return found
 }
 

@@ -1,6 +1,7 @@
+import './falls.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { print, say, setting } from '../github.js'
+import { print, Said, say, setting } from '../github.js'
 import { recordOf } from './money.js'
 import { findDesign, findReading } from './design.js'
 import { stateAfter, triedIn } from './files.js'
@@ -17,7 +18,7 @@ async function ask() {
   if (asker.note) print(asker.note)
   const last = round === 1 ? null : stateAfter(round - 1)
   // Without it nobody would know how often a model was asked already.
-  if (round > 1 && !last) throw new Error('The round before left nothing')
+  if (round > 1 && !last) throw new Said('The round before left nothing')
   const repository = openRepository(setting('GITHUB_WORKSPACE'))
   repository.fetch(setting('MAIN'), setting('HEAD'))
   const together = repository.together(setting('MAIN'), setting('HEAD'))

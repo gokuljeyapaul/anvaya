@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises'
-import { all, must, setting } from '../github.js'
+import { all, must, Said, setting } from '../github.js'
 import { recordedIn } from './money.js'
 import { settings } from './settings.js'
 
@@ -20,7 +20,7 @@ async function pages(path, name) {
     found.push(...some)
     if (some.length < PAGE) return found
     // GitHub shows no more than a thousand. Whoever can't count to the end says no.
-    if (found.length >= 1000) throw new Error('There are too many runs to count')
+    if (found.length >= 1000) throw new Said('There are too many runs to count')
   }
 }
 
@@ -45,13 +45,11 @@ async function turnsOf(run) {
   return [...turns.values()]
 }
 
-/** The runs that did something today. */
+/** The runs that may have done something today: one from yesterday can go on over midnight. When it was last changed says nothing. */
 async function runsToday() {
   const path = `/actions/workflows/${FILE}/runs?created=${encodeURIComponent(`>=${yesterday()}`)}`
   const runs = await pages(path, 'workflow_runs')
-  return runs
-    .filter(({ conclusion, updated_at: last }) => conclusion !== 'skipped' && String(last) >= day(0))
-    .map(({ id }) => String(Number(id)))
+  return runs.filter(({ conclusion }) => conclusion !== 'skipped').map(({ id }) => String(Number(id)))
 }
 
 /** @param {string[]} runs */

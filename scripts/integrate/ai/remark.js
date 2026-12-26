@@ -1,3 +1,4 @@
+import './falls.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { print, say, setting } from '../github.js'

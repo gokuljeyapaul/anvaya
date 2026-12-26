@@ -50,7 +50,12 @@ By the lengths that were measured below, one call costs about ₹1.50 to ₹2, a
 
 ## How the model was chosen
 
-**Everything here was measured on Ollama, and nothing yet at Token Factory.** There we ask the nearest models it has: a newer version of the same DeepSeek, and a smaller and newer GLM than the one we measured. They may do better or worse. The first real run there needs a yes from an owner.
+**Everything here was measured on Ollama, and nothing yet at Token Factory.** There we ask the nearest models it has: a newer version of the same DeepSeek, and a smaller and newer GLM than the one we measured. They may do better or worse. The first real run there needs a yes from an owner. It also has to show four things that we know only from documents:
+
+- The 40,000 of `max_tokens` include the thinking. If they don't, a call can cost more than we reckon with, so look at `usage` first of all.
+- The answer comes in pieces, and the last one has `usage`.
+- A wrong key is refused before anybody looks at the model. "Check the Token Factory key" relies on it, and says so when it isn't true.
+- GitHub gives us the notice of a job a moment after it ended. If it doesn't, each job counts as ₹10, and we stop too early.
 
 Measured on two screens of the grey design without any logic, with a made-up family. "Played" counts the checks of a browser test against the backend in rehearsal. The bare screens passed 6 of 10 for Ask.
 

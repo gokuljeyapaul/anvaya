@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { STEP } from '../../scripts/integrate/ai/turns'
 import { settings } from '../../scripts/integrate/ai/settings'
@@ -154,6 +155,16 @@ describe('the workflow that asks a model', () => {
       expect(Number(words(job['timeout-minutes'])), name).toBeLessThanOrEqual(20)
     }
     expect(text).not.toMatch(/head_branch|head_commit|\.title|\.body|\.login/)
+  })
+
+  it('runs only scripts that say in our own words what they fell over', async () => {
+    const names = new Set([...text.matchAll(/scripts\/integrate\/ai\/([\w-]+\.js)/g)].map(([, name = '']) => name))
+    expect(names.size).toBeGreaterThan(5)
+    for (const name of names) {
+      const script = await readFile(new URL(`../../scripts/integrate/ai/${name}`, import.meta.url), 'utf8')
+      // First, so that it is there before anything else can fall over.
+      expect(script.split('\n')[0], name).toBe("import './falls.js'")
+    }
   })
 
   it('lets those with the key wait for one another, and nobody else take or lose a place', () => {

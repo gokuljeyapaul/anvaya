@@ -1,3 +1,4 @@
+import './falls.js'
 import { print, say, setting } from '../github.js'
 import { askNow } from './now.js'
 import { settings } from './settings.js'
