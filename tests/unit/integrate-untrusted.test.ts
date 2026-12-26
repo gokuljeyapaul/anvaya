@@ -73,7 +73,7 @@ describe('the file with what happened', () => {
       step: 1,
     }))
     const [grey] = read(result({ flows, gaps }))?.designs ?? []
-    expect(grey?.flows).toHaveLength(8)
+    expect(grey?.flows).toHaveLength(12)
     expect(grey?.gaps).toHaveLength(50)
   })
 })

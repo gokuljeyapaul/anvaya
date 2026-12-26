@@ -9,6 +9,7 @@ import { cut, ffmpeg, joinFilms } from './cut.js'
 import { designCalled } from './designs.js'
 import { FLOWS } from './flows.js'
 import { PROJECT } from './house.js'
+import { isMore, moreUntil, placeInFilm } from './more-flows.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
 /** @import { Browser } from './browser.js' */
@@ -16,8 +17,11 @@ import { together, toVtt } from './subtitles.js'
 /** @import { PlayedFlow } from './play-design.js' */
 
 const ERRORS_MAX = 100_000
-/** No flow begins after this, so that the workflow has time to keep what there is. */
-export const BEGINS_WITHIN_MS = 5 * 60_000
+/**
+ * No flow begins after this, so that the workflow has time to keep what there is. Those that every design has take about
+ * four minutes, and the four in more-flows.js five.
+ */
+export const BEGINS_WITHIN_MS = 8 * 60_000
 
 const QUICK_WITHIN_MS = 2 * 60_000
 const QUICK_ENDS_MS = 2.5 * 60_000
@@ -116,7 +120,7 @@ export async function film(designs, out, against = '') {
     }
     const stop = AbortSignal.timeout(until + ENDS_AFTER_MS - Date.now())
     browser = await openBrowser(voice)
-    for (const design of designs) {
+    for (const [i, design] of designs.entries()) {
       if (Date.now() > until) {
         await note(`${design.id}: the time was up`)
         continue
@@ -124,8 +128,10 @@ export async function film(designs, out, against = '') {
       const both = beside && (await playBoth(design, { voice, work, note, until, stop }, beside.folder))
       const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
-      const films = /** @type {Made[]} */ ([])
+      const films = /** @type {(Made & { place: number })[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
+        // Nobody is shown half a story that this design needn't have.
+        if (isMore(take.id) && take.stoppedAt !== null) return
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
         const made = await cut(take, {
@@ -137,7 +143,8 @@ export async function film(designs, out, against = '') {
         // Where nothing was there yet, there is nothing to see in the whole film either.
         const isApart = FLOWS.some(({ id, apart }) => id === take.id && apart)
         if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) {
-          films.push(made)
+          films.push({ ...made, place: placeInFilm(take.id) })
+          films.sort((one, other) => one.place - other.place)
           await writeWhole(films, work, join(out, `${design.id}-whole`))
         }
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)
@@ -154,7 +161,10 @@ export async function film(designs, out, against = '') {
           .then(() => make(take))
           .catch((/** @type {Error} */ error) => note(`${design.id}-${take.id}: ${error.stack}`))
       }
-      const played = await playDesign(design, { browser, voice, work, project, note, onTake, until, stop })
+      const played = await playDesign(design, {
+        ...{ browser, voice, work, project, note, onTake, until, stop },
+        moreUntil: moreUntil(until, designs.length - 1 - i),
+      })
       done.push({ ...played, ...(both && { both }) })
       // Before the last are cut, which can take long.
       await save()

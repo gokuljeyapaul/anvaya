@@ -1,4 +1,4 @@
-import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
+import type { AdminCase, CircleId, PersonId, SafetyCategory } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from '../safety'
 import { isoTime } from '../time'
@@ -9,7 +9,7 @@ export interface Case {
   what: Which
   content: string
   authorId: PersonId | null
-  circleIds: string[]
+  circleIds: CircleId[]
   why: AdminCase['why']
   version: number
   about: SafetyCategory | null

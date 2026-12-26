@@ -18,7 +18,8 @@ const FILE_MAX = 500_000
 export function readTried({ design, code, result, errors, checked }) {
   const wrong = problemsIn(checked)
   const played = result === null ? null : readResult(result)?.designs.find(({ id }) => id === design)
-  const all = played?.flows ?? []
+  // Nobody is asked to build the stories in more-flows.js.
+  const all = (played?.flows ?? []).filter(({ id }) => FLOWS.some((flow) => flow.id === id))
   const flows = all
     .filter((flow) => isAsked(flow, code))
     .map(({ id, stoppedAt, steps }) => {

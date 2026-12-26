@@ -5,6 +5,7 @@ import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
+import { createSentOnce } from './access/sent-once'
 import { circleLimits } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
@@ -24,7 +25,6 @@ import { createHousekeeping, createWipe } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
 import { createMemories } from './core/memories'
-import { createMessages } from './core/messages'
 import { createPasskeys } from './core/passkeys'
 import { createPosts } from './core/posts'
 import { createReadings } from './core/readings'
@@ -38,7 +38,6 @@ import { createTrash } from './core/trash'
 import { createVoices } from './core/voices'
 import { createWords } from './core/words'
 import { createEvents, isUnderWay, saveEvent } from './events'
-import type { EventKind } from './events'
 import { createConsent } from './consent'
 import { createAdminDoor } from './http/admin-door'
 import { createApp } from './http/create-app'
@@ -52,8 +51,9 @@ import { createPasskeyCheck } from './integrations/passkeys'
 import { passkeySiteOf } from './passkey-settings'
 import { withSafetyLimits } from './safety-settings'
 import { SHARE_WAIT_MINUTES } from './share-wait'
+import { createTelling } from './telling'
 import { watching } from './watching'
-import type { DatabasePort } from './integrations/ports'
+
 export type { Anvaya, Ports, Settings } from './anvaya-needs'
 
 /** Puts Anvaya together. The only place where modules meet the outside world. */
@@ -72,14 +72,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const guessing = createGuessing(counting)
   const newAccounts = createNewAccounts(counting, settings)
   const phones = createKnownPhones({ ...settings, db: database })
-  /** While nobody sends email, nothing waits for the day somebody does. */
-  const noteForEmail = async (tx: DatabasePort, kind: EventKind, thingId: string) => {
-    if (email !== null) await saveEvent(tx, kind, thingId)
-  }
-  const messages = createMessages({ ...settings, db: database, email, signIn })
-  const noteLeft = async (tx: DatabasePort, turnId: TurnId) => {
-    if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
-  }
+  const { messages, noteForEmail, noteLeft } = createTelling(ports, settings)
   const can = createCan(database, now)
   const tellAdmins = createTellAdmins((tx, caseId) => noteForEmail(tx, 'case_waits', caseId))
   const safety = createSafety({
@@ -105,6 +98,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   })
   const admins = createAdmins({
     ...common,
+    ...forWaiting,
     files,
     trash,
     signIn,
@@ -259,6 +253,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
       timelines: createTimelines(database, now),
       readings,
       safety,
+      sentOnce: createSentOnce({ ...settings, db: database }),
       sharing,
       stories,
       words,

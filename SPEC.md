@@ -337,15 +337,15 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 
 A storage and its database both hold the same made-up id. When they don't match, nothing is removed. Both also count the clean-ups. When the database has the lower number, it was put back from a backup, and nothing at all is removed until somebody confirms how many files look lost. Up to three lost files never stop a clean-up, unless the database knows of no file at all.
 
-| Kept for                                        | Setting               | To start with |
-| ----------------------------------------------- | --------------------- | ------------- |
-| Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
-| Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
-| Links, invitations and wrong tries, once over   | `KEEP_ENDED_LINKS`    | 30 days       |
-| Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
-| Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
-| Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
-| Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
+| Kept for                                                                         | Setting               | To start with |
+| -------------------------------------------------------------------------------- | --------------------- | ------------- |
+| Uploads never used                                                               | `KEEP_UNUSED_UPLOADS` | 1 day         |
+| Files that belong to nothing                                                     | `KEEP_LOST_FILES`     | 1 day         |
+| Links, invitations and wrong tries, once over, and which things a phone has sent | `KEEP_ENDED_LINKS`    | 30 days       |
+| Events and AI jobs, once done                                                    | `KEEP_FINISHED_WORK`  | 7 days        |
+| Events and AI jobs that failed                                                   | `KEEP_FAILED_WORK`    | 30 days       |
+| Records of clean-ups, and of what each day cost                                  | `KEEP_RECORDS`        | 90 days       |
+| Circles nobody has opened                                                        | `KEEP_QUIET_CIRCLES`  | `never`       |
 
 ### 20. Ways in
 
@@ -448,7 +448,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
 - **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
 - **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
-- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
 - **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
 - **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
@@ -585,6 +585,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Consent      | consent                                                                                                                               |
 | Sessions     | session, password_reset                                                                                                               |
 | Guessing     | guess                                                                                                                                 |
+| Sending      | sent_once                                                                                                                             |
 | Passkeys     | passkey, passkey_challenge, recovery_code, known_phone                                                                                |
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                                        |
