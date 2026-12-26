@@ -106,10 +106,11 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     clearTimeout(timer)
   }
 
-  /** An empty shelf may be one whose time is over. */
-  async function askForTime(mine: number): Promise<void> {
+  /** An empty shelf may be one whose time is over. False when nobody can say. */
+  async function askForTime(mine: number): Promise<boolean> {
     const view = await call('seeChildView', {})
     if (mine === latest && view.ok && view.data.secondsLeft === 0) over(view.data.endedByParent)
+    return view.ok
   }
 
   /** What a parent has taken away goes from the phone too, even while it plays. */
@@ -125,9 +126,9 @@ export function createChildView({ call, sound, passkeys }: ChildViewNeeds): Chil
     const mine = latest
     const seen = await call('seeChildStories', {})
     if (mine !== latest) return
-    if (seen.ok && seen.data.items.length === 0) await askForTime(mine)
+    const isKnown = !seen.ok || seen.data.items.length > 0 || (await askForTime(mine))
     if (mine !== latest) return
-    if (seen.ok && !isOver) putThere(seen.data.items)
+    if (seen.ok && isKnown && !isOver) putThere(seen.data.items)
     if (!isOver || plays()) timer = setTimeout(() => void lookAgain(), LOOK_EVERY_MS)
   }
 

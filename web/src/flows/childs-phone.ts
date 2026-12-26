@@ -20,7 +20,13 @@ function mayFail<T>(does: () => T, otherwise: T): T {
   }
 }
 
-const THEIRS = new Set<EndpointName>(['seeChildView', 'seeChildStories', 'seeChildStory', 'startLeavingChildView'])
+const THEIRS = new Set<EndpointName>([
+  'seeChildView',
+  'seeChildStories',
+  'seeChildStory',
+  'startLeavingChildView',
+  'leaveChildView',
+])
 
 /**
  * While it is true, only the child's view may be shown, whatever the address is. The phone remembers it, because a page
@@ -44,7 +50,7 @@ export function createChildsPhone(kept: Kept): ChildsPhone {
         if (name === 'openChildView') set(true)
         if (name === 'leaveChildView') set(false)
       } else if (result.error === 'child_view_open') set(true)
-      // The profile was removed, or the view was closed from another tab.
+      // The profile was removed, the view was closed from another tab, or another phone signed this one out.
       else if (THEIRS.has(name) && result.error === 'sign_in_required') set(false)
       return result
     },

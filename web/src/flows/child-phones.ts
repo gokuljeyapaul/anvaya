@@ -8,7 +8,7 @@ export interface ChildPhonesPage {
   /** One's own phones that are in this child's view now. `until` is when it ends by itself, or null. */
   openOn: ChildPhones['openOn']
   isBusy: boolean
-  /** They have just ended it here. Say that the phone is still locked. */
+  /** They have just ended it here, and it wasn't handed over again since. Say that the phone is still locked. */
   isEnded: boolean
   trouble: PageTrouble | null
 }
@@ -23,7 +23,10 @@ export function createChildPhones(call: Call, childId: ChildId, everyMs: number)
   const page = createPage(() => call('seeChildPhones', { childId }), everyMs)
   const state = madeOf([page, did], (): PageState<ChildPhonesPage> => {
     const seen = page.now()
-    return seen.show === 'ready' ? { show: 'ready', data: { openOn: seen.data.openOn, ...did.now() } } : seen
+    if (seen.show !== 'ready') return seen
+    const { openOn } = seen.data
+    const isEnded = did.now().isEnded && openOn.length === 0
+    return { show: 'ready', data: { openOn, ...did.now(), isEnded } }
   })
   return {
     ...{ now: state.now, watch: state.watch, open: page.open, close: page.close, kept: page.kept },
