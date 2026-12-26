@@ -12,6 +12,16 @@ export async function hold(tx: DatabasePort, { kind, id }: Shared): Promise<bool
   return (await tx.query(`select 1 from ${kind} where id = $1 for update`, [id])).length > 0
 }
 
+/** How often a yes to this circle counted already, and which words it would be for now. */
+export async function readBefore(on: DatabasePort, { kind, id, circleId }: Shared & { circleId: CircleId }) {
+  const [before] = await on.query<{ times: number; words: string }>(
+    `select cardinality(array_positions(shared_before, $2::uuid)) as times,
+            ${kind === 'post' ? 'changes' : 'changed_at'}::text as words from ${kind} where id = $1`,
+    [id, circleId],
+  )
+  return before
+}
+
 /** Until when it can still be stopped, and where, as SQL. Null for anybody but its author, and when it waits nowhere. */
 export const waitsOf = (kind: Shared['kind'], isTheirs: string) => `(
   select json_agg(json_build_object('circleId', circle_id, 'opensAt', ${isoTime('shared_at')}) order by shared_at, circle_id)
@@ -24,7 +34,7 @@ const FOR_CHILD = `exists (
     left join turn on turn.id = memory_thing.turn_id
     left join thread on thread.id = turn.thread_id
     left join letter on letter.id = memory_thing.letter_id
-   where memory.id = $1 and coalesce(post.child_id, letter.child_id) is not null
+   where memory.id = $1 and coalesce(post.child_id, letter.child_id, turn.child_id) is not null
      and ${maySeeThing('memory.owner_id', '$2')})`
 
 export async function isForChild(db: DatabasePort, { kind, id }: Shared, now: Date): Promise<boolean> {

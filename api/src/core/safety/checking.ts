@@ -1,3 +1,4 @@
+import { ONLY_IF_OPENED } from '../../access/opened'
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
@@ -86,8 +87,7 @@ export function createChecking(needs: CheckingNeeds) {
     const isReported = seen.verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
     const status = isReported ? 'reported' : seen.verdict
     const decided = await tx.query(
-      `update safety_check set status = $3, about = $4, help = $5, pending = null,
-                opened_at = case when $3 = 'fine' then coalesce(opened_at, now()) else opened_at end
+      `update safety_check set status = $3, about = $4, help = $5, pending = null, opened_at = ${ONLY_IF_OPENED}
           where id = $1 and content = $2 and ${PENDING}
             and ($3 <> 'fine' or not exists (select 1 from media join closed_file using (print)
                                               where media.path = any($6::text[]) and said_at >= $7::timestamptz))
@@ -240,8 +240,8 @@ export function createChecking(needs: CheckingNeeds) {
           `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at)
          values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval)
          on conflict (${which.kind}_id) do update
-           set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null,
-               pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at,
+           set author_id = excluded.author_id, content = excluded.content, status = 'checking', about = null, help = false,
+               pending = excluded.pending, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at, opened_at = ${ONLY_IF_OPENED},
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
            where safety_check.status <> 'for_admin' and (safety_check.content <> excluded.content

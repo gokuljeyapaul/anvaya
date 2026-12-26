@@ -74,7 +74,6 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const { database, signIn, files, ai, email, ...forSafety } = ports
   const forWaiting = { shareWaitMinutes: settings.shareWaitMinutes ?? SHARE_WAIT_MINUTES, now }
   const waiting = createWaiting(forWaiting)
-  const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
   const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
   const trash = createTrash({ ...settings, db: database, files })
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
@@ -86,6 +85,9 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     if (email !== null) await saveEvent(tx, kind, thingId)
   }
   const messages = createMessages({ ...settings, db: database, email, signIn })
+  const noteLeft = async (tx: DatabasePort, turnId: TurnId) => {
+    if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
+  }
   const can = createCan(database, now)
   const safety = createSafety({
     ...withSafetyLimits(settings),
@@ -103,9 +105,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     writtenDown: (turnId) => jobs.writtenDown(turnId as TurnId),
     forgetWritten: (tx, turnId) => jobs.forgetWritten(tx, turnId as TurnId),
     countSeconds: (voice) => media.recordings.countSeconds(voice),
-    noteLeft: async (tx, turnId) => {
-      if (await messages.hasSomebodyToTell(tx, turnId)) await noteForEmail(tx, 'something_left', turnId)
-    },
+    noteLeft,
     noteInvited: (tx, invitationId) => noteForEmail(tx, 'invited', invitationId),
     dropMedia: (tx, mediaId) => dropMedia(tx, trash, mediaId),
   })
@@ -121,7 +121,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
     guessing,
     counting,
     trash,
-    isClosing,
+    isClosing: (loginId: string) => isUnderWay(database, 'account_closed', loginId),
     safety,
     wake,
   })
@@ -186,6 +186,7 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   async function work(): Promise<void> {
     await safety.tick()
     await letters.noteLandings().catch(settings.report)
+    await stories.noteOpenings().catch(settings.report)
     await events.tick()
     await jobs.tick()
   }
@@ -195,6 +196,8 @@ export function createAnvaya(outside: Ports, settings: Settings): Anvaya {
   const profiles = createProfiles(database, media, safety)
   const stories = createStories({
     ...settings,
+    ...forWaiting,
+    noteLeft,
     db: database,
     playLink,
     jobs,

@@ -1,10 +1,10 @@
-import type { Child, ChildId, CircleId, Input, PersonId } from '@anvaya/shared'
+import type { Child, ChildId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { peopleIn, peopleWhoSee, tellNew } from '../../access/sight'
-import type { Seen } from '../../access/sight'
-import { allowedCircles, isParent, isParentOf } from '../../access/children-here'
+import { tellNew } from '../../access/sight'
+import { isParent, isParentOf } from '../../access/children-here'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
+import { readersOf } from './forgetting'
 
 /** The circle only for a parent who is in it. */
 const CHILD = `child.id, child.name, child.age_band as "ageBand", (
@@ -15,7 +15,7 @@ const CHILD = `child.id, child.name, child.age_band as "ageBand", (
 const MOST = 12
 
 /** A nickname and an age group, which only their own parents ever see. */
-export function createChildProfiles(db: DatabasePort, now: () => Date) {
+export function createChildProfiles(db: DatabasePort) {
   async function one(parent: PersonId, childId: ChildId, on: DatabasePort = db): Promise<Child | null> {
     const [child] = await on.query<Child>(
       `select ${CHILD} from child where id = $2 and ${isParent('child.id', '$1')}`,
@@ -60,27 +60,11 @@ export function createChildProfiles(db: DatabasePort, now: () => Date) {
         const [before] = await tx.query<{ name: string }>('select name from child where id = $1 for update', [childId])
         if (!(await isParentOf(tx, parent, childId))) return null
         await tx.query('update child set name = $2, age_band = $3 where id = $1', [childId, name, ageBand])
-        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId, now()))
+        if (before && before.name !== name) await tellNew(tx, await readersOf(tx, childId))
         return one(parent, childId, tx)
       })
     },
   }
-}
-
-/** Whoever has the nickname on their screen: it stands on what was made for the child. */
-async function readersOf(tx: DatabasePort, childId: ChildId, now: Date): Promise<PersonId[]> {
-  const made = await tx.query<{ kind: 'post' | 'letter' | 'turn'; id: string }>(
-    `select 'post' as kind, id from post where child_id = $1 union all select 'letter', id from letter where child_id = $1
-     union all select 'turn', id from turn where child_id = $1`,
-    [childId],
-  )
-  const readers = await peopleWhoSee(
-    tx,
-    made.map(({ kind, id }): Seen => (kind === 'letter' ? { kind, id, now } : { kind, id })),
-  )
-  const named = await tx.query<{ id: CircleId }>('select circle_id as id from tag where of_child_id = $1', [childId])
-  const people = await peopleIn(tx, [...(await allowedCircles(tx, childId)), ...named.map(({ id }) => id)])
-  return [...readers, ...people]
 }
 
 /** Two at once wait for each other here, also in different circles, or both would get the last place. */

@@ -11702,7 +11702,7 @@
     "/v1/turns/{turnId}": {
       "delete": {
         "operationId": "deleteTurn",
-        "summary": "Delete something you told",
+        "summary": "Delete something you told, or stop a question that still waits",
         "tags": [
           "Stories"
         ],
@@ -16945,6 +16945,9 @@
           "waiting": {
             "type": "boolean"
           },
+          "opensAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
           "check": {
             "$ref": "#/components/schemas/Check"
           }
@@ -17090,6 +17093,9 @@
             ]
           },
           "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "opensAt": {
             "$ref": "#/components/schemas/Timestamp"
           },
           "check": {

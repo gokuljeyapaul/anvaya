@@ -55,7 +55,10 @@ describe('children circle by circle, and two things at once', () => {
 
   async function atOnce(table: 'child' | 'circle', ...changes: Change[]) {
     const answers: Result<unknown>[] = []
-    const keeps = (change: Change) => async () => answers.push(await change())
+    // In the order they were asked, whichever is back first.
+    const keeps = (change: Change, place: number) => async () => {
+      answers[place] = await change()
+    }
     await inLine(database(), { table, id: table === 'child' ? childId : circle.id }, ...changes.map(keeps))
     return answers
   }

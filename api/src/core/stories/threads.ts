@@ -1,9 +1,10 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
-import { isTalking, mayHear } from '../../access/hearing'
+import { isTalking, mayHear, isWaiting } from '../../access/hearing'
 import { whileWatched } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import { checkFor } from '../../access/safe'
 import { titledAtFor, titleFor } from '../../access/title'
+import type { Param } from '../../access/viewer'
 import type { DatabasePort } from '../../integrations/ports'
 import { forChild, leaveOutNulls } from '../for-child'
 import type { Found } from '../for-child'
@@ -33,7 +34,7 @@ export async function findThread(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
             ${forChild('turn', '$2')} as "forChild",
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
-            ${isoTime('turn.created_at')} as "createdAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
+            ${isoTime('turn.created_at')} as "createdAt", ${opensAt('$2')} as "opensAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
        from turn join thread on thread.id = turn.thread_id join person author on author.id = turn.author_id
       where thread.id = $1 and ${mayHear('$2')}
       order by turn.created_at, turn.id`,
@@ -47,6 +48,10 @@ export async function findThread(
   }
   return { ...thread, turns }
 }
+
+/** For whoever asked it, as SQL over `turn`. */
+export const opensAt = (viewer: Param) =>
+  `case when turn.author_id = ${viewer} and ${isWaiting('turn')} then ${isoTime('turn.opens_at')} end`
 
 type About = 'title' | 'changedAt' | 'check'
 /** As the database gives it. */

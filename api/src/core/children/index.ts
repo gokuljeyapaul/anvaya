@@ -20,7 +20,7 @@ export type ChildrenNeeds = ChildStoriesNeeds &
  * child_view. */
 export function createChildren(needs: ChildrenNeeds) {
   return {
-    profiles: createChildProfiles(needs.db, needs.now),
+    profiles: createChildProfiles(needs.db),
     circles: createChildCircles(needs.db, needs.now),
     parents: createParents(needs.db, needs.now),
     shelf: createShelf({ ...needs, read: createReadForChild(needs) }),

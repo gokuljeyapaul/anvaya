@@ -1,6 +1,6 @@
-import type { CircleId, Input, PersonId } from '@anvaya/shared'
+import type { CircleId, Input, LetterId, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
-import { forgetScreensOf, peopleIn, startAnew } from '../../access/sight'
+import { forgetScreensOf, peopleIn, peopleWhoSee, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetChildrenIn, forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
@@ -11,6 +11,7 @@ import { forgetSpendingOf } from '../../jobs'
 import { forgetMediaOf } from '../media'
 import { forgetMemoriesOf } from '../memories'
 import { forgetPostsOf } from '../posts'
+import { forgetWaitingIn } from '../sharing'
 import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
@@ -157,17 +158,19 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
   await forgetChildrenIn(tx, circleId, needs.now())
+  await forgetWaitingIn(tx, circleId)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
 }
 
 /** Everybody who may have something of theirs: whoever is in a circle where they were, and whoever got a letter. */
 async function whoKnows(tx: DatabasePort, person: PersonId, circleIds: CircleId[]): Promise<PersonId[]> {
-  const readers = await tx.query<{ id: PersonId }>(
-    'select distinct person_id as id from letter_delivery join letter on letter.id = letter_id where from_id = $1',
-    [person],
+  const letters = await tx.query<{ id: LetterId }>('select id from letter where from_id = $1', [person])
+  const readers = await peopleWhoSee(
+    tx,
+    letters.map(({ id }) => ({ kind: 'letter', id })),
   )
-  return [...(await peopleIn(tx, circleIds)), ...readers.map(({ id }) => id)]
+  return [...(await peopleIn(tx, circleIds)), ...readers]
 }
 
 /** Also those they have left, because their stories are still there. */

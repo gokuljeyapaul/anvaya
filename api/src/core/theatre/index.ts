@@ -1,6 +1,6 @@
 import type { CircleId, Input, PersonId, Scene, Show, TurnId } from '@anvaya/shared'
 import { isTalking } from '../../access/hearing'
-import { peopleIn, startAnew } from '../../access/sight'
+import { peopleWhoSee, startAnew } from '../../access/sight'
 import { stillMay } from '../../access/still-may'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Jobs } from '../../jobs'
@@ -59,7 +59,7 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
           [turnId, status, keepScenes, chooser, choice.tellerId],
         )
         if (saved.length === 0 && chooser !== choice.tellerId) return null
-        await takeOffScreens(tx, choice)
+        await takeOffScreens(tx, turnId, choice)
         return see(chooser, turnId, tx)
       })
     },
@@ -69,8 +69,8 @@ export function createTheatre(db: DatabasePort, jobs: Pick<Jobs, 'scenesFor'>) {
 export type Theatre = ReturnType<typeof createTheatre>
 
 /** Of one that everybody could see, there may be less now. */
-async function takeOffScreens(tx: DatabasePort, before: Choice): Promise<void> {
-  if (before.status === 'approved') await startAnew(tx, await peopleIn(tx, [before.circleId]))
+async function takeOffScreens(tx: DatabasePort, turnId: TurnId, before: Choice): Promise<void> {
+  if (before.status === 'approved') await startAnew(tx, await peopleWhoSee(tx, [{ kind: 'turn', id: turnId }]))
 }
 
 /** Before their scenes go. New ones have to be looked at again, but a show that was turned off stays off. */

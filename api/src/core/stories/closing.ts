@@ -1,5 +1,8 @@
 import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import { isWaiting } from '../../access/hearing'
+import { whileWatched } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
+import { soundsOf } from '../../jobs'
 import type { Jobs } from '../../jobs'
 import { forgetRecordings } from '../media'
 import { forgetReadingsOfTurns } from '../readings'
@@ -49,6 +52,27 @@ export async function forgetStoriesOf(tx: DatabasePort, person: PersonId, needs:
   await tx.query('delete from link where person_id = $1', [person])
   await tx.query('delete from heard where person_id = $1', [person])
   return forgetAbandoned(tx, threadIds, needs)
+}
+
+/** When somebody leaves a circle or is taken out. What they asked for a child never opens there, because they couldn't stop it any more. */
+export async function forgetWaitingQuestionsOf(
+  tx: DatabasePort,
+  trash: ClosingNeeds['trash'],
+  person: PersonId,
+  circleId: CircleId,
+): Promise<void> {
+  const threads = await tx.query<{ id: ThreadId }>(
+    `select id from thread where asked_by = $1 and circle_id = $2 and exists (
+       select 1 from turn where turn.thread_id = thread.id and ${isWaiting('turn')}) order by id for update`,
+    [person, circleId],
+  )
+  const ids = threads.map(({ id }) => id)
+  // One of them may open before this change ends, as with what they shared.
+  await whileWatched(
+    tx,
+    ids.map((id) => ({ kind: 'thread', id })),
+    () => forgetThreads(tx, ids, { jobs: { soundsOf }, trash }),
+  )
 }
 
 /** Threads in which nothing is left by anyone who is still here. Gives back who was in them. */

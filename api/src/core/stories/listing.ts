@@ -10,6 +10,7 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import type { ReadAloudOf } from './describing'
+import { opensAt } from './threads'
 
 const AT = microseconds('thread.created_at')
 
@@ -34,6 +35,7 @@ export async function readThreads(
               ${isoTime('thread.created_at')} as "askedAt", (${heard(`turn.kind = 'question'`)} limit 1) as question,
               (${heard(`turn.kind = 'question'`, 'turn.id')} limit 1) as "questionId",
               (${heard(`turn.kind = 'question'`, forChild('turn', '$2'))} limit 1) as "forChild",
+              (${heard(`turn.kind = 'question'`, opensAt('$2'))} limit 1) as "opensAt",
               ${titleFor('$2')} as title, not exists (${heard(`turn.kind = 'story'`)}) as waiting, ${AT} as place,
               (select ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} from turn
                 where turn.thread_id = thread.id and turn.kind = 'question' order by turn.created_at limit 1) as check

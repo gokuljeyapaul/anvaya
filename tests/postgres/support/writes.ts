@@ -83,6 +83,8 @@ export async function aFamily(pool: Pool, people: People): Promise<Family> {
 
 const MADE = `
   with home as (insert into circle (name) values ('Raman family') returning id),
+  kid as (
+    insert into child (circle_id, name, age_band) select id, 'Kuttima', '4-6' from home returning id),
   appa as (insert into person (name, language) values ('Raman', 'ta-IN') returning id),
   places as (
     insert into circle_member (circle_id, person_id, role)
@@ -107,8 +109,6 @@ const MADE = `
   invited as (
     insert into invitation (circle_id, invited_by, person_id, name, language, token_hash, expires_at)
     select home.id, $1, appa.id, 'Raman', 'ta-IN', $4, now() + interval '7 days' from home, appa returning 1),
-  kid as (
-    insert into child (circle_id, name, age_band) select id, 'Kuttima', '4-6' from home returning id),
   parents as (
     insert into guardian (child_id, person_id, agreed_at, asked_by)
     select id, $2, now(), null from kid union all select id, $3, null, $2 from kid returning 1),

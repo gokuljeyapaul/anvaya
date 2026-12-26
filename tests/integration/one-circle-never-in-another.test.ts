@@ -2,9 +2,10 @@ import { contract } from '@anvaya/shared'
 import type { EndpointName } from '@anvaya/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { NOTHING, watches } from '../support/calm'
+import { NOTHING, WAIT, waitIsOver, watches } from '../support/calm'
 import { updateChild } from '../support/children'
 import { leaveCircle, removeMember, setRole } from '../support/circles'
+import { asks, seeThread } from '../support/conversations'
 import { sendLetter } from '../support/letters'
 import {
   allowChild,
@@ -135,4 +136,20 @@ describe('a yes', () => {
     must(await removeMyTag(arjun.call, cousins))
     expect(await setMyTag(arjun.call, cousins, childs(child.id))).toEqual(NOT_FOUND)
   })
+})
+
+it('a question that still waited when the child was kept out never opens, and nobody is told of one', async () => {
+  const { world, arjun, meera, circle, child } = family
+  world.change({ shareWaitMinutes: WAIT })
+  must(await allowChild(meera.call, child.id, circle))
+  const thread = await asks(meera, circle, arjun, 'Why is the sea salty?', child.id)
+  await world.settle()
+  must(await keepChildOut(meera.call, child.id, circle))
+  const hears = await watches(arjun.call)
+  await waitIsOver(world)
+  expect(await seeThread(arjun.call, thread)).toEqual(NOT_FOUND)
+  expect(must(await arjun.call('seeNews', {})).items).toEqual([])
+  expect(await hears()).toMatchObject(NOTHING)
+  const { rows } = await world.db.query(`select kind from event where thing_id = $1`, [thread.turns[0]?.id])
+  expect(rows).toEqual([])
 })

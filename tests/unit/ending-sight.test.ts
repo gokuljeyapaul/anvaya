@@ -33,10 +33,10 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
   'api/src/core/safety/looking.ts': 'It notes a fingerprint. What holds the file follows in everywhere.',
   'api/src/core/safety/new-person.ts': 'An account is new.',
-  'api/src/core/stories/closing.ts': 'Only used when a circle or an account closes, which starts screens anew first.',
   'api/src/core/stories/index.ts': 'A question or a story is new.',
   'api/src/core/tags/suggesting.ts':
     'A suggestion is new, and only its person sees it. A name that is handed over goes on being the same person’s.',
+  'api/src/core/stories/opening.ts': 'It tells of a question that the clock has opened.',
   'api/src/jobs/index.ts': 'AI’s own work on a story is made again. The story stays.',
   'api/src/jobs/letters/made.ts': 'AI’s own work on a letter is made again. The letter stays.',
   'api/src/jobs/readings/queue.ts': 'It notes how far a reading is.',

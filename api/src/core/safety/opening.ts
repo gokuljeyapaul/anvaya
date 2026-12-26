@@ -1,5 +1,6 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
-import { OWN_CITY } from '../../access/safe'
+import { noteWhenItOpens } from '../../access/opened'
+import { OWN_CITY, wasOpened } from '../../access/safe'
 import { startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { isName } from './closing'
@@ -38,13 +39,14 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
         `update letter_delivery set lands_at = $2::timestamptz, lands_on = greatest(lands_on,
                 ($2::timestamptz at time zone coalesce((select time_zone from person where id = person_id), 'UTC'))::date)
           where letter_id = $1 and told_at is null and lands_at < $2::timestamptz
-            and exists (select 1 from safety_check where id = $3 and opened_at = now())`,
+            and exists (select 1 from safety_check where id = $3 and opened_at >= now())`,
         [id, now().toISOString(), checkId],
       )
     },
     async turn(tx, id, checkId) {
       const arrived = await tx.query<{ id: TurnId }>(
-        `update turn set created_at = now() where id = $1 and ${arrives('created_at')} returning id`,
+        // What waits goes on waiting. When that is over already, whoever was asked hears of it now.
+        `update turn set created_at = now(), opens_at = case when opens_at > now() then opens_at end where id = $1 and ${arrives('created_at')} returning id`,
         [id, checkId],
       )
       await tx.query(
@@ -96,7 +98,10 @@ export function createOpening({ now, beginJobs, noteLeft, noteInvited, dropMedia
     },
   }
   /** After the change to its check, in the same transaction. */
-  return (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => open[kind](tx, id, checkId)
+  return async (tx: DatabasePort, { kind, id }: Which, checkId: string): Promise<void> => {
+    await noteWhenItOpens(tx, { kind, id })
+    await open[kind](tx, id, checkId)
+  }
 }
 
 export type Opening = ReturnType<typeof createOpening>
@@ -129,4 +134,4 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
 
 /** Others have it already, so a shorter limit comes too late for it. */
 export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 from safety_check where ${kind}_id = $1 and opened_at is not null`, [id])).length > 0
+  (await tx.query(`select 1 where ${wasOpened({ kind, id: '$1' })}`, [id])).length > 0

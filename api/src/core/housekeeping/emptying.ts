@@ -77,8 +77,8 @@ export async function refuseUnlessTesting(db: DatabasePort, run: string): Promis
 export async function keptForThePolice({ db, files }: Pick<EmptyingNeeds, 'db' | 'files'>) {
   const [cases = { count: 0 }] = await db.query<{ count: number }>('select count(*)::int as count from child_case')
   if (cases.count === 0) return { cases: 0, files: 0 }
-  // By the paths that a case names, also when a file has moved since.
-  const all = await listFiles(db, files)
+  // One that has moved is still called by its first path.
+  const [lying, called] = [await everyFile(files), await listFiles(db, files)]
   const kept = await db.query<{ path: string }>('select distinct unnest(paths) as path from child_case')
-  return { cases: cases.count, files: kept.filter(({ path }) => all.has(path)).length }
+  return { cases: cases.count, files: kept.filter(({ path }) => lying.has(path) || called.has(path)).length }
 }

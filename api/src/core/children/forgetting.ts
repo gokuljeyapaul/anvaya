@@ -1,8 +1,7 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
 import { allowedCircles, isAllowedIn } from '../../access/children-here'
-import { mayHear } from '../../access/hearing'
-import { isOpenIn, SOON } from '../../access/seeing-posts'
-import { peopleIn, startAnew, tellNew } from '../../access/sight'
+import { peopleIn, peopleWhoSee, startAnew, tellNew } from '../../access/sight'
+import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { endWithoutParents, takeBackYes } from './ending'
 
@@ -14,12 +13,38 @@ interface Going {
   now: Date
 }
 
-/** The nickname goes from everything that was made for the child, wherever that stands, so everybody's screens start anew. */
+const MADE = [
+  ['post', 'author_id'],
+  ['letter', 'from_id'],
+  ['turn', 'author_id'],
+] as const
+
+/** What was made for these children, wherever that stands. With `by`, only what this parent has made. */
+async function madeFor(tx: DatabasePort, children: ChildId[], by: PersonId | null = null): Promise<Seen[]> {
+  return tx.query<Seen>(
+    MADE.map(
+      ([table, author]) =>
+        `select '${table}' as kind, id from ${table} where child_id = any($1::uuid[]) and ($2::uuid is null or ${author} = $2)`,
+    ).join(' union all '),
+    [children, by],
+  )
+}
+
+/** Whoever has the nickname of a child on their screen. */
+export const readersOf = async (tx: DatabasePort, child: ChildId): Promise<PersonId[]> => [
+  ...(await whoReadsNames(tx, [child])),
+  ...(await peopleWhoSee(tx, await madeFor(tx, [child]))),
+]
+
+/** The nickname goes from everything that was made for the child, so the screens of whoever saw it there start anew. */
 export async function forgetChildren(tx: DatabasePort, which: { id: ChildId }[]): Promise<void> {
   const ids = which.map(({ id }) => id)
   if (ids.length === 0) return
-  await startAnew(tx, await whoReadsNames(tx, ids, null))
+  const made = await madeFor(tx, ids)
+  const named = await whoReadsNames(tx, ids)
   await tx.query('delete from child where id = any($1::uuid[])', [ids])
+  // Only now, so that nothing opens with the nickname after we looked.
+  await startAnew(tx, [...named, ...(await peopleWhoSee(tx, made))])
 }
 
 /**
@@ -27,14 +52,12 @@ export async function forgetChildren(tx: DatabasePort, which: { id: ChildId }[])
  * theirs, without the nickname, and their shelf goes. The child must be held against any other change.
  */
 export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person, now }: Going): Promise<void> {
-  await startAnew(tx, [person, ...(await whoReadsNames(tx, [childId], person))])
-  for (const [table, author] of [
-    ['post', 'author_id'],
-    ['letter', 'from_id'],
-    ['turn', 'author_id'],
-  ] as const) {
+  const made = await madeFor(tx, [childId], person)
+  const named = await whoReadsNames(tx, [childId])
+  for (const [table, author] of MADE) {
     await tx.query(`update ${table} set child_id = null where child_id = $1 and ${author} = $2`, [childId, person])
   }
+  await startAnew(tx, [person, ...named, ...(await peopleWhoSee(tx, made))])
   await tx.query('delete from child_shelf where child_id = $1 and put_by = $2', [childId, person])
   // A phone that they handed over is signed out.
   await tx.query('update child_view set child_id = null where child_id = $1 and guardian_id = $2', [childId, person])
@@ -134,26 +157,16 @@ async function forgetWhere(tx: DatabasePort, going: Going, which: string, more: 
   for (const { id } of theirs) if (staying.has(id)) await stepBackFrom(tx, id, going)
 }
 
-/** Whoever has the nickname on their screen, or only from what one of the parents has made. Nobody else may hear that anything happened. */
-async function whoReadsNames(tx: DatabasePort, ids: ChildId[], madeBy: PersonId | null): Promise<PersonId[]> {
+/** Whoever has the nickname in a list: the parents, and the circles where the child is allowed or has a tag. */
+async function whoReadsNames(tx: DatabasePort, ids: ChildId[]): Promise<PersonId[]> {
   const readers = await tx.query<{ id: PersonId }>(
     `select person_id as id from guardian where child_id = any($1::uuid[])
      union select member.person_id from circle_member member
        where member.removed_at is null and member.circle_id in (
          select circle_id from child_circle here
           where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')}
-         union select circle_id from tag where of_child_id = any($1::uuid[]))
-     union select member.person_id from circle_member member
-       join post_circle at on at.circle_id = member.circle_id join post on post.id = at.post_id
-      where post.child_id = any($1::uuid[]) and ($2::uuid is null or post.author_id = $2)
-        and member.removed_at is null and ${isOpenIn('at', SOON)}
-     union select person_id from letter_delivery join letter on letter.id = letter_id
-      where letter.child_id = any($1::uuid[]) and ($2::uuid is null or letter.from_id = $2) and letter.opens_at <= ${SOON}
-     union select watcher.id from turn join thread on thread.id = turn.thread_id
-       join circle_member member on member.circle_id = thread.circle_id and member.removed_at is null
-       join person watcher on watcher.id = member.person_id
-      where turn.child_id = any($1::uuid[]) and ($2::uuid is null or turn.author_id = $2) and ${mayHear('watcher.id')}`,
-    [ids, madeBy],
+         union select circle_id from tag where of_child_id = any($1::uuid[]))`,
+    [ids],
   )
   return readers.map(({ id }) => id)
 }

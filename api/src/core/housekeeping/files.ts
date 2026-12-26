@@ -27,7 +27,7 @@ export async function listFiles(db: DatabasePort, files: Pick<FilesPort, 'list'>
   return all
 }
 
-/** As the storage has them. */
+/** By where it lies. */
 export async function everyFile(files: Pick<FilesPort, 'list'>): Promise<Listing> {
   const all = new Map<string, StoredFile>()
   const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
