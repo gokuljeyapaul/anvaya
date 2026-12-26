@@ -25,3 +25,5 @@ api/wrangler.release.json
 # The one exception: a made-up story in a made voice, for tests, and its first four seconds.
 !tests/recorded/tooth-story.webm
 !tests/recorded/tooth-story-start.webm
+# And what the page behind a private link says, read by AI. Nobody's own words are in it.
+!web/src/copy/answer-page/*.mp3

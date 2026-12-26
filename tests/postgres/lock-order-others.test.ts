@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest'
+import { meetings } from './support/meetings'
+
+const { meetAll } = meetings()
+
+/** Those that lock more than a row or two. The others only share their locks with whatever isn't here. */
+it.each(['deleteTurn', 'leaveGathering', 'pinCircles'])(
+  '%s and every other change never wait for each other',
+  async (name) => {
+    expect(await meetAll(name)).toEqual({})
+  },
+  // What is shared is looked at too, so there are twice as many places to stop at.
+  240_000,
+)

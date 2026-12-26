@@ -179,6 +179,10 @@ export const WRITES: Record<string, Write> = {
     send(ravi.call, 'changeRelationship', { circleId: circle.id, personId: meera.id, callName: 'Akka' }),
 }
 
+/** Those of them that only ask, tell or say something about it. */
+export const TOLD = `ask askFurther startFrom handOver addSide addSideToSide reply confirmSpeaker keepWord
+  directShow`.split(/\s+/)
+
 /** The same, for whoever runs it. */
 export const CORE_WRITES = {
   askWithoutJoining: ({ ravi, appaId, circle }) =>
