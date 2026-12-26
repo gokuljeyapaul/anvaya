@@ -10,10 +10,6 @@ export type AgeBand = z.infer<typeof AgeBand>
 export const Child = z.object({ id: ChildId, circleId: CircleId, name: Name, ageBand: AgeBand })
 export type Child = z.infer<typeof Child>
 
-/** Whom an adult made something for. The id is only there for that adult. */
-export const ForChild = z.object({ name: Name, childId: ChildId.optional() })
-export type ForChild = z.infer<typeof ForChild>
-
 /** Chosen by the adult, because the question that the story answered was never judged. */
 export const StoryTitle = Name
 

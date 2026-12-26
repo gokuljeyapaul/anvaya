@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPartPlayer } from '../../web/src/listening/play-part'
 import { createFakePlayer } from '../support/player'
 import { appaTellsAStory, cousinIn, must, storyIn, appaIn } from '../support/people'
+import { newPerson, relativeIn, setRole, startAlone } from '../support/circles'
+import { asks, renames, seeThread, tells, titleFor } from '../support/conversations'
+import { joins } from '../support/timelines'
 import { createWorld } from '../support/world'
 import type { World } from '../support/world'
 import { letWordGo, ourWords } from '../support/words'
@@ -75,6 +78,37 @@ describe('5. Listen and keep', () => {
     for (const call of [asked.arjun, meera]) expect(must(await ourWords(call, asked.circle)).items).toEqual([])
     // The story it came from is as it was.
     must(await asked.arjun('play', { turnId }))
+  })
+
+  it('5.4 Either of the two talking can give their conversation a title, change it and take it away. Whoever may hear something in it reads the title, once it was checked.', async () => {
+    const [meera, appa] = [await newPerson(world, 'Meera'), await newPerson(world, 'Raman')]
+    const circle = must(await startAlone(meera.call, 'Raman family'))
+    await joins(world, circle, appa)
+    const [kavya, ravi] = [await relativeIn(world, circle, 'Kavya'), await relativeIn(world, circle, 'Ravi')]
+    must(await setRole(meera.call, circle, kavya.id, 'core'))
+    const thread = await asks(meera, circle, appa)
+    await world.settle()
+
+    expect(must(await renames(meera.call, thread, 'By the sea')).title).toBe('By the sea')
+    expect(await titleFor(appa.call, thread)).toBe('By the sea')
+    // It is still between the two, also for somebody who runs the circle.
+    expect(await seeThread(kavya.call, thread)).toEqual(HIDDEN)
+    await tells(appa, meera, thread)
+    await world.settle()
+    must(await renames(appa.call, thread, 'The storm by the sea'))
+    await world.settle()
+    for (const { call } of [kavya, ravi]) {
+      const seen = must(await seeThread(call, thread))
+      expect(seen.title).toBe('The storm by the sea')
+      expect(seen).not.toHaveProperty('changedAt')
+      expect(must(await call('seeThreads', { circleId: circle.id })).items[0]?.title).toBe('The storm by the sea')
+      expect(await renames(call, thread, 'Mine')).toEqual(HIDDEN)
+    }
+
+    const { changedAt = '' } = must(await seeThread(meera.call, thread))
+    must(await renames(appa.call, thread, null))
+    expect(await renames(meera.call, thread, 'By the sea', changedAt)).toEqual({ ok: false, error: 'look_again' })
+    for (const { call } of [meera, appa, ravi]) expect(must(await seeThread(call, thread))).not.toHaveProperty('title')
   })
 })
 

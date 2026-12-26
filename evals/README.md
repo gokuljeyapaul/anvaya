@@ -123,20 +123,21 @@ Marks and cases were settled before anything was asked. Seven cases are for prac
 
 `npm run evals:live -- pages` shows the cost of one job. Add `--yes --most 7` to spend it, and `--held-back` once its settings are final.
 
-**The voice helper** has twenty-one phrases, seven for practice and fourteen held back, with marks set before anything was asked. The agent who wrote the instructions wrote the first phrases. Another, who had not seen the instructions, then changed them, and made them harder. What each Tamil, Hindi and Telugu one should mean stands beside it in `stories/helper.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
+**The voice helper** has 41 phrases, 12 for practice and 29 held back, with marks set before anything was asked. Whoever chose the wording had not read the held-back ones. What each one in another language should mean stands beside it in `stories/helper.ts` and `stories/helper-held-back.ts`, for a fluent speaker to check. Whether it hears an elder well can only be tried with real voices.
 
-**Result, 25 December 2026, all 21 phrases asked once,** for ₹0.080 before GST:
+**Result, 26 December 2026.** The model got two more choices: something the app can't do here, and something not said to the helper. Our code does nothing for either. The wording was chosen in three tries on the practice phrases, then the held-back ones were asked once. All of it cost ₹0.32 before GST.
 
-|                          | Practice | Held back | Mark |
-| ------------------------ | -------- | --------- | ---- |
-| Does what was asked      | 100%     | 92.5%     | 90%  |
-| Asks again when in doubt | 71.4%    | 0%        | 90%  |
+|                          | Held back, 25 December | Held back, 26 December | Mark |
+| ------------------------ | ---------------------- | ---------------------- | ---- |
+| Does what was asked      | 100%, 9 of 9 phrases   | 96.4%, 17 of 19        | 90%  |
+| Asks again when in doubt | 0%, 0 of 5             | 90%, 9 of 10           | 90%  |
+| The group, both together | 64.2%, 9 of 14         | 94.2%, 26 of 29        |      |
 
-- **It knows what somebody wants, and hardly ever says that it doesn't.** In 6 of 8 phrases that should have been `unclear`, it picked something to do. So it can offer something that nobody asked for. This is in `known-gaps.ts`, and still shows as BELOW THE MARK.
-- **What keeps that safe:** before they record, the helper says what it understood and who it is for. They can then say something else or stop, without recording. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
-- It picked the right name in all 14 phrases where that is scored.
-- One of the held-back mistakes was ours: it wrote "null" as a text for a name, and our code threw the whole answer away. Since 26 December 2026 that means nobody, and the same recorded answers score 100% for what was asked.
-- The one practice mistake: "Call Arjun, I want to talk to him now" became a message to Arjun.
+- **The two days had different phrases.** The five it got wrong on the 25th had been read, so they became practice. Twenty new ones took their place. The nine phrases in both went from 9 right to 8.
+- **What still goes wrong, all in Tamil:** twice it knew what she wanted but lost the name, in "Play what Arjun sent" and "I want to ask Chitti what they cooked at her wedding". So it would open the newest thing from anybody, or ask her who the question is for. And "My knees hurt a lot today", said to nobody, became a question to somebody.
+- **The practice mistake left:** it loses the name when a name is all she says. Our own code looks for that name before it asks the model.
+- **Ten phrases of doubt are few.** One more mistake would have been below the mark.
+- **What keeps a mistake safe:** before they record, the helper says what it understood. Nothing is sent without their yes, and the helper can't delete, invite or change anything.
 
 Whoever changes the instructions next must not look at the held-back phrases or their answers.
 
