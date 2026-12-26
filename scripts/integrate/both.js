@@ -47,6 +47,8 @@ function judge(before, after, lacked, lost) {
 
 /** Whether a request went wrong in this flow with one backend, and in no flow with the other. @param {Played} one @param {Played} other @param {string} id */
 function onlyIn(one, other, id) {
+  // What wasn't there to be asked proves nothing.
+  if (other.error !== '') return false
   const there = new Set(other.gaps.map(fingerprint))
   return one.gaps.some((gap) => gap.flow === id && !there.has(fingerprint(gap)))
 }

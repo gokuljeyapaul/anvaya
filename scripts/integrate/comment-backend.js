@@ -24,8 +24,8 @@ function listOf(paths) {
 /** @param {number} step @param {boolean} fails @param {string} error */
 function howFar(step, fails, error) {
   if (step === 0) return `🛑 can’t be built${error === '' ? '' : `: ${error}`}`
-  const where = step === Infinity ? 'to the end' : `to step ${String(step)}, which isn’t there`
-  return fails ? `${where}, but a request fails` : where
+  if (step === Infinity) return fails ? 'to the end, but a request fails' : 'to the end'
+  return `stops at step ${String(step)}${fails ? ', and a request fails' : ''}`
 }
 
 /** How the same screens did with each backend. @param {{ main: Played, own: Played }} both */

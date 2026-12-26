@@ -43,6 +43,14 @@ describe('screens and backend in one pull request', () => {
     )
   })
 
+  it('says plainly where it stopped, and blames no request when the other one couldn’t be built', () => {
+    const gap = { kind: 'fails', method: 'GET', route: '/v1/moods', status: 500, flow: 'ask', step: 2 }
+    const own = played(3, { gaps: [gap] })
+    expect(about({ main: played(null), own })).toMatch(/\| to the end \| stops at step 3, and a request fails \|/)
+    const broken = { flows: [], gaps: [], error: 'It broke' }
+    expect(about({ main: broken, own })).toMatch(/can’t be built: It broke \| stops at step 3 \|/)
+  })
+
   it('doesn’t compare what was only played with one', () => {
     expect(about(undefined)).not.toContain('| Flow |')
     expect(about({ main: played(null) })).not.toContain('| Flow |')

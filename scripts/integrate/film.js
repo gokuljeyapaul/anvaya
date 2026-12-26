@@ -18,8 +18,8 @@ const ERRORS_MAX = 100_000
 const BEGINS_WITHIN_MS = 5 * 60_000
 
 const QUICK_WITHIN_MS = 2 * 60_000
-/** When there are two backends, each flow is played three times. */
-const BEGINS_SOONER_MS = 30_000
+/** With two backends, both are played quickly before the film. */
+const BOTH_TAKES_MS = 30_000
 /** For the title, when the film shows the backend of the pull request. @type {Record<string, string>} */
 const UNAPPROVED = {
   needed: 'Needs a backend change that isn’t approved yet',
@@ -86,7 +86,7 @@ export async function film(designs, out, against = '') {
     await ffmpeg('-i', story, '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', '-bitexact', voice)
     if (against !== '' && (await isBackendChanged(against))) {
       beside = await mainBeside(against)
-      until -= BEGINS_SOONER_MS
+      until += BOTH_TAKES_MS
     }
     browser = await openBrowser(voice)
     for (const design of designs) {
