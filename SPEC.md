@@ -170,6 +170,11 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.11** Everyone can see what they said yes to, and when.
 - **11.12** Closing a circle needs its exact name and a fresh proof of who they are.
 - **11.13** A core member can add somebody without an account to a circle that is there already. They can then be asked by a private link, and join later, exactly like the first.
+- **11.14** Somebody can pin up to 3 of their circles, in an order of their own. It is the same on every phone, and nobody else sees it.
+- **11.15** For each of their circles they are told when something last arrived there, and whether something there is new for them. What they can’t see changes neither, not even the time.
+- **11.16** One person can be in up to 30 circles, which is a setting. After that they can’t start or join another, and are told why. An invitation stays good until they have left one.
+
+What arrived is what the timeline of that circle shows this person, their own things among it. A letter to only some isn’t on it. New is the same as in the news on Home (8.9 and 8.10): what somebody else asked, told or replied, until they have heard it.
 
 ### 12. Media
 

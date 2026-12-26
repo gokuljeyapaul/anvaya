@@ -139,4 +139,12 @@ describe('starting afresh where families will be', () => {
     }
     expect(await place.left()).toEqual(before)
   })
+
+  it('once families are here, a release without a live test goes no further', async () => {
+    expect((await place.run(HERE, { PHRASE: FAMILIES })).code).toBe(0)
+    const { code, said } = await place.run(['live', 'mark'], { LIVE_TEST: '' })
+    expect(code).toBe(1)
+    expect(said).toContain('had no live test')
+    expect((await place.run(['live', 'mark'], { LIVE_TEST: 'went well' })).code).toBe(0)
+  })
 })

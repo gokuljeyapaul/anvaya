@@ -5,7 +5,7 @@ import { createCounting } from './access/counting'
 import { createGuessing } from './access/guessing'
 import { createKnownPhones } from './access/known-phones'
 import { createNewAccounts } from './access/new-accounts'
-import { CORE_MAX, PEOPLE_MAX } from './circle-limits'
+import { circleLimits } from './circle-limits'
 import { DAYS_MAX, KM_A_DAY } from './letter-times'
 import { mediaLimits } from './media-limits'
 import { createAdmins, createTellAdmins, endingAdminsToo } from './core/admins'
@@ -19,6 +19,7 @@ import {
   forgetUnneeded,
 } from './core/circles'
 import { createHelper, forgetConversationsOf } from './core/helper'
+import { createHome } from './core/home'
 import { createHousekeeping, createWipe } from './core/housekeeping'
 import { createLetters } from './core/letters'
 import { createMedia, dropMedia } from './core/media'
@@ -59,7 +60,7 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
   const signIn = endingAdminsToo(database, kept)
   const now = settings.now ?? (() => new Date())
   const isClosing = (loginId: string) => isUnderWay(database, 'account_closed', loginId)
-  const limits = { people: settings.circlePeopleMax ?? PEOPLE_MAX, core: settings.circleCoreMax ?? CORE_MAX }
+  const limits = circleLimits(settings)
   const trash = createTrash({ ...settings, db: database, files })
   const counting = createCounting({ db: database, linkSecret: settings.linkSecret })
   const guessing = createGuessing(counting)
@@ -214,7 +215,6 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
   })
   const posts = createPosts({ db: database, media, safety, contentsOf: letters.contentsOf })
   const memories = createMemories({ db: database, media, now, safety })
-  const timelines = createTimelines(database, now)
   const words = createWords(database, jobs)
   const theatre = createTheatre(database, jobs)
   const children = createChildren({
@@ -251,13 +251,14 @@ export function createAnvaya({ database, files, ai, email, ...others }: Ports, s
       newAccounts,
       phones,
       helper,
+      home: createHome({ db: database, circles, now }),
       invitations,
       letters,
       media,
       memories,
       passkeys,
       posts,
-      timelines,
+      timelines: createTimelines(database, now),
       readings,
       safety,
       stories,

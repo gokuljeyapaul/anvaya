@@ -49,6 +49,8 @@ PASSKEY_ORIGINS=
 # How many people a circle holds, and how many of them can be core members.
 CIRCLE_PEOPLE_MAX=15
 CIRCLE_CORE_MAX=5
+# How many circles one person can be in.
+CIRCLES_PER_PERSON_MAX=30
 
 # How many accounts can be made in a day, by everybody together. Invitations still work after that.
 NEW_ACCOUNTS_DAILY_MAX=200

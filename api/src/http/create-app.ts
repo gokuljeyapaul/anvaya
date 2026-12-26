@@ -59,7 +59,8 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   })
   app.get('/health', async (c) => {
     await services.checkDatabase?.()
-    return c.json({ ok: true })
+    const { version, deployment } = services
+    return c.json({ ok: true, ...(version && { version }), ...(deployment && { deployment }) })
   })
 
   const add = (name: EndpointName) => {

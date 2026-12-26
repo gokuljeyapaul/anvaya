@@ -35,6 +35,7 @@ type Limits = { admins?: string[] } & Pick<
   | 'helperDailyMax'
   | 'circlePeopleMax'
   | 'circleCoreMax'
+  | 'circlesPerPersonMax'
   | 'tales'
   | 'safetyWaitMs'
   | 'safetyDailyLimitPaise'
