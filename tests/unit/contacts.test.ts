@@ -136,3 +136,15 @@ describe('no number or address of somebody to turn to is written anywhere else',
     expect(found).toEqual([])
   })
 })
+
+const READS_THEM = /\.(abuse|privacy)\b|\{[^{}]*\b(abuse|privacy)\b[^{}]*\} = CONTACTS\b/
+
+describe('while nobody is named to write to about abuse or privacy', () => {
+  it.each(DESIGNS)('%s has no line or button for them', (folder) => {
+    // Whoever puts an address in takes this out, and shows it.
+    const shown = filesIn(join(folder, 'src')).filter(
+      (file) => /\.tsx?$/.test(file) && READS_THEM.test(readFileSync(file, 'utf8')),
+    )
+    expect(shown).toEqual([])
+  })
+})

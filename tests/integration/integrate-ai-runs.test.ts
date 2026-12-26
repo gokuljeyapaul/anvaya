@@ -22,7 +22,9 @@ describe('the scripts that ask a model', () => {
 
   it('begin for an owner, with what is on main now', async () => {
     const { outputs, said } = await run('begin')
-    expect(outputs, said).toBe(`go=yes\nnumber=12\nhead=${at.head}\nmain=${at.main}\ndesign=grey\nbackend=yes\n`)
+    expect(outputs, said).toBe(
+      `go=yes\nnumber=12\nhead=${at.head}\nmain=${at.main}\ndesign=grey\nconnect=yes\nbackend=yes\n`,
+    )
   })
 
   it.each<[string, () => unknown]>([
