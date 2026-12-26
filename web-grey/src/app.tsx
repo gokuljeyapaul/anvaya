@@ -10,17 +10,21 @@ import { GatheringScreen } from './screens/gathering'
 import { CirclesScreen, HomeScreen } from './screens/home'
 import { InviteScreen } from './screens/invite'
 import { JoinScreen } from './screens/join'
+import { MeScreen } from './screens/me'
 import { PostScreen } from './screens/post'
 import { SideScreen } from './screens/side'
 import { SignUpScreen } from './screens/sign-up'
 import { TellScreen } from './screens/tell'
 import { ThingScreen } from './screens/thing'
+import { WaysInScreen } from './screens/ways-in'
 
 export function App() {
   const address = useAddress()
   const { pathname, searchParams } = new URL(address, window.location.origin)
   if (pathname === '/') return <HomeScreen />
   if (pathname === '/circles') return <CirclesScreen />
+  if (pathname === '/me') return <MeScreen />
+  if (pathname === '/me/ways-in') return <WaysInScreen />
   if (pathname === '/answer') return <AnswerScreen />
   if (pathname === '/join') return <JoinScreen />
   if (pathname === '/sign-up') return <SignUpScreen />

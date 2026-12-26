@@ -17,7 +17,7 @@ export function HomeScreen() {
   const others = news.filter((one) => one !== first)
 
   return (
-    <Page title={en.home.hello(me.name)} bar>
+    <Page title={en.home.hello(me.name)} corner={<ToMe name={me.name} />} bar>
       {circles.length === 0 && <StartCircle done={() => void flow.open()} />}
       {first && <First news={first} />}
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
@@ -44,6 +44,12 @@ export function HomeScreen() {
     </Page>
   )
 }
+
+const ToMe = ({ name }: { name: string }) => (
+  <Link to="/me" aria-label={en.me.open} data-step="me.open">
+    <Face name={name} />
+  </Link>
+)
 
 /** Only who it is from, and when. What is in it stays a surprise. */
 function Envelopes({ envelopes, circles }: Pick<Home, 'envelopes' | 'circles'>) {

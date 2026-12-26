@@ -40,9 +40,10 @@ interface ChoiceProps<T extends string> {
   value: T
   options: { value: T; name: string }[]
   change: (value: T) => void
+  step?: string
 }
 
-export function Choice<T extends string>({ label, value, options, change }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, value, options, change, step }: ChoiceProps<T>) {
   return (
     <Labelled label={label}>
       <select
@@ -51,6 +52,7 @@ export function Choice<T extends string>({ label, value, options, change }: Choi
         onChange={({ target }) => {
           change(target.value as T)
         }}
+        data-step={step}
       >
         {options.map(({ value: one, name }) => (
           <option key={one} value={one}>

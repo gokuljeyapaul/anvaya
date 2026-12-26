@@ -13,11 +13,13 @@ interface PageProps {
   heading?: ReactNode
   back?: string
   bar?: boolean
+  /** Beside the title. */
+  corner?: ReactNode
   className?: string
   children?: ReactNode
 }
 
-export function Page({ title, heading = title, back, bar = false, className = '', children }: PageProps) {
+export function Page({ title, heading = title, back, bar = false, corner, className = '', children }: PageProps) {
   const top = useRef<HTMLHeadingElement>(null)
   // A screen reader then says where they are, as it does for a new page.
   useEffect(() => {
@@ -32,9 +34,12 @@ export function Page({ title, heading = title, back, bar = false, className = ''
             <Icon name="back" />
           </Link>
         )}
-        <h1 ref={top} tabIndex={-1}>
-          {heading}
-        </h1>
+        <div className="row">
+          <h1 ref={top} tabIndex={-1} className="grow">
+            {heading}
+          </h1>
+          {corner}
+        </div>
         {children}
         {bar && <NeedHelp />}
       </main>

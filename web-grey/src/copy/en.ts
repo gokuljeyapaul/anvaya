@@ -3,6 +3,7 @@ import { begin } from './begin'
 import { circle } from './circle'
 import { gathering } from './gathering'
 import { help } from './help'
+import { me } from './me'
 import { post } from './post'
 
 const TRY_AGAIN = 'Try again'
@@ -13,6 +14,7 @@ export const en = {
   ...begin,
   ...circle,
   ...gathering,
+  ...me,
   ...post,
   help,
   back: 'Back',
