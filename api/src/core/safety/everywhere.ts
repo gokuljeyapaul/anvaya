@@ -11,17 +11,24 @@ const OPEN = ['fine', 'reported']
 export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret: string) {
   const closed = createClosedFiles(db)
 
-  /** Closed until it was looked at again. */
-  async function lookAnew(which: Which, was: string[]): Promise<void> {
+  /** Closes it until it was looked at again, unless it is as it should be. Held first: it may just be shared somewhere else. */
+  async function follow(which: Which, isOpen: boolean): Promise<void> {
     await db.transaction(async (tx) => {
       await holdThing(tx, which)
       const thing = await readThing(tx, which)
       if (!thing) return
+      const paths = thing.files.map(({ path }) => path)
+      const opens = isOpen && !(await createClosedFiles(tx).isReportedHere(paths, thing))
       await tx.query(
         `update safety_check set status = 'checking', about = null, content = $2, pending = $3::jsonb, attempts = 0,
                 began_at = now(), next_try_at = now(), closed_since = case when status = 'fine' then now() else closed_since end
           where ${which.kind}_id = $1 and status = any($4) and coalesce(about, 'child_sexual') = 'child_sexual'`,
-        [which.id, await contentOf(linkSecret, thing), JSON.stringify(thing), was],
+        [
+          which.id,
+          await contentOf(linkSecret, thing),
+          JSON.stringify(thing),
+          opens ? ['held', 'unsure', 'disputed'] : OPEN,
+        ],
       )
     })
   }
@@ -35,11 +42,14 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
 
   async function askAbout(print: string, becauseOf: string): Promise<'open' | 'closed' | 'no answer'> {
     const known = await closed.find(print)
-    if (known?.isClosed) {
-      await closed.setSuspected(print, 'closed')
-      return 'closed'
-    }
-    const seen = known?.isSuspected ? await looking.strictly(print, becauseOf) : null
+    if (known?.isSaidByTwo) await closed.setSuspected(print, 'closed')
+    if (known?.isClosed) return 'closed'
+    return known?.isSuspected ? lookStrictly(print, becauseOf) : 'open'
+  }
+
+  async function lookStrictly(print: string, becauseOf: string) {
+    const seen = await looking.strictly(print, becauseOf)
+    // Nobody shares it now. Whoever does later waits for that look.
     if (seen === null) return 'open'
     await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
     if (seen === 'fine') return 'open'
@@ -56,13 +66,6 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     // Nobody is looked at again for a picture of theirs: that is closed by itself.
     for (const which of await whatHolds(db, print)) await follow(which, answer === 'open')
     return areAllFound && answer !== 'no answer'
-  }
-
-  async function follow(which: Which, isOpen: boolean): Promise<void> {
-    const thing = await readThing(db, which)
-    const paths = thing?.files.map(({ path }) => path) ?? []
-    const opens = isOpen && thing !== null && !(await closed.isReportedHere(paths, thing))
-    await lookAnew(which, opens ? ['held', 'unsure', 'disputed'] : OPEN)
   }
 
   const decide =

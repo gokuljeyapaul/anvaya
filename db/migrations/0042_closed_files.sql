@@ -15,6 +15,8 @@ create table closed_file (
   state text not null check (state in ('suspected', 'unclear', 'closed', 'fine')),
   -- Null for an order from the authorities, which doesn't say that there is a child in it.
   about text check (about = 'child_sexual'),
+  -- By a look, and not only said by somebody. Then whoever shares it again is kept with it for the police.
+  is_found boolean not null default false,
   by_id uuid references person on delete set null,
   -- Whose it was and where, when somebody said so. It stays closed for them, and there. They point at nobody.
   author_id uuid,

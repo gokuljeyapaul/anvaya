@@ -487,7 +487,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                                        |
 | Helper       | helper_conversation, helper_day                                                                                                       |
-| Safety       | safety_check, safety_left, safety_look, safety_spending, report, block, taken_out, child_case                                         |
+| Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
 

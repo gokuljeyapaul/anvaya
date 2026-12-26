@@ -71,8 +71,8 @@ export function createReports(needs: ReportsNeeds) {
       return { again: false, kept: false }
     }
     if (sayingSo === 0) return { again: await closeForReports(tx, held), kept: false }
-    const closed = createClosedFiles(tx)
-    for (const { path } of seen.files) await closed.suspect({ path, thing: seen, by, isSaidByTwo: sayingSo > 1 })
+    const paths = seen.files.map(({ path }) => path)
+    await createClosedFiles(tx).suspect({ paths, thing: seen, by, isSaidByTwo: sayingSo > 1 })
     await tellOfReports(tx, tellAdmins, seen, shown)
     if (isName(thing)) return { again: await closeForReports(tx, held), kept: true }
     await tx.query(
