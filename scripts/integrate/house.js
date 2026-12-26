@@ -84,8 +84,6 @@ async function moveIn({ url, origin, project }, sound) {
     helplines: helplinesIn(shared),
     /** Whether the backend has a request, by its contract. */
     isKnown: knownIn(shared),
-    /** Arjun's, so that a phone of his can be signed in already. */
-    session: arjun.session,
     /** Asks Appa aloud, and gives back the private link. */
     async asked() {
       const question = { kind: 'audio', audioId: await records('/recordings') }

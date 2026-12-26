@@ -91,6 +91,8 @@ it('lets the family in that a story needs, each on a phone of their own', async 
     )
     expect(sessions).not.toContain(undefined)
     expect(new Set(sessions).size).toBe(3)
+    // Each phone is signed in by itself, so one in a child's hand holds up no other.
+    expect(new Map(await house.sessionOf('Arjun')).get('__Host-session')).not.toBe(sessions[0])
   } finally {
     await house.close()
   }

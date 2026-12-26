@@ -1,6 +1,8 @@
 import { eventually } from './eventually.js'
-import { AMMA, APPA, HER_STORY, KUTTIMA, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
+import { AMMA, APPA, ARJUN, HER_STORY, KUTTIMA, TOOTH_STORY, WHERE_THEY_MET } from './made-up.js'
 
+/** @type {Record<string, { email: string, password: string }>} */
+const logins = { Arjun: ARJUN, Appa: APPA, Amma: AMMA.login }
 const SHOW_WITHIN_MS = 15_000
 
 /**
@@ -84,7 +86,18 @@ export function familyOf({ arjun, circle, appaId, visitor, tells }) {
   return {
     /** @param {string} story */
     comesFirst: async (story) => before[story]?.(),
-    /** The cookies of somebody who has come in, so that a phone of theirs can be signed in. @param {string} name */
-    sessionOf: async (name) => (name === 'Arjun' ? arjun : ((await joined.get(name)) ?? arjun)).session(),
+    /**
+     * The cookies for a phone of somebody who has come in. Each phone is signed in by itself, because one in a child's
+     * hand can do nothing else any more.
+     *
+     * @param {string} name
+     */
+    async sessionOf(name) {
+      const login = logins[name]
+      if (!login) throw new Error(`${name} has no account`)
+      const phone = visitor()
+      await phone.call('signIn', { email: login.email, password: login.password })
+      return phone.session()
+    },
   }
 }
