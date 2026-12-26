@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { withForm } from './forms'
 import { harmless } from './harmless'
 
@@ -18,9 +18,14 @@ interface Options {
   folder?: URL
   recording?: boolean
   keepSound?: boolean
+  /** While recording, ask only what isn't in the recording yet. For what gives the same answer to the same question. */
+  reuse?: boolean
   /** How the real service is asked. */
   outside?: typeof fetch
 }
+
+/** On an answer that nobody was asked for just now. */
+export const PLAYED_BACK = 'x-played-back'
 
 export class NotRecorded extends Error {
   override name = 'NotRecorded'
@@ -33,12 +38,16 @@ export class NotRecorded extends Error {
  */
 export function recordedService(
   name: string,
-  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true, outside }: Options = {},
+  { folder = TESTS_FOLDER, recording = RECORDING, keepSound = true, reuse = false, outside }: Options = {},
 ): { send: typeof fetch; recording: boolean; save: () => void } {
   const file = new URL(`${name}.json`, folder)
-  const answers = new Map<string, Recorded>(
-    recording ? [] : (JSON.parse(readFileSync(file, 'utf8')) as Recorded[]).map((one) => [one.request, one]),
+  const known = new Map<string, Recorded>(
+    recording && !(reuse && existsSync(file))
+      ? []
+      : (JSON.parse(readFileSync(file, 'utf8')) as Recorded[]).map((one) => [one.request, one]),
   )
+  /** What was needed this time, so a recording never keeps what nobody asks any more. */
+  const answers = new Map<string, Recorded>()
   /** Signed links are private, so a recording holds a harmless one. This finds the real one while recording. */
   const realLinks = new Map<string, string>()
 
@@ -46,15 +55,20 @@ export function recordedService(
     const init = await withForm(given)
     const url = input instanceof Request ? input.url : String(input)
     const request = [init.method ?? 'GET', url, await written(init.body)].join(' ').trim()
-    if (!recording) {
-      const known = answers.get(request)
-      if (!known) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)
-      return answerWith(known)
+    const before = known.get(request)
+    if (before) {
+      answers.set(request, before)
+      const response = answerWith(before)
+      response.headers.set(PLAYED_BACK, 'yes')
+      return response
     }
+    if (!recording) throw new NotRecorded(`Nothing recorded for this request. Run "npm run record". ${request}`)
     const response = await (outside ?? fetch)(realLinks.get(url) ?? url, withoutCallback(init))
     const answer = withoutSecrets(await response.text(), realLinks)
     answers.set(request, { request, status: response.status, answer: keepSound ? answer : withoutSound(answer) })
-    return answerWith({ answer, status: response.status })
+    const fresh = answerWith({ answer, status: response.status })
+    if (response.headers.has(PLAYED_BACK)) fresh.headers.set(PLAYED_BACK, 'yes')
+    return fresh
   }
 
   const save = () => {

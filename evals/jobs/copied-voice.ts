@@ -14,6 +14,7 @@ export const copiedVoice: Job = {
   by: ['sarvam'],
   cases: IN_A_COPIED_VOICE.map(({ id, language, heldBack, text }) => ({
     id,
+    language,
     rows: ['copiedVoice'],
     heldBack,
     paise: paiseToSay(text) + paiseToHear(text),

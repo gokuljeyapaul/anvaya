@@ -15,6 +15,7 @@ export const helper: Job = {
   by: ['sarvam'],
   cases: PHRASES.map((phrase) => ({
     id: phrase.id,
+    language: phrase.language,
     rows: [rowOf(phrase)],
     heldBack: phrase.heldBack,
     paise: paiseToThink(TOKENS_OUT),
