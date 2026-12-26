@@ -17,10 +17,10 @@ import {
 } from '../safety'
 import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
+import { answer } from './answering'
 import type { Case, NoCase } from './case'
 import type { TellAdmins } from './opening'
 import { createHolds } from './holds'
-import type { Older } from './holds'
 import { writeDown } from './records'
 
 export interface DecidingNeeds {
@@ -76,12 +76,18 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
   }
 
   /**
-   * Its author has changed what a child case was about, and nobody has looked at the new words. After a yes they are
-   * looked at whoever said so of the old ones, but nothing goes against an order.
+   * Its author has changed what a case was about, and nobody has looked at the new words. After a yes they are looked
+   * at, whoever said something of the old ones, but nothing goes against an order or a no about a child. A no closes
+   * what it says today, too.
    */
   async function lookAnew(tx: DatabasePort, what: Which, decision: 'open' | 'closed'): Promise<void> {
     const thing = await readThing(tx, what)
-    if (!thing || (await closedForAdmins(tx, what.id))) return
+    if (!thing) return
+    const closed = await closedForAdmins(tx, what.id)
+    if (closed) {
+      if (closed === 'for_admin' && decision === 'closed') await closeToday(tx, what)
+      return
+    }
     await tx.query(
       `update safety_check set status = 'checking', about = null, content = $3, beside = $4, pending = $2::jsonb,
               attempts = 0, began_at = now(), next_try_at = now()
@@ -96,40 +102,11 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
     )
   }
 
-  /**
-   * One answer is for all that its author made of it. Only the newest words were asked about, so only those can open.
-   * The older ones stay closed, and what is kept of them stays too.
-   */
-  async function closeOlder(tx: DatabasePort, { id, what }: Case): Promise<Older[]> {
-    return tx.query<Older>(
-      `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false, version = version + 1
-        where thing_id = $1 and id <> $2 and ${isOpenChildCase()} returning content, child_case_id as "childCaseId"`,
-      [what.id, id],
-    )
-  }
-
-  /**
-   * When both are asked about the same words, a yes is first about the child alone. The order holds, and the case goes on
-   * as one about that, until an admin decides it once more.
-   */
-  async function answer(tx: DatabasePort, caseId: string, decision: 'open' | 'closed'): Promise<void> {
-    await tx.query(
-      `update admin_case set is_disputed = false,
-              is_ordered = case when why = 'order' then $2 = 'closed' else is_ordered end,
-              decision = case when why = 'child' and is_ordered then 'closed' else $2 end,
-              stands = case when why = 'child' and is_ordered then 'closed' else $2 end,
-              why = case when why = 'child' and is_ordered and $2 = 'open' then 'order' else why end
-        where id = $1`,
-      [caseId, decision],
-    )
-  }
-
   /** False when there is nothing left to decide about. */
   async function carryOut(tx: DatabasePort, held: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const looked = await holdLooked(tx, held)
     if (!looked && !['child', 'order'].includes(held.why)) return false
-    await answer(tx, held.id, decision)
-    const older = held.why === 'child' ? await closeOlder(tx, held) : []
+    const older = await answer(tx, held, decision)
     // Closing says nothing against an answer about something else that it said before.
     await tx.query(
       `update report set answered = $3 where check_id = (select id from safety_check where thing_id = $1)
@@ -150,7 +127,7 @@ export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmin
       return true
     }
     if (decision === 'open') await letThrough(tx, held, looked)
-    else await close(tx, held.what, looked.check, held.why === 'child' && looked.check.status === 'fine')
+    else await close(tx, held.what, looked.check, held.why === 'child' && !isName(held.what))
     return true
   }
 
@@ -278,6 +255,14 @@ interface Held {
 /** Nothing of an order may stay behind when whoever took it is part of it. */
 class NotTheirs extends Error {
   override readonly name = 'NotTheirs'
+}
+
+async function closeToday(tx: DatabasePort, what: Which): Promise<void> {
+  const [check] = await tx.query<{ id: string; status: string }>(
+    `select id, status from safety_check where thing_id = $1 and content <> '' for update`,
+    [what.id],
+  )
+  if (check) await close(tx, what, check, true)
 }
 
 /** `isForAdmins` when only an admin can open it again, and nothing its author does. */

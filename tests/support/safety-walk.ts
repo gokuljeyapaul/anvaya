@@ -1,5 +1,5 @@
 import type { SafetyCategory } from '@anvaya/shared'
-import { relativeIn } from './circles'
+import { relativeIn, send } from './circles'
 import type { Someone } from './circles'
 import { jpeg } from './made/jpeg'
 import { sends } from './media'
@@ -16,6 +16,8 @@ export type Step =
   | { do: 'takes back'; who: Who }
   | { do: 'disputes' }
   | { do: 'admin'; says: 'open' | 'closed' }
+  /** What an admin answered about other words before, answered once more. */
+  | { do: 'admin again'; says: 'open' | 'closed' }
 export const inWords = (step: Step) => Object.values(step).join(' ')
 
 export interface Stage extends SafeFamily {
@@ -44,7 +46,8 @@ class Walk {
     if (step.do === 'says') return this.says(step.text)
     if (step.do === 'reports') return this.isReported(step.who, step.as)
     if (step.do === 'takes back') return this.takesBack(step.who)
-    return step.do === 'disputes' ? this.disputes() : this.admin(step.says)
+    if (step.do === 'disputes') return this.disputes()
+    return this.admin(step.says, await (step.do === 'admin' ? this.caseNow() : this.caseBefore()))
   }
   private async says(text: Text) {
     if (text === this.rules.now) return false
@@ -73,13 +76,24 @@ class Walk {
     this.rules.disputes()
     return true
   }
-  private async admin(says: 'open' | 'closed') {
+  private async admin(says: 'open' | 'closed', found?: { id: string }) {
     const { call } = this.on.lakshmi
-    const about = this.rules.isAskedAbout()
-    const found = await this.caseNow()
-    if (!found || !(await seeCase(call, found.id)).ok || !(await decide(call, found.id, says)).ok) return false
+    if (!found) return false
+    const looked = await send<{ words: string }>(call, 'lookAtCase', { caseId: found.id, mayShowAChild: true })
+    if (!looked.ok || !(await seeCase(call, found.id)).ok || !(await decide(call, found.id, says)).ok) return false
+    const about = (Object.keys(TEXTS) as Text[]).find((text) => TEXTS[text] === looked.data.words)
+    if (!about) throw new Error('A case about nothing that was said')
     this.rules.admin(says, about)
     return true
+  }
+  private async caseBefore() {
+    const { rows } = await this.on.world.db.query<{ id: string }>(
+      `select admin_case.id from admin_case join safety_check looked using (thing_id)
+        where thing_id = $1 and looked.content <> admin_case.content and why = 'child' and decision <> 'waiting'
+        order by admin_case.opened_at limit 1`,
+      [this.id],
+    )
+    return rows[0]
   }
   private async caseNow() {
     const { rows } = await this.on.world.db.query<{ id: string; isOpen: boolean }>(
@@ -137,6 +151,8 @@ export const ALL_STEPS: Step[] = [
   { do: 'disputes' },
   { do: 'admin', says: 'open' },
   { do: 'admin', says: 'closed' },
+  { do: 'admin again', says: 'open' },
+  { do: 'admin again', says: 'closed' },
 ]
 
 /** The same numbers for the same seed, between 0 and 1. */
