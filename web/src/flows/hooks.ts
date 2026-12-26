@@ -1,4 +1,4 @@
-import type { ChildId, CircleId, MediaId, ThreadId } from '@anvaya/shared'
+import type { ChildId, CircleId, MediaId, ThreadId, TurnId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
@@ -25,7 +25,9 @@ import type { Sound } from './player'
 import { takeSecret } from './private-link'
 import { createPosting } from './posting'
 import type { PostingNeeds } from './posting'
+import { createPreview } from './preview'
 import { createProfile } from './profile'
+import { createShelf } from './shelf'
 import { createSide } from './side'
 import { createSignIn } from './sign-in'
 import { createSignUp } from './sign-up'
@@ -76,6 +78,10 @@ export const useChildren = () => useFlow(() => createChildren(call))
 export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
 /** What they shared for one child. */
 export const useChildPosts = (childId: ChildId) => useFlow(() => createChildPosts(call, childId))
+/** The stories a child finds, as their adult sees them. */
+export const useShelf = (childId: ChildId) => useFlow(() => createShelf(call, childId))
+export const usePreview = (childId: ChildId, turnId: TurnId) =>
+  useFlow(() => createPreview({ call, sound: phone.sound, childId, turnId }))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: PostingNeeds['start']) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))

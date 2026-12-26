@@ -139,7 +139,7 @@ describe('the puppets', () => {
   })
 
   it('go by how fast people speak while the length isn’t known', () => {
-    expect(sceneAt(scenes, 3000, null)).toBe(0)
-    expect(sceneAt(scenes, 5000, null)).toBe(1)
+    expect(sceneAt(scenes, 3000)).toBe(0)
+    expect(sceneAt(scenes, 5000)).toBe(1)
   })
 })
