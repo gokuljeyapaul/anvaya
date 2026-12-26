@@ -14,6 +14,10 @@ npm run dev:web   # another: http://localhost:5173
 
 Invitations and password resets are printed in the first terminal. Delete `.data` to start again. Use made-up families only.
 
+## The oldest phones
+
+We work from **iOS 15.4 and Chrome 108** on. Every iPhone that has iOS 15 can update to 15.8, and Chrome on Android updates itself. Building changes how things are written so that these phones understand them, with `build.target` in each design's `vite.config.ts`. It adds nothing that they lack: `list.toSorted()` stops the page there, and `[...list].sort()` doesn't. `tests/unit/older-phones.test.ts` looks for what is too new. A new design goes into its list.
+
 ## Asking the backend
 
 ```ts
@@ -147,6 +151,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `answer.thanks`                                    | Seen once it has arrived. Never while it is still only on his phone                                     |
 | `home.new-answer`                                  | A story that whoever asked hasn't heard yet. It opens listening                                         |
 | `home.new-question`                                | A question that somebody asked the person looking. It opens telling, or the question with `listen.tell` |
+| `listen.title`                                     | The title of a story, when it has one                                                                   |
 | `listen.tell`                                      | Optional. What opens telling. There, the names from `answer.question` to `answer.thanks` are the same   |
 | `listen.play`                                      | Playing the original story                                                                              |
 | `listen.words`                                     | The captions, or why there are none                                                                     |
@@ -188,22 +193,23 @@ The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:po
 
 A question that gathers the family, at `/threads/:threadId`, for each of its threads. The `listen.*` steps are on it too, `listen.play` first on the story itself, and `listen.ask-next` is asking one more thing, or a new story for whoever didn't ask:
 
-| Step                                                       | On what                                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `gathering.waits`                                          | "Paati is waiting for you", above everything else. `listen.tell` is in it    |
-| `gathering.waiting-for`                                    | Whom whoever asked waits for, on each                                        |
-| `gathering.somebody-else`                                  | Asking somebody else the same, beside it. Then come `ask.who` and `ask.send` |
-| `gathering.add-side`                                       | "Add your side"                                                              |
-| `side.words`, `side.record`, `side.stop`, `side.play-back` | As for asking                                                                |
-| `side.write`                                               | Optional. Going from saying it to writing it                                 |
-| `side.ai-yes`, `side.ai-no`                                | Only for a recording, and only when they weren't asked before                |
-| `side.send`                                                | Adding it                                                                    |
-| `side.here`, `side.its-own`                                | After the hint: both ways, as equals                                         |
-| `side.done`                                                | Seen once it has arrived                                                     |
-| `gathering.side`                                           | Each side                                                                    |
-| `gathering.leave`                                          | Making a side a story of its own                                             |
-| `gathering.new-story`                                      | "Start a new story"                                                          |
-| `gathering.link`                                           | What it started from, and what it led to, on each                            |
+| Step                                                       | On what                                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `gathering.waits`                                          | "Paati is waiting for you", above everything else. `listen.tell` is in it       |
+| `gathering.waiting-for`                                    | Whom whoever asked waits for, on each                                           |
+| `gathering.somebody-else`                                  | Asking somebody else the same, beside it. Then come `ask.who` and `ask.send`    |
+| `gathering.kept-back`                                      | A question that was kept back because of its child: nobody else can be asked it |
+| `gathering.add-side`                                       | "Add your side"                                                                 |
+| `side.words`, `side.record`, `side.stop`, `side.play-back` | As for asking                                                                   |
+| `side.write`                                               | Optional. Going from saying it to writing it                                    |
+| `side.ai-yes`, `side.ai-no`                                | Only for a recording, and only when they weren't asked before                   |
+| `side.send`                                                | Adding it                                                                       |
+| `side.here`, `side.its-own`                                | After the hint: both ways, as equals                                            |
+| `side.done`                                                | Seen once it has arrived                                                        |
+| `gathering.side`                                           | Each side                                                                       |
+| `gathering.leave`                                          | Making a side a story of its own                                                |
+| `gathering.new-story`                                      | "Start a new story"                                                             |
+| `gathering.link`                                           | What it started from, and what it led to, on each                               |
 
 Somebody's own page, at `/me`, and how they sign in, at `/me/ways-in`:
 
@@ -327,22 +333,25 @@ Children, at `/children`, and one of them at `/children/:childId`:
 
 Saying that something is wrong, on anything that somebody else shared. What they reported is at `/me/reports`, and whom they blocked at `/me/blocked`:
 
-| Step                                              | On what                                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `report.open`                                     | "Something is wrong here", or `openQuestion` and `openStory` where both are  |
-| `report.kind`                                     | Each kind of harm to choose                                                  |
-| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again |
-| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                         |
-| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                   |
-| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                            |
-| `blocking.open`                                   | From their own page to whom they blocked                                     |
-| `blocking.who`                                    | Each person who can be blocked                                               |
-| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                           |
-| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                               |
-| `blocking.done`                                   | Seen once either was done                                                    |
-| `dispute.open`                                    | "Ask somebody to look", on what is held                                      |
-| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                            |
-| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed           |
+| Step                                              | On what                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `report.open`                                     | "Something is wrong here", or `openQuestion` and `openStory` where both are          |
+| `circle.person`                                   | Somebody else on the page of a circle. A tap shows what can be done about them       |
+| `report.person`, `report.circle`, `report.thread` | "Something is wrong with this name", of somebody, of a circle and of a story's title |
+| `report.kind`                                     | Each kind of harm to choose                                                          |
+| `report.only-an-admin`                            | Seen for `child_sexual` before they send it: only an admin can open it again         |
+| `report.send`, `report.done`                      | Sending it, and seen once it arrived                                                 |
+| `report.take-back`, `report.taken-back`           | Right afterwards or in the list, and seen once it was done                           |
+| `reports.open`, `reports.report`                  | From their own page to the list, and each of them                                    |
+| `blocking.open`                                   | From their own page to whom they blocked                                             |
+| `blocking.who`                                    | Each person who can be blocked                                                       |
+| `blocking.means`, `blocking.yes`, `blocking.keep` | After what it does was said: blocking them, or not                                   |
+| `blocking.blocked`, `blocking.unblock`            | Each person they blocked, and the button in it                                       |
+| `blocking.done`                                   | Seen once either was done                                                            |
+| `dispute.open`                                    | "Ask somebody to look", on what is held                                              |
+| `dispute.yes`, `dispute.no`                       | After what an admin sees was said                                                    |
+| `dispute.waits`, `dispute.answered`               | Seen while they wait, and once an admin looked and it stays closed                   |
+| `dispute.changing`                                | "If you change it, we look again", under whatever is held and can be changed         |
 
 The pages of the two admins, at `/admin`. Nothing in the app leads there:
 
@@ -825,7 +834,7 @@ A child has no account. A core member keeps a profile for their own child, choos
 
 - `seeChildren` lists the children they look after, and `seeChild` is one of them. Its `circleId` is only for older pages, and may lead nowhere. Go by `seeChildCircles`. `useChildren` has them, with `homes`, the circles where they may make a profile. `useChild` changes and removes one. Without `homes`, don't offer a new one, but say that somebody who runs a circle can make it.
 - `createChild` takes a nickname and an age group, once they have said that they are the parent or guardian. Ask for nothing else. For `children_full` they keep 12 profiles already, the most there can be, so offer to remove one. `removeChild` deletes everything kept for the child.
-- A child is in no circle at first. `seeChildCircles` says where they are allowed and whose yes is missing, and `allowChild` is this parent's own yes. Say first that everybody there will see the nickname and who the parents are. `keepChildOut` takes everything made for the child away from that circle at once, and a new yes brings nothing back, so say that too. Never write that the other parent said no: we only know that a yes is missing.
+- A child is in no circle at first. `seeChildCircles` says where they are allowed and whose yes is missing, and `allowChild` is this parent's own yes. Say first that everybody there will see the nickname and who the parents are. `keepChildOut` stops showing the nickname and what was posted for the child in that circle at once, and nothing comes back by itself after a new yes. `places.sure` says so in words that can be used as they are. Never write that a child is "in" a circle or taken out of it: a child has no account, and is only shown there. Never write that the other parent said no: we only know that a yes is missing.
 - For `child_not_allowed_here`, offer `allowChild`. For `circle_without_children`, say that this circle has no children in it.
 - `askParent` asks somebody to look after the child too. They find it with `seeParentRequests`. Show the child's nickname, who asks, and each circle with a switch that is off. `becomeParent` sends those they switched on. One with `isClosed` is closed for now by an admin: the child doesn't go from there when it stays off, but waits for their answer. Without a `name`, say "a circle that is closed for now". `stepBack` is the no, and also how a parent stops. For `last_parent`, offer `removeChild`, and for `not_only_parent` offer `stepBack`.
 - `seeCircleChildren` shows the children of a circle, "with Meera". They aren't in the list of members.
