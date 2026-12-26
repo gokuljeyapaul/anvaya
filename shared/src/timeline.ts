@@ -53,6 +53,10 @@ export const MemoryCard = z.object({
 })
 export type MemoryCard = z.infer<typeof MemoryCard>
 
+/** What somebody can open by itself. Of what was said in a conversation, `markHeard` says how far they are. */
+export const SeenThing = z.object({ kind: z.enum(['post', 'letter', 'memory']), id: z.uuid() })
+export type SeenThing = z.infer<typeof SeenThing>
+
 /** One thing on a timeline, as one person sees it. */
 export const Entry = z.object({
   id: EntryId,
@@ -65,6 +69,8 @@ export const Entry = z.object({
   circles: z.array(z.object({ id: CircleId, name: Name })),
   /** Shared with nobody. */
   private: z.boolean(),
+  /** Somebody else's, and not opened yet by the person looking. In a gathering, something they haven't heard. */
+  isNew: z.boolean(),
   post: Post.nullable(),
   letter: Letter.nullable(),
   memory: MemoryCard.nullable(),

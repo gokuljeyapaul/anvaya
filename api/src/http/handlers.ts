@@ -197,6 +197,10 @@ export function createHandlers({
       await posts.unshare(input)
       return DONE
     },
+    markSeen: async (seen, { caller }) => {
+      allow(await timelines.markSeen(caller.personId, seen), 'seen')
+      return DONE
+    },
     seeTimeline: async (paging, { caller }) => orInvalid(await timelines.own(caller.personId, paging)),
     seeCircleTimeline: async (input, { caller }) => {
       circles.noteOpened(input.circleId)

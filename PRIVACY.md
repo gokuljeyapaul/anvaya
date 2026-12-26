@@ -23,6 +23,7 @@
 - For a child: a nickname, an age group, and the stories their adult chose. All of it is deleted at once when the adult removes the profile, leaves the circle, stops running it, or closes their account, or when the circle closes.
 - Of the check: how it went, what it was about, and a scrambled form of what was looked at, so that the same thing isn't checked twice. Never the words.
 - What you reported and whom you blocked.
+- Which posts, letters and memories you have opened, and how far you have heard a conversation, so that they aren't shown to you as new again. Nobody else is ever told, not even whoever wrote them. It is deleted with the thing itself and with your account. What you opened in a circle goes when you leave it or it closes.
 - **One exception to deleting:** something the check takes for sexual with a child is closed for everybody and kept, with its files, its words and whose it is, because the police may need it. Neither its author nor we can delete it in the app.
 - Two cookies. One keeps you signed in. The other remembers for a year that somebody signed in with a password on this phone, so that strangers who guess elsewhere can't lock you out there. It opens nothing. There are no advertising or tracking cookies.
 - For passkeys, only the public half. The other half, and your fingerprint or face, never reach us.

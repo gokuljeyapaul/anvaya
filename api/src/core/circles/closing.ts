@@ -14,6 +14,7 @@ import { forgetWhoAsked } from '../readings'
 import { forgetSafetyOf } from '../safety'
 import { forgetStoriesIn, forgetStoriesOf } from '../stories'
 import type { ClosingNeeds } from '../stories'
+import { forgetSeenBy, forgetSeenIn } from '../timelines'
 import type { Trash } from '../trash'
 import { endVoice, forgetVoicesIn } from '../voices'
 import { forgetWordsOf } from '../words'
@@ -115,6 +116,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetMediaOf(tx, trash, person)
     // Never by an email, because anybody can type somebody else's.
     await tx.query('delete from invitation where $1 in (person_id, invited_by)', [person])
+    await forgetSeenBy(tx, person)
     await forgetMembership(tx, person)
     return readers
   }
@@ -151,6 +153,7 @@ export async function closeCircle(tx: DatabasePort, circleId: CircleId, needs: C
   await forgetVoicesIn(tx, needs.trash, circleId)
   await forgetStoriesIn(tx, circleId, needs)
   const readers = await forgetLettersIn(tx, needs.trash, circleId, needs.now())
+  await forgetSeenIn(tx, circleId, null)
   await tx.query('delete from circle where id = $1', [circleId])
   await forgetUnneeded(tx, needs.trash, [...withoutLogin.map(({ id }) => id), ...readers])
 }

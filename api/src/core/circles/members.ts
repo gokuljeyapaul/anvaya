@@ -5,6 +5,7 @@ import { isStillIn } from '../../access/still-in'
 import { forgetChildrenOf } from '../children'
 import { stopLetters } from '../letters'
 import type { Checking, Which } from '../safety'
+import { forgetSeenIn } from '../timelines'
 import type { Trash } from '../trash'
 import { endVoiceIn } from '../voices'
 import { hasRoom, lockCircle, makePlace, saveCallName, saveConfirmation } from './places'
@@ -128,6 +129,7 @@ export function createMembers({ db, limits, trash, now, safety, background }: Me
       personId,
     ])
     await endInvitations(tx, circleId, personId)
+    await forgetSeenIn(tx, circleId, personId)
     await forgetChildrenOf(tx, personId, circleId)
     await stopLetters(tx, { circleId, personId, now: now() })
     await endVoiceIn(tx, trash, personId, circleId)

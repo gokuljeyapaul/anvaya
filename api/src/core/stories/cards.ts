@@ -1,10 +1,11 @@
 import type { Entry, GatheringCard, GatheringId, Named, PersonId, ThreadId, TurnId } from '@anvaya/shared'
-import { heardSince, mayHear } from '../../access/hearing'
+import { mayHear } from '../../access/hearing'
 import type { DatabasePort } from '../../integrations/ports'
 import { named } from '../named'
 import { isWaiting, readCards } from './listing'
+import { IS_UNHEARD, WHEN_AND_HEARD } from './news'
 
-export type OnTimeline = Pick<Entry, 'kind' | 'from' | 'turn'> & { gathering: GatheringCard }
+export type OnTimeline = Pick<Entry, 'kind' | 'from' | 'turn' | 'isNew'> & { gathering: GatheringCard }
 
 interface Row {
   id: GatheringId
@@ -12,6 +13,7 @@ interface Row {
   latest: GatheringCard['latest']
   sides: number
   waitingFor: GatheringCard['waitingFor']
+  isNew: boolean
 }
 
 const something = (name: 'first' | 'latest') => `
@@ -32,8 +34,8 @@ export async function readGatherings(
   const rows = await db.query<Row>(
     `with heard as materialized (
        select turn.id, turn.kind, turn.author_id, turn.thread_id, turn.created_at, thread.gathering_id,
-              thread.created_at as begun_at, ${heardSince('$1')} as arrived_at
-         from turn join thread on thread.id = turn.thread_id
+              thread.created_at as begun_at, arrived_at, ${IS_UNHEARD} as is_new
+         from turn join thread on thread.id = turn.thread_id ${WHEN_AND_HEARD}
         where thread.gathering_id = any($2::uuid[]) and ${mayHear('$1')}),
      first as (
        select distinct on (gathering_id) * from heard order by gathering_id, begun_at, thread_id, created_at, id),
@@ -48,7 +50,8 @@ export async function readGatherings(
             (select coalesce(json_agg(json_build_object('threadId', thread.id, 'teller', ${named('teller')})
                                       order by thread.created_at, thread.id), '[]')
                from thread join person teller on teller.id = thread.teller_id
-              where thread.gathering_id = first.gathering_id and ${isWaiting}) as "waitingFor"
+              where thread.gathering_id = first.gathering_id and ${isWaiting}) as "waitingFor",
+            (select bool_or(is_new) from heard where heard.gathering_id = first.gathering_id) as "isNew"
        from first join latest using (gathering_id)
        join person first_by on first_by.id = first.author_id
        join person latest_by on latest_by.id = latest.author_id`,
@@ -60,14 +63,14 @@ export async function readGatherings(
     rows.map(({ first }) => first.threadId),
   )
   return new Map(
-    rows.flatMap(({ id, first: { kind, from, ...first }, ...rest }) => {
+    rows.flatMap(({ id, isNew, first: { kind, from, ...first }, ...rest }) => {
       const card = cards.find((one) => one.id === first.threadId)
       if (!card) return []
       const { circleId, askedBy, teller, askedAt, title, question, forChild, waiting } = card
       const called = { ...(title !== undefined && { title }), ...(forChild && { forChild }) }
       const about = { circleId, askedBy, teller, askedAt, question, waiting, ...called }
       const turn = { ...first, ...(kind === 'question' && forChild && { forChild }) }
-      return [[id as string, { kind, from, turn, gathering: { ...about, gatheringId: id, ...rest } }] as const]
+      return [[id as string, { kind, from, turn, isNew, gathering: { ...about, gatheringId: id, ...rest } }] as const]
     }),
   )
 }

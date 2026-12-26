@@ -6,6 +6,7 @@ import { readPosts } from '../posts'
 import { readGatherings } from '../stories'
 import { readEntries } from './entries'
 import type { Days, EntryRow, Place, Shown } from './entries'
+import { markSeen } from './new'
 import { createPlaces } from './places'
 
 /** Which entries, in which order, and up to when a letter must have landed. */
@@ -20,7 +21,7 @@ interface Asked {
   now: Date
 }
 
-/** Everything someone can see, in order and a page at a time. Owns: timeline_key. */
+/** Everything someone can see, in order and a page at a time. Owns: timeline_key, seen. */
 export function createTimelines(db: DatabasePort, now: () => Date) {
   const places = createPlaces(db)
 
@@ -80,6 +81,8 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
   }
 
   return {
+    markSeen: (viewer: PersonId, { what }: Input<'markSeen'>) => markSeen(db, viewer, what, now()),
+
     /** One circle's. Null, here and below, when `before` isn't a place in this very timeline. */
     ofCircle: (viewer: PersonId, { circleId, order, from, to, ...paging }: Input<'seeCircleTimeline'>) =>
       listed('everything', viewer, circleId, paging, { order, days: [from ?? null, to ?? null] }),
@@ -121,6 +124,7 @@ export function createTimelines(db: DatabasePort, now: () => Date) {
 }
 
 export { lastArrivedIn } from './entries'
+export { circlesWithNewThings, forgetSeenBy, forgetSeenIn } from './new'
 
 /** What an entry is about has the same id as the entry. */
 const byId = <One extends { id: string }>(all: One[]) => new Map(all.map((one) => [one.id as EntryId, one]))

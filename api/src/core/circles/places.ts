@@ -34,7 +34,7 @@ export async function mayBeInOneMore(tx: DatabasePort, personId: PersonId, limit
 }
 
 /**
- * Someone who comes back is an ordinary member, whatever they were before. Only whether they are who they were taken for
+ * Someone who comes back is an ordinary member, whatever they were before, and nothing from then is new to them. Only whether they are who they were taken for
  * stays as open as it was.
  */
 export async function addMember(
@@ -44,7 +44,7 @@ export async function addMember(
   await tx.query(
     `insert into circle_member (circle_id, person_id, role, invited_by) values ($1, $2, 'member', $3)
      on conflict (circle_id, person_id) do update
-       set removed_at = null, role = 'member', pin = null, invited_by = excluded.invited_by`,
+       set removed_at = null, role = 'member', pin = null, came_at = now(), invited_by = excluded.invited_by`,
     [circleId, personId, invitedBy],
   )
 }
@@ -76,7 +76,7 @@ export async function takePlace(
   { circleId, personId, invitedBy }: { circleId: CircleId; personId: PersonId; invitedBy: PersonId },
 ): Promise<void> {
   await tx.query(
-    'update circle_member set was_here_before = true, invited_by = $3 where circle_id = $1 and person_id = $2',
+    'update circle_member set was_here_before = true, came_at = now(), invited_by = $3 where circle_id = $1 and person_id = $2',
     [circleId, personId, invitedBy],
   )
   await tx.query('delete from member_confirmation where circle_id = $1 and person_id = $2 and is_them', [

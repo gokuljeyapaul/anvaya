@@ -10,9 +10,10 @@ import { isoTime } from '../time'
 
 const AT = microseconds('arrived_at')
 
-/** What others have said that $1 may hear and hasn't yet. */
-const IS_NEW = `turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at) and ${mayHear('$1')}`
-const WHEN_AND_HEARD = `
+/** What others have said that $1 hasn't heard yet, as SQL beside `WHEN_AND_HEARD`. */
+export const IS_UNHEARD = `(turn.author_id <> $1 and (heard.heard_at is null or arrived_at > heard.heard_at))`
+const IS_NEW = `${IS_UNHEARD} and ${mayHear('$1')}`
+export const WHEN_AND_HEARD = `
        cross join lateral (select ${heardSince('$1')} as arrived_at) reached
        left join heard on heard.thread_id = thread.id and heard.person_id = $1`
 
