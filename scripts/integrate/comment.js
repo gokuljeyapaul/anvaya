@@ -15,6 +15,8 @@ const MOST = 60_000
 export const NOTES = {
   write:
     'Only owners of this repository can start `integrate-it`, for work that they wrote and pushed themselves. Please ask one of them to look at this.',
+  unknown:
+    'GitHub didn’t say who pushed the newest commit, so `integrate-it` started nothing. Please run it again, or push once more. If this stays, the run in Actions says what GitHub answered.',
   made: 'This PR is a draft now, because it has the label `integrate-it`.',
   ready:
     'This PR is a draft again, because it still has the label `integrate-it`. To make it ready, take the label off first.',

@@ -8,7 +8,9 @@ const look = (/** @type {string} */ login) => ask('GET', `/collaborators/${encod
 /** Who brought this commit into the branch, or nobody. @param {any} pull @param {string} sha */
 async function whoPushed(pull, sha) {
   const branch = encodeURIComponent(`refs/heads/${String(pull.head.ref)}`)
-  const pushes = await must('GET', `/activity?ref=${branch}&per_page=100`)
+  const { status, body: pushes } = await ask('GET', `/activity?ref=${branch}&per_page=100`)
+  // Said in words, because without this right nothing here ever starts.
+  if (status !== 200) throw new Error(`GitHub answered ${String(status)} when asked who pushed`)
   return pushes.find((/** @type {any} */ { after }) => after === sha)?.actor?.login
 }
 

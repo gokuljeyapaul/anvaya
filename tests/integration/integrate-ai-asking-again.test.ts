@@ -58,6 +58,13 @@ describe('asked again by each job', () => {
     }
   })
 
+  it('says in the log what GitHub refused, and fails', async () => {
+    known()[PUSHES] = undefined
+    const { code, said } = await run('begin')
+    expect(code).not.toBe(0)
+    expect(said).toMatch(/GitHub answered 404 when asked who pushed/)
+  })
+
   it('nor when there is a newer commit, or somebody with less starts it or only one job again', async () => {
     for (const who of ['GITHUB_TRIGGERING_ACTOR', 'GITHUB_ACTOR']) {
       for (const script of ['begin', 'still']) expect((await run(script, { [who]: 'ravi' })).outputs).toBe('go=no\n')

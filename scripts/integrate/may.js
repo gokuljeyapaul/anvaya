@@ -11,9 +11,9 @@ if (standing === 'owners') {
   const films = action === 'ready_for_review' ? 'no' : 'yes'
   say({ may: 'yes', designs: designs.join(' '), films, number, commit: String(pull.head.sha) })
   print(`For owners, and they asked. Designs: ${designs.join(', ') || 'none'}`)
-} else if (standing === 'write') {
+} else if (standing === 'write' || standing === 'unknown') {
   say({ may: 'write', number: String(Number(pull.number)), commit: String(pull.head.sha) })
-  print('Only owners can start this, and that is said in the comment.')
+  print('Nothing was started, and the comment says why.')
 } else {
   say({ may: 'no' })
   print('This is only for pull requests of owners that nobody else has touched, so nothing was started.')
