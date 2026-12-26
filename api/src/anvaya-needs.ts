@@ -10,6 +10,7 @@ import type {
   DatabasePort,
   EmailPort,
   FilesPort,
+  LivePort,
   SafetyPort,
   SignInPort,
 } from './integrations/ports'
@@ -25,6 +26,8 @@ export interface Ports {
   copies: CopiesPort
   /** Null when nobody sends any. */
   email: EmailPort | null
+  /** Tells open screens to ask again. Without it, they ask every few seconds. */
+  live?: LivePort | null
 }
 
 export interface Settings extends NewAccountsMax, MediaSettings, LinksMax {

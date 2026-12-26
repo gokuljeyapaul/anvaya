@@ -35,6 +35,8 @@ const CHOICES = {
   AI_CLONE_VOICE: AI,
   /** Looks at whatever others may see, before they do. It can't be turned off. */
   SAFETY: { rehearsal: 'building', sarvam: 'live' },
+  /** Tells open screens at once when something has changed. The first is for one machine, the second for the Worker. */
+  LIVE: { memory: 'building', cloudflare: 'live', off: 'live' },
   /** The voice helper. With `off`, everything it does still has its button. */
   HELPER: { rehearsal: 'building', sarvam: 'live', off: 'live' },
 } as const satisfies Record<string, Record<string, Kind>>
@@ -82,6 +84,9 @@ export function safetyChoice(settings: Settings): Choice<'SAFETY'> {
   if (settings.SAFETY) return choiceOf(settings, 'SAFETY')
   return choiceOf(settings, 'AI') === 'sarvam' ? 'sarvam' : 'rehearsal'
 }
+
+/** Null when nothing is said. Then each place has the one that works there. */
+export const liveChoice = (settings: Settings) => (settings.LIVE ? choiceOf(settings, 'LIVE') : null)
 
 /** An empty setting counts as none. */
 export function settingOr(settings: Settings, name: string, otherwise: string): string {

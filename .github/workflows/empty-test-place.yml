@@ -22,7 +22,7 @@ env:
   DATABASE: supabase
   FILES: r2
   SIGN_IN: supabase
-  R2_BUCKET: anvaya-test
+  R2_BUCKET: anvaya-staging
 
 # Anybody can read what this prints: kinds, counts, sizes and times, and nothing else.
 jobs:
@@ -65,7 +65,7 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = schedule ]; then exit 0; fi
             exit 1
           fi
-          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-staging ]]; then
             echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
             exit 1
           fi

@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calmFamily, drops, NOTHING, waitIsOver, watches } from '../support/calm'
 import type { CalmFamily } from '../support/calm'
 import { createChild } from '../support/children'
+import { PASSWORD } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { asks, tells } from '../support/conversations'
 import { seeLetter, sendLetter } from '../support/letters'
 import { seeMedia } from '../support/media'
+import { connects, opensLine } from '../support/live-line'
 import { createMemory, seeMemory, shareMemory } from '../support/memories'
 import { must } from '../support/people'
 import {
@@ -206,6 +208,8 @@ describe('closing for now', () => {
     await world.settle()
     expect(await plays(theirs)).toBe(false)
     must(await openAgain(second.call, found?.id ?? '', 'account'))
+    // The phone still shows what was there before, but has to sign in anew.
+    must(await arjun.call('signIn', { email: 'arjun@example.com', password: PASSWORD }))
     expect(await hears()).toMatchObject({ startAnew: true })
   })
 })
@@ -275,4 +279,14 @@ describe('what still waits when an admin closes the account of whoever shared it
     expect(await hears()).toMatchObject(NOTHING)
     expect(must(await seePost(meera.call, postId)).id).toBe(postId)
   })
+})
+
+it('an account that an admin closes has no live line any more, and gets none', async () => {
+  const { world, arjun, meera } = family
+  const [his, hers] = [await opensLine(world, arjun.call), await opensLine(world, meera.call)]
+  await disputedPost(family)
+  const { id } = await onlyCase(first.call)
+  must(await shutDown(first.call, id, 'account', 'now'))
+  expect([his.isOpen, hers.isOpen]).toEqual([false, true])
+  expect((await connects(world, arjun.call)).line).toBeNull()
 })

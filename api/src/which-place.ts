@@ -3,7 +3,9 @@ import type { Settings } from './choices'
 import { PlainError } from './core/plain-error'
 
 /** What the one for testing is called at Cloudflare, letter for letter. */
-const TEST_BUCKET = 'anvaya-test'
+const TEST_BUCKET = 'anvaya-staging'
+/** And the one where families are. */
+const LIVE_BUCKET = 'anvaya'
 const REAL = { DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase' }
 
 /**
@@ -29,9 +31,14 @@ function refuseWrongBucket(bucket: string, wanted: 'testing' | 'production'): vo
   if (wanted === 'testing' && bucket !== TEST_BUCKET) {
     throw new PlainError(`R2_BUCKET must be exactly ${TEST_BUCKET} here. Nothing was touched.`)
   }
-  if (wanted !== 'testing' && bucket.endsWith('-test')) {
-    throw new PlainError('The name in R2_BUCKET must not end in -test here. Nothing was touched.')
+  if (wanted === 'testing') return
+  for (const end of ['-test', '-staging']) {
+    if (bucket.endsWith(end)) {
+      throw new PlainError(`The name in R2_BUCKET must not end in ${end} here. Nothing was touched.`)
+    }
   }
+  if (bucket !== LIVE_BUCKET)
+    throw new PlainError(`R2_BUCKET must be exactly ${LIVE_BUCKET} here. Nothing was touched.`)
 }
 
 /** Supabase names it in the user of its pooler, or in the direct address. */

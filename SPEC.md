@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, and stage 27 is about sharing calmly and taking back. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, and stages 27 and 28 are about sharing calmly, and taking back at once. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -448,7 +448,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
 - **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
 - **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
-- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account ends every session, every admin session of that person and every link for a new password, and lets nobody in. Its ways in stay. When whoever keeps the sessions can't be reached, it is closed all the same, and it opens again only once they are ended. For 30 days after that, its owner is asked to look at the ways in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
 - **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
 - **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
@@ -526,6 +526,33 @@ Arjun shares a page of his diary with the whole family, sees it, and stops it be
 - **Keeping something for oneself** is a memory with that thing in it, shared with nobody. It is a pointer, so there is nothing to copy. The title is their own words, and stays.
 - **What we can't promise:** what somebody has read, heard, photographed or saved can't be called back. That is what the wait is for.
 
+### 28. The live line
+
+Meera has the family's timeline open while Arjun takes a post back. It goes from her screen before she has looked up.
+
+- **28.1** Within two seconds after something was taken back, another open screen was told to ask, and hears what to drop.
+- **28.2** The live line says “ask again”, and nothing else.
+- **28.3** Only somebody signed in, on our own website, gets one. Not a phone in a child’s hand, and not whoever holds a private link.
+- **28.4** It ends at once with what it was opened with: signing out, another password, a child’s view, or the account.
+- **28.5** Only those are told whose view has changed. What waits, is held or was stopped tells nobody but its author.
+- **28.6** When somebody couldn’t be reached, they are told again every minute until they were, and meanwhile screens know to ask often.
+- **28.7** Without live lines everything works, and screens ask every few seconds.
+- **28.8** One connection to the internet can’t open lines without end.
+- **28.9** What a screen sends is ignored, and one that sends much, or something big, is cut off.
+- **28.10** When a screen has reached us for a minute in no way, it covers what others shared, until it has asked again. What is playing may come to its end.
+
+**In detail**
+
+- **It is a doorbell.** Over it comes the word `ring`, and `pong` when a screen says `ping`. All else is asked for with `seeChanges` and the usual requests, where access is checked each time. It isn't in the contract, because nothing is asked or answered over it.
+- **Opening it:** `GET /v1/me/live` with the usual cookie. It is a WebSocket, which browsers let any website open with a visitor's cookie, so here the origin is checked for a `GET` too. Refused in this order: `wrong_origin`, `child_view_open`, `sign_in_required`, `not_ready` where there are no live lines, `too_many_tries`. Without `Upgrade: websocket` it is `invalid_request`. Whoever holds a private link counts as nobody here. Neither the address nor a message ever holds a secret.
+- **Who is behind it** is written as a name made with our own secret, so whatever Cloudflare notes about an object leads to nobody.
+- **Limits:** 10 lines for one person, where a new one takes the place of the oldest. 600 openings in an hour from one internet connection. 100 bytes for a message, and 20 messages in a minute.
+- **It ends** in the same moment as the session: signing out, signing out other phones, another password, opening a child's view, closing the account. An hour is the longest. Then the screen connects again and shows who it is. Nobody waits longer than 2 seconds for a line, whatever holds it. One that couldn’t be ended is written down, tried again every minute, and rung no more.
+- **Ringing:** what a change does to somebody's view is saved in the same transaction, so a ring can be late, but not lost. After the commit it rings before anything else is done, such as checks and emails. Whoever wasn't reached is tried again every minute, for a day.
+- **Whose view didn't change** isn't rung, not even when something happens to what they could never see.
+- **A child's phone** has no line. It asks `seeChildStories` every 10 seconds, and shows nothing that a circle takes back in the meantime for longer than that.
+- **Settings:** `LIVE` is `cloudflare`, `memory` on one machine, or `off`.
+
 ## Stage 6 in detail: the shadow theatre
 
 Sarvam's product list has no image or video generation. Sarvam directs the scenes, and Anvaya draws them from its own puppet set.
@@ -593,7 +620,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
-| Screens      | change                                                                                                                                |
+| Screens      | change, hang_up                                                                                                                       |
 | Files        | file_link, file_place                                                                                                                 |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
@@ -656,7 +683,7 @@ Each outside service sits behind an interface in `integrations/ports.ts`. A sett
 - When something is saved, an **event** saying so is saved in the same transaction. Neither can exist without the other.
 - A worker turns events into jobs. Seeing an event twice does the work once.
 - The database is the record. A queue may be added later to wake the worker sooner, but nothing may depend on it.
-- An open screen asks for news every few seconds. There are no live connections yet.
+- An open screen is told at once to ask for news, over its live line. Without one, it asks every few seconds.
 
 ## Build order
 

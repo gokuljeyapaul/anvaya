@@ -1,6 +1,7 @@
 /** The designs that run on the one backend. The folder is a workspace that Vite can build. */
 export const DESIGNS = [
   { id: 'grey', name: 'Grey design', folder: 'web-grey', touches: /^web-grey\// },
+  { id: 'lamp', name: 'Lamp design', folder: 'web-lamp', touches: /^web-lamp\// },
   { id: 'app', name: 'The app’s own design', folder: 'web', touches: /^web\/src\/(?:(?:screens|components)\/|style)/ },
 ]
 

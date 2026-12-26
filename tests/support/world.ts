@@ -5,10 +5,11 @@ import {
   createFakeAi,
   createFakeCopies,
   createFakeEmail,
+  createFakeLive,
   createFakeSafety,
   createFakeSignIn,
 } from '../../api/src/integrations/fake'
-import type { FakeAi, FakeCopies, FakeEmail, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
+import type { FakeAi, FakeCopies, FakeEmail, FakeLive, FakeSafety, FakeSignIn } from '../../api/src/integrations/fake'
 import type { AiPorts, DatabasePort, EmailPort, SignInPort } from '../../api/src/integrations/ports'
 import type { Call } from '../../web/src/api/client'
 import type { PutFile } from '../../web/src/recording/outbox'
@@ -63,6 +64,10 @@ export interface World {
   /** Starts again with other settings, as a new release does. `admins` are the ids of people. */
   change: (settings: WorldOptions & { admins?: string[] }) => void
   email: FakeEmail
+  /** Every live line of every open screen. */
+  live: FakeLive
+  /** LIVE=off. */
+  withoutLive: () => void
   files: Storage
   signIn: FakeSignIn
   /** Delivers a message from an outside service, and gives back the status. */
@@ -158,6 +163,7 @@ export async function createWorld({
   const judge = giveJudge(ai)
   const helper = giveHelper(ai, hasHelper)
   const email = createFakeEmail()
+  const live = createFakeLive()
   const signIn = createFakeSignIn()
   const safety = createFakeSafety()
   const copies = createFakeCopies(files)
@@ -196,7 +202,8 @@ export async function createWorld({
     ai: outside?.ai ?? ai,
     email: otherEmail === undefined ? email : (otherEmail as unknown as EmailPort),
   }
-  let anvaya = createAnvaya(ports, settings) as Housekeeper
+  const withLive: { live: FakeLive | null } = { live }
+  let anvaya = createAnvaya({ ...ports, ...withLive }, settings) as Housekeeper
 
   const settle = async () => {
     for (;;) {
@@ -230,7 +237,7 @@ export async function createWorld({
       ahead += minutes
     },
     restart: () => {
-      anvaya = createAnvaya(ports, settings)
+      anvaya = createAnvaya({ ...ports, ...withLive }, settings)
     },
     problems,
     browser,
@@ -246,6 +253,11 @@ export async function createWorld({
       world.restart()
     },
     email,
+    live,
+    withoutLive: () => {
+      withLive.live = null
+      world.restart()
+    },
     files,
     signIn,
     settle,

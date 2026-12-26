@@ -5,26 +5,26 @@ import { basename } from 'node:path'
  * These try a stop at every place, so they grow with the app.
  */
 const LONG: Record<string, number> = {
-  'lock-order-others.test.ts': 260,
-  'lock-order-circles.test.ts': 250,
-  'lock-order-posts.test.ts': 190,
-  'gone-at-once.test.ts': 155,
-  'disputes-attacks.test.ts': 135,
-  'lock-order-accounts.test.ts': 110,
-  'gatherings-attacked.test.ts': 77,
+  'lock-order-others.test.ts': 338,
+  'gone-at-once.test.ts': 304,
+  'lock-order-circles.test.ts': 232,
+  'lock-order-posts.test.ts': 179,
+  'lock-order-accounts.test.ts': 171,
+  'disputes-attacks.test.ts': 92,
+  'gatherings-attacked.test.ts': 88,
 }
 const SHORT = 8
 
 const secondsOf = (path: string) => LONG[basename(path)] ?? SHORT
 
 /** Every path in exactly one part, the longest first, each to the part with the least to do. */
-export function partsOf(paths: string[], count: number): string[][] {
+export function partsOf(paths: string[], count: number, seconds = secondsOf): string[][] {
   const parts = Array.from({ length: count }, () => ({ seconds: 0, paths: [] as string[] }))
-  const longestFirst = paths.toSorted((a, b) => secondsOf(b) - secondsOf(a) || (a < b ? -1 : 1))
+  const longestFirst = paths.toSorted((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1))
   for (const path of longestFirst) {
     const least = parts.reduce((one, other) => (other.seconds < one.seconds ? other : one))
     least.paths.push(path)
-    least.seconds += secondsOf(path)
+    least.seconds += seconds(path)
   }
   return parts.map((part) => part.paths)
 }

@@ -19,7 +19,7 @@ const TABLES = [
   ...['voice', 'voice_circle', 'reading', 'reading_job', 'helper_conversation', 'helper_day'],
   ...['session', 'password_reset', 'guess', 'sent_once'],
   ...['media', 'upload_day', 'post', 'post_circle', 'post_media', 'timeline_key', 'seen'],
-  ...['change', 'file_link'],
+  ...['change', 'hang_up', 'file_link'],
   ...['event', 'file_to_delete', 'clean_up', 'storage_pair'],
   ...['safety_check', 'safety_left', 'safety_look', 'safety_spending', 'closed_file', 'report', 'block', 'taken_out'],
   // Not what admins did: nobody can delete that.

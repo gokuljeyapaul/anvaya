@@ -616,6 +616,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "openedAgainAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": [
@@ -15191,6 +15194,9 @@
           "hasNew": {
             "type": "boolean"
           },
+          "live": {
+            "type": "boolean"
+          },
           "next": {
             "type": "string"
           },
@@ -15204,6 +15210,7 @@
           "startAnew",
           "gone",
           "hasNew",
+          "live",
           "next",
           "askAgainInSeconds"
         ]
@@ -17196,6 +17203,9 @@
           },
           "check": {
             "$ref": "#/components/schemas/Check"
+          },
+          "openedAgainAt": {
+            "$ref": "#/components/schemas/Timestamp"
           }
         },
         "required": [
