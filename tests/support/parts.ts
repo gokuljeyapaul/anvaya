@@ -5,9 +5,14 @@ import { basename } from 'node:path'
  * These try a stop at every place, so they grow with the app.
  */
 const LONG: Record<string, number> = {
-  'lock-order-others.test.ts': 208,
-  'lock-order-circles.test.ts': 202,
-  'gone-at-once.test.ts': 153,
+  'gone-at-once.test.ts': 305,
+  'lock-order-others.test.ts': 260,
+  'lock-order-circles.test.ts': 250,
+  'lock-order-posts.test.ts': 190,
+  'disputes-attacks.test.ts': 135,
+  'lock-order-accounts.test.ts': 110,
+  'lock-order-children.test.ts': 107,
+  'gatherings-attacked.test.ts': 77,
 }
 const SHORT = 8
 
@@ -25,5 +30,5 @@ export function partsOf(paths: string[], count: number): string[][] {
   return parts.map((part) => part.paths)
 }
 
-/** The long ones that there are, for the test that none has another name by now. */
+/** The long ones that there are, the longest first, for the test that none has another name by now. */
 export const LONG_ONES = Object.keys(LONG)
