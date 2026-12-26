@@ -1,29 +1,11 @@
-import type { Circle, CircleId, Language, PersonId, RequestInput } from '@anvaya/shared'
-import { NewName } from '@anvaya/shared'
+import type { Circle, CircleId, PersonId, RequestInput } from '@anvaya/shared'
 import type { Call } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
+import { newcomerTrouble, readNewcomer } from './newcomer'
+import type { Newcomer, NewcomerTrouble } from './newcomer'
 import { troubleWith } from './page'
-import type { PageTrouble, Refused } from './page'
-
-export type InviteTrouble =
-  | 'name'
-  | 'offline'
-  | 'signed_out'
-  /** Only somebody who runs the circle can. */
-  | 'not_allowed'
-  | 'circle_full'
-  /** 30 invitations a day. */
-  | 'too_many_today'
-  | 'failed'
-
-const TROUBLE: Partial<Record<Refused, InviteTrouble>> = {
-  offline: 'offline',
-  sign_in_required: 'signed_out',
-  not_found: 'not_allowed',
-  circle_full: 'circle_full',
-  too_many_tries: 'too_many_today',
-}
+import type { PageTrouble } from './page'
 
 export interface NotJoined {
   personId: PersonId
@@ -40,15 +22,15 @@ export type InviteState =
       /** They have a place here already, and no account. */
       notJoined: NotJoined[]
       sending: boolean
-      trouble: InviteTrouble | null
+      trouble: NewcomerTrouble | null
     }
   /** `linkUrl` is shown only now. Null when an email carries it. */
   | { show: 'invited'; circle: Circle; name: string; linkUrl: string | null }
 
 export interface InviteFlow extends Flow<InviteState> {
   open: () => Promise<void>
-  /** Somebody new to the circle. Without `callName` they are called by their name. */
-  invite: (who: { name: string; callName: string; language: Language }) => Promise<void>
+  /** Somebody new to the circle. */
+  invite: (who: Newcomer) => Promise<void>
   /** Everything they told already stays theirs. */
   inviteToTheirPlace: (who: NotJoined) => Promise<void>
   another: () => void
@@ -73,7 +55,7 @@ export function createInvite({ call, circleId }: { call: Call; circleId: CircleI
     state.set(
       invited.ok
         ? { show: 'invited', circle: before.circle, name, linkUrl: invited.data.linkUrl }
-        : { ...before, sending: false, trouble: TROUBLE[invited.error] ?? 'failed' },
+        : { ...before, sending: false, trouble: newcomerTrouble(invited.error) },
     )
   }
 
@@ -88,11 +70,9 @@ export function createInvite({ call, circleId }: { call: Call; circleId: CircleI
       if (circle.ok) showForm(circle.data)
       else state.set({ show: troubleWith(circle.error) })
     },
-    invite({ name: typed, callName, language }) {
-      const name = NewName.safeParse(typed)
-      const called = NewName.safeParse(callName.trim() === '' ? typed : callName)
-      if (!name.success || !called.success) return send('', null)
-      return send(called.data, { kind: 'new', name: name.data, callName: called.data, language })
+    invite(typed) {
+      const newcomer = readNewcomer(typed)
+      return newcomer ? send(newcomer.callName, { kind: 'new', ...newcomer }) : send('', null)
     },
     inviteToTheirPlace: ({ personId, name }) => send(name, { kind: 'already_here', personId }),
     another() {

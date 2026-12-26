@@ -1,7 +1,8 @@
 /** Everything a design needs to begin a family, ask, answer and listen, without any looks or words. See docs/FRONTEND.md. */
 export type { AnswerState, Question } from './answer'
 export { isReady } from './ask'
-export type { Askable, AskState } from './ask'
+export type { AskState } from './ask'
+export type { Askable, Place } from './askable'
 export type { AskTrouble } from './ask-trouble'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
@@ -22,9 +23,10 @@ export {
   useStartCircle,
   useTell,
 } from './hooks'
-export type { InviteState, InviteTrouble, NotJoined } from './invite'
+export type { InviteState, NotJoined } from './invite'
 export type { JoinState } from './join'
 export type { ListenState, Words } from './listen'
+export type { Newcomer, NewcomerTrouble } from './newcomer'
 export type { PageState, PageTrouble } from './page'
 export type { PlayerState, PlayTrouble } from './player'
 export type { RecorderState } from './recorder'
