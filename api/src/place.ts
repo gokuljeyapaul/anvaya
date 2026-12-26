@@ -17,10 +17,13 @@ import {
 } from './core/housekeeping'
 import type { EmptyingNeeds, Left } from './core/housekeeping'
 import { kindOf, PlainError } from './core/plain-error'
-import type { FilesPort } from './integrations/ports'
+import type { DatabasePort, FilesPort } from './integrations/ports'
+import { HttpFailed } from './integrations/http-failed'
+import { NotReached } from './integrations/reach'
 import { DatabaseFailed } from './integrations/supabase'
 import { migrateLive } from './migrate'
 import { sizeOf } from './size-of'
+import { farSentence, whatToChange } from './what-to-change'
 import { refuseWrongPlace } from './which-place'
 
 type Print = (text: string) => void
@@ -72,7 +75,7 @@ export async function place(settings: Settings, words: string[], print: Print): 
     }
     return 0
   } catch (error) {
-    print(whyNot(error))
+    print([whyNot(error), whatToChange(error, settings)].filter((one) => one !== null).join('\n'))
     return 1
   }
 }
@@ -91,17 +94,40 @@ async function reaching(settings: Settings, print: Print, work: (needs: Needs) =
 async function setUp(needs: Needs): Promise<void> {
   const { db, run, settings, print } = needs
   const purpose = await purposeOf(db)
+  if (purpose !== null) await refuseUnlessTesting(db, run)
+  // Every service is asked before this counts as one of the few runs of a day: a wrong key can be saved anew at once.
+  const there = await countAll(needs)
+  // Whoever saved the wrong project here gets no further than this, unless nobody was ever in it.
+  if (purpose === null && !isNothing(there)) {
+    throw new PlainError("This place isn't marked as the one for testing, and it isn't empty. Nothing was touched.")
+  }
+  await tryFiles(needs)
   if (purpose === null) {
-    // Whoever saved the wrong project here gets no further than this, unless nobody was ever in it.
-    if (!isNothing(await countAll(needs))) {
-      throw new PlainError("This place isn't marked as the one for testing, and it isn't empty. Nothing was touched.")
-    }
     await markAs(db, 'testing')
     print('It is empty, and now marked as the place for testing.')
-  } else if (purpose !== 'testing') throw notFor(purpose)
+  }
   await beginTurn(db, run)
   if ((await migrateLive(settings, print)) !== 0) throw new PlainError('So the place is not ready.')
   await emptyAll(needs)
+  const far = farSentence(await timesOf(db))
+  if (far !== null) print(far)
+}
+
+/** Some keys may look and not write. That would only show halfway through the journeys. */
+async function tryFiles({ files }: Needs): Promise<void> {
+  const path = 'about/try'
+  await files.write({ path, content: new ArrayBuffer(1), contentType: 'text/plain' })
+  await files.remove([path])
+}
+
+async function timesOf(db: DatabasePort): Promise<number[]> {
+  const times: number[] = []
+  for (let i = 0; i < 5; i += 1) {
+    const began = performance.now()
+    await db.query('select 1')
+    times.push(performance.now() - began)
+  }
+  return times
 }
 
 async function showTesting(needs: Needs): Promise<void> {
@@ -208,5 +234,7 @@ function tableOf(left: Left): string {
 function whyNot(error: unknown): string {
   if (error instanceof WrongSetting) return error.briefly
   if (error instanceof PlainError || error instanceof DatabaseFailed) return error.message
+  // Both say only which service it was, and a number or a code.
+  if (error instanceof HttpFailed || error instanceof NotReached) return `It stopped halfway: ${error.message}.`
   return `It stopped halfway (${kindOf(error)}). Run it again.`
 }

@@ -235,7 +235,7 @@ It takes about 10 minutes, once.
 | `R2_SECRET_ACCESS_KEY` | The new token                                                           |
 | `R2_ENDPOINT`          | Shown with the new token. The same as in `production`                   |
 
-7. Open **Actions**, then **Live test**, then **Run workflow**, on `main`. The first run makes the tables and puts a mark in the database that says it is for testing. Do this on the same day: until then, the nightly run fails.
+7. Open **Actions**, then **Live test**, then **Run workflow**, on `main`. The first run makes the tables and puts a mark in the database that says it is for testing. Do this on the same day: until then, the nightly run fails. When a value isn't right, the log says which one to change, and never shows it. Trying again then doesn't use up one of the three runs of a day.
 
 ### Which one to use
 
