@@ -90,7 +90,7 @@ export async function rowsIn(db: PGlite): Promise<number> {
     `select tablename as name from pg_tables where schemaname = 'public'`,
   )
   if (rows.length === 0) return 0
-  const all = rows.map(({ name }) => `(select count(*)::int from "${name}")`).join(' + ')
+  const all = rows.map(({ name }) => `(select count(*)::int from "${name.replaceAll('"', '""')}")`).join(' + ')
   return (await db.query<{ count: number }>(`select ${all} as count`)).rows[0]?.count ?? 0
 }
 

@@ -45,7 +45,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
     fails?: string
     place?: string
   }
-  async function run(file: string, { fails = 'nothing at all', place = 'testing', ...asked }: How = {}) {
+  async function run(file: string, { fails = 'nothing at all', place = '', ...asked }: How = {}) {
     await writeFile(join(tools, 'fails'), fails)
     for (const name of ['asked', 'env']) await rm(join(tools, name), { force: true })
     const jobs = runWorkflow(
@@ -76,6 +76,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
         expect(failed, output).toBe(false)
         expect(npm).toEqual([SET_UP, JOURNEYS, SHOW, EMPTY])
         expect(env).toMatch(/^R2_BUCKET=anvaya-test$/m)
+        expect(env).toMatch(/^PLACE=testing$/m)
         // Nothing here can cost a rupee, or write to anybody.
         expect(env).toMatch(/^AI=rehearsal$/m)
         expect(env).toMatch(/^EMAIL=off$/m)
@@ -134,7 +135,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
       'wakes nobody at night before there is a testing place',
       async () => {
         const secret = () => ''
-        const night = await run('empty-test-place.yml', { event: 'schedule', secret, place: '' })
+        const night = await run('empty-test-place.yml', { event: 'schedule', secret })
         expect([night.failed, night.npm]).toEqual([false, []])
         expect((await run('empty-test-place.yml', { ...choose('show'), secret })).failed).toBe(true)
       },
@@ -145,7 +146,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
   it.each(['live-test.yml', 'empty-test-place.yml'])(
     '%s asks for nothing in the wrong environment',
     async (file) => {
-      for (const place of ['', 'production', 'Testing']) {
+      for (const place of ['production', 'Testing']) {
         const { npm, failed, output } = await run(file, { place, inputs: { what: 'empty' } })
         expect(failed).toBe(true)
         expect(npm).toEqual([])
@@ -156,7 +157,7 @@ case "$*" in *"$(cat '${tools}/fails')"*) exit 1;; esac
         const { npm, failed, output } = await run(file, { secret, inputs: { what: 'empty' } })
         expect(failed).toBe(true)
         expect(npm).toEqual([])
-        expect(output).toContain(`Not saved in the environment called testing: ${missing}`)
+        expect(output).toContain(`Not saved in the environment called staging: ${missing}`)
       }
     },
     SLOW,

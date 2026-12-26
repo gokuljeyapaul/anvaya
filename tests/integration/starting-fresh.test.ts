@@ -103,7 +103,7 @@ describe('starting afresh where families will be', () => {
   })
 
   it.each([
-    ['PLACE', 'testing', /environment/],
+    ['PLACE', 'testing', /PLACE/],
     ['R2_BUCKET', 'anvaya-test', /-test/],
     ['SUPABASE_URL', 'https://anotherproject.supabase.co', /same project/],
   ])('refuses with %s=%s', async (name, value, why) => {
@@ -126,7 +126,7 @@ describe('starting afresh where families will be', () => {
     const { DATABASE_URL, DATABASE_CA } = place.settings
     const only = Object.fromEntries(Object.keys(place.settings).map((name) => [name, undefined]))
     for (let times = 0; times < 2; times += 1) {
-      const { code, said } = await place.run(['live', 'mark'], { ...only, DATABASE_URL, DATABASE_CA } as never)
+      const { code, said } = await place.run(['live', 'mark'], { ...only, DATABASE_URL, DATABASE_CA })
       expect(code, said).toBe(0)
     }
     expect(await place.left()).toEqual(before)

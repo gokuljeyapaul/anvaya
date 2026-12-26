@@ -18,11 +18,15 @@ export function createLogins(ask: AskSupabase) {
   const remove = async (loginId: string) => {
     await ask('DELETE', at(loginId), undefined, NOBODY)
   }
-  const listed = async (page: number): Promise<unknown[]> => {
+  /** Only their numbers: whoever was added by hand at Supabase may have no email. */
+  const listed = async (page: number): Promise<string[]> => {
     const at = `/admin/users?page=${String(page)}&per_page=${String(PAGE)}`
     const { users } = (await ask('GET', at)) as { users?: unknown }
     if (!Array.isArray(users)) throw new Error('Supabase gave no list of logins')
-    return users
+    return users.map((one: { id?: unknown } | null) => {
+      if (typeof one?.id !== 'string') throw new Error('Supabase gave no login')
+      return one.id
+    })
   }
 
   return {
@@ -47,17 +51,22 @@ export function createLogins(ask: AskSupabase) {
     setPassword: async (loginId: string, password: string) =>
       loginIn(await ask('PUT', at(loginId), { password }, NOBODY))?.email ?? null,
     async count() {
-      let count = 0
+      const all = new Set<string>()
       for (let page = 1; ; page += 1) {
-        const { length } = await listed(page)
-        if (length === 0) return count
-        count += length
+        const before = all.size
+        for (const id of await listed(page)) all.add(id)
+        if (all.size === before) return all.size
       }
     },
+    /** Each only once. One that stays although Supabase says it is gone would otherwise be asked about for ever. */
     async removeAll() {
-      const firstPage = async () => (await listed(1)).map(loginIn)
-      for (let logins = await firstPage(); logins.length > 0; logins = await firstPage()) {
-        for (const login of logins) if (login) await remove(login.id)
+      const tried = new Set<string>()
+      const firstPage = async () => (await listed(1)).filter((id) => !tried.has(id))
+      for (let ids = await firstPage(); ids.length > 0; ids = await firstPage()) {
+        for (const id of ids) {
+          tried.add(id)
+          await remove(id)
+        }
       }
     },
   }

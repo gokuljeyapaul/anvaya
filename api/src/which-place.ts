@@ -2,6 +2,8 @@ import { needed } from './choices'
 import type { Settings } from './choices'
 import { PlainError } from './core/plain-error'
 
+/** What the one for testing is called at Cloudflare, letter for letter. */
+const TEST_BUCKET = 'anvaya-test'
 const REAL = { DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase' }
 
 /**
@@ -10,16 +12,12 @@ const REAL = { DATABASE: 'supabase', FILES: 'r2', SIGN_IN: 'supabase' }
  */
 export function refuseWrongPlace(settings: Settings, wanted: 'testing' | 'production'): void {
   if (settings.PLACE !== wanted) {
-    throw new PlainError(`This isn't the environment called ${wanted}: PLACE doesn't say so. Nothing was touched.`)
+    throw new PlainError(`PLACE must be ${wanted} here. Nothing was touched.`)
   }
   for (const [name, real] of Object.entries(REAL)) {
     if (settings[name] !== real) throw new PlainError(`${name} must be ${real} here. Nothing was touched.`)
   }
-  const isForTests = needed(settings, 'R2_BUCKET').endsWith('-test')
-  if (isForTests !== (wanted === 'testing')) {
-    const how = wanted === 'testing' ? 'must' : 'must not'
-    throw new PlainError(`The name in R2_BUCKET ${how} end in -test here. Nothing was touched.`)
-  }
+  refuseWrongBucket(needed(settings, 'R2_BUCKET'), wanted)
   const site = /^https:\/\/([a-z\d]+)\.supabase\.co\/?$/.exec(needed(settings, 'SUPABASE_URL').trim())?.[1]
   const projects = projectsIn(needed(settings, 'DATABASE_URL'))
   if (site === undefined || projects.length !== 1 || projects[0] !== site) {
@@ -27,10 +25,19 @@ export function refuseWrongPlace(settings: Settings, wanted: 'testing' | 'produc
   }
 }
 
+function refuseWrongBucket(bucket: string, wanted: 'testing' | 'production'): void {
+  if (wanted === 'testing' && bucket !== TEST_BUCKET) {
+    throw new PlainError(`R2_BUCKET must be exactly ${TEST_BUCKET} here. Nothing was touched.`)
+  }
+  if (wanted !== 'testing' && bucket.endsWith('-test')) {
+    throw new PlainError('The name in R2_BUCKET must not end in -test here. Nothing was touched.')
+  }
+}
+
 /** Supabase names it in the user of its pooler, or in the direct address. */
 function projectsIn(databaseUrl: string): string[] {
   if (!URL.canParse(databaseUrl)) return []
   const { username, hostname } = new URL(databaseUrl)
-  const named = [/^[^.]+\.([a-z\d]+)$/.exec(username)?.[1], /^db\.([a-z\d]+)\.supabase\.co$/.exec(hostname)?.[1]]
+  const named = [/^\w+\.([a-z\d]+)$/.exec(username)?.[1], /^db\.([a-z\d]+)\.supabase\.co$/.exec(hostname)?.[1]]
   return [...new Set(named.filter((one) => one !== undefined))]
 }

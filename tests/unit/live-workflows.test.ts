@@ -53,7 +53,7 @@ const environmentOf = (job: Settings) => words(job.environment) || words(inside(
 const knowsSecrets = (job: Settings) => JSON.stringify(job).includes('secrets.')
 
 describe.each([...LIVE, ...TESTING])('%s', (file) => {
-  const home = TESTING.includes(file) ? 'testing' : 'production'
+  const home = TESTING.includes(file) ? 'staging' : 'production'
   let workflow: Settings
   let jobs: Settings[]
 
@@ -187,7 +187,7 @@ it('whatever empties the testing place cannot know what is live, and never runs 
   for (const name of TESTING) {
     const workflow = await readWorkflow(name)
     expect(jobsOf(workflow).map(environmentOf)).not.toContain('production')
-    expect(await textOf(name)).not.toMatch(/environment: production|SARVAM|RESEND|CLOUDFLARE/)
+    expect(await textOf(name)).not.toMatch(/environment: production|SARVAM|RESEND|CLOUDFLARE|OLLAMA/)
     expect(inside(workflow.concurrency)).toEqual({ group: 'testing-place', 'cancel-in-progress': 'false' })
     const by = name === 'live-test.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
     expect(Object.keys(inside(workflow.on)).toSorted()).toEqual(by)

@@ -27,7 +27,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: testing
+    environment: staging
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -39,7 +39,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Is this the testing place?
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -51,17 +51,17 @@ jobs:
           missing=0
           for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
             SUPABASE_SECRET_KEY SUPABASE_URL; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called testing: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called staging: $name"; missing=1; fi
           done
           if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
-          if [[ "$PLACE" != testing || "$R2_BUCKET" != *-test ]]; then
-            echo "This isn't the environment for testing: it needs the variable PLACE, with the value testing."
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+            echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
             exit 1
           fi
       - name: Set up
         timeout-minutes: 5
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -73,7 +73,7 @@ jobs:
       - name: Go through the journeys
         timeout-minutes: 24
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -90,7 +90,7 @@ jobs:
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: testing
+    environment: staging
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -102,7 +102,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Is this the testing place?
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -114,16 +114,16 @@ jobs:
           missing=0
           for name in DATABASE_CA DATABASE_URL R2_ACCESS_KEY_ID R2_ENDPOINT R2_SECRET_ACCESS_KEY \
             SUPABASE_SECRET_KEY SUPABASE_URL; do
-            if [ -z "${!name}" ]; then echo "Not saved in the environment called testing: $name"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "Not saved in the environment called staging: $name"; missing=1; fi
           done
           if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
-          if [[ "$PLACE" != testing || "$R2_BUCKET" != *-test ]]; then
-            echo "This isn't the environment for testing: it needs the variable PLACE, with the value testing."
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+            echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
             exit 1
           fi
       - name: What is there?
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -134,7 +134,7 @@ jobs:
         run: npm run place -- testing show
       - name: Empty it
         env:
-          PLACE: ${{ vars.PLACE }}
+          PLACE: ${{ vars.PLACE || 'testing' }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

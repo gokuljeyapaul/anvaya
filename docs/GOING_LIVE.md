@@ -211,15 +211,14 @@ Tests against the real services never touch the place where families are. They h
 
 ### Making it
 
-It takes about 15 minutes, once.
+It takes about 10 minutes, once.
 
 1. **Supabase.** Make a second project, called `anvaya-test`. The free plan allows two. Choose **East US (North Virginia)** as its region, not Mumbai: GitHub's machines are in America, and one test asks the database about 50,000 times. Its password has only letters and digits. Say no to the **Data API**.
-2. In its **Authentication** settings, switch off **Allow new users to sign up**, and under **Rate Limits** switch on **IP address forwarding**.
-3. **Cloudflare.** Under **R2**, make a bucket called exactly `anvaya-test`. Give it no public address and no CORS policy.
-4. Make an **Account API token** there, with **Object Read & Write**, for the bucket `anvaya-test` only.
-5. **GitHub.** Under **Settings**, **Environments**, make a new one, called exactly `testing`. Allow it only the branch `main`. Name no reviewers, or the tidying up afterwards waits for them.
-6. In it, choose **Add environment variable**: name `PLACE`, value `testing`.
-7. In it, save these seven as environment secrets. They have the same names as in `production`, and **every value is another one**, but for `R2_ENDPOINT`:
+2. In its **Authentication** settings, under **Rate Limits**, switch on **IP address forwarding**.
+3. **Cloudflare.** Under **R2**, make a bucket called exactly `anvaya-test`. Give it no public address.
+4. Under **Manage API tokens** there, make an **Account API token** with **Object Read & Write**, for the bucket `anvaya-test` only. The page then shows three of the values below.
+5. **GitHub.** Under **Settings**, **Environments**, open `staging`. Allow it only the branch `main`, and name no reviewers, or the tidying up waits for them.
+6. In it, save these seven as environment secrets. They have the same names as in `production`, and **every value is another one**, but for `R2_ENDPOINT`:
 
 | Name                   | From                                                                    |
 | ---------------------- | ----------------------------------------------------------------------- |
@@ -229,9 +228,9 @@ It takes about 15 minutes, once.
 | `SUPABASE_SECRET_KEY`  | The new project: a **secret key**, which starts with `sb_secret_`       |
 | `R2_ACCESS_KEY_ID`     | The new token                                                           |
 | `R2_SECRET_ACCESS_KEY` | The new token                                                           |
-| `R2_ENDPOINT`          | The same as in `production`                                             |
+| `R2_ENDPOINT`          | Shown with the new token. The same as in `production`                   |
 
-8. Open **Actions**, then **Live test**, then **Run workflow**, on `main`. The first run makes the tables and puts a mark in the database that says it is for testing. Do this on the same day: until then, the nightly run fails.
+7. Open **Actions**, then **Live test**, then **Run workflow**, on `main`. The first run makes the tables and puts a mark in the database that says it is for testing. Do this on the same day: until then, the nightly run fails.
 
 ### Which one to use
 
@@ -247,18 +246,19 @@ The testing place has no address of its own. To try something there by hand, run
 
 ### What keeps it apart
 
+`staging` also has the key for Ollama. **Live test** is never given it, and stops when it finds one. Whatever runs the code of a pull request must never use `staging`: it could read the keys of the testing place.
+
 **Live test** and **Empty the test place** do nothing unless all of these hold. The workflow looks, and then the program looks again by itself:
 
-- The environment says `PLACE` is `testing`.
-- The name of the bucket ends in `-test`.
+- The bucket is called exactly `anvaya-test`.
 - `DATABASE_URL` and `SUPABASE_URL` name the same project.
-- The database has the mark for testing. Only the first **Live test** puts it there, and only when there is no row, no login and no file at all.
+- The database has the mark for testing. Supabase gives a project a random address, so this mark is its name. Only the first **Live test** puts it there, and only when there is no row, no login and no file at all.
 
 **Deploy** puts another mark in the database it uses, before anybody can be in it. So when the same project was saved in both environments, one of the two stops: tests refuse a database that was deployed to, and **Deploy** refuses one that is for testing. A mark is never changed, but for the one step to "families are here".
 
 | It says                                      | Do this                                                                                                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| This database belongs to the live app        | The keys of `production` were saved in `testing`. Save those of the other project                                                                             |
+| This database belongs to the live app        | The keys of `production` were saved in `staging`. Save those of the other project                                                                             |
 | This database is for testing                 | **Deploy** found the testing project in `production`. If it really was meant to be the live one, keep it for testing, and make a new project for `production` |
 | It isn't marked, and it isn't empty          | Look which project it is. If it is the one for testing, remove what is there at Supabase and Cloudflare yourself, once                                        |
 | The place is being used by another live test | Wait. If a machine died, it is free again after 45 minutes                                                                                                    |
@@ -318,7 +318,7 @@ To have another person agree each time, make an environment called `start-fresh`
 | `RESEND_API_KEY`         | Deploy, only for email   | 5         |
 | `EMAIL_FROM`             | Deploy, only for email   | 5         |
 
-**Start fresh** and **Families are here** need the same as **Clean up**. The environment `testing` has [seven of its own](#making-it), and the variable `PLACE`.
+**Start fresh** and **Families are here** need the same as **Clean up**. The environment `staging` has [seven of its own](#making-it).
 
 **Environment variable:** `EMAIL`. Left out, there is no email. `resend` turns it on.
 

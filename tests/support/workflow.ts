@@ -98,7 +98,7 @@ export function runWorkflow(workflow: Settings, asked: Asked, folder: string, ba
     const job = inside(value)
     const needs = Array.isArray(job.needs) ? job.needs.map(words) : [words(job.needs)].filter(Boolean)
     const isHeldUp = needs.some((need) => results[need]?.code !== 0 || !results[need].ran)
-    const mayRun = applies(job.if, asked, isHeldUp) && (!isHeldUp || /always/.test(words(job.if)))
+    const mayRun = applies(job.if, asked, isHeldUp) && (!isHeldUp || words(job.if).includes('always'))
     results[name] = mayRun ? runJob(workflow, job, asked, folder, base) : { ran: false, code: 0, output: '' }
   }
   return results

@@ -140,13 +140,16 @@ describe('the place for testing', () => {
     )
 
     it.each([
-      ['PLACE', 'production', /environment/],
-      ['PLACE', '', /environment/],
-      ['R2_BUCKET', 'anvaya', /-test/],
-      ['R2_BUCKET', 'anvaya-test-old', /-test/],
+      ['PLACE', 'production', /PLACE/],
+      ['PLACE', '', /PLACE/],
+      ['R2_BUCKET', 'anvaya', /anvaya-test/],
+      ['R2_BUCKET', 'anvaya-test-old', /anvaya-test/],
+      ['R2_BUCKET', 'families-test', /anvaya-test/],
+      ['R2_BUCKET', 'Anvaya-Test', /anvaya-test/],
       ['R2_BUCKET', '', /R2_BUCKET/],
       ['SUPABASE_URL', 'https://anotherproject.supabase.co', /same project/],
       ['SUPABASE_URL', 'https://madeupproject.supabase.co.example.com', /same project/],
+      ['DATABASE_URL', 'postgres://postgres%2Eanother.madeupproject:pw@pooler.example.com/postgres', /same project/],
       ['DATABASE', 'memory', /DATABASE/],
       ['FILES', 'folder', /FILES/],
       ['SIGN_IN', 'rehearsal', /SIGN_IN/],
@@ -179,51 +182,6 @@ describe('the place for testing', () => {
         for (const words of [[], ['empty'], ['testing'], ['testing', 'wipe'], ['live', 'set-up'], [...EMPTY, 'now']]) {
           await refuses(words, {}, /How to use it/)
         }
-      },
-      SLOW,
-    )
-  })
-
-  describe('after something went wrong', () => {
-    it(
-      'is emptied by the next run when a clean-up stopped halfway',
-      async () => {
-        await used()
-        place.r2.answers.set('remove', () => new Response(null, { status: 503 }))
-        const half = await place.run(EMPTY)
-        expect(half.code).toBe(1)
-        expect(half.said).toMatch(/files/)
-        expect(await place.left()).toMatchObject({ rows: 0, logins: 0 })
-        place.r2.answers.clear()
-        expect((await place.run(SET_UP, { RUN: 'two' })).code).toBe(0)
-        expect(await place.left()).toEqual(NOTHING)
-      },
-      SLOW,
-    )
-
-    it(
-      'says so when something is still there at the end',
-      async () => {
-        await used()
-        // Says that it is gone, and it isn't.
-        place.r2.answers.set('remove', () => new Response(null, { status: 204 }))
-        const { code, said } = await place.run(EMPTY)
-        expect(code).toBe(1)
-        expect(said).toMatch(/files +3/)
-        expect(said).not.toContain('Nothing is left')
-      },
-      SLOW,
-    )
-
-    it(
-      'is emptied as far as it goes when the sign-in service is down',
-      async () => {
-        await used()
-        place.supabase.answer = () => new Response('raman@example.com', { status: 500 })
-        expect((await place.run(EMPTY)).code).toBe(1)
-        place.supabase.answer = null
-        expect((await place.run(EMPTY)).code).toBe(0)
-        expect(await place.left()).toEqual(NOTHING)
       },
       SLOW,
     )

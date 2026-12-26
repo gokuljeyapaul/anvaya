@@ -1,6 +1,6 @@
 // Loaded into every program of a live test before it starts. Whatever it would ask Supabase or R2 goes to the stand-ins
 // instead, at FAR_AWAY on this machine, and nothing else leaves.
-/* global process, URL, Request, fetch */
+/* global process, URL, Request, ReadableStream, fetch */
 const real = fetch
 
 globalThis.fetch = async (input, init) => {
