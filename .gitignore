@@ -22,5 +22,6 @@ api/wrangler.release.json
 *.opus
 *.webm
 *.mp4
-# The one exception: a made-up story in a made voice, for tests.
+# The one exception: a made-up story in a made voice, for tests, and its first four seconds.
 !tests/recorded/tooth-story.webm
+!tests/recorded/tooth-story-start.webm

@@ -36,9 +36,9 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 ## Flows: the work behind a screen
 
-`web/src/flows/` does everything about signing in, asking, answering and listening except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
+`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering and listening except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignIn`, `useHome`, `useCircle`, `useAsk`, `useAnswer` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -49,52 +49,114 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
 
+For the way in:
+
+- A password always works. Offer a passkey only while `canPasskey` is true. `no_passkey` means that the phone made none, or that they said no when it asked.
+- At `recovery_code`, show the code, and call `writtenDown()` once they have it. It never comes again.
+- `useJoin` takes what `useSecret` gives, as `useAnswer` does. With `me`, they only `accept()`. Somebody with an account signs in on top of the page, and then `open()` shows it anew.
+- In `useAsk`, `add()` puts somebody without an account into a circle in `addTo`, and chooses them. `people` can be empty while `addTo` isn't.
+- `useTell` is for somebody who was asked and has an account. Open it for a thread whose `teller` is the person looking, while there is no story. Ask about AI only when `mayAskAi`. The recording survives a reload.
+
 ### The steps
 
 A step is `data-step="..."` on the element itself. The names are the same in every design, so one test and one film can play them all. Home is at `/`, and what comes back from `ask` is at `/answer#token`.
 
-| Step                                               | On what                                                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `sign-in.email`, `sign-in.password`                | The two fields                                                                                     |
-| `sign-in.go`                                       | The button. `/` shows the form to whoever is signed out                                            |
-| `home.ask`                                         | What opens asking, on the home screen                                                              |
-| `ask.who`                                          | One person to choose, on each of them. Left out when somebody is chosen already                    |
-| `ask.question`                                     | The field for typing a question. It may appear only after choosing to write                        |
-| `ask.record`, `ask.stop`                           | Starting and stopping a recording. It can be the same button, with the other name                  |
-| `ask.play-back`                                    | Hearing one's own recording                                                                        |
-| `ask.send`                                         | Sending it                                                                                         |
-| `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text              |
-| `answer.open`                                      | What Appa sees first, and taps: the question then plays                                            |
-| `answer.question`                                  | The question, seen while it plays                                                                  |
-| `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                      |
-| `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before |
-| `answer.send`                                      | Sending his story                                                                                  |
-| `answer.thanks`                                    | Seen once it has arrived. Never while it is still only on his phone                                |
-| `home.new-answer`                                  | A story that whoever asked hasn't heard yet. It opens listening                                    |
-| `listen.play`                                      | Playing the original story                                                                         |
-| `listen.words`                                     | The captions, or why there are none                                                                |
-| `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once           |
-| `listen.ask-next`                                  | Asking the same person something more                                                              |
+| Step                                               | On what                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `sign-in.email`, `sign-in.password`                | The two fields                                                                                          |
+| `sign-in.go`                                       | The button. `/` shows the form to whoever is signed out                                                 |
+| `home.ask`                                         | What opens asking, on the home screen                                                                   |
+| `ask.who`                                          | One person to choose, on each of them. Left out when somebody is chosen already                         |
+| `ask.question`                                     | The field for typing a question. It may appear only after choosing to write                             |
+| `ask.record`, `ask.stop`                           | Starting and stopping a recording. It can be the same button, with the other name                       |
+| `ask.play-back`                                    | Hearing one's own recording                                                                             |
+| `ask.send`                                         | Sending it                                                                                              |
+| `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
+| `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
+| `answer.what-is-checked`                           | The words about the check, in sight before he can record                                                |
+| `answer.question`                                  | The question, seen while it plays                                                                       |
+| `answer.record`, `answer.stop`, `answer.play-back` | As for asking                                                                                           |
+| `answer.ai-yes`, `answer.ai-no`                    | "May Anvaya write this down and translate it?" Neither is chosen for him, and he can't send before      |
+| `answer.send`                                      | Sending his story                                                                                       |
+| `answer.thanks`                                    | Seen once it has arrived. Never while it is still only on his phone                                     |
+| `home.new-answer`                                  | A story that whoever asked hasn't heard yet. It opens listening                                         |
+| `home.new-question`                                | A question that somebody asked the person looking. It opens telling, or the question with `listen.tell` |
+| `listen.tell`                                      | Optional. What opens telling. There, the names from `answer.question` to `answer.thanks` are the same   |
+| `listen.play`                                      | Playing the original story                                                                              |
+| `listen.words`                                     | The captions, or why there are none                                                                     |
+| `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once                |
+| `listen.ask-next`                                  | Asking the same person something more                                                                   |
 
-The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. Its hooks aren't built yet, but its names are fixed, so nobody has to invent others. An optional one may be missing.
+The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. An optional one may be missing.
 
-| Step                                                                   | On what                                                                        |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `sign-in.with-password`, `sign-up.with-password`, `join.with-password` | Optional. Choosing the password, where a passkey is offered first              |
-| `sign-up.open`                                                         | Optional. What opens the form for a new account, on `/`                        |
-| `sign-up.name`, `sign-up.email`, `sign-up.password`                    | The fields                                                                     |
-| `sign-up.go`                                                           | The button. Afterwards `/` shows home                                          |
-| `circle.name`, `circle.start`                                          | The field and the button, on a home without a circle                           |
-| `circle.open`                                                          | Optional. What opens the circle's page, when inviting is there and not on home |
-| `invite.open`                                                          | Optional. What opens inviting                                                  |
-| `invite.name`, `invite.go`                                             | The field and the button. No email is given, so a link comes back              |
-| `invite.link`                                                          | The address to pass on, as for `ask.link`                                      |
-| `join.email`                                                           | Optional. Only when the invitation needs one                                   |
-| `join.password`, `join.go`                                             | The field and the button. Afterwards `home.ask` is there for whoever joined    |
+| Step                                                                   | On what                                                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `sign-in.with-password`, `sign-up.with-password`, `join.with-password` | Optional. Choosing the password, where a passkey is offered first                          |
+| `sign-up.open`                                                         | Optional. What opens the form for a new account, on `/`                                    |
+| `sign-up.name`, `sign-up.email`, `sign-up.password`                    | The fields                                                                                 |
+| `sign-up.go`                                                           | The button. Afterwards `/` shows home                                                      |
+| `circle.name`, `circle.start`                                          | The field and the button, on a home without a circle                                       |
+| `circle.open`                                                          | Optional. What opens the circle's page, when inviting is there and not on home             |
+| `invite.open`                                                          | Optional. What opens inviting                                                              |
+| `invite.name`, `invite.go`                                             | The field and the button. No email is given, so a link comes back                          |
+| `invite.link`                                                          | The address to pass on, as for `ask.link`                                                  |
+| `ask.add`, `ask.add-name`, `ask.add-go`                                | Optional. Opening the form for somebody who isn't in the circle, its field, and its button |
+| `sign-up.with-passkey`, `join.with-passkey`, `sign-in.with-passkey`    | Optional. Seen only where the phone can keep a passkey                                     |
+| `recovery.code`, `recovery.written-down`                               | After a new passkey: the code, and "I have written it down"                                |
+| `join.email`                                                           | Optional. Only when the invitation needs one                                               |
+| `join.password`, `join.go`                                             | The field and the button. Afterwards `home.ask` is there for whoever joined                |
 
 The name of a field may be on the field itself, or on what is around it.
 
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
+
+### Rules of thumb for a design
+
+- **Import the flows** from `web/src/flows` by a relative path. In `web-grey/src/screens/` that is `'../../../web/src/flows'`.
+- **From screen to screen** is the design's own choice. Only `/` and the [addresses below](#addresses-the-backend-already-links-to) are fixed. Whoever goes on to asking takes the person along: `useAsk({ personId, circleId, words })`. From listening, these are `thread.teller.personId`, `thread.circleId` and, for the idea from AI, `nextQuestion`.
+- **One hook can be several screens.** `useAsk` covers asking and what comes after sending, at `state.show === 'sent'`.
+- **Signed out in the middle:** show your own sign-in form, made with `useSignIn`, on the same page. Its button does `await signIn.signIn(email, password)`, and when `signIn.now().show` is `signed_in` then, it calls `flow.open()` for the whole page, or `flow.send()` when only sending was refused. That needs no effect. What they wrote or recorded is still there. Don't go to another address for it.
+- **Every page trouble except `signed_out` and `not_found` has a "Try again"** that calls `flow.open()`.
+- **Without a story,** at `no_story_yet`, no `listen.*` step has to be there. They come with `story`.
+- **`ask.who` may be missing** once somebody is chosen, because there is nothing left to tap. The people may stay on the screen, to choose somebody else.
+- **A thing without a name in the tables,** such as "Say it again", "Share" or "Try again", needs none. Don't make one up.
+- **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
+- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most.
+- `shareLink(url, text)` needs both, and says what came of it.
+
+### Words for what went wrong
+
+Any design may use these, or better ones that are as plain. The flow's name for it is never shown.
+
+| Where               | Name               | Words                                                                                        |
+| ------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| Anywhere            | `offline`          | No connection. Please try again.                                                             |
+|                     | `signed_out`       | You were signed out. Please sign in again.                                                   |
+|                     | `not_found`        | This isn't there, or it isn't open to you.                                                   |
+|                     | `failed`           | That didn't work. Please try again in a moment.                                              |
+| Signing in          | `wrong`            | That email and password don't go together. Please check both.                                |
+|                     | `no_passkey`       | No passkey came from this phone. Try again, or use your email and password.                  |
+|                     | `too_many_tries`   | Too many wrong tries today. Please come back tomorrow.                                       |
+| Asking              | `check_needed`     | [What is shared is checked first](#what-is-shared-is-checked-first), with "I agree. Send it" |
+|                     | `too_many_links`   | That's all the private links for today. You can ask them tomorrow, or today if they join.    |
+|                     | `links_full`       | Your private links have brought as much as we can keep. You can still ask them if they join. |
+|                     | `too_many_files`   | You have sent as much as one can in a day. Try again tomorrow, or write it instead.          |
+|                     | `storage_full`     | There is no more room for your recordings. Delete one first, or write it instead.            |
+|                     | `too_long`         | That is too long to send. Please record a shorter one.                                       |
+|                     | `said_not_them`    | You said that this isn't them, so you can't send them anything private.                      |
+|                     | `you_blocked_them` | You have blocked them, so you can't send them anything.                                      |
+| Recording           | `tooShort`         | That was too short. Tap once, talk, and tap again.                                           |
+|                     | `no_microphone`    | We can't hear you. Allow the microphone for this page, and tap again.                        |
+| Playing             | `still_working`    | The sound is still being made ready. Try again in a moment.                                  |
+|                     | `tap_again`        | Ready. Tap once more to listen.                                                              |
+| No words of a story | `waiting`          | The words are being written down. You can listen already.                                    |
+|                     | `failed`           | The words couldn't be written down. The recording is all here.                               |
+|                     | `daily_limit`      | The words come on another day. You can listen already.                                       |
+|                     | `too_long`         | The recording is kept. It is too long to write down.                                         |
+|                     | `unknown_length`   | The recording is kept. It can't be written down.                                             |
+|                     | `not_allowed`      | Only the voice, without written words.                                                       |
+
+After the words for `held`, `about` can add one sentence: "It sounded as if it was about …, and we are often wrong about that." Say "something sexual" for `sexual`, "a private picture" for `intimate`, "violence" for `violence`, "a threat" for `threats` and "somebody asking for money or secrets" for `fraud`. For anything else, leave the sentence out.
 
 ## Addresses the backend already links to
 
@@ -167,9 +229,15 @@ When Appa joins a place that was kept for him, each member says for themselves w
 
 ### What is shared is checked first
 
-Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens**, in the form for opening an account, when joining, and on the page for answering from a private link, above the button for recording:
+Everything that others may see is looked at first, by an AI, also without a yes to AI. **Say so before it happens.** In the form for opening an account, and when joining:
 
 > Before your family sees or hears anything you share, an AI checks it for harmful things. This happens even if you say no to AI for everything else. Then a recording is written down only for this check, and the words are thrown away.
+
+Whoever answers from a private link reads less. The owner decided these words on 26 December 2026:
+
+> Before your family hears it, an AI checks it for harm. For that your words are written down, even if you say no to AI, and then thrown away.
+
+They have to be in sight before he can record. The question and the big button come first, and stay in sight without scrolling on a small phone with large letters. So the words may be on the page before.
 
 - Whoever opens an account agrees by doing so. For somebody from before, sharing answers `check_needed` and nothing is saved. Show the same words, call `agree`, and send it again. `seeAgreement` says since when.
 - Sharing mostly answers after a second or two. A thing of one's own with a `check` isn't there for anybody else yet. No `check` means that all is well.

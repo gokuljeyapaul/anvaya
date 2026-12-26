@@ -1,6 +1,5 @@
-import { chmod, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, readFile, rm, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CLOUDFLARE, standInCloudflare } from '../support/cloudflare-api'
 import type { Known } from '../support/cloudflare-api'
@@ -34,8 +33,6 @@ describe('the teaser', () => {
     ;[house, tools] = [await newFolder(), await newFolder()]
     cloudflare = standInCloudflare(await newFolder())
     await copyRepository(house, '')
-    await mkdir(join(house, 'teaser'))
-    await cp(fileURLToPath(new URL('../../teaser/', import.meta.url)), join(house, 'teaser'), { recursive: true })
     for (const name of ['npx', 'curl']) {
       await writeFile(join(tools, name), STAND_IN)
       await chmod(join(tools, name), 0o755)
