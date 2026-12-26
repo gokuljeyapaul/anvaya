@@ -2,22 +2,20 @@ import type { DatabasePort, FilesPort, StoredFile } from '../../integrations/por
 import { isKeptForThePolice, waitsForALook } from '../safety/child-case'
 import { READING_PLACE } from '../../access/seeing-readings'
 import { IS_A_NEW_SOUND, IS_A_PIECE } from '../../jobs'
-import { PAIR } from './pair'
 
 const PAGE = 1000
 
 export type Listing = ReadonlyMap<string, StoredFile>
+
+/** What the storage says of itself, such as which database it belongs to. No family's file. */
+const ABOUT = 'about/'
 
 /**
  * Every file of a family, by the path that records call it by, also when it has moved. What was left behind is just
  * being removed, so nobody counts it. A copy that nothing points to keeps its own name, and is lost.
  */
 export async function listFiles(db: DatabasePort, files: Pick<FilesPort, 'list'>): Promise<Listing> {
-  const all = new Map<string, StoredFile>()
-  const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
-  for (let page = await read(); page.length > 0; page = await read(page.at(-1)?.path)) {
-    for (const file of page) if (file.path !== PAIR) all.set(file.path, file)
-  }
+  const all = new Map([...(await everyFile(files))].filter(([path]) => !path.startsWith(ABOUT)))
   const moved = await db.query<{ path: string; place: string; leftBehind: string[] }>(
     'select path, place, left_behind as "leftBehind" from file_place where place <> path',
   )
@@ -25,6 +23,16 @@ export async function listFiles(db: DatabasePort, files: Pick<FilesPort, 'list'>
     const file = all.get(place)
     for (const gone of [place, ...leftBehind]) all.delete(gone)
     if (file) all.set(path, { ...file, path })
+  }
+  return all
+}
+
+/** As the storage has them. */
+export async function everyFile(files: Pick<FilesPort, 'list'>): Promise<Listing> {
+  const all = new Map<string, StoredFile>()
+  const read = (after?: string) => files.list({ limit: PAGE, ...(after === undefined ? {} : { after }) })
+  for (let page = await read(); page.length > 0; page = await read(page.at(-1)?.path)) {
+    for (const file of page) all.set(file.path, file)
   }
   return all
 }

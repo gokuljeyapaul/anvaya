@@ -49,7 +49,7 @@ export async function filesInR2(r2: Pick<StandInR2, 'send'>, more: Partial<typeo
 }
 
 /** One private bucket that is as strict about signatures as the real one. */
-export function createStandInR2(): StandInR2 {
+export function createStandInR2(bucket = R2.bucket): StandInR2 {
   const kept: StandInR2['kept'] = new Map()
   const uploads = new Map<string, { key: string; contentType: string; parts: Map<number, Uint8Array> }>()
   const answers: StandInR2['answers'] = new Map()
@@ -72,7 +72,7 @@ export function createStandInR2(): StandInR2 {
     if (wrong !== null) return refuse(403, wrong)
     const promised = headers.get('content-length')
     if (promised !== null && Number(promised) !== body.length) return refuse(400, 'IncompleteBody')
-    const key = keyIn(url)
+    const key = keyIn(url, bucket)
     if (key === null) return refuse(404, 'NoSuchBucket')
     const asked = stepOf(request.method, url, key)
     const step = asked === 'put' && headers.has('x-amz-copy-source') ? 'copy' : asked
@@ -177,7 +177,7 @@ export function createStandInR2(): StandInR2 {
     const more = all.length > page.length
     const next = more ? `<NextContinuationToken>${page.at(-1)?.[0] ?? ''}</NextContinuationToken>` : ''
     return xml(
-      `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>${R2.bucket}</Name><IsTruncated>${String(more)}</IsTruncated>${files.join('')}${next}</ListBucketResult>`,
+      `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>${bucket}</Name><IsTruncated>${String(more)}</IsTruncated>${files.join('')}${next}</ListBucketResult>`,
     )
   }
 
@@ -220,11 +220,11 @@ const xml = (inside: string, status = 200) =>
   })
 
 /** The bucket may be in the name of the server or at the start of the path. Null for any other. */
-function keyIn(url: URL): string | null {
+function keyIn(url: URL, bucket: string): string | null {
   const account = new URL(R2.endpoint).host
-  if (url.host === `${R2.bucket}.${account}`) return decodeURIComponent(url.pathname.slice(1))
-  if (url.host !== account || !`${url.pathname}/`.startsWith(`/${R2.bucket}/`)) return null
-  return decodeURIComponent(url.pathname.slice(R2.bucket.length + 2))
+  if (url.host === `${bucket}.${account}`) return decodeURIComponent(url.pathname.slice(1))
+  if (url.host !== account || !`${url.pathname}/`.startsWith(`/${bucket}/`)) return null
+  return decodeURIComponent(url.pathname.slice(bucket.length + 2))
 }
 
 function stepOf(method: string, { searchParams }: URL, key: string): Step | null {
