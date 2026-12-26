@@ -18,13 +18,13 @@ const SHORT = 8
 const secondsOf = (path: string) => LONG[basename(path)] ?? SHORT
 
 /** Every path in exactly one part, the longest first, each to the part with the least to do. */
-export function partsOf(paths: string[], count: number): string[][] {
+export function partsOf(paths: string[], count: number, seconds = secondsOf): string[][] {
   const parts = Array.from({ length: count }, () => ({ seconds: 0, paths: [] as string[] }))
-  const longestFirst = paths.toSorted((a, b) => secondsOf(b) - secondsOf(a) || (a < b ? -1 : 1))
+  const longestFirst = paths.toSorted((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1))
   for (const path of longestFirst) {
     const least = parts.reduce((one, other) => (other.seconds < one.seconds ? other : one))
     least.paths.push(path)
-    least.seconds += secondsOf(path)
+    least.seconds += seconds(path)
   }
   return parts.map((part) => part.paths)
 }

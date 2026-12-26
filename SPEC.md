@@ -448,7 +448,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
 - **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
 - **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
-- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account ends every session, every admin session of that person and every link for a new password, and lets nobody in. Its ways in stay. When whoever keeps the sessions can't be reached, it is closed all the same, and it opens again only once they are ended. For 30 days after that, its owner is asked to look at the ways in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
 - **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
 - **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
@@ -545,7 +545,7 @@ At the school Arjun is "Meera's dad", and in the family he is "Chotu". His daugh
 - **30.13** A circle can be without children, from the start or later. Then no child can be allowed or named in it, and what was there for one goes.
 
 - **A circle that an admin has closed for now** (22.10) shows nobody its children, nor their parents its name. Nothing of theirs ends meanwhile, but by a parent’s no, and it is all there again once it is open. Whoever is asked to be a parent meanwhile hears of it too, by its name only if they were in it themselves, and else as a circle that is closed for now. If they say yes to being a parent and nothing about that circle, what is there for the child stays hidden once it opens, and ends only with a no. With their yes it is all there again.
-- **No parent decides as an admin** about what was ever made for a child of theirs, whichever of the two made it, whoever it is for by now, whenever they said yes, and also once they have stepped back.
+- **No parent decides as an admin** about what was ever made for a child of theirs, whichever of the two made it, whoever it is for by now, whenever they said yes, and also once they have stepped back. For that alone we remember which adults were ever a parent of the same child, under a mark that isn’t the child’s id. It is all that is left once a profile is removed, and nothing leads from it to the child.
 
 **In detail**
 

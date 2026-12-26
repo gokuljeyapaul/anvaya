@@ -41,7 +41,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
     )
     const [kept] = why === 'child' ? await findChildCase(tx, id, ownWords(said), files) : []
     const [opened] = await tx.query<{ id: string }>(
-      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids, child_ids)
+      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids, child_marks)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
               coalesce(looked.reporters, '{}'), array(${circlesOf({ kind }, '$2')}), $9::text[],
               array(${parentsOf(childrenOf('$2::uuid'))}), array(${childrenOf('$2::uuid')})
@@ -54,7 +54,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
              child_case_id = coalesce(admin_case.child_case_id, excluded.child_case_id),
              check_id = case when excluded.why not in ${OUTLIVES} then admin_case.check_id end,
              reported_by = admin_case.reported_by || excluded.reported_by,
-             child_ids = admin_case.child_ids || excluded.child_ids,
+             child_marks = admin_case.child_marks || excluded.child_marks,
              author_id = case when excluded.why = 'order' then excluded.author_id else admin_case.author_id end
        returning id`,
       [kind, id, content, author, why, about, kept?.id ?? null, WHYS, files.map((file) => file.kind)],

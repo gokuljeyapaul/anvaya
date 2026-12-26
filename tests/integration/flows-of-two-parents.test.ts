@@ -89,6 +89,20 @@ it('what the screens stand on works with the backend, from one parent in one cir
   expect(await tag.say({ of: { kind: 'child', id: childId }, what: 'mum' })).toBe(true)
   expect(seen(tag.now()).tag).toMatchObject({ of: { name: 'Kuttima' }, what: 'mum' })
 
+  // Arjun is a core member too, so he can take it off. Then nobody there is told anything about her.
+  await page.open()
+  expect(await page.takeOffTag(meera.id)).toBe(false)
+  const his = createCircle({ call: arjun.call, circleId: home, everyMs: 60_000 })
+  await his.open()
+  const tagOfMeera = () => seen(his.now()).circle.members.find(({ id }) => id === meera.id)?.tag
+  expect(tagOfMeera()).toMatchObject({ what: 'mum' })
+  expect(await his.takeOffTag(meera.id)).toBe(true)
+  expect(tagOfMeera()).toBeNull()
+  expect(await his.takeOffTag(meera.id)).toBe(false)
+  expect(seen(his.now()).tagOff).toEqual({ personId: meera.id, is: 'not_found' })
+  page.close()
+  his.close()
+
   await places.stepBack()
   expect(places.now()).toEqual({ show: 'stepped_back', name: 'Kuttima' })
   await children.open()
