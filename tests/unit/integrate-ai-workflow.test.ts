@@ -36,7 +36,7 @@ describe('the workflow that asks a model', () => {
   it('has one job to ask, one to play and one to check for each round', () => {
     const rounds = Array.from({ length: settings.rounds }, (_, i) => String(i + 1))
     const names = rounds.flatMap((round) => [`ask-${round}`, `play-${round}`, `check-${round}`])
-    expect(jobs.map(([name]) => name)).toEqual(['may', ...names, 'publish'])
+    expect(jobs.map(([name]) => name)).toEqual(['may', 'remark', ...names, 'publish'])
   })
 
   const MAIN = {
@@ -46,15 +46,15 @@ describe('the workflow that asks a model', () => {
   }
 
   it('keeps the key where nothing of the pull request runs', () => {
-    expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds).fill('secrets.OLLAMA_API_KEY'))
+    expect(text.match(/secrets\.\w+/g)).toEqual(Array(settings.rounds + 1).fill('secrets.OLLAMA_API_KEY'))
     expect(text).not.toContain('inherit')
     for (const [name, job] of jobs) {
-      const hasKey = name.startsWith('ask-')
+      const hasKey = name.startsWith('ask-') || name === 'remark'
       expect(job.environment, name).toBe(hasKey ? 'staging' : undefined)
       expect(JSON.stringify(job).includes('secrets.'), name).toBe(hasKey)
       if (!hasKey) continue
       expect(job.permissions).toEqual({ contents: 'read' })
-      expect(scripts(job).trim()).toBe('node scripts/integrate/ai/ask.js')
+      expect(scripts(job).trim()).toBe(`node scripts/integrate/ai/${name === 'remark' ? 'remark' : 'ask'}.js`)
       // Main's own files, and nothing of the pull request on the disk.
       expect(checkedOut(job)).toEqual([MAIN])
     }
