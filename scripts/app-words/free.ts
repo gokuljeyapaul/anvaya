@@ -146,9 +146,11 @@ function modelsFor({ settings, say, send }: Job) {
     say(apiKey ? 'Only a person runs this, at their own computer.' : 'OLLAMA_API_KEY is missing.')
     return null
   }
-  const of = (setting: string, usual: string) =>
-    createOllamaAppWords({ apiKey, send, model: [settings[setting], usual].find(Boolean) ?? usual })
-  return { first: of('OLLAMA_APP_MODEL', FIRST_MODEL), second: of('OLLAMA_APP_READER', SECOND_MODEL) }
+  const modelIn = (setting: string, usual: string) => [settings[setting], usual].find(Boolean) ?? usual
+  return {
+    first: createOllamaAppWords({ apiKey, send, model: modelIn('OLLAMA_APP_MODEL', FIRST_MODEL) }),
+    second: createOllamaAppWords({ apiKey, send, model: modelIn('OLLAMA_APP_READER', SECOND_MODEL), effort: 'none' }),
+  }
 }
 
 const partOf = (text: Text, form: string): string =>

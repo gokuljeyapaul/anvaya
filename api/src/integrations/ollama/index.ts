@@ -21,14 +21,20 @@ export const createOllamaStory = (needs: OllamaNeeds): StoryPort =>
   createStoryReader(async (input) => answerIn(await ask(needs, asMessages(input))))
 
 /** For the public words of the app, which are nobody's story. */
-export const createOllamaAppWords = (needs: OllamaNeeds): AppWordsPort =>
+export const createOllamaAppWords = (needs: OllamaNeeds & { effort?: 'none' }): AppWordsPort =>
   createAppWordsBy({
     mostPaise: () => 0,
     ask: async ({ format, ...question }) => ({
-      answer: answerIn(await ask(needs, { response_format: format, ...asMessages(question) })),
+      answer: answerIn(await ask(needs, bodyOf(question, format, needs.effort))),
       paise: 0,
     }),
   })
+
+/** Some models think for minutes first, unless they are told not to. */
+const bodyOf = (question: Parameters<typeof asMessages>[0], format: object, effort?: 'none') => ({
+  ...{ response_format: format, ...(effort && { reasoning_effort: effort }) },
+  ...asMessages(question),
+})
 
 async function ask({ apiKey, model, send }: OllamaNeeds, body: object): Promise<unknown> {
   const response = await send('https://ollama.com/v1/chat/completions', {

@@ -85,6 +85,23 @@ describe('having the app translated for free', () => {
     expect(said.join('\n')).toMatch(/1 .*doubt[^]*go: அனுப்பு[^]*அனுப்புங்கள்/u)
   })
 
+  it('counts no doubt that proposes what is there already', async () => {
+    const { sent, send } = both({ second: ({ text = '' }) => doubt(` ${text}`) })
+    await translateApp(needs(send))
+    expect([sent.length, notes().doubts]).toEqual([2, {}])
+  })
+
+  it('has the reader answer without thinking first, which costs the shared service sixty times less', async () => {
+    const { send } = both()
+    const efforts: unknown[] = []
+    const looking: typeof fetch = (url, init) => {
+      efforts.push((JSON.parse(init?.body as string) as { reasoning_effort?: string }).reasoning_effort)
+      return send(url, init)
+    }
+    await translateApp(needs(looking))
+    expect(efforts).toEqual([undefined, 'none'])
+  })
+
   it('has a third wording read once more', async () => {
     const third = 'அனுப்பலாம்'
     const { sent, send } = both({
