@@ -86,6 +86,12 @@
     padding: 0 0 92px;
     background: var(--night);
   }
+  .first-look > .stage {
+    container-type: inline-size;
+  }
+  .first .heaven .top {
+    margin: 0;
+  }
   .first-look > .sky {
     padding: 12px var(--side) 0;
   }
@@ -94,7 +100,7 @@
     padding-bottom: 28px;
   }
   .first-look .shout {
-    --shout: min(12cqi, 11svh, 6rem);
+    --shout: min(19cqi, 11svh, 6rem);
   }
   .landscape > .beyond {
     padding: 0;

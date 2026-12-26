@@ -7,6 +7,7 @@ import { NewcomerForm } from '../parts/newcomer'
 import { NotNow, Page } from '../parts/page'
 import { ShareLink } from '../parts/share-link'
 import { NO_TAG, TagFields, tagFrom } from '../parts/tag'
+import { figureOf } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
 
 type Flow = ReturnType<typeof useInvite>[1]
@@ -45,6 +46,7 @@ function Whom({ state, flow }: { state: Extract<InviteState, { show: 'form' }>; 
     <Page
       title={copy.invite.title}
       back={`/circles/${circle.id}`}
+      family={circle.members.map(figureOf)}
       scene={<p>{copy.invite.into({ circle: circle.name })}</p>}
     >
       {notJoined.length > 0 && (

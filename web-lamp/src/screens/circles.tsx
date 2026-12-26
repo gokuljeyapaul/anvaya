@@ -8,6 +8,11 @@ import { Link } from '../../../web-grey/src/router'
 
 type Flow = ReturnType<typeof useHome>[1]
 
+/** Each of them once, although they may be in several circles. */
+const everybodyIn = (circles: CircleAtHome[]) => [
+  ...new Map(circles.flatMap(({ members }) => members).map((one) => [one.id, figureOf(one)])).values(),
+]
+
 export function CirclesScreen() {
   const copy = useWords()
   const [state, flow] = useHome()
@@ -17,6 +22,7 @@ export function CirclesScreen() {
     <Page
       title={copy.circles.title}
       back="/"
+      family={everybodyIn(circles)}
       scene={<p>{circles.length === 0 ? copy.home.noCircles : copy.circles.order}</p>}
     >
       <p role="alert">{pinning.is === 'refused' && copy.circles.trouble[pinning.why]}</p>

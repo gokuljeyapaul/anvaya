@@ -58,7 +58,12 @@ export function Lit({ children, label }: { children: ReactNode; label?: string }
 /** Half of the light over the edge of the page, and somebody in it who looks at the title. Alone, it waits for somebody. */
 export function Rise({ figure, isForRoom = false }: { figure?: Figure | undefined; isForRoom?: boolean }) {
   return (
-    <svg className={`rise ${isForRoom ? 'for-room' : ''}`} viewBox="0 0 200 178" aria-hidden="true">
+    <svg
+      className={`rise ${isForRoom ? 'for-room' : ''}`}
+      viewBox="0 0 200 178"
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+    >
       <Moon x={100} y={98} r={96} />
       {figure && <OnStage figure={figure} x={102} y={246} size={208 / CAST[figure].tall} isTurned />}
     </svg>

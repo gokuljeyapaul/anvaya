@@ -6,6 +6,7 @@ import { onDay } from '../../../web-grey/src/dates'
 import { CheckNote } from '../parts/check-note'
 import { Phase } from '../parts/lit'
 import { NotNow, Page } from '../parts/page'
+import { figureFrom } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
 
 /** What somebody sent that hasn't arrived everywhere. */
@@ -14,10 +15,14 @@ export function LettersScreen() {
   const [state, flow] = useLettersOut()
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const { letters, members } = state.data
+  const toWhom = [
+    ...new Map(letters.flatMap(({ travelsTo }) => travelsTo).map(({ person }) => [person.personId, person])).values(),
+  ]
   return (
     <Page
       title={copy.letters.title}
       back="/"
+      family={toWhom.map((person) => figureFrom(members, person))}
       scene={<p>{letters.length === 0 ? copy.letters.none : copy.letters.text}</p>}
     >
       <ul className="lines">

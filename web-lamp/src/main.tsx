@@ -8,6 +8,7 @@ import './look/home.css'
 import './look/people.css'
 import './look/told.css'
 import './look/parts.css'
+import './look/choosing.css'
 import './look/theatre.css'
 import './look/wide.css'
 
