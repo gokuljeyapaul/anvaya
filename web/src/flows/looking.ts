@@ -10,6 +10,18 @@ export interface Kept {
   rings: (is: boolean) => void
 }
 
+/** Of a flow with a list of what others shared, which says what is new. */
+export interface KeptList extends Kept {
+  /** They have opened or heard something, maybe beside this list. */
+  seen: () => void
+}
+export const asList = (kept: Kept): KeptList => ({
+  ...kept,
+  seen() {
+    kept.look(false)
+  },
+})
+
 /** As often as a flow asks by itself for what others do, when nothing rings. */
 const NEWS_MS = 10_000
 const RUNG_MS = 60_000

@@ -2,6 +2,7 @@ import { createClient } from '../api/client'
 import type { Call, ClientOptions } from '../api/client'
 import { createTruePage } from '../changes/true-page'
 import { createChildsPhone } from './childs-phone'
+import { createKeptTyping } from './kept-typing'
 import { createOverheard } from './overheard'
 
 const BASE_URL = '/api'
@@ -25,3 +26,6 @@ export const backend = (secrets: Pick<ClientOptions, 'linkToken' | 'invitationTo
 export const call = backend()
 /** One for the whole page, however many flows are open. */
 export const truePage = createTruePage({ call, overheard, childsPhone })
+overheard.watchSeen(truePage.seen)
+/** From the beginning, or it wouldn't know whose it is. */
+export const keptTyping = createKeptTyping({ address: () => window.location.pathname, overheard })
