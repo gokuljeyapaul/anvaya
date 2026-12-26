@@ -12,8 +12,10 @@ export function SharedScreen({ state: { things, circles }, back }: { state: Shar
   const namesOf = ({ circleIds }: SharedThing) =>
     new Intl.ListFormat('en-GB').format(circles.filter(({ id }) => circleIds.includes(id)).map(({ name }) => name))
   const isLetter = things.some(({ kind }) => kind === 'letter')
+  const isOut = things.some(({ check }) => check === null || check.status === 'fine')
+  const kind = isLetter ? 'letter' : 'post'
   return (
-    <Page title={en.post.shared.title[isLetter ? 'letter' : 'post']}>
+    <Page title={en.post.shared.title[isOut ? kind : 'held']}>
       {things.map((thing) => (
         <section key={thing.id} className="col" data-step="post.done">
           <CheckNote check={thing.check} words={en.check} />

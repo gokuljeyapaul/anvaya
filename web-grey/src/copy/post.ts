@@ -83,7 +83,7 @@ export const post = {
       failed: `${FAILED} Everything is still here.`,
     } satisfies Record<PostTrouble, string>,
     shared: {
-      title: { post: 'Shared', letter: 'On its way' },
+      title: { post: 'Shared', letter: 'On its way', held: 'Only you see it for now' },
       with: (names: string) => `With ${names}`,
       lands: (day: string) => `It comes on ${day}.`,
       takeBack: 'You can still open it, and take it back until then.',
@@ -124,10 +124,10 @@ export const post = {
       failed: `${FAILED} Nothing has changed.`,
     } satisfies Record<ChangeTrouble, string>,
     status: {
-      on_its_way: (day: string) => `comes on ${day}`,
-      waits_for_you: () => "waits until you have said that it's really them",
-      landed: () => 'has arrived',
-      not_delivered: () => "wasn't delivered",
+      on_its_way: (day: string) => `gets it on ${day}`,
+      waits_for_you: () => "gets it once you have said that it's really them",
+      landed: () => 'has it',
+      not_delivered: () => "didn't get it",
     },
     translate: 'Read it in my language',
     translated: 'Translated by AI, which can be wrong. The letter itself is above.',

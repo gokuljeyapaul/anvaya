@@ -1,11 +1,11 @@
-import type { ReadingState, ReadingTrouble } from '../../../web/src/flows'
+import type { Readable, ReadingState, ReadingTrouble } from '../../../web/src/flows'
 import { en } from '../copy/en'
 import { SignInForm } from './sign-in-form'
 
 interface ReadForMeProps {
   reading: ReadingState
   way: 'say' | 'page'
-  flow: { read: () => Promise<void>; allowAi: () => Promise<void> }
+  flow: { read: (what: Readable) => Promise<void>; allowAi: () => Promise<void> }
 }
 
 /** AI writes it down or types it out, only when they ask for it. */
@@ -45,8 +45,12 @@ function Read({ way, flow, why }: Omit<ReadForMeProps, 'reading'> & { why?: Read
   return (
     <div className="col">
       <p role="alert">{why && en.post.notRead[why]}</p>
-      {why === 'signed_out' && <SignInForm done={() => void flow.read()} />}
-      <button className="big quiet" onClick={() => void flow.read()} data-step="post.read">
+      {why === 'signed_out' && <SignInForm done={() => void flow.read(way === 'say' ? 'voice' : 'page')} />}
+      <button
+        className="big quiet"
+        onClick={() => void flow.read(way === 'say' ? 'voice' : 'page')}
+        data-step="post.read"
+      >
         {en.post.read[way]}
       </button>
       <p className="small soft">{en.post.readNote}</p>
