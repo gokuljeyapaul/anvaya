@@ -276,4 +276,4 @@ An adult can post, or send a letter, for a child whose profile they keep: `POST 
 - `POST /child-sessions/current/closure` takes `proof`: `{ password }` or `{ passkey }`. For a passkey, first `POST /child-sessions/current/closure/options`.
 - If the profile goes while the view is open, the phone gets `sign_in_required`. It never becomes the adult's again without signing in.
 - Signing in on a phone that is signed in already ends its old session. If that one has become a child's view meanwhile, the answer is `child_view_open` and the new session ends instead. If it has been replaced meanwhile, it is `sign_in_required`.
-- `scenes` holds only an approved puppet show, and is empty without one. This is an alpha feature, and a screen has to say so.
+- `scenes` holds only an approved puppet show, and is empty without one. `startMs` in each says when its first word is said in the recording, and is left out where that isn't known. Nothing else is told about the words' times. This is an alpha feature, and a screen has to say so.
