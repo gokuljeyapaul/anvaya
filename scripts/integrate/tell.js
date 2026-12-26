@@ -113,7 +113,10 @@ async function tell() {
 }
 
 const standing = await standingStill()
-if (setting('MAY') === 'write' && standing === 'write') await comment(withNote(before, NOTES.write))
+if (standing === 'unknown') {
+  process.exitCode = 1
+  await comment(withNote(before, NOTES.unknown))
+} else if (setting('MAY') === 'write' && standing === 'write') await comment(withNote(before, NOTES.write))
 else if (setting('MAY') === 'write' || standing !== 'owners')
   print('This isn’t for owners any more, or there is a newer commit.')
 else if (madeBy(before) > Number(setting('GITHUB_RUN_ID'))) print('A newer run has told already.')

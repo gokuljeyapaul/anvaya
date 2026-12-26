@@ -41,6 +41,15 @@ describe('attacks on who may', () => {
     expect(outputs).toMatchObject({ may: 'write', number: '12' })
   })
 
+  it('an owner hears the true reason when GitHub refuses to say who pushed, and the run is no success', async () => {
+    const known = { roles, pull, fails: /activity/ }
+    expect((await run('may', { ...labeled, known })).outputs).toMatchObject({ may: 'write', number: '12' })
+    const { code, now } = await run('tell', { ...labeled, known, env: { MAY: 'write' } })
+    expect(now.comments[0]?.body).toMatch(/GitHub didn’t say who pushed/)
+    expect(now.comments[0]?.body).not.toMatch(/Only owners/)
+    expect(code).toBe(1)
+  })
+
   it('goes by the newest commit and whoever pushed that, not by an old message', async () => {
     const newer = { ...pull, head: { ...head, sha: 'fedcba9876' } }
     const by = (login: string) => ({ roles, pull: newer, pushes: pushedBy(login, 'fedcba9876') })

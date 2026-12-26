@@ -110,6 +110,53 @@ The name of a field may be on the field itself, or on what is around it.
 
 `data-needs-backend="..."` marks something that is drawn and that the backend can't do yet. Its value says what the screen needs, in plain words, and becomes an issue. Such a thing never pretends to work.
 
+### Rules of thumb for a design
+
+- **Import the flows** from `web/src/flows` by a relative path. In `web-grey/src/screens/` that is `'../../../web/src/flows'`.
+- **From screen to screen** is the design's own choice. Only `/` and the [addresses below](#addresses-the-backend-already-links-to) are fixed. Whoever goes on to asking takes the person along: `useAsk({ personId, circleId, words })`. From listening, these are `thread.teller.personId`, `thread.circleId` and, for the idea from AI, `nextQuestion`.
+- **One hook can be several screens.** `useAsk` covers asking and what comes after sending, at `state.show === 'sent'`.
+- **Signed out in the middle:** show your own sign-in form, made with `useSignIn`, on the same page. Its button does `await signIn.signIn(email, password)`, and when `signIn.now().show` is `signed_in` then, it calls `flow.open()` for the whole page, or `flow.send()` when only sending was refused. That needs no effect. What they wrote or recorded is still there. Don't go to another address for it.
+- **Every page trouble except `signed_out` and `not_found` has a "Try again"** that calls `flow.open()`.
+- **Without a story,** at `no_story_yet`, no `listen.*` step has to be there. They come with `story`.
+- **`ask.who` may be missing** once somebody is chosen, because there is nothing left to tap. The people may stay on the screen, to choose somebody else.
+- **A thing without a name in the tables,** such as "Say it again", "Share" or "Try again", needs none. Don't make one up.
+- **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
+- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most.
+- `shareLink(url, text)` needs both, and says what came of it.
+
+### Words for what went wrong
+
+Any design may use these, or better ones that are as plain. The flow's name for it is never shown.
+
+| Where               | Name               | Words                                                                                        |
+| ------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| Anywhere            | `offline`          | No connection. Please try again.                                                             |
+|                     | `signed_out`       | You were signed out. Please sign in again.                                                   |
+|                     | `not_found`        | This isn't there, or it isn't open to you.                                                   |
+|                     | `failed`           | That didn't work. Please try again in a moment.                                              |
+| Signing in          | `wrong`            | That email and password don't go together. Please check both.                                |
+|                     | `too_many_tries`   | Too many wrong tries today. Please come back tomorrow.                                       |
+| Asking              | `check_needed`     | [What is shared is checked first](#what-is-shared-is-checked-first), with "I agree. Send it" |
+|                     | `too_many_links`   | That's all the private links for today. You can ask them tomorrow, or today if they join.    |
+|                     | `links_full`       | Your private links have brought as much as we can keep. You can still ask them if they join. |
+|                     | `too_many_files`   | You have sent as much as one can in a day. Try again tomorrow, or write it instead.          |
+|                     | `storage_full`     | There is no more room for your recordings. Delete one first, or write it instead.            |
+|                     | `too_long`         | That is too long to send. Please record a shorter one.                                       |
+|                     | `said_not_them`    | You said that this isn't them, so you can't send them anything private.                      |
+|                     | `you_blocked_them` | You have blocked them, so you can't send them anything.                                      |
+| Recording           | `tooShort`         | That was too short. Tap once, talk, and tap again.                                           |
+|                     | `no_microphone`    | We can't hear you. Allow the microphone for this page, and tap again.                        |
+| Playing             | `still_working`    | The sound is still being made ready. Try again in a moment.                                  |
+|                     | `tap_again`        | Ready. Tap once more to listen.                                                              |
+| No words of a story | `waiting`          | The words are being written down. You can listen already.                                    |
+|                     | `failed`           | The words couldn't be written down. The recording is all here.                               |
+|                     | `daily_limit`      | The words come on another day. You can listen already.                                       |
+|                     | `too_long`         | The recording is kept. It is too long to write down.                                         |
+|                     | `unknown_length`   | The recording is kept. It can't be written down.                                             |
+|                     | `not_allowed`      | Only the voice, without written words.                                                       |
+
+After the words for `held`, `about` can add one sentence: "It sounded as if it was about …, and we are often wrong about that." Say "something sexual" for `sexual`, "a private picture" for `intimate`, "violence" for `violence`, "a threat" for `threats` and "somebody asking for money or secrets" for `fraud`. For anything else, leave the sentence out.
+
 ## Addresses the backend already links to
 
 Changing one of these breaks links that people hold. Whatever follows `#` is a secret: read it, then take it out of the address bar.

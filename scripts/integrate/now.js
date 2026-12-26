@@ -1,4 +1,4 @@
-import { ask, event, setting } from './github.js'
+import { ask, event, print, setting } from './github.js'
 import { isAskedFor, peopleIn, standingOf } from './who-may.js'
 
 /** @param {string} login */
@@ -12,16 +12,19 @@ const look = (login) => ask('GET', `/collaborators/${encodeURIComponent(login)}/
  */
 async function whoPushed({ ref, sha }) {
   const { status, body } = await ask('GET', `/activity?ref=${encodeURIComponent(`refs/heads/${ref}`)}&per_page=100`)
-  if (status !== 200 || !Array.isArray(body)) return null
+  if (status !== 200 || !Array.isArray(body)) {
+    print(`GitHub answered ${String(status)} when asked who pushed.`)
+    return null
+  }
   const login = body.find(({ after }) => after === sha)?.actor?.login
   return typeof login === 'string' ? login : null
 }
 
 /**
- * The pull request as it is at this moment, and what everybody behind it may do here: `owners`, `write` or `none`. What
- * GitHub told the run can be weeks old when somebody runs it again, so of that only the action and the people count.
+ * The pull request as it is at this moment, and what everybody behind it may do here: `owners`, `write` or `none`, or
+ * `unknown` when only the one who pushed isn't known. What GitHub told the run can be weeks old when somebody runs it again, so of that only the action and the people count.
  *
- * @returns {Promise<{ standing: 'owners' | 'write' | 'none', action: string, pull: any }>}
+ * @returns {Promise<{ standing: 'owners' | 'write' | 'none' | 'unknown', action: string, pull: any }>}
  */
 export async function askNow() {
   const told = event()
@@ -36,7 +39,7 @@ export async function askNow() {
   const pushed = await whoPushed(pull.head)
   const standing = await standingOf(pushed === null ? people : [...new Set([...people, pushed])], look)
   // Everybody we know is an owner, but somebody we don't know pushed. That starts nothing, and is said.
-  return { standing: standing === 'owners' && pushed === null ? 'write' : standing, action, pull }
+  return { standing: standing === 'owners' && pushed === null ? 'unknown' : standing, action, pull }
 }
 
 /**
