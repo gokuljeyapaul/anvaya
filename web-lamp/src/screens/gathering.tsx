@@ -1,8 +1,8 @@
 import type { ThreadCard, ThreadId } from '@anvaya/shared'
 import { useEffect, useRef } from 'react'
-import { nameIn, useGathering } from '../../../web/src/flows'
+import { isKnown, nameIn, useGathering } from '../../../web/src/flows'
 import type { GatheringPage, Part } from '../../../web/src/flows'
-import { useWords } from '../copy'
+import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
 import { StoppedNote, StopTroubleNote } from '../parts/calm'
 import { NotNow, Page } from '../parts/page'
@@ -139,14 +139,19 @@ function WaitsForMe({ page: { waitsForMe, parts, members } }: Pick<Props, 'page'
   )
 }
 
-/** Before it opens, or while it is checked or closed, nobody else knows of it. */
-const isKnown = (question: Part['question']) =>
-  question?.opensAt === undefined && (question?.check?.status ?? 'fine') === 'fine'
+/** Their child, or somebody else's, isn't in this circle any more. */
+function KeptBack() {
+  const [{ words: copy, langs }] = useLanguage()
+  return (
+    <p className="plainly" role="status" lang={langs.ask.trouble.kept_back} data-step="gathering.kept-back">
+      {copy.ask.trouble.kept_back}
+    </p>
+  )
+}
 
 function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isMain: boolean; isRepeated?: boolean }) {
   const copy = useWords()
-  const { thread, question, mayHandOver, mayTell } = part
-  const isWaiting = part.isWaiting && isKnown(question)
+  const { thread, question, story, mayTell } = part
   const isMine = page.waitsForMe?.threadId === thread.id
   return (
     <>
@@ -156,18 +161,26 @@ function One({ part, page, flow, isMain, isRepeated }: Props & { part: Part; isM
           {copy.gathering.tellToo}
         </Link>
       )}
-      {isWaiting && !isMine && (
-        <div className="plainly" data-step="gathering.waiting-for">
-          <h2>{copy.gathering.waitingFor({ name: nameIn(page.members, thread.teller) ?? copy.somebody })}</h2>
-          <p className="soft">{copy.gathering.waitingText}</p>
-          {mayHandOver && (
-            <Link to={`/ask?insteadOf=${thread.id}`} className="press other" data-step="gathering.somebody-else">
-              {copy.gathering.somebodyElse}
-            </Link>
-          )}
-        </div>
-      )}
+      {question?.isKeptBack && !story && <KeptBack />}
+      {!isMine && <Waiting part={part} page={page} />}
     </>
+  )
+}
+
+/** Nobody is waited for while nobody knows of the question. */
+function Waiting({ part: { thread, question, isWaiting, mayHandOver }, page }: { part: Part; page: GatheringPage }) {
+  const copy = useWords()
+  if (!isWaiting || (question && !isKnown(question))) return null
+  return (
+    <div className="plainly" data-step="gathering.waiting-for">
+      <h2>{copy.gathering.waitingFor({ name: nameIn(page.members, thread.teller) ?? copy.somebody })}</h2>
+      <p className="soft">{copy.gathering.waitingText}</p>
+      {mayHandOver && (
+        <Link to={`/ask?insteadOf=${thread.id}`} className="press other" data-step="gathering.somebody-else">
+          {copy.gathering.somebodyElse}
+        </Link>
+      )}
+    </div>
   )
 }
 
