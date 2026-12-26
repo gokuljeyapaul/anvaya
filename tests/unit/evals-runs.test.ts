@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { compareRuns } from '../../evals/runs/compare'
 import { pageOf } from '../../evals/runs/page'
-import { runOf, seenIn } from '../../evals/runs/run'
+import { keepRun, lastRun, runOf, seenIn } from '../../evals/runs/run'
 import { summaryOf } from '../../evals/runs/summary'
 import type { Answered } from '../../evals/support/ask'
 import { check } from '../../evals/support/check'
@@ -38,6 +41,24 @@ describe('two runs', () => {
     expect(text).toMatch(/True to the story \| 0\.0% \| 0% to 80% \| -100\.0 \| 1 of 1 \| Tamil, 0\.0%/u)
     expect(text).toContain('**Worse than on main: 1**')
     expect(summaryOf(runWith(answered('mango', 1)), null)).toContain('Main could not be compared')
+  })
+
+  it('are kept until ten newer ones have come, and nothing else in the folder is touched', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'evals-'))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+      rmSync(folder, { recursive: true })
+    })
+    vi.stubEnv('EVALS_FOLDER', folder)
+    const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`
+    keepRun({ ...runWith(), at: at(1) })
+    writeFileSync(join(folder, '.runs', 'notes.json'), '')
+    for (let day = 2; day <= 12; day += 1) keepRun({ ...runWith(), at: at(day) })
+    const left = readdirSync(join(folder, '.runs')).toSorted()
+    expect(left).toHaveLength(11)
+    expect(left[0]).toContain('2026-12-03')
+    expect(left).toContain('notes.json')
+    expect(lastRun()?.at).toBe(at(12))
   })
 
   it('never let what an AI wrote become part of the page', () => {

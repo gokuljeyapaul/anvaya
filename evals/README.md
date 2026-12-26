@@ -16,7 +16,7 @@ Name a job, a story or both to ask less: `npm run evals:live -- captions rasam`.
 
 `-- --group kind` and `-- --language tamil` choose a part of the cases, and then nothing passes or fails.
 
-Every run is kept in `evals/.runs`, which git ignores: each question, answer, check and verdict, with its model, version of the instructions, tokens, time and price. It also writes `latest.html`, a page that shows the run and what got better or worse since the last one. `-- --against <file>` compares with another. A pull request shows the groups and what changed against main in the summary of its `checks`.
+The last ten runs are kept in `evals/.runs`, which git ignores: each question, answer, check and verdict, with its model, version of the instructions, tokens, time and price. It also writes `latest.html`, a page that shows the run and what got better or worse since the last one. `-- --against <file>` compares with another. A pull request shows the groups and what changed against main in the summary of its `checks`.
 
 After changing a prompt, its recordings are out of date and `npm run evals` fails until the question is asked again.
 

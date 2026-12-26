@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { Language } from '@anvaya/shared'
 import type { Exam } from '../judges/exam'
 import type { Row } from '../marks'
@@ -49,22 +49,30 @@ export function runOf(families: Answered[], rest: Pick<Run, 'isPart' | 'cases' |
   return { format: FORMAT, at: new Date().toISOString(), groups: groupScores(families), ...rest }
 }
 
-/** Keeps it, and says where. */
+/** Each takes about a megabyte. */
+const MOST_KEPT = 10
+
+/** Keeps it, without the oldest ones, and says where. */
 export function keepRun(run: Run): URL {
   const folder = kept('.runs')
   mkdirSync(folder, { recursive: true })
   const file = new URL(`${run.at.replaceAll(':', '-')}.json`, folder)
   writeFileSync(file, JSON.stringify(run))
+  for (const old of newestFirst().slice(MOST_KEPT)) rmSync(new URL(old, folder))
   return file
 }
+
+/** Their names begin with the time. Anything else in the folder is left alone. */
+const newestFirst = () =>
+  readdirSync(kept('.runs'))
+    .filter((name) => /^\d{4}-\d\d-\d\dT.+Z\.json$/u.test(name))
+    .toSorted()
+    .toReversed()
 
 /** The newest that we kept. Null when there is none. */
 export function lastRun(): Run | null {
   try {
-    const [newest] = readdirSync(kept('.runs'))
-      .filter((name) => name.endsWith('.json'))
-      .toSorted()
-      .toReversed()
+    const [newest] = newestFirst()
     return newest === undefined ? null : readRun(new URL(newest, kept('.runs')))
   } catch {
     return null
