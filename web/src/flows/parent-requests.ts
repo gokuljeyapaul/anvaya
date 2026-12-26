@@ -2,7 +2,7 @@ import type { ChildId, CircleId, ParentRequest } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import { createPage, troubleWith } from './page'
-import type { PageFlow, PageState, PageTrouble, Refused } from './page'
+import type { KeptPage, PageState, PageTrouble, Refused } from './page'
 
 /**
  * `guardian`: they haven't said that they are the parent or guardian. `full`: they look after 12 already. `look_again`: it
@@ -20,7 +20,7 @@ export interface ParentRequestsPage extends Did {
   requests: ParentRequest[]
 }
 
-export interface ParentRequestsFlow extends PageFlow<ParentRequestsPage> {
+export interface ParentRequestsFlow extends KeptPage<ParentRequestsPage> {
   /** `circleIds`: those that they switched on. The child goes from every other, so begin with all of them off, and say so. */
   agree: (childId: ChildId, yes: { isGuardian: boolean; circleIds: CircleId[] }) => Promise<boolean>
   refuse: (childId: ChildId) => Promise<boolean>
@@ -57,6 +57,7 @@ export function createParentRequests(call: Call): ParentRequestsFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
+    kept: page.kept,
     async agree(childId, { isGuardian, circleIds }) {
       if (!isGuardian) {
         said.set({ isWorking: false, trouble: 'guardian', did: null })

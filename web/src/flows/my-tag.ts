@@ -3,7 +3,7 @@ import { NewTag } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import { createPage, troubleWith } from './page'
-import type { PageFlow, PageState, PageTrouble, Refused } from './page'
+import type { KeptPage, PageState, PageTrouble, Refused } from './page'
 import { together } from './together'
 
 /** `words`: none, more than 40 letters, or a link. */
@@ -33,7 +33,7 @@ export interface MyTagPage extends Did {
   children: NamedChild[]
 }
 
-export interface MyTagFlow extends PageFlow<MyTagPage> {
+export interface MyTagFlow extends KeptPage<MyTagPage> {
   /** Yes to what was suggested. */
   agree: () => Promise<boolean>
   /** Everybody in this circle reads it, and nobody in another one. */
@@ -100,6 +100,7 @@ export function createMyTag(call: Call, circleId: CircleId): MyTagFlow {
     watch: state.watch,
     open: page.open,
     close: page.close,
+    kept: page.kept,
     say,
     async agree() {
       const seen = page.now()

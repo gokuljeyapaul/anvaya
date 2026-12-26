@@ -3,6 +3,7 @@ import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
 import { nameIn } from './home'
+import type { Kept } from './looking'
 import { createPage, troubleWith } from './page'
 import type { PageState, PageTrouble, Refused } from './page'
 import { together } from './together'
@@ -40,6 +41,7 @@ export type ChildCirclesState = PageState<ChildCirclesPage> | { show: 'stepped_b
 export interface ChildCirclesFlow extends Flow<ChildCirclesState> {
   open: () => Promise<void>
   close: () => void
+  kept: Kept
   /** Say before that everybody there will see the nickname, and which of its parents are there. */
   allow: (circleId: CircleId) => Promise<boolean>
   /** Say before that what was made for the child goes from there at once, and that a new yes brings nothing back. */
@@ -127,6 +129,7 @@ export function createChildCircles(call: Call, childId: ChildId, everyMs?: numbe
       if (steppedBack.now() === null) await page.open()
     },
     close: page.close,
+    kept: page.kept,
     allow: (circleId) => does(() => call('allowChild', { childId, circleId })),
     keepOut: (circleId) => does(() => call('keepChildOut', { childId, circleId })),
     askParent: (personId) => does(() => call('askParent', { childId, personId })),
