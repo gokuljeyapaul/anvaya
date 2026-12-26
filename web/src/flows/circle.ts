@@ -53,6 +53,7 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     // A side is new in the gathering of what it was added to.
     news = new Set(fresh.items.flatMap(({ threadId, sideOf }) => (sideOf ? [threadId, sideOf] : [threadId])))
     begin(page)
+    await lookFurtherBack(page)
     return { ok: true, data: { me, circle } }
   }
 
@@ -71,6 +72,26 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     const here = new Set(page.items.map(({ id }) => id))
     const older = entries.slice(entries.findIndex(({ id }) => id === last.id) + 1)
     entries = [...page.items, ...older.filter(({ id }) => !here.has(id))]
+  }
+
+  /** What was taken away goes from the older ones too. As far back as they have looked, and no further. */
+  async function lookFurtherBack(first: Page): Promise<void> {
+    const fresh = [...first.items]
+    let before = first.next
+    // They may ask for older ones meanwhile, so how far that is can grow.
+    while (before !== null && fresh.length < entries.length) {
+      const older = await call('seeCircleTimeline', { circleId, before })
+      if (!older.ok) return
+      const known = new Set(fresh.map(({ id }) => id))
+      const others = older.data.items.filter(({ id }) => !known.has(id))
+      if (others.length === 0) return
+      fresh.push(...others)
+      before = older.data.next
+    }
+    // What they are waiting for has its place after what is there now.
+    if (first.next === null || fresh.length === first.items.length || more.now() === 'loading') return
+    entries = fresh
+    next = before
   }
 
   const page = createPage(load, everyMs)

@@ -329,15 +329,15 @@ Anvaya clears up after itself in the database, in file storage and at outside se
 
 A storage and its database both hold the same made-up id. When they don't match, nothing is removed. Both also count the clean-ups. When the database has the lower number, it was put back from a backup, and nothing at all is removed until somebody confirms how many files look lost. Up to three lost files never stop a clean-up, unless the database knows of no file at all.
 
-| Kept for                                        | Setting               | To start with |
-| ----------------------------------------------- | --------------------- | ------------- |
-| Uploads never used                              | `KEEP_UNUSED_UPLOADS` | 1 day         |
-| Files that belong to nothing                    | `KEEP_LOST_FILES`     | 1 day         |
-| Links, invitations and wrong tries, once over   | `KEEP_ENDED_LINKS`    | 30 days       |
-| Events and AI jobs, once done                   | `KEEP_FINISHED_WORK`  | 7 days        |
-| Events and AI jobs that failed                  | `KEEP_FAILED_WORK`    | 30 days       |
-| Records of clean-ups, and of what each day cost | `KEEP_RECORDS`        | 90 days       |
-| Circles nobody has opened                       | `KEEP_QUIET_CIRCLES`  | `never`       |
+| Kept for                                                                         | Setting               | To start with |
+| -------------------------------------------------------------------------------- | --------------------- | ------------- |
+| Uploads never used                                                               | `KEEP_UNUSED_UPLOADS` | 1 day         |
+| Files that belong to nothing                                                     | `KEEP_LOST_FILES`     | 1 day         |
+| Links, invitations and wrong tries, once over, and which things a phone has sent | `KEEP_ENDED_LINKS`    | 30 days       |
+| Events and AI jobs, once done                                                    | `KEEP_FINISHED_WORK`  | 7 days        |
+| Events and AI jobs that failed                                                   | `KEEP_FAILED_WORK`    | 30 days       |
+| Records of clean-ups, and of what each day cost                                  | `KEEP_RECORDS`        | 90 days       |
+| Circles nobody has opened                                                        | `KEEP_QUIET_CIRCLES`  | `never`       |
 
 ### 20. Ways in
 
@@ -577,6 +577,7 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Consent      | consent                                                                                                                               |
 | Sessions     | session, password_reset                                                                                                               |
 | Guessing     | guess                                                                                                                                 |
+| Sending      | sent_once                                                                                                                             |
 | Passkeys     | passkey, passkey_challenge, recovery_code, known_phone                                                                                |
 | Jobs         | job, spending, spending_share, served, derived (transcripts, translations, scenes, suggestions), letter_job, letter_made, reading_job |
 | Children     | child, child_shelf, child_view                                                                                                        |
