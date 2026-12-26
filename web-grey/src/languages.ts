@@ -12,7 +12,7 @@ const nameOf = (code: string, tag: string): string => {
 export const languagesIn = (tag: string) =>
   Language.options
     .map((code) => ({ value: code, name: nameOf(code, tag), order: nameOf(code, 'en').split(' · ').at(-1) ?? code }))
-    .toSorted((a, b) => a.order.localeCompare(b.order))
+    .sort((a, b) => a.order.localeCompare(b.order))
 
 /** The first of the phone's languages that Anvaya knows, or else English. */
 export function languageFor(phone: readonly string[]): Language {

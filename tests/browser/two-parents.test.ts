@@ -49,6 +49,16 @@ it('a child is seen in a circle once both who look after them have said yes', as
   expect(await paati.isThere('child.remove')).toBe(false)
   await told('Kamala', 'looks after her too, and has left the circle out')
 
+  await arjun.open(`${origin}/children/${child.id}`)
+  await arjun.sees('child.take-back-yes')
+  // Nobody sees her there yet, so there is nothing to stop.
+  expect(await arjun.isThere('child.keep-out')).toBe(false)
+  await arjun.taps('child.take-back-yes')
+  await arjun.sees('child.allow')
+  await arjun.taps('child.allow')
+  await arjun.sees('child.take-back-yes')
+  await told('Arjun', 'could take his yes back')
+
   await arjun.open(`${origin}/post?child=${child.id}`)
   await arjun.taps('post.way-write')
   await arjun.types('post.words', 'Her first tooth')

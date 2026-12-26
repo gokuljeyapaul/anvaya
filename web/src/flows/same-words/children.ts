@@ -20,7 +20,9 @@ export const children = {
     noHome: byPeople('Only somebody who runs a circle can add a child.'),
     nameHint: byPeople("What you call them at home. Please don't give their full name."),
     circles: byPeople('Who may see them?'),
-    circlesHint: byPeople('Everybody in a chosen circle will see the nickname. You can change it later.'),
+    circlesHint: byPeople(
+      'Everybody in a chosen circle will see the nickname. For things that only you should see, or only you and the other parent, make a small circle of your own. You can change this later.',
+    ),
     circlesNone: byPeople('Only you see them for now.'),
     guardian: byPeople('I am the parent or guardian of this child.'),
     make: byPeople('Add this child'),
@@ -83,7 +85,7 @@ export const children = {
     none: 'Nobody else for now.',
     is: {
       allowed: say('Everybody there sees the nickname {name}, and who the parents are.'),
-      waits_for_me: say('{who} has said yes. They see {name} there once you say yes too.'),
+      waits_for_me: say('{who} has said yes. People there see {name} once you say yes too.'),
       waits_for_other: say('You have said yes. It waits for a yes from {who}.'),
       out: say('Nobody there sees {name}.'),
       without_children: 'This is a circle without children.',
@@ -91,12 +93,16 @@ export const children = {
     notMine: 'You are not in this circle yourself.',
     allow: say('Yes, in {circle}'),
     means: 'After a yes, everybody there sees the nickname, and who the parents are.',
-    keepOut: say('Not in {circle} any more'),
+    /** While the other yes is missing: nobody sees the child there, so nothing has to be asked first. */
+    takeBackYes: 'Take my yes back',
+    keepOut: say('Stop showing in {circle}'),
     sure: {
-      title: say('Take {name} out of {circle}?'),
-      goes: say('Everything that was made for {name} goes from there at once. A new yes brings nothing back.'),
-      yes: 'Yes, take out',
-      no: 'No, leave it',
+      title: say('Stop showing {name} in {circle}?'),
+      goes: say(
+        "People there won't see the nickname any more, or what was posted for {name}. You keep what you posted, and can share it there again if you change your mind. Letters that have arrived and stories that were told stay, without the nickname.",
+      ),
+      yes: 'Yes, stop showing',
+      no: 'No, keep showing',
     },
     trouble: {
       ...COMMON,
@@ -112,7 +118,7 @@ export const children = {
     sure: {
       title: say('Ask {who} to look after {name} with you?'),
       asMuch: "They can then decide as much as you. Once they have said yes, you can't take that back.",
-      circles: say('They also say yes or no to each circle. {name} stays only where you both say yes.'),
+      circles: say('They also say yes or no to each circle. {name} is shown only where you both say yes.'),
       yes: say('Yes, ask {who}'),
       no: 'No, not now',
     },
@@ -132,7 +138,7 @@ export const children = {
     title: say('{who} asks you to look after {name} with them'),
     text: 'You then see the page of this child, and both of you decide.',
     circles: say('Where may others see {name}?'),
-    off: say('{name} goes at once from every circle that you leave out.'),
+    off: say('In every circle that you leave out, {name} is no longer shown.'),
     closed: 'A circle that is closed for now',
     waits: 'Nothing changes in a closed circle until it opens again.',
     yes: 'Yes, I look after them too',
