@@ -8,7 +8,7 @@ Country, language and time zone are three different things, and none of them say
 | **Language**  | Each profile has one. The words are in each design's `src/copy/`, one file for each language                                                           |
 | **Time zone** | Each profile has one, from the city its owner typed. It decides when a day begins and when a letter lands                                              |
 
-**To add a country,** add it to `contacts.json`, with its emergency number, and for each number where it is from and the day it was checked. A new helpline also needs its words in every copy file that has `help`. No screen changes. Never guess where somebody is.
+**To add a country,** add it to `contacts.json`, with its emergency number, and for each number where it is from. `checked` stays `null` until a person has opened those pages, and then has the day. A new helpline also needs its words in every copy file that has `help`. No screen changes. Never guess where somebody is.
 
 **To add a language,** a fluent speaker writes or checks its words. Until then it shows the English ones about help, and never a machine's.
 
