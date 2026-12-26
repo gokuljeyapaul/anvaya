@@ -14,6 +14,7 @@ export const letters: Job = {
     const { id, heldBack, text, from, to } = letter
     return {
       id,
+      language: to === 'en-IN' ? from : to,
       rows: ['letterFacts', 'letterWarmth'],
       heldBack,
       // Translating a character costs the same as saying it.
