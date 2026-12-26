@@ -14,7 +14,7 @@ export { forgetSafetyOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
 export type { SharedFile, Which } from './things'
-export { contentOf, holdThing, readThing } from './things'
+export { circlesOf, contentOf, holdThing, readThing } from './things'
 export { closeName } from './opening'
 export { holdCheck } from './reports'
 
@@ -22,7 +22,7 @@ export { holdCheck } from './reports'
  * Whatever others may see is looked at first, and what they say about it afterwards.
  * Owns: safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case.
  */
-export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look' | 'suspect'>) {
+export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 'look' | 'settleEverywhere'>) {
   const { db, messageMostSeconds, storyMostSeconds } = needs
   const checking = createChecking(needs)
   return {
@@ -32,9 +32,7 @@ export function createSafety(needs: CheckingNeeds & Omit<ReportsNeeds, 'open' | 
       ...needs,
       open: checking.open,
       look: (what) => checking.lookAgain(what),
-      suspect: (...said) => {
-        checking.suspect(...said)
-      },
+      settleEverywhere: checking.settleEverywhere,
     }),
     blocks: createBlocks(db),
     takingOut: createTakingOut(db),

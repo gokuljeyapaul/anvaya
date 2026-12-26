@@ -12,8 +12,7 @@ export interface DecidingNeeds {
   db: DatabasePort
   linkSecret: string
   tellAdmins: TellAdmins
-  safety: Pick<Checking, 'open' | 'everywhere' | 'tick'>
-  background: (work: Promise<void>) => void
+  safety: Pick<Checking, 'open' | 'everywhere' | 'settleEverywhere'>
   /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
   wake: () => void
 }
@@ -24,7 +23,7 @@ const MOST_DISPUTES = 2
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, linkSecret, tellAdmins, safety, background, wake }: DecidingNeeds) {
+export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
   /** False when it says something else by now. */
   async function apply(tx: DatabasePort, { what, content, why }: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const [check] = await tx.query<{ id: string; status: string }>(
@@ -51,21 +50,22 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, background,
     return true
   }
 
-  /** Copies of what a child case or an order is about open and close with it, wherever they are. */
-  async function decideCopies(caseId: string, decision: 'open' | 'closed'): Promise<void> {
-    const [found] = await db.query<Which & Pick<AdminCase, 'why'>>(
-      `select kind, thing_id as id, why from admin_case where id = $1 and why in ('child', 'order')`,
+  /**
+   * Copies of what a child case or an order is about open and close with it, wherever they are. The files are those that
+   * it had then: its author may have changed or deleted it since.
+   */
+  async function decideCopies(tx: DatabasePort, caseId: string, decision: 'open' | 'closed', now: string[] = []) {
+    const [found] = await tx.query<{ thingId: string; why: AdminCase['why']; paths: string[] }>(
+      `select thing_id as "thingId", why,
+              coalesce((select paths from child_case where id = child_case_id),
+                       array(select path from closed_file where because_of = thing_id and about is null)) as paths
+         from admin_case where id = $1 and why in ('child', 'order')`,
       [caseId],
     )
-    const thing = found && (await readThing(db, found))
-    if (!thing) return
-    const { everywhere } = safety
-    await everywhere[decision === 'open' ? 'open' : 'close'](
-      thing.files,
-      thing.id,
-      found.why === 'child' ? 'child_sexual' : null,
-    )
-    background(safety.tick())
+    if (!found) return
+    const paths = [...new Set([...found.paths, ...now])]
+    const about = found.why === 'child' ? 'child_sexual' : null
+    await safety.everywhere[decision === 'open' ? 'open' : 'close'](paths, found.thingId, about, tx)
   }
 
   return {
@@ -82,11 +82,12 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, background,
           caseId,
           decision,
         ])
+        await decideCopies(tx, caseId, decision)
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
       if (decided !== 'decided') return decided
-      await decideCopies(caseId, decision)
+      safety.settleEverywhere()
       wake()
       return decided
     },
@@ -107,6 +108,12 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, background,
           if (typeof held === 'string') throw new NotTheirs()
           await close(tx, what, checked, true)
           await tx.query(`update admin_case set decision = 'closed', stays_open = false where id = $1`, [id])
+          await decideCopies(
+            tx,
+            id,
+            'closed',
+            thing.files.map(({ path }) => path),
+          )
           await writeDown(tx, admin, 'took_order', held)
           return { id }
         })
@@ -114,7 +121,7 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, background,
           if (error instanceof NotTheirs) return 'not_yours_to_decide'
           throw error
         })
-      if (typeof taken !== 'string') await decideCopies(taken.id, 'closed')
+      if (typeof taken !== 'string') safety.settleEverywhere()
       return taken
     },
 

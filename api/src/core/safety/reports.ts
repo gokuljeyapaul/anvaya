@@ -8,11 +8,12 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
+import { createClosedFiles } from './closed-files'
 import { isName, reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
-import type { SharedFile, Thing, Which } from './things'
+import type { Thing } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -26,7 +27,7 @@ export interface ReportsNeeds {
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
-  suspect: (thing: Which, files: SharedFile[], by: PersonId, isSaidByTwo: boolean) => void
+  settleEverywhere: () => void
 }
 
 const DAILY_MAX = 10
@@ -40,7 +41,7 @@ const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
 export function createReports(needs: ReportsNeeds) {
-  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, suspect } = needs
+  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, settleEverywhere } = needs
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -61,24 +62,25 @@ export function createReports(needs: ReportsNeeds) {
   }
 
   /** Closes it when that is enough. What an admin let through stays, but they hear that it is said to be about a child. */
-  async function closeIfEnough(tx: DatabasePort, held: Held, category: SafetyCategory): Promise<Closed> {
+  async function closeIfEnough(tx: DatabasePort, by: PersonId, held: Held, category: SafetyCategory): Promise<Closed> {
     const { id, thing, seen, shown } = held
     const sayingSo = await sayItIsOfAChild(tx, seen, shown)
     if (sayingSo > 0) await keepForThePolice(tx, seen)
     if ((await decidedByAdmin(tx, thing.id, shown)) === 'open') {
       if (category === 'child_sexual') await tellOfReports(tx, tellAdmins, seen, shown)
-      return { again: false, kept: null }
+      return { again: false, kept: false }
     }
-    if (sayingSo === 0) return { again: await closeForReports(tx, held), kept: null }
+    if (sayingSo === 0) return { again: await closeForReports(tx, held), kept: false }
+    const closed = createClosedFiles(tx)
+    for (const { path } of seen.files) await closed.suspect({ path, thing: seen, by, isSaidByTwo: sayingSo > 1 })
     await tellOfReports(tx, tellAdmins, seen, shown)
-    const kept = { files: seen.files, isSaidByTwo: sayingSo > 1 }
-    if (isName(thing)) return { again: await closeForReports(tx, held), kept }
+    if (isName(thing)) return { again: await closeForReports(tx, held), kept: true }
     await tx.query(
       `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
         where id = $1`,
       [id],
     )
-    return { again: false, kept }
+    return { again: false, kept: true }
   }
 
   /** True when it has to be looked at again. */
@@ -106,9 +108,9 @@ export function createReports(needs: ReportsNeeds) {
     return isLook
   }
 
-  function goOn(by: PersonId, what: SafetyThing, { again, kept }: Closed): void {
+  function goOn(what: SafetyThing, { again, kept }: Closed): void {
     if (again) void look(what)
-    if (kept) suspect(what, kept.files, by, kept.isSaidByTwo)
+    if (kept) settleEverywhere()
   }
 
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
@@ -123,7 +125,7 @@ export function createReports(needs: ReportsNeeds) {
            where report.content <> excluded.content or ${rankOf('excluded')} > ${rankOf('report')}`,
         [held.id, by, category, held.shown, held.seen.files.map(({ path }) => path)],
       )
-      return closeIfEnough(tx, held, category)
+      return closeIfEnough(tx, by, held, category)
     })
 
   return {
@@ -143,7 +145,7 @@ export function createReports(needs: ReportsNeeds) {
         (outcome) => outcome !== 'not_found',
       )
       if (typeof saved === 'string') return saved
-      goOn(by, input.what, saved)
+      goOn(input.what, saved)
       wake()
       const after = await find(by, input.what)
       return after ? after.report : 'not_found'
@@ -200,7 +202,7 @@ interface Closed {
   /** Whether it has to be looked at again. */
   again: boolean
   /** What is kept for the police, and mustn't come back before it was looked at strictly. */
-  kept: { files: SharedFile[]; isSaidByTwo: boolean } | null
+  kept: boolean
 }
 
 interface Held {

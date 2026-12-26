@@ -64,8 +64,9 @@ it('letting one copy of a picture through opens nothing that an admin closed els
   await world.settle()
   for (const { id } of await casesOf(first.call)) must(await decide(first.call, id, 'closed'))
 
-  await picturePost(family, 'Mangoes')
+  const { postId: copy } = await picturePost(family, 'Mangoes')
   await world.settle()
+  must(await dispute(arjun.call, postOf(copy)))
   const copies = await casesOf(second.call)
   expect(copies).toHaveLength(1)
   for (const { id } of copies) must(await decide(second.call, id, 'open'))

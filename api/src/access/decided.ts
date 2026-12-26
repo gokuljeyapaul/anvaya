@@ -22,7 +22,7 @@ export async function isLetThrough(tx: DatabasePort, thingId: string, content: s
   if ((await decidedByAdmin(tx, thingId, content)) !== 'open') return false
   const closedLater = await tx.query(
     `select 1 from media join closed_file using (print) join admin_case other on other.thing_id = because_of
-      where path = any($3::text[]) and state = 'closed' and because_of <> $1 and other.decision = 'closed'
+      where media.path = any($3::text[]) and state = 'closed' and because_of <> $1 and other.decision = 'closed'
         and said_at > (select max(at) from admin_record join admin_case on admin_case.id = case_id
                         where thing_id = $1 and content = $2 and did = 'let_through')`,
     [thingId, content, paths],

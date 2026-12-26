@@ -27,8 +27,6 @@ const HELD_FROM = 0.8
 export const NOT_INTIMATE_UP_TO = 2
 
 export const CANT_BE_OPENED: Verdict = { verdict: 'held', about: null, help: false, sure: 10, intimate: 100 }
-/** What is known to be sexual with a child, wherever it comes up again. */
-export const KNOWN: Verdict = { ...CANT_BE_OPENED, about: 'child_sexual' }
 
 function mustBeUsable(chances: Chances): void {
   for (const about of SafetyCategory.options) {

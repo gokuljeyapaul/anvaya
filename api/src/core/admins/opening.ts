@@ -1,6 +1,6 @@
 import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
-import type { CheckedKind } from '../../access/safe'
 import type { DatabasePort } from '../../integrations/ports'
+import { circlesOf } from '../safety'
 import type { SharedFile, Which } from '../safety'
 
 /** Something as it was looked at, which may have changed since. */
@@ -18,16 +18,6 @@ export interface TellAdmins {
   again: (tx: DatabasePort, caseId: string) => Promise<void>
 }
 
-/** Where something is shared, as SQL. Expects its id as $2. */
-const CIRCLES: Record<CheckedKind, string> = {
-  post: 'select circle_id from post_circle where post_id = $2',
-  memory: 'select circle_id from memory_circle where memory_id = $2',
-  letter: 'select circle_id from letter where id = $2',
-  turn: 'select circle_id from thread join turn on turn.thread_id = thread.id where turn.id = $2',
-  person: 'select circle_id from circle_member where person_id = $2 and removed_at is null',
-  circle: 'select id from circle where id = $2',
-  invitation: 'select circle_id from invitation where id = $2',
-}
 /** The one that counts most comes last. */
 const WHYS: Why[] = ['disputed', 'reported', 'order', 'child']
 /** These stay when the thing has gone. */
@@ -48,7 +38,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
     const [opened] = await tx.query<{ id: string }>(
       `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
-              array(select by_id from report where check_id = looked.id and by_id is not null), array(${CIRCLES[kind]}), $9::text[]
+              array(select by_id from report where check_id = looked.id and by_id is not null), array(${circlesOf({ kind }, '$2')}), $9::text[]
          from (select 1) one left join safety_check looked on looked.thing_id = $2::uuid
        on conflict (thing_id, content) do update
          set why = case when array_position($8::text[], excluded.why) > array_position($8::text[], admin_case.why)

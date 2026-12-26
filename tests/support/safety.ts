@@ -200,9 +200,9 @@ export const WORDS: Record<string, Way> = {
 }
 
 export const postOf = (id: string): SafetyThing => ({ kind: 'post', id })
-export const picturePost = async ({ world, arjun, circle }: SafeFamily, seen: string) => {
-  const mediaId = await sends(world, arjun.call, badPicture(seen), { contentType: 'image/jpeg' })
-  return { mediaId, postId: await writes(arjun.call, 'Look at this', [circle], { mediaIds: [mediaId] }) }
+export const picturePost = async (family: SafeFamily, seen: string, by: Someone = family.arjun) => {
+  const mediaId = await sends(family.world, by.call, badPicture(seen), { contentType: 'image/jpeg' })
+  return { mediaId, postId: await writes(by.call, 'Look at this', [family.circle], { mediaIds: [mediaId] }) }
 }
 
 export const WAR = `The jackfruit war ${DOUBTFUL}`

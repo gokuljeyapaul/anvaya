@@ -1,14 +1,25 @@
 import { expect, it } from 'vitest'
 import { daysPass } from '../support/housekeeping'
+import { relativeIn } from '../support/circles'
 import { must } from '../support/people'
-import { mark, NOT_FOUND, picturePost, postOf, report, safeFamily } from '../support/safety'
+import { mark, NOT_FOUND, picturePost, postOf, report, safeFamily, takeBackReport } from '../support/safety'
+import type { SafeFamily } from '../support/safety'
 import { sharedTwice } from '../support/strangers'
-import { seePost } from '../support/timelines'
+import { seePost, sharePost } from '../support/timelines'
 
 /** SPEC 21.16: how far it reaches that somebody says a picture is sexual with a child. */
 const GREETING = 'Good morning with flowers'
 /** Fine by the usual mark, and not by the strictest. */
 const NOT_CLEARLY = `a child at the beach ${mark('child_sexual', 0.04)}`
+
+/** The same person in another circle too. */
+async function memberLike({ world, circle }: SafeFamily, person: string, circleId: string) {
+  const { rows } = await world.db.query<{ row: object }>(
+    'select to_jsonb(circle_member) as row from circle_member where person_id = $1 and circle_id = $2',
+    [person, circle.id],
+  )
+  return { ...rows[0]?.row, circle_id: circleId }
+}
 
 it('one false report closes what was reported, and nobody else’s greeting', async () => {
   const family = await safeFamily()
@@ -114,4 +125,36 @@ it('many reports use up nobody’s money for sharing', async () => {
   // Four looks at a picture, and four at its words, of which the last three were known.
   expect(rows.find(({ who }) => who === arjun.id)?.paise).toBe(21)
   for (const { id } of [meera, appa]) expect(rows.map(({ who }) => who)).not.toContain(id)
+})
+
+it('it doesn’t come from elsewhere to where it was reported', async () => {
+  const family = await safeFamily()
+  const { world, meera, appa, circle } = family
+  const { strangers, ours } = await sharedTwice(family, GREETING)
+  // Somebody of the family sings in the choir too.
+  const kavya = await relativeIn(world, circle, 'Kavya')
+  await world.db.query(
+    'insert into circle_member select * from jsonb_populate_record(null::circle_member, $1::jsonb)',
+    [JSON.stringify(await memberLike(family, kavya.id, strangers.circle.id))],
+  )
+  const { postId } = await picturePost({ ...family, arjun: kavya, circle: strangers.circle }, GREETING)
+  must(await report(meera.call, postOf(ours), 'child_sexual'))
+  await world.settle()
+  must(await seePost(strangers.ravi.call, postId))
+  must(await sharePost(kavya.call, postId, circle))
+  await world.settle()
+  expect(await seePost(appa.call, postId)).toEqual(NOT_FOUND)
+})
+
+it('a report that is taken back still counts, because somebody may have been pressed', async () => {
+  const family = await safeFamily()
+  const { world, meera } = family
+  const { strangers, ours, theirs } = await sharedTwice(family, GREETING)
+  const mine = must(await report(meera.call, postOf(ours), 'child_sexual'))
+  must(await takeBackReport(meera.call, mine.id))
+  must(await report(strangers.ravi.call, postOf(theirs), 'child_sexual'))
+  await world.settle()
+  const again = await strangers.share(GREETING)
+  await world.settle()
+  expect(await seePost(strangers.ravi.call, again)).toEqual(NOT_FOUND)
 })

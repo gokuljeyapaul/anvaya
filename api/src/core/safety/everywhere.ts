@@ -1,10 +1,9 @@
-import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { createClosedFiles } from './closed-files'
 import type { Due } from './closed-files'
 import type { Looking } from './looking'
 import { contentOf, holdThing, readThing, whatHolds } from './things'
-import type { SharedFile, Which } from './things'
+import type { Which } from './things'
 
 const OPEN = ['fine', 'reported']
 
@@ -27,42 +26,63 @@ export function createEverywhere(db: DatabasePort, looking: Looking, linkSecret:
     })
   }
 
-  async function settle(due: Due): Promise<void> {
-    const { print, becauseOf } = due
-    const known = await closed.find(print)
-    let isAnswered = true
-    let isOpen = !known?.isClosed
-    if (known && !known.isClosed && known.isSuspected) {
-      const verdict = await looking.strictly(print, becauseOf).catch(() => null)
-      isAnswered = verdict !== null
-      isOpen = verdict === 'fine'
-      await closed.noteStrictLook(print, isOpen)
-    }
-    // Nobody is looked at again for a picture of theirs: that is closed by itself.
-    for (const which of await whatHolds(db, print))
-      await lookAnew(which, isOpen ? ['held', 'unsure', 'disputed'] : OPEN)
-    await closed.done(due, isAnswered)
+  async function printOf(due: Due): Promise<string | null> {
+    if (due.print !== null) return due.print
+    const print = await looking.printAt(due.path)
+    if (print !== null) await closed.notePrint(due.path, print)
+    return print
   }
 
-  const say = async (files: SharedFile[], note: (print: string) => Promise<void>) => {
-    for (const file of files) await note(await looking.printOf(file))
-    // Whatever was shared before anybody knew its fingerprint.
-    for (const file of files) await looking.findCopies(file)
+  async function askAbout(print: string, becauseOf: string): Promise<'open' | 'closed' | 'no answer'> {
+    const known = await closed.find(print)
+    if (known?.isClosed) {
+      await closed.setSuspected(print, 'closed')
+      return 'closed'
+    }
+    const seen = known?.isSuspected ? await looking.strictly(print, becauseOf) : null
+    if (seen === null) return 'open'
+    await closed.setSuspected(print, seen === 'fine' ? 'suspected' : 'unclear')
+    if (seen === 'fine') return 'open'
+    return seen === 'no answer' ? seen : 'closed'
   }
+
+  /** False when somebody has to try again. */
+  async function settle(due: Due): Promise<boolean> {
+    const print = await printOf(due)
+    // A recording from before there was a list of files, which nobody else has.
+    if (print === null) return true
+    const areAllFound = await looking.findCopies(print)
+    const answer = await askAbout(print, due.becauseOf)
+    // Nobody is looked at again for a picture of theirs: that is closed by itself.
+    for (const which of await whatHolds(db, print)) await follow(which, answer === 'open')
+    return areAllFound && answer !== 'no answer'
+  }
+
+  async function follow(which: Which, isOpen: boolean): Promise<void> {
+    const thing = await readThing(db, which)
+    const paths = thing?.files.map(({ path }) => path) ?? []
+    const opens = isOpen && thing !== null && !(await closed.isReportedHere(paths, thing))
+    await lookAnew(which, opens ? ['held', 'unsure', 'disputed'] : OPEN)
+  }
+
+  const decide =
+    (state: 'closed' | 'fine') =>
+    async (paths: string[], becauseOf: string, about: 'child_sexual' | null, tx = db): Promise<void> => {
+      for (const path of paths) await createClosedFiles(tx).decide(path, becauseOf, state, about)
+    }
 
   return {
-    /** Somebody said that these are sexual with a child. */
-    suspect: (files: SharedFile[], becauseOf: string, by: PersonId, isSaidByTwo: boolean) =>
-      say(files, (print) => closed.suspect(print, becauseOf, by, isSaidByTwo)),
-    /** An admin closes them for good. Without `about` for an order, which makes no child case. */
-    close: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (print) => closed.decide(print, becauseOf, 'closed', about)),
+    /** An admin closes them for good. Without `about` for an order, which isn't about a child. */
+    close: decide('closed'),
     /** An admin takes back what was said because of this thing, and only that. */
-    open: (files: SharedFile[], becauseOf: string, about: 'child_sexual' | null) =>
-      say(files, (print) => closed.decide(print, becauseOf, 'fine', about)),
+    open: decide('fine'),
     /** All that has to open or close because of that. */
     async settle(): Promise<void> {
-      for (let due = await closed.takeDue(); due; due = await closed.takeDue()) await settle(due)
+      for (let due = await closed.takeDue(); due; due = await closed.takeDue()) {
+        // What storage doesn't give now, it gives later.
+        const isDone = await settle(due).catch(() => false)
+        await closed.done(due, isDone)
+      }
     },
   }
 }

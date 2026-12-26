@@ -19,6 +19,7 @@ import {
   seeCases,
   twoAdmins,
 } from '../support/safety'
+import type { Someone } from '../support/circles'
 import type { Checked, SafeFamily } from '../support/safety'
 import { changePost, deletePost, seePost, seesIn, writes } from '../support/timelines'
 
@@ -100,15 +101,18 @@ it('a picture that two reported so can be shared again once an admin has let it 
     return postId
   }
   const copies = [await share(), await share()] as const
-  for (const [at, one] of [meera, appa].entries()) {
-    must(await report(one.call, postOf(copies[at] ?? ''), 'child_sexual'))
-    await world.settle()
-  }
+  const reports = [meera, appa].map((one, at) => report(one.call, postOf(copies[at] ?? ''), 'child_sexual'))
+  for (const done of await Promise.all(reports)) must(done)
+  await world.settle()
   const looksOf = async (id: string) => must(await seePost(arjun.call, id))
   const other = await share()
   expect(await looksOf(other)).toMatchObject({ check: { status: 'held' } })
 
-  for (const { id } of must(await seeCases(call)).items) {
+  const cases = must(await seeCases(call)).items
+  expect(cases).toHaveLength(2)
+  for (const { id } of cases) {
+    // The other one still holds the same file.
+    expect(await looksOf(await share())).toMatchObject({ check: { status: 'held' } })
     must(await decide(call, id, 'open'))
     await world.settle()
   }
@@ -221,4 +225,25 @@ it('what an admin let through closes when an order comes about a copy of it late
   must(await decide(second.call, order, 'open'))
   await world.settle()
   expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
+})
+
+it('an admin takes back what one report did to a picture, also once its author has deleted what was reported', async () => {
+  const { world, arjun, meera, appa } = family
+  const { call } = await admin(world)
+  const share = async (by: Someone = arjun) => {
+    const { postId } = await picturePost(family, 'Mangoes', by)
+    await world.settle()
+    return postId
+  }
+  const id = await share()
+  must(await report(meera.call, postOf(id), 'child_sexual'))
+  await world.settle()
+  expect(must(await seePost(arjun.call, await share()))).toMatchObject({ check: { status: 'held' } })
+  expect(must(await seePost(appa.call, await share(appa)))).toMatchObject({ check: { status: 'held' } })
+  must(await deletePost(arjun.call, id))
+
+  must(await decide(call, (await onlyCase(call)).id, 'open'))
+  await world.settle()
+  expect(must(await seePost(arjun.call, await share()))).not.toHaveProperty('check')
+  expect(must(await seePost(appa.call, await share(appa)))).not.toHaveProperty('check')
 })

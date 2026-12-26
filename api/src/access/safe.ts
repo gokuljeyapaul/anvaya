@@ -29,7 +29,8 @@ export const isClosedForGood = `(coalesce(bool_or(state = 'closed'), false)
  */
 export const isClosedFile = `(media.kind not in ('voice', 'voice_sample') and (
   exists (select 1 from closed_file where closed_file.print = media.print
-          having ${isClosedForGood} or bool_or(state = 'unclear'))
+          having ${isClosedForGood}
+            or (bool_or(state = 'unclear') and exists (select 1 from person where picture_id = media.id)))
   or   ${isClosed('closed.post_id in (select post_id from post_media where media_id = media.id)')}
   or ${isClosed('closed.letter_id in (select letter_id from letter_media where media_id = media.id)')}
   or ${isClosed('closed.memory_id in (select memory_id from memory_thing where media_id = media.id)')}

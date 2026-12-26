@@ -5,7 +5,9 @@ create index on media (bytes) where print is null;
 
 -- What was said of a file, once for each thing it was said about.
 create table closed_file (
-  print text not null,
+  path text not null,
+  -- Null until somebody could read it.
+  print text,
   -- That thing. No reference, because this outlives it.
   because_of uuid not null,
   -- `suspected` by one person, so that it is looked at strictly. `unclear` when that look didn't find it clearly fine, or
@@ -14,17 +16,21 @@ create table closed_file (
   -- Null for an order from the authorities, which doesn't say that there is a child in it.
   about text check (about = 'child_sexual'),
   by_id uuid references person on delete set null,
+  -- Whose it was and where, when somebody said so. It stays closed for them, and there. They point at nobody.
+  author_id uuid,
+  circle_ids uuid[] not null default '{}',
   said_at timestamptz not null default clock_timestamp(),
   -- When whatever holds it has to be opened or closed. Null once that is done.
   due_at timestamptz default now(),
-  primary key (print, because_of)
+  primary key (path, because_of)
 );
+create index on closed_file (print);
 create index on closed_file (due_at) where due_at is not null;
 create index on closed_file (by_id);
 
 -- Until now one report closed a file for good. Nobody knows any more which thing that was.
-insert into closed_file (print, because_of, state, about)
-  select print, md5(print)::uuid, 'suspected', 'child_sexual' from safety_look where version = 32767;
+insert into closed_file (path, print, because_of, state, about)
+  select print, print, md5(print)::uuid, 'suspected', 'child_sexual' from safety_look where version = 32767;
 delete from safety_look where version = 32767;
 
 alter table closed_file enable row level security;
