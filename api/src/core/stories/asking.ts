@@ -12,7 +12,7 @@ import type { DatabasePort } from '../../integrations/ports'
 import type { MediaDoor, Refusal } from '../media'
 import type { Describe } from './describing'
 import { holdGathering, holdWholeGathering } from './holding'
-import { createLink, createLinkCount, mayUseLink } from './links'
+import { cancelUnused, createLink, createLinkCount, mayUseLink } from './links'
 import type { LinkCounting, LinkNeeds, NotAsked } from './links'
 import { findThread, readThread } from './threads'
 import { createTurns } from './turns'
@@ -260,9 +260,3 @@ async function holdQuestion(tx: DatabasePort, asker: PersonId, threadId: ThreadI
   )
   return held
 }
-
-/** Only the last link to somebody opens. One that brought a story still shows that it arrived. */
-const cancelUnused = (tx: DatabasePort, threadId: ThreadId) =>
-  tx.query('update link set cancelled_at = now() where thread_id = $1 and used_at is null and cancelled_at is null', [
-    threadId,
-  ])

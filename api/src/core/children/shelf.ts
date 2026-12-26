@@ -49,9 +49,9 @@ export function createShelf({ db, read, stories, jobs, linkSecret }: ShelfNeeds)
 
   async function withSound(
     { turnId, title }: Pick<Titled, 'turnId' | 'title'>,
-    { from, scenes }: GoodStory,
+    { guardianId, from, scenes }: GoodStory,
   ): Promise<ChildStory | NoSound> {
-    const sound = await stories.play(turnId)
+    const sound = await stories.play(guardianId, turnId)
     if (!sound) return 'not_found'
     if (sound === 'still_working') return sound
     return { turnId, title, from, scenes: await withTimes(turnId, scenes), ...sound }

@@ -1,7 +1,8 @@
 import type { CircleId, Input, PersonId, Reading, ReadingId } from '@anvaya/shared'
 import { isStillIn } from '../../access/still-in'
-import type { DatabasePort, FilesPort } from '../../integrations/ports'
+import type { DatabasePort } from '../../integrations/ports'
 import { beginReading } from '../../jobs'
+import type { PlayLink } from '../links'
 import type { Shelf } from '../tales'
 import type { Trash } from '../trash'
 import { mayRead, voiceFor } from './asking'
@@ -18,7 +19,7 @@ export {
 
 export interface ReadingsNeeds {
   db: DatabasePort
-  files: Pick<FilesPort, 'playLink'>
+  playLink: PlayLink
   shelf: Shelf
   trash: Trash
   /** Starts work on what has just been asked for. Nobody waits for it. */
@@ -27,9 +28,9 @@ export interface ReadingsNeeds {
 }
 
 /** Tales and stories read aloud for a circle. Owns: reading. */
-export function createReadings({ db, files, shelf, trash, wake, background }: ReadingsNeeds) {
+export function createReadings({ db, playLink, shelf, trash, wake, background }: ReadingsNeeds) {
   const readOne = async (tx: DatabasePort, viewer: PersonId, id: ReadingId): Promise<Reading | null> =>
-    (await readReadings(tx, { files, shelf }, viewer, 'reading.id = $2', [id]))[0] ?? null
+    (await readReadings(tx, { playLink, shelf }, viewer, 'reading.id = $2', [id]))[0] ?? null
 
   return {
     tales: () => shelf.all(),
@@ -69,7 +70,7 @@ export function createReadings({ db, files, shelf, trash, wake, background }: Re
     see: (viewer: PersonId, readingId: ReadingId) => readOne(db, viewer, readingId),
     /** Null when `before` is not one of ours. */
     inCircle: (viewer: PersonId, paging: { circleId: CircleId; before?: string | undefined; limit: number }) =>
-      pageOf(db, { files, shelf }, viewer, paging),
+      pageOf(db, { playLink, shelf }, viewer, paging),
 
     /** False when it was already gone. */
     async remove(readingId: ReadingId): Promise<boolean> {

@@ -10,7 +10,7 @@ People in the examples: Arjun (36, Berlin) asks, Appa tells, Diya (7) listens, P
 
 ## How to read this
 
-The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, and stage 26 gathers the family around a question. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
+The journey has twenty stages. Stages 1 to 10 follow one story. Stages 11 to 18 are the family's shared life around it, stage 19 keeps the house clean, stage 20 is about getting in, stage 26 gathers the family around a question, and stage 27 is about sharing calmly and taking back. Each check has a number: 3.2 is the second check of stage 3. Automated tests use the same numbers in their names. A stage is done when all its checks pass.
 
 ## Rules that apply everywhere
 
@@ -189,7 +189,7 @@ Voice, pictures, video and handwritten pages all go through one door.
 
 - One person can send 100 files and 500 MB in a day, and keep 2 GB in all: `MEDIA_DAILY_FILES_MAX`, `MEDIA_DAILY_MB_MAX` and `MEDIA_TOTAL_MB_MAX`. What they say to the voice helper has a count of its own, also 100: `MEDIA_DAILY_CLIPS_MAX`.
 - All who answer through the private links of one person are counted together, beside that person. Whatever others have sent, there is always room for one recording for each link that waits for an answer. One person can make 10 private links in a day, `LINKS_DAILY_MAX`, and none while what came through their links is more than one may keep. Asking without one always works.
-- The address to play or see a file works for 10 minutes, and the one to send a file for an hour.
+- The address to play or see a file works for 5 minutes, and for nobody any more once somebody who has it may no longer open the file (27.10). When it ends while something plays, the screen asks for a new one. The address to send a file works for an hour.
 - Voices are cleaned as well as pictures and videos. Only the sound is kept, so a voice that has a picture or a film in it is refused.
 - A picture has at most 50 million dots, counted before anybody's phone has to open it.
 
@@ -270,7 +270,7 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 - **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists, until that adult posts or sends something for them. Another parent makes a profile of their own.
 - **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email, and the check of what is shared (21) isn't given them either. What the adult writes themselves is checked as it is, also when they name the child in it.
 - **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in. The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
-- **Asking for a child.** The question is the adult's, with the same rights as over any other. The nickname is there only for whoever can see the question, also on a private link, and goes with the profile. The question is checked without it, and a new nickname never closes the question. The voice helper names only the adult. The answer is a story like any other, so it reaches the child's shelf only when the adult looks at it and puts it there.
+- **Asking for a child.** The question is the adult's, with the same rights as over any other, and it waits before anybody else sees it, as in stage 27. The nickname is there only for whoever can see the question, also on a private link, and goes with the profile. The question is checked without it, and a new nickname never closes the question. The voice helper names only the adult. The answer is a story like any other, so it reaches the child's shelf only when the adult looks at it and puts it there.
 - **A child's recording** is a file like any other of the adult's. Turning it into text sends it to Sarvam, as with any draft, and only when the adult asks for it and has allowed AI.
 - **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
 - **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
@@ -440,7 +440,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
 - **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
 - **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
-- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
+- **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. What it shared stays, but what still waits (stage 27) opens for nobody, and begins its wait anew once the account is open again. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
 - **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
 - **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
@@ -472,8 +472,51 @@ Diya's father asks Appa how the two met. Appa tells, Paati has a funny side to i
 - **Whoever opens a private link** without an account finds only their question. They see no side, and can't add one.
 - **On a timeline** an entry stands where the newest thing in it that this reader may hear arrived, and that is also its day when a timeline is narrowed to some days. A side arrives when it opens, not when it was told. A reply moves it only for the two it is between. Pages go by the order at the moment the first page was read. An entry that came up meanwhile keeps its old place there, and has its new one when the timeline is opened again. In the order of when things happened a question has no date, so it isn't there.
 - **Made a story of its own:** whoever asked, or whoever told that side, can do it. What was added to that side goes along. It is told to nobody as new, and each of the two gatherings links to the other.
-- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. Closing an account takes only what that person told.
+- **What stays when somebody goes:** a question stays for as long as anybody's story or side is there. A side that has become a story of its own isn't there any more. Closing an account takes only what that person told.
 - **The hint** gets the question, the story and the new words, each only with the yes to AI of whoever said it, given before they said it. It comes out of the writer's own share of the money. Without a yes, money or an answer there is simply no hint. Neither the words nor the hint is kept.
+
+### 27. Calm sharing
+
+Arjun shares a page of his diary with the whole family, sees it, and stops it before anybody has read it. Meera does the same with a picture of her daughter.
+
+- **27.1** What was only one’s own waits ten minutes before a circle can see it. An ordinary post made straight into a circle doesn’t.
+- **27.2** Whatever is for a child, or holds something that is, waits wherever it is shared.
+- **27.3** Its author sees until when they can stop it, and nobody else can tell that anything is coming.
+- **27.4** What is stopped in time was never seen by anybody and leaves no trace. Sharing it again waits again.
+- **27.5** Changing it while it waits begins the wait anew. So does changing what is for a child, or making what is already shared be for one.
+- **27.6** It is checked while it waits, so that costs no more time. What the check holds never opens.
+- **27.7** Before something is shared, its owner can see who would see it, whether a child is in it and when it opens. Asking shares nothing.
+- **27.8** A yes counts only for the people it was shown with. When somebody has joined since, they are asked again.
+- **27.9** What is taken back is gone at once, for everybody and everywhere it could be found.
+- **27.10** A link to a file that somebody got before stops working too, once they may no longer open it. Whoever still may just asks again.
+- **27.11** An open screen hears at once what it may show no longer. Never why, never who, and nothing it couldn’t see before.
+- **27.12** It hears that there is something new, and nothing at all of what waits, is held or was stopped.
+- **27.13** A screen that was away for more than a day is told to clear everything and to start anew.
+- **27.14** Whatever ends what somebody can see, their open screens hear of it.
+- **27.15** Somebody can keep a thing from a circle for themselves. Nobody learns of it, it goes no further, and it is gone when they may no longer see it.
+
+**In detail**
+
+- **What waits:** a post or a memory that nobody else could see until then, also when it is in a circle with nobody else in it. And whatever is for a child: a post or a letter made for one, a question asked for one, and a memory that holds such a thing. Sharing with one more circle what others can see already doesn't wait, unless it is for a child. Later kinds follow the same two rules.
+- **A question for a child** waits also when it goes out by a private link, which opens nothing until then. Whoever asked it can stop it for that long, and then it is gone. Nothing more can be said there before it has opened.
+- **How long:** `SHARE_WAIT_MINUTES`, 10 unless set, and never less than 1. The time is written down when somebody shares, by the database's own clock, which also decides when it is over. So neither a phone's clock nor a server's can shorten it, and a new setting changes nothing that waits already.
+- **Each circle waits by itself.** Somebody who is in two of them, and can see it through one, isn't told that it is on its way to the other.
+- **Its author** finds it where they always do, with `waits` on it. They can go on reading it, change it, stop it or delete it.
+- **A change that changes nothing** begins no new wait. Neither does sharing the same again while it is shared, however often a phone sends it. When a child is taken off something that is open, it stays open.
+- **When its author leaves the circle** while something waits, or is taken out of it, it never opens there. Nobody could stop it any more.
+- **What opens** arrives then, on a timeline and in a list, and not when it was shared.
+- **The yes** is a mark that stands for the people in that circle, for the child, and for whether it waits. It is made with our own secret and kept nowhere. Joining and sharing wait for each other, so nobody can slip in between.
+- **Who would see it** lists everybody in the circle but oneself, as the list of members does. So it can't tell somebody who has blocked them.
+- **A yes counts once,** and only for the words it was given for. After a stop, or once the thing was changed, a phone that sends it again shares nothing and has to ask anew. While it is still shared, sending the same yes again changes nothing, and is answered as before.
+- **When something comes to be for a child** that lies in a memory of the same person, that memory waits anew too, also where it was open.
+- **Somebody who joins while something waits** sees it once it opens, as they see everything else that the circle has.
+- **Only the circle where it opens** hears that there is something new. Whoever could see it somewhere else already hears nothing, and neither does anybody when it was held.
+- **Changes** are kept for a day, and say what is gone and that there is something new. Something that can be seen again by the time a screen asks isn't named. What is too much to list, such as a whole circle, is `startAnew`. When a child's profile goes, that is so for everybody who could see the nickname.
+- **One place in the code** knows for each kind who can see it. Whatever may end that, is done through that place: it looks who could see the thing before and who can after, and writes down the difference in the same transaction. A kind that isn't there doesn't compile.
+- **Something new** is written down when it opens, by the regular minute's work for what has waited. So a screen may hear of it up to a minute later, though it can be seen on time.
+- **Files.** We note who got a link to which file, until the link ends by itself. When somebody loses sight of it before that, the file is copied to a new place and the old one is removed, right after the change and again every minute until it worked. All tables go on using its first name, and one table knows where it lies. Whoever may still open it asks for a new link. A link works for 5 minutes, long enough for a story to play.
+- **Keeping something for oneself** is a memory with that thing in it, shared with nobody. It is a pointer, so there is nothing to copy. The title is their own words, and stays.
+- **What we can't promise:** what somebody has read, heard, photographed or saved can't be called back. That is what the wait is for.
 
 ## Stage 6 in detail: the shadow theatre
 
@@ -541,6 +584,8 @@ Sarvam's product list has no image or video generation. Sarvam directs the scene
 | Safety       | safety_check, safety_left, safety_look, safety_spending, closed_file, report, block, taken_out, child_case                            |
 | Admins       | admin_case, admin_closure, admin_session, admin_record                                                                                |
 | Housekeeping | clean_up, storage_pair                                                                                                                |
+| Screens      | change                                                                                                                                |
+| Files        | file_link, file_place                                                                                                                 |
 
 A person is separate from a login, so Appa can exist before he joins. Link and invitation tokens are stored only as fingerprints made with our own secret, so after a new `LINK_SECRET` none works that was sent before. So are recovery codes and what a phone is asked to sign. Of a passkey, only the public half is kept. Passwords are handled by Supabase, never by Anvaya.
 

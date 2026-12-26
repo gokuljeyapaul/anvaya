@@ -1,3 +1,4 @@
+import { ONLY_IF_OPENED } from '../../access/opened'
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
@@ -18,6 +19,7 @@ import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
 import { besideOf, contentOf, holdThing, readThing, wasOpen } from './things'
 import type { Thing, Which } from './things'
+import { watched } from './watched'
 
 export interface CheckingNeeds extends LookingNeeds, OpeningNeeds, ConcludingNeeds {
   /** How long an answer waits for the look before it says that it is still being checked. */
@@ -46,7 +48,7 @@ const CHECK = `id, content, beside, attempts, author_id as "authorId",
 export function createChecking(needs: CheckingNeeds) {
   const { db, linkSecret, safetyWaitMs, cleanFiles, wake, background, report } = needs
   const looking = createLooking(needs)
-  const everywhere = createEverywhere(db, looking, linkSecret)
+  const everywhere = createEverywhere(db, looking, linkSecret, needs.now)
   const open = createOpening(needs)
   const conclude = createConclude(needs, open)
 
@@ -195,12 +197,14 @@ export function createChecking(needs: CheckingNeeds) {
       const paths = thing.files.map(({ path }) => path)
       // It may be somewhere else already, and now come to where it was reported.
       const isReportedHere = await createClosedFiles(tx).isReportedHere(paths, thing)
-      const changed = await tx.query(
-        `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at, beside)
+      const [content, beside] = [await contentOf(linkSecret, thing), await besideOf(linkSecret, thing)]
+      const changed = await watched(tx, which, needs.now(), () =>
+        tx.query(
+          `insert into safety_check (${which.kind}_id, author_id, content, pending, status, next_try_at, beside)
          values ($1, $2, $3, $5::jsonb, 'checking', now() + $4::interval, $7)
          on conflict (${which.kind}_id) do update
            set author_id = excluded.author_id, content = excluded.content, beside = excluded.beside, status = 'checking', about = null,
-               pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at,
+               pending = excluded.pending, help = false, attempts = 0, began_at = now(), next_try_at = excluded.next_try_at, opened_at = ${ONLY_IF_OPENED},
                closed_since = case when safety_check.status in ('fine', 'reported') then now()
                                    else safety_check.closed_since end
            where safety_check.status <> 'for_admin'
@@ -209,15 +213,8 @@ export function createChecking(needs: CheckingNeeds) {
               or safety_check.status = 'taken_back' or (safety_check.status = 'held' and safety_check.about is null)
               or (safety_check.status = 'fine' and $6))
          returning 1`,
-        [
-          which.id,
-          author,
-          await contentOf(linkSecret, thing),
-          LONGEST_LOOK,
-          JSON.stringify(thing),
-          isReportedHere,
-          await besideOf(linkSecret, thing),
-        ],
+          [which.id, author, content, LONGEST_LOOK, JSON.stringify(thing), isReportedHere, beside],
+        ),
       )
       if (changed.length === 0) return
       const missing = await tx.query(

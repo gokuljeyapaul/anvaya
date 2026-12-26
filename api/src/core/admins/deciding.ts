@@ -1,8 +1,19 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { Counting } from '../../access/counting'
+import { ONLY_IF_OPENED } from '../../access/opened'
 import type { DatabasePort } from '../../integrations/ports'
-import { besideOf, closeName, contentOf, createClosedFiles, holdCheck, holdThing, isName, readThing } from '../safety'
+import {
+  besideOf,
+  closeName,
+  contentOf,
+  createClosedFiles,
+  holdCheck,
+  holdThing,
+  isName,
+  readThing,
+  watched,
+} from '../safety'
 import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
@@ -11,6 +22,7 @@ import { writeDown } from './records'
 
 export interface DecidingNeeds {
   db: DatabasePort
+  now: () => Date
   counting: Pick<Counting, 'within'>
   linkSecret: string
   tellAdmins: TellAdmins
@@ -27,7 +39,7 @@ const DAILY_MAX = 10
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
+export function createDeciding({ db, now: clock, counting, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
   /** Null when it says something else by now, or has gone. */
   async function holdLooked(tx: DatabasePort, { what, content }: Case): Promise<Looked | null> {
     const [check] = await tx.query<Looked['check']>(
@@ -50,7 +62,7 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
     await tx.query(
       `update safety_check set status = $2, content = $3, beside = $5, pending = $4::jsonb, attempts = 0, began_at = now(),
               next_try_at = now(), about = case when $2 = 'held' then null else about end,
-              opened_at = case when $2 = 'fine' then coalesce(opened_at, now()) else opened_at end
+              opened_at = ${ONLY_IF_OPENED}
         where id = $1`,
       [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null, beside],
     )
@@ -110,7 +122,7 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
         if (typeof held === 'string') return held
         if (!held.isHere) return 'not_found'
         if (held.version !== version) return 'look_again'
-        if (!(await carryOut(tx, held, decision))) return 'not_found'
+        if (!(await watched(tx, held.what, clock(), () => carryOut(tx, held, decision)))) return 'not_found'
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
@@ -134,18 +146,16 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
           const id = await tellAdmins(tx, { ...thing, author, content, about: null }, 'order')
           const held = await holdCase(tx, admin, id)
           if (typeof held === 'string') throw new NotTheirs()
-          await close(tx, what, checked, true)
-          // Also the name that others still see, while a new one waits.
-          await closeName(tx, what)
+          const paths = [...thing.files, ...seen.files].map(({ path }) => path)
+          await watched(tx, what, clock(), async () => {
+            await close(tx, what, checked, true)
+            // Also the name that others still see, while a new one waits.
+            await closeName(tx, what)
+            await decideCopies(tx, id, 'closed', paths)
+          })
           await tx.query(
             `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false where id = $1`,
             [id],
-          )
-          await decideCopies(
-            tx,
-            id,
-            'closed',
-            [...thing.files, ...seen.files].map(({ path }) => path),
           )
           await writeDown(tx, admin, 'took_order', held)
           return { id }

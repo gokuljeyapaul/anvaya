@@ -67,6 +67,23 @@ export const posts = (
 ): Promise<Post> =>
   person.does('createPost', { text, mediaIds: [], happened: null, circleIds: circles.map(({ id }) => id), ...more })
 
+/** Looks at who would see it, and says yes to just that. Whoever may not share it can't look either. */
+export async function shares(person: Person, thing: { postId: string } | { memoryId: string }, circle: Home) {
+  const circleId = circle.id
+  if ('postId' in thing) {
+    const { mark } = await person.does('seePostSharing', { ...thing, circleId })
+    return person.does('sharePost', { ...thing, circleId, mark })
+  }
+  const { mark } = await person.does('seeMemorySharing', { ...thing, circleId })
+  return person.does('shareMemory', { ...thing, circleId, mark })
+}
+
+/** What was private, or is for a child, waits ten minutes. After that the others see it. */
+export async function theWaitGoesBy(place: Place): Promise<void> {
+  await place.minutesPass(9)
+  await place.minutesPass(2)
+}
+
 type NewLetter = RequestInput<'sendLetter'>
 export const letterTo = (circle: Home, to: Pick<Person, 'id'> | 'everyone', more: Partial<NewLetter>): NewLetter => ({
   circleId: circle.id,

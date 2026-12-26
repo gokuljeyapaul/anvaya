@@ -19,8 +19,6 @@ const STILL_MINE = `reading_id = $1 and takes = $2 and status = 'running'`
 /** Longer than any one piece takes, and each piece starts this over. */
 const STUCK = `(status = 'running' and started_at < now() - interval '10 minutes')`
 
-/** Where a reading is kept, as SQL over `reading`. The same place every time it is tried. */
-export const READING_PLACE = `'readings/' || reading.id`
 export const placeOf = (readingId: ReadingId) => `readings/${readingId}`
 export const pieceOf = (readingId: ReadingId, piece: number) => `${placeOf(readingId)}/${String(piece)}`
 /** What is kept of it on the way, as SQL over `reading_job`. Once that is cleared, nobody needs the pieces. */

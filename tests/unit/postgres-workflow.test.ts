@@ -1,4 +1,6 @@
+import { readdir } from 'node:fs/promises'
 import { expect, it } from 'vitest'
+import { LONG_ONES, partsOf } from '../support/parts'
 import { inside, listIn, readWorkflow, stepsOf, textOf, words, workflowNames } from '../support/workflow'
 
 const SHARED = 'postgres.yml'
@@ -30,4 +32,14 @@ it('a merge still needs every one of them', async () => {
   const { verify } = inside((await readWorkflow('pull-request.yml')).jobs)
   expect(listIn(inside(verify).needs)).toEqual(['tests', 'checks', 'postgres'])
   expect(inside(verify).name).toBe('verify')
+})
+
+it('every file is in exactly one part, and the longest are not together', async () => {
+  const names = (await readdir(new URL('../postgres', import.meta.url))).filter((name) => name.endsWith('.test.ts'))
+  expect(names).toEqual(expect.arrayContaining(LONG_ONES))
+  const { jobs } = await readWorkflow(SHARED)
+  const count = listIn(inside(inside(inside(inside(jobs).postgres).strategy).matrix).shard).length
+  const parts = partsOf(names, count)
+  expect(parts.flat().toSorted()).toEqual(names.toSorted())
+  for (const part of parts) expect(part.filter((name) => LONG_ONES.includes(name)).length).toBeLessThanOrEqual(1)
 })

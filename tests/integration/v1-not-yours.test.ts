@@ -38,6 +38,8 @@ const SAID: Record<string, object> = {
   finishMedia: { status: 'sent' },
   previewForChild: { title: 'Mine' },
   changeMemory: { title: 'Mine now', text: null, happened: null, things: [], changedAt: '2026-12-30T09:00:00.000Z' },
+  sharePost: { mark: 'made-up' },
+  shareMemory: { mark: 'made-up' },
   createChild: KAVYA,
   updateChild: { name: 'Mine', ageBand: '4-6' },
   putOnShelf: { title: 'Mine', mark: 'seen' },
