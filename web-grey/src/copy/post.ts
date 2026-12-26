@@ -67,6 +67,7 @@ export const post = {
     sentTo: (names: string) => `It has gone to ${names} already. Now it goes only to the others.`,
     needCity: (names: string) =>
       `For slow post we need to know where ${names} live. Until then, share it now or on a day.`,
+    myCity: 'Say where you live',
     agree: 'I agree. Share it',
     trouble: {
       offline: 'No connection. Everything is still here.',

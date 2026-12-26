@@ -1,4 +1,5 @@
 import { CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
+import type { ReactNode } from 'react'
 import type { Which } from '../../web/src/flows'
 import { en } from './copy/en'
 import { Page } from './parts/page'
@@ -18,16 +19,21 @@ import { TellScreen } from './screens/tell'
 import { ThingScreen } from './screens/thing'
 import { WaysInScreen } from './screens/ways-in'
 
+const PLACES = new Map<string, ReactNode>([
+  ['/', <HomeScreen key="/" />],
+  ['/circles', <CirclesScreen key="/circles" />],
+  ['/me', <MeScreen key="/me" />],
+  ['/me/ways-in', <WaysInScreen key="/me/ways-in" />],
+  ['/answer', <AnswerScreen key="/answer" />],
+  ['/join', <JoinScreen key="/join" />],
+  ['/sign-up', <SignUpScreen key="/sign-up" />],
+])
+
 export function App() {
   const address = useAddress()
   const { pathname, searchParams } = new URL(address, window.location.origin)
-  if (pathname === '/') return <HomeScreen />
-  if (pathname === '/circles') return <CirclesScreen />
-  if (pathname === '/me') return <MeScreen />
-  if (pathname === '/me/ways-in') return <WaysInScreen />
-  if (pathname === '/answer') return <AnswerScreen />
-  if (pathname === '/join') return <JoinScreen />
-  if (pathname === '/sign-up') return <SignUpScreen />
+  const place = PLACES.get(pathname)
+  if (place) return place
   if (pathname === '/ask') {
     const given = (name: string) => searchParams.get(name) ?? undefined
     const start = {

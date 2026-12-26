@@ -135,6 +135,12 @@ function Send({ state, flow }: Props) {
       {cityNeeded.length > 0 && (
         <p>{en.post.needCity(listed(cityNeeded.map(({ name, callName }) => callName ?? name)))}</p>
       )}
+      {cityNeeded.some(({ id }) => id === state.me.id) && (
+        // A page beside this one, so that what they wrote stays.
+        <a href="/me" target="_blank" className="big quiet" data-step="post.my-city">
+          {en.post.myCity}
+        </a>
+      )}
       {sentTo.length > 0 && <p>{en.post.sentTo(listed(names(sentTo)))}</p>}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' ? (
