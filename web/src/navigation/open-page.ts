@@ -13,11 +13,13 @@ export type Page =
   | { show: 'thread'; thread: Thread }
   /** `then` is where to go afterwards. */
   | { show: 'sign_in'; then: string }
-  /** The `/reset-password` page. `token` comes from the URL query string. */
+  /** `/sign-up` — create a new account. */
+  | { show: 'sign_up' }
+  /** The `/reset-password` page. `token` comes from the URL hash. */
   | { show: 'reset_password'; token: string | null }
-  /** The `/join` page. `token` comes from the URL query string. */
+  /** The `/join` page. `token` comes from the URL hash. */
   | { show: 'join'; token: string | null }
-  /** The `/answer` page. `token` is the private link token from the URL query string. */
+  /** The `/answer` page. `token` is the private link token from the URL hash. */
   | { show: 'answer'; token: string | null }
   /** `/circle` — the family member list. */
   | { show: 'circle' }
@@ -29,8 +31,6 @@ export type Page =
   | { show: 'cocoon' }
   /** `/show` — the shadow puppet show. */
   | { show: 'show' }
-  /** `/sign-up` — create a new account. */
-  | { show: 'sign_up' }
   /** Says the same thing whether it is someone else's or was never there. */
   | { show: 'nothing_here' }
   | { show: 'try_again' }
@@ -43,18 +43,20 @@ const STATIC: Partial<Record<string, Page>> = {
   '/timeline': { show: 'timeline' },
   '/cocoon': { show: 'cocoon' },
   '/show': { show: 'show' },
+  '/sign-up': { show: 'sign_up' },
+  '/sign-in': { show: 'sign_in', then: '/' },
 }
 
 /** Decides what someone sees when they open Anvaya, or a link into it. Only known pages open. */
-export async function openPage(call: Call, path: string, search = ''): Promise<Page> {
-  const params = new URLSearchParams(search)
+export async function openPage(call: Call, path: string, _search = '', hash = ''): Promise<Page> {
   const staticPage = STATIC[path]
   if (staticPage !== undefined) return staticPage
+  /** Tokens travel after `#` so they never appear in server logs. */
+  const token = hash.startsWith('#') && hash.length > 1 ? hash.slice(1) : null
   if (path === '/') return openHome(call)
-  if (path === '/sign-up') return { show: 'sign_up' }
-  if (path === '/reset-password') return { show: 'reset_password', token: params.get('token') }
-  if (path === '/join') return { show: 'join', token: params.get('token') }
-  if (path === '/answer') return { show: 'answer', token: params.get('t') }
+  if (path === '/reset-password') return { show: 'reset_password', token }
+  if (path === '/join') return { show: 'join', token }
+  if (path === '/answer') return { show: 'answer', token }
   return openThread(call, path)
 }
 
