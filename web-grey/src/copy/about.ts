@@ -1,0 +1,25 @@
+/** For whoever translates: who reads each part, and when. */
+export const about = {
+  language: 'Beside the globe where people choose the language of the app.',
+  answer:
+    'For a grandparent who opened a private link on their phone, without an account. The shortest and simplest words.',
+  tell: 'The same page as for a grandparent, but for somebody with an account who was asked something.',
+  recording: 'Beside the one big button for recording a voice.',
+  ask: 'Asking somebody in the family a question, aloud or in writing. They answer with a story.',
+  sent: 'After a question was sent, with the link to pass on. `shareText` goes into their own message to that person.',
+  listen: 'The page with a question and the story that answers it. The voice matters most, and the words come second.',
+  gathering: 'What others in the family add to one story. A side is how somebody else remembers the same thing.',
+  side: 'Adding how you remember the story that somebody else told.',
+  instead: 'Asking somebody else the same question, because the first person has not answered yet.',
+  circle: 'A circle is a family or a few people who belong together. This is its page, with all that was shared.',
+  circles: 'The list of the circles somebody is in.',
+  newcomer: 'Typing in somebody who is new to a circle, such as a grandparent.',
+  invite: 'Inviting somebody into a circle. `shareText` goes into their own message to that person.',
+  join: 'For somebody who was invited and may not know the app yet.',
+  post: 'Sharing words, a voice, pictures or a page of paper with a circle, now or later.',
+  mine: 'What people can do with something they shared.',
+  letters: 'A letter takes days to arrive, as by post. The one who wrote it reads this.',
+  envelopes: 'A letter that is still on its way to the reader. They see who it is from, and nothing else.',
+  waysIn: 'How somebody signs in. A passkey is the finger, the face or the code of the phone, instead of a password.',
+  recovery: 'A code to write on paper, for the day the phone is lost.',
+}

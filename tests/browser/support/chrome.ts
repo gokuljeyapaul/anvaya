@@ -9,7 +9,7 @@ interface Answer {
   result?: Record<string, unknown>
   error?: { message: string }
 }
-type Ask = (method: string, params?: object) => Promise<Record<string, unknown>>
+export type Ask = (method: string, params?: object) => Promise<Record<string, unknown>>
 
 export interface Tab {
   open: (url: string) => Promise<void>
@@ -18,15 +18,17 @@ export interface Tab {
   /** A phone inside this browser that keeps passkeys. `checks` is whether it knows who is holding it. */
   addPhone: (options?: { checks: boolean }) => Promise<{ kept: () => Promise<number> }>
   removePhones: () => Promise<void>
+  /** Anything else that Chrome can be asked for, by the name in its DevTools protocol. */
+  ask: Ask
 }
 
 /** Starts the Chrome of this machine without a window, and closes it after the tests. */
-export function startsChrome(): () => Promise<Tab> {
+export function startsChrome(): (...flags: string[]) => Promise<Tab> {
   const newFolder = temporaryFolders()
   const closing: (() => Promise<void>)[] = []
   afterAll(() => Promise.all(closing.map((close) => close())))
 
-  return async () => {
+  return async (...flags) => {
     const folder = await newFolder()
     const chrome = spawn(
       process.env.CHROME ?? 'google-chrome',
@@ -37,6 +39,7 @@ export function startsChrome(): () => Promise<Tab> {
         '--no-first-run',
         '--disable-background-networking',
         '--disable-component-update',
+        ...flags,
         'about:blank',
       ],
       { stdio: 'ignore' },
@@ -107,6 +110,7 @@ async function tabFor(ask: Ask): Promise<Tab> {
     return result.value
   }
   return {
+    ask,
     run,
     async open(url) {
       await ask('Page.navigate', { url })
