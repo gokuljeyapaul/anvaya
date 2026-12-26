@@ -33,6 +33,7 @@ jobs:
       back-commit: ${{ steps.choose.outputs.back-commit }}
       before: ${{ steps.choose.outputs.before }}
       attempt: ${{ steps.choose.outputs.attempt }}
+      at: ${{ steps.choose.outputs.at }}
       live: ${{ steps.choose.outputs.live }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -253,7 +254,7 @@ jobs:
     # Also after a failure, a cancel or a timeout, and when the machine of the deployment died.
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     # It may write to the release, so it is given no key.
     permissions:
       contents: write
@@ -265,6 +266,7 @@ jobs:
           sparse-checkout: |
             .nvmrc
             package.json
+            api/wrangler.jsonc
             scripts/release
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -274,6 +276,7 @@ jobs:
       - name: How did it go?
         env:
           VERSION: ${{ needs.choose.outputs.version }}
+          AT: ${{ needs.choose.outputs.at }}
           RESULT: ${{ needs.deploy.result }}
           BEGUN: ${{ needs.deploy.outputs.begun }}
           TRIED: ${{ needs.deploy.outputs.tried }}

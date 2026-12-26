@@ -16,7 +16,9 @@ export async function recordOf({ tag_name: version, assets }) {
     return { why: `${version} doesn’t say which commit it was made from, so it can’t be trusted.` }
   const { status, body: tag } = await ask('GET', `/git/ref/tags/${version}`)
   if (status !== 200 || tag.object.type !== 'commit' || tag.object.sha !== record.commit)
-    return { why: `The tag ${version} isn’t where Release put it. Somebody moved it. Make a new release.` }
+    return {
+      why: `The tag ${version} isn’t where Release put it. Somebody moved it. Put it back to ${record.commit}, and run this again.`,
+    }
   return { record }
 }
 
@@ -25,7 +27,8 @@ export async function isFromRelease({ run, commit }) {
   const { status, body } = await ask('GET', `/actions/runs/${Number(run)}`)
   return (
     status === 200 &&
-    body.path === WORKFLOW &&
+    // GitHub may add the branch to it, as in release.yml@main.
+    String(body.path).split('@')[0] === WORKFLOW &&
     body.event === 'workflow_dispatch' &&
     body.head_branch === 'main' &&
     body.head_sha === commit

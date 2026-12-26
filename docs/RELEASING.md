@@ -54,13 +54,13 @@ Afterwards it asks three times whether the new version answers, and lets a made-
 
 **Going back later:** run **Deploy** with the older tag. It first tries whether that release works with the database as it is now, and refuses if not. Then the way is forward: repair it, and release again. The note of the newer release says when going back undoes a repair that keeps people safe.
 
-How each deployment went is kept in small files beside the release, called `state-….json`. Leave those. The title only shows it, so you may change that.
+How each deployment went is kept in small files beside the release, called `state-….json`. Leave those. The title only shows it, so you may change that. Leave GitHub's setting for immutable releases off: with it, nothing could be written down there.
 
 After saving a new key, run **Deploy** again with the same release. A changed setting in `api/wrangler.jsonc` needs a new release.
 
 ## Once, on a computer
 
-Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forbid changing and deleting them. **Deploy** notices a moved tag anyway. This stops it from being moved.
+Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forbid changing and deleting them. **Deploy** notices a moved tag anyway. This stops it from being moved. If one was moved before, the message says to which commit to put it back.
 
 ## Not there yet
 

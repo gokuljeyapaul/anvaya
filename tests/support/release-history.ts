@@ -24,7 +24,7 @@ export async function makesHistory(folder: string) {
   await write('.gitignore', 'node_modules\n')
   await write(
     'api/wrangler.jsonc',
-    '{\n  // A note\n  "secrets": { "required": ["OLD_KEY"] },\n  "vars": { "MOST": "5" },\n}\n',
+    '{\n  // A note\n  "secrets": { "required": ["OLD_KEY"] },\n  "vars": { "MOST": "5", "WEB_ORIGIN": "https://anvaya.dabll.ing" },\n}\n',
   )
   await write('docs/FEATURES.md', '| Searching | Not built | |\n| Asking | Works | |\n')
   await write('evals/recorded/one.json', '{}')
