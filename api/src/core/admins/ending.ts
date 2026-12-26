@@ -30,5 +30,5 @@ export function endingAdminsToo(db: DatabasePort, signIn: SignInPort): SignInPor
       }),
   }
   // Everything else is asked of the port itself.
-  return new Proxy(signIn, { get: (port, name) => Reflect.get(name in ending ? ending : port, name) as unknown })
+  return Object.assign(Object.create(signIn) as SignInPort, ending)
 }
