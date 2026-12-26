@@ -8,11 +8,11 @@ import { fakeSound, no, scripted, yes } from '../support/flows'
 
 const ARJUN = { id: 'arjun', name: 'Arjun' }
 const APPA = { personId: 'raman', name: 'Appa' }
-const post = (id: string) => ({ id, kind: 'post', from: APPA, turn: null, post: { id } })
+const post = (id: string, more = {}) => ({ id, kind: 'post', from: APPA, turn: null, post: { id }, ...more })
 /** A question with all that belongs to it, where `latest` brought it. */
 const gathered = (id: string, latest: string, more = {}) => ({
   ...{ id, kind: 'question', from: APPA, post: null, turn: { threadId: `${id}-1`, turnId: 'q' }, arrivedAt: latest },
-  gathering: { gatheringId: id, waitingFor: [], latest: { threadId: `${id}-${latest}` }, ...more },
+  ...{ gathering: { gatheringId: id, waitingFor: [], latest: { threadId: `${id}-${latest}` } }, ...more },
 })
 const list = (items: unknown[], next: string | null = null) => yes({ items, next })
 
@@ -27,7 +27,7 @@ describe("a circle's timeline", () => {
   function open(answers: object) {
     const backend = scripted({
       ...{ seeProfile: yes(ARJUN), seeCircle: yes({ id: 'circle', members: [] }) },
-      ...{ seeNews: list([]), ...answers },
+      ...answers,
     })
     const flow = createCircle({ call: backend.call, circleId: 'circle' as never, everyMs: 1000 })
     const seen = () => {
@@ -38,17 +38,21 @@ describe("a circle's timeline", () => {
     return { backend, flow, seen, ids }
   }
 
-  it('says what is new in a gathering, wherever in it that was said, and asks for nothing one by one', async () => {
-    const waitingFor = [{ threadId: 'c-9', teller: APPA }]
+  it('says what is new, of every kind, and asks for nothing one by one', async () => {
     const { backend, flow, seen, ids } = open({
-      seeCircleTimeline: list([gathered('a', '2'), post('p1'), gathered('b', '1'), gathered('c', '1', { waitingFor })]),
-      seeNews: list([{ threadId: 'a-3', sideOf: 'a-1' }, { threadId: 'c-9' }]),
+      seeCircleTimeline: list([
+        ...[gathered('a', '2', { isNew: true }), gathered('b', '1', { isNew: false })],
+        ...[post('p1', { isNew: true }), post('p2', { isNew: false })],
+      ]),
     })
     await flow.open()
-    expect(ids()).toEqual(['a', 'p1', 'b', 'c'])
-    expect(seen()?.timeline.map(({ isNew }) => isNew)).toEqual([true, false, false, true])
+    expect(ids()).toEqual(['a', 'b', 'p1', 'p2'])
+    expect(seen()?.timeline.map(({ isNew }) => isNew)).toEqual([true, false, true, false])
     expect(backend.asked.map(({ name }) => name).toSorted()).toEqual([
-      ...['seeCircle', 'seeCircleChildren', 'seeCircleTimeline', 'seeNews', 'seeProfile'],
+      'seeCircle',
+      'seeCircleChildren',
+      'seeCircleTimeline',
+      'seeProfile',
     ])
     flow.close()
   })
@@ -118,6 +122,56 @@ describe('one thing by itself', () => {
     const flow = createThing(backend.call, { kind: 'letter', id: 'l' as never })
     await flow.open()
     expect(flow.now()).toEqual({ show: 'not_found' })
+  })
+})
+
+describe('opening something', () => {
+  const people = { seeProfile: yes(ARJUN), seeCircles: list([]) }
+  const things = [
+    ...[
+      { kind: 'post', asks: 'seePost' },
+      { kind: 'letter', asks: 'seeLetter' },
+    ],
+    { kind: 'memory', asks: 'seeMemory' },
+  ]
+  const looksAt = (backend: ReturnType<typeof scripted>, which = { kind: 'post', id: 'x' }) =>
+    createThing(backend.call, which as never, 1000)
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+
+  it.each(things)('says once that a $kind was seen', async ({ kind, asks }) => {
+    const backend = scripted({ ...people, [asks]: yes({ id: 'x' }), markSeen: yes({ done: true }) })
+    const flow = looksAt(backend, { kind, id: 'x' })
+    await flow.open()
+    await vi.advanceTimersByTimeAsync(3000)
+    const marked = backend.asked.filter(({ name }) => name === 'markSeen')
+    expect(marked.map(({ input }) => input)).toEqual([{ what: { kind, id: 'x' } }])
+    flow.close()
+  })
+
+  it('says it again later when that did not arrive, and shows it all the same', async () => {
+    const backend = scripted({ ...people, seePost: yes({ id: 'x' }) })
+    const flow = looksAt(backend)
+    await flow.open()
+    await settle()
+    expect(flow.now()).toMatchObject({ show: 'ready' })
+    backend.answers.markSeen = yes({ done: true })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(backend.times('markSeen')).toBe(2)
+    flow.close()
+  })
+
+  it('says nothing of what never came, or came after they had gone', async () => {
+    const lost = scripted({ ...people, seePost: no('offline'), markSeen: yes({ done: true }) })
+    const flow = looksAt(lost)
+    await flow.open()
+    flow.close()
+    const late = scripted({ ...people, seePost: yes({ id: 'x' }), markSeen: yes({ done: true }) })
+    const left = looksAt(late)
+    const opening = left.open()
+    left.close()
+    await opening
+    await settle()
+    expect([lost.times('markSeen'), late.times('markSeen')]).toEqual([0, 0])
   })
 })
 

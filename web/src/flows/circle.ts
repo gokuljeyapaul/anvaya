@@ -34,11 +34,10 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     const coming = call('seeCircleChildren', { circleId })
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
-      call('seeNews', { limit: 50 }),
     )
     if (!all.ok) return all
-    const [me, circle, first, news] = all.data
-    await older.begin(first, news)
+    const [me, circle, first] = all.data
+    await older.begin(first)
     const children = await coming
     return { ok: true, data: { me, circle, children: children.ok ? children.data.items : [] } }
   }

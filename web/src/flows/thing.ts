@@ -110,6 +110,7 @@ function waitIn(state: PageState<{ thing: Thing }>, circleId: CircleId): string 
 
 export function createThing(call: Call, which: Which, everyMs?: number): ThingFlow {
   let isOpen = false
+  let wasSeen = false
   const doing = hold<Doing>({ is: 'nothing' })
   const translation = createTranslation(call)
   const sharing = createSharing(call)
@@ -117,8 +118,16 @@ export function createThing(call: Call, which: Which, everyMs?: number): ThingFl
     const all = await together(call('seeProfile', {}), call('seeCircles', {}), load(call, which))
     if (!all.ok) return all
     const [me, { items: circles }, thing] = all.data
+    if (isOpen) void markSeen()
     return { ok: true, data: { me, circles, members: circles.flatMap(({ members }) => members), thing } }
   }, everyMs)
+
+  /** So that it isn't new any more. If that doesn't arrive, the next look says it again. Nobody else is ever told. */
+  async function markSeen(): Promise<void> {
+    if (wasSeen) return
+    wasSeen = true
+    wasSeen = (await call('markSeen', { what: which })).ok
+  }
 
   function now(): PageState<ThingPage> {
     const state = page.now()
