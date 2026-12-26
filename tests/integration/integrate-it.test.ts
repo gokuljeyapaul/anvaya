@@ -21,13 +21,14 @@ describe('who may', () => {
 
   describe('by hand', () => {
     const labels = [{ name: 'integrate-it' }]
-    const head = { sha: 'fedcba9876', repo: { full_name: REPOSITORY } }
+    const head = { sha: 'fedcba9876', ref: 'x', repo: { full_name: REPOSITORY } }
+    const pushes = [{ after: 'fedcba9876', actor: { login: 'arjun' } }]
     const pull = { number: 12, state: 'open', user: { login: 'arjun' }, labels, head }
     const byHand = (more: object = {}, plan: Plan = {}) =>
       run('may', {
         byHand: '12',
         ...plan,
-        known: { roles: { arjun: 'admin', ravi: 'write' }, pull: { ...pull, ...more } },
+        known: { pushes, roles: { arjun: 'admin', ravi: 'write' }, pull: { ...pull, ...more } },
       })
 
     it('an owner can start it for any pull request with the label, also one that began before all this', async () => {
@@ -61,9 +62,9 @@ describe('who may', () => {
     async (_w, plan) => {
       const known = { roles: { arjun: 'admin', ravi: 'write' } }
       const { outputs, asked } = await run('may', { ...plan, known })
-      expect(outputs).toEqual({ may: 'write', number: '12' })
-      expect(asked.filter((one) => !one.includes('/collaborators/'))).toEqual([])
-      const { now } = await run('tell', { env: { MAY: 'write' } })
+      expect(outputs).toMatchObject({ may: 'write', number: '12' })
+      expect(asked.filter((one) => !/^GET \/(?:collaborators|pulls\/12$|activity)/.test(one))).toEqual([])
+      const { now } = await run('tell', { ...plan, known, env: { MAY: 'write' } })
       expect(now.comments.map(({ body }) => body)).toEqual([expect.stringMatching(/Only owners.*can start/)])
       expect(now.issues).toEqual([])
     },
@@ -85,14 +86,15 @@ describe('who may', () => {
     })
     expect(code).toBe(0)
     expect(outputs).toEqual({ may: 'no' })
-    expect(asked.filter((one) => !one.includes('/collaborators/'))).toEqual([])
+    expect(asked.filter((one) => !/^GET \/(?:collaborators|pulls\/12$|activity)/.test(one))).toEqual([])
   })
 })
 
 describe('being a draft', () => {
   it('stays one, or becomes one', async () => {
     const was = await run('draft')
-    expect([was.outputs, was.asked]).toEqual([{ draft: 'was' }, ['GET /pulls/12']])
+    expect(was.outputs).toEqual({ draft: 'was' })
+    expect(was.asked.filter((one) => !one.startsWith('GET '))).toEqual([])
     const made = await run('draft', { known: { isDraft: false } })
     expect([made.outputs, made.now.isDraft]).toEqual([{ draft: 'made' }, true])
     expect(github.asked.at(-1)?.body).toMatchObject({ variables: { id: 'PR_12' } })
@@ -241,6 +243,8 @@ describe('telling', () => {
     const made = await told(result(), { env: { ...env, DRAFT: 'made' } })
     expect(made.now.comments[0]?.body).toContain('This PR is a draft now')
     const no = await run('tell', { env: { ...env, DRAFT: 'no' } })
+    // Nothing was tried, so the run mustn't look as if all were well.
+    expect(no.code).toBe(1)
     expect(no.now.comments[0]?.body).toContain('Please make this PR a draft')
   })
 

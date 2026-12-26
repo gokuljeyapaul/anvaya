@@ -44,6 +44,13 @@ async function toldIn(
   return file
 }
 
+/** The same pull request, as GitHub answers when it is asked now. */
+const pullNow = ({ action, author, labels = ['integrate-it'], from = REPOSITORY }: Plan) => ({
+  ...{ number: 12, state: action === 'closed' ? 'closed' : 'open', user: { login: author } },
+  labels: labels.map((name) => ({ name })),
+  head: { sha: 'abcdef0123', ref: '$(id);`id`', repo: { full_name: from } },
+})
+
 /** Runs one of our scripts as the workflow does, beside a GitHub that isn't one. */
 export async function runWith(
   github: GitHub,
@@ -57,7 +64,7 @@ export async function runWith(
   if (files) await mkdir(film)
   for (const [name, content] of Object.entries(files ?? {})) await writeFile(join(film, name), content)
   const event = await toldIn(folder, plan)
-  const now = github.begin(known)
+  const now = github.begin({ pull: pullNow(plan), ...known })
   const child = spawn(process.execPath, [join(SCRIPTS, `${script}.js`)], {
     env: {
       ...github.env,
