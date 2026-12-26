@@ -115,7 +115,7 @@
   text-align: center;
   font: 600 1.125rem/1.25 var(--sign);
 }
-.row-of-people a {
+.row-of-people :is(a, button) {
   display: grid;
   justify-items: center;
   text-decoration: none;
@@ -161,14 +161,14 @@
 }
 
 /* On a page to talk on, what comes after stands under the lamp. */
-.reads:has(> .talk) {
+.reads:has(> .talk):not(:has(> .ways)) {
   align-items: center;
 }
-.reads:has(> .talk) > .stack {
+.reads:has(> .talk):not(:has(> .ways)) > .stack {
   justify-items: center;
   text-align: center;
 }
-.reads:has(> .talk) > .stack > .asked {
+.reads:has(> .talk):not(:has(> .ways)) > .stack > :is(.asked, .row) {
   text-align: start;
 }
 
@@ -186,4 +186,16 @@
 .row-of-people.few .puppet {
   width: 76px;
   margin-bottom: -33px;
+}
+
+/* Whoever has to read it before they tell something sees all of it at once, whatever the size of their letters. */
+.to-know {
+  font-size: min(1.125rem, 3.3svh);
+  line-height: 1.35;
+}
+.talk > p {
+  line-height: 1.3;
+}
+.talk + .to-know {
+  margin-top: -14px;
 }

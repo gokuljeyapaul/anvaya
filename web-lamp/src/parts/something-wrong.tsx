@@ -1,7 +1,6 @@
-import type { Circle, Named, SafetyThing } from '@anvaya/shared'
+import type { MemberTag, Named, SafetyThing } from '@anvaya/shared'
 import { useLanguage } from '../copy'
 import { Link } from '../../../web-grey/src/router'
-import { tagOf } from './tag'
 
 interface SomethingWrongProps {
   what: SafetyThing
@@ -20,8 +19,8 @@ export function SomethingWrong({ what: { kind, id }, by, me }: SomethingWrongPro
   )
 }
 
-/** Of a circle, or of somebody in it. */
-export function WrongName({ kind, id }: { kind: 'person' | 'circle'; id: string }) {
+/** Of a circle, of somebody in it, or the title of a story. */
+export function WrongName({ kind, id }: { kind: 'person' | 'circle' | 'thread'; id: string }) {
   const [{ words: copy, langs }] = useLanguage()
   return (
     <Link
@@ -35,26 +34,13 @@ export function WrongName({ kind, id }: { kind: 'person' | 'circle'; id: string 
   )
 }
 
-/** One of what others are called in this circle. */
-export function WrongTag({ circle: { members }, me }: { circle: Circle; me: string }) {
+/** Of what somebody is called in one circle. */
+export function WrongTag({ tag: { id } }: { tag: MemberTag }) {
   const [{ words: copy, langs }] = useLanguage()
-  const others = members.flatMap(({ id, name, callName, tag }) =>
-    tag && id !== me ? [{ name: callName ?? name, tag }] : [],
-  )
-  if (others.length === 0) return null
   return (
-    <details className="fold">
-      <summary lang={langs.tag.wrong} data-step="report.tags">
-        {copy.tag.wrong}
-      </summary>
-      <div className="choices">
-        {others.map(({ name, tag }) => (
-          <Link key={tag.id} to={reportOf({ kind: 'tag', id: tag.id })} className="choice" data-step="report.tag">
-            {`${name}: ${tagOf(tag, copy)}`}
-          </Link>
-        ))}
-      </div>
-    </details>
+    <Link to={reportOf({ kind: 'tag', id })} className="word small" lang={langs.tag.wrong} data-step="report.tag">
+      {copy.tag.wrong}
+    </Link>
   )
 }
 

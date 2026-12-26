@@ -6,6 +6,7 @@ import { useWords } from '../copy'
 import type { Said } from '../copy'
 import { StoppedNote, StopTroubleNote } from '../parts/calm'
 import { NotNow, Page } from '../parts/page'
+import { WrongName } from '../parts/something-wrong'
 import { Story } from '../parts/story'
 import { figureFrom } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
@@ -45,6 +46,7 @@ function Gathering({ main, added, page, flow, newOne }: AllProps) {
       <div className="stack roomy">
         <WaitsForMe page={page} />
         {main.thread.id === newOne && <Done text={copy.side.done.itsOwn} />}
+        <Title thread={main.thread} />
         <One part={main} page={page} flow={flow} isMain />
       </div>
       <div className="stack roomy aside">
@@ -67,6 +69,17 @@ function Gathering({ main, added, page, flow, newOne }: AllProps) {
         <Links page={page} />
       </div>
     </Page>
+  )
+}
+
+/** Only when somebody gave it one. */
+function Title({ thread: { id, title } }: Pick<Part, 'thread'>) {
+  if (title === undefined) return null
+  return (
+    <section className="stack tight">
+      <h2 data-step="listen.title">{title}</h2>
+      <WrongName kind="thread" id={id} />
+    </section>
   )
 }
 

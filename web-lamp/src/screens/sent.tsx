@@ -19,7 +19,11 @@ export function SentScreen({ state, flow }: { state: Sent; flow: Flow }) {
   const stop = () => void flow.stopQuestion()
   const isWaiting = opensAt !== null
   return (
-    <Page title={isWaiting ? copy.calm.title : titleOf(state, copy)} who={isWaiting ? undefined : whoIs(state)}>
+    <Page
+      title={isWaiting ? copy.calm.title : titleOf(state, copy)}
+      quiet={isWaiting}
+      who={isWaiting ? undefined : whoIs(state)}
+    >
       <CheckNote check={check} about="question" />
       {isWaiting && <Opens at={opensAt} isStopping={stopping.is === 'working'} stop={stop} />}
       <StopTroubleNote why={stopping.is === 'refused' ? stopping.why : null} again={stop} />
@@ -79,7 +83,7 @@ function Invite({ state: { invitation, who }, flow }: { state: Sent; flow: Flow 
 export function StoppedScreen({ how }: { how: Stopped }) {
   const copy = useWords()
   return (
-    <Page title={copy.mine.gone.title}>
+    <Page title={copy.mine.gone.title} quiet>
       <StoppedNote how={how} />
       <Link to="/" className="press">
         {copy.sent.done}

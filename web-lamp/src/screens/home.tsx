@@ -37,6 +37,7 @@ function Beginning({ home, again }: { home: Home; again: () => void }) {
       title={copy.home.hello({ name: me.name })}
       who={figureOf({ id: me.id, callName: null })}
       corner={<ToMe home={home} />}
+      foot={<Ask />}
     >
       <StartCircle done={again} />
       <NeedHelp />
@@ -83,11 +84,18 @@ function Landscape({ home, again }: { home: Home; again: () => void }) {
           <NeedHelp />
         </div>
       </div>
-      <Link to="/ask" className="foot" data-step="home.ask">
-        <Icon name="lamp" />
-        {copy.bar.ask}
-      </Link>
+      <Ask />
     </main>
+  )
+}
+
+/** At the bottom of home, whatever is above it. */
+function Ask() {
+  return (
+    <Link to="/ask" className="foot" data-step="home.ask">
+      <Icon name="lamp" />
+      {useWords().bar.ask}
+    </Link>
   )
 }
 
@@ -266,7 +274,7 @@ function Hills({ circles }: Pick<Home, 'circles'>) {
       {shown.map((circle) => (
         <Link key={circle.id} to={`/circles/${circle.id}`} className="hill" data-step="circle.open">
           <span className="row">
-            <span className="sign grow">{circle.name}</span>
+            <span className="sign grow name">{circle.name}</span>
             {circle.hasNew && <span className="new">{copy.circles.new}</span>}
           </span>
           <span className="family">

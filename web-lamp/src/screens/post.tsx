@@ -92,14 +92,16 @@ function Write({ state, flow, back }: Props & { back: string }) {
       <Panel way={way} state={state} flow={flow} />
       {state.circles.length > 1 && <ForWhom state={state} choose={flow.choose} />}
       <WhichChild {...state} choose={flow.chooseChild} step="post.child" />
-      <When state={state} choose={flow.when} />
-      {state.when.is === 'now' && (
-        <details className="fold">
-          <summary data-step="post.happened">{copy.post.addDate}</summary>
-          <WhenHappened was={state.happened} change={flow.happenedIn} />
-        </details>
-      )}
-      <Send state={state} flow={flow} />
+      <div className="stack roomy aside">
+        <When state={state} choose={flow.when} />
+        {state.when.is === 'now' && (
+          <details className="fold">
+            <summary data-step="post.happened">{copy.post.addDate}</summary>
+            <WhenHappened was={state.happened} change={flow.happenedIn} />
+          </details>
+        )}
+        <Send state={state} flow={flow} />
+      </div>
     </Page>
   )
 }

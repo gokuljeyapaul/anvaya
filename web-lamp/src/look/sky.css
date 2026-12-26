@@ -215,6 +215,17 @@
   margin-inline: auto;
 }
 
+/* Their letters are so large that the words need the room. */
+@container (width < 17rem) {
+  .beside > .rise,
+  .beside > .stack > br {
+    display: none;
+  }
+  .sky .title {
+    font-size: min(var(--title), 6svh);
+  }
+}
+
 /* Only where the night has room for it. */
 .rise.for-room {
   display: none;

@@ -57,6 +57,9 @@
   width: 128px;
   margin: 2px 0 0 -30px;
 }
+.small-light .child {
+  margin-top: -68px;
+}
 
 .hills {
   display: grid;

@@ -100,7 +100,7 @@ function Hello({ state, open, flow }: { state: Telling; open: () => void; flow: 
       </div>
       <HearPage part={isSilent ? 'see' : 'open'} state={state} flow={flow} />
       {/* Here, because it has to be said before he can record, and the next page is hard enough. */}
-      <p lang={langs.answer.checkFirst} data-step="answer.what-is-checked">
+      <p className="to-know" lang={langs.answer.checkFirst} data-step="answer.what-is-checked">
         {copy.answer.checkFirst}
       </p>
     </Page>

@@ -55,7 +55,7 @@ function Request({ request: { childId, name, askedBy, circles }, isWorking, flow
           {circles.map(({ circleId, name: circle }) => (
             <Tick
               key={circleId}
-              says={circle}
+              says={circle ?? words.closed}
               isOn={on.includes(circleId)}
               turn={(isOn) => {
                 setOn(isOn ? [...on, circleId] : on.filter((id) => id !== circleId))
@@ -64,6 +64,7 @@ function Request({ request: { childId, name, askedBy, circles }, isWorking, flow
             />
           ))}
           <p className="small soft">{words.off({ name })}</p>
+          {circles.some(({ isClosed }) => isClosed) && <p className="small soft">{words.waits}</p>}
         </>
       )}
       <Tick says={copy.children.guardian} isOn={isGuardian} turn={setIsGuardian} step="parent.guardian" />

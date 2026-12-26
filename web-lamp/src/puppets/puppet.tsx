@@ -26,7 +26,7 @@ export function OnStage({ figure, x = 0, y = 0, size = 1, isTurned = false }: On
 /** One puppet by itself. Whoever can't see it reads the name beside it. */
 export function Puppet({ figure, isTurned = false }: Pick<OnStage, 'figure' | 'isTurned'>) {
   return (
-    <svg className="puppet" viewBox="-62 -226 146 228" aria-hidden="true">
+    <svg className={`puppet ${figure}`} viewBox="-62 -226 146 228" aria-hidden="true">
       <OnStage figure={figure} isTurned={isTurned} />
     </svg>
   )

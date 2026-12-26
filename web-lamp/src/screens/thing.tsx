@@ -58,7 +58,7 @@ function Gone({ thing, how }: { thing: Thing; how: Stopped }) {
   const copy = useWords()
   const isForAll = thing.kind === 'post' || (thing.kind === 'letter' && canTakeBack(thing.letter))
   return (
-    <Page title={copy.mine.gone.title}>
+    <Page title={copy.mine.gone.title} quiet>
       {how === 'gone' ? (
         <p className="soft">{isForAll ? copy.mine.gone.text : copy.mine.gone.removed}</p>
       ) : (

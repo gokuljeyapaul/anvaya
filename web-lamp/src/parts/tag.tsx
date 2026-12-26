@@ -1,6 +1,6 @@
 import type { ChildId, Member, MemberTag, NewTag, PersonId, What } from '@anvaya/shared'
 import type { NamedChild } from '../../../web/src/flows'
-import { useLanguage, useWords } from '../copy'
+import { useWords } from '../copy'
 import type { Said } from '../copy'
 import { Choice, Field } from './fields'
 
@@ -29,6 +29,12 @@ export function tagFrom({ what, whose, words }: TagTyped): NewTag | undefined {
   if (id === undefined) return { of: null, what }
   return { of: kind === 'child' ? { kind, id: id as ChildId } : { kind: 'member', id: id as PersonId }, what }
 }
+
+/** Their child whom nobody knows there yet, so no tag can name them. */
+export const unknownIn = ({ what, whose }: TagTyped, named: NamedChild[]) =>
+  what === '' || what === 'own'
+    ? undefined
+    : named.find(({ id, isKnownHere }) => !isKnownHere && whose === `child:${id}`)
 
 interface TagFieldsProps {
   tag: TagTyped
@@ -78,13 +84,12 @@ export function TagFields({ tag, change, label, others, named = [] }: TagFieldsP
 }
 
 function Whose({ tag, change, others, named }: Required<Omit<TagFieldsProps, 'label'>>) {
-  const [{ words: copy, langs }] = useLanguage()
+  const copy = useWords()
   const options = [
     { value: '', name: copy.tag.nobody },
     ...others.map(({ id, name, callName }) => ({ value: `member:${id}`, name: callName ?? name })),
     ...named.map(({ id, name }) => ({ value: `child:${id}`, name })),
   ]
-  const unknown = named.find(({ id, isKnownHere }) => !isKnownHere && tag.whose === `child:${id}`)
   return (
     <>
       <Choice
@@ -96,7 +101,6 @@ function Whose({ tag, change, others, named }: Required<Omit<TagFieldsProps, 'la
         }}
         step="tag.whose"
       />
-      {unknown && <p lang={langs.tag.reads}>{copy.tag.reads({ name: unknown.name })}</p>}
     </>
   )
 }

@@ -1,4 +1,5 @@
-import type { Circle, CircleId } from '@anvaya/shared'
+import type { Circle, CircleId, Member, PersonId } from '@anvaya/shared'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useCircle } from '../../../web/src/flows'
 import type { CirclePage } from '../../../web/src/flows'
@@ -42,7 +43,7 @@ export function CircleScreen({ circleId, opened }: CircleProps) {
       foot={foot}
       opened={opened}
     >
-      <CheckNote check={circle.check} />
+      <CheckNote check={circle.check} what={{ kind: 'circle', id: circle.id }} again={() => void flow.open()} />
       <ToDo page={state.data} />
       <section className="stack">
         <h2>{copy.circle.happened}</h2>
@@ -59,7 +60,6 @@ export function CircleScreen({ circleId, opened }: CircleProps) {
           {copy.tag.open}
         </Link>
         <WrongName kind="circle" id={circle.id} />
-        <WrongTag circle={circle} me={me.id} />
       </div>
       <NeedHelp />
     </Page>
@@ -85,22 +85,53 @@ function ToDo({ page: { me, circle } }: { page: CirclePage }) {
   )
 }
 
+/** Whoever is tapped shows what one can do about their name. */
 function People({ circle: { members }, me }: { circle: Circle; me: string }) {
   const copy = useWords()
+  const [chosen, setChosen] = useState<PersonId | null>(null)
+  const tapped = members.find(({ id }) => id === chosen)
   return (
-    <ul className={`row-of-people ${members.length > 6 ? '' : 'few'}`} aria-label={copy.circle.people}>
-      {members.map((member) => (
-        <li key={member.id}>
-          <span className="spot">
-            <Puppet figure={figureOf(member)} />
-          </span>
-          <b>{member.callName ?? member.name}</b>
-          <span className="small soft">
-            {member.id === me ? copy.circle.you : !member.joined && copy.circle.notJoined}
-          </span>
-          {member.tag && <span className="small soft">{tagOf(member.tag, copy)}</span>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={`row-of-people ${members.length > 6 ? '' : 'few'}`} aria-label={copy.circle.people}>
+        {members.map((one) => (
+          <li key={one.id}>
+            {one.id === me ? (
+              <Somebody one={one} isMe />
+            ) : (
+              <button
+                aria-expanded={chosen === one.id}
+                onClick={() => {
+                  setChosen(chosen === one.id ? null : one.id)
+                }}
+                data-step="circle.person"
+              >
+                <Somebody one={one} isMe={false} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {tapped && (
+        <div className="stack tight">
+          <b className="sign">{tapped.callName ?? tapped.name}</b>
+          {tapped.tag && <WrongTag tag={tapped.tag} />}
+          <WrongName kind="person" id={tapped.id} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function Somebody({ one, isMe }: { one: Member; isMe: boolean }) {
+  const copy = useWords()
+  return (
+    <>
+      <span className="spot">
+        <Puppet figure={figureOf(one)} />
+      </span>
+      <b>{one.callName ?? one.name}</b>
+      <span className="small soft">{isMe ? copy.circle.you : !one.joined && copy.circle.notJoined}</span>
+      {one.tag && <span className="small soft">{tagOf(one.tag, copy)}</span>}
+    </>
   )
 }

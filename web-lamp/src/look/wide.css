@@ -74,7 +74,7 @@
     overflow: visible;
   }
   /* Where one talks, the lamp stands in the middle of the day. */
-  .page > .ground > .reads:has(> .talk) {
+  .page > .ground > .reads:has(> .talk):not(:has(> .ways)) {
     min-height: calc(100svh - 2 * clamp(28px, 7svh, 72px) - 20px);
     justify-content: center;
     margin-inline: auto;

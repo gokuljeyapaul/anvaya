@@ -21,7 +21,7 @@ export function SharedScreen({ state: { things, circles }, flow, back }: Props) 
     circles.filter(({ id }) => circleIds.includes(id)).map(({ name }) => name)
   const { title, lang } = titleOf(things, useLanguage()[0])
   return (
-    <Page title={title} quiet={things.some(({ waits }) => waits.length > 0)} heading={<span lang={lang}>{title}</span>}>
+    <Page title={title} quiet={!isShared(things)} heading={<span lang={lang}>{title}</span>}>
       {things.map((thing) => (
         <section key={thing.id} className="stack" data-step="post.done">
           <CheckNote check={thing.check} />
@@ -50,6 +50,12 @@ export function SharedScreen({ state: { things, circles }, flow, back }: Props) 
   )
 }
 
+/** Only then is it a good moment. */
+const isShared = (things: SharedThing[]) =>
+  things.every(({ waits, stopping }) => waits.length === 0 && stopping.is !== 'stopped') && things.some(isOut)
+
+const isOut = ({ check }: SharedThing) => check === null || check.status === 'fine'
+
 /** Never that it is shared before others can see it, or once it was stopped. */
 function titleOf(
   things: SharedThing[],
@@ -63,8 +69,7 @@ function titleOf(
       : { title: titles[0].held, lang: titles[1].held }
   }
   if (things.some(({ waits }) => waits.length > 0)) return { title: copy.calm.title, lang: langs.calm.title }
-  const isOut = things.some(({ check }) => check === null || check.status === 'fine')
-  const which = isOut ? (isLetter ? 'letter' : 'post') : 'held'
+  const which = things.some(isOut) ? (isLetter ? 'letter' : 'post') : 'held'
   return { title: titles[0][which], lang: titles[1][which] }
 }
 

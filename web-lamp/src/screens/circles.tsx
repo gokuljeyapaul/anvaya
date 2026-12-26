@@ -20,7 +20,7 @@ export function CirclesScreen() {
       scene={<p>{circles.length === 0 ? copy.home.noCircles : copy.circles.order}</p>}
     >
       <p role="alert">{pinning.is === 'refused' && copy.circles.trouble[pinning.why]}</p>
-      <ul className="many">
+      <ul className="lines many">
         {circlesInOrder(circles).map((circle) => (
           <OneCircle key={circle.id} circle={circle} flow={flow} isBusy={pinning.is === 'working'} />
         ))}
@@ -48,7 +48,7 @@ function OneCircle({ circle, flow, isBusy }: One) {
               <Puppet key={member.id} figure={figureOf(member)} />
             ))}
           </span>
-          <span className="sign">{circle.name}</span>
+          <b className="sign">{circle.name}</b>
           <br />
           <span className="small soft">
             {copy.circles.people({ count: circle.members.length })}

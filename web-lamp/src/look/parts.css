@@ -102,6 +102,9 @@
   min-height: 68px;
   text-decoration: none;
 }
+.places {
+  width: 100%;
+}
 .places > * {
   border-top: var(--line) solid var(--sand);
 }
@@ -305,6 +308,9 @@ video.seen {
   gap: 20px;
 }
 /* Asked before anything else on a dark page. */
+.night .on-paper .soft {
+  color: var(--soft);
+}
 .on-paper {
   padding: 8px var(--side) 28px;
   background: var(--paper);
