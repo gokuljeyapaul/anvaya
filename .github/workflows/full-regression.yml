@@ -22,12 +22,20 @@ jobs:
   postgres:
     uses: ./.github/workflows/postgres.yml
 
-  regression:
-    name: regression
+  tests:
+    name: tests ${{ matrix.shard }} of 4
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    # A name for each part: with the same one, only the last part to end would be heard.
     outputs:
-      tests: ${{ steps.verify.outputs.tests }}
+      tests-1: ${{ steps.tests.outputs.tests-1 }}
+      tests-2: ${{ steps.tests.outputs.tests-2 }}
+      tests-3: ${{ steps.tests.outputs.tests-3 }}
+      tests-4: ${{ steps.tests.outputs.tests-4 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -36,14 +44,70 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Every test
-        id: verify
+        id: tests
         # Named, because then bash also notices when the first of two commands fails.
         shell: bash
+        env:
+          PART: ${{ matrix.shard }}
         run: |
-          npm run verify | tee "$RUNNER_TEMP/verify.txt"
-          tests=$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/verify.txt" | sed -nE 's/^ *Tests .*\b([0-9]+) passed.*/\1/p' | head -1)
-          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          npm test -- --config tests/in-parts.config.ts --shard=${{ matrix.shard }}/4 | tee "$RUNNER_TEMP/tests.txt"
+          tests=$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/tests.txt" | sed -nE 's/^ *Tests .*\b([0-9]+) passed.*/\1/p' | head -1)
+          echo "tests-$PART=$tests" >> "$GITHUB_OUTPUT"
+
+  # With the tests, these are all of `npm run verify`.
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run evals
+      - run: npm run build
+
+  browser:
+    name: in a real browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm run test:browser
+
+  # What Release asks how many tests went well. It answers only when every part did, and said so.
+  regression:
+    name: regression
+    needs: [tests, checks, browser]
+    # Without this it would be skipped when another job fails.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.sum.outputs.tests }}
+    steps:
+      - name: Did every one of them succeed?
+        id: sum
+        shell: bash
+        env:
+          RESULTS: ${{ needs.tests.result }} ${{ needs.checks.result }} ${{ needs.browser.result }}
+          PARTS: ${{ needs.tests.outputs.tests-1 }}+${{ needs.tests.outputs.tests-2 }}+${{ needs.tests.outputs.tests-3 }}+${{ needs.tests.outputs.tests-4 }}
+        run: |
+          echo "tests, checks, browser: $RESULTS"
+          echo "Went well in each part: $PARTS"
+          if [ "$RESULTS" != 'success success success' ]; then exit 1; fi
+          if ! [[ "$PARTS" =~ ^[1-9][0-9]*(\+[1-9][0-9]*){3}$ ]]; then exit 1; fi
+          echo "tests=$((PARTS))" >> "$GITHUB_OUTPUT"
 
   # Every night another one, beside the rest. What goes wrong is in the output, step by step.
   walk:
