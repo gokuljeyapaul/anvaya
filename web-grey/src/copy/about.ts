@@ -1,5 +1,7 @@
 /** For whoever translates: who reads each part, and when. */
 export const about = {
+  first:
+    'The first page, for somebody who has never heard of Anvaya. Its title is two short sentences. Anvaya calls nobody, so no word for calling by phone.',
   language: 'Beside the globe where people choose the language of the app.',
   answer:
     'For a grandparent who opened a private link on their phone, without an account. The shortest and simplest words.',

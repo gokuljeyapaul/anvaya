@@ -12,6 +12,7 @@ export const SLOW = 90_000
 const { PATH = '', HOME = '' } = process.env
 const WELL: Record<string, Went> = {
   regression: { result: 'success', outputs: { tests: '4321' } },
+  design: { result: 'success' },
   'live-test': { result: 'success', outputs: { journeys: '60' } },
 }
 
@@ -46,6 +47,11 @@ export function releasesHere() {
     await mkdir(folder)
     for (const [name, content] of Object.entries(files)) await writeFile(join(folder, name), content)
   }
+  /** What the pull request that was merged last says in online.json. */
+  const chooses = async (design: string, front: string) => {
+    await writeFile(join(house, 'online.json'), JSON.stringify({ design, front }))
+    if (design === 'lamp') await mkdir(join(house, 'web-lamp'), { recursive: true })
+  }
   const asks = (more: Partial<Asked>): Asked => ({
     event: 'workflow_dispatch',
     secret: () => 'a-made-up-key',
@@ -65,7 +71,12 @@ export function releasesHere() {
     const jobs = inside(workflow.jobs)
     const called = { needs: 'begin', uses: './.github/workflows/made-up.yml' }
     const asked = asks({ ...more, needs: { ...WELL, compatible: { result: compatible }, ...more.needs } })
-    const ran = runWorkflow({ ...workflow, jobs: { ...jobs, compatible: called } }, asked, house, base())
+    const ran = runWorkflow(
+      { ...workflow, jobs: { ...jobs, design: called, compatible: called } },
+      asked,
+      house,
+      base(),
+    )
     const { changes, ...on } = await github.known()
     const summary = Object.values(ran)
       .map((one) => one.summary)
@@ -85,5 +96,5 @@ export function releasesHere() {
     return { ...ran, changes, releases, names: releases.map((one) => one.name) }
   }
 
-  return { release, deployJob, filmed, LAST, history: () => history, commits: () => ({ first, merged, wall }) }
+  return { release, deployJob, filmed, chooses, LAST, history: () => history, commits: () => ({ first, merged, wall }) }
 }

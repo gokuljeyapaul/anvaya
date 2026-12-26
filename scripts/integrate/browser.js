@@ -15,9 +15,10 @@ const STARTS_WITHIN_MS = 30_000
  * The Chrome of this machine, without a window. It hears `voice` in place of a microphone, and finds only this machine.
  *
  * @param {string} voice a WAV file
+ * @param {string[]} [more] other flags. A later one counts instead of ours
  * @returns {Promise<Browser>}
  */
-export async function openBrowser(voice) {
+export async function openBrowser(voice, more = []) {
   const folder = await mkdtemp(join(tmpdir(), 'anvaya-chrome-'))
   const chrome = spawn(
     process.env.CHROME ?? 'google-chrome',
@@ -36,6 +37,7 @@ export async function openBrowser(voice) {
       '--force-color-profile=srgb',
       '--hide-scrollbars',
       '--lang=en-IN',
+      ...more,
       'about:blank',
     ],
     { stdio: 'ignore' },

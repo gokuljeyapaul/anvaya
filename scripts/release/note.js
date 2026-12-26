@@ -15,6 +15,8 @@ import { plain } from './plain.js'
  * @property {{ broken: string[], added: string[] }} contract
  * @property {{ name: string, about: string }[]} migrations
  * @property {string} film ours, with its pictures and links
+ * @property {string} see what is at the front page
+ * @property {string | null} seenBefore the same with the last release
  * @property {string[]} settings
  * @property {string[]} limits
  * @property {Check[]} checks
@@ -41,6 +43,7 @@ export function noteOf(told) {
   const { score, last, migrations, limits } = told
   return [
     `Commit \`${told.commit}\`, put together by [this run](${told.run}).`,
+    part('What people see', told.see),
     part('What’s new', brief(told)),
     part('See it', told.film),
     part(last ? `Everything since ${last}` : 'Everything so far', everything(told)),
@@ -186,13 +189,14 @@ const safetyRepairs = (changes) =>
   )
 
 /** @param {Told} told */
-function goingBack({ last, version, changes }) {
+function goingBack({ last, version, changes, see, seenBefore }) {
   if (last === null)
     return `There is nothing before ${version} to go back to. When it isn’t well, it stays as it is until a newer release is deployed.`
   const repairs = safetyRepairs(changes).map(({ title }) => title)
   return [
     `When ${version} isn’t well right after deploying, **Deploy** puts the one before back by itself.`,
     `Later, run **Deploy** with the tag \`${last}\`. It first tries whether that one still works with the database as it is now, and refuses if not. Changes to the database are never undone, and nothing that families made since is lost.`,
+    ...(seenBefore !== null && seenBefore !== see ? [`People then see again what they saw before: ${seenBefore}`] : []),
     ...(repairs.length > 0
       ? [`**Think twice.** Going back undoes these repairs, which keep people safe:\n\n${list(repairs, '')}`]
       : []),

@@ -37,7 +37,8 @@ it('catches up every minute, with its database behind Hyperdrive', () => {
 
 it('hands out the website, with our own code first so that every page gets its headers', () => {
   const { directory = '', ...assets } = settings.assets ?? {}
-  expect(resolve(ROOT, 'api', directory)).toBe(resolve(ROOT, 'web/dist'))
+  // Whichever design was built there: scripts/build-online.js.
+  expect(resolve(ROOT, 'api', directory)).toBe(resolve(ROOT, 'dist/website'))
   expect(assets).toEqual({ binding: 'ASSETS', not_found_handling: 'single-page-application', run_worker_first: true })
 })
 
@@ -81,8 +82,12 @@ it('chooses only real services, with no email and no pages sent to Sarvam to beg
   expect(() => readChoices(vars)).not.toThrow()
 })
 
-it('shows the teaser in front, until screens are chosen', () => {
-  expect(settings.vars?.FRONT_PAGE).toBe('teaser')
+it('leaves it to online.json which design is online, and whether the teaser is in front', () => {
+  expect(settings.vars).not.toHaveProperty('FRONT_PAGE')
+  const { design, front, ...more } = JSON.parse(readFileSync(`${ROOT}online.json`, 'utf8')) as Record<string, unknown>
+  expect(['app', 'lamp']).toContain(design)
+  expect(['teaser', 'design']).toContain(front)
+  expect(more).toEqual({})
 })
 
 it('allows little for the time of trying, and the guide names what to go back to', () => {

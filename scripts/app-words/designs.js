@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runnerImport } from 'vite'
+import { DESIGNS } from '../integrate/designs.js'
+import { chosenDesign } from '../release/design.js'
 import { ask, say, today } from './terminal.js'
 
 const ROOT = join(import.meta.dirname, '../..')
@@ -16,15 +18,26 @@ export async function read(/** @type {string} */ path) {
   return module
 }
 
+/**
+ * Whose languages a design shows: its own, or else those of a design it is made of.
+ *
+ * @param {string} name
+ * @param {(folder: string) => boolean} hasAny
+ */
+export const languagesOf = (name, hasAny = (folder) => existsSync(join(copyOf(folder), 'languages'))) =>
+  DESIGNS.find(({ folder }) => folder === name)?.madeOf.find(hasAny) ?? name
+
 /** With their words and all their languages. One whose `index.ts` isn't there has no globe yet. */
 export async function designs() {
+  const online = chosenDesign().design.folder
   const ready = names().filter((name) => existsSync(join(copyOf(name), 'index.ts')))
   return Promise.all(
     ready.map(async (name) => {
       const { en, about = {} } = await read(`${name}/src/copy/en.ts`)
-      const folder = join(copyOf(name), 'languages')
+      const folder = join(copyOf(languagesOf(name)), 'languages')
       const files = existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.json')) : []
-      return { name, en, about, files: files.map((file) => JSON.parse(readFileSync(join(folder, file), 'utf8'))) }
+      const known = files.map((file) => JSON.parse(readFileSync(join(folder, file), 'utf8')))
+      return { name, en, about, files: known, isOnline: name === online }
     }),
   )
 }
