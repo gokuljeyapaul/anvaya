@@ -16,6 +16,7 @@ import { gathering } from './gathering'
 import { help } from './help'
 import { me } from './me'
 import { post } from './post'
+import { shelf } from './shelf'
 
 const TRY_AGAIN = 'Try again'
 const OFFLINE = 'No connection. Please try again.'
@@ -30,6 +31,7 @@ export const en = {
   ...gathering,
   ...me,
   ...post,
+  ...shelf,
   help,
   /** For the globe. Each language has its own name beside this. */
   language: {

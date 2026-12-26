@@ -1,4 +1,4 @@
-import { ChildId, CircleId, LetterId, MemoryId, PostId, ThreadId } from '@anvaya/shared'
+import { ChildId, CircleId, LetterId, MemoryId, PostId, ThreadId, TurnId } from '@anvaya/shared'
 import type { ReactNode } from 'react'
 import { useLanguage, useWords } from './copy'
 import { Page } from './parts/page'
@@ -8,6 +8,7 @@ import { AskScreen } from './screens/ask'
 import { ChildScreen } from './screens/child'
 import { ChildrenScreen } from './screens/children'
 import { CircleScreen } from './screens/circle'
+import { ForTheShelfScreen } from './screens/for-the-shelf'
 import { GatheringScreen } from './screens/gathering'
 import { CirclesScreen } from './screens/circles'
 import { HomeScreen } from './screens/home'
@@ -55,20 +56,26 @@ export function App() {
   return <OneOf pathname={pathname} added={searchParams.get('added')} />
 }
 
-type Show = (id: string, then: string | undefined, isNew: boolean) => ReactNode
+interface More {
+  /** What follows in the address, as in `/children/:id/:then/:which`. */
+  then: string | undefined
+  which: string | undefined
+  isNew: boolean
+}
+type Show = (id: string, more: More) => ReactNode
 
 /** Pages of one thing, by the first word of their address. */
 const ONE = new Map<string, Show>([
   [
     'circles',
-    withId(CircleId, (id, then) => {
+    withId(CircleId, (id, { then }) => {
       const Screen = then === 'invite' ? InviteScreen : CircleScreen
       return <Screen key={id} circleId={id} />
     }),
   ],
   [
     'threads',
-    withId(ThreadId, (id, then, isNew) => {
+    withId(ThreadId, (id, { then, isNew }) => {
       if (then === 'tell') return <TellScreen key={id} threadId={id} />
       if (then === 'side') return <SideScreen key={id} threadId={id} />
       return <GatheringScreen key={id} threadId={id} isNew={isNew} />
@@ -77,24 +84,31 @@ const ONE = new Map<string, Show>([
   ['posts', withId(PostId, (id) => <ThingScreen key={id} which={{ kind: 'post', id }} />)],
   ['letters', withId(LetterId, (id) => <ThingScreen key={id} which={{ kind: 'letter', id }} />)],
   ['memories', withId(MemoryId, (id) => <ThingScreen key={id} which={{ kind: 'memory', id }} />)],
-  ['children', withId(ChildId, (id) => <ChildScreen key={id} childId={id} />)],
+  [
+    'children',
+    withId(ChildId, (id, { then, which }) => {
+      const story = then === 'stories' ? TurnId.safeParse(which) : null
+      if (story?.success) return <ForTheShelfScreen key={story.data} childId={id} turnId={story.data} />
+      return <ChildScreen key={id} childId={id} />
+    }),
+  ],
 ])
 
 interface Reads<T> {
   safeParse: (given: string) => { success: true; data: T } | { success: false }
 }
 /** Nothing for an address that can't be one. */
-function withId<T>(kind: Reads<T>, show: (id: T, then: string | undefined, isNew: boolean) => ReactNode): Show {
-  return (given, then, isNew) => {
+function withId<T>(kind: Reads<T>, show: (id: T, more: More) => ReactNode): Show {
+  return (given, more) => {
     const id = kind.safeParse(given)
-    return id.success ? show(id.data, then, isNew) : null
+    return id.success ? show(id.data, more) : null
   }
 }
 
 function OneOf({ pathname, added }: { pathname: string; added: string | null }) {
   const copy = useWords()
-  const [, place = '', id = '', then] = pathname.split('/')
-  const shown = ONE.get(place)?.(id, then, added !== null)
+  const [, place = '', id = '', then, which] = pathname.split('/')
+  const shown = ONE.get(place)?.(id, { then, which, isNew: added !== null })
   if (shown) return shown
   return (
     <Page title={copy.trouble.not_found.title} back="/">

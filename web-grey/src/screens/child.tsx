@@ -6,6 +6,7 @@ import { useLanguage, useWords } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
 import { ForThisChild } from '../parts/child-posts'
 import { NotNow, Page } from '../parts/page'
+import { ShelfOf } from '../parts/shelf'
 import { Link } from '../router'
 
 type Flow = ReturnType<typeof useChild>[1]
@@ -22,6 +23,7 @@ export function ChildScreen({ childId }: { childId: ChildId }) {
   const { child } = state.data
   return (
     <Page title={child.name} back="/children" bar>
+      <ShelfOf child={child} />
       <ForThisChild child={child} />
       <Profile page={state.data} flow={flow} />
       <Remove page={state.data} flow={flow} />

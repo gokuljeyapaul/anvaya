@@ -5,6 +5,7 @@ import { useLanguage, useWords } from '../copy'
 import { Opens } from './calm'
 import { CheckNote } from './check-note'
 import { Face } from './face'
+import { OntoAShelf } from './shelf'
 import { PlayButton, SoundTrouble } from './sound'
 
 type Flow = ReturnType<typeof useGathering>[1]
@@ -107,6 +108,7 @@ function Told(props: ToldProps) {
           {copy.listen.confirm.done}
         </p>
       )}
+      {story.hasAudio && isHeard(story) && <OntoAShelf storyId={story.id} />}
     </>
   )
 }
