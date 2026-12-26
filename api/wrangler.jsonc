@@ -44,6 +44,8 @@
   },
   "vars": {
     "APP_ENV": "live",
+    // What people see first: "teaser" until screens are chosen, then "app". Every other address is the app's already.
+    "FRONT_PAGE": "teaser",
     "WEB_ORIGIN": "https://anvaya.dabll.ing",
     "DATABASE": "supabase",
     "FILES": "r2",
@@ -52,22 +54,23 @@
     "EMAIL": "off",
     "AI": "sarvam",
     "AI_PAGES": "off",
-    "DAILY_LIMIT_INR": "75",
+    // Low while nobody but us is here. docs/GOING_LIVE.md says what to go back to before families come.
+    "DAILY_LIMIT_INR": "10",
     // For looking at what is shared before others see it. SAFETY follows AI, and can't be off.
-    "SAFETY_DAILY_LIMIT_INR": "25",
-    "SAFETY_PERSON_DAILY_INR": "5",
+    "SAFETY_DAILY_LIMIT_INR": "5",
+    "SAFETY_PERSON_DAILY_INR": "2",
     // Before others see what was private, or is for a child.
     "SHARE_WAIT_MINUTES": "10",
     "ASK_AGAIN_SECONDS": "5",
     // How long a post, letter, question or reply may be, and a story told as an answer.
     "MESSAGE_MOST_SECONDS": "60",
     "STORY_MOST_SECONDS": "300",
-    "DAILY_SHARE_INR": "20",
+    "DAILY_SHARE_INR": "5",
     "HELPER_DAILY_MAX": "40",
     "LINKS_DAILY_MAX": "10",
     "CIRCLE_PEOPLE_MAX": "15",
     "CIRCLE_CORE_MAX": "5",
-    "NEW_ACCOUNTS_DAILY_MAX": "200",
+    "NEW_ACCOUNTS_DAILY_MAX": "20",
     "NEW_ACCOUNTS_NETWORK_MAX": "10",
     "MEDIA_PICTURE_MAX_MB": "10",
     "MEDIA_VOICE_MAX_MB": "50",

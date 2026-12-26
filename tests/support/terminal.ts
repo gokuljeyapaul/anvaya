@@ -12,7 +12,9 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 /** A copy of this repository to run commands in. Never holds anybody's own api/.dev.vars, which git ignores. */
 export async function copyRepository(folder: string, devVars: string): Promise<void> {
   const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
-  const needed = listed.split('\n').filter((file) => /^(?:api|db|scripts|shared)\/|^[^/]+\.(?:js|json|ts)$/.test(file))
+  const needed = listed
+    .split('\n')
+    .filter((file) => /^(?:api|db|scripts|shared|teaser)\/|^[^/]+\.(?:js|json|ts)$/.test(file))
   for (const file of needed) {
     await mkdir(dirname(join(folder, file)), { recursive: true })
     await cp(join(ROOT, file), join(folder, file))

@@ -102,7 +102,14 @@ Try each with a made-up picture before building on it.
 1. **Before any real family:** opt out of training at Sarvam, set the shortest time it keeps things, and ask for it in writing. This check sends every shared thing there.
 2. **A lawyer** should say how to report a child case (police or cybercrime.gov.in), who may open it, how long to keep it, and whether opening an account counts as agreeing. As far as we read, Indian rules want an intimate picture gone within 2 hours of a complaint. Closing it at the first report does that.
 3. **Two admins who are married, in the same circles,** may have to judge their own family. It is allowed and noted. Nobody decides on what they made or reported, so a thing between the two of them stays closed.
-4. **Which help to show** to somebody who writes of hurting themselves. Tele-MANAS, 14416, has to be confirmed.
+4. **Which help to show** to somebody who writes of hurting themselves. **Answered on 26 December 2026.** The app shows these, all for India, from `shared/src/contacts.json`:
+   - **Tele-MANAS, 14416 or 1800-891-4416.** For anybody whose mind is troubled. Free, day and night.
+   - **Emergency, 112.** When somebody is in danger now.
+   - **Childline, 1098.** Only for something of a child's, and in a child's profile, where it comes first. Free, day and night.
+   - **Abroad:** a link to findahelpline.com, and "If you are in danger, call the emergency number where you are." We don't guess where somebody is.
+
+   Sources: Press Information Bureau, PRID 2022057 and 1866498, and ncw.gov.in/other-useful-helplines. Nothing is sent or counted about who saw or tapped them. **Still to do before any real family: one of the owners rings 14416 once.**
+
 5. **The daily amounts** in SPEC.md, and the yes to checking a voice without a yes to AI. [PRIVACY.md](../PRIVACY.md) says so plainly. Are you content with it?
 6. **What families shared before** stays open and is looked at only when it changes. Is that right?
 

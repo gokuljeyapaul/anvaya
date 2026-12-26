@@ -70,6 +70,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `ask.question`                                     | The field for typing a question. It may appear only after choosing to write                             |
 | `ask.record`, `ask.stop`                           | Starting and stopping a recording. It can be the same button, with the other name                       |
 | `ask.play-back`                                    | Hearing one's own recording                                                                             |
+| `ask.write`                                        | Optional. Going from saying a question to writing it, where `ask.question` isn't there yet              |
 | `ask.send`                                         | Sending it                                                                                              |
 | `ask.link`                                         | The address to pass on. It has the whole address as its value, its `href` or its text                   |
 | `answer.open`                                      | What Appa sees first, and taps: the question then plays                                                 |
@@ -85,6 +86,7 @@ A step is `data-step="..."` on the element itself. The names are the same in eve
 | `listen.play`                                      | Playing the original story                                                                              |
 | `listen.words`                                     | The captions, or why there are none                                                                     |
 | `listen.yes-its-them`                              | "Yes, that's them", which lets the circle hear it. Only for whoever asked, and only once                |
+| `check.help`                                       | Where to find help, wherever a `check` with `help: true` is shown, also when its status is `fine`       |
 | `listen.ask-next`                                  | Asking the same person something more                                                                   |
 
 The next flow, "A family begins", opens an account, starts a circle, and invites somebody who joins. An optional one may be missing.
@@ -121,7 +123,7 @@ The name of a field may be on the field itself, or on what is around it.
 - **`ask.who` may be missing** once somebody is chosen, because there is nothing left to tap. The people may stay on the screen, to choose somebody else.
 - **A thing without a name in the tables,** such as "Say it again", "Share" or "Try again", needs none. Don't make one up.
 - **Where a flow gives a promise,** write `void flow.send()`. These give none, so leave `void` out: `close`, `quiet`, `choose`, `write`, `playBack`, `allowAi`, and `recordAgain` in `useAsk`.
-- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most.
+- **Look at `check.help` before `check.status`.** When it is true, show where to find help, also at `fine`. It is easy to forget, and it matters most. [Where to find help](#where-to-find-help) has the numbers and the words.
 - `shareLink(url, text)` needs both, and says what came of it.
 
 ### Words for what went wrong
@@ -135,6 +137,7 @@ Any design may use these, or better ones that are as plain. The flow's name for 
 |                     | `not_found`        | This isn't there, or it isn't open to you.                                                   |
 |                     | `failed`           | That didn't work. Please try again in a moment.                                              |
 | Signing in          | `wrong`            | That email and password don't go together. Please check both.                                |
+|                     | `no_passkey`       | No passkey came from this phone. Try again, or use your email and password.                  |
 |                     | `too_many_tries`   | Too many wrong tries today. Please come back tomorrow.                                       |
 | Asking              | `check_needed`     | [What is shared is checked first](#what-is-shared-is-checked-first), with "I agree. Send it" |
 |                     | `too_many_links`   | That's all the private links for today. You can ask them tomorrow, or today if they join.    |
@@ -243,7 +246,7 @@ They have to be in sight before he can record. The question and the big button c
   - `checking`: "Being checked. It appears by itself." Ask again after a few seconds.
   - `waiting`: "We can't check it right now. It appears as soon as we could."
   - `held`: "This stays with you. We weren't sure that it is safe to share." With `about`, say what it was about, kindly, because it is often wrong. Without it, never guess, and never say that somebody may have reported it. Offer to change it or take it back.
-- **`help: true`: show where to find help, warmly, whatever the status.** Only they are told.
+- **`help: true`: show [where to find help](#where-to-find-help), warmly, whatever the status.** Only they are told.
 - **Recordings are short at first: 1 minute for a post, a letter, a question or a reply, and 5 minutes for a story told as an answer.** That will grow, so never write these numbers down in the app. `seeLimits` has both as `messageSeconds` and `storySeconds`, and needs no account, so the page behind a private link can ask too. Show the time left, and stop by yourself when it is up. The first `reply` of the person who was asked is their story, and has the longer time. All their others are replies.
 - `too_long_to_share` is for a recording or film that is longer all the same, by more than 2 seconds. **Nothing was saved, so keep the recording on the screen** until it was sent some other way, or they delete it. A memory can hold more, up to 9 minutes for each recording or film. A post for oneself isn't measured until it is shared.
 - For a film from the phone's library, we read how long it is out of an MP4 or MOV file. A film that is recorded in the browser doesn't say, so there **only the screen keeps it short**. Always stop it there.
@@ -256,6 +259,27 @@ They have to be in sight before he can record. The question and the big button c
 - `report` hides something at once. `seeReports` and `takeBackReport` bring it back, but nothing that anybody reported as `child_sexual`: say before that only an admin can open it again. `too_many_tries` is after 10 in a day.
 - `block` and `unblock`. Say before: "They won't be told. You still share a circle, and won't see their picture or what they share there." Sending to somebody you blocked is `you_blocked_them`.
 - A core member can use `takeOutPost`, `takeOutMemory` and `takeOutStory`. The author keeps it. Sharing it there again is `taken_out`.
+
+### Where to find help
+
+The owner decided the numbers and the words on 26 December 2026. The numbers are data, in `shared/src/contacts.json`. **Never write a number, a contact address or a link to a helpline into a design:** a test looks for them. [INTERNATIONAL.md](INTERNATIONAL.md) says how to add a country.
+
+- `helplinesFor(HOME_COUNTRY, forChild)` gives them in the order to show: Tele-MANAS, then the emergency number. Childline comes first when it is about something of a child's (`forChild`), or in a child's profile, and is left out otherwise.
+- Each has an `id`, a `name` and its `phones`. Show all of them. A tap calls one: `href={callAddress(phone)}`. Give it a label with `digitByDigit(phone)`, so that a screen reader doesn't say "fourteen thousand".
+- `name` is null for the emergency number, because that is another word in each language. What each one is for is in your copy file too, under its `id`.
+- Never guess where somebody is. Beneath the numbers comes "Not in India?" with a link to `CONTACTS.helplineDirectory`. Open it with `rel="noreferrer"`. For a country that has none, only that link is shown.
+- They come with the app, so they are there without a connection. Send nothing and count nothing about who saw or tapped them.
+- No diagnosis, no alarm, no red. Nothing has to be tapped away before they can go on.
+
+These are the words, also in `web/src/copy/en.ts`. Another language shows them in English until a fluent reader has checked its own, and never a machine's:
+
+> If something is hard right now, you don't have to be alone with it. Here is somebody who listens.
+>
+> **Tele-MANAS:** Free, day and night. You can talk about anything that weighs on you.
+> **Emergency:** When somebody is in danger now.
+> **Childline:** For children. Free, day and night.
+>
+> **Not in India?** Find somebody to talk to in your country. If you are in danger, call the emergency number where you are.
 
 ### Pictures, videos and voices
 
