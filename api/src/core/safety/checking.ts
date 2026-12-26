@@ -71,6 +71,7 @@ export function createChecking(needs: CheckingNeeds) {
    * of which somebody said more meanwhile.
    */
   async function decide(thing: Thing, check: Check, seen: Verdict): Promise<boolean> {
+    let mayTellAdmins = false
     const isOpen = await db.transaction(async (tx) => {
       await holdThing(tx, thing)
       const found = { ...thing, author: check.authorId }
@@ -80,6 +81,7 @@ export function createChecking(needs: CheckingNeeds) {
       if (seen.about === 'child_sexual' && !isLet) {
         await keepForThePolice(tx, found, check.authorName)
         await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')
+        mayTellAdmins = true
       }
       const verdict = isLet ? 'fine' : seen.verdict
       const isReported = verdict === 'fine' && (await staysClosed(tx, thing, check.content, seen.intimate))
@@ -98,11 +100,12 @@ export function createChecking(needs: CheckingNeeds) {
       else if (isReported) {
         await closeName(tx, found)
         await tellOfReports(tx, tellAdmins, found, check.content)
+        mayTellAdmins = true
       } else if (thing.kind === 'turn') await forgetWritten(tx, thing.id)
       return status === 'fine'
     })
-    // An admin may have to hear of it.
-    if (!isOpen) wake()
+    // Only then: each time, whatever AI failed at is tried again, and that only so often.
+    if (mayTellAdmins) wake()
     return isOpen
   }
 
