@@ -7,7 +7,7 @@ import { atAnAddress, expectPretending } from './support/at-an-address'
 import { covered } from './support/covered'
 import { theRamans } from './support/doings'
 import { inMemory } from './support/in-memory'
-import { journeyIn, setOutFrom } from './support/journey'
+import { collected, journeyIn, setOutFrom } from './support/journey'
 import { NEVER_REFUSED, NEVER_USED } from './support/left-out'
 import { goesHome } from './support/person'
 
@@ -16,16 +16,27 @@ const where = whereTo(JSON.parse(process.env.JOURNEYS ?? '[]') as string[])
 const server = where.at === null ? null : atAnAddress(where)
 if (server) await expectPretending(server, where)
 
+// Only the live test says this: what the one before had no time for, or nothing.
+const first = process.env.JOURNEYS_FIRST
+
 setOutFrom({
   opens: server ? () => Promise.resolve(server) : inMemory,
   staysAfterwards: server !== null,
   keepsIn: process.env.JOURNEYS_KEEP,
   tells: where.tell,
+  collects: first !== undefined,
 })
 
 // All in one file, because the last part looks at what all of them did.
-for (const [file, load] of Object.entries(import.meta.glob('./*.journey.ts'))) {
-  describe(file.replace(/^\.\/\d+-|\.journey\.ts$/g, '').replaceAll('-', ' '), load as () => Promise<void>)
+const files = Object.entries(import.meta.glob('./*.journey.ts')) as [string, () => Promise<void>][]
+if (first === undefined) {
+  for (const [file, load] of files) {
+    describe(file.replace(/^\.\/\d+-|\.journey\.ts$/g, '').replaceAll('-', ' '), load)
+  }
+} else {
+  // Side by side, whatever comes first in each part begins before the rest, so here there are no parts.
+  for (const [, load] of files) await load()
+  for (const { run } of collected(first.split('\n'))) run()
 }
 
 if (server === null) {
