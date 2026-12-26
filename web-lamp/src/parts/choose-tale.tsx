@@ -1,6 +1,5 @@
 import type { Language, PersonId, Tale } from '@anvaya/shared'
-import { useState } from 'react'
-import { nameIn } from '../../../web/src/flows'
+import { nameIn, useKept } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import { languagesIn } from '../../../web-grey/src/languages'
 import type { AloudProps } from '../screens/aloud'
@@ -14,9 +13,9 @@ const titleOf = ({ languages }: Tale, wanted: Language) =>
 export function ChooseTale({ page, flow }: AloudProps) {
   const [{ words: copy, tag }] = useLanguage()
   const { tales, me, doing } = page
-  const [taleId, setTaleId] = useState<string | null>(null)
-  const [language, setLanguage] = useState(me.language)
-  const [wanted, setWanted] = useState<PersonId | null>(null)
+  const [taleId, setTaleId] = useKept<string | null>('aloud.tale', null)
+  const [language, setLanguage] = useKept('aloud.language', me.language)
+  const [wanted, setWanted] = useKept<PersonId | null>('aloud.voice', null)
   const tale = tales.find(({ id }) => id === taleId)
   const told = tale && titleOf(tale, language)
   // It may have been taken back since they chose it.

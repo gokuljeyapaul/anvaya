@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useKept } from '../../../web/src/flows'
 import type { ChildCirclesPage, useChildCircles } from '../../../web/src/flows'
 import { useLanguage } from '../copy'
 import { Sure } from './sure'
@@ -22,7 +22,7 @@ export function OtherParent({ page, flow }: Props) {
 
 function Nobody({ page, flow }: Props) {
   const [{ words: copy, langs }] = useLanguage()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useKept<string | null>('parent.ask', null)
   const who = page.mayAsk.find(({ personId }) => personId === chosen)
   return (
     <>
@@ -80,7 +80,11 @@ function Asking({ page: { child, isWorking }, flow, who: { personId, name: who }
       <button
         className="press"
         disabled={isWorking}
-        onClick={() => void flow.askParent(personId)}
+        onClick={() => {
+          void flow.askParent(personId).then((worked) => {
+            if (worked) close()
+          })
+        }}
         data-step="parent.yes-ask"
       >
         {yes({ who })}

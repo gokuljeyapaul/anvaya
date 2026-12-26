@@ -1,7 +1,7 @@
 import type { Entry, Happened } from '@anvaya/shared'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useTimeline, whoHas } from '../../../web/src/flows'
+import { useKept, useTimeline, whoHas } from '../../../web/src/flows'
 import type { TimelinePage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { happenedOn } from '../../../web-grey/src/dates'
@@ -44,12 +44,20 @@ const WAYS = ['happened', 'arrived'] as const
 
 function Find({ find }: { find: (search: Search) => void }) {
   const copy = useWords()
-  const [by, setBy] = useState<Search['by']>('happened')
-  const [on, setOn] = useState<Happened | null>(null)
+  const [by, setBy] = useKept<Search['by']>('timeline.by', 'happened')
+  const [on, setOn] = useKept<Happened | null>('timeline.on', null)
+  const [isOpen, setIsOpen] = useKept('timeline.find', false)
   const [isMissing, setIsMissing] = useState(false)
   const around = useRef<HTMLDetailsElement>(null)
   return (
-    <details className="fold" ref={around}>
+    <details
+      className="fold"
+      ref={around}
+      open={isOpen}
+      onToggle={({ currentTarget }) => {
+        setIsOpen(currentTarget.open)
+      }}
+    >
       <summary data-step="timeline.find">{copy.time.find}</summary>
       <form
         className="stack"
@@ -58,6 +66,7 @@ function Find({ find }: { find: (search: Search) => void }) {
           setIsMissing(on === null)
           if (on === null) return
           find({ by, on })
+          // At the element, since what it is by now arrives here only a moment later.
           if (around.current) around.current.open = false
         }}
       >

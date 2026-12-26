@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { arrived } from '../../../web-grey/src/dates'
 import { useLanguage } from '../copy'
@@ -20,8 +19,6 @@ interface OnThread extends Seen {
 
 /** Everything that happened hangs on one thread, and whoever told it stands on it. */
 export function Thread({ all }: { all: OnThread[] }) {
-  // The page stays while something is opened beside it, and what they have opened isn't new.
-  const [opened, setOpened] = useState<string[]>([])
   return (
     <ol className="thread">
       {all.flatMap((seen, n) => {
@@ -34,21 +31,14 @@ export function Thread({ all }: { all: OnThread[] }) {
               {yearOf(seen)}
             </li>
           ),
-          <OnTheThread
-            key={id}
-            seen={seen}
-            wasOpened={opened.includes(id)}
-            open={() => {
-              setOpened([...opened, id])
-            }}
-          />,
+          <OnTheThread key={id} seen={seen} />,
         ]
       })}
     </ol>
   )
 }
 
-function OnTheThread({ seen, wasOpened, open }: { seen: OnThread; wasOpened: boolean; open: () => void }) {
+function OnTheThread({ seen }: { seen: OnThread }) {
   const [{ words: copy, tag }] = useLanguage()
   const { entry, isNew } = seen.item
   const card = cardOf(seen, copy, tag)
@@ -58,8 +48,8 @@ function OnTheThread({ seen, wasOpened, open }: { seen: OnThread; wasOpened: boo
     <li>
       <Puppet figure={figureFrom(seen.circle.members, entry.gathering?.teller ?? entry.from)} />
       <div className="grow">
-        <LinkBeside to={card.to} open={open} data-step="circle.card">
-          {isNew && !wasOpened && <b className="new">{copy.circle.new}</b>}
+        <LinkBeside to={card.to} data-step="circle.card">
+          {isNew && <b className="new">{copy.circle.new}</b>}
           <span className="when">
             {[
               seen.when ?? arrived(entry.arrivedAt, copy.dates, tag),
