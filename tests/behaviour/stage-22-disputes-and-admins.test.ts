@@ -137,6 +137,8 @@ it('22.4 the list says only what is needed to decide, and nothing about whose it
       reasons: expect.any(Array) as string[],
       openedAt: expect.any(String) as string,
       decision: 'waiting',
+      version: expect.any(Number) as number,
+      stillClosed: false,
       heldBefore: 1,
       mayDecide: true,
       inYourCircle: false,

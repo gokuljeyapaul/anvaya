@@ -28,7 +28,7 @@ export const safety = endpoints({
     input: none,
     output: Done,
   },
-  /** Once, and once more after an admin said no. After that it changes nothing. */
+  /** Once, and once more after an admin said no. After that it changes nothing. At most 10 a day: `too_many_tries`. */
   dispute: {
     method: 'POST',
     path: '/disputes',
