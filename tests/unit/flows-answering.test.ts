@@ -62,6 +62,9 @@ describe('answering', () => {
     })
     await vi.advanceTimersByTimeAsync(25_000)
     expect(flow.now()).toMatchObject({ show: 'being_checked' })
+    backend.answers.seeQuestion = no('offline')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(flow.now()).toMatchObject({ show: 'being_checked' })
     expect(seen).not.toHaveBeenCalledWith('loading')
     backend.answers.seeQuestion = all.seeQuestion
     await vi.advanceTimersByTimeAsync(10_000)
