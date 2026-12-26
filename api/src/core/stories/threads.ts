@@ -33,7 +33,8 @@ export async function findThreads(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
             ${forChild('turn', '$2')} as "forChild",
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
-            ${isoTime('turn.created_at')} as "createdAt", ${opensAt('$2')} as "opensAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
+            ${isoTime('turn.created_at')} as "createdAt", ${opensAt('$2')} as "opensAt",
+            case when turn.is_kept_back and turn.author_id = $2 then true end as "isKeptBack", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
        from turn join thread on thread.id = turn.thread_id join person author on author.id = turn.author_id
       where thread.id = any($1::uuid[]) and ${mayHear('$2')}
       order by turn.created_at, turn.id`,

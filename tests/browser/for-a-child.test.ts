@@ -1,5 +1,8 @@
+import type { Thread } from '@anvaya/shared'
 import { expect, it } from 'vitest'
 import { createChild } from '../support/children'
+import { send } from '../support/circles'
+import { keepChildOut } from '../support/parents'
 import { arjunStartsACircle, must } from '../support/people'
 import { createPost, seePost } from '../support/timelines'
 import { signsIn } from './support/play'
@@ -72,4 +75,14 @@ it('Arjun shares and asks something for his child, and finds it on the child’s
   await expect.poll(words, { timeout: 10_000 }).toContain('for Kuttima')
   await arjun.sees('calm.opens')
   await told('Arjun', 'sees that it waits anew')
+
+  must(await keepChildOut(call, child.id, circle))
+  const asked = must(await send<{ items: Thread[] }>(call, 'seeThreads', { circleId: circle.id })).items[0]?.id
+  await arjun.open(`${origin}/threads/${String(asked)}`)
+  expect(await arjun.says('gathering.kept-back')).toContain('stays yours alone')
+  // It never opens for anybody.
+  expect(await arjun.isThere('calm.opens')).toBe(false)
+  expect(await arjun.isThere('gathering.somebody-else')).toBe(false)
+  expect(await arjun.isThere('gathering.waiting-for')).toBe(false)
+  await told('Arjun', 'reads that his question was kept back, because his child isn’t in the circle any more')
 }, 180_000)

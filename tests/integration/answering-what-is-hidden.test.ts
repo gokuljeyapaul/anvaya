@@ -1,9 +1,9 @@
-import type { Input } from '@anvaya/shared'
+import type { Input, Thread } from '@anvaya/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { drops, NOTHING, watches } from '../support/calm'
 import { createChild, removeChild } from '../support/children'
 import { send } from '../support/circles'
-import { addSaid, addSide, asks, gatheredFamily, leaveGathering, says } from '../support/gatherings'
+import { addSaid, addSide, asks, gatheredFamily, leaveGathering, says, seeGathering } from '../support/gatherings'
 import type { GatheredFamily } from '../support/gatherings'
 import { createMemory, put } from '../support/memories'
 import { records, replies } from '../support/own-language'
@@ -79,6 +79,36 @@ describe('a question for a child who is kept out since', () => {
     await says(arjun.call, asked, 'Or later.')
     await world.settle()
     expect(await hears()).toMatchObject(NOTHING)
+  })
+
+  it('says so to its asker alone, and only then', async () => {
+    const { arjun, appa, meera, circle } = family
+    const other = must(await asks(arjun.call, circle, meera, 'Who danced?')).thread.id
+    const finds = async (call: typeof arjun.call, id: string) =>
+      JSON.stringify([
+        await send(call, 'seeThread', { threadId: id }),
+        await seeGathering(call, id),
+        await send(call, 'seeThreads', { circleId: circle.id }),
+        await send(call, 'seeNews', {}),
+      ])
+    expect(await finds(arjun.call, asked)).not.toContain('isKeptBack')
+    await replies(appa.call, asked, TEXT)
+    const untold = must(await asks(arjun.call, circle, appa, 'Who sat?', { forChildId: childId })).thread.id
+    await family.world.settle()
+    await keepOut()
+    for (const allowed of [false, true]) {
+      if (allowed) must(await allowChild(arjun.call, childId, circle))
+      const { turns } = must(await send<Thread>(arjun.call, 'seeThread', { threadId: asked }))
+      expect(turns.map(({ kind, isKeptBack }) => [kind, isKeptBack])).toEqual([
+        ['question', true],
+        ['story', undefined],
+      ])
+      expect(JSON.stringify(must(await seeGathering(arjun.call, asked)))).toContain('"isKeptBack":true')
+      expect(JSON.stringify(must(await seeGathering(arjun.call, untold)))).toContain('"isKeptBack":true')
+      for (const { call } of [appa, meera])
+        for (const id of [asked, untold]) expect(await finds(call, id)).not.toContain('isKeptBack')
+      expect(await finds(arjun.call, other)).not.toContain('isKeptBack')
+    }
   })
 
   it('can still be answered by another parent, who knows of the child', async () => {
