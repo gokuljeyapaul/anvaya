@@ -5546,6 +5546,11 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "sentOnTheWay": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -15962,6 +15967,10 @@
                   "reply"
                 ]
               },
+              "isSide": {
+                "type": "boolean",
+                "const": true
+              },
               "from": {
                 "$ref": "#/components/schemas/Named"
               }
@@ -16461,6 +16470,12 @@
               }
             ]
           },
+          "circles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CircleId"
+            }
+          },
           "text": {
             "type": [
               "string",
@@ -16503,6 +16518,7 @@
           "id",
           "from",
           "to",
+          "circles",
           "text",
           "media",
           "sentAt",

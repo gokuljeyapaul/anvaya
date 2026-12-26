@@ -105,6 +105,7 @@ describe('every request, now and later', () => {
     'seeGathering.ledTo',
     'seeGathering.threads',
     'seeGathering.waitingFor',
+    'seeLetter.circles',
     'seeLetter.deliveries',
     'seeLetter.media',
     'seeLetterDraft.doubtful',

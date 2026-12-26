@@ -57,7 +57,13 @@ export const letters = endpoints({
     statuses: [200],
     access: signedIn,
     input: none,
-    output: listOf(Envelope),
+    output: listOf(Envelope).extend({
+      /**
+       * How many letters of their own haven't arrived everywhere yet. Left out when there are none. Those they are for
+       * hear nothing of it here.
+       */
+      sentOnTheWay: z.int().min(1).optional(),
+    }),
   },
   seeLetter: {
     method: 'GET',
