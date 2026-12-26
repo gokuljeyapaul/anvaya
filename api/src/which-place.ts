@@ -1,6 +1,7 @@
 import { needed } from './choices'
 import type { Settings } from './choices'
 import { PlainError } from './core/plain-error'
+import { wrongIn } from './what-to-change'
 
 /** What the one for testing is called at Cloudflare, letter for letter. */
 const TEST_BUCKET = 'anvaya-staging'
@@ -20,10 +21,15 @@ export function refuseWrongPlace(settings: Settings, wanted: 'testing' | 'produc
     if (settings[name] !== real) throw new PlainError(`${name} must be ${real} here. Nothing was touched.`)
   }
   refuseWrongBucket(needed(settings, 'R2_BUCKET'), wanted)
+  const databaseUrl = needed(settings, 'DATABASE_URL')
   const site = /^https:\/\/([a-z\d]+)\.supabase\.co\/?$/.exec(needed(settings, 'SUPABASE_URL').trim())?.[1]
-  const projects = projectsIn(needed(settings, 'DATABASE_URL'))
+  const projects = projectsIn(databaseUrl)
+  const wrong = wrongIn(databaseUrl)
+  if (wrong !== null) throw new PlainError(`${wrong} Nothing was touched.`)
   if (site === undefined || projects.length !== 1 || projects[0] !== site) {
-    throw new PlainError('DATABASE_URL and SUPABASE_URL must be of the same project. Nothing was touched.')
+    const look =
+      site === undefined ? 'SUPABASE_URL must be https, then yourproject.supabase.co, and nothing after it. ' : ''
+    throw new PlainError(`${look}DATABASE_URL and SUPABASE_URL must be of the same project. Nothing was touched.`)
   }
 }
 
