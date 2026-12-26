@@ -12,7 +12,7 @@ type NotAllowed = 'not_found' | 'circle_without_children'
 /** In which circles a child may be. Each parent says it for themselves. Owns: child_circle. */
 export function createChildCircles(db: DatabasePort, now: () => Date) {
   return {
-    /** Every circle that one of the parents has said yes to, whoever is in it. */
+    /** Every circle that one of the parents has said yes to, whoever is in it, but for one that an admin has closed. */
     of: (parent: PersonId, childId: ChildId): Promise<ChildCircle[]> =>
       db.query<ChildCircle>(
         `select circle.id as "circleId", ${nameFor('circle', '$2')} as name, ${isAllowedIn('$1', 'circle.id')} as "isAllowed",
@@ -23,7 +23,7 @@ export function createChildCircles(db: DatabasePort, now: () => Date) {
                   where guardian.child_id = $1 and guardian.agreed_at is not null and not exists (
                     select 1 from child_circle yes where yes.child_id = $1 and yes.circle_id = circle.id
                                                      and yes.person_id = guardian.person_id)) as "waitsFor"
-           from circle where circle.id in (select circle_id from child_circle where child_id = $1)
+           from circle where circle.id in (select circle_id from child_circle where child_id = $1) and circle.shut_at is null
           order by circle.created_at, circle.id`,
         [childId, parent],
       ),

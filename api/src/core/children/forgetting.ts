@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { allowedCircles, isAllowedIn } from '../../access/children-here'
+import { allowedCircles, isAllowedIn, KEEPS_PLACE } from '../../access/children-here'
 import { peopleIn, peopleWhoSee, startAnew, tellNew } from '../../access/sight'
 import type { Seen } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -82,7 +82,7 @@ async function handOver(tx: DatabasePort, childId: ChildId): Promise<void> {
     `update child set circle_id = null
       where id = $1 and not exists (
         select 1 from circle_member place join guardian on guardian.person_id = place.person_id
-         where place.circle_id = child.circle_id and place.removed_at is null and guardian.child_id = child.id
+         where place.circle_id = child.circle_id and ${KEEPS_PLACE} and guardian.child_id = child.id
            and guardian.agreed_at is not null)`,
     [childId],
   )

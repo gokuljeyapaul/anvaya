@@ -169,6 +169,8 @@ export function createReports(needs: ReportsNeeds) {
     db.transaction(async (tx) => {
       const held = await holdCheck(tx, linkSecret, what)
       if (!held || held.author === by) return 'not_found'
+      // Its words are gone, and what was said of them is about nothing else.
+      if (what.kind === 'tag' && !held.thing.isShared) return 'not_found'
       return watched(tx, what, now(), () => write(tx, by, { held, category }))
     })
 

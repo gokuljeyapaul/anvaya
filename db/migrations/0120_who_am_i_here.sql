@@ -25,7 +25,10 @@ create table tag (
   unique (circle_id, person_id, is_suggestion),
   foreign key (circle_id, person_id) references circle_member on delete cascade,
   foreign key (circle_id, of_person_id) references circle_member on delete set null (of_person_id),
-  check ((what is null) = (wanted_words is not null)),
+  -- Neither, once it was taken away while there was something to remember of its words, such as what an admin decided. The
+  -- row says nothing any more, and nobody reads it. Its id is what the check and the case are about.
+  check (num_nonnulls(what, wanted_words) <= 1),
+  check (words is null or wanted_words is not null),
   check (what is not null or (of_person_id is null and of_child_id is null)),
   check (of_person_id is null or of_child_id is null),
   check (of_person_id <> person_id)

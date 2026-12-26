@@ -1,6 +1,6 @@
 import type { CircleId, MyTag, PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
-import { checkFor, isUnwanted, nameFor } from './safe'
+import { checkFor, isBlocked, isUnwanted, nameFor } from './safe'
 import type { Param } from './viewer'
 
 const whose = (viewer: Param) => `case
@@ -13,17 +13,22 @@ const whose = (viewer: Param) => `case
 
 const CHECK = checkFor({ kind: 'tag', id: 'tag.id' }, 'tag.person_id')
 
+/** As SQL over `tag`: it was taken away, and only what was decided about its words is still known. */
+export const IS_EMPTY = '(tag.what is null and tag.wanted_words is null)'
+
 /**
  * A tag as somebody in its circle reads it, as SQL over `tag`. The person themselves reads what they said last, and the
- * others the words that were looked at. Null when there is nothing for them to read.
+ * others the words that were looked at. Whoever reported words reads what isn't words all the same. Null when there is
+ * nothing for them to read.
  */
 export const tagFor = (viewer: Param) => `case
-  when tag.person_id <> ${viewer} and (tag.is_suggestion
-    or ${isUnwanted({ kind: 'tag', id: 'tag.id', author: 'tag.person_id' }, viewer)}) then null
+  when ${IS_EMPTY} or tag.person_id <> ${viewer} and (tag.is_suggestion
+    or ${isBlocked('tag.person_id', viewer)}) then null
   when tag.what is not null then jsonb_build_object('id', tag.id, 'of', ${whose(viewer)}, 'what', tag.what)
   when tag.person_id = ${viewer} and not tag.is_suggestion then
     jsonb_strip_nulls(jsonb_build_object('id', tag.id, 'words', tag.wanted_words))
     || case when ${CHECK} is null then '{}'::jsonb else jsonb_build_object('check', ${CHECK}) end
+  when ${isUnwanted({ kind: 'tag', id: 'tag.id', author: 'tag.person_id' }, viewer)} then null
   when tag.words is not null then jsonb_build_object('id', tag.id, 'words', tag.words) end`
 
 /** One's own in one circle, and what was suggested. */

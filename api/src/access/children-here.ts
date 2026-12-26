@@ -24,6 +24,10 @@ export const hasParentIn = (child: string, circle: string) => `exists (
    where here.child_id = ${child} and here.agreed_at is not null
      and place.circle_id = ${circle} and place.removed_at is null)`
 
+/** Whether they are in it, or come back to it once it opens again, as SQL over `place`. Nothing may end meanwhile. */
+export const KEEPS_PLACE = `(place.removed_at is null
+  or place.removed_at = (select shut_at from circle where circle.id = place.circle_id))`
+
 /**
  * Whether somebody reads a child's nickname on a question they can hear, as SQL over `turn`. The two who talk always did.
  * The others do where the child is allowed.

@@ -45,6 +45,7 @@ export function createParents(db: DatabasePort, now: () => Date) {
                 (select coalesce(json_agg(json_build_object('circleId', circle.id, 'name', circle.name)
                                           order by circle.created_at, circle.id), '[]')
                    from circle where circle.id in (select circle_id from child_circle where child_id = child.id)
+                    and circle.shut_at is null
                     and ${isAllowedIn('child.id', 'circle.id')}) as circles
            from guardian join child on child.id = guardian.child_id join person asker on asker.id = guardian.asked_by
           where guardian.person_id = $1 and ${IS_HEARD} order by guardian.created_at, child.id`,

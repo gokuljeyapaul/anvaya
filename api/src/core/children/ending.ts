@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { hasParentIn, isAllowedInAll } from '../../access/children-here'
+import { isAllowedInAll, KEEPS_PLACE } from '../../access/children-here'
 import { peopleIn, startAnew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { stopLettersFor } from '../letters'
@@ -45,10 +45,14 @@ export async function takeBackYes(
   }
 }
 
-/** Once a parent has gone from somewhere: a child is in no circle without any of them. */
+/** Once a parent has gone from somewhere: a child is in no circle without any of them. One that is closed for now waits. */
 export async function endWithoutParents(tx: DatabasePort, childId: ChildId, now: Date): Promise<void> {
   const alone = await tx.query<{ id: CircleId }>(
-    `select distinct circle_id as id from child_circle where child_id = $1 and not ${hasParentIn('$1', 'child_circle.circle_id')}
+    `select distinct circle_id as id from child_circle
+      where child_id = $1 and not exists (
+        select 1 from guardian join circle_member place on place.person_id = guardian.person_id
+         where guardian.child_id = $1 and guardian.agreed_at is not null
+           and place.circle_id = child_circle.circle_id and ${KEEPS_PLACE})
       order by 1`,
     [childId],
   )
