@@ -99,6 +99,10 @@
     min-height: 0;
     padding-bottom: 28px;
   }
+  .first-look .lit {
+    inset: 0;
+    height: 100%;
+  }
   .first-look .shout {
     --shout: min(19cqi, 11svh, 6rem);
   }
@@ -193,6 +197,7 @@
     background: var(--paper);
   }
   .opened .sky {
+    padding-top: 28px;
     padding-bottom: 40px;
   }
   .opened .sky .rise {

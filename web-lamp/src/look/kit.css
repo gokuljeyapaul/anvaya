@@ -12,6 +12,7 @@ html {
 body {
   color: var(--night);
   font: 400 var(--body) / 1.45 var(--read);
+  text-wrap: pretty;
   overflow-wrap: break-word;
 }
 h1,
