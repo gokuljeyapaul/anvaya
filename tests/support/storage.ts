@@ -21,6 +21,9 @@ export interface StoredFile {
   storedAt: string
 }
 
+/** Outside, cleaning a file takes a moment too. So nothing passes here that uses one before it is ready. */
+const WRITING_MS = 50
+
 /** Real storage gives as many as it likes, up to what was asked for. */
 const PAGE = 3
 
@@ -121,7 +124,7 @@ export function createStorage(): Storage {
     unlisted: false,
     afterListing: () => Promise.resolve(),
     beforeRemoving: () => Promise.resolve(),
-    beforeWriting: () => Promise.resolve(),
+    beforeWriting: () => new Promise<void>((resolve) => setTimeout(resolve, WRITING_MS)),
     afterWriting: () => Promise.resolve(),
     uploadLink: ({ path, contentType }: { path: string; contentType: string }) => {
       promised.set(path, contentType)
