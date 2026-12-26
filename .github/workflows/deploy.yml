@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          package-manager-cache: false
       - name: Is everything saved?
         env:
           EMAIL: ${{ vars.EMAIL }}
@@ -56,6 +56,12 @@ jobs:
           exit "$missing"
       - run: npm ci --ignore-scripts
       - run: npm run verify
+      # The one for testing is emptied every night, so it stops here if that was saved by mistake.
+      - name: Is this the live database?
+        env:
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run place -- live mark
       - name: Bring the database up to date
         env:
           DATABASE_CA: ${{ secrets.DATABASE_CA }}

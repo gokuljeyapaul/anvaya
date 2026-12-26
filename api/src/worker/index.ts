@@ -1,4 +1,5 @@
 import { errorBody, ERROR_CONTENT_TYPE } from '@anvaya/shared'
+import { pageAt } from './front-page'
 import { careful, howLongToKeep, policyIn } from './headers'
 import { report } from './log'
 import { withAnvaya } from './run'
@@ -18,13 +19,14 @@ export async function answer(request: Request, env: Env, run: Run): Promise<Resp
     if (url.host !== new URL(origin).host) return elsewhere(url, origin)
     if (url.protocol !== 'https:') return to(origin + url.pathname + url.search, 301)
 
-    const policy = { 'content-security-policy': policyIn(settings) }
+    const ours = policyIn(settings)
     if (isUnder(API, url.pathname)) {
       const said = await withAnvaya(env, run, async ({ app }) => app.fetch(withoutPrefix(request, url)))
-      return careful(said, { ...policy, 'cache-control': 'no-store' })
+      return careful(said, { 'content-security-policy': ours, 'cache-control': 'no-store' })
     }
-    const page = await env.ASSETS.fetch(request)
-    return careful(page, { ...policy, 'cache-control': howLongToKeep(url.pathname, page) })
+    const { page, policy } = await pageAt(request, url, settings, env.ASSETS)
+    const kept = howLongToKeep(url.pathname, page)
+    return careful(page, { 'content-security-policy': policy ?? ours, 'cache-control': kept })
   } catch (error) {
     report(error)
     return careful(notRight(), { 'cache-control': 'no-store' })
