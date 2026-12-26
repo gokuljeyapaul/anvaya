@@ -1,5 +1,6 @@
 import type { KnownPhones } from '../access/known-phones'
 import type { Circles, Closing, Invitations } from '../core/circles'
+import type { Home } from '../core/home'
 import type { Passkeys } from '../core/passkeys'
 import { AppError } from './app-error'
 import { allow, DONE, enter, orMissing, orRefused, whole } from './results'
@@ -8,6 +9,7 @@ import type { Handlers } from './types'
 
 interface CircleModules {
   circles: Circles
+  home: Home
   closing: Closing
   phones: KnownPhones
   waysIn: Pick<Passkeys['waysIn'], 'proveToClose'>
@@ -16,11 +18,15 @@ interface CircleModules {
 
 /** Circles, who is in them, and invitations. */
 export function createCircleHandlers(
-  { circles, closing, phones, waysIn, invitations }: CircleModules,
+  { circles, home, closing, phones, waysIn, invitations }: CircleModules,
   refuseLink: RefuseLink,
 ) {
   return {
-    seeCircles: async (_input, { caller }) => whole(await circles.of(caller.personId)),
+    seeCircles: async (_input, { caller }) => whole(await home.circles(caller.personId)),
+    pinCircles: async ({ circleIds }, { caller }) => {
+      allow(await home.pin(caller.personId, circleIds), 'pinned')
+      return DONE
+    },
     seeCircle: ({ circleId }, { caller }) => {
       circles.noteOpened(circleId)
       return circles.see(caller.personId, circleId)

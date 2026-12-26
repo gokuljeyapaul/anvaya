@@ -14,10 +14,13 @@ const NOT_BY_NAME: Record<string, string> = {
 
 /** Code that writes to what the rules read, though nobody loses sight of anything by it, and why. */
 const ENDS_NOTHING: Record<string, string> = {
+  'api/src/core/admins/index.ts': 'A case goes with somebody to their account.',
+  'api/src/core/admins/opening.ts': 'It only puts a case before the admins.',
   'api/src/core/changes/index.ts': 'It tells of what the clock has opened.',
   'api/src/core/circles/forgetting.ts': 'Only somebody goes who is in no circle, story or letter any more.',
   'api/src/core/circles/index.ts': 'Whoever starts a circle comes into it.',
   'api/src/core/circles/joining.ts': 'Joining only opens things.',
+  'api/src/core/circles/pinning.ts': 'It only orders their own Home.',
   'api/src/core/circles/places.ts': 'It gives a place in a circle, and never takes one.',
   'api/src/core/circles/replacing.ts':
     'Everything goes on belonging to the same person. A block that comes along is in safety.',
@@ -29,6 +32,8 @@ const ENDS_NOTHING: Record<string, string> = {
   'api/src/core/memories/things.ts': 'Only used by change, and a memory stays in sight whatever is in it.',
   'api/src/core/readings/index.ts': 'A reading is new.',
   'api/src/core/safety/closed-files.ts': 'It notes what was said. What holds the file follows in everywhere.',
+  'api/src/core/safety/due.ts': 'It notes when somebody looks next.',
+  'api/src/core/safety/held.ts': 'What was here before checks gets one, as fine as it was. It notes who reported.',
   'api/src/core/safety/index.ts': 'It notes that somebody agrees to being checked.',
   'api/src/core/safety/looking.ts': 'It notes a fingerprint. What holds the file follows in everywhere.',
   'api/src/core/safety/new-person.ts': 'An account is new.',

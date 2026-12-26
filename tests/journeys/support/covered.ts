@@ -39,6 +39,9 @@ const WHY: Record<Exclude<Endpoint['access']['who'], 'member'>, ErrorCode[]> = {
   invitation_holder: ['link_unusable', 'sign_in_required'],
   invited_member: ['link_unusable', 'sign_in_required'],
   child_view: ['sign_in_required'],
+  // As if there were no such address.
+  admin: ['not_found'],
+  admin_to_be: ['not_found'],
 }
 
 const without = (seen: Set<string>) => Object.keys(contract).filter((name) => !seen.has(name))

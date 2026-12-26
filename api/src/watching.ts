@@ -33,9 +33,14 @@ export function watching(
     },
     playLink: links.playLink,
     changes,
-    /** Asks once, however much there is to do, and only moves files when one has to. */
-    everyMinute: async (): Promise<void> => {
-      if (await changes.tick().catch(report)) await links.move()
+    /**
+     * Asks once, however much there is to do, and only moves files when one has to. True when somebody has yet to be
+     * told of a letter or a question, or when we couldn't find out.
+     */
+    everyMinute: async (): Promise<boolean> => {
+      const due = await changes.tick().catch(report)
+      if (due?.hasToMove) await links.move().catch(report)
+      return due?.hasToTell ?? true
     },
   }
 }

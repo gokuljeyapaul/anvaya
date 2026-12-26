@@ -1,6 +1,6 @@
 import type { MediaId, TurnId } from '@anvaya/shared'
 import { noteWhenItOpens } from '../../access/opened'
-import { OWN_CITY, wasOpened } from '../../access/safe'
+import { OWN_CITY } from '../../access/safe'
 import { startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import type { Which } from './things'
@@ -128,7 +128,3 @@ export async function closeName(tx: DatabasePort, { kind, id }: Which): Promise<
     [id],
   )
 }
-
-/** Others have it already, so a shorter limit comes too late for it. */
-export const wasOpen = async (tx: DatabasePort, { kind, id }: Which) =>
-  (await tx.query(`select 1 where ${wasOpened({ kind, id: '$1' })}`, [id])).length > 0

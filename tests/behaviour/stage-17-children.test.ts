@@ -84,7 +84,9 @@ describe('17. Children', () => {
     await approves(family, [0])
     await shelves(meera.call, child.id, storyId)
     must(await openView(meera.call, child.id))
-    expect(must(await seeStory(meera.call, storyId)).scenes).toEqual([TOOTH_SHOW.scenes[0]])
+    expect(must(await seeStory(meera.call, storyId)).scenes).toEqual([
+      { ...(TOOTH_SHOW.scenes[0] as object), startMs: 0 },
+    ])
   })
 
   it("17.5 Removing the child's profile removes everything kept for them.", async () => {

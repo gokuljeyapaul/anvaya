@@ -7,7 +7,7 @@ import { writeToAll } from './letters'
 import { createMemory } from './memories'
 import { must } from './people'
 import { askFor } from './readings'
-import { answerTo, REQUESTS } from './requests'
+import { answerTo, expectNowhere, isForAdmins, REQUESTS } from './requests'
 import type { World } from './world'
 
 /** One of everything that a family has, by the name its id has in an address. */
@@ -35,6 +35,10 @@ export async function everythingReadBy(world: World, call: Someone['call'], ids:
   const told: string[] = []
   for (const [name, { asks }] of Object.entries(REQUESTS)) {
     if (!asks.startsWith('GET ')) continue
+    if (isForAdmins(name)) {
+      await expectNowhere(world, call, name, { caseId: crypto.randomUUID() })
+      continue
+    }
     const unknown = [...asks.matchAll(/:(\w+)/g)].map(([, param = '']) => param).filter((param) => !(param in ids))
     expect(unknown, name).toEqual([])
     const answer = await answerTo(world, call, name, ids)

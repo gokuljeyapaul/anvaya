@@ -14,6 +14,7 @@ import { schemasOf } from './openapi-schemas'
 import type { Json } from './openapi-schemas'
 
 const SESSION = 'session'
+const ADMIN_SESSION = 'adminSession'
 const PRIVATE_LINK = 'privateLink'
 const INVITATION = 'invitation'
 const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
@@ -25,6 +26,8 @@ const NEEDS: Record<Endpoint['access']['who'], Json[]> = {
   signed_in: [{ [SESSION]: [] }],
   child_view: [{ [SESSION]: [] }],
   member: [{ [SESSION]: [] }],
+  admin: [{ [ADMIN_SESSION]: [] }],
+  admin_to_be: [{ [SESSION]: [] }],
 }
 
 const MEANS = {
@@ -74,6 +77,12 @@ export function openApi(): Json {
           in: 'cookie',
           name: '__Host-session',
           description: 'Set by signing in. Anything but a GET also needs our own address as `Origin`.',
+        },
+        [ADMIN_SESSION]: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: '__Host-admin',
+          description: 'Given to an admin after a fresh proof, for 15 minutes.',
         },
         [PRIVATE_LINK]: { type: 'apiKey', in: 'header', name: LINK_HEADER, description: 'From a private link.' },
         [INVITATION]: { type: 'apiKey', in: 'header', name: INVITATION_HEADER, description: 'From an invitation.' },

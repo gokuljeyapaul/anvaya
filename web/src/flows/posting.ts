@@ -1,6 +1,7 @@
 import type { CircleId, Happened } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import type { PutFile } from '../recording/outbox'
+import { createAfterSharing } from './after-sharing'
 import { createFilesUp } from './files-up'
 import { hold } from './held'
 import type { Flow } from './held'
@@ -13,7 +14,7 @@ import type { PostingState, Readable, Writing } from './posting-state'
 import { createReading } from './reading'
 import { createRecorder } from './recorder'
 import type { Listen } from './recorder'
-import { createSharing, isBeingChecked, morningOf, newSendId } from './sharing'
+import { createSharing, morningOf, newSendId } from './sharing'
 import type { Shared, When, Written } from './sharing'
 import { together } from './together'
 
@@ -38,6 +39,8 @@ export interface PostingFlow extends Flow<PostingState> {
   allowAi: () => Promise<void>
   send: () => Promise<void>
   agree: () => Promise<void>
+  /** Afterwards, by its id: something that waits, before anybody else sees it. */
+  stopSharing: (id: string) => Promise<void>
 }
 
 export interface PostingNeeds {
@@ -49,12 +52,12 @@ export interface PostingNeeds {
 }
 
 const MOST_FILES = 9
-const LOOK_AGAIN_MS = 3000
 
 export function createPosting({ call, put, listen, sound, start = {} }: PostingNeeds): PostingFlow {
   const state = hold<PostingState>({ show: 'loading' })
   const filesUp = createFilesUp(call, put)
   const sharing = createSharing(call)
+  const after = createAfterSharing(call)
   const player = createPlayer(sound)
   let secondsAllowed = 0
   const recorder = createRecorder(() => secondsAllowed, listen)
@@ -63,7 +66,6 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
   let gone: Shared[] = []
   /** The same until something went, so what did arrive without an answer never goes twice. */
   let sendId = newSendId()
-  let timer: ReturnType<typeof setTimeout> | undefined
   let watching: (() => void)[] = []
 
   const change = (make: (before: Writing) => Partial<Writing>) => {
@@ -93,13 +95,17 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
         player.watch(() => {
           change(() => ({ sound: player.now() }))
         }),
+        after.watch(() => {
+          const now = state.now()
+          if (now.show === 'shared') state.set({ ...now, things: after.now() })
+        }),
         reading.watch(() => {
           change((before) => oneIfRead({ ...before, reading: reading.now() }))
         }),
       ]
     }
     const before = state.now()
-    if (before.show === 'shared') lookAgain(before.things)
+    if (before.show === 'shared') after.begin(before.things)
     else if (before.show !== 'writing') await (loading ??= load().finally(() => (loading = null)))
   }
 
@@ -187,27 +193,16 @@ export function createPosting({ call, put, listen, sound, start = {} }: PostingN
     if (now.show !== 'writing') return
     reading.close()
     state.set({ show: 'shared', circles: now.circles, things: gone })
-    lookAgain(gone)
-  }
-
-  function lookAgain(things: Shared[]): void {
-    if (!things.some(isBeingChecked)) return
-    timer = setTimeout(() => {
-      void Promise.all(things.map(async (one) => (isBeingChecked(one) ? sharing.lookAgain(one) : one))).then((seen) => {
-        const now = state.now()
-        if (watching.length === 0 || now.show !== 'shared') return
-        state.set({ ...now, things: seen })
-        lookAgain(seen)
-      })
-    }, LOOK_AGAIN_MS)
+    after.begin(gone)
   }
 
   return {
     now: state.now,
     watch: state.watch,
     open,
+    stopSharing: after.stop,
     close() {
-      clearTimeout(timer)
+      after.close()
       recorder.close()
       reading.close()
       player.stop()

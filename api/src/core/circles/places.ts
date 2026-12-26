@@ -1,10 +1,12 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
+import { AccountClosed } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
-/** How many people a circle holds, and how many of them can be core members. */
+/** How many people a circle holds, how many of them can be core members, and how many circles one person can be in. */
 export interface CircleLimits {
   people: number
   core: number
+  each: number
 }
 
 /**
@@ -21,6 +23,17 @@ export async function hasRoom(db: DatabasePort, circleId: CircleId, limits: Circ
 }
 
 /**
+ * Comes before somebody starts or joins a circle, and before their invitation is claimed. Until the transaction ends,
+ * nobody else counts theirs, so two at once can't both take the last one. Their account can't close either.
+ */
+export async function mayBeInOneMore(tx: DatabasePort, personId: PersonId, limits: CircleLimits): Promise<boolean> {
+  const here = await tx.query('select 1 from person where id = $1 and name is not null for no key update', [personId])
+  if (here.length === 0) throw new AccountClosed()
+  const theirs = await tx.query('select 1 from circle_member where person_id = $1 and removed_at is null', [personId])
+  return theirs.length < limits.each
+}
+
+/**
  * Someone who comes back is an ordinary member, whatever they were before. Only whether they are who they were taken for
  * stays as open as it was.
  */
@@ -31,7 +44,7 @@ export async function addMember(
   await tx.query(
     `insert into circle_member (circle_id, person_id, role, invited_by) values ($1, $2, 'member', $3)
      on conflict (circle_id, person_id) do update
-       set removed_at = null, role = 'member', invited_by = excluded.invited_by`,
+       set removed_at = null, role = 'member', pin = null, invited_by = excluded.invited_by`,
     [circleId, personId, invitedBy],
   )
 }

@@ -37,7 +37,8 @@ const HOW = `How to use it:
   npm run place -- testing set-up      makes the place for testing ready, and marks it when it is new
   npm run place -- testing show        shows how much is in it
   npm run place -- testing empty       removes all of it
-  npm run place -- live mark           notes that this database is the live app's
+  npm run place -- live mark           notes that this database is the live app's. Refuses a release
+                                       without a live test once families are here
   npm run place -- live show           shows how much is there
   npm run place -- live empty          removes everybody and everything, before families come. PHRASE has the words
   npm run place -- live families       notes that families are here, for good. PHRASE has the words`
@@ -131,6 +132,11 @@ async function emptyAll(needs: Needs): Promise<void> {
 async function markLive(settings: Settings, print: Print): Promise<void> {
   const { database, close } = connectDatabase(settings)
   try {
+    if ((await purposeOf(database)) === 'families' && settings.LIVE_TEST !== 'went well') {
+      throw new PlainError(
+        'Families are here, and this release had no live test. Save the keys of the testing place, and make a new release. Nothing was touched.',
+      )
+    }
     await markAs(database, 'live')
   } finally {
     await close()
@@ -147,6 +153,9 @@ async function showLive(needs: Needs): Promise<void> {
   needs.print(tableOf(await countAll(needs)))
 }
 
+/** For the police, and what nobody can delete. */
+const STAYS = new Set(['child_case', 'admin_record'])
+
 async function startFresh(needs: Needs): Promise<void> {
   const { db, files, print } = needs
   refuseOtherWords(needs, TO_EMPTY)
@@ -159,7 +168,8 @@ async function startFresh(needs: Needs): Promise<void> {
   const kept = await keptForThePolice(needs)
   if (kept.cases > 0) print(`Kept, because the police may need it: ${String(kept.cases)}`)
   const { rows, ...left } = await countAll(needs)
-  prove({ ...left, rows: rows.filter(({ table }) => table !== 'child_case'), files: left.files - kept.files }, print)
+  if (rows.some(({ table }) => table === 'admin_record')) print('What admins did stays written down.')
+  prove({ ...left, rows: rows.filter(({ table }) => !STAYS.has(table)), files: left.files - kept.files }, print)
 }
 
 async function welcome(needs: Needs): Promise<void> {

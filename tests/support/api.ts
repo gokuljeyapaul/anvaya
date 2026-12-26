@@ -1,4 +1,6 @@
 import type { CircleId, PersonId, ThreadId, TurnId } from '@anvaya/shared'
+import { vi } from 'vitest'
+import { createAdminDoor } from '../../api/src/http/admin-door'
 import { createApp } from '../../api/src/http/create-app'
 import type { Handlers, Services } from '../../api/src/http/types'
 import type { LinkCaller, MemberCaller } from '../../api/src/access/can'
@@ -24,6 +26,16 @@ export const asAppaWithLink: LinkCaller = {
   threadId: IDS.thread,
   used: false,
 }
+
+/** Arjun as one of the two admins, already in, through the real door. */
+export const asAnAdmin = () => ({
+  identify: () => Promise.resolve(asArjun),
+  can: vi.fn(() => Promise.resolve(false)),
+  admins: createAdminDoor({
+    identity: { identify: () => Promise.resolve(asArjun) },
+    sessions: { who: () => Promise.resolve(asArjun.personId), isNamed: (id) => id === asArjun.personId },
+  }),
+})
 
 /** The real router with chosen handlers. Allows nobody unless the test says so. */
 export function testApp(handlers: Handlers = {}, services: Partial<Services> = {}) {

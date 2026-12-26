@@ -27,7 +27,9 @@ describe('8. Come back', () => {
 
     if (page.show !== 'home') throw new Error(`Expected Home, got ${page.show}`)
     expect(page.home.me.name).toBe('Arjun')
-    expect(page.home.circles).toEqual([asked.circle])
+    expect(page.home.circles).toEqual([
+      { ...asked.circle, pinned: null, hasNew: true, lastArrivedAt: page.home.news[0]?.arrivedAt },
+    ])
     expect(page.home.news).toEqual([
       expect.objectContaining({
         kind: 'story',

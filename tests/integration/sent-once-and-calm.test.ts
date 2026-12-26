@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Result } from '../../web/src/api/client'
 import { calmFamily, minutesUntil, WAIT, waitIsOver } from '../support/calm'
 import type { CalmFamily } from '../support/calm'
-import { newPerson, send } from '../support/circles'
+import { newPerson, PASSWORD, send } from '../support/circles'
 import { closeCircle } from '../support/closing'
 import { clearsAll, daysPass, everything } from '../support/housekeeping'
 import { minutesPass } from '../support/letter-drafts'
@@ -154,6 +154,29 @@ describe('starting a circle', () => {
     expect(await starts({ name: 'Another' })).toEqual({ ok: false, error: 'already_sent' })
     must(await starts({ sendId: undefined }))
     expect(must(await call('seeCircles', {})).items).toHaveLength(2)
+  })
+
+  it('gives back the first also once they are in as many as one can be', async () => {
+    const world = await createWorld()
+    world.change({ circlesPerPersonMax: 1 })
+    const { call } = await newPerson(world, 'Arjun')
+    const starts = (more: object = {}) => send<Circle>(call, 'startCircle', { ...FAMILY, sendId: ID, ...more })
+    const { id } = must(await starts())
+    expect(await starts({ sendId: undefined })).toEqual({ ok: false, error: 'too_many_circles' })
+    expect(must(await starts()).id).toBe(id)
+    expect(must(await call('seeCircles', {})).items).toHaveLength(1)
+  })
+
+  it('refused because of that, it leaves nothing, and works under the same id once there is room', async () => {
+    const world = await createWorld()
+    world.change({ circlesPerPersonMax: 1 })
+    const { call } = await newPerson(world, 'Arjun')
+    const first = must(await send<Circle>(call, 'startCircle', { name: 'First' }))
+    const starts = () => send<Circle>(call, 'startCircle', { ...FAMILY, sendId: ID })
+    expect(await starts()).toEqual({ ok: false, error: 'too_many_circles' })
+    expect((await world.db.query('select 1 from sent_once')).rows).toEqual([])
+    must(await closeCircle(call, first, 'First', { password: PASSWORD }))
+    must(await starts())
   })
 
   it('that they have closed since is not_found, and not started again', async () => {

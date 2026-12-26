@@ -168,12 +168,12 @@ export const speaks = (world: World, call: Call) =>
 export const showsPage = (world: World, call: Call, orientation = 1) =>
   sends(world, call, jpeg({ orientation }), { kind: 'page', contentType: 'image/jpeg' })
 
-/** Moves every moment in the database back, as if this many minutes had passed. Days, such as those of spending, stay. */
+/** Moves every moment in the database back, as if this many minutes had passed. Days, such as those of spending, stay, and so does what admins did. */
 export async function minutesPass({ db }: Pick<World, 'db'>, minutes: number): Promise<void> {
   const { rows } = await db.query<{ table: string; names: string[] }>(
     `select quote_ident(columns.table_name) as table, json_agg(quote_ident(column_name)) as names
        from information_schema.columns join pg_tables on tablename = columns.table_name and schemaname = 'public'
-      where table_schema = 'public' and data_type like 'timestamp%' group by 1`,
+      where table_schema = 'public' and data_type like 'timestamp%' and table_name <> 'admin_record' group by 1`,
   )
   const moved = rows.map(({ table, names }) => {
     const earlier = names.map((name) => `${name} = ${name} - interval '${String(minutes)} minutes'`)
