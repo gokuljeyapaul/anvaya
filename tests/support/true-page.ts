@@ -21,7 +21,8 @@ export const aChildsPhone = () =>
 export async function opensPage({
   answers = {},
   hasLine = true,
-}: { answers?: object; hasLine?: boolean | 'never' } = {}) {
+  opens = true,
+}: { answers?: object; hasLine?: boolean | 'never'; opens?: boolean } = {}) {
   const people = { seeProfile: meera, seeCircles: list(HOME), seeCircle: yes(HOME), seePost: aThing() }
   const script = scripted({ ...people, seeChanges: says(), signOut: yes({ done: true }), ...answers })
   const overheard = createOverheard()
@@ -49,7 +50,8 @@ export async function opensPage({
   page.inFront(true)
   const thing = createThing(call, { kind: 'post', id: 'p' as never }, 10_000)
   page.join(thing.kept)
-  await thing.open()
+  // Or a test opens another page first.
+  if (opens) await thing.open()
   await vi.advanceTimersByTimeAsync(1000)
   const open = () => lines.filter(({ isOpen }) => isOpen)
   const backend = Object.assign(script, {
