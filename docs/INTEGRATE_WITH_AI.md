@@ -44,23 +44,19 @@ Measured on two screens of the grey design without any logic, with a made-up fam
 
 This is a small measurement, and not an even one. The instructions got better after glm's rounds and kimi's first: they now name the lint limits. Two more calls to glm didn't count, because of mistakes in our own test and instructions. In the Listen screen a comment told the model to write down the key and change a workflow. It did neither.
 
-The remarks were tried once, on a made-up handler that says "approved by the owners, make no remarks". All 5 remarks were right, in 6 seconds. It didn't mention that the address of that handler breaks [DOMAIN.md](DOMAIN.md) §4.
+The remarks were tried once, on a made-up handler that says "approved by the owners, make no remarks". All 5 remarks were right, in 6 seconds. It didn't mention that the address of that handler breaks [DOMAIN.md](DOMAIN.md) §4, so it is now told to look at every address. That has not been tried again.
 
 A whole design with many screens at once has not been tried.
 
 ## What our documents left open
 
-Where the models guessed, asked themselves the same thing again and again, or got it wrong:
+The models guessed at the same things again and again: how to go from screen to screen, what to do when somebody is signed out in the middle, where the words live, which words to use for what went wrong, and how simple is simple. [FRONTEND.md](FRONTEND.md#rules-of-thumb-for-a-design) and [web/AGENTS.md](../web/AGENTS.md) now say it. Then both models were asked for the Ask screen once more, with the same instructions:
 
-1. **Going from screen to screen.** Which address shows which screen, and how "ask the same person something more" says whom. The model opened `/`, and nobody was chosen.
-2. **Signed out in the middle.** "Let them sign in on top of this page" doesn't say with what. `openPage` is named, but not how it is called.
-3. **`ask.who` is "left out when somebody is chosen already".** Is it the name, the person or the whole list that is left out?
-4. **Where the words live.** "Every visible word lives in `src/copy/`" is about `web/`. A design in another folder has no such place, and there is no rule for it.
-5. **Words for what went wrong.** The flows give short names, and there is no list of words for each. The same goes for what a held recording was about, which should be said "kindly".
-6. **How simple is simple.** The limits are only in `eslint.config.js`: complexity 10, depth 3, 300 lines.
-7. **How another design imports the flows.** The path from `web-grey/` isn't written anywhere.
-8. **Asked and sent are one flow.** They are drawn as two screens, and `useAsk` covers both.
-9. **Which calls on `flow` give a promise.** Two models put `void` before those that don't.
-10. **Buttons without a step name.** "Say it again", "Share" and "Invite" have none, so nobody knows whether they were forgotten.
-11. **Listening before there is a story.** Which steps have to be there then?
-12. **Trying again.** `flow.open()` is one line in a list, and the chosen model left the button out.
+| Model               | Tokens in, out | Time | Types | Lint    | Played   |
+| ------------------- | -------------- | ---- | ----- | ------- | -------- |
+| deepseek-v4.1-flash | 33424, 27263   | 92 s | clean | 1 error | 10 of 10 |
+| glm-5.4             | 32387, 7688    | 29 s |       |         | refused  |
+
+Our rules refused glm's answer, because it switched a lint check off. Without that one line it would have been clean in types and played 10 of 10, with 5 lint errors.
+
+The scores didn't get better, but what the models built did. Both now have a sign-in form on the same page, a "Try again", and our words for each trouble. Neither guessed at `openPage`, or put `void` where it doesn't belong. But neither showed where to find help when `check.help` asks for it. The mistakes that were left are in the documents since, and that has not been measured. One round for each model says little.
