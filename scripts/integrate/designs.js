@@ -1,8 +1,23 @@
-/** The designs that run on the one backend. The folder is a workspace that Vite can build. */
+/**
+ * The designs that run on the one backend. The folder is a workspace that Vite can build, and `madeOf` is every folder
+ * whose code is in it. Which of them goes online is in online.json.
+ */
 export const DESIGNS = [
-  { id: 'grey', name: 'Grey design', folder: 'web-grey', touches: /^web-grey\// },
-  { id: 'lamp', name: 'Lamp design', folder: 'web-lamp', touches: /^web-lamp\// },
-  { id: 'app', name: 'The app’s own design', folder: 'web', touches: /^web\/src\/(?:(?:screens|components)\/|style)/ },
+  { id: 'grey', name: 'Grey design', folder: 'web-grey', madeOf: ['web-grey', 'web'], touches: /^web-grey\// },
+  {
+    id: 'lamp',
+    name: 'Lamp design',
+    folder: 'web-lamp',
+    madeOf: ['web-lamp', 'web-grey', 'web'],
+    touches: /^web-lamp\//,
+  },
+  {
+    id: 'app',
+    name: 'The app’s own design',
+    folder: 'web',
+    madeOf: ['web'],
+    touches: /^web\/src\/(?:(?:screens|components)\/|style)/,
+  },
 ]
 
 /**

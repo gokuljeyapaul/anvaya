@@ -10,7 +10,9 @@ export async function writeDesign(folder: string, { steps = STEPS, head = HEAD, 
   await mkdir(join(folder, 'public'), { recursive: true })
   const body = '<div id="root"></div><script type="module" src="/main.js"></script>'
   await writeFile(join(folder, 'index.html'), `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body>`)
-  await writeFile(join(folder, 'main.js'), `document.body.dataset.steps = ${JSON.stringify(steps)}`)
+  // One by one, because a list is packed into one text.
+  const code = steps.map((name) => `document.body.append(${JSON.stringify(name)})`)
+  await writeFile(join(folder, 'main.js'), code.join('\n'))
   await writeFile(join(folder, 'vite.config.ts'), 'export default {}\n')
   if (icon) await writeFile(join(folder, 'public/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" />')
 }

@@ -76,6 +76,8 @@ const told: Told = {
   contract: { broken: [], added: ['me: a new request, GET /v1/me'] },
   migrations: [{ name: '0099_a_title.sql', about: 'What the two people call it.' }],
   film: 'There is no film, and this is why.',
+  see: 'The teaser is in front.',
+  seenBefore: 'The teaser is in front.',
   settings: ['New, and has to be saved: MADE_UP_KEY'],
   limits: ['Searching'],
   checks: [

@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { ourHyperdrives, stop } from './cloudflare.js'
+import { chosenDesign } from './release/design.js'
 
 /**
  * Writes what a release needs and the repository doesn't hold: the settings with the real Hyperdrive in them, and every
@@ -24,10 +25,19 @@ const NOTHING_SHARED = '. Without SARVAM_API_KEY nothing could be shared, becaus
 if (missing.length > 0)
   stop(`Not saved: ${missing.join(', ')}${missing.includes('SARVAM_API_KEY') ? NOTHING_SHARED : ''}`)
 if (!['off', 'resend'].includes(EMAIL)) stop('EMAIL must be off or resend.')
-if (!['teaser', 'app'].includes(config.vars.FRONT_PAGE)) stop('FRONT_PAGE must be teaser or app.')
+const { isInFront } = chosen()
 const [hyperdrive, ...others] = (await ourHyperdrives()) ?? []
 if (hyperdrive === undefined || others.length > 0)
   stop('There must be one Hyperdrive called anvaya. Run "Set up" first.')
+
+/** What online.json says. */
+function chosen() {
+  try {
+    return chosenDesign()
+  } catch (error) {
+    return stop(error.message)
+  }
+}
 
 /**
  * Always there, because a secret that is left out stays at Cloudflare as it was. `none` is nobody. The app reads it in the
@@ -43,7 +53,7 @@ function admins() {
   return 'none'
 }
 
-if (config.vars.FRONT_PAGE === 'teaser') putTheTeaserInFront()
+if (!isInFront) putTheTeaserInFront()
 writeFileSync(
   settingsFile,
   JSON.stringify({
@@ -52,7 +62,7 @@ writeFileSync(
     secrets: { required: [...names, 'ADMINS'] },
     // Which release and which deployment this is, for /api/health. Anybody may know it: both are public.
     vars: {
-      ...{ ...config.vars, EMAIL, ...(VERSION && { VERSION }) },
+      ...{ ...config.vars, FRONT_PAGE: isInFront ? 'app' : 'teaser', EMAIL, ...(VERSION && { VERSION }) },
       ...(run && attempt && { DEPLOYMENT: `${run}-${attempt}` }),
     },
   }),

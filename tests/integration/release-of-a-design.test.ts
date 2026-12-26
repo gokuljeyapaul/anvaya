@@ -33,7 +33,7 @@ describe('a release follows online.json', () => {
       expect(ran.begin?.outputs.design).toBe('lamp')
       const note = noteOf(ran)
       expect(note).toContain('4 of 4 flows played to the end')
-      expect(note).toMatch(/## What people see\n\nThe Lamp design, right at the front page/)
+      expect(note).toMatch(/## What people see\n\nThe lamp design, right at the front page/)
       expect(note.split('## Going back')[1]).toMatch(/teaser.*app’s own design/)
     },
     SLOW,
