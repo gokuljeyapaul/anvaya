@@ -176,7 +176,7 @@ describe('integrate-it', () => {
     const film = stepsOf(play()).find(({ run }) => words(run).includes('film.js')) ?? {}
     expect(minutes(play())).toBe(15)
     const [longest] = [BEGINS_WITHIN_MS + BOTH_TAKES_MS + ENDS_AFTER_MS].map((ms) => ms / 60_000)
-    expect(minutes(film)).toBeGreaterThanOrEqual((longest ?? 0) + 2)
+    expect(minutes(film)).toBeGreaterThanOrEqual((longest ?? 0) + 4)
     expect(minutes(film)).toBeLessThanOrEqual(12)
     // Beside the film.
     expect(minutes(job('split'))).toBeLessThanOrEqual(2)

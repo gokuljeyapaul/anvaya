@@ -1,8 +1,11 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { inPage, openBrowser } from '../../scripts/integrate/browser.js'
+import { ffmpeg } from '../../scripts/integrate/cut.js'
+import { writeWhole } from '../../scripts/integrate/film.js'
+import type { Made } from '../../scripts/integrate/film.js'
 import { FLOWS } from '../../scripts/integrate/flows.js'
 import { findStep, showRing } from '../../scripts/integrate/look.js'
 import type { Take } from '../../scripts/integrate/play.js'
@@ -137,4 +140,21 @@ it('ends by itself in the middle of a flow when the time is up, and keeps what w
   expect(gaps.map(({ kind }) => kind)).toEqual(['unknown', 'marked'])
   expect(errors.filter((text) => text === 'grey-begin: the time was up')).toHaveLength(2)
   expect(Date.now() - began).toBeLessThan(45_000)
+}, 60_000)
+
+it('has a whole film after each one, so that being ended loses only what isn’t cut yet', async () => {
+  const [folder, out] = [await newFolder(), await newFolder()]
+  const to = join(out, 'grey-whole')
+  const films: Made[] = []
+  const lengths = []
+  for (const name of ['one', 'two']) {
+    const film = join(folder, `${name}.mp4`)
+    await ffmpeg('-f', 'lavfi', '-i', 'color=red:s=64x64:r=25:d=1', '-c:v', 'libx264', film)
+    films.push({ film, length: 1000, lines: [{ n: 1, says: name, from: 0, to: 1000 }] })
+    await writeWhole(films, folder, to)
+    lengths.push((await stat(`${to}.mp4`)).size)
+  }
+  expect(lengths[1]).toBeGreaterThan(lengths[0] ?? Infinity)
+  expect(await readFile(`${to}.vtt`, 'utf8')).toMatch(/one[^]*two/)
+  expect((await readdir(out)).toSorted()).toEqual(['grey-whole.mp4', 'grey-whole.vtt'])
 }, 60_000)

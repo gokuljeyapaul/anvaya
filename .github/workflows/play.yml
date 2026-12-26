@@ -26,7 +26,7 @@ jobs:
   play:
     name: play
     runs-on: ubuntu-latest
-    # The player ends by itself after about 7 minutes, and after 10 when it has to play with two backends.
+    # The player stops playing after 6 minutes, and after 7 and a half with two backends. Then it still cuts the films.
     timeout-minutes: 15
     # Whatever this code tries, GitHub gives it no cache, neither to read nor to fill.
     cache-mode: none

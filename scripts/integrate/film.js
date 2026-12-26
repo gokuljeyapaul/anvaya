@@ -1,4 +1,4 @@
-import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
@@ -12,6 +12,7 @@ import { PROJECT } from './house.js'
 import { playDesign } from './play-design.js'
 import { together, toVtt } from './subtitles.js'
 /** @import { Browser } from './browser.js' */
+/** @typedef {Awaited<ReturnType<typeof cut>>} Made */
 /** @import { PlayedFlow } from './play-design.js' */
 
 const ERRORS_MAX = 100_000
@@ -21,9 +22,9 @@ export const BEGINS_WITHIN_MS = 5 * 60_000
 const QUICK_WITHIN_MS = 2 * 60_000
 const QUICK_ENDS_MS = 2.5 * 60_000
 /** With two backends, both are played quickly before the film. */
-export const BOTH_TAKES_MS = 3 * 60_000
-/** And the one that is being played then is given up after this, long before GitHub would end it all. */
-export const ENDS_AFTER_MS = 90_000
+export const BOTH_TAKES_MS = 90_000
+/** And the one that is being played then is given up after this. Cutting what there is can take minutes more. */
+export const ENDS_AFTER_MS = 60_000
 /** For the title, when the film shows the backend of the pull request. @type {Record<string, string>} */
 const UNAPPROVED = {
   needed: 'Needs a backend change that isn’t approved yet',
@@ -62,6 +63,21 @@ async function playBoth(design, { voice, work, note, until: latest, stop: end },
   }
   const [main, own] = await Promise.all([quick('main’s backend', beside), quick('its own backend', PROJECT)])
   return { main, own }
+}
+
+/**
+ * The whole film of what there is so far. It is written after each, so that being ended loses only what isn't cut yet.
+ *
+ * @param {Made[]} films
+ * @param {string} folder for what is only needed meanwhile
+ * @param {string} to without the ending
+ */
+export async function writeWhole(films, folder, to) {
+  const whole = join(folder, 'whole.mp4')
+  const all = films.map(({ film }) => film)
+  await joinFilms(all, folder, whole)
+  await copyFile(whole, `${to}.mp4`)
+  await writeFile(`${to}.vtt`, toVtt(together(films)))
 }
 
 /**
@@ -108,7 +124,7 @@ export async function film(designs, out, against = '') {
       const both = beside && (await playBoth(design, { voice, work, note, until, stop }, beside.folder))
       const { verdict, filmWith } = both ? compare(both.main, both.own) : { verdict: '', filmWith: 'own' }
       const project = beside && filmWith === 'main' ? beside.folder : PROJECT
-      const films = /** @type {Awaited<ReturnType<typeof cut>>[]} */ ([])
+      const films = /** @type {Made[]} */ ([])
       const make = async (/** @type {import('./play.js').Take} */ take) => {
         const name = `${design.id}-${take.id}`
         const tab = await /** @type {Browser} */ (browser).newPhone()
@@ -120,7 +136,10 @@ export async function film(designs, out, against = '') {
         await writeFile(join(out, `${name}.vtt`), toVtt(made.lines))
         // Where nothing was there yet, there is nothing to see in the whole film either.
         const isApart = FLOWS.some(({ id, apart }) => id === take.id && apart)
-        if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) films.push(made)
+        if (!isApart && take.steps.some(({ n }) => n !== take.stoppedAt)) {
+          films.push(made)
+          await writeWhole(films, work, join(out, `${design.id}-whole`))
+        }
         print(`${name}: ${take.stoppedAt === null ? 'played to the end' : `stopped at step ${take.stoppedAt}`}`)
       }
       // One after the other, while the next is played already.
@@ -137,14 +156,9 @@ export async function film(designs, out, against = '') {
       }
       const played = await playDesign(design, { browser, voice, work, project, note, onTake, until, stop })
       done.push({ ...played, ...(both && { both }) })
-      await making
-      if (films.length > 0) {
-        const all = films.map(({ film }) => film)
-        await joinFilms(all, work, join(out, `${design.id}-whole.mp4`))
-        await writeFile(join(out, `${design.id}-whole.vtt`), toVtt(together(films)))
-      }
-      // After each, so that running out of time loses only the last.
+      // Before the last are cut, which can take long.
       await save()
+      await making
     }
   } catch (error) {
     await note(/** @type {Error} */ (error).stack ?? 'Something went wrong')
