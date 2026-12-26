@@ -1,5 +1,7 @@
 import type { CircleId, Happened, Input, MediaId, PersonId, Post, PostId } from '@anvaya/shared'
 import { holdOwnChild } from '../../access/own-child'
+import { onceOnly } from '../../access/sent-once'
+import type { Sending } from '../../access/sent-once'
 import { holdEveryPlaceOf, isLeftBehind, isStillIn, mustStillBeHere } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 import { orUnusable } from '../letters'
@@ -44,7 +46,7 @@ export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
     see: (viewer: PersonId, postId: PostId) => see(viewer, postId),
 
     /** Nothing is made unless all of it can be as asked. */
-    async create(author: PersonId, input: Input<'createPost'>) {
+    async create(author: PersonId, input: Input<'createPost'>, sending?: Sending) {
       const { text, happened, circleIds, forChildId } = input
       if (happened && isStillToCome(happened)) return 'invalid_request'
       const create = async (tx: DatabasePort): Promise<Post | Refused> => {
@@ -63,7 +65,7 @@ export function createPosts({ db, media, contentsOf, safety }: PostsNeeds) {
         await safety.mark(tx, { kind: 'post', id: post.id })
         return (await see(author, post.id, tx)) ?? 'not_found'
       }
-      const created = await db.transaction(create).catch(orUnusable)
+      const created = await db.transaction(onceOnly(sending, create)).catch(orUnusable)
       if (input.draftId !== undefined) media.emptyTrash()
       return checked(author, created)
     },

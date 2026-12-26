@@ -205,6 +205,17 @@ No single request gives the whole screen. `openPage` asks for `seeProfile`, `see
 
 [API.md](API.md#answering-from-a-link-then-joining) has what to do when he joins first and sends afterwards.
 
+### Sending once
+
+`createPost`, `sendLetter`, `createMemory` and `ask` take a `sendId`, so that pressing "Send" again never sends a second one.
+
+- Make it with `crypto.randomUUID()` when somebody begins to write or record, and keep it beside the draft, also over a reload. Send the same one until an answer comes: at `offline`, `failed`, or after closing the page.
+- Any answer that works is the thing they sent, whether it was new or not. Show it as sent.
+- Keep the files that are up already, with their ids. Another `mediaId` or `audioId` is other content. Only at `invalid_request` upload them again, and that can keep the `sendId`.
+- At `already_sent`, what they sent first did arrive, and they changed something afterwards. Say "This was sent already, as it was before you changed it." Show them the first one, where they can correct it. Never make a new `sendId` by yourself.
+- At `not_found`, it was sent and then deleted, or the circle is gone. Don't send it again by yourself.
+- Make a new one for the next thing.
+
 ### Asking, listening and replying
 
 - `startUpload` and `ask`. Only a core member may let someone answer without joining, and the link stops working when they are no longer one. After 10 private links in a day, `ask` answers `too_many_tries`, and `storage_full` once their links brought as much as one may keep. Say that the question can still be asked if the person joins, and after `too_many_tries` also tomorrow. Share `linkUrl` with the phone's own share sheet.
@@ -399,6 +410,7 @@ All of it in `/v1`, before anybody used it. The types in `shared/` have it alrea
 | `ask`                                                                                                                               |                                                                      | New, and may be left out: `gatheringId` or `startedFrom`                                                                                              |
 | `seeThreads` with `waiting`                                                                                                         | Without a story                                                      | Also without anybody else asked instead                                                                                                               |
 | **Every list and refusal**                                                                                                          |                                                                      |                                                                                                                                                       |
+| `createPost`, `sendLetter`, `createMemory`, `ask`                                                                                   | `201`                                                                | New, and may be left out: `sendId`. The same again is `200`. New refusal `already_sent`                                                               |
 | A `kind` that the app doesn't know                                                                                                  | The whole answer was `internal`                                      | The client leaves that one out, and gives the rest                                                                                                    |
 | A refusal that the app doesn't know                                                                                                 | `internal`                                                           | The client gives the nearest it knows, by the status                                                                                                  |
 

@@ -1,5 +1,6 @@
 import type { CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
+import { forgetSentOnce } from '../../access/sent-once'
 import type { DatabasePort } from '../../integrations/ports'
 import { forgetEveryChildOf } from '../children'
 import { forgetConsentOf } from '../consent'
@@ -96,6 +97,7 @@ export function createClosing(needs: CloseNeeds) {
     await forgetConversationsOf(tx, person)
     await forgetShareOf(tx, person)
     await forgetSpendingOf(tx, person)
+    await forgetSentOnce(tx, person)
     await forgetPasskeysOf(tx, person)
     await forgetEveryChildOf(tx, person)
     await forgetWordsOf(tx, person)

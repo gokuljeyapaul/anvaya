@@ -2,6 +2,7 @@ import type { Consent, Input, PersonId } from '@anvaya/shared'
 import type { Guessing } from '../access/guessing'
 import type { KnownPhones } from '../access/known-phones'
 import type { NewAccounts } from '../access/new-accounts'
+import type { SentOnce } from '../access/sent-once'
 import type { Children } from '../core/children'
 import type { Circles, Closing, Invitations, Profiles } from '../core/circles'
 import type { Helper } from '../core/helper'
@@ -23,6 +24,7 @@ import { createCircleHandlers } from './circle-handlers'
 import { createChildrenHandlers } from './children-handlers'
 import { createHelperHandlers } from './helper-handlers'
 import { createGatheringHandlers } from './gathering-handlers'
+import { createSendingHandlers } from './sending-handlers'
 import { createSafetyHandlers } from './safety-handlers'
 import { createPasskeyHandlers } from './passkey-handlers'
 import { allow, DONE, enter, orInvalid, orMissing, orRefused, whole } from './results'
@@ -48,6 +50,7 @@ export interface Modules {
   timelines: Timelines
   readings: Readings
   safety: Safety
+  sentOnce: SentOnce
   stories: Stories
   words: Words
   theatre: Theatre
@@ -78,6 +81,7 @@ export function createHandlers({
   timelines,
   readings,
   safety,
+  sentOnce,
   stories,
   words,
   theatre,
@@ -95,6 +99,7 @@ export function createHandlers({
     ...createHelperHandlers(helper),
     ...createSafetyHandlers(safety),
     ...createGatheringHandlers(stories, circles),
+    ...createSendingHandlers({ letters, memories, posts, sentOnce, stories }),
 
     signUp: async (input, { address, phone, setPhone, setSession }) => {
       const make = () => guessing.newEmail(address, () => identity.signUp(input))
@@ -131,11 +136,6 @@ export function createHandlers({
     },
     updateProfile: async (input, { caller }) => orInvalid(await profiles.update(caller.personId, input)),
 
-    sendLetter: async (input, { caller }) => {
-      const sent = await letters.send(caller.personId, input)
-      if (typeof sent === 'object' && 'cityNeeded' in sent) throw new AppError('city_needed', sent.cityNeeded)
-      return orRefused(sent)
-    },
     seeLetters: async (paging, { caller }) => orInvalid(await timelines.letters(caller.personId, paging)),
     seeEnvelopes: async (_input, { caller }) => whole(await letters.onTheWay(caller.personId)),
     seeLetter: async ({ letterId }, { caller }) => orMissing(await letters.see(caller.personId, letterId)),
@@ -152,7 +152,6 @@ export function createHandlers({
     startLetterDraft: async (input, { caller }) => orRefused(await letters.startDraft(caller.personId, input)),
     seeLetterDraft: ({ draftId }) => letters.seeDraft(draftId),
 
-    createMemory: async (input, { caller }) => orRefused(await memories.create(caller.personId, input)),
     seeMemories: async (paging, { caller }) => orInvalid(await timelines.ownMemories(caller.personId, paging)),
     seeCircleMemories: async (input, { caller }) => orInvalid(await timelines.memoriesOfCircle(caller.personId, input)),
     seeMemory: async ({ memoryId }, { caller }) => orMissing(await memories.see(caller.personId, memoryId)),
@@ -178,7 +177,6 @@ export function createHandlers({
       return DONE
     },
 
-    createPost: async (input, { caller }) => orRefused(await posts.create(caller.personId, input)),
     seePosts: async (which, { caller }) => orInvalid(await timelines.ownPosts(caller.personId, which)),
     changePost: async (input, { caller }) => orRefused(await posts.change(caller.personId, input)),
     seePost: async ({ postId }, { caller }) => orMissing(await posts.see(caller.personId, postId)),
@@ -201,7 +199,6 @@ export function createHandlers({
     },
 
     startUpload: async (input, { caller }) => orRefused(await stories.startUpload(caller.personId, input)),
-    ask: async (input, { caller }) => orRefused(orInvalid(await stories.ask(caller.personId, input))),
     seeThreads: async (which, { caller }) => orInvalid(await stories.threadsIn(caller.personId, which)),
     cancelLink: async ({ threadId }) => {
       await stories.cancelLink(threadId)

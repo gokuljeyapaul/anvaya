@@ -5149,6 +5149,9 @@
                   },
                   "forChildId": {
                     "$ref": "#/components/schemas/ChildId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -5163,6 +5166,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Letter"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -6516,6 +6529,9 @@
                     "items": {
                       "$ref": "#/components/schemas/CircleId"
                     }
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -6530,6 +6546,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Memory"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -9671,6 +9697,9 @@
                   },
                   "startedFrom": {
                     "$ref": "#/components/schemas/ThreadId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -9683,6 +9712,40 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "$ref": "#/components/schemas/Thread"
+                    },
+                    "linkUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Timestamp"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "thread",
+                    "linkUrl",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -11514,6 +11577,9 @@
                   },
                   "forChildId": {
                     "$ref": "#/components/schemas/ChildId"
+                  },
+                  "sendId": {
+                    "$ref": "#/components/schemas/SendId"
                   }
                 },
                 "required": [
@@ -11527,6 +11593,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Here it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "headers": {
@@ -15440,6 +15516,11 @@
           "missingWord"
         ]
       },
+      "SendId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
       "Show": {
         "type": "object",
         "properties": {
@@ -16345,6 +16426,7 @@
                     "no_story_yet",
                     "sides_full",
                     "not_waiting",
+                    "already_sent",
                     "still_working"
                   ]
                 },
