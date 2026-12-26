@@ -2,7 +2,8 @@ import type { ChildHere, Circle, CircleId, PersonId, Profile } from '@anvaya/sha
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
-import { createOlder } from './older'
+import type { Kept } from './looking'
+import { arrivedAt, createOlder, timelineOf } from './older'
 import type { TimelineShown } from './older'
 import { createPage, troubleWith } from './page'
 import type { PageState, PageTrouble } from './page'
@@ -28,6 +29,7 @@ export interface CircleFlow extends Flow<PageState<CirclePage>> {
   more: () => Promise<void>
   /** For a core member: what somebody is called there goes for everybody, at once. Ask before. */
   takeOffTag: (personId: PersonId) => Promise<boolean>
+  kept: Kept
 }
 
 interface CircleNeeds {
@@ -37,16 +39,17 @@ interface CircleNeeds {
 }
 
 export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFlow {
-  const older = createOlder((before) => call('seeCircleTimeline', { circleId, before }))
+  const older = createOlder((before) => call('seeCircleTimeline', { circleId, before }), arrivedAt)
 
-  async function load(): Promise<Result<{ me: Profile; circle: Circle; children: ChildHere[] }>> {
+  async function load(mayStay: () => boolean): Promise<Result<{ me: Profile; circle: Circle; children: ChildHere[] }>> {
     const coming = call('seeCircleChildren', { circleId })
+    const begin = older.begin()
     const all = await together(
       ...[call('seeProfile', {}), call('seeCircle', { circleId }), call('seeCircleTimeline', { circleId })],
     )
     if (!all.ok) return all
     const [me, circle, first] = all.data
-    await older.begin(first)
+    await begin(first, mayStay)
     const children = await coming
     return { ok: true, data: { me, circle, children: children.ok ? children.data.items : [] } }
   }
@@ -55,7 +58,9 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
   const tagOff = hold<TagOff | null>(null)
   const state = madeOf([page, older, tagOff], (): PageState<CirclePage> => {
     const now = page.now()
-    return now.show === 'ready' ? { show: 'ready', data: { ...now.data, ...older.now(), tagOff: tagOff.now() } } : now
+    return now.show === 'ready'
+      ? { show: 'ready', data: { ...now.data, ...timelineOf(older), tagOff: tagOff.now() } }
+      : now
   })
 
   async function takeOffTag(personId: PersonId): Promise<boolean> {
@@ -68,5 +73,6 @@ export function createCircle({ call, circleId, everyMs }: CircleNeeds): CircleFl
     return done.ok
   }
 
-  return { now: state.now, watch: state.watch, open: page.open, close: page.close, more: older.more, takeOffTag }
+  const { open, close, kept } = page
+  return { now: state.now, watch: state.watch, open, close, kept, more: older.more, takeOffTag }
 }

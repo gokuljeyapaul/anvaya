@@ -1,6 +1,9 @@
 import type { Result } from '../api/client'
 import { hold } from './held'
 import type { Flow } from './held'
+import { createLooking } from './looking'
+import type { Kept } from './looking'
+import type { Player } from './player'
 
 export type Refused = Extract<Result<unknown>, { ok: false }>['error']
 
@@ -24,34 +27,38 @@ export interface PageFlow<T> extends Flow<PageState<T>> {
   open: () => Promise<void>
   close: () => void
 }
+/** One that shows what others shared, so it hears at once when that changes. */
+export interface KeptPage<T> extends PageFlow<T> {
+  kept: Kept
+}
+interface Page<T> extends KeptPage<T> {
+  /** Something was taken away, and we couldn't ask yet whether it was this. */
+  isLess: () => boolean
+}
 
-/** Loads something to show. With `everyMs`, it looks again by itself, or as what is shown says: sooner, or not at all. */
+/**
+ * Loads something to show. `mayStay` says whether what was shown may stay without having been asked for. With `everyMs`, it looks again by itself, or as what is shown says: sooner, or not at all.
+ */
 export function createPage<T>(
-  load: () => Promise<Result<T>>,
+  load: (mayStay: () => boolean) => Promise<Result<T>>,
   everyMs?: number | ((data: T) => number | undefined),
-): PageFlow<T> {
+): Page<T> {
   const state = hold<PageState<T>>({ show: 'loading' })
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let latest = 0
   let wasShown = false
-
-  function open(): Promise<void> {
-    if (state.now().show !== 'ready') state.set({ show: 'loading' })
-    return look()
-  }
-
-  async function look(): Promise<void> {
-    clearTimeout(timer)
-    const mine = (latest += 1)
-    const result = await load()
-    if (mine !== latest) return
-    show(result)
+  const looking = createLooking({
+    async ask(isLatest) {
+      const result = await load(() => looking.mayStay() && state.now().show === 'ready')
+      if (isLatest()) show(result)
+      return result.ok
+    },
+    wait: () => waitFor(state.now()),
     // Whoever is signed out is typing now, and nothing may take that away.
-    const { show: shown } = state.now()
-    const mayChange = shown !== 'signed_out' && shown !== 'not_found' && shown !== 'gone'
-    const wait = waitFor(state.now())
-    if (wait !== undefined && mayChange) timer = setTimeout(() => void look(), wait)
-  }
+    isOver: () => ['signed_out', 'not_found', 'gone'].includes(state.now().show),
+    isShown: () => state.now().show === 'ready',
+    hide() {
+      state.set({ show: 'loading' })
+    },
+  })
 
   function waitFor(now: PageState<T>): number | undefined {
     if (typeof everyMs !== 'function') return everyMs
@@ -66,18 +73,30 @@ export function createPage<T>(
     }
     const trouble = troubleWith(result.error)
     // What they are looking at is better than nothing, unless it isn't theirs any more.
-    const mayStay = trouble === 'offline' || trouble === 'failed'
+    const mayStay = (trouble === 'offline' || trouble === 'failed') && looking.mayStay()
     if (state.now().show !== 'ready' || !mayStay)
       state.set({ show: trouble === 'not_found' && wasShown ? 'gone' : trouble })
   }
 
   return {
-    now: state.now,
-    watch: state.watch,
-    open,
-    close() {
-      latest += 1
-      clearTimeout(timer)
+    ...{ now: state.now, watch: state.watch, close: looking.stop, kept: looking.kept, isLess: looking.isLess },
+    open() {
+      if (state.now().show !== 'ready') state.set({ show: 'loading' })
+      return looking.now()
     },
   }
+}
+
+/** What is gone can't be heard any more, also while it plays. While nobody can be reached, it may come to its end. */
+export function quietWithout<T>(
+  page: Pick<Page<T>, 'now' | 'watch' | 'isLess'>,
+  player: Pick<Player, 'now' | 'forget'>,
+  isThere: (data: T, what: string) => boolean,
+): void {
+  page.watch(() => {
+    const [seen, heard] = [page.now(), player.now()]
+    if (heard.is === 'quiet' || seen.show === 'loading') return
+    const mayEnd = (seen.show === 'offline' || seen.show === 'failed') && !page.isLess()
+    if (seen.show === 'ready' ? !isThere(seen.data, heard.what) : !mayEnd) player.forget()
+  })
 }
