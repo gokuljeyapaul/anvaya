@@ -15,6 +15,9 @@ on:
 
 permissions: {}
 
+# The pull request's code may leave nothing in a cache, also when this was started by hand on main.
+cache-mode: none
+
 concurrency:
   # One film for each pull request, and a newer one ends the older. Another label, or marking it ready, ends nothing.
   group: integrate-it-${{ github.event.pull_request.number || inputs.number }}-${{ (github.event.action == 'ready_for_review' || (github.event.action == 'labeled' && github.event.label.name != 'integrate-it')) && github.run_id || 'film' }}
@@ -75,6 +78,7 @@ jobs:
         run: node scripts/integrate/draft.js
         env:
           NUMBER: ${{ needs.may.outputs.number }}
+          COMMIT: ${{ needs.may.outputs.commit }}
           GITHUB_TOKEN: ${{ github.token }}
 
   film:
@@ -99,6 +103,7 @@ jobs:
     timeout-minutes: 2
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -112,6 +117,7 @@ jobs:
       - run: node scripts/integrate/keep.js
         env:
           NUMBER: ${{ needs.may.outputs.number }}
+          COMMIT: ${{ needs.may.outputs.commit }}
           FILM: ${{ runner.temp }}/film
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -157,6 +163,7 @@ jobs:
     timeout-minutes: 2
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
