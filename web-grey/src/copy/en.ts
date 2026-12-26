@@ -21,6 +21,7 @@ import { post } from './post'
 import { shelf } from './shelf'
 import { view } from './view'
 import { time } from './time'
+import { together } from './together'
 import { safety } from './safety'
 
 const TRY_AGAIN = 'Try again'
@@ -41,6 +42,7 @@ export const en = {
   ...shelf,
   ...view,
   ...time,
+  ...together,
   ...safety,
   help,
   /** For the globe. Each language has its own name beside this. */
@@ -183,7 +185,9 @@ export const en = {
       not_found: "They aren't in this circle any more, or you can't ask them here.",
       already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Your question is still here.`,
-    } satisfies Record<AskTrouble, string>,
+      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
+      without_children: byPeople('This is a circle without children.'),
+    } satisfies Record<AskTrouble, unknown>,
   },
   sent: {
     title: { link: say('Now send it to {name}'), joined: say('{name} has your question') },

@@ -1,5 +1,5 @@
 import type { FileState } from '../../../web/src/flows'
-import { say } from '../../../web/src/flows/say'
+import { byPeople, say } from '../../../web/src/flows/say'
 
 /** A circle's own page, and opening what is on it. */
 export const circle = {
@@ -7,6 +7,10 @@ export const circle = {
     people: 'People',
     you: 'You',
     notJoined: 'Not joined',
+    children: byPeople('Children'),
+    childWith: say('with {parents}'),
+    /** As in "with you". */
+    withYou: 'you',
     happened: 'What happened here',
     none: 'Nothing is here yet. Ask somebody a question to begin.',
     spoken: 'A spoken question',

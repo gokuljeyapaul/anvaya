@@ -1,10 +1,11 @@
 import type { Member, PersonId } from '@anvaya/shared'
 import { useState } from 'react'
-import { isReadyToPost, usePosting } from '../../../web/src/flows'
+import { isReadyToPost, nameIn, usePosting } from '../../../web/src/flows'
 import type { PostingState } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import type { Said } from '../copy'
 import { Icon } from '../parts/icons'
+import { NotYet } from '../parts/not-yet'
 import { NotNow, Page } from '../parts/page'
 import { Picker } from '../parts/picker'
 import { ReadForMe } from '../parts/read-for-me'
@@ -174,13 +175,35 @@ function sendTo([circle, ...more]: string[], copy: Said): string {
   return more.length === 0 ? copy.post.sendTo({ circle }) : copy.post.sendToMore({ count: more.length + 1 })
 }
 
+const membersOf = (circles: Writing['circles']) => circles.flatMap(({ members }) => members)
+
+function TroubleNote({ why }: { why: Writing['trouble'] }) {
+  const [{ words: copy, langs }] = useLanguage()
+  return (
+    <p role="alert" lang={why ? langs.post.trouble[why] : undefined}>
+      {why && copy.post.trouble[why]}
+    </p>
+  )
+}
+
+/** Sending the same again would only give the same answer. While it waits for somebody else's yes, they can try again. */
+const isStuck = ({ trouble, notAllowed }: Writing) =>
+  trouble === 'already_sent' || notAllowed.some(({ needsMyYes }) => needsMyYes)
+
 function Send({ state, flow }: Props) {
   const [{ words: copy, langs }] = useLanguage()
   const { trouble, circles, chosen, sending, sentTo, cityNeeded } = state
   const names = (ids: typeof chosen) => circles.filter(({ id }) => ids.includes(id)).map(({ name }) => name)
   return (
     <div className="col end">
-      <p role="alert">{trouble && copy.post.trouble[trouble]}</p>
+      <TroubleNote why={trouble} />
+      <NotYet
+        {...state}
+        circleName={(circleId) => names([circleId])[0]}
+        callOf={(one) => nameIn(membersOf(circles), one)}
+        allow={flow.allowChild}
+        step="post.allow-child"
+      />
       {trouble === 'already_sent' && <SeeSent to={whereItGoes(chosen)} />}
       {sending && <StillSending />}
       <CityNeeded people={cityNeeded} me={state.me.id} />
@@ -196,7 +219,7 @@ function Send({ state, flow }: Props) {
           </button>
         </>
       ) : (
-        trouble !== 'already_sent' && (
+        !isStuck(state) && (
           <button
             className="big"
             disabled={sending || !isReadyToPost(state)}

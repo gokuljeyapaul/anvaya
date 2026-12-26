@@ -12,9 +12,9 @@ import { Link } from '../router'
 const PLACES = { post: 'posts', letter: 'letters', memory: 'memories' } as const
 
 /** Said on the page, because nothing else shows that it is about a name. */
-const NAMES = { person: true, circle: true, thread: true }
+const NAMES = { person: true, circle: true, thread: true, tag: true }
 
-/** At /report?post=…, or letter, memory, turn, person, circle or thread. The address says no more than the one it comes from. */
+/** At /report?post=…, or letter, memory, turn, person, circle, thread or tag. The address says no more than the one it comes from. */
 export function ReportScreen({ asked }: { asked: URLSearchParams }) {
   const [[kind, id] = []] = asked
   const what = SafetyThing.safeParse({ kind, id })

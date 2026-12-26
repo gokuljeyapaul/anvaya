@@ -7,6 +7,7 @@ import { onDay } from '../dates'
 import { Ball } from '../parts/ball'
 import { Face, initialOf } from '../parts/face'
 import { NotNow, Page } from '../parts/page'
+import { ParentRequests } from '../parts/parent-requests'
 import { StartCircle } from '../parts/start-circle'
 import { onRing, placeOn } from '../ring'
 import { Link } from '../router'
@@ -22,6 +23,7 @@ export function HomeScreen() {
   return (
     <Page title={copy.home.hello({ name: me.name })} corner={<ToMe name={me.name} />} bar>
       {circles.length === 0 && <StartCircle done={() => void flow.open()} />}
+      <Requests {...state.data} />
       {first && <First news={first} />}
       {!first && circles.length > 0 && <NothingNew circles={circles} />}
       {circles.length > 0 && <Ring {...state.data} />}
@@ -48,6 +50,8 @@ export function HomeScreen() {
     </Page>
   )
 }
+
+const Requests = ({ parentRequests }: Home) => parentRequests.length > 0 && <ParentRequests />
 
 /** Only while there is one, or it would lead to an empty page. */
 function ToLetters() {

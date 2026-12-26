@@ -6,6 +6,7 @@ import { useLanguage, useWords } from '../copy'
 import { Choice } from '../parts/fields'
 import { Icon } from '../parts/icons'
 import { NewcomerForm } from '../parts/newcomer'
+import { NotYet } from '../parts/not-yet'
 import { NotNow, Page } from '../parts/page'
 import { SeeSent, useLeftWhileSending } from '../parts/sending'
 import { SignInForm } from '../parts/sign-in-form'
@@ -145,13 +146,24 @@ function AskAnew({ state, flow, add }: { state: Asking; flow: Flow; add: () => v
   )
 }
 
+/** Sending the same again would only give the same answer. While it waits for somebody else's yes, they can try again. */
+const isStuck = ({ trouble, notAllowed }: Asking) =>
+  trouble === 'check_needed' || trouble === 'already_sent' || notAllowed.some(({ needsMyYes }) => needsMyYes)
+
 function Send({ state, flow }: { state: Asking; flow: Flow }) {
   const copy = useWords()
-  const { who, trouble, sending, recorder } = state
+  const { people, who, trouble, sending, recorder } = state
   return (
     <div className="col end">
       <Trouble trouble={trouble} flow={flow} sentTo={whereItGoes(who)} />
-      {trouble !== 'check_needed' && trouble !== 'already_sent' && (
+      <NotYet
+        {...state}
+        circleName={() => who?.circleName}
+        callOf={({ personId, name }) => people.find((one) => one.personId === personId)?.name ?? name}
+        allow={flow.allowChild}
+        step="ask.allow-child"
+      />
+      {!isStuck(state) && (
         <button
           className="big"
           disabled={sending || recorder.is === 'recording' || !isReady(state)}
@@ -235,7 +247,9 @@ function Trouble({ trouble, flow, sentTo }: { trouble: Asking['trouble']; flow: 
   const [{ words: copy, langs }] = useLanguage()
   return (
     <>
-      <p role="alert">{trouble && copy.ask.trouble[trouble]}</p>
+      <p role="alert" lang={trouble ? langs.ask.trouble[trouble] : undefined}>
+        {trouble && copy.ask.trouble[trouble]}
+      </p>
       {trouble === 'already_sent' && <SeeSent to={sentTo} />}
       {trouble === 'signed_out' && <SignInForm done={() => void flow.send()} />}
       {trouble === 'check_needed' && (

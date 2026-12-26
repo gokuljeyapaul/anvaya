@@ -1,11 +1,13 @@
 import type { ChildId } from '@anvaya/shared'
 import { useState } from 'react'
-import { useChild, useChildPosts, useShelf } from '../../../web/src/flows'
-import type { ChildPage } from '../../../web/src/flows'
+import { useChild, useChildCircles, useChildPosts, useShelf } from '../../../web/src/flows'
+import type { ChildCirclesState, ChildPage } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
 import { ForThisChild } from '../parts/child-posts'
+import { ChildsPlaces } from '../parts/childs-places'
 import { GiveThePhone } from '../parts/hand-over'
+import { OtherParent } from '../parts/other-parent'
 import { NotNow, Page } from '../parts/page'
 import { ShelfOf } from '../parts/shelf'
 import { Link } from '../router'
@@ -16,15 +18,20 @@ interface Props {
   flow: Flow
 }
 
+/** Then nobody can remove the profile alone, only step back. */
+const isShared = (places: ChildCirclesState) => places.show === 'ready' && places.data.other?.hasAgreed === true
+
 /** One child, for the adult who looks after them. */
 export function ChildScreen({ childId }: { childId: ChildId }) {
   const [state, flow] = useChild(childId)
   const shelf = useShelf(childId)
   const posts = useChildPosts(childId)
+  const [places, placesFlow] = useChildCircles(childId)
+  if (places.show === 'stepped_back') return <SteppedBack name={places.name} />
   if (state.show === 'removed') return <Removed name={state.name} />
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   // All at once, or a button moves away from under a finger.
-  if (shelf[0].show === 'loading' || posts[0].show === 'loading')
+  if ([shelf[0], posts[0], places].some(({ show }) => show === 'loading'))
     return <NotNow show="loading" again={() => undefined} />
   const { child } = state.data
   return (
@@ -32,8 +39,14 @@ export function ChildScreen({ childId }: { childId: ChildId }) {
       <GiveThePhone child={child} />
       <ShelfOf child={child} shelf={shelf} />
       <ForThisChild child={child} posts={posts} />
+      {places.show === 'ready' && (
+        <>
+          <ChildsPlaces page={places.data} flow={placesFlow} />
+          <OtherParent page={places.data} flow={placesFlow} />
+        </>
+      )}
       <Profile page={state.data} flow={flow} />
-      <Remove page={state.data} flow={flow} />
+      {!isShared(places) && <Remove page={state.data} flow={flow} />}
     </Page>
   )
 }
@@ -136,6 +149,21 @@ function Removed({ name }: { name: string }) {
   return (
     <Page title={title({ name })}>
       <p className="soft" lang={langs.children.removed.text} data-step="child.removed">
+        {text}
+      </p>
+      <Link to="/children" className="big end">
+        {copy.post.shared.done}
+      </Link>
+    </Page>
+  )
+}
+
+function SteppedBack({ name }: { name: string }) {
+  const [{ words: copy, langs }] = useLanguage()
+  const { title, text } = copy.parents.stopped
+  return (
+    <Page title={title({ name })}>
+      <p className="soft" lang={langs.parents.stopped.text} data-step="parent.stopped">
         {text}
       </p>
       <Link to="/children" className="big end">

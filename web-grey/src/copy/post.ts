@@ -90,7 +90,9 @@ export const post = {
       not_found: "You aren't in that circle any more, or this was shared and deleted since.",
       already_sent: 'This was sent already, as it was before you changed it.',
       failed: `${FAILED} Everything is still here.`,
-    } satisfies Record<PostTrouble, string>,
+      child_not_allowed: byPeople('Not everybody who decides for this child has said yes yet.'),
+      without_children: byPeople('One of these is a circle without children.'),
+    } satisfies Record<PostTrouble, unknown>,
     shared: {
       title: { post: 'Shared', letter: 'On its way', held: byPeople('Only you see it for now') },
       with: say('For {names}'),
@@ -130,6 +132,7 @@ export const post = {
       look_again: byPeople('Something has changed. Please look once more.'),
       check_needed: byPeople('Share something new once, and agree there first. Then you can change this.'),
       too_long: 'That is too long to share. Nothing has changed.',
+      child_not_allowed: byPeople('That child may not be seen everywhere this is shared yet.'),
       failed: `${FAILED} Nothing has changed.`,
     } satisfies Record<ChangeTrouble, Copy>,
     status: {

@@ -1,17 +1,17 @@
 import type { CircleId } from '@anvaya/shared'
 import { useState } from 'react'
-import { useChildren } from '../../../web/src/flows'
+import { newChildFrom, useChildren } from '../../../web/src/flows'
 import type { AboutChild, ChildrenPage } from '../../../web/src/flows'
-import { useLanguage, useWords } from '../copy'
+import { useLanguage } from '../copy'
 import { ChildFields, ChildTroubleNote } from '../parts/child-fields'
-import { Choice } from '../parts/fields'
 import { NotNow, Page } from '../parts/page'
+import { ParentRequests } from '../parts/parent-requests'
 import { goTo, Link } from '../router'
 
 type Flow = ReturnType<typeof useChildren>[1]
 
-/** The children somebody looks after. */
-export function ChildrenScreen() {
+/** The children somebody looks after. `from`: the circle they come from. */
+export function ChildrenScreen({ from }: { from: string | undefined }) {
   const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useChildren()
   const [isAdding, setIsAdding] = useState(false)
@@ -20,7 +20,7 @@ export function ChildrenScreen() {
   const close = () => {
     setIsAdding(false)
   }
-  if (isAdding) return <Add page={state.data} flow={flow} close={close} />
+  if (isAdding) return <Add page={state.data} flow={flow} close={close} from={from} />
   return (
     <Page
       title={copy.children.title}
@@ -31,6 +31,7 @@ export function ChildrenScreen() {
       <p className="soft" lang={langs.children.text}>
         {copy.children.text}
       </p>
+      <ParentRequests />
       {children.length === 0 && (
         <p className="soft" lang={langs.children.none}>
           {copy.children.none}
@@ -66,23 +67,30 @@ export function ChildrenScreen() {
   )
 }
 
-function Add({ page, flow, close }: { page: ChildrenPage; flow: Flow; close: () => void }) {
+interface AddProps {
+  page: ChildrenPage
+  flow: Flow
+  close: () => void
+  from: string | undefined
+}
+function Add({ page, flow, close, from }: AddProps) {
   const [{ words: copy, langs }] = useLanguage()
-  const { homes, doing, trouble } = page
+  const { circles, doing, trouble } = page
   const [about, setAbout] = useState<AboutChild>({ name: '', ageBand: '0-3' })
-  const [circleId, setCircleId] = useState<CircleId | undefined>(homes[0]?.id)
+  const [begun] = useState(() => newChildFrom(page, from))
+  const [allowedIn, setAllowedIn] = useState<readonly CircleId[]>(begun?.allowedIn ?? [])
   const [isGuardian, setIsGuardian] = useState(false)
   const send = () => {
-    if (circleId === undefined) return
-    void flow.make({ ...about, circleId, isGuardian }).then((id) => {
+    if (!begun) return
+    void flow.make({ ...about, circleId: begun.circleId, allowedIn, isGuardian }).then((id) => {
       if (id !== null) goTo(`/children/${id}`, { instead: true })
     })
   }
   return (
     <Page title={copy.children.add} heading={<span lang={langs.children.add}>{copy.children.add}</span>}>
       <ChildFields about={about} change={setAbout} send={send}>
-        <Where homes={homes} circleId={circleId} choose={setCircleId} />
-        <label className="tick">
+        <Where circles={circles} allowedIn={allowedIn} choose={setAllowedIn} />
+        <label className="tick-box">
           <input
             type="checkbox"
             checked={isGuardian}
@@ -113,13 +121,37 @@ function Add({ page, flow, close }: { page: ChildrenPage; flow: Flow; close: () 
   )
 }
 
-interface WhereProps extends Pick<ChildrenPage, 'homes'> {
-  circleId: CircleId | undefined
-  choose: (id: CircleId) => void
+interface WhereProps extends Pick<ChildrenPage, 'circles'> {
+  allowedIn: readonly CircleId[]
+  choose: (ids: readonly CircleId[]) => void
 }
-function Where({ homes, circleId, choose }: WhereProps) {
-  const copy = useWords()
-  if (circleId === undefined || homes.length < 2) return null
-  const options = homes.map(({ id: value, name }) => ({ value, name }))
-  return <Choice label={copy.children.circle} value={circleId} options={options} change={choose} />
+/** A yes to each of these circles, right away. */
+function Where({ circles, allowedIn, choose }: WhereProps) {
+  const [{ words: copy, langs }] = useLanguage()
+  if (circles.length === 0) return null
+  const hint = allowedIn.length === 0 ? 'circlesNone' : 'circlesHint'
+  return (
+    <div role="group" aria-label={copy.children.circles} className="col">
+      <b lang={langs.children.circles}>{copy.children.circles}</b>
+      <div className="chips">
+        {circles.map(({ id, name }) => (
+          <button
+            key={id}
+            type="button"
+            className="chip"
+            aria-pressed={allowedIn.includes(id)}
+            onClick={() => {
+              choose(allowedIn.includes(id) ? allowedIn.filter((one) => one !== id) : [...allowedIn, id])
+            }}
+            data-step="child.circle"
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p className="small soft" lang={langs.children[hint]}>
+        {copy.children[hint]}
+      </p>
+    </div>
+  )
 }

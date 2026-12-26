@@ -39,7 +39,7 @@ it('a child is seen in a circle once both who look after them have said yes', as
 
   await paati.open(`${origin}/`)
   await paati.sees('parent.request')
-  await told('Paati', 'is asked at home')
+  await told('Kamala', 'is asked at home')
   await fitsLargeLetters(paati)
   await paati.taps('parent.yes')
   await expect.poll(wordsOf(paati)).toContain('Say first that you are the parent')
@@ -47,7 +47,7 @@ it('a child is seen in a circle once both who look after them have said yes', as
   await paati.taps('parent.yes')
   expect(await paati.says('child.place')).toContain('once you say yes too')
   expect(await paati.isThere('child.remove')).toBe(false)
-  await told('Paati', 'looks after her too, and has left the circle out')
+  await told('Kamala', 'looks after her too, and has left the circle out')
 
   await arjun.open(`${origin}/post?child=${child.id}`)
   await arjun.taps('post.way-write')
@@ -86,7 +86,7 @@ it('a child is seen in a circle once both who look after them have said yes', as
 
   await paati.taps('parent.step-back')
   await paati.sees('parent.yes-step-back')
-  await told('Paati', 'reads what goes when she stops')
+  await told('Kamala', 'reads what goes when she stops')
   await paati.taps('parent.yes-step-back')
   await paati.sees('parent.stopped')
   expect(must(await seeChildren(paatiCall)).items).toEqual([])

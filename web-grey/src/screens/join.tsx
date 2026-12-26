@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useJoin, useSecret } from '../../../web/src/flows'
+import { useJoin, useSecret, useSuggestedIn } from '../../../web/src/flows'
 import type { JoinState } from '../../../web/src/flows'
 import { useLanguage, useWords } from '../copy'
 import { Field } from '../parts/fields'
@@ -26,13 +26,9 @@ const Says = ({ title, text }: { title: string; text: string }) => (
 function Join({ secret }: { secret: string }) {
   const copy = useWords()
   const [state, flow] = useJoin(secret)
-  const hasJoined = state.show === 'joined'
-  useEffect(() => {
-    if (hasJoined) goTo('/')
-  }, [hasJoined])
   switch (state.show) {
     case 'joined':
-      return null
+      return <Joined />
     case 'declined':
       return <Says {...copy.join.declined} />
     case 'link_unusable':
@@ -46,6 +42,15 @@ function Join({ secret }: { secret: string }) {
     case 'failed':
       return <NotNow show={state.show} again={() => void flow.open()} />
   }
+}
+
+/** Home, unless whoever invited them has suggested who they are. */
+function Joined() {
+  const [state] = useSuggestedIn()
+  useEffect(() => {
+    if (state.show === 'known') goTo(state.circleId === null ? '/' : `/circles/${state.circleId}/who`)
+  }, [state])
+  return null
 }
 
 function Invitation({ state, flow }: { state: Invited; flow: Flow }) {

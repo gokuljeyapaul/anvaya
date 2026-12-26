@@ -65,6 +65,6 @@ it('Arjun suggests who Kamala is, and only her yes says it to the circle', async
   await told('Arjun', 'reads it')
   await arjun.taps('report.tags')
   await arjun.taps('report.tag')
-  await arjun.sees('report.send')
+  await arjun.sees('report.kind')
   expect(await arjun.tab.run('document.body.innerText')).toContain('What somebody is called in a circle')
 }, 180_000)
