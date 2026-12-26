@@ -1,0 +1,64 @@
+import type { MediaId } from '@anvaya/shared'
+import type { Call } from '../api/client'
+import { hold } from './held'
+import type { Flow } from './held'
+
+/** `waiting`: it is being made ready. `gone`: it was refused, held or deleted. After `offline` and `failed`, `open()` tries again. */
+export type FileState = { is: 'loading' | 'waiting' | 'gone' | 'offline' | 'failed' } | { is: 'ready'; url: string }
+
+export interface FileFlow extends Flow<FileState> {
+  open: () => Promise<void>
+  close: () => void
+  /** For `onError` of an <img> or <video>: its address lasts only for minutes. */
+  broken: () => Promise<void>
+}
+
+const LOOK_AGAIN_MS = 3000
+
+/** A picture or a film to look at. A voice has `createSounds`. */
+export function createFile(call: Call, mediaId: MediaId): FileFlow {
+  const state = hold<FileState>({ is: 'loading' })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let latest = 0
+  let brokenAt: string | null = null
+
+  async function look(): Promise<void> {
+    clearTimeout(timer)
+    const mine = (latest += 1)
+    const seen = await call('seeMedia', { mediaId })
+    if (mine !== latest) return
+    if (!seen.ok) {
+      const why = seen.error === 'not_found' ? 'gone' : 'failed'
+      state.set({ is: seen.error === 'offline' ? 'offline' : why })
+      return
+    }
+    const { status, url } = seen.data
+    if (url !== null) state.set({ is: 'ready', url })
+    else state.set({ is: status === 'refused' ? 'gone' : 'waiting' })
+    if (state.now().is === 'waiting') timer = setTimeout(() => void look(), LOOK_AGAIN_MS)
+  }
+
+  return {
+    now: state.now,
+    watch: state.watch,
+    async open() {
+      brokenAt = null
+      if (state.now().is !== 'ready') await look()
+    },
+    close() {
+      latest += 1
+      clearTimeout(timer)
+    },
+    async broken() {
+      const before = state.now()
+      if (before.is !== 'ready') return
+      // A new address didn't help, so this phone can't show it.
+      if (brokenAt !== null) {
+        state.set({ is: 'failed' })
+        return
+      }
+      brokenAt = before.url
+      await look()
+    },
+  }
+}
