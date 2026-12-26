@@ -3,7 +3,7 @@ import type { Call, Result } from '../api/client'
 import type { PutFile } from '../recording/outbox'
 
 export interface FileToSend {
-  kind: 'voice' | 'picture' | 'video' | 'page'
+  kind: 'voice' | 'picture' | 'video' | 'page' | 'voice_sample'
   file: Blob
   contentType: string
 }
