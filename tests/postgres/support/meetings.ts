@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach } from 'vitest'
 import type { Result } from '../../../web/src/api/client'
-import { newPerson, PASSWORD } from '../../support/circles'
+import { newPerson, PASSWORD, startAlone } from '../../support/circles'
 import { changePost } from '../../support/timelines'
 import { closeAccount } from '../../support/closing'
 import { must } from '../../support/people'
@@ -20,6 +20,7 @@ export const CHANGES: Record<string, Write> = {
   ...CORE_WRITES,
   ...UNDOINGS,
   ...JOINING,
+  startCircle: ({ ravi }) => startAlone(ravi.call, 'Another'),
   // Of the post that `sharePost` shares.
   changeSamePost: ({ ravi, myPostId }) => changePost(ravi.call, myPostId, { text: 'Changed' }),
 }
@@ -39,7 +40,8 @@ export function meetings() {
   beforeAll(async () => {
     port = stoppable(database().port)
     outside = createOutside({ port })
-    server = outside.startServer({ tales: TALES, newAccountsDailyMax: 10_000 })
+    // Everybody here is in one circle after another, for each place to stop at.
+    server = outside.startServer({ tales: TALES, circlesPerPersonMax: 10_000, newAccountsDailyMax: 10_000 })
     people = {
       arjun: await newPerson(server, 'Arjun'),
       ravi: await newPerson(server, 'Ravi'),

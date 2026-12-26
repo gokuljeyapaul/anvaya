@@ -6,6 +6,7 @@ import type { Result } from '../../../web/src/api/client'
 import { createChild, removeChild } from '../../support/children'
 import { invite, leaveCircle, PASSWORD, removeMember, send, setRole } from '../../support/circles'
 import type { Someone } from '../../support/circles'
+import { pinCircles } from '../../support/circles-at-home'
 import { closeCircle } from '../../support/closing'
 import { LINK_SECRET } from '../../support/live'
 import { sendLetter, writeTo } from '../../support/letters'
@@ -167,6 +168,7 @@ export const WRITES: Record<string, Write> = {
   lendVoice: ({ ravi, circle, mySampleId }) =>
     send(ravi.call, 'lendVoice', { mediaId: mySampleId, circleIds: [circle.id], understood: [...VOICE_PROMISES] }),
   askForReading: ({ ravi, circle }) => askFor(ravi.call, circle),
+  pinCircles: ({ ravi, circle }) => pinCircles(ravi.call, [circle.id]),
   changeRelationship: ({ ravi, meera, circle }) =>
     send(ravi.call, 'changeRelationship', { circleId: circle.id, personId: meera.id, callName: 'Akka' }),
 }

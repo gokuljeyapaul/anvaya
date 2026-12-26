@@ -4,7 +4,7 @@ These add to the [rules for the whole repository](../AGENTS.md). Read [docs/FRON
 
 - **Stay in `web/`.** If a screen needs something the API doesn't give, don't change `api/`, `db/` or `shared/`. Open an issue whose title starts with "API:" and say what the screen needs, not how to build it.
 - **Reach the backend only through `src/api/client.ts`,** with `/api` as its base address. It is typed from the contract and never throws. Never write an address or a response type by hand.
-- **Every visible word lives in `src/copy/`.** A language file holds only words that a fluent speaker has checked. A design in a folder of its own, such as `web-grey/`, has its own `src/copy/`. Say the thing plainly: "Send", not "Submit". Never show an error code.
+- **Every visible word lives in `src/copy/`.** Write what is filled in with `say()`, and take words from `useWords()`, so that they can be in [other languages](../docs/INTERNATIONAL.md#the-languages-of-the-app). What is about help, consent, harm, privacy, reporting or children stands inside `byPeople()`, and no machine translates it. A design in a folder of its own, such as `web-grey/`, has its own `src/copy/`. Say the thing plainly: "Send", not "Submit". Never show an error code.
 - **Every screen has every state:** loading, empty, offline, signed out, not found, waiting for AI, and failed. The original recording plays in all of them.
 - **Phones first.** Big targets, readable at arm's length, nothing hidden behind a gesture. Then check it on a laptop.
 - **Everyone can use it:** real buttons and labels, a visible focus, and enough contrast. It works with a keyboard and a screen reader, and motion stops when the phone asks for that. Set `lang` on text in another language.
