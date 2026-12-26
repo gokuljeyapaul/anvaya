@@ -1,4 +1,4 @@
-import type { ChildCircle, ChildId, Circle, CircleId, Member, Named, Parent, PersonId } from '@anvaya/shared'
+import type { Child, ChildCircle, ChildId, Circle, CircleId, Member, Named, Parent, PersonId } from '@anvaya/shared'
 import type { Call, Result } from '../api/client'
 import { hold, madeOf } from './held'
 import type { Flow } from './held'
@@ -28,6 +28,7 @@ interface Did {
   trouble: ChildCirclesTrouble | null
 }
 export interface ChildCirclesPage extends Did {
+  child: Child
   places: ChildPlace[]
   /** The second parent, also while they haven't answered. Null when there is none, and then `mayAsk` has whom to ask. */
   other: Parent | null
