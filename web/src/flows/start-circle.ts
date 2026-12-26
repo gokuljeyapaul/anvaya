@@ -5,9 +5,13 @@ import { hold } from './held'
 import type { Flow } from './held'
 import { troubleWith } from './page'
 import type { PageTrouble, Refused } from './page'
+import { newSendId } from './sharing'
 
-/** `too_many_circles`: they are in as many as one person can be. Leaving one makes room. */
-export type StartCircleTrouble = 'name' | 'too_many_circles' | PageTrouble
+/**
+ * `too_many_circles`: they are in as many as one person can be. Leaving one makes room.
+ * `already_sent`: it was started, with the name from before. Lead them to their circles, where it is.
+ */
+export type StartCircleTrouble = 'name' | 'too_many_circles' | 'already_sent' | PageTrouble
 
 export type StartCircleState =
   { show: 'form'; sending: boolean; trouble: StartCircleTrouble | null } | { show: 'started'; circle: Circle }
@@ -18,6 +22,7 @@ export interface StartCircleFlow extends Flow<StartCircleState> {
 }
 
 export function createStartCircle(call: Call): StartCircleFlow {
+  const sendId = newSendId()
   const state = hold<StartCircleState>({ show: 'form', sending: false, trouble: null })
   return {
     now: state.now,
@@ -28,7 +33,7 @@ export function createStartCircle(call: Call): StartCircleFlow {
       const name = NewName.safeParse(typed)
       state.set({ show: 'form', sending: name.success, trouble: name.success ? null : 'name' })
       if (!name.success) return
-      const started = await call('startCircle', { name: name.data })
+      const started = await call('startCircle', { name: name.data, sendId })
       state.set(
         started.ok
           ? { show: 'started', circle: started.data }
@@ -39,4 +44,4 @@ export function createStartCircle(call: Call): StartCircleFlow {
 }
 
 const whyNot = (error: Refused): StartCircleTrouble =>
-  error === 'too_many_circles' ? 'too_many_circles' : troubleWith(error)
+  error === 'too_many_circles' || error === 'already_sent' ? error : troubleWith(error)

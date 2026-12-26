@@ -9,6 +9,7 @@ import { postTrouble } from './post-trouble'
 import type { PostTrouble } from './post-trouble'
 import { MOST_FILES, pick } from './posting-state'
 import type { Picked } from './posting-state'
+import { newSendId } from './sharing'
 
 export interface WritingMemory {
   show: 'writing'
@@ -43,6 +44,7 @@ export function createNewMemory({ call, put }: { call: Call; put: PutFile }): Ne
   const empty = { title: '', words: '', happened: null, files: [] }
   const state = hold<NewMemoryState>({ show: 'writing', ...empty, keeping: false, trouble: null })
   const filesUp = createFilesUp(call, put)
+  const sendId = newSendId()
   const change = (make: (before: WritingMemory) => Partial<WritingMemory>) => {
     const before = state.now()
     if (before.show === 'writing') state.set({ ...before, ...make(before) })
@@ -56,7 +58,7 @@ export function createNewMemory({ call, put }: { call: Call; put: PutFile }): Ne
     if (!sent.ok) return sent
     const things = sent.data.map((id) => ({ kind: 'media', id }) as const)
     const text = words.trim() || null
-    return call('createMemory', { title: title.trim(), text, happened, things, circleIds: [] })
+    return call('createMemory', { title: title.trim(), text, happened, things, circleIds: [], sendId })
   }
 
   return {
