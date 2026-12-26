@@ -1,6 +1,7 @@
 import { decidedByAdmin } from '../../access/decided'
 import type { DatabasePort } from '../../integrations/ports'
 import type { TellAdmins } from '../admins'
+import { createClosedFiles } from './closed-files'
 import { NOT_INTIMATE_UP_TO } from './rules'
 import type { Thing, Which } from './things'
 
@@ -8,13 +9,14 @@ import type { Thing, Which } from './things'
 export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle'
 
 /**
- * What was said of it as it is now. What is about a picture stays true for as long as that is in it, whatever the words
+ * What was said of it as it is now. That it is about a child counts only since an admin last let exactly this through. What is about a picture stays true for as long as that is in it, whatever the words
  * beside it say.
  */
 async function reportsOf(tx: DatabasePort, { kind, id, files }: Thing, content: string) {
   const [said] = await tx.query<{ people: number; isIntimate: boolean; ofAChild: number }>(
     `select count(*)::int as people, coalesce(bool_or(category = 'intimate'), false) as "isIntimate",
-            count(*) filter (where category = 'child_sexual')::int as "ofAChild"
+            count(*) filter (where category = 'child_sexual' and reported_at > coalesce(
+              (select let_through_at from admin_case where thing_id = $1 and content = $2), '-infinity'))::int as "ofAChild"
        from report join safety_check looked on looked.id = report.check_id
       where looked.${kind}_id = $1
         and (report.content = $2 or (category in ('intimate', 'child_sexual') and report.paths && $3::text[]))`,
@@ -47,6 +49,13 @@ export async function reasonToClose(
   if (said.people > 1) return 'two'
   if (!said.isIntimate || isName(thing)) return null
   return thing.files.length > 0 ? 'intimate' : 'look'
+}
+
+/** An admin let exactly this through, and nothing else closes a file that is in it. */
+export async function isLetThrough(tx: DatabasePort, thing: Thing, content: string): Promise<boolean> {
+  if ((await decidedByAdmin(tx, thing.id, content)) !== 'open') return false
+  const paths = thing.files.map(({ path }) => path)
+  return !(await createClosedFiles(tx).isClosedBesides(paths, thing))
 }
 
 /** Once it was found fine. */

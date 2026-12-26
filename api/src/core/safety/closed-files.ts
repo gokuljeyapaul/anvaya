@@ -28,6 +28,8 @@ export interface Suspicion {
   thing: Which & { author: PersonId | null }
   by: PersonId
   isSaidByTwo: boolean
+  /** What an admin had said of it doesn't stand any more. */
+  isAnew: boolean
 }
 
 /** As SQL, of the file at $1. */
@@ -61,18 +63,35 @@ export function createClosedFiles(db: DatabasePort) {
       return found.length > 0
     },
 
+    /** Whether one of these files is closed because of something else, for everybody or where this is. */
+    async isClosedBesides(paths: string[], thing: Suspicion['thing']): Promise<boolean> {
+      const found = await db.query(
+        `select 1 from media join closed_file said on said.print = media.print or said.path = media.path
+          where media.path = any($2::text[]) and because_of <> $1::uuid
+          having bool_or(state in ('closed', 'unclear')
+                         or (state = 'suspected' and (author_id = $3 or circle_ids && array(${circlesOf(thing)}))))
+              or count(distinct by_id) filter (where state = 'suspected') > 1`,
+        [thing.id, paths, thing.author],
+      )
+      return found.length > 0
+    },
+
     /** Part of the report, so that it isn't lost. Two people make sure of it. What an admin said of this very thing stands. */
-    async suspect({ paths, thing, by, isSaidByTwo: isSure }: Suspicion): Promise<void> {
+    async suspect({ paths, thing, by, isSaidByTwo: isSure, isAnew }: Suspicion): Promise<void> {
       await db.query(
         `insert into closed_file (path, because_of, by_id, state, author_id, circle_ids, print, about)
          select path, $2::uuid, $3::uuid, $4, $5::uuid, array(${circlesOf(thing, '$2')}),
                 (select print from media where media.path = said.path), 'child_sexual'
            from unnest($1::text[]) said (path) order by path collate "C"
          on conflict (path, because_of) do update set said_at = clock_timestamp(), due_at = now(), about = excluded.about,
-                state = case when closed_file.by_id is distinct from excluded.by_id then 'closed'
+                by_id = case when closed_file.state = 'fine' then excluded.by_id else closed_file.by_id end,
+                author_id = case when closed_file.state = 'fine' then excluded.author_id else closed_file.author_id end,
+                circle_ids = case when closed_file.state = 'fine' then excluded.circle_ids else closed_file.circle_ids end,
+                state = case when closed_file.state = 'fine' then excluded.state
+                             when closed_file.by_id is distinct from excluded.by_id then 'closed'
                              when closed_file.state = 'closed' then 'closed' else excluded.state end
-          where closed_file.state <> 'fine'`,
-        [paths, thing.id, by, isSure ? 'closed' : 'suspected', thing.author],
+          where closed_file.state <> 'fine' or $6`,
+        [paths, thing.id, by, isSure ? 'closed' : 'suspected', thing.author, isAnew],
       )
     },
 

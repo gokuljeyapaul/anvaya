@@ -13,9 +13,11 @@ export type { Checking } from './checking'
 export { forgetSafetyOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
-export type { SharedFile, Which } from './things'
-export { circlesOf, contentOf, holdThing, readThing } from './things'
+export type { SharedFile, Thing, Which } from './things'
+export { circlesOf, contentOf, holdThing, ownWords, readThing } from './things'
 export { closeName } from './opening'
+export { isName } from './closing'
+export { createClosedFiles } from './closed-files'
 export { holdCheck } from './reports'
 
 /**

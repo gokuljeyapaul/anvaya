@@ -15,6 +15,8 @@ export interface Thing extends Which {
   payer?: string | null
   /** Each is looked at by itself, so a name that is on many things is paid once. */
   words: string[]
+  /** The last of those words, which are looked at with it but aren't in it. */
+  besides?: string[]
   files: SharedFile[]
   /** Somebody else could see it. */
   isShared: boolean
@@ -50,7 +52,7 @@ interface Parts {
 /** All that others would see of each kind, as SQL, but for a child's nickname, which never goes to an AI. `shown` is what they see until then. */
 const LOOKED_AT: Record<
   CheckedKind,
-  Parts & { author: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
+  Parts & { author: string; besides?: string; payer?: string; isShared?: string; isStory?: string; shown?: Parts }
 > = {
   post: {
     author: 'post.author_id',
@@ -76,8 +78,8 @@ const LOOKED_AT: Record<
     payer: `(select md5('links/' || thread.asked_by)::uuid from thread join person teller on teller.id = turn.author_id
       where thread.id = turn.thread_id and teller.login_id is null)`,
     // A private link greets whoever opens it by what the asker calls them.
-    words: `turn.text, (
-      select called.name from thread join call_name called on called.circle_id = thread.circle_id
+    words: 'turn.text',
+    besides: `(select called.name from thread join call_name called on called.circle_id = thread.circle_id
          and called.caller_id = thread.asked_by and called.person_id = thread.teller_id
        where thread.id = turn.thread_id and turn.kind = 'question')`,
     files: `(select json_agg(coalesce(
@@ -108,16 +110,29 @@ const LOOKED_AT: Record<
 
 /** Null when it has gone. */
 export async function readThing(db: DatabasePort, { kind, id }: Which, as?: 'shown'): Promise<Thing | null> {
-  const { author, payer = 'null', isShared = 'true', isStory = 'false', shown, ...newest } = LOOKED_AT[kind]
+  const {
+    author,
+    besides = 'null',
+    payer = 'null',
+    isShared = 'true',
+    isStory = 'false',
+    shown,
+    ...newest
+  } = LOOKED_AT[kind]
   const { words, files } = (as && shown) ?? newest
   const [thing] = await db.query<Omit<Thing, keyof Which>>(
-    `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}], null)) as words,
+    `select ${author} as author, ${payer} as payer, to_json(array_remove(array[${words}, ${besides}], null)) as words,
+            to_json(array_remove(array[${besides}]::text[], null)) as besides,
             coalesce(${files}, '[]') as files, ${isShared} as "isShared", ${isStory} as "isStory"
        from ${kind} where ${kind}.id = $1`,
     [id],
   )
   return thing ? { kind, id, ...thing } : null
 }
+
+/** What it says itself. */
+export const ownWords = ({ words, besides = [] }: Pick<Thing, 'words' | 'besides'>): string[] =>
+  words.slice(0, words.length - besides.length)
 
 /** Its circles or its conversation come first, then the thing, then its check, always, so two at once can't wait for each other. */
 export async function holdThing(tx: DatabasePort, { kind, id }: Which): Promise<void> {

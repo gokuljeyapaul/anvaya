@@ -14,11 +14,15 @@ export async function writeDown(
   by: PersonId,
   did: AdminRecord['did'],
   about: Pick<Case, 'id' | 'inTheirCircle'> | null = null,
-  because: AdminRecord['because'] = null,
+  { because = null, of = null, forGood = null }: Partial<Pick<AdminRecord, 'because' | 'of' | 'forGood'>> = {},
 ): Promise<void> {
   await tx.query(
-    'insert into admin_record (by_id, did, case_id, in_their_circle, because) values ($1, $2, $3, $4, $5)',
-    [by, did, about?.id ?? null, about?.inTheirCircle ?? false, because],
+    `insert into admin_record (by_id, did, case_id, in_their_circle, because, of, for_good, whose)
+     values ($1, $2, $3, $4, $5, $6, $7, array(
+       select author_id from admin_case where id = $3 and author_id is not null
+       union select looked.author_id from admin_case join safety_check looked using (thing_id)
+              where admin_case.id = $3 and looked.author_id is not null))`,
+    [by, did, about?.id ?? null, about?.inTheirCircle ?? false, because, of, forGood],
   )
 }
 
@@ -31,10 +35,10 @@ export async function readRecords(
   const from = placeIn(before)
   if (from === undefined) return null
   const rows = await db.query<AdminRecord & Omit<Place, 'at'> & { place: string }>(
-    `select id, ${isoTime('at')} as at, by_id as by, did, case_id as "caseId", because, in_their_circle as "inTheirCircle",
+    `select id, ${isoTime('at')} as at, by_id as by, did, case_id as "caseId", because, in_their_circle as "inTheirCircle", of, for_good as "forGood",
             ${AT}::text as place
        from admin_record where ($1::bigint is null or (${AT}, id) < ($1::bigint, $2::uuid))
-        and not exists (select 1 from admin_case where admin_case.id = case_id and ${isTheirs('$4')})
+        and not $4 = any(whose) and not exists (select 1 from admin_case where admin_case.id = case_id and ${isTheirs('$4')})
       order by ${AT} desc, id desc limit $3`,
     [from?.at ?? null, from?.id ?? null, limit + 1, admin],
   )

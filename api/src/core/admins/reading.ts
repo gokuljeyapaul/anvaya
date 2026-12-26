@@ -2,9 +2,9 @@ import type { AdminCase, Input, Output, PersonId } from '@anvaya/shared'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
-import { contentOf, readThing } from '../safety'
+import { contentOf, ownWords, readThing } from '../safety'
 import type { SharedFile } from '../safety'
-import { findCase, isTheirs, SHOWN, WAITS } from './case'
+import { findCase, MAY_SEE, SHOWN, WAITS } from './case'
 import type { Case } from './case'
 import { createCopies } from './copies'
 import type { CopiesNeeds } from './copies'
@@ -16,17 +16,18 @@ export interface ReadingNeeds extends CopiesNeeds {
 }
 
 type Shown = Pick<SharedFile, 'path' | 'kind'>
-const AT = microseconds('opened_at')
+/** What may be about a child comes before everything else, whatever came later. */
+const AT = `(${microseconds('opened_at')} + case why when 'child' then 4000000000000000 else 0 end)`
 
 /** What admins may see. Each look at a thing, and at whose it is, is written down before they get it. */
 export function createReading(needs: ReadingNeeds) {
   const { db, signIn, linkSecret } = needs
   const copyOf = createCopies(needs)
   const see = async (admin: PersonId, caseId: string): Promise<AdminCase | null> => {
-    const [found] = await db.query<AdminCase>(
-      `select ${SHOWN} from admin_case where id = $2 and not ${isTheirs('$1')}`,
-      [admin, caseId],
-    )
+    const [found] = await db.query<AdminCase>(`select ${SHOWN} from admin_case where id = $2 and ${MAY_SEE}`, [
+      admin,
+      caseId,
+    ])
     return found ?? null
   }
 
@@ -40,13 +41,16 @@ export function createReading(needs: ReadingNeeds) {
     if (childCaseId !== null) return readChildCase(db, id)
     const thing = await readThing(db, what)
     if (!thing || (await contentOf(linkSecret, thing)) !== content) return null
-    return { words: thing.words.join('\n\n') || null, files: thing.files.filter(({ status }) => status === 'ready') }
+    return {
+      words: ownWords(thing).join('\n\n') || null,
+      files: thing.files.filter(({ status }) => status === 'ready'),
+    }
   }
 
   return {
     see,
 
-    /** What still waits, the last one first. Null when `before` is no place in the list. */
+    /** What still waits, first what may be about a child, and then the last one first. Null when `before` is no place in the list. */
     async waiting(admin: PersonId, { before, limit }: Input<'seeCases'>): Promise<Output<'seeCases'> | null> {
       const from = placeIn(before)
       if (from === undefined) return null
@@ -66,7 +70,7 @@ export function createReading(needs: ReadingNeeds) {
       { caseId, mayShowAChild }: Input<'lookAtCase'>,
     ): Promise<Output<'lookAtCase'> | 'not_found' | 'child_case'> {
       const found = await findCase(db, admin, caseId)
-      if (!found) return 'not_found'
+      if (!found?.isHere) return 'not_found'
       if (found.why === 'child' && !mayShowAChild) return 'child_case'
       const whole = await readWhole(found)
       if (!whole) return 'not_found'
@@ -83,7 +87,7 @@ export function createReading(needs: ReadingNeeds) {
     async whoItIs(admin: PersonId, { caseId, because }: Input<'askWhoItIs'>): Promise<Output<'askWhoItIs'> | null> {
       const found = await findCase(db, admin, caseId)
       if (!found || !['child', 'order'].includes(found.why)) return null
-      await writeDown(db, admin, 'asked_who', found, because)
+      await writeDown(db, admin, 'asked_who', found, { because })
       const [author] = await db.query<{ name: string | null; loginId: string | null }>(
         `select coalesce(person.wanted_name, person.name, kept.author_name) as name, login_id as "loginId"
            from admin_case left join person on person.id = admin_case.author_id

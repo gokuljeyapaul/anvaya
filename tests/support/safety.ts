@@ -48,12 +48,30 @@ export const unblock = (call: Call, { id }: Pick<Someone, 'id'>) => send<object>
 export const seeBlocked = (call: Call) => send<List<{ personId: string }>>(call, 'seeBlocked', {})
 
 export const startAdmin = (call: Call, password = PASSWORD) => send<object>(call, 'startAdmin', { proof: { password } })
-export const seeCases = (call: Call, paging: Paged = {}) => send<List<AdminCase>>(call, 'seeCases', paging)
-export const seeCase = (call: Call, caseId: string) => send<AdminCase>(call, 'seeCase', { caseId })
+const lastSeen = new WeakMap<Call, Map<string, number>>()
+function sees(call: Call, ...cases: AdminCase[]): void {
+  const seen = lastSeen.get(call) ?? new Map<string, number>()
+  for (const { id, version } of cases) seen.set(id, version)
+  lastSeen.set(call, seen)
+}
+export async function seeCases(call: Call, paging: Paged = {}) {
+  const answer = await send<List<AdminCase>>(call, 'seeCases', paging)
+  if (answer.ok) sees(call, ...answer.data.items)
+  return answer
+}
+export async function seeCase(call: Call, caseId: string) {
+  const answer = await send<AdminCase>(call, 'seeCase', { caseId })
+  if (answer.ok) sees(call, answer.data)
+  return answer
+}
 export const lookAt = (call: Call, caseId: string) =>
   send<{ words: string | null; files: { url: string }[] }>(call, 'lookAtCase', { caseId })
-export const decide = (call: Call, caseId: string, decision: 'open' | 'closed') =>
-  send<object>(call, 'decideCase', { caseId, decision })
+/** Decides about what this admin saw last, as a screen does. Whoever saw nothing of it yet looks first. */
+export async function decide(call: Call, caseId: string, decision: 'open' | 'closed') {
+  if (lastSeen.get(call)?.get(caseId) === undefined) await seeCase(call, caseId)
+  const version = lastSeen.get(call)?.get(caseId) ?? 1
+  return send<object>(call, 'decideCase', { caseId, decision, version })
+}
 export const shutDown = (call: Call, caseId: string, of: 'account' | 'circle', how: 'now' | 'good') =>
   send<object>(call, 'shutDown', { caseId, of, for: how })
 export const openAgain = (call: Call, caseId: string, of: 'account' | 'circle') =>

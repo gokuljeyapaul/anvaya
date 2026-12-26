@@ -1,5 +1,4 @@
 import type { AdminCase, Input, PersonId } from '@anvaya/shared'
-import type { Counting } from '../../access/counting'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
 import type { Messages } from '../messages'
 import { isTheirs } from './case'
@@ -20,7 +19,6 @@ export interface AdminsNeeds extends DecidingNeeds, ReadingNeeds {
   admins?: readonly string[]
   signIn: Pick<SignInPort, 'emailOf'>
   messages: Pick<Messages, 'caseWaits'>
-  counting: Pick<Counting, 'within'>
 }
 
 /** For each reason, so that nobody fills their inbox by disputing, or keeps a child case from being told about. */

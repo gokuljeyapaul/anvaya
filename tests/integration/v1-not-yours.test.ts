@@ -41,7 +41,7 @@ const SAID: Record<string, object> = {
   tellHelper: { turn: { kind: 'tap', pendingId: crypto.randomUUID(), yes: true } },
   lookAtCase: { mayShowAChild: true },
   askWhoItIs: { because: 'police_report' },
-  decideCase: { decision: 'open' },
+  decideCase: { decision: 'open', version: 1 },
   shutDown: { of: 'account', for: 'now' },
   openAgain: { of: 'account' },
   askForReading: { what: { kind: 'tale', taleId: 'the-squirrel' }, language: 'en-IN', voiceOf: null },

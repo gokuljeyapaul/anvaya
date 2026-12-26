@@ -25,7 +25,7 @@ it('a phone in a child’s hand finds nothing where admins go, also an admin’s
     takeOrder: { order: postOf(other) },
     lookAtCase: { mayShowAChild: true },
     askWhoItIs: { because: 'police_report' },
-    decideCase: { decision: 'open' },
+    decideCase: { decision: 'open', version: 1 },
     shutDown: { of: 'account', for: 'now' },
     openAgain: { of: 'account' },
   }

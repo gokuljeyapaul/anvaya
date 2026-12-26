@@ -1,6 +1,6 @@
 import type { AdminCase, PersonId, SafetyCategory } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { circlesOf } from '../safety'
+import { circlesOf, ownWords } from '../safety'
 import type { SharedFile, Which } from '../safety'
 
 /** Something as it was looked at, which may have changed since. */
@@ -9,6 +9,7 @@ export interface ForAdmins extends Which {
   content: string
   about: SafetyCategory | null
   words: string[]
+  besides?: string[]
   files: Pick<SharedFile, 'path' | 'kind'>[]
 }
 export type Why = AdminCase['why']
@@ -26,22 +27,28 @@ const OUTLIVES = `('order', 'child')`
 /** One case for each thing and what it said, however many reasons there are. The thing and its check must be held. */
 export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string) => Promise<void>): TellAdmins {
   const again = async (tx: DatabasePort, caseId: string) => {
-    await tx.query(`update admin_case set decision = 'waiting', opened_at = now() where id = $1`, [caseId])
+    await tx.query(
+      `update admin_case set decision = 'waiting', version = version + 1, opened_at = now() where id = $1`,
+      [caseId],
+    )
     await noteWaiting(tx, caseId)
   }
-  const tell = async (tx: DatabasePort, { kind, id, author, content, about, words, files }: ForAdmins, why: Why) => {
+  const tell = async (tx: DatabasePort, { kind, id, author, content, about, files, ...said }: ForAdmins, why: Why) => {
     const [before] = await tx.query<Pick<AdminCase, 'why' | 'decision'>>(
       'select why, decision from admin_case where thing_id = $1 and content = $2',
       [id, content],
     )
-    const [kept] = why === 'child' ? await findChildCase(tx, id, words, files) : []
+    const [kept] = why === 'child' ? await findChildCase(tx, id, ownWords(said), files) : []
     const [opened] = await tx.query<{ id: string }>(
-      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds)
+      `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
-              array(select by_id from report where check_id = looked.id and by_id is not null), array(${circlesOf({ kind }, '$2')}), $9::text[]
+              coalesce(looked.reporters, '{}'), array(${circlesOf({ kind }, '$2')}), $9::text[],
+              array(select guardian_id from child where id in (select child_id from post where id = $2::uuid
+                                                               union select child_id from letter where id = $2::uuid))
          from (select 1) one left join safety_check looked on looked.thing_id = $2::uuid
        on conflict (thing_id, content) do update
-         set why = case when array_position($8::text[], excluded.why) > array_position($8::text[], admin_case.why)
+         set version = admin_case.version + 1,
+             why = case when array_position($8::text[], excluded.why) > array_position($8::text[], admin_case.why)
                         then excluded.why else admin_case.why end,
              about = coalesce(admin_case.about, excluded.about),
              child_case_id = coalesce(admin_case.child_case_id, excluded.child_case_id),
@@ -58,10 +65,10 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
   return Object.assign(tell, { again })
 }
 
-/** Whoever takes an order knows of it. That it is about a child is news, also about what they had let through. */
+/** Whoever takes an order knows of it. That it is about a child is news, whatever was decided before. */
 function isNews(why: Why, before?: Pick<AdminCase, 'why' | 'decision'>): boolean {
   if (!before || why !== 'child') return !before && why !== 'order'
-  return before.decision === 'open' || (before.decision === 'waiting' && before.why !== 'child')
+  return before.decision === 'open' || before.why !== 'child'
 }
 
 const findChildCase = (tx: DatabasePort, id: string, words: string[], files: { path: string }[]) =>

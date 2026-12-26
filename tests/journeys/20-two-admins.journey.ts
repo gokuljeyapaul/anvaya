@@ -37,7 +37,7 @@ journey(
 
     say('An admin sees the one thing, and nothing of whose it is. For the family there is no such place.')
     const { id: caseId } = await onlyCase(lakshmi)
-    await lakshmi.does('seeCase', { caseId })
+    const { version } = await lakshmi.does('seeCase', { caseId })
     const shown = JSON.stringify(await lakshmi.does('lookAtCase', { caseId }))
     expect(shown).toContain('The jackfruit war')
     for (const secret of [arjun.id, arjun.name, circle.name]) expect(shown).not.toContain(secret)
@@ -45,10 +45,10 @@ journey(
     await arjun.cannot('startAdmin', { proof: await arjun.proves('close_account') })
     await arjun.cannot('seeCases', {})
     for (const name of ['seeCase', 'lookAtCase'] as const) await arjun.cannot(name, { caseId })
-    await arjun.cannot('decideCase', { caseId, decision: 'open' })
+    await arjun.cannot('decideCase', { caseId, decision: 'open', version })
 
     say('She lets it through. The family reads it, and the other admin reads that she did.')
-    await lakshmi.does('decideCase', { caseId, decision: 'open' })
+    await lakshmi.does('decideCase', { caseId, decision: 'open', version })
     await onlyTheseSee({ kind: 'post', id: post.id }, [arjun, meera, ravi])
     const { items } = await kamala.does('seeRecords')
     expect(items.map(({ did, by }) => [did, by])).toContainEqual(['let_through', lakshmi.id])
@@ -71,7 +71,7 @@ journey('The authorities order something closed', { rules: ['22.7', '22.10'], ne
 
   say('An admin closes it at once. Nobody else could.')
   await nila.cannot('takeOrder', { order })
-  const { id: caseId } = await lakshmi.does('takeOrder', { order })
+  const { id: caseId, version } = await lakshmi.does('takeOrder', { order })
   await onlyTheseSee({ kind: 'post', id: post.id }, [arjun])
 
   say('The court asks whose it is. That needs a reason, and it is written down.')
@@ -89,7 +89,7 @@ journey('The authorities order something closed', { rules: ['22.7', '22.10'], ne
   say('It was a mistake. The other admin undoes it, lets the post through, and all is as before.')
   await meera.cannot('openAgain', his)
   await kamala.does('openAgain', his)
-  await kamala.does('decideCase', { caseId, decision: 'open' })
+  await kamala.does('decideCase', { caseId, decision: 'open', version })
   if (arjun.login) await arjun.does('signIn', arjun.login)
   await onlyTheseSee({ kind: 'post', id: post.id }, [arjun, meera, ravi])
 })

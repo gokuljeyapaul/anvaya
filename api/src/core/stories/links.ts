@@ -55,8 +55,8 @@ export async function createLink(
   return { linkUrl: `${webOrigin}/answer#${token}`, expiresAt }
 }
 
-/** Private links are for a teller's first story only, and one that nobody could hear yet isn't it. After that, or once they join, they sign in. */
-const FIRST_STORY_STILL_TO_COME = `(person.login_id is null and not exists (
+/** Private links are for a teller's first story only, not for an account that an admin has closed, and one that nobody could hear yet isn't it. After that, or once they join, they sign in. */
+const FIRST_STORY_STILL_TO_COME = `(person.login_id is null and person.shut_at is null and not exists (
   select 1 from turn told where told.author_id = person.id and told.kind = 'story'
     and ${wasOpened({ kind: 'turn', id: 'told.id' })}))`
 
@@ -76,13 +76,14 @@ export async function openLink(db: DatabasePort, linkSecret: string, token: stri
        from link
        join thread on thread.id = link.thread_id
        join person on person.id = link.person_id
+       join person asker on asker.id = thread.asked_by
        join circle_member member on member.circle_id = thread.circle_id and member.person_id = link.person_id
        join circle_member maker on maker.circle_id = thread.circle_id and maker.person_id = thread.asked_by
       where link.token_hash = $1 and link.expires_at > now() and exists (
           select 1 from turn where turn.thread_id = thread.id and turn.kind = 'question' and ${isFine({ kind: 'turn', id: 'turn.id' })})
-        and link.cancelled_at is null and member.removed_at is null
+        and link.cancelled_at is null and person.shut_at is null and member.removed_at is null
         and (link.used_at is not null
-          or (maker.role = 'core' and maker.removed_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
+          or (maker.role = 'core' and maker.removed_at is null and asker.shut_at is null and ${FIRST_STORY_STILL_TO_COME}))`,
     [await hashOfLink(linkSecret, token)],
   )
   return link ? { kind: 'link', ...link } : null
@@ -112,13 +113,16 @@ export async function holdTeller(tx: DatabasePort, threadId: ThreadId, isAgain =
   ])
   // While we waited, their place went to an account they had already. The thread now says which.
   if (place.length === 0) return isAgain ? null : holdTeller(tx, threadId, true)
-  const isLinkGood = await isStillCore(tx, thread.askedBy, thread.circleId)
+  const isLinkGood = (await isStillCore(tx, thread.askedBy, thread.circleId)) && !(await isShut(tx, thread.askedBy))
   const [teller] = await tx.query<Pick<Teller, 'id' | 'hasJoined'>>(
-    `select id, login_id is not null as "hasJoined" from person where id = $1 and name is not null for share`,
+    `select id, login_id is not null as "hasJoined" from person where id = $1 and name is not null and shut_at is null for share`,
     [thread.tellerId],
   )
   return teller ? { ...teller, isLinkGood, askedBy: thread.askedBy } : null
 }
+
+const isShut = async (tx: DatabasePort, person: PersonId): Promise<boolean> =>
+  (await tx.query('select 1 from person where id = $1 and shut_at is not null', [person])).length > 0
 
 interface Teller {
   id: PersonId

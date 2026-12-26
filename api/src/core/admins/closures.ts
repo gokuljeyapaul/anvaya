@@ -18,7 +18,7 @@ export function createClosures({ db, admins }: ClosuresNeeds) {
       return db.transaction(async (tx) => {
         const held = await holdAll(tx, admin, caseId)
         if (typeof held === 'string') return held
-        if (!hasOne(held, of)) return 'not_found'
+        if (held.isOpenAgain || !hasOne(held, of)) return 'not_found'
         // They couldn't come in to undo it, and nobody else could.
         if (of === 'account' && admins.some((id) => id === held.authorId)) return 'not_yours_to_decide'
         // Whom it is about can change with an order. Whoever was closed before has to be opened first.
@@ -27,7 +27,7 @@ export function createClosures({ db, admins }: ClosuresNeeds) {
         await tx.query('update admin_case set check_id = null where id = $1', [caseId])
         if (long === 'good') await askForGood(tx, admin, caseId, of)
         await (of === 'account' ? shutAccount(tx, held) : shutCircles(tx, held))
-        await writeDown(tx, admin, 'shut', held)
+        await writeDown(tx, admin, 'shut', held, { of, forGood: long === 'good' })
         return 'shut'
       })
     },
@@ -43,7 +43,7 @@ export function createClosures({ db, admins }: ClosuresNeeds) {
         )
         if (!undone) return 'not_found'
         await (of === 'account' ? openAccount(tx, undone.personId) : openCircles(tx, held))
-        await writeDown(tx, admin, 'opened_again', held)
+        await writeDown(tx, admin, 'opened_again', held, { of })
         return 'open'
       })
     },

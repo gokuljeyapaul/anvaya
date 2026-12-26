@@ -92,7 +92,10 @@ export const admin = endpoints({
       people: z.array(z.object({ as: z.string(), personId: PersonId, name: Name, email: z.string().nullable() })),
     }),
   },
-  /** Not by whoever made it or reported it: `not_yours_to_decide`. */
+  /**
+   * Not by whoever reported it: `not_yours_to_decide`. `look_again` when somebody has added something since the
+   * `version` that they saw. Then nothing is decided. Let through, it can still be closed: see `stillClosed`.
+   */
   decideCase: {
     method: 'PUT',
     path: '/admin/cases/:caseId/decision',
@@ -100,7 +103,7 @@ export const admin = endpoints({
     tag: 'Admins',
     statuses: [204],
     access: admins,
-    input: OfCase.extend({ decision: z.enum(['open', 'closed']) }),
+    input: OfCase.extend({ decision: z.enum(['open', 'closed']), version: z.number().int() }),
     output: Done,
   },
   /** For good only once the other admin asks for the same. Until then it is closed for now. */

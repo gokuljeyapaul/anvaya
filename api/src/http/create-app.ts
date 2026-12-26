@@ -49,7 +49,12 @@ export function createApp(handlers: Handlers, services: Services): Hono {
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => refuse(c, 'body_too_big') }))
   // Before anything that would answer differently where there is something.
   app.use(`${API_VERSION}/admin/*`, async (c: HonoContext, next) => {
-    if (!(await services.admins?.mayKnow(c.req.raw))) return refuse(c, 'not_found')
+    // Also when nobody can look who it is: another answer would say that there is something.
+    const mayKnow = await services.admins?.mayKnow(c.req.raw).catch((error: unknown) => {
+      services.report(error)
+      return false
+    })
+    if (!mayKnow) return refuse(c, 'not_found')
     return next()
   })
   app.get('/health', async (c) => {

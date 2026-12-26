@@ -1,8 +1,9 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
+import type { Counting } from '../../access/counting'
 import type { DatabasePort } from '../../integrations/ports'
-import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
-import type { Checking, Which } from '../safety'
+import { closeName, contentOf, createClosedFiles, holdCheck, holdThing, isName, readThing } from '../safety'
+import type { Checking, Thing, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
 import type { TellAdmins } from './opening'
@@ -10,6 +11,7 @@ import { writeDown } from './records'
 
 export interface DecidingNeeds {
   db: DatabasePort
+  counting: Pick<Counting, 'within'>
   linkSecret: string
   tellAdmins: TellAdmins
   safety: Pick<Checking, 'open' | 'everywhere' | 'settleEverywhere'>
@@ -18,36 +20,39 @@ export interface DecidingNeeds {
 }
 
 const MOST_DISPUTES = 2
+/** As many as somebody can report. */
+const DAILY_MAX = 10
 
 /** What waits only for an admin has a status of its own, and its author gets it out of that by nothing they do. */
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
-  /** False when it says something else by now. */
-  async function apply(tx: DatabasePort, { what, content, why }: Case, decision: 'open' | 'closed'): Promise<boolean> {
-    const [check] = await tx.query<{ id: string; status: string }>(
+export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
+  /** Null when it says something else by now, or has gone. */
+  async function holdLooked(tx: DatabasePort, { what, content }: Case): Promise<Looked | null> {
+    const [check] = await tx.query<Looked['check']>(
       'select id, status from safety_check where thing_id = $1 and content = $2 for update',
       [what.id, content],
     )
     const thing = check && (await readThing(tx, what))
-    if (!check || !thing) return false
-    if (decision === 'closed') {
-      await close(tx, what, check, why === 'child' && check.status === 'fine')
-      return true
-    }
-    if (check.status === 'fine') return true
+    return thing ? { check, thing } : null
+  }
+
+  async function letThrough(tx: DatabasePort, { what, content }: Case, { check, thing }: Looked): Promise<void> {
+    if (check.status === 'fine') return
     // Its author may have said more while it was closed, and nobody has looked at that.
     const now = await contentOf(linkSecret, thing)
+    const paths = isName(what) ? [] : thing.files.map(({ path }) => path)
+    const isClosed = now === content && (await createClosedFiles(tx).isClosedBesides(paths, thing))
+    const status = isClosed ? 'held' : now === content ? 'fine' : 'checking'
     await tx.query(
       `update safety_check set status = $2, content = $3, pending = $4::jsonb, attempts = 0, began_at = now(),
-              next_try_at = now(),
+              next_try_at = now(), about = case when $2 = 'held' then null else about end,
               opened_at = case when $2 = 'fine' then coalesce(opened_at, now()) else opened_at end
         where id = $1`,
-      now === content ? [check.id, 'fine', now, null] : [check.id, 'checking', now, JSON.stringify(thing)],
+      [check.id, status, now, status === 'checking' ? JSON.stringify(thing) : null],
     )
-    if (now === content) await safety.open(tx, what, check.id)
-    return true
+    if (status === 'fine') await safety.open(tx, what, check.id)
   }
 
   /**
@@ -68,21 +73,38 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
     await safety.everywhere[decision === 'open' ? 'open' : 'close'](paths, found.thingId, about, tx)
   }
 
+  /** False when there is nothing left to decide about. */
+  async function carryOut(tx: DatabasePort, held: Case, decision: 'open' | 'closed'): Promise<boolean> {
+    const looked = await holdLooked(tx, held)
+    if (!looked && !['child', 'order'].includes(held.why)) return false
+    await tx.query(
+      `update admin_case set decision = $2, stands = $2,
+              let_through_at = case when $2 = 'open' then clock_timestamp() else let_through_at end
+        where id = $1`,
+      [held.id, decision],
+    )
+    // First, so that nothing but another reason keeps it closed.
+    await decideCopies(tx, held.id, decision)
+    if (!looked) return true
+    if (decision === 'open') await letThrough(tx, held, looked)
+    else await close(tx, held.what, looked.check, held.why === 'child' && looked.check.status === 'fine')
+    return true
+  }
+
   return {
     /** Something may have changed since they looked at it. Then there is nothing here to decide any more. */
-    async decide(admin: PersonId, { caseId, decision }: Input<'decideCase'>): Promise<'decided' | NoCase> {
+    async decide(
+      admin: PersonId,
+      { caseId, decision, version }: Input<'decideCase'>,
+    ): Promise<'decided' | 'look_again' | NoCase> {
       const decided = await db.transaction(async (tx) => {
         const found = await findCase(tx, admin, caseId)
         if (found) await holdThing(tx, found.what)
         const held = await holdCase(tx, admin, caseId)
         if (typeof held === 'string') return held
-        const isThere = await apply(tx, held, decision)
-        if (!isThere && !['child', 'order'].includes(held.why)) return 'not_found'
-        await tx.query(`update admin_case set decision = $2, stays_open = $2 = 'open' where id = $1`, [
-          caseId,
-          decision,
-        ])
-        await decideCopies(tx, caseId, decision)
+        if (!held.isHere) return 'not_found'
+        if (held.version !== version) return 'look_again'
+        if (!(await carryOut(tx, held, decision))) return 'not_found'
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
@@ -100,19 +122,21 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
           if (!(await readThing(tx, what))?.isShared) return 'not_found'
           const checked = await holdCheck(tx, linkSecret, what)
           if (!checked) return 'not_found'
-          const { thing, content } = checked
+          const { thing, seen, content } = checked
           // Somebody without an account may have had their name typed by another. The order isn't about that one.
           const author = what.kind === 'person' ? PersonId.parse(what.id) : thing.author
           const id = await tellAdmins(tx, { ...thing, author, content, about: null }, 'order')
           const held = await holdCase(tx, admin, id)
           if (typeof held === 'string') throw new NotTheirs()
           await close(tx, what, checked, true)
-          await tx.query(`update admin_case set decision = 'closed', stays_open = false where id = $1`, [id])
+          // Also the name that others still see, while a new one waits.
+          await closeName(tx, what)
+          await tx.query(`update admin_case set decision = 'closed', stands = 'closed' where id = $1`, [id])
           await decideCopies(
             tx,
             id,
             'closed',
-            thing.files.map(({ path }) => path),
+            [...thing.files, ...seen.files].map(({ path }) => path),
           )
           await writeDown(tx, admin, 'took_order', held)
           return { id }
@@ -126,37 +150,43 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
     },
 
     /** By its author, about what it says now. Repeating it changes nothing, and nor does a third time. */
-    async dispute(author: PersonId, { what }: Input<'dispute'>): Promise<'disputed' | 'not_found'> {
-      const outcome = await db.transaction(async (tx) => {
-        await holdThing(tx, what)
-        const [check] = await tx.query<Held>(
-          `select id, status, content, about from safety_check where ${what.kind}_id = $1 and author_id = $2 for update`,
-          [what.id, author],
-        )
-        const thing = check && (await readThing(tx, what))
-        if (!thing) return 'not_found'
-        if (['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(check.status))
-          return 'disputed'
-        const caseId = await tellAdmins(
-          tx,
-          { ...thing, author, content: check.content, about: check.about },
-          'disputed',
-        )
-        const [before] = await tx.query<{ decision: AdminCase['decision']; disputes: number }>(
-          'select decision, disputes from admin_case where id = $1 for update',
-          [caseId],
-        )
-        const alreadyWaits = before?.decision === 'waiting' && before.disputes > 0
-        if (!before || alreadyWaits || before.disputes >= MOST_DISPUTES) return 'disputed'
-        await tx.query('update admin_case set disputes = disputes + 1 where id = $1', [caseId])
-        await tx.query(`update safety_check set status = ${DISPUTED} where id = $1`, [check.id])
-        if (before.decision !== 'waiting') await tellAdmins.again(tx, caseId)
-        return 'disputed'
-      })
+    async dispute(author: PersonId, { what }: Input<'dispute'>): Promise<'disputed' | 'not_found' | 'too_many_tries'> {
+      const limit = { kind: 'dispute', of: author, most: DAILY_MAX }
+      const work = () => db.transaction((tx) => disputeOnce(tx, author, what))
+      const outcome = await counting.within([limit], work, (done) => done === 'disputed')
       wake()
-      return outcome
+      return outcome === 'nothing_new' ? 'disputed' : outcome
     },
   }
+
+  async function disputeOnce(tx: DatabasePort, author: PersonId, what: SafetyThing) {
+    await holdThing(tx, what)
+    const [check] = await tx.query<Held>(
+      `select id, status, content, about from safety_check where ${what.kind}_id = $1 and author_id = $2 for update`,
+      [what.id, author],
+    )
+    const thing = check && (await readThing(tx, what))
+    if (!thing) return 'not_found'
+    if (['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(check.status))
+      return 'nothing_new'
+    const caseId = await tellAdmins(tx, { ...thing, author, content: check.content, about: check.about }, 'disputed')
+    const [before] = await tx.query<{ decision: AdminCase['decision']; disputes: number }>(
+      'select decision, disputes from admin_case where id = $1 for update',
+      [caseId],
+    )
+    const alreadyWaits = before?.decision === 'waiting' && before.disputes > 0
+    if (!before || alreadyWaits || before.disputes >= MOST_DISPUTES) return 'nothing_new'
+    await tx.query('update admin_case set disputes = disputes + 1 where id = $1', [caseId])
+    await tx.query(`update safety_check set status = ${DISPUTED}, disputed_from = status where id = $1`, [check.id])
+    if (before.decision !== 'waiting') await tellAdmins.again(tx, caseId)
+    return 'disputed'
+  }
+}
+
+/** While it says what the case is about. */
+interface Looked {
+  check: { id: string; status: string }
+  thing: Thing
 }
 
 interface Held {

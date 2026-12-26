@@ -1,11 +1,10 @@
 import type { PersonId } from '@anvaya/shared'
 import { AiFailed } from '../../integrations/ports'
 import type { DatabasePort } from '../../integrations/ports'
-import { isLetThrough } from '../../access/decided'
 import type { TellAdmins } from '../admins'
 import { kindOf, PlainError } from '../plain-error'
 import { keepForThePolice } from './child-case'
-import { staysClosed, tellOfReports } from './closing'
+import { isLetThrough, staysClosed, tellOfReports } from './closing'
 import { lookAtLeft } from './left'
 import { createClosedFiles } from './closed-files'
 import { createEverywhere } from './everywhere'
@@ -81,7 +80,7 @@ export function createChecking(needs: CheckingNeeds) {
       const found = { ...thing, author: check.authorId }
       const paths = thing.files.map(({ path }) => path)
       // An admin let exactly this through before, and its author has gone back to it.
-      const isLet = await isLetThrough(tx, thing.id, check.content, paths)
+      const isLet = await isLetThrough(tx, found, check.content)
       if (seen.about === 'child_sexual' && !isLet) {
         await keepForThePolice(tx, found, check.authorName)
         await tellAdmins(tx, { ...found, content: check.content, about: seen.about }, 'child')

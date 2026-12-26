@@ -80,9 +80,13 @@ export const AdminCase = z.object({
   reasons: z.array(SafetyReason),
   openedAt: z.iso.datetime(),
   decision: z.enum(['waiting', 'open', 'closed']),
+  /** Grows whenever somebody adds something. A decision names the one that the admin has seen. */
+  version: z.number().int(),
+  /** It was let through and stays closed all the same, because a file in it is closed for another reason. */
+  stillClosed: z.boolean(),
   /** How often something of this account was held before. */
   heldBefore: z.number().int(),
-  /** False when this admin made or reported it. */
+  /** False when this admin ever reported it, or it was made for a child of theirs. */
   mayDecide: z.boolean(),
   /** This admin is in a circle that it was shared with. That stops nobody, and is written down. */
   inYourCircle: z.boolean(),
@@ -100,5 +104,9 @@ export const AdminRecord = z.object({
   /** Only for `asked_who`. */
   because: z.enum(['police_report', 'court_order', 'child_in_danger']).nullable(),
   inTheirCircle: z.boolean(),
+  /** Only for `shut` and `opened_again`. */
+  of: AdminClosure.shape.of.nullable(),
+  /** Only for `shut`: whether they asked for good. */
+  forGood: z.boolean().nullable(),
 })
 export type AdminRecord = z.infer<typeof AdminRecord>

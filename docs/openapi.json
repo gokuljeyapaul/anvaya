@@ -8726,10 +8726,16 @@
                       "open",
                       "closed"
                     ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
-                  "decision"
+                  "decision",
+                  "version"
                 ]
               }
             }
@@ -13602,6 +13608,14 @@
               "closed"
             ]
           },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "stillClosed": {
+            "type": "boolean"
+          },
           "heldBefore": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -13628,6 +13642,8 @@
           "reasons",
           "openedAt",
           "decision",
+          "version",
+          "stillClosed",
           "heldBefore",
           "mayDecide",
           "inYourCircle",
@@ -13719,6 +13735,26 @@
           },
           "inTheirCircle": {
             "type": "boolean"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "account",
+                  "circle"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forGood": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -13728,7 +13764,9 @@
           "did",
           "caseId",
           "because",
-          "inTheirCircle"
+          "inTheirCircle",
+          "of",
+          "forGood"
         ]
       },
       "AgeBand": {

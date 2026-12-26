@@ -24,8 +24,16 @@ create table admin_case (
   reasons text[] not null default '{}',
   disputes smallint not null default 0 check (disputes between 0 and 2),
   decision text not null default 'waiting' check (decision in ('waiting', 'open', 'closed')),
-  -- An admin let exactly this through. It stays visible, also while it waits because of a new report.
-  stays_open boolean not null default false,
+  -- What an admin decided last about exactly this. It holds also while this waits once more, unless somebody has closed
+  -- it since by saying that it is about a child.
+  stands text check (stands in ('open', 'closed')),
+  let_through_at timestamptz,
+  -- Whoever has said that exactly this is about a child. Each of them closes it so only once.
+  said_child uuid[] not null default '{}',
+  -- Of the children that it was made for.
+  guardian_ids uuid[] not null default '{}',
+  -- One more whenever somebody adds something, so that nobody decides about more than they saw.
+  version int not null default 1,
   opened_at timestamptz not null default now(),
   unique (thing_id, content)
 );
@@ -48,9 +56,18 @@ create table admin_closure (
 create index on admin_closure (person_id);
 
 
--- What was closed because of a child before there were admins. It says nothing of when somebody has changed it since.
+-- Whoever has ever reported it, also when they took that back. They never decide about it.
+alter table safety_check add column reporters uuid[] not null default '{}';
+update safety_check set reporters = array(select by_id from report where check_id = safety_check.id and by_id is not null);
+-- What it was before its author disputed it, so that taking the reports back opens it all the same.
+alter table safety_check add column disputed_from text;
+-- What was looked at with it, but isn't in it: what somebody is called. Admins aren't shown that.
+alter table child_case add column besides text;
+
+-- What was closed because of a child before there were admins, each as it was then. It says nothing of when somebody has
+-- changed it since.
 insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, reported_by, circle_ids, file_kinds)
-select kept.kind, kept.thing_id, coalesce(looked.content, kept.id::text), kept.author_id, 'child', 'child_sexual', kept.id,
+select kept.kind, kept.thing_id, case when kept.is_last then coalesce(looked.content, kept.id::text) else kept.id::text end, kept.author_id, 'child', 'child_sexual', kept.id,
        array(select by_id from report where check_id = looked.id and by_id is not null),
        array(select circle_id from post_circle where post_id = kept.thing_id
              union select circle_id from memory_circle where memory_id = kept.thing_id
@@ -61,7 +78,7 @@ select kept.kind, kept.thing_id, coalesce(looked.content, kept.id::text), kept.a
              union select circle_id from invitation where id = kept.thing_id),
        array(select coalesce((select media.kind from media where media.path = file.path limit 1), 'picture')
                from unnest(kept.paths) with ordinality as file (path, place) order by place)
-  from (select distinct on (thing_id) * from child_case order by thing_id, found_at desc) kept
+  from (select *, row_number() over (partition by thing_id order by found_at desc, id) = 1 as is_last from child_case) kept
   left join safety_check looked
     on looked.thing_id = kept.thing_id and looked.about = 'child_sexual' and looked.status in ('held', 'for_admin');
 
@@ -88,6 +105,11 @@ create table admin_record (
   case_id uuid,
   because text check (because in ('police_report', 'court_order', 'child_in_danger')),
   in_their_circle boolean not null default false,
+  -- What was closed or opened again, and whether they asked for it to be for good.
+  of text check (of in ('account', 'circle')),
+  for_good boolean,
+  -- Whose it was, so that no admin ever reads a line about something of their own.
+  whose uuid[] not null default '{}',
   constraint admin_record_says_why check ((did = 'asked_who') = (because is not null))
 );
 create index on admin_record (at);
