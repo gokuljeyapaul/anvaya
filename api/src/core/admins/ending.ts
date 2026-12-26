@@ -1,16 +1,19 @@
 import { hashToken } from '../../access/secret-token'
 import type { DatabasePort, SignInPort } from '../../integrations/ports'
+import { endViewsOf } from '../children'
 
 /**
  * Whatever signs somebody out somewhere ends being an admin there too. Around the port, so that no way is forgotten, and
- * first, because it needs nobody else.
+ * first, because it needs nobody else. A child's view on such a phone ends as well.
  */
 export function endingAdminsToo(db: DatabasePort, signIn: SignInPort): SignInPort {
   async function endThoseOf(tx: DatabasePort, loginId: string, but?: string): Promise<void> {
+    const butHash = but === undefined ? null : await hashToken(but)
+    await endViewsOf(tx, loginId, butHash)
     await tx.query(
       `delete from admin_session using person
         where person.id = person_id and login_id = $1 and session_hash is distinct from $2`,
-      [loginId, but === undefined ? null : await hashToken(but)],
+      [loginId, butHash],
     )
   }
   const ending: Pick<SignInPort, 'endSession' | 'endSessions' | 'finishPasswordReset'> = {

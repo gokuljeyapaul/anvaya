@@ -43,6 +43,8 @@ export interface ChildCaller {
   kind: 'child'
   childId: ChildId
   guardianId: PersonId
+  /** The time is over, or a parent has ended it. Nothing opens any more, and the phone stays locked. */
+  isOver: boolean
 }
 
 export type Caller = MemberCaller | LinkCaller | ChildCaller | { kind: 'stranger' }

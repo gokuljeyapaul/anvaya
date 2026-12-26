@@ -8,12 +8,12 @@ import type { Handlers } from './types'
 
 /** For the adult first, and then the five things that a phone in a child's hand can do. */
 export function createChildrenHandlers(
-  { profiles, parents, shelf, view }: Children,
+  { profiles, parents, shelf, view, phones }: Children,
   timelines: Pick<Timelines, 'postsForChild'>,
   lines: Pick<Lines, 'hangUp'>,
 ): Pick<Handlers, ChildrenEndpoint> {
-  async function seeView(childId: ChildId) {
-    const seen = await view.see(childId)
+  async function seeView(childId: ChildId, session: string) {
+    const seen = await view.see(childId, session)
     // The profile has just gone, and this phone's session with it.
     if (!seen) throw new AppError('sign_in_required')
     return seen
@@ -42,15 +42,21 @@ export function createChildrenHandlers(
       return DONE
     },
 
-    openChildView: async ({ childId }, { caller, sessionToken }) => {
-      const session = theirs(sessionToken)
-      allow(await view.open(caller.personId, childId, session), 'opened')
-      await lines.hangUp(caller.personId, { session })
-      return seeView(childId)
+    seeChildPhones: async ({ childId }, { caller }) => orMissing(await phones.see(caller.personId, childId)),
+    endChildViews: async ({ childId }, { caller }) => {
+      await phones.end(caller.personId, childId)
+      return DONE
     },
-    seeChildView: (_input, { caller }) => seeView(caller.childId),
-    seeChildStories: async (_input, { caller }) => whole(await shelf.openOnes(caller)),
-    seeChildStory: async ({ turnId }, { caller }) => orRefused(await shelf.open(caller, turnId)),
+    openChildView: async (input, { caller, sessionToken }) => {
+      const session = theirs(sessionToken)
+      allow(await view.open(caller.personId, input, session), 'opened')
+      await lines.hangUp(caller.personId, { session })
+      return seeView(input.childId, session)
+    },
+    seeChildView: (_input, { caller, sessionToken }) => seeView(caller.childId, theirs(sessionToken)),
+    seeChildStories: async (_input, { caller }) => whole(caller.isOver ? [] : await shelf.openOnes(caller)),
+    seeChildStory: async ({ turnId }, { caller }) =>
+      orRefused(caller.isOver ? 'not_found' : await shelf.open(caller, turnId)),
     startLeavingChildView: (_input, { caller }) => view.startLeaving(caller),
     leaveChildView: async (input, { caller, sessionToken, address }) => {
       allow(await view.leave(caller, theirs(sessionToken), input, address), 'left')
@@ -70,6 +76,8 @@ type ChildrenEndpoint =
   | 'seeShelf'
   | 'putOnShelf'
   | 'takeOffShelf'
+  | 'seeChildPhones'
+  | 'endChildViews'
   | 'openChildView'
   | 'seeChildView'
   | 'seeChildStories'
