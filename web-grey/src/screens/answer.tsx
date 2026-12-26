@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useAnswer, useSecret } from '../../../web/src/flows'
-import type { AnswerState } from '../../../web/src/flows'
+import type { AnswerState, PagePart } from '../../../web/src/flows'
 import { en } from '../copy/en'
+import { Icon } from '../parts/icons'
 import { MayAi } from '../parts/may-ai'
 import { NotNow, Page } from '../parts/page'
 import { isOn, PlayButton, SoundTrouble } from '../parts/sound'
@@ -34,7 +35,7 @@ function Answer({ secret }: { secret: string }) {
       setHasOpened(true)
       void flow.playQuestion()
     }
-    return <Hello state={state} open={open} />
+    return <Hello state={state} open={open} flow={flow} />
   }
   if (state.show === 'link_unusable') {
     return (
@@ -49,7 +50,8 @@ function Answer({ secret }: { secret: string }) {
   return <After state={state} flow={flow} />
 }
 
-function Hello({ state: { question, sound }, open }: { state: Telling; open: () => void }) {
+function Hello({ state, open, flow }: { state: Telling; open: () => void; flow: Flow }) {
+  const { question, sound } = state
   const { name, rest } = en.answer.hello(question.tellerName, question.askedBy)
   // Typed, and without a yes to AI nobody reads it aloud. So don't promise a sound.
   const isSilent = question.question !== null && !question.originalUrl && !question.readAloudUrl
@@ -64,12 +66,37 @@ function Hello({ state: { question, sound }, open }: { state: Telling; open: () 
   return (
     <Page title={`${name} ${rest}`} heading={heading} className="for-elders middle hello">
       <PlayButton round sound={sound} what="question" label={label} play={open} stop={open} step="answer.open" />
-      <p data-needs-backend={en.answer.needsVoice}>{isSilent ? en.answer.seeHint : en.answer.openHint}</p>
+      <p>{isSilent ? en.answer.seeHint : en.answer.openHint}</p>
+      <HearPage part={isSilent ? 'see' : 'open'} state={state} flow={flow} />
       {/* Here, because it has to be said before he can record, and the next page is hard enough. */}
       <p className="small soft end" data-step="answer.what-is-checked">
         {en.answer.checkFirst}
       </p>
     </Page>
+  )
+}
+
+/** What this page says, for somebody who doesn't read. Nothing until a fluent reader has checked their language. */
+function HearPage({ part, state: { sound }, flow }: { part: PagePart; state: AnswerState; flow: Flow }) {
+  const page = flow.pageToHear(part)
+  if (!page) return null
+  const on = isOn(sound, 'page')
+  return (
+    <div className="col tight">
+      <button
+        className="big quiet"
+        lang={page.language}
+        onClick={on ? flow.quiet : () => void flow.hearPage(part)}
+        data-step="answer.hear-page"
+      >
+        <Icon name={on ? 'stop' : 'play'} />
+        {page.hear}
+      </button>
+      <span className="small soft middle" lang={page.language}>
+        {page.byAi}
+      </span>
+      <SoundTrouble sound={sound} what="page" />
+    </div>
   )
 }
 
@@ -84,6 +111,7 @@ function Tell({ state, flow }: { state: Telling; flow: Flow }) {
     <Page title={en.answer.asks(question.askedBy)} className="for-elders">
       <TheQuestion state={state} flow={flow} />
       <Talk {...state} part="answer" idle={en.answer.idle} flow={talking} />
+      <HearPage part={recorder.is === 'recorded' ? 'ask_ai' : 'talk'} state={state} flow={flow} />
       {recorder.is === 'recorded' && (
         <>
           <MayAi allowed={aiAllowed} choose={flow.allowAi} />
@@ -154,6 +182,7 @@ function After({ state, flow }: { state: Sending; flow: Flow }) {
     return (
       <Page title={title} className="for-elders">
         <p data-step="answer.thanks">{text(state.question?.askedBy ?? en.answer.whoAsked)}</p>
+        <HearPage part="thanks" state={state} flow={flow} />
         <Mine state={state} flow={flow} />
       </Page>
     )

@@ -217,7 +217,6 @@ export const en = {
       title: 'This link is closed',
       text: 'Perhaps you have answered already, or it is more than a week old. Please ask for a new one.',
     },
-    needsVoice: 'The sentences on this page, read aloud in the language of whoever opens it',
   },
 
   listen: {
