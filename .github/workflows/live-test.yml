@@ -20,7 +20,7 @@ env:
   DATABASE: supabase
   FILES: r2
   SIGN_IN: supabase
-  R2_BUCKET: anvaya-test
+  R2_BUCKET: anvaya-staging
   # Nothing here costs a rupee or writes to anybody, and there is no choice that would.
   AI: rehearsal
   EMAIL: 'off'
@@ -62,7 +62,7 @@ jobs:
             if [ -z "${!name}" ]; then echo "Not saved in the environment called staging: $name"; missing=1; fi
           done
           if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
-          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-staging ]]; then
             echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
             exit 1
           fi
@@ -126,7 +126,7 @@ jobs:
             if [ -z "${!name}" ]; then echo "Not saved in the environment called staging: $name"; missing=1; fi
           done
           if [ "$missing" = 1 ]; then echo "So nothing was touched."; exit 1; fi
-          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-test ]]; then
+          if [[ "$PLACE" != testing || "$R2_BUCKET" != anvaya-staging ]]; then
             echo "This isn't the place for testing: PLACE says something else. So nothing was touched."
             exit 1
           fi
