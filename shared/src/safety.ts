@@ -28,17 +28,6 @@ export const Check = z.object({
 })
 export type Check = z.infer<typeof Check>
 
-export interface Helpline {
-  name: string
-  /** As it is dialled. */
-  number: string
-}
-/**
- * Whom somebody can call when `help` is true. Empty until the owners have agreed on it: docs/SAFETY.md, "For the
- * owners", 4. Screens show every one of them, and never a number of their own.
- */
-export const HELPLINES: readonly Helpline[] = []
-
 /** What can be reported. A `person` is their name and picture, a `circle` its name, a `thread` its title. */
 export const SafetyThing = z.object({
   kind: z.enum(['post', 'letter', 'memory', 'turn', 'person', 'circle', 'thread']),
