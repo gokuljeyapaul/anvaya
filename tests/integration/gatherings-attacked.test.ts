@@ -18,7 +18,7 @@ import {
   wordsIn,
 } from '../support/gatherings'
 import { arjunAsksAppa, must } from '../support/people'
-import { BAD, holdBack, report } from '../support/safety'
+import { BAD, holdBack, NOT_FOUND, report } from '../support/safety'
 import { createWorld } from '../support/world'
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -42,8 +42,10 @@ it('a question that nobody else can read yet still waits for the first', async (
   const { world, arjun, meera, appa, circle } = family
   const first = must(await asks(arjun.call, circle, appa, 'Who taught you to swim?')).thread.id
   world.safety.broken.add('look')
-  must(await handOver(arjun.call, first, meera))
-  expect(await waitedFor(meera.call, circle, first).catch(() => [])).toEqual([])
+  // The copy has the same words, so it would be open at once with what was found of them before.
+  await world.db.query('delete from safety_look')
+  const { thread } = must(await handOver(arjun.call, first, meera))
+  expect(await meera.call('seeThread', { threadId: thread.id })).toEqual(NOT_FOUND)
   expect(await waitedFor(appa.call, circle, first)).toEqual(['Raman'])
 })
 
