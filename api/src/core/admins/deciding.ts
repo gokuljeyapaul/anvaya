@@ -1,7 +1,7 @@
 import { PersonId } from '@anvaya/shared'
 import type { AdminCase, Input, SafetyThing } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
-import { closeName, contentOf, holdCheck, holdThing, openEverywhere, readThing } from '../safety'
+import { closeName, contentOf, holdCheck, holdThing, readThing } from '../safety'
 import type { Checking, Which } from '../safety'
 import { findCase, holdCase } from './case'
 import type { Case, NoCase } from './case'
@@ -12,7 +12,8 @@ export interface DecidingNeeds {
   db: DatabasePort
   linkSecret: string
   tellAdmins: TellAdmins
-  safety: Pick<Checking, 'open' | 'closeEverywhere'>
+  safety: Pick<Checking, 'open' | 'everywhere' | 'tick'>
+  background: (work: Promise<void>) => void
   /** Starts work on what was just opened, and tells whom it waits for. Nobody waits for it. */
   wake: () => void
 }
@@ -23,7 +24,7 @@ const MOST_DISPUTES = 2
 const DISPUTED = `case when status = 'for_admin' then status else 'disputed' end`
 
 /** What happens to a thing once somebody has decided. Always the thing first, then its check, then its case. */
-export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: DecidingNeeds) {
+export function createDeciding({ db, linkSecret, tellAdmins, safety, background, wake }: DecidingNeeds) {
   /** False when it says something else by now. */
   async function apply(tx: DatabasePort, { what, content, why }: Case, decision: 'open' | 'closed'): Promise<boolean> {
     const [check] = await tx.query<{ id: string; status: string }>(
@@ -50,14 +51,21 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
     return true
   }
 
-  /** Copies of what a child case or an order is about are closed too, wherever they come up. */
-  async function closeCopies(caseId: string): Promise<void> {
-    const [what] = await db.query<Which>(
-      `select kind, thing_id as id from admin_case where id = $1 and why in ('child', 'order')`,
+  /** Copies of what a child case or an order is about open and close with it, wherever they are. */
+  async function decideCopies(caseId: string, decision: 'open' | 'closed'): Promise<void> {
+    const [found] = await db.query<Which & Pick<AdminCase, 'why'>>(
+      `select kind, thing_id as id, why from admin_case where id = $1 and why in ('child', 'order')`,
       [caseId],
     )
-    const thing = what && (await readThing(db, what))
-    if (thing) safety.closeEverywhere(thing.files, caseId)
+    const thing = found && (await readThing(db, found))
+    if (!thing) return
+    const { everywhere } = safety
+    await everywhere[decision === 'open' ? 'open' : 'close'](
+      thing.files,
+      thing.id,
+      found.why === 'child' ? 'child_sexual' : null,
+    )
+    background(safety.tick())
   }
 
   return {
@@ -74,12 +82,11 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
           caseId,
           decision,
         ])
-        if (decision === 'open') await openEverywhere(tx, caseId)
         await writeDown(tx, admin, decision === 'open' ? 'let_through' : 'kept_closed', held)
         return 'decided'
       })
       if (decided !== 'decided') return decided
-      if (decision === 'closed') await closeCopies(caseId)
+      await decideCopies(caseId, decision)
       wake()
       return decided
     },
@@ -107,7 +114,7 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
           if (error instanceof NotTheirs) return 'not_yours_to_decide'
           throw error
         })
-      if (typeof taken !== 'string') await closeCopies(taken.id)
+      if (typeof taken !== 'string') await decideCopies(taken.id, 'closed')
       return taken
     },
 
@@ -121,7 +128,8 @@ export function createDeciding({ db, linkSecret, tellAdmins, safety, wake }: Dec
         )
         const thing = check && (await readThing(tx, what))
         if (!thing) return 'not_found'
-        if (['checking', 'waiting', 'too_long', 'disputed', 'fine'].includes(check.status)) return 'disputed'
+        if (['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(check.status))
+          return 'disputed'
         const caseId = await tellAdmins(
           tx,
           { ...thing, author, content: check.content, about: check.about },

@@ -12,9 +12,9 @@ export const isName = ({ kind }: Which) => kind === 'person' || kind === 'circle
  * beside it say.
  */
 async function reportsOf(tx: DatabasePort, { kind, id, files }: Thing, content: string) {
-  const [said] = await tx.query<{ people: number; isIntimate: boolean; isOfAChild: boolean }>(
+  const [said] = await tx.query<{ people: number; isIntimate: boolean; ofAChild: number }>(
     `select count(*)::int as people, coalesce(bool_or(category = 'intimate'), false) as "isIntimate",
-            coalesce(bool_or(category = 'child_sexual'), false) as "isOfAChild"
+            count(*) filter (where category = 'child_sexual')::int as "ofAChild"
        from report join safety_check looked on looked.id = report.check_id
       where looked.${kind}_id = $1
         and (report.content = $2 or (category in ('intimate', 'child_sexual') and report.paths && $3::text[]))`,
@@ -24,10 +24,10 @@ async function reportsOf(tx: DatabasePort, { kind, id, files }: Thing, content: 
   return said
 }
 
-/** Whether two said so of a name or a picture, or one of anything else. */
-export async function isOfAChild(tx: DatabasePort, thing: Thing, content: string): Promise<boolean> {
+/** How many said so, once that is enough: with another report for a name or a picture, or alone for anything else. */
+export async function sayItIsOfAChild(tx: DatabasePort, thing: Thing, content: string): Promise<number> {
   const said = await reportsOf(tx, thing, content)
-  return said.isOfAChild && (said.people > 1 || !isName(thing))
+  return said.people > 1 || !isName(thing) ? said.ofAChild : 0
 }
 
 /**
@@ -55,14 +55,14 @@ export async function staysClosed(tx: DatabasePort, thing: Thing, content: strin
   return why === 'look' ? intimate > NOT_INTIMATE_UP_TO : why !== null
 }
 
-/** Only what somebody said is serious goes to an admin, as this case. The rest waits for its author. */
+/** Only what somebody said is serious goes to an admin. The rest waits for its author. */
 export async function tellOfReports(
   tx: DatabasePort,
   tellAdmins: TellAdmins,
   thing: Thing,
   content: string,
-): Promise<string | null> {
+): Promise<void> {
   const said = await reportsOf(tx, thing, content)
-  if (said.isOfAChild) return tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
-  return said.isIntimate ? tellAdmins(tx, { ...thing, content, about: 'intimate' }, 'reported') : null
+  if (said.ofAChild > 0) await tellAdmins(tx, { ...thing, content, about: 'child_sexual' }, 'child')
+  else if (said.isIntimate) await tellAdmins(tx, { ...thing, content, about: 'intimate' }, 'reported')
 }

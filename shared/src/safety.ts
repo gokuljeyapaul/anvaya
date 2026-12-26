@@ -36,7 +36,10 @@ export type SafetyReason = z.infer<typeof SafetyReason>
  */
 export const Check = z.object({
   status: z.enum(['checking', 'waiting', 'too_long', 'held', 'disputed', 'fine']),
-  /** Only when it is `held` or `disputed`, and null when nobody could look at it at all, or when we don't say. */
+  /**
+   * Only when it is `held` or `disputed` before others could ever see it. Null when nobody could look at it, or when we
+   * don't say.
+   */
   about: SafetyCategory.nullable(),
   /** Show them where to find help, kindly, whatever the status. Nobody else is told. */
   help: z.boolean(),

@@ -8,11 +8,11 @@ import { microseconds, pageFrom, placeIn } from '../page'
 import type { Place } from '../page'
 import { isoTime } from '../time'
 import { keepForThePolice } from './child-case'
-import { isName, isOfAChild, reasonToClose, tellOfReports } from './closing'
+import { isName, reasonToClose, sayItIsOfAChild, tellOfReports } from './closing'
 import { closeName } from './opening'
 import type { Opening } from './opening'
 import { contentOf, holdThing, readThing } from './things'
-import type { SharedFile, Thing } from './things'
+import type { SharedFile, Thing, Which } from './things'
 
 export interface ReportsNeeds {
   db: DatabasePort
@@ -26,7 +26,7 @@ export interface ReportsNeeds {
   /** Looks at it again. Nobody waits for that. */
   look: (what: SafetyThing) => Promise<void>
   /** Nobody waits for that either. */
-  closeEverywhere: (files: SharedFile[], caseId: string) => void
+  suspect: (thing: Which, files: SharedFile[], by: PersonId, isSaidByTwo: boolean) => void
 }
 
 const DAILY_MAX = 10
@@ -40,7 +40,7 @@ const AT = microseconds('report.reported_at')
 
 /** Nobody is told who reported something, and its author not even that anybody did. */
 export function createReports(needs: ReportsNeeds) {
-  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, closeEverywhere } = needs
+  const { db, linkSecret, counting, can, open, tellAdmins, wake, look, suspect } = needs
   async function mayReport(personId: PersonId, { kind, id }: SafetyThing): Promise<boolean> {
     const caller = { kind: 'member', personId } as const
     if (kind === 'post') return can(caller, 'see_post', { kind, id })
@@ -63,15 +63,15 @@ export function createReports(needs: ReportsNeeds) {
   /** Closes it when that is enough. What an admin let through stays, but they hear that it is said to be about a child. */
   async function closeIfEnough(tx: DatabasePort, held: Held, category: SafetyCategory): Promise<Closed> {
     const { id, thing, seen, shown } = held
-    const isChild = await isOfAChild(tx, seen, shown)
-    if (isChild) await keepForThePolice(tx, seen)
+    const sayingSo = await sayItIsOfAChild(tx, seen, shown)
+    if (sayingSo > 0) await keepForThePolice(tx, seen)
     if ((await decidedByAdmin(tx, thing.id, shown)) === 'open') {
       if (category === 'child_sexual') await tellOfReports(tx, tellAdmins, seen, shown)
       return { again: false, kept: null }
     }
-    if (!isChild) return { again: await closeForReports(tx, held), kept: null }
-    const caseId = await tellOfReports(tx, tellAdmins, seen, shown)
-    const kept = caseId === null ? null : { files: seen.files, caseId }
+    if (sayingSo === 0) return { again: await closeForReports(tx, held), kept: null }
+    await tellOfReports(tx, tellAdmins, seen, shown)
+    const kept = { files: seen.files, isSaidByTwo: sayingSo > 1 }
     if (isName(thing)) return { again: await closeForReports(tx, held), kept }
     await tx.query(
       `update safety_check set status = 'for_admin', about = 'child_sexual', pending = null, closed_since = now()
@@ -106,9 +106,9 @@ export function createReports(needs: ReportsNeeds) {
     return isLook
   }
 
-  function goOn(what: SafetyThing, { again, kept }: Closed): void {
+  function goOn(by: PersonId, what: SafetyThing, { again, kept }: Closed): void {
     if (again) void look(what)
-    if (kept) closeEverywhere(kept.files, kept.caseId)
+    if (kept) suspect(what, kept.files, by, kept.isSaidByTwo)
   }
 
   const save = (by: PersonId, { what, category }: Input<'report'>) =>
@@ -143,7 +143,7 @@ export function createReports(needs: ReportsNeeds) {
         (outcome) => outcome !== 'not_found',
       )
       if (typeof saved === 'string') return saved
-      goOn(input.what, saved)
+      goOn(by, input.what, saved)
       wake()
       const after = await find(by, input.what)
       return after ? after.report : 'not_found'
@@ -199,8 +199,8 @@ const rankOf = (row: 'report' | 'excluded') =>
 interface Closed {
   /** Whether it has to be looked at again. */
   again: boolean
-  /** What is kept for the police, and must not come back. */
-  kept: { files: SharedFile[]; caseId: string } | null
+  /** What is kept for the police, and mustn't come back before it was looked at strictly. */
+  kept: { files: SharedFile[]; isSaidByTwo: boolean } | null
 }
 
 interface Held {

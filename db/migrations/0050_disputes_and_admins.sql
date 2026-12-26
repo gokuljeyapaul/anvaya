@@ -47,15 +47,6 @@ create table admin_closure (
 );
 create index on admin_closure (person_id);
 
--- What people reported as sexual with a child, or what an order is about, by the fingerprint of the file. It is closed
--- wherever it comes up again, until every case it is in was let through.
-create table closed_file (
-  print text not null,
-  case_id uuid not null references admin_case on delete cascade,
-  is_of_a_child boolean not null,
-  primary key (print, case_id)
-);
-create index on closed_file (case_id);
 
 -- What was closed because of a child before there were admins. It says nothing of when somebody has changed it since.
 insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, reported_by, circle_ids, file_kinds)
@@ -73,10 +64,6 @@ select kept.kind, kept.thing_id, coalesce(looked.content, kept.id::text), kept.a
   from (select distinct on (thing_id) * from child_case order by thing_id, found_at desc) kept
   left join safety_check looked
     on looked.thing_id = kept.thing_id and looked.about = 'child_sexual' and looked.status in ('held', 'for_admin');
--- Nobody knows which file belongs to which of them, so these wait for all.
-insert into closed_file (print, case_id, is_of_a_child)
-select print, admin_case.id, true from safety_look, admin_case where version = 32767;
-delete from safety_look where version = 32767 and exists (select 1 from admin_case);
 
 alter table person add column shut_at timestamptz;
 -- Everybody who was in the circle was taken out at this very moment, and comes back when it opens again.
@@ -113,21 +100,20 @@ create trigger admin_record_stays before update or delete on admin_record
 
 alter table safety_check drop constraint safety_check_status_check;
 alter table safety_check add constraint safety_check_status_check
-  check (status in ('checking', 'waiting', 'too_long', 'unsure', 'held', 'reported', 'for_admin', 'disputed', 'fine'));
+  check (status in ('checking', 'waiting', 'too_long', 'taken_back', 'unsure', 'held', 'reported', 'for_admin', 'disputed', 'fine'));
 alter table event drop constraint event_kind_check;
 alter table event add constraint event_kind_check
   check (kind in ('media_arrived', 'account_closed', 'letter_landed', 'invited', 'something_left', 'case_waits'));
 
 alter table admin_case enable row level security;
 alter table admin_closure enable row level security;
-alter table closed_file enable row level security;
 alter table admin_session enable row level security;
 alter table admin_record enable row level security;
 
 -- The login of the running app, where there is one already. It can add to what admins did, and not change it.
 do $$ declare ours text; begin
   if not exists (select from pg_roles where rolname = 'anvaya_app') then return; end if;
-  foreach ours in array array['admin_case', 'admin_closure', 'closed_file', 'admin_session', 'admin_record'] loop
+  foreach ours in array array['admin_case', 'admin_closure', 'admin_session', 'admin_record'] loop
     execute format('grant select, insert, update, delete on public.%I to anvaya_app', ours);
     execute format('create policy the_app on public.%I to anvaya_app using (true) with check (true)', ours);
   end loop;

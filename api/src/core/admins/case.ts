@@ -35,7 +35,7 @@ const IN_THEIR_CIRCLE = `exists (
   select 1 from circle_member where person_id = $1 and circle_id = any(admin_case.circle_ids))`
 const HELD_BEFORE = `(select count(*)::int from safety_check other
   where other.author_id = admin_case.author_id and other.thing_id <> admin_case.thing_id
-    and other.status not in ('checking', 'waiting', 'too_long', 'fine'))`
+    and other.status not in ('checking', 'waiting', 'too_long', 'taken_back', 'fine'))`
 
 /** Everything an admin reads in a list, as SQL. Expects their id as $1. */
 export const SHOWN = `admin_case.id, admin_case.kind, why, about, reasons, ${isoTime('opened_at')} as "openedAt", decision,
@@ -46,7 +46,7 @@ export const SHOWN = `admin_case.id, admin_case.kind, why, about, reasons, ${iso
 /** As SQL: nobody has decided, and it is still closed as it was. A child case waits whatever became of the thing. */
 export const WAITS = `(not ${isTheirs('$1')} and decision = 'waiting' and (why = 'child' or exists (
   select 1 from safety_check looked where looked.thing_id = admin_case.thing_id
-     and looked.content = admin_case.content and looked.status not in ('checking', 'waiting', 'too_long', 'fine'))))`
+     and looked.content = admin_case.content and looked.status not in ('checking', 'waiting', 'too_long', 'taken_back', 'fine'))))`
 
 export async function findCase(db: DatabasePort, admin: PersonId, caseId: string): Promise<Case | null> {
   const [found] = await db.query<Case>(

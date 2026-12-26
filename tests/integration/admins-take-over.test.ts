@@ -17,16 +17,14 @@ beforeAll(async () => {
 }, 60_000)
 afterAll(() => db.close())
 
-it('what was closed because of a child before there were admins waits for them, and so does its picture', async () => {
+it('what was closed because of a child before there were admins waits for them', async () => {
   const [author, post] = [crypto.randomUUID(), crypto.randomUUID()]
   await db.exec(`
     insert into person (id, name, language) values ('${author}', 'Arjun', 'en-IN');
     insert into post (id, author_id, text) values ('${post}', '${author}', 'The sea');
     insert into safety_check (post_id, author_id, content, status, about)
       values ('${post}', '${author}', 'as it was', 'for_admin', 'child_sexual');
-    insert into child_case (kind, thing_id, author_id, words, paths) values ('post', '${post}', '${author}', 'The sea', '{a/1}');
-    insert into safety_look (print, version, verdict, about) values
-      ('reported', 32767, 'held', 'child_sexual'), ('looked at', 1, 'held', 'child_sexual')`)
+    insert into child_case (kind, thing_id, author_id, words, paths) values ('post', '${post}', '${author}', 'The sea', '{a/1}')`)
   await apply((name) => name >= FIRST)
 
   const cases = await db.query(
@@ -35,8 +33,4 @@ it('what was closed because of a child before there were admins waits for them, 
   expect(cases.rows).toEqual([
     { why: 'child', content: 'as it was', decision: 'waiting', author_id: author, file_kinds: ['picture'], kept: true },
   ])
-  expect((await db.query('select print, is_of_a_child from closed_file')).rows).toEqual([
-    { print: 'reported', is_of_a_child: true },
-  ])
-  expect((await db.query('select print from safety_look')).rows).toEqual([{ print: 'looked at' }])
 }, 60_000)

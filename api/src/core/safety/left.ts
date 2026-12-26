@@ -38,20 +38,13 @@ export async function lookAtLeft(
   const thing = { ...left.thing, author: left.authorId, files: left.thing.files.map(asItArrived) }
   try {
     const seen = await looking.at(thing)
-    const caseId = await db.transaction(async (tx) => {
-      let about: string | null = null
+    await db.transaction(async (tx) => {
       if (seen.about === 'child_sexual') {
         await keepForThePolice(tx, thing, left.authorName)
-        about = await tellAdmins(
-          tx,
-          { ...thing, content: await contentOf(linkSecret, left.thing), about: seen.about },
-          'child',
-        )
+        await tellAdmins(tx, { ...thing, content: await contentOf(linkSecret, left.thing), about: seen.about }, 'child')
       }
       await tx.query('delete from safety_left where id = $1', [id])
-      return about
     })
-    if (caseId !== null) await looking.noteCopies(thing.files, caseId)
   } catch {
     // Whatever it was, it is tried again later.
     await db.query(`delete from safety_left where id = $1 and left_at < now() - ${GIVEN_UP}`, [id])

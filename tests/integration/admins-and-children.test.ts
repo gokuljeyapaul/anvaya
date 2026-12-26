@@ -4,7 +4,6 @@ import { must } from '../support/people'
 import {
   admin,
   askWho,
-  casesOf,
   CHILD,
   decide,
   dispute,
@@ -20,7 +19,7 @@ import {
   seeCases,
   twoAdmins,
 } from '../support/safety'
-import type { SafeFamily } from '../support/safety'
+import type { Checked, SafeFamily } from '../support/safety'
 import { changePost, deletePost, seePost, seesIn, writes } from '../support/timelines'
 
 let family: SafeFamily
@@ -92,23 +91,28 @@ it('what an admin let through stays when somebody says that it is about a child,
   expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
 })
 
-it('a picture that was reported so can be shared again once an admin has let it through', async () => {
-  const { world, arjun, meera } = family
+it('a picture that two reported so can be shared again once an admin has let it through', async () => {
+  const { world, arjun, meera, appa } = family
   const { call } = await admin(world)
-  const { postId } = await picturePost(family, 'Mangoes')
-  await world.settle()
-  must(await report(meera.call, postOf(postId), 'child_sexual'))
-  await world.settle()
+  const share = async () => {
+    const { postId } = await picturePost(family, 'Mangoes')
+    await world.settle()
+    return postId
+  }
+  const copies = [await share(), await share()] as const
+  for (const [at, one] of [meera, appa].entries()) {
+    must(await report(one.call, postOf(copies[at] ?? ''), 'child_sexual'))
+    await world.settle()
+  }
   const looksOf = async (id: string) => must(await seePost(arjun.call, id))
-  const { postId: other } = await picturePost(family, 'Mangoes')
-  await world.settle()
+  const other = await share()
   expect(await looksOf(other)).toMatchObject({ check: { status: 'held' } })
 
-  for (const { id } of must(await seeCases(call)).items) must(await decide(call, id, 'open'))
-  await world.settle()
-  const { postId: later } = await picturePost(family, 'Mangoes')
-  await world.settle()
-  for (const id of [postId, other, later]) expect(await looksOf(id)).not.toHaveProperty('check')
+  for (const { id } of must(await seeCases(call)).items) {
+    must(await decide(call, id, 'open'))
+    await world.settle()
+  }
+  for (const id of [...copies, other, await share()]) expect(await looksOf(id)).not.toHaveProperty('check')
 })
 
 it('changed since an admin let it through, it closes at once when it is reported as being about a child', async () => {
@@ -171,26 +175,30 @@ it('something about a child that was deleted before anybody had looked still bec
 })
 
 it('an order closes copies of the same picture too, and undoing it takes away only what it closed', async () => {
-  const { world, arjun, meera } = family
+  const { world, arjun } = family
   const { first, second } = await twoAdmins(world)
   const share = async (seen: string) => {
     const { postId } = await picturePost(family, seen)
     await world.settle()
     return postId
   }
-  const isHeld = async (id: string) => 'check' in must(await seePost(arjun.call, id))
-  const ordered = await share('Mangoes')
-  const reported = await share('Mangoes')
-  const { id: order } = must(await takeOrder(first.call, postOf(ordered)))
-  await world.settle()
-  const copy = await share('Mangoes')
-  expect(must(await seePost(arjun.call, copy))).toMatchObject({ check: { status: 'held', about: null } })
-  expect(await isHeld(await share('Jackfruit'))).toBe(false)
+  const checkOf = async (id: string) => (must(await seePost(arjun.call, id)) as Checked).check
+  const [ordered, copy] = [await share('Mangoes'), await share('Mangoes')]
+  const orders = []
+  for (const id of [ordered, copy]) {
+    orders.push(must(await takeOrder(first.call, postOf(id))).id)
+    await world.settle()
+    // What was open closes too, and nobody is told that there may be a child in it.
+    expect(await checkOf(copy)).toMatchObject({ status: 'held', about: null })
+    expect(await checkOf(await share('Mangoes'))).toMatchObject({ status: 'held', about: null })
+  }
+  expect((await world.db.query('select 1 from child_case')).rows).toEqual([])
+  expect(await checkOf(await share('Jackfruit'))).toBeUndefined()
 
-  must(await report(meera.call, postOf(reported), 'child_sexual'))
-  await world.settle()
-  must(await decide(second.call, order, 'open'))
-  expect(await isHeld(await share('Mangoes'))).toBe(true)
-  for (const { id, why } of await casesOf(second.call)) if (why === 'child') must(await decide(second.call, id, 'open'))
-  expect(await isHeld(await share('Mangoes'))).toBe(false)
+  const isHeld = [true, false]
+  for (const [at, id] of orders.entries()) {
+    must(await decide(second.call, id, 'open'))
+    await world.settle()
+    expect((await checkOf(await share('Mangoes'))) !== undefined).toBe(isHeld[at])
+  }
 })
