@@ -183,7 +183,7 @@ describe('a change from another website', () => {
 
 describe('someone who may not', () => {
   /** Whose they are is only looked at once what was sent is in the right shape, so that tells nobody anything. */
-  const OWN_CHECK = ['block', 'removePasskey', 'tellHelper']
+  const OWN_CHECK = ['becomeParent', 'block', 'removePasskey', 'tellHelper']
   const things = withBodies.filter(({ name, path }) => path.includes('Id') && !OWN_CHECK.includes(name))
 
   /** Else what they send could tell them whether something is there. */
