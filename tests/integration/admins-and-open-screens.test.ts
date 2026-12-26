@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calmFamily, drops, NOTHING, waitIsOver, watches } from '../support/calm'
 import type { CalmFamily } from '../support/calm'
 import { createChild } from '../support/children'
+import { PASSWORD } from '../support/circles'
 import type { Someone } from '../support/circles'
 import { asks, tells } from '../support/conversations'
 import { seeLetter, sendLetter } from '../support/letters'
@@ -206,6 +207,8 @@ describe('closing for now', () => {
     await world.settle()
     expect(await plays(theirs)).toBe(false)
     must(await openAgain(second.call, found?.id ?? '', 'account'))
+    // The phone still shows what was there before, but has to sign in anew.
+    must(await arjun.call('signIn', { email: 'arjun@example.com', password: PASSWORD }))
     expect(await hears()).toMatchObject({ startAnew: true })
   })
 })

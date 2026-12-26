@@ -33,9 +33,15 @@ export function PlayButton({ sound, what, label, play, stop, step, look }: PlayP
   )
 }
 
-/** Why nothing is heard. */
+/** Why nothing is heard yet, or at all. */
 export function SoundTrouble({ sound, what }: { sound: PlayerState; what?: string }) {
   const copy = useWords()
-  const isHere = sound.is === 'failed' && (what === undefined || sound.what === what)
-  return <p role="status">{isHere && copy.sound[sound.why]}</p>
+  const why = whySilent(sound, what)
+  return <p role="status">{why && copy.sound[why]}</p>
+}
+
+function whySilent(sound: PlayerState, what: string | undefined) {
+  if (sound.is === 'quiet' || (what !== undefined && sound.what !== what)) return null
+  if (sound.is === 'failed') return sound.why
+  return sound.is === 'loading' && sound.gettingReady ? 'gettingReady' : null
 }

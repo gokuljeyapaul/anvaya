@@ -57,7 +57,7 @@
   background: repeating-linear-gradient(90deg, var(--cloth) 0 26px, var(--fold) 26px 40px);
   transition: transform 260ms ease-in;
 }
-.curtain:is(:hover, :focus-visible) .cloth {
+.curtain:is(:hover, :focus-visible, [aria-busy='true']) .cloth {
   transform: translateY(-10px);
 }
 /* The curtain is what is measured, so it is said to what hangs in it. */

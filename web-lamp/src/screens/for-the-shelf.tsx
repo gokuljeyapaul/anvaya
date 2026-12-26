@@ -21,7 +21,7 @@ export function ForTheShelfScreen({ childId, turnId }: { childId: ChildId; turnI
   return <NotNow show={state.show} again={() => void flow.open()} />
 }
 
-function Title({ state: { child, title, isBusy, trouble }, flow }: { state: At<'title'>; flow: Flow }) {
+function Title({ state: { child, title, isBusy, gettingReady, trouble }, flow }: { state: At<'title'>; flow: Flow }) {
   const copy = useWords()
   const [typed, setTyped] = useState(title)
   const { name } = child
@@ -44,6 +44,9 @@ function Title({ state: { child, title, isBusy, trouble }, flow }: { state: At<'
           change={setTyped}
           step="shelf.title"
         />
+        <p role="status" className="small">
+          {gettingReady && copy.shelf.gettingReady}
+        </p>
         <Trouble why={trouble} />
         <button className="press" type="submit" disabled={isBusy} data-step="shelf.look">
           {isBusy ? copy.shelf.looking : copy.shelf.look}

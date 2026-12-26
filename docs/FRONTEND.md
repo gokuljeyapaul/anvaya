@@ -32,7 +32,7 @@ else if (circles.error === 'sign_in_required') openSignIn()
 - `sign_in_required` can come at any time. Send them to sign in, then back to where they were going. `web/src/navigation/open-page.ts` does this.
 - `not_found` also means "not yours". Say one thing for both.
 
-Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned, so say to try again in a moment. `too_many_files` means that this person has sent as much as one may in a day, so keep the file and try again tomorrow. `storage_full` means that they have to delete something first. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
+Every error code is in `shared/src/errors.ts`. Give each one plain words in `web/src/copy/`. `still_working` means that a recording is still being cleaned. The flows wait for that by themselves. Without them, ask again every few seconds, and say calmly that it is being made ready. `too_many_files` means that this person has sent as much as one may in a day, so keep the file and try again tomorrow. `storage_full` means that they have to delete something first. `method_not_allowed`, `body_too_big` and `json_needed` mean a mistake in the page itself, so the words for `internal` will do.
 
 ## Flows: the work behind a screen
 
@@ -44,8 +44,8 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
 5. A flow keeps what it was made with. Give the screen a `key` when it shows another thread, circle or link.
 6. `state.recorder` says how the recording is going, with the time left. It stops by itself, and a refused question keeps it.
-7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, `page`, or the id of a turn while listening. At `tap_again`, the phone wants one more tap.
-8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. That also happens when Arjun changes what he calls him just then, because the question is looked at again. `being_checked` is the same for opening the page: the link is good, so say to open it again in a moment. He can play it in every state where `mine` isn't null.
+7. `state.sound` says what plays: `mine`, `question`, `read_aloud`, `page`, or the id of a turn while listening. While it is `loading` with `gettingReady`, say calmly "The sound is being made ready. It plays by itself in a moment." The flow tries again by itself for about 2 minutes, and `quiet()` stops that. It is no mistake, and nothing is gone. At `tap_again`, the phone wants one more tap.
+8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. That also happens when Arjun changes what he calls him just then, because the question is looked at again. At `being_checked`, say that the question comes in a moment: it opens by itself. `being_checked` is the same for opening the page: the link is good, so say to open it again in a moment. He can play it in every state where `mine` isn't null.
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
 
@@ -68,6 +68,7 @@ For somebody's own page:
 
 - `useProfile` has `save`, `allowAi` and `signOut`. A country is one of `countriesIn(language)`. Never choose one for them: leave it open until they have. A no to AI deletes at once what AI made of what they said. After a yes, ask once more before that, and say what goes and that their recordings stay. At `left`, go to where people sign in.
 - `useLettersOut` has the letters they sent that haven't arrived everywhere. On home, lead to them only while there is one. Each opens as any letter does, and can be taken back there while `canTakeBack` says so.
+- When `me.openedAgainAt` is there on the first page, an admin had closed their account and opened it again, perhaps because somebody else was in it. Show it with a way to `useWaysIn`: "Your account is open again. Please look at how one can sign in, and take away what isn't yours." It goes after 30 days, and one phone can't make it go on another. `home.ways-in` is its step.
 - `useWaysIn` has the passkeys and the password. While `provesBy` is `password`, ask for the one they have before each change, and give it as `proof`. Otherwise the phone asks them by itself. At `recovery_code`, show nothing else until `writtenDown()`.
 
 For somebody's own timeline:
@@ -504,7 +505,7 @@ Any design may use these, or better ones that are as plain. The flow's name for 
 |                     | `you_blocked_them` | You have blocked them, so you can't send them anything.                                      |
 | Recording           | `tooShort`         | That was too short. Tap once, talk, and tap again.                                           |
 |                     | `no_microphone`    | We can't hear you. Allow the microphone for this page, and tap again.                        |
-| Playing             | `still_working`    | The sound is still being made ready. Try again in a moment.                                  |
+| Playing             | `still_working`    | It takes longer than usual to make the sound ready. Try again in a moment.                   |
 |                     | `tap_again`        | Ready. Tap once more to listen.                                                              |
 | No words of a story | `waiting`          | The words are being written down. You can listen already.                                    |
 |                     | `failed`           | The words couldn't be written down. The recording is all here.                               |
@@ -663,6 +664,7 @@ They have to be in sight before he can record. The question and the big button c
 
 - `useReport({ kind, id })` is for one thing. Put it above whatever loads the thing: once it is reported, the thing is `not_found` for them. **Never say whom it was about, that anybody was told, or what happens to somebody.** "Thank you. You won't see it any more." is enough. Whoever shared it never learns that somebody reported it.
 - `needsAdmin` says that an admin has to open it again. Say it before they send `child_sexual`, and when they take it back.
+- Names can be reported too: `person` beside each person on the circle's page but never beside themselves, `circle` on the same page, and `thread` for the title of a story. The page to report says which it is, such as "A name or a picture of somebody".
 - `useReports` lists them by kind and day only. What was in it stays hidden, so it isn't linked.
 - `useBlocking` has everybody in their circles, and whom they blocked. Nobody else ever sees that.
 - `useDispute({ kind, id })` asks an admin to look at something of one's own. Offer it while `mayAskSomebody(check)`. Say before, and always all of it: "One of the two people who look after Anvaya then sees or hears this, and nothing else you shared. They also read how often something of yours was held. We tell them whose it is only if a child may be in it, or if the police or a court ask." It is the same for everybody, so that nobody reads from it what was reported. Afterwards load the thing again.
@@ -675,7 +677,7 @@ They have to be in sight before he can record. The question and the big button c
 - Keep evidence out of the address, the title, `localStorage` and any cache. The flow forgets it after a decision, after 15 minutes, and when the page is put away.
 - `reasons` says what was found and by whom. The one who decides can add a reason of their own, one of `DecisionReason`, with `decide(…, reason)` and `shut(…, reason)`. It is only written down for the two of them: say so, and never make them give one.
 - **Closing an account or a circle:** `closableFor(one)` says what to offer. Say what it does to the family before they tap, and ask a second time:
-  - An account: they can't come in on any phone, and links that they sent stop. Once it is open again, a phone that was signed in before goes on without signing in. What they shared stays where it is.
+  - An account: they are signed out everywhere and can't come in, and links that they sent stop. Once it is open again they sign in as before, with their password or passkey. What they shared stays where it is.
   - A circle, and there may be more than one for the same thing: everybody is taken out at once. Nothing is deleted.
   - `now` can be undone by either of them, with `openAgain(of)`. `good` can't, once the other admin has asked for the same. Until then `closures` says `waits_for_the_other_admin`, and it is closed for now.
 - **An order:** `beginOrder()`, then `takeOrder(thingAt(address))`. `thingAt` reads the address of what the order names, also the one of the page to report it, `/report?turn=…`. It closes for everybody at once, wherever the same file is. Say that, and ask a second time. `not_possible` means that there is no such thing, or that nobody else ever saw it.
@@ -809,13 +811,13 @@ A child has no account. A core member keeps a profile for their own child, choos
   - `useParentRequests` is for whoever is asked. `useHome` has the same as `parentRequests`, because they may never have opened `/children`. Begin with every circle off, and say that the child goes from those that stay off. At `look_again` it was taken back or has changed.
   - `usePosting` and `useAsk` say `child_not_allowed`, with `notAllowed`: for each circle whether `needsMyYes`, and who else it `waitsFor`. `allowChild()` is their yes, and then it goes. Without `needsMyYes` there is nothing to press, but they can choose another circle, or nobody.
   - `useMyTag(circleId)` is who they are in one circle. `agree()` is yes to what was suggested. A child in `children` that isn't `isKnownHere` can't be named there: the server says `child_not_allowed_here` until every parent has said yes. For one of theirs offer `allowChild(id)` first, and say that everybody there will read the nickname. At `child_not_allowed` the other parent's yes is still missing. `useInvite` takes a suggestion as a second thing: `invite(who, tag)`.
-  - `useCircle` has the `children` of a circle.
+  - `useCircle` has the `children` of a circle. For a core member, `takeOffTag(personId)` takes off what somebody is called there. Ask once before, and don't offer it to others: they can report it. `tagOff` says how it went, and for whom.
 - `previewForChild`, with a title the adult writes, gives the story exactly as the child will get it, and a `mark`. Show it, then send the same title and mark with `putOnShelf`. For `look_again`, something has changed: show it once more. For `not_for_children`, say that only a story told by voice, by someone confirmed, and judged gentle can go there.
 - `seeShelf` is the adult's list. A story whose `isOpen` is false has changed, and the child can't open it. A new name for whoever told it is such a change too, also when the adult only calls them something else. Offer the preview again.
 - `createPost` and `sendLetter` take `forChildId`, for a child too small to use a phone. The adult stays the writer. Say before they share it that everyone who sees it will see the nickname. Show `forChild` as "for Kuttima" beside the writer's name, never in its place. `seeChildPosts` lists the posts for one child.
 - `usePosting` and `useAsk` have `children` and `forChild`, and `chooseChild(id)` or `chooseChild(null)`. Start them with `childId` from a child's page, at `/post?child=...` and `/ask?child=...`. Beside the button, say who reads the nickname, and that it waits ten minutes before it opens. `useChildPosts` has what they shared for one child, and `more()`.
-- `usePreview(childId, turnId)` shows exactly what the child gets. `put()` does nothing until the parent has heard all of it, and after `look_again` they hear the new one first. `useShelf(childId)` has what is on the shelf. One that isn't open has changed: offer to look at it again.
-- While `useChildsPhone()` is true, show only `useChildView()`, at every address, also after the page is loaded anew. Every other request answers `child_view_open`. `sceneAt(scenes, atMs, ofMs)` says which puppets belong to what is heard.
+- `usePreview(childId, turnId)` shows exactly what the child gets. `put()` does nothing until the parent has heard all of it, and after `look_again` they hear the new one first. While `gettingReady`, its sound is being made ready: say so, and it goes on by itself. `useShelf(childId)` has what is on the shelf. One that isn't open has changed: offer to look at it again.
+- While `useChildsPhone()` is true, show only `useChildView()`, at every address, also after the page is loaded anew. Every other request answers `child_view_open`. On the shelf, `gettingReady` is the story they tapped whose sound is being made ready. Show that card as opening. It opens by itself. `sceneAt(scenes, atMs, ofMs)` says which puppets belong to what is heard.
 - Writing down a child's recording with `startLetterDraft` sends it to Sarvam. Do it only when the adult asks, and say so. Posting the recording as it is sends it nowhere.
 - `openChildView` hands this phone over. Say first that leaving takes their password or passkey. For `way_in_needed` they have neither, so offer to add one.
 - In the child's view only `seeChildView` (whose shelf it is), `seeChildStories` (the shelf), `seeChildStory`, `startLeavingChildView` and `leaveChildView` work. Everything else answers `child_view_open`. That can come on any page, also after a reload, and always means: show the child's view.

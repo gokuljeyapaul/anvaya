@@ -1,14 +1,16 @@
-import type { Circle, CircleId, Member, PersonId } from '@anvaya/shared'
+import type { CircleId, Member, PersonId } from '@anvaya/shared'
 import { useState } from 'react'
 import { useCircle } from '../../../web/src/flows'
+import type { CirclePage } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { CirclesChildren } from '../parts/circles-children'
 import { Face } from '../parts/face'
 import { Older } from '../parts/older'
 import { NotNow, Page } from '../parts/page'
-import { WrongName, WrongTag } from '../parts/something-wrong'
+import { WrongName } from '../parts/something-wrong'
 import { tagOf } from '../parts/tag'
+import { SomebodysTag } from '../parts/somebodys-tag'
 import { TimelineCard } from '../parts/timeline'
 import { Link } from '../router'
 
@@ -16,11 +18,11 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   const copy = useWords()
   const [state, flow] = useCircle(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { me, circle, children, timeline, more } = state.data
+  const { me, circle, children, timeline, more, tagOff } = state.data
   return (
     <Page title={circle.name} back="/" bar>
       <CheckNote check={circle.check} what={{ kind: 'circle', id: circle.id }} again={() => void flow.open()} />
-      <People circle={circle} me={me.id} />
+      <People circle={circle} me={me.id} tagOff={tagOff} takeOffTag={(id) => void flow.takeOffTag(id)} />
       <CirclesChildren circle={circle} items={children} me={me.id} />
       <section className="col">
         <h2>{copy.circle.happened}</h2>
@@ -37,12 +39,16 @@ export function CircleScreen({ circleId }: { circleId: CircleId }) {
   )
 }
 
-function People({ circle: { id: circleId, members }, me }: { circle: Circle; me: PersonId }) {
+interface PeopleProps extends Pick<CirclePage, 'circle' | 'tagOff'> {
+  me: PersonId
+  takeOffTag: (personId: PersonId) => void
+}
+function People({ circle: { id: circleId, members }, me, tagOff, takeOffTag }: PeopleProps) {
   const copy = useWords()
   const [chosen, setChosen] = useState<PersonId | null>(null)
   const tapped = members.find(({ id }) => id === chosen)
   // Only for comfort. The backend decides who may.
-  const mayInvite = members.some(({ id, role }) => id === me && role === 'core')
+  const isCore = members.some(({ id, role }) => id === me && role === 'core')
   return (
     <section className="col">
       <h2>{copy.circle.people}</h2>
@@ -68,7 +74,7 @@ function People({ circle: { id: circleId, members }, me }: { circle: Circle; me:
       {tapped && (
         <div className="card outlined">
           <b>{tapped.callName ?? tapped.name}</b>
-          {tapped.tag && <WrongTag tag={tapped.tag} />}
+          <SomebodysTag key={tapped.id} one={tapped} isCore={isCore} tagOff={tagOff} takeOff={takeOffTag} />
           <WrongName kind="person" id={tapped.id} />
         </div>
       )}
@@ -83,7 +89,7 @@ function People({ circle: { id: circleId, members }, me }: { circle: Circle; me:
       <Link to={`/circles/${circleId}/aloud`} className="big quiet" data-step="aloud.open">
         {copy.aloud.open}
       </Link>
-      {mayInvite && (
+      {isCore && (
         <Link to={`/circles/${circleId}/invite`} className="big quiet" data-step="invite.open">
           {copy.invite.open}
         </Link>

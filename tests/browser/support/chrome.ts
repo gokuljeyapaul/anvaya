@@ -6,6 +6,8 @@ import { temporaryFolders } from '../../support/temporary'
 
 interface Answer {
   id?: number
+  /** Of what Chrome tells without being asked. */
+  method?: string
   result?: Record<string, unknown>
   error?: { message: string }
 }
@@ -79,14 +81,28 @@ async function connect(url: string): Promise<Ask> {
     }
   })
   const waiting = new Map<number, (answer: Answer) => void>()
+  let gone: Answer | null = null
+  /** Without this, a test would wait to its end for a page that is no more, and then say something misleading. */
+  const died = (message: string) => {
+    gone ??= { error: { message } }
+    for (const answer of waiting.values()) answer(gone)
+  }
   socket.onmessage = ({ data }) => {
     const answer = JSON.parse(String(data)) as Answer
     if (answer.id !== undefined) waiting.get(answer.id)?.(answer)
+    if (answer.method === 'Inspector.targetCrashed') died('The page crashed. Perhaps this machine ran out of memory.')
+  }
+  socket.onclose = () => {
+    died('Chrome has ended. Perhaps this machine ran out of memory.')
   }
   let last = 0
   return async (method, params = {}) => {
     const id = (last += 1)
     const { result = {}, error } = await new Promise<Answer>((resolve) => {
+      if (gone) {
+        resolve(gone)
+        return
+      }
       waiting.set(id, resolve)
       socket.send(JSON.stringify({ id, method, params }))
     })
@@ -98,6 +114,7 @@ async function connect(url: string): Promise<Ask> {
 
 async function tabFor(ask: Ask): Promise<Tab> {
   await ask('WebAuthn.enable')
+  await ask('Inspector.enable')
   const phones: string[] = []
   const run: Tab['run'] = async (expression) => {
     const { result, exceptionDetails } = (await ask('Runtime.evaluate', {

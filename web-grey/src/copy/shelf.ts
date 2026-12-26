@@ -9,6 +9,7 @@ export const shelf = {
     nameHint: say('{name} finds it under this title.'),
     look: 'Look at it first',
     looking: 'One moment…',
+    gettingReady: 'Its sound is being made ready. It goes on by itself in a moment.',
     from: say('{name} tells it'),
     play: 'Hear the story',
     put: 'Put it on the shelf',

@@ -46,7 +46,7 @@ export const agreeing = {
     chooseFirst: byPeople('Please choose yes or no first.'),
     beingChecked: byPeople({
       title: 'Not just yet',
-      text: 'The question is being checked once more. Please open this link again in a few minutes.',
+      text: 'The question is being checked once more. It comes by itself in a moment.',
     }),
   },
   invite: {

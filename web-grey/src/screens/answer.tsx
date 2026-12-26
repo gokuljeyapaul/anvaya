@@ -45,23 +45,22 @@ function Answer({ secret }: { secret: string }) {
       </Closed>
     )
   }
-  if (state.show === 'being_checked') return <BeingChecked again={() => void flow.open()} />
+  if (state.show === 'being_checked') return <BeingChecked />
   if (state.show === 'loading' || state.show === 'offline' || state.show === 'failed') {
     return <NotNow show={state.show} again={() => void flow.open()} />
   }
   return <After state={state} flow={flow} />
 }
 
-/** The link is good. What is asked with it is only looked at once more. */
-function BeingChecked({ again }: { again: () => void }) {
+/** The link is good. What is asked with it is only looked at once more, and then it opens by itself. */
+function BeingChecked() {
   const [{ words: copy, langs }] = useLanguage()
   const { title, text } = copy.answer.beingChecked
   return (
     <Page title={title} heading={<span lang={langs.answer.beingChecked.title}>{title}</span>} className="for-elders">
-      <p lang={langs.answer.beingChecked.text}>{text}</p>
-      <button className="big end" onClick={again}>
-        {copy.tryAgain}
-      </button>
+      <p role="status" lang={langs.answer.beingChecked.text}>
+        {text}
+      </p>
     </Page>
   )
 }

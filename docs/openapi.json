@@ -587,6 +587,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "openedAgainAt": {
+                    "$ref": "#/components/schemas/Timestamp"
                   }
                 },
                 "required": ["name", "language", "city", "timeZone", "pictureId"]
@@ -17231,6 +17234,9 @@
           },
           "check": {
             "$ref": "#/components/schemas/Check"
+          },
+          "openedAgainAt": {
+            "$ref": "#/components/schemas/Timestamp"
           }
         },
         "required": ["id", "name", "language", "joined", "city", "timeZone", "pictureId"]
