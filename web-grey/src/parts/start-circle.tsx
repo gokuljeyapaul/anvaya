@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useStartCircle } from '../../../web/src/flows'
+import { useEffect } from 'react'
+import { useKept, useStartCircle } from '../../../web/src/flows'
 import { useWords } from '../copy'
 import { Link } from '../router'
 import { Field } from './fields'
@@ -8,7 +8,7 @@ import { Field } from './fields'
 export function StartCircle({ done }: { done: () => void }) {
   const copy = useWords()
   const [state, flow] = useStartCircle()
-  const [name, setName] = useState('')
+  const [name, setName] = useKept('circle.name', '')
   const hasStarted = state.show === 'started'
   useEffect(() => {
     if (hasStarted) done()

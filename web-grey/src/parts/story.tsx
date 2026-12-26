@@ -75,7 +75,7 @@ function Question({ part: { question }, page: { me, sound, doing }, flow }: Omit
         {forChild && <p className="small soft">{copy.forChild({ name: forChild.name })}</p>}
         <SoundTrouble sound={sound} what={id} />
       </div>
-      <SomethingWrong what={what} by={question.author} me={me} />
+      <SomethingWrong what={what} by={question.author} me={me} says="openQuestion" />
       <CheckNote check={check} forChild={forChild !== undefined} what={what} again={() => void flow.open()} />
       {opensAt !== undefined && (
         <Opens at={opensAt} isStopping={doing.is === 'working'} stop={() => void flow.stopQuestion(id)} />
@@ -104,7 +104,7 @@ function Told(props: ToldProps) {
           <p className="quote">{story.text}</p>
         )}
       </section>
-      <SomethingWrong what={{ kind: 'turn', id: story.id }} by={story.author} me={page.me} />
+      <SomethingWrong what={{ kind: 'turn', id: story.id }} by={story.author} me={page.me} says="openStory" />
       <CheckNote
         check={story.check}
         about="story"
