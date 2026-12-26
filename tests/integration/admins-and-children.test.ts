@@ -16,6 +16,7 @@ import {
   report,
   safeFamily,
   takeOrder,
+  seeCase,
   seeCases,
   twoAdmins,
 } from '../support/safety'
@@ -50,6 +51,9 @@ it('one report about a child waits for an admin, and nothing its author does end
   must(await changePost(arjun.call, id, { text: 'Only the sky' }))
   // The same word as for anything else that is disputed.
   await looksHeld('disputed')
+  // Somebody has disputed it since this admin looked.
+  expect(await decide(call, caseId, 'closed')).toEqual({ ok: false, error: 'look_again' })
+  must(await seeCase(call, caseId))
   must(await decide(call, caseId, 'closed'))
   must(await changePost(arjun.call, id, { text: 'Only the moon' }))
   await looksHeld()
@@ -66,30 +70,6 @@ it('one report about a child waits for an admin, and nothing its author does end
   expect(must(await seesIn(arjun.call, family.circle).then((data) => ({ ok: true as const, data })))).toContain(
     'Only the moon',
   )
-})
-
-it('what an admin let through stays when somebody says that it is about a child, and both admins hear of that', async () => {
-  const { world, arjun, meera, appa } = family
-  const { first, second } = await twoAdmins(world)
-  const id = await disputedPost(family)
-  const { id: caseId } = await onlyCase(first.call)
-  must(await decide(first.call, caseId, 'open'))
-  await world.settle()
-  const sent = world.email.sent.length
-  must(await report(meera.call, postOf(id), 'child_sexual'))
-  await world.settle()
-  expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
-  expect(await seePost(appa.call, id)).toMatchObject({ ok: true })
-  expect(world.email.sent).toHaveLength(sent + 2)
-  expect(await onlyCase(second.call)).toMatchObject({ id: caseId, why: 'child', decision: 'waiting' })
-  expect((await world.db.query('select 1 from child_case where thing_id = $1', [id])).rows).toHaveLength(1)
-
-  // Meanwhile others can't close it either, and once it says something else nobody has let that through.
-  must(await report(appa.call, postOf(id), 'intimate'))
-  await world.settle()
-  expect(must(await seePost(arjun.call, id))).not.toHaveProperty('check')
-  must(await decide(second.call, caseId, 'closed'))
-  expect(must(await seePost(arjun.call, id))).toMatchObject({ check: { status: 'held', about: null } })
 })
 
 it('a picture that two reported so can be shared again once an admin has let it through', async () => {

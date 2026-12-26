@@ -7,13 +7,12 @@ import { keepForThePolice } from './child-case'
 import { isLetThrough, staysClosed, tellOfReports } from './closing'
 import { lookAtLeft } from './left'
 import { createClosedFiles } from './closed-files'
+import { LONGEST_LOOK, PENDING, takeDue } from './due'
 import { createEverywhere } from './everywhere'
 import { restAfter, whatWentWrong } from './failures'
 import type { Rest } from './failures'
 import { createLooking, NotCleanedYet, TooLongToShare } from './looking'
 import type { LookingNeeds } from './looking'
-import { OLD_WORDS_GO } from './looks'
-import { OLD_DAYS_GO } from './money'
 import { closeName, createOpening } from './opening'
 import type { OpeningNeeds } from './opening'
 import { CANT_BE_OPENED } from './rules'
@@ -40,9 +39,6 @@ export class CheckNeeded extends Error {
   override readonly name = 'CheckNeeded'
 }
 
-const PENDING = `status in ('checking', 'waiting', 'too_long')`
-/** Whoever is looking has stopped halfway by then. */
-const LONGEST_LOOK = '2 minutes'
 /** After so many answers that were paid for and no use, nobody can look at it. */
 const MOST_TRIES = 5
 /** A check that goes on for longer doesn't end by itself any more. */
@@ -265,6 +261,14 @@ export function createChecking(needs: CheckingNeeds) {
       if (missing.length > 0) throw new CheckNeeded()
     },
 
+    /** Nobody sees it any more, or somebody else says something there. Its look ends, and what was reported stays so. */
+    async unmark(tx: DatabasePort, { kind, id }: Which): Promise<void> {
+      await tx.query(
+        `update safety_check set status = 'held', about = null, content = '', pending = null where ${kind}_id = $1`,
+        [id],
+      )
+    },
+
     /** After the change. Whoever shared it mostly hears at once that all is well, and otherwise that it is being checked. */
     async settled(...marked: Which[]): Promise<void> {
       const done = lookAgain(...marked)
@@ -277,20 +281,3 @@ export function createChecking(needs: CheckingNeeds) {
 }
 
 export type Checking = ReturnType<typeof createChecking>
-
-/** Nobody else takes the same one meanwhile, so this always ends. One statement does it all, because every minute asks. */
-const takeDue = (db: DatabasePort) =>
-  db.query<Which | { kind: 'left'; id: string }>(
-    `with gone as (${OLD_DAYS_GO}), forgotten as (${OLD_WORDS_GO}),
-     due as (
-       update safety_check set next_try_at = now() + $1::interval
-        where id = any(array(select id from safety_check where ${PENDING} and next_try_at <= now()
-                              order by closed_since, id limit 3 for update skip locked))
-       returning kind, thing_id as id),
-     gone_too as (
-       update safety_left set next_try_at = now() + interval '1 hour'
-        where id = (select id from safety_left where next_try_at <= now() order by left_at, id limit 1 for update skip locked)
-       returning id)
-     select kind, id from due union all select 'left', id from gone_too`,
-    [LONGEST_LOOK],
-  )

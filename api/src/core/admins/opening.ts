@@ -43,8 +43,7 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
       `insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, check_id, reported_by, circle_ids, file_kinds, guardian_ids)
        select $1, $2::uuid, $3, $4, $5, $6, $7, case when $5 not in ${OUTLIVES} then looked.id end,
               coalesce(looked.reporters, '{}'), array(${circlesOf({ kind }, '$2')}), $9::text[],
-              array(select guardian_id from child where id in (select child_id from post where id = $2::uuid
-                                                               union select child_id from letter where id = $2::uuid))
+              array(${GUARDIANS})
          from (select 1) one left join safety_check looked on looked.thing_id = $2::uuid
        on conflict (thing_id, content) do update
          set version = admin_case.version + 1,
@@ -64,6 +63,12 @@ export function createTellAdmins(noteWaiting: (tx: DatabasePort, caseId: string)
   }
   return Object.assign(tell, { again })
 }
+
+/** Of the child that it was made for, also of an answer to what was asked for that child. */
+const GUARDIANS = `select guardian_id from child where id in (
+  select child_id from post where id = $2::uuid union select child_id from letter where id = $2::uuid
+  union select turn.child_id from turn left join turn this on this.id = $2::uuid
+         where turn.thread_id in ($2::uuid, this.thread_id))`
 
 /** Whoever takes an order knows of it. That it is about a child is news, whatever was decided before. */
 function isNews(why: Why, before?: Pick<AdminCase, 'why' | 'decision'>): boolean {

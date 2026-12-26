@@ -47,9 +47,9 @@ export const Check = z.object({
 })
 export type Check = z.infer<typeof Check>
 
-/** What can be reported or disputed. A `person` is their name and picture, a `circle` its name. */
+/** What can be reported or disputed. A `person` is their name and picture, a `circle` its name, a `thread` its title. */
 export const SafetyThing = z.object({
-  kind: z.enum(['post', 'letter', 'memory', 'turn', 'person', 'circle']),
+  kind: z.enum(['post', 'letter', 'memory', 'turn', 'person', 'circle', 'thread']),
   id: z.uuid(),
 })
 export type SafetyThing = z.infer<typeof SafetyThing>

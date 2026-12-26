@@ -78,7 +78,7 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
     const looked = await holdLooked(tx, held)
     if (!looked && !['child', 'order'].includes(held.why)) return false
     await tx.query(
-      `update admin_case set decision = $2, stands = $2,
+      `update admin_case set decision = $2, stands = $2, is_disputed = false,
               let_through_at = case when $2 = 'open' then clock_timestamp() else let_through_at end
         where id = $1`,
       [held.id, decision],
@@ -131,7 +131,10 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
           await close(tx, what, checked, true)
           // Also the name that others still see, while a new one waits.
           await closeName(tx, what)
-          await tx.query(`update admin_case set decision = 'closed', stands = 'closed' where id = $1`, [id])
+          await tx.query(
+            `update admin_case set decision = 'closed', stands = 'closed', is_disputed = false where id = $1`,
+            [id],
+          )
           await decideCopies(
             tx,
             id,
@@ -169,18 +172,28 @@ export function createDeciding({ db, counting, linkSecret, tellAdmins, safety, w
     if (!thing) return 'not_found'
     if (['checking', 'waiting', 'too_long', 'taken_back', 'disputed', 'fine'].includes(check.status))
       return 'nothing_new'
+    // Asked first, so that repeating it doesn't make an admin look again.
+    if (!(await mayDispute(tx, what.id, check.content))) return 'nothing_new'
     const caseId = await tellAdmins(tx, { ...thing, author, content: check.content, about: check.about }, 'disputed')
-    const [before] = await tx.query<{ decision: AdminCase['decision']; disputes: number }>(
-      'select decision, disputes from admin_case where id = $1 for update',
+    const [disputed] = await tx.query<Pick<AdminCase, 'decision'>>(
+      'update admin_case set disputes = disputes + 1, is_disputed = true where id = $1 returning decision',
       [caseId],
     )
-    const alreadyWaits = before?.decision === 'waiting' && before.disputes > 0
-    if (!before || alreadyWaits || before.disputes >= MOST_DISPUTES) return 'nothing_new'
-    await tx.query('update admin_case set disputes = disputes + 1 where id = $1', [caseId])
     await tx.query(`update safety_check set status = ${DISPUTED}, disputed_from = status where id = $1`, [check.id])
-    if (before.decision !== 'waiting') await tellAdmins.again(tx, caseId)
+    if (disputed && disputed.decision !== 'waiting') await tellAdmins.again(tx, caseId)
     return 'disputed'
   }
+}
+
+/** Once and once more, and not while an admin hasn't answered the last time. */
+async function mayDispute(tx: DatabasePort, thingId: string, content: string): Promise<boolean> {
+  const over = await tx.query(
+    `select 1 from (select disputes, is_disputed and decision = 'waiting' as waits
+                      from admin_case where thing_id = $1 and content = $2 for update) before
+      where waits or disputes >= $3`,
+    [thingId, content, MOST_DISPUTES],
+  )
+  return over.length === 0
 }
 
 /** While it says what the case is about. */

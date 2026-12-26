@@ -52,7 +52,9 @@ Apart from that, what was closed by reports opens again when they are taken back
 
 **The two admins** see what waits, and nothing else: disputes, anything that may involve a child, a serious report, and orders from the authorities. They see the one thing, its category and the models' reasons, never whose it is or who reported it. **Names said inside the thing itself can't be hidden**, and in a small family an admin may know the voice. Whose it is can be asked only in a child case or for an order. Every look is written down, and nobody can change that list. Nor can the login of the running app: the database refuses it. Whoever owns the database still could.
 
-They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they made or reported, and an admin sees no case about anything of their own, whatever the reason. Only the other one does. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
+They are two ids in the secret `ADMINS`. Being signed in isn't enough: they prove again who they are, for 15 minutes, with a session that opens no family. To everybody else, and when the setting is missing, nothing is there. Nobody decides about what they ever reported or what was made for a child of theirs, and an admin sees no case about anything of their own, whatever the reason. Only the other one does. One can close an account or a circle for now, and only both can for good. Nothing is deleted then.
+
+**When an admin was wrong.** What an admin let through stays, whatever is reported later, but for one thing: when somebody says that it is about a child, it closes at once, until an admin has looked again. So that nobody can use that to keep something closed, each person closes exactly the same thing so only once. After that they are still heard, but only an admin closes it. When something new was said since an admin looked, they have to look again before they decide.
 
 ## What we keep
 
@@ -105,7 +107,7 @@ Try each with a made-up picture before building on it.
 
 1. **Before any real family:** opt out of training at Sarvam, set the shortest time it keeps things, and ask for it in writing. This check sends every shared thing there.
 2. **A lawyer** should say how to report a child case (police or cybercrime.gov.in), who may open it, how long to keep it, and whether opening an account counts as agreeing. As far as we read, Indian rules want an intimate picture gone within 2 hours of a complaint. Closing it at the first report does that.
-3. **Two admins who are married, in the same circles,** may have to judge their own family. It is allowed and noted. Nobody decides on what they made or reported, so a thing between the two of them stays closed.
+3. **Two admins who are married, in the same circles,** may have to judge their own family. It is allowed and noted. Nobody decides on what they made or reported, so a thing between the two of them stays closed. **An admin with a second account** can't be known: what that one shares or reports looks like anybody else's. Use only one, and look at each other's records.
 4. **Which help to show** to somebody who writes of hurting themselves. Tele-MANAS, 14416, has to be confirmed.
 5. **The daily amounts** in SPEC.md, and the yes to checking a voice without a yes to AI. [PRIVACY.md](../PRIVACY.md) says so plainly. Are you content with it?
 6. **What families shared before** stays open and is looked at only when it changes. Is that right?

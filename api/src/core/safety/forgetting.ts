@@ -1,4 +1,4 @@
-import type { PersonId } from '@anvaya/shared'
+import type { PersonId, ThreadId } from '@anvaya/shared'
 import type { DatabasePort } from '../../integrations/ports'
 import { inOrder } from './closed-files'
 
@@ -21,6 +21,22 @@ export async function forgetSafetyOf(tx: DatabasePort, person: PersonId): Promis
       where ${inOrder('$1 in (by_id, author_id)')}`,
     [person],
   )
+}
+
+/** What they called these conversations. The threads must be held. */
+export async function forgetTitlesOf(tx: DatabasePort, person: PersonId, threadIds: ThreadId[]): Promise<void> {
+  await tx.query(
+    `update thread set title = null, titled_by = null, titled_at = date_trunc('milliseconds', now())
+      where id = any($2::uuid[]) and titled_by = $1`,
+    [person, threadIds],
+  )
+  const waiting = await tx.query<{ id: ThreadId }>(
+    'delete from safety_check where author_id = $1 and thread_id = any($2::uuid[]) returning thread_id as id',
+    [person, threadIds],
+  )
+  await tx.query('update thread set wanted_title = null, wanted_at = null where id = any($1::uuid[])', [
+    waiting.map(({ id }) => id),
+  ])
 }
 
 /** Somebody who was here without a login turns out to have an account. Whoever blocked them meant the same person. */

@@ -43,7 +43,7 @@ export interface Entry {
   circles: { id: string; name: string }[]
   private: boolean
   post: Post | null
-  turn: { threadId: string; turnId: string } | null
+  turn: { threadId: string; turnId: string; forChild?: ForChild } | null
 }
 export interface Page {
   items: Entry[]
@@ -53,6 +53,9 @@ export interface Paging {
   before?: string
   limit?: unknown
   order?: string
+  /** Days such as 1974-06-02, both included. */
+  from?: string
+  to?: string
 }
 type Home = Pick<Circle, 'id'>
 

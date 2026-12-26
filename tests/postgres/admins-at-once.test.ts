@@ -84,7 +84,8 @@ it('deciding, closing and opening at once never stand in each other’s way', as
       openAgain(first, caseId, 'circle'),
       dispute(arjun.call, postOf(post)),
     ])
-    for (const answer of answers) if (!answer.ok) expect(['not_found', 'sign_in_required']).toContain(answer.error)
+    for (const answer of answers)
+      if (!answer.ok) expect(['not_found', 'sign_in_required', 'look_again']).toContain(answer.error)
   }
 })
 
@@ -102,6 +103,7 @@ it('disputing many times at once counts once', async () => {
   const { arjun, first, post, caseId } = await waiting()
   must(await decide(first, caseId, 'closed'))
   await Promise.all([1, 2, 3, 4].map(() => dispute(arjun.call, postOf(post))))
+  must(await seeCase(first, caseId))
   must(await decide(first, caseId, 'closed'))
   const { rows } = await database().pool.query('select disputes from admin_case')
   expect(rows).toEqual([{ disputes: 2 }])
@@ -162,3 +164,36 @@ it('an admin who decides about two deleted pictures and a reporter who closes th
   }
   expect(stuck).toEqual([])
 }, 240_000)
+
+it('a report about a child at any moment of letting it through ends closed or open, never in between', async () => {
+  const stopping = stoppable(database().port)
+  const wrong: unknown[] = []
+  let steps = 0
+  for (let after = 1; after < MOST_STEPS; after += 1) {
+    await database().pool.query('truncate person, circle, admin_case, child_case, closed_file cascade')
+    const { meera, post, first, second, caseId } = await waiting(stopping)
+    must(await decide(first, caseId, 'open'))
+    must(await seeCase(second, caseId))
+    await outside.settle()
+    const says = () => report(meera.call, postOf(post), 'child_sexual')
+    const { at, goOn, ends } = await stopping.stop(says, { after, onlyHolding: true })
+    if (at === null) {
+      must(await ends)
+      break
+    }
+    steps += 1
+    const comes = decide(second, caseId, 'open')
+    await endsAlone(database(), comes)
+    goOn()
+    const [said, decided] = await Promise.all([ends, comes])
+    await outside.settle()
+    must(said)
+    const { rows } = await database().pool.query<{ status: string; decision: string; stands: string | null }>(
+      'select status, decision, stands from safety_check join admin_case using (thing_id)',
+    )
+    // Decided before anybody said so, it closes. Decided afterwards about what the admin saw before, it isn't decided.
+    const isClosed = rows[0]?.status === 'for_admin' && rows[0].decision === 'waiting' && rows[0].stands === null
+    if (!isClosed || (!decided.ok && decided.error !== 'look_again')) wrong.push({ at, decided, rows })
+  }
+  expect({ wrong, hasRun: steps > 1 }).toEqual({ wrong: [], hasRun: true })
+}, 280_000)

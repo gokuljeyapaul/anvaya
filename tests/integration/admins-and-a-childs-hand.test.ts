@@ -18,14 +18,15 @@ it('a phone in a child’s hand finds nothing where admins go, also an admin’s
   const child = must(await createChild(call, must(await startAlone(call, 'Home'))))
   const [reported, other] = [await writes(arjun.call, 'Look', [circle]), await writes(arjun.call, 'Hello', [circle])]
   must(await report(meera.call, postOf(reported), 'child_sexual'))
-  const { id: caseId } = await onlyCase(call)
+  await world.settle()
+  const { id: caseId, version } = await onlyCase(call)
   const proof = { password: PASSWORD }
   const said: Record<string, object> = {
     startAdmin: { proof },
     takeOrder: { order: postOf(other) },
     lookAtCase: { mayShowAChild: true },
     askWhoItIs: { because: 'police_report' },
-    decideCase: { decision: 'open', version: 1 },
+    decideCase: { decision: 'open', version },
     shutDown: { of: 'account', for: 'now' },
     openAgain: { of: 'account' },
   }

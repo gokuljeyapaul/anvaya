@@ -1,0 +1,46 @@
+import type { PersonId, SafetyThing } from '@anvaya/shared'
+import type { DatabasePort } from '../../integrations/ports'
+import { contentOf, holdThing, readThing } from './things'
+import type { Thing } from './things'
+
+export interface Held {
+  id: string
+  /** What it was before, for something that its author has disputed. */
+  status: string
+  author: PersonId | null
+  /** What was put there last, and what others see now. They differ while a new name waits. */
+  thing: Thing
+  seen: Thing
+  /** What was looked at, and what others see now. */
+  content: string
+  shown: string
+}
+
+/**
+ * Holds a thing and its check. What was here before has no fingerprint, or no check at all. It gets one now, so the next
+ * report is about the same.
+ */
+export async function holdCheck(tx: DatabasePort, linkSecret: string, what: SafetyThing): Promise<Held | null> {
+  await holdThing(tx, what)
+  const thing = await readThing(tx, what)
+  const seen = await readThing(tx, what, 'shown')
+  if (!thing || !seen) return null
+  const author = what.kind === 'person' ? what.id : thing.author
+  await tx.query(
+    `insert into safety_check (${what.kind}_id, author_id, content, status, opened_at) values ($1, $2, $3, 'fine', now())
+     on conflict (${what.kind}_id) do update set content = excluded.content where safety_check.content = ''`,
+    [what.id, author, await contentOf(linkSecret, thing)],
+  )
+  const [check] = await tx.query<Pick<Held, 'id' | 'status' | 'author' | 'content'>>(
+    `select id, case when status = 'disputed' then coalesce(disputed_from, status) else status end as status, author_id as author, content from safety_check where ${what.kind}_id = $1 for update`,
+    [what.id],
+  )
+  if (!check) return null
+  const { author: by } = check
+  return {
+    ...check,
+    thing: { ...thing, author: by },
+    seen: { ...seen, author: by },
+    shown: await contentOf(linkSecret, seen),
+  }
+}

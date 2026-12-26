@@ -1,10 +1,11 @@
 import type { PersonId, Thread, ThreadId, Turn, TurnId } from '@anvaya/shared'
-import { mayHear } from '../../access/hearing'
+import { isTalking, mayHear } from '../../access/hearing'
 import { stillMay } from '../../access/still-may'
 import { checkFor } from '../../access/safe'
+import { titledAtFor, titleFor } from '../../access/title'
 import type { DatabasePort } from '../../integrations/ports'
-import { leaveOutCheck } from '../for-child'
-import type { Unchecked } from '../for-child'
+import { forChild, leaveOutNulls } from '../for-child'
+import type { Found } from '../for-child'
 import { named } from '../named'
 import { isoTime } from '../time'
 import type { Describe } from './describing'
@@ -16,16 +17,20 @@ export async function findThread(
   threadId: ThreadId,
   describe: Describe,
 ): Promise<Thread | null> {
-  const [thread] = await db.query<Omit<Thread, 'turns'>>(
-    `select thread.id, circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller
+  const [found] = await db.query<Titled<Omit<Thread, 'turns'>>>(
+    `select thread.id, circle_id as "circleId", ${named('asker')} as "askedBy", ${named('teller')} as teller,
+            ${titleFor('$2')} as title, case when ${isTalking('$2')} then ${isoTime(titledAtFor('$2'))} end as "changedAt",
+            case when thread.wanted_title is not null then ${checkFor({ kind: 'thread', id: 'thread.id' }, '$2')} end as check
        from thread join person asker on asker.id = asked_by join person teller on teller.id = teller_id
       where thread.id = $1`,
-    [threadId],
+    [threadId, viewer],
   )
-  if (!thread) return null
+  if (!found) return null
+  const thread = leaveOutTitle(found)
 
-  const rows = await db.query<Unchecked<Omit<Turn, 'understanding' | 'readAloud'>>>(
+  const rows = await db.query<Found<Omit<Turn, 'understanding' | 'readAloud'>>>(
     `select turn.id, turn.thread_id as "threadId", ${named('author')} as author, turn.kind, turn.text,
+            ${forChild('turn', '$2')} as "forChild",
             turn.audio_path is not null as "hasAudio", turn.speaker_confirmed_by is not null as "speakerConfirmed",
             ${isoTime('turn.created_at')} as "createdAt", ${checkFor({ kind: 'turn', id: 'turn.id' }, '$2')} as check
        from turn join thread on thread.id = turn.thread_id join person author on author.id = turn.author_id
@@ -34,13 +39,24 @@ export async function findThread(
     [threadId, viewer],
   )
   const turns: Turn[] = []
-  const isTalking = [thread.askedBy.personId, thread.teller.personId].includes(viewer)
+  const isOneOfThem = [thread.askedBy.personId, thread.teller.personId].includes(viewer)
   for (const row of rows) {
-    const isForThem = isTalking && row.author.personId !== viewer
-    turns.push({ ...leaveOutCheck(row), ...(await describe(db, row, isForThem)) })
+    const isForThem = isOneOfThem && row.author.personId !== viewer
+    turns.push({ ...leaveOutNulls(row), ...(await describe(db, row, isForThem)) })
   }
   return { ...thread, turns }
 }
+
+type About = 'title' | 'changedAt' | 'check'
+/** As the database gives it. */
+type Titled<Thing extends Pick<Thread, About>> = Omit<Thing, About> & { [Key in About]: Thread[Key] | null }
+
+const leaveOutTitle = <Row extends Titled<Pick<Thread, About>>>({ title, changedAt, check, ...rest }: Row) => ({
+  ...rest,
+  ...(title !== null && title !== undefined && { title }),
+  ...(changedAt && { changedAt }),
+  ...(check && { check }),
+})
 
 export async function readThread(...which: Parameters<typeof findThread>): Promise<Thread> {
   const thread = await findThread(...which)

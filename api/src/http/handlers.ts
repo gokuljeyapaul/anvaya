@@ -225,6 +225,7 @@ export function createHandlers({
       return DONE
     },
 
+    renameThread: async (input, { caller }) => orRefused(await stories.rename(caller.personId, input)),
     seeThread: async ({ threadId }, { caller }) => {
       const thread = await stories.seeThread(caller.personId, threadId)
       circles.noteOpened(thread.circleId)

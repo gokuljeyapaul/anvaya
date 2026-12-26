@@ -79,6 +79,9 @@ Arjun hears Appa with captions, taps a word to hear it again, and keeps it in Ou
 - **5.1** Only Arjun can hear the story until he confirms it's Appa.
 - **5.2** Tapping a word plays it in Appa's own voice.
 - **5.3** Whoever kept a word can let it go. It stays while anybody else keeps it.
+- **5.4** Either of the two talking can give their conversation a title, change it and take it away. Whoever may hear something in it reads the title, once it was checked.
+
+**A title** is words that others see, so it is checked first, and reported like the rest. Until a new one was checked, or while it is held, everybody but whoever gave it goes on seeing the one from before, and nobody can tell. The other can then still give another, which counts instead. Two people changing it at once never undo each other without seeing it: whoever is behind has to look again. A core member who isn't one of the two can't change it, as they can't change anybody's words. They can report it, or take the story out of the circle. No AI gets it but the check, and it isn't on a private link or in an email.
 
 ### 6. Watch the story
 
@@ -166,6 +169,7 @@ Arjun is a core member of one circle and an ordinary member of another. A core m
 - **11.10** A core member can correct the name and language of somebody who hasn't joined, and of nobody who has.
 - **11.11** Everyone can see what they said yes to, and when.
 - **11.12** Closing a circle needs its exact name and a fresh proof of who they are.
+- **11.13** A core member can add somebody without an account to a circle that is there already. They can then be asked by a private link, and join later, exactly like the first.
 
 ### 12. Media
 
@@ -198,6 +202,9 @@ Everything that happens is an entry on a timeline. Each circle has one, and each
 - **13.8** Somebody can list only what they have kept private.
 - **13.9** A post can start as something spoken or handwritten, by the same rules as a letter (14.6 and 14.7).
 - **13.10** Whatever is posted, for oneself or for a child, is found by exactly those it was shared with, file and all, and by nobody else once it is taken back or they have left.
+- **13.11** Somebody can look at certain days only, by when things arrived or by when they happened. What happened in "June 1974" or "1974" is found on any day of it.
+
+**Days.** The first and the last day are both included, and either can be left out. A day when something arrived begins and ends in the time zone of whoever is looking, or in UTC if they never said. By when things happened, what nobody can date is left out, as always. Pages go on as before, and where one ended is good only for the same days.
 
 ### 14. Messages and letters
 
@@ -251,12 +258,14 @@ Arjun picks two of Appa's stories for his daughter, hands her his phone, and get
 - **17.8** An adult can post or send something for their own child. It stays the adult's own, and whoever sees it sees the child's nickname, and never their age group.
 - **17.9** That adult finds everything they posted for a child in one place, and can put the child on a post or take them off later.
 - **17.10** When the child's profile goes, what was posted for them stays the adult's, without the nickname.
+- **17.11** An adult can ask something for their own child. Whoever is asked, and the circle, see that it is for that child, with the adult named as the one who asks.
 
 **In detail**
 
 - **A child isn't a person in the circle.** They are in no list of members, take up no place, and can't be asked, written to, invited or named. Only their own adult knows that the profile exists, until that adult posts or sends something for them. Another parent makes a profile of their own.
 - **As little as possible is kept:** a nickname, and one of `0-3`, `4-6`, `7-9` and `10-12`. No birthday, picture or recording is part of the profile. Neither ever goes to an AI, a log or an email, and the check of what is shared (21) isn't given them either. What the adult writes themselves is checked as it is, also when they name the child in it.
 - **Posting for a child.** A six-year-old can't use a phone, so their adult posts for them, in any circle the adult can post in. The adult is the author, with the same rights as over any other post. The nickname is shown only on what they shared for the child, as it is now, and on the envelope of a letter. The child's id is told to nobody but the adult, and naming somebody else's child is refused as if there were none.
+- **Asking for a child.** The question is the adult's, with the same rights as over any other. The nickname is there only for whoever can see the question, also on a private link, and goes with the profile. The question is checked without it, and a new nickname never closes the question. The voice helper names only the adult. The answer is a story like any other, so it reaches the child's shelf only when the adult looks at it and puts it there.
 - **A child's recording** is a file like any other of the adult's. Turning it into text sends it to Sarvam, as with any draft, and only when the adult asks for it and has allowed AI.
 - **When the adult goes, closed wins.** If they leave the circle, are taken out, stop being a core member, or close their account, or if the circle closes, the profile and its shelf are removed at once. Nobody inherits a child. It costs them a nickname and a list of choices, and coming back means making it again.
 - **The shelf** holds stories told by voice in that circle, whose speaker was confirmed and which Sarvam Prism judged a gentle `memory` or `tale`, as for a puppet show. Sad, unsure and unjudged ones can't be put there, and the adult is told why. The adult gives each a title, because the question it answered was never judged.
@@ -378,7 +387,7 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **21.13** Only how it went is kept, never a word of it.
 - **21.14** Whoever was here before has to agree once, and new people hear it when they open an account.
 - **21.15** What somebody reports is hidden from them at once, until they take that back.
-- **21.16** Two people close it for everybody, and so does one with something serious, but nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes. What was reported as sexual with a child stays closed until an admin decides. So does the same file, for its author everywhere and for everybody in the circles where it was reported. For strangers elsewhere it is looked at again at once, and is open only if it is clearly fine by the strictest mark. It closes everywhere, for good, when a look finds it, a second person says so, or an admin agrees. Taking such a report back changes nothing until an admin decides. An intimate picture or film stays closed while it is still in there, whatever the words beside it say, until the report is taken back. Whoever reported something can still say that it is more serious, but not less. Only words reported as intimate open again for the others, when the first look finds nothing at all of that in them. Names, and the picture of a person, always need two.
+- **21.16** Two people close it for everybody, and so does one with something serious, but nobody is told by whom. Serious is anything sexual with a child, and intimate pictures shared without a yes. What was reported as sexual with a child stays closed until an admin decides. So does the same file, for its author everywhere and for everybody in the circles where it was reported. For strangers elsewhere it is looked at again at once, and is open only if it is clearly fine by the strictest mark. It closes everywhere, for good, when a look finds it, a second person says so, or an admin agrees. Taking such a report back changes nothing until an admin decides. An intimate picture or film stays closed while it is still in there, whatever the words beside it say, until the report is taken back. Whoever reported something can still say that it is more serious, but not less. Only words reported as intimate open again for the others, when the first look finds nothing at all of that in them. Names, the title of a conversation, and the picture of a person always need two.
 - **21.17** Reports are no weapon: only for what reached you, once each, and at most 10 a day.
 - **21.18** Whoever is blocked reaches nobody directly, and never finds out. Directly means a letter, a question or a reply. What they share with the circle is hidden from whoever blocked them.
 - **21.19** A core member can take a post, memory or story out of their circle, and its author keeps it.
@@ -394,17 +403,17 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 
 ### 22. Disputes, and the two admins
 
-- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start.
+- **22.1** An author can dispute what is held, once and once more, and lets an admin see that one thing. Changing it is a fresh start. At most 10 a day.
 - **22.2** An admin is somebody the settings name, for 15 minutes after a fresh proof, and that opens no family.
 - **22.3** To everybody else, every address of the admins looks as if it were not there.
-- **22.4** The list says only what is needed to decide, and nothing about whose it is.
+- **22.4** The list says only what is needed to decide, and nothing about whose it is. What may be about a child comes first.
 - **22.5** No admin hears of anything else but a child case, something serious that was reported, and an order.
 - **22.6** Looking shows that one thing and nothing around it. Names inside the words themselves can't be hidden.
 - **22.7** Whose it is can be asked only in a child case or for an order, with a reason.
-- **22.8** What an admin lets through appears, stays through later reports, and can be closed again.
-- **22.9** Nobody decides about what they reported, an admin never sees a case about something of their own, and being in the same circle is noted.
+- **22.8** What an admin lets through appears and stays through later reports, with one exception: once somebody says that it is about a child, it closes at once until an admin decides again. Each person can close exactly that so only once. An admin can also close it again.
+- **22.9** Nobody decides about what they ever reported, or what was made for a child of theirs, an admin never sees a case about something of their own, and being in the same circle is noted.
 - **22.10** One admin can close an account or a circle for now, and only both can for good. For now can be undone.
-- **22.11** Every look and decision is written down, quotes nothing, and nobody can change or delete it.
+- **22.11** Every look and decision is written down, with what was closed and whether for good. It quotes nothing, and nobody can change or delete it.
 - **22.12** An admin gets a short message that something waits, and without any admin sharing still works.
 
 **In detail**
@@ -418,11 +427,17 @@ Whatever somebody shares is looked at before anybody else sees it. Why, what it 
 - **About their own:** for an admin there is no case about something of theirs, whatever the reason, their own disputes included. Only the other one sees it. In the family's app they read what every author reads.
 - **Copies:** a file that an admin closed because of a child, or that an order is about, is closed wherever it is. Letting one case through takes away only what was said because of that one. What an admin let through closes when an admin closes a copy of it later. Nobody can close the account of an admin, and an admin can't close their own while the settings name them: `still_an_admin`.
 - **What it is about** is the thing as it was then. Once its author changes it, that case waits for nobody, and nothing can be decided with it. When they go back to it, what was decided still holds. So changing it is a fresh start, and changing it back is not. After an order, and where somebody said that it is about a child, changing it opens nothing: only an admin does.
-- **Said to be about a child, after an admin let exactly that through:** it stays, it is kept for the police, and both admins hear of it.
+- **Said to be about a child, after an admin let exactly that through:** it closes as at a first report, the same file elsewhere included, it is kept for the police, and both admins hear of it. Taking the report back opens nothing. Whoever has said so of exactly this before, also before an admin's first answer, closes nothing with it any more. It is still kept, and the admins hear of it. A name needs two reports, as always, and once an admin has let it through no report closes it.
+- **A decision names what the admin saw.** A case has a `version`, which grows with everything that somebody adds. With an older one the answer is `look_again`, and nothing is decided.
+- **Let through, and closed all the same:** when a file in it is closed for another reason, it stays closed, and the case says `stillClosed`. It opens by itself once that reason is gone.
+- **What has gone for them:** when its author has taken it back, or it is open again by itself, an ordinary case is `not_found`. A child case and an order stay.
+- **For the police** what somebody is called in a question is kept too, apart from the words. An admin reads only the words.
+- **An account that is closed** can't use a private link either, nor can anybody answer one that it sent. **The last core member** of a circle that is closed for now can't close their account: `last_core_member`, as for any other.
 - **Closing a circle** takes everybody out at the same moment, and opening it puts back exactly those. Closing an account signs it out and lets nobody in. Neither deletes anything. Whoever had no account yet can't get one by an invitation into that place.
 - **An order about a person** is about them, also when somebody else typed their name. What was never shared can't be ordered closed.
 - **A file** reaches an admin as a copy whose address says nothing. It is deleted after 15 minutes. An account that is closed can't be closed by its owner, or be opened by a new password.
 - **Whoever reported it** can't decide even after they take their report back.
+- **When the database or the sign-in is down,** the addresses of the admins still look as if they were not there.
 
 ## Stage 6 in detail: the shadow theatre
 

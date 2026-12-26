@@ -23,6 +23,8 @@ create table admin_case (
   -- Of the models that looked at it, in the words of `SafetyReason`.
   reasons text[] not null default '{}',
   disputes smallint not null default 0 check (disputes between 0 and 2),
+  -- Its author has disputed it since the last decision.
+  is_disputed boolean not null default false,
   decision text not null default 'waiting' check (decision in ('waiting', 'open', 'closed')),
   -- What an admin decided last about exactly this. It holds also while this waits once more, unless somebody has closed
   -- it since by saying that it is about a child.
@@ -55,7 +57,6 @@ create table admin_closure (
 );
 create index on admin_closure (person_id);
 
-
 -- Whoever has ever reported it, also when they took that back. They never decide about it.
 alter table safety_check add column reporters uuid[] not null default '{}';
 update safety_check set reporters = array(select by_id from report where check_id = safety_check.id and by_id is not null);
@@ -66,7 +67,7 @@ alter table child_case add column besides text;
 
 -- What was closed because of a child before there were admins, each as it was then. It says nothing of when somebody has
 -- changed it since.
-insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, reported_by, circle_ids, file_kinds)
+insert into admin_case (kind, thing_id, content, author_id, why, about, child_case_id, reported_by, circle_ids, guardian_ids, file_kinds)
 select kept.kind, kept.thing_id, case when kept.is_last then coalesce(looked.content, kept.id::text) else kept.id::text end, kept.author_id, 'child', 'child_sexual', kept.id,
        array(select by_id from report where check_id = looked.id and by_id is not null),
        array(select circle_id from post_circle where post_id = kept.thing_id
@@ -75,7 +76,14 @@ select kept.kind, kept.thing_id, case when kept.is_last then coalesce(looked.con
              union select circle_id from thread join turn on turn.thread_id = thread.id where turn.id = kept.thing_id
              union select circle_id from circle_member where person_id = kept.thing_id and removed_at is null
              union select id from circle where id = kept.thing_id
+             union select circle_id from thread where id = kept.thing_id
              union select circle_id from invitation where id = kept.thing_id),
+       -- A question for a child comes with another migration, which may be there already.
+       array(select guardian_id from child where id in (select child_id from post where id = kept.thing_id
+                                                        union select child_id from letter where id = kept.thing_id
+                                                        union select (to_jsonb(asked) ->> 'child_id')::uuid from turn asked
+                                                                left join turn this on this.id = kept.thing_id
+                                                               where asked.thread_id in (kept.thing_id, this.thread_id))),
        array(select coalesce((select media.kind from media where media.path = file.path limit 1), 'picture')
                from unnest(kept.paths) with ordinality as file (path, place) order by place)
   from (select *, row_number() over (partition by thing_id order by found_at desc, id) = 1 as is_last from child_case) kept

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { endpoints } from '../endpoint'
-import { AudioId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
+import { AudioId, ChildId, CircleId, PersonId, ThreadId, TurnId, WordId } from '../ids'
 import {
   AudioContentType,
   canBeKept,
+  ForChild,
   KeptWord,
   Language,
   Name,
@@ -12,6 +13,7 @@ import {
   Thread,
   ThreadCard,
   Timestamp,
+  Title,
   Turn,
 } from '../models'
 import { linkHolder, listOf, signedIn, member, none, Only, Paging, Position, Done } from './parts'
@@ -52,7 +54,14 @@ export const stories = endpoints({
     statuses: [201],
     made: { at: '/threads/:threadId', from: 'thread.id' },
     access: member('ask', 'circle'),
-    input: z.object({ circleId: CircleId, tellerId: PersonId, question: Said, withoutJoining: z.boolean() }),
+    input: z.object({
+      circleId: CircleId,
+      tellerId: PersonId,
+      question: Said,
+      withoutJoining: z.boolean(),
+      /** Their own child, whom they ask it for. They stay the one who asks. */
+      forChildId: ChildId.optional(),
+    }),
     output: z.object({ thread: Thread, linkUrl: z.url(), expiresAt: Timestamp.nullable() }),
   },
   /** Those with something in them that this person may hear, the last one asked first. */
@@ -90,6 +99,7 @@ export const stories = endpoints({
       /** Kept by the page, so that he can still send his recording from his account after joining. */
       threadId: ThreadId,
       askedBy: Name,
+      forChild: ForChild.optional(),
       tellerName: Name,
       language: Language,
       question: z.string().nullable(),
@@ -127,6 +137,20 @@ export const stories = endpoints({
     statuses: [200],
     access: member('hear', 'thread'),
     input: z.object({ threadId: ThreadId }),
+    output: Thread,
+  },
+  /**
+   * For the two people talking. Null takes the title away. `changedAt` says which one they saw, and it is `look_again`
+   * when that isn't the last that they could see.
+   */
+  renameThread: {
+    method: 'PATCH',
+    path: '/threads/:threadId',
+    summary: 'Give a conversation a title, or take it away',
+    tag: 'Stories',
+    statuses: [200],
+    access: member('rename_thread', 'thread'),
+    input: z.object({ threadId: ThreadId, title: Title.nullable(), changedAt: Timestamp }),
     output: Thread,
   },
   /** What others said that they may hear and haven't yet, the last to reach them first. */

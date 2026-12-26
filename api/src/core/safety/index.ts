@@ -10,7 +10,7 @@ import { createTakingOut } from './taking-out'
 export { CheckNeeded } from './checking'
 export { TooLongToShare } from './looking'
 export type { Checking } from './checking'
-export { forgetSafetyOf, handOverSafety } from './forgetting'
+export { forgetSafetyOf, forgetTitlesOf, handOverSafety } from './forgetting'
 export { addPerson } from './new-person'
 export { isTakenOut } from './taking-out'
 export type { SharedFile, Thing, Which } from './things'
@@ -18,7 +18,7 @@ export { circlesOf, contentOf, holdThing, ownWords, readThing } from './things'
 export { closeName } from './opening'
 export { isName } from './closing'
 export { createClosedFiles } from './closed-files'
-export { holdCheck } from './reports'
+export { holdCheck } from './held'
 
 /**
  * Whatever others may see is looked at first, and what they say about it afterwards.

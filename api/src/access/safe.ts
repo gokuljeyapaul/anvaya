@@ -2,7 +2,7 @@ import type { PersonId } from '@anvaya/shared'
 import type { DatabasePort } from '../integrations/ports'
 
 /** Whatever others may see is looked at first. Each kind has a column of its own in `safety_check`. */
-export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'invitation'
+export type CheckedKind = 'post' | 'letter' | 'memory' | 'turn' | 'person' | 'circle' | 'thread' | 'invitation'
 
 /** All as SQL: one thing, and who put it there. */
 export interface Checked {
@@ -48,7 +48,7 @@ export const wasOpened = ({ kind, id }: Pick<Checked, 'kind' | 'id'>) =>
   `exists (select 1 from safety_check looked where looked.${kind}_id = ${id} and looked.opened_at is not null)`
 
 /** They reported it, or blocked whoever it is from. Nobody else is told, not even its author. */
-const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
+export const isUnwanted = ({ kind, id, author }: Checked, viewer: string) => `(
   exists (select 1 from report join safety_check reported on reported.id = report.check_id
            where reported.${kind}_id = ${id} and report.by_id = ${viewer})
   or exists (select 1 from block where block.by_id = ${viewer} and block.person_id = ${author}))`
@@ -70,7 +70,7 @@ export const isHeldFrom = (thing: Checked, viewer: string) =>
 
 /** What only an admin can open keeps its status, but its author must not be able to tell it from the rest. */
 const IS_DISPUTED = `exists (select 1 from admin_case where thing_id = mine.thing_id and content = mine.content
-  and disputes > 0 and decision = 'waiting')`
+  and is_disputed and decision = 'waiting')`
 
 /**
  * What its author hears of it, as SQL over the thing. Null for anybody else, and once there is nothing to say. Once
