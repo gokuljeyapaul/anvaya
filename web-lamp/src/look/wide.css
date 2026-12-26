@@ -211,6 +211,17 @@
   :root {
     font-size: 118%;
   }
+  /* The night is tall here. The title stands in the middle of it, and nobody has to look for it. */
+  .page:not(.quiet) > .sky > :is(.alone, .beside) > .stack {
+    margin-block: auto;
+  }
+  /* What was asked stays with it. */
+  .page:not(.quiet) > .sky > :has(> .under) > .stack {
+    margin-bottom: 20px;
+  }
+  .page > .sky > :is(.alone, .beside) > .under {
+    margin-bottom: auto;
+  }
 }
 
 /* It was opened beside its list, and then the screen was turned or made smaller. */
