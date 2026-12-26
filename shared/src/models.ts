@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
+import { ChildId, CircleId, InvitationId, MediaId, PersonId, ThreadId, TurnId, WordId } from './ids'
 import { Check } from './safety'
 import type { ErrorCode } from './errors'
 import { Scene, Transcript } from './story'
@@ -40,6 +40,8 @@ export const Name = z.string().trim().min(1).max(80).refine(canBeKept)
  * line. Older ones are still shown as `Name`.
  */
 export const NewName = Name.refine((name) => !/:\/\/|www\.|[\p{Cc}\u2028\u2029]/iu.test(name))
+/** What somebody calls a memory or a conversation. */
+export const Title = z.string().trim().min(1).max(200).refine(canBeKept)
 export const Email = z.email().max(254).toLowerCase()
 
 /** More than anybody types. It is here only so that nothing endless is looked at. */
@@ -66,6 +68,10 @@ export type Person = z.infer<typeof Person>
 /** Somebody, wherever they are named, also after they have left. Without a name once they have closed their account. */
 export const Named = z.object({ personId: PersonId, name: Name.nullable() })
 export type Named = z.infer<typeof Named>
+
+/** Whom an adult made something for. The id is only there for that adult. */
+export const ForChild = z.object({ name: Name, childId: ChildId.optional() })
+export type ForChild = z.infer<typeof ForChild>
 
 /** As its owner typed it. The country is two letters, such as DE. */
 export const City = z.object({
@@ -190,6 +196,8 @@ export const Turn = z.object({
   threadId: ThreadId,
   author: Named,
   kind: z.enum(['question', 'story', 'reply']),
+  /** Of a question that its author asked for a child of theirs. Left out once the profile has gone. */
+  forChild: ForChild.optional(),
   text: z.string().nullable(),
   hasAudio: z.boolean(),
   speakerConfirmed: z.boolean(),
@@ -207,6 +215,12 @@ export const Thread = z.object({
   askedBy: Named,
   teller: Named,
   turns: z.array(Turn),
+  /** Left out when it has none. */
+  title: z.string().optional(),
+  /** Of its title, and what `renameThread` has to be given back. Left out for everyone but the two talking. */
+  changedAt: Timestamp.optional(),
+  /** Of its title, for whoever gave it. The others go on seeing the one from before. */
+  check: Check.optional(),
 })
 export type Thread = z.infer<typeof Thread>
 
@@ -217,8 +231,12 @@ export const ThreadCard = z.object({
   askedBy: Named,
   teller: Named,
   askedAt: Timestamp,
+  /** Left out when it has none. */
+  title: z.string().optional(),
   /** Null when it was only spoken. */
   question: z.string().nullable(),
+  /** The child it was asked for. */
+  forChild: ForChild.optional(),
   /** The question in the teller's language. Null for everybody else, and until it is made. */
   readAloud: ReadAloud.nullable(),
   /** No story yet, as far as the person looking may know. */
@@ -255,6 +273,8 @@ export const NewsItem = z.object({
   turnId: TurnId,
   /** By the name this person calls them, such as "Appa". */
   from: Named,
+  /** Of a question that they asked for a child of theirs. */
+  forChild: ForChild.optional(),
   /** When it reached the person looking, as on their timeline. */
   arrivedAt: Timestamp,
 })

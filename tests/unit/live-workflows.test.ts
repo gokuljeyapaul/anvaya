@@ -157,7 +157,7 @@ it('the teaser goes out when it changes on main, or by hand, and never before it
   }
 })
 
-it('only the clean-up cleans, none can wipe, and only four know any secret', async () => {
+it('only the clean-up cleans, none can wipe, and only these know any secret', async () => {
   const names = await workflowNames()
   expect(names).toContain('clean-up.yml')
   for (const name of names) {
@@ -169,5 +169,6 @@ it('only the clean-up cleans, none can wipe, and only four know any secret', asy
   }
   const texts = await Promise.all(names.map(async (name) => ({ name, text: await textOf(name) })))
   const trusted = texts.filter(({ text }) => text.includes('secrets.')).map(({ name }) => name)
-  expect(trusted.toSorted()).toEqual(LIVE)
+  // The last one only asks Ollama whether its key works, and touches nothing that is live.
+  expect(trusted.toSorted()).toEqual([...LIVE, 'check-ollama-key.yml'].toSorted())
 })

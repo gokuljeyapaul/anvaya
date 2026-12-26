@@ -1,14 +1,26 @@
 import type { Circle } from '@anvaya/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Call } from '../../web/src/api/client'
-import { invitationFor, invite, membersOf, relativeIn, send, setRole } from '../support/circles'
+import { addMember, invitationFor, invite, membersOf, relativeIn, send, setRole } from '../support/circles'
 import type { Relative, Someone } from '../support/circles'
 import { closeCircle } from '../support/closing'
+import { linkToPlace } from '../support/confirming'
 import { atHome } from '../support/home'
 import type { List } from '../support/home'
-import { accepts, seesInvitation } from '../support/invitations'
+import { accepts, joins, seesInvitation } from '../support/invitations'
 import { seeInvitations, takeBackInvitation } from '../support/invited'
-import { appaIn, appaJoins, appaTellsAStory, must, storyIn } from '../support/people'
+import {
+  appaAnswers,
+  appaIn,
+  appaJoins,
+  appaTellsAStory,
+  ask,
+  must,
+  PAATI,
+  PAATI_LOGIN,
+  QUESTION,
+  storyIn,
+} from '../support/people'
 import type { Asked } from '../support/people'
 import { lends } from '../support/readings'
 import { createWorld } from '../support/world'
@@ -142,5 +154,27 @@ describe('11. Circles and profiles: changing what is there', () => {
     must(await arjun('seeCircle', { circleId: circle.id }))
     must(await closeCircle(arjun, circle, circle.name))
     expect((await arjun('seeCircle', { circleId: circle.id })).ok).toBe(false)
+  })
+
+  it('11.13 A core member can add somebody without an account to a circle that is there already. They can then be asked by a private link, and join later, exactly like the first.', async () => {
+    expect(await addMember(meera.call, circle, PAATI)).toEqual(HIDDEN)
+    const paati = must(await addMember(arjun, circle, PAATI))
+    expect(paati).toMatchObject({ name: 'Kamala', callName: 'Paati', language: 'ta-IN', role: 'member', joined: false })
+    await world.settle()
+    expect(await memberSeenBy(meera.call, paati.id)).toMatchObject({ name: 'Kamala', callName: null })
+
+    const question = { circleId: circle.id, tellerId: paati.id, question: QUESTION, withoutJoining: true }
+    const { thread, linkUrl } = must(await ask(arjun, question))
+    await appaAnswers(world, linkUrl)
+    await world.settle()
+    const story = await storyIn({ ...asked, thread })
+    must(await arjun('confirmSpeaker', { turnId: story.id }))
+
+    const token = await linkToPlace(arjun, circle, paati.id)
+    const phone = world.browser()
+    expect(must(await joins(phone, token, PAATI_LOGIN))).toMatchObject({ id: paati.id })
+    // Nobody but whoever invited her has said that it is her.
+    expect(await memberSeenBy(meera.call, paati.id)).toMatchObject({ joined: true, confirmed: 'waiting' })
+    must(await phone('deleteTurn', { turnId: story.id }))
   })
 })
