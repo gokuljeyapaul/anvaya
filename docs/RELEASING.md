@@ -64,7 +64,9 @@ Under **Settings**, **Rules**, make a ruleset for tags that match `v*`, and forb
 
 ## The film
 
-**Release** plays the app in `web/` with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does.
+**Release** plays the app in `web/` with a made-up family, on exactly the commit that it tests, and films it as [integrate-it](INTEGRATE_IT.md) does. The film, the moving pictures and the screenshots are files of that release, and the note shows them. They stay as long as the release does. They come a few minutes after the owners were told.
+
+Whether somebody who isn't well is shown help is a line of its own in the note, and the first thing it says when not. It counts no points and stops no release, unless the owners decide so.
 
 A film that can't be made stops no release. The note then says why there is none, and its points are missing. Until the first screens have the step names of [FRONTEND.md](FRONTEND.md), there is none.
 

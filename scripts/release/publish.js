@@ -22,7 +22,8 @@ if (status !== 201) stop(`GitHub answered ${status} to a new tag. Nothing was re
 const release = await must('POST', '/releases', {
   tag_name: version,
   name: version,
-  body: note,
+  // Until the film is there, nothing may lead to it.
+  body: withoutFilm(note),
   draft: true,
   prerelease: true,
 })
@@ -32,7 +33,6 @@ const record = {
   ...{ last: setting('LAST') || null, run: Number(setting('GITHUB_RUN_ID')) },
 }
 await attach(release, RECORD, JSON.stringify(record))
-if (!(await keepsFilm())) await must('PATCH', `/releases/${release.id}`, { body: withoutFilm(note) })
 const { html_url: address } = await must('PATCH', `/releases/${release.id}`, { draft: false, make_latest: 'false' })
 
 // An issue, because GitHub's documentation promises that whoever is named there is told, and doesn't for a release.
@@ -46,6 +46,9 @@ const { html_url: issue } = await must('POST', '/issues', {
 })
 print(`${version} is released, and not deployed.`)
 summarise(`**[${version}](${address}) is released, and not deployed.** The owners are told [here](${issue}).`)
+
+// Last of all, because it can take long, and the owners shouldn't wait for it.
+if (note !== withoutFilm(note) && (await keepsFilm())) await must('PATCH', `/releases/${release.id}`, { body: note })
 
 /** The film belongs to this release, and goes with it. Without it the release is still a good one. */
 async function keepsFilm() {

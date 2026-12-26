@@ -106,11 +106,11 @@ export function aboutDesign(id, design, pictures, runUrl) {
 }
 
 /** They got as far as sending it, and saw no help. @param {Flow} flow */
-const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
+export const isWithoutHelp = ({ id, stoppedAt, steps, help }) =>
   id === 'help' && (stoppedAt === null ? !help : steps.some(({ n, name }) => n === stoppedAt && name === 'check.help'))
 
 /** What matters most, before everything else. @param {Design[]} all @param {string[]} asked */
-const withoutHelp = (all, asked) =>
+export const withoutHelp = (all, asked) =>
   all
     .filter(({ id, flows }) => asked.includes(id) && flows.some(isWithoutHelp))
     .map(

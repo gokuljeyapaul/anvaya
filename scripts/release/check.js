@@ -18,6 +18,13 @@ const run = `${repository}/actions/runs/${setting('GITHUB_RUN_ID')}`
 /** What a change is, that came without a pull request. */
 const NOBODY = { status: 404, body: null }
 
+const HELP = /** @type {Record<string, string>} */ ({
+  success: 'All helplines are shown, and can be tapped',
+  partly: 'Kind words are shown, but no helpline',
+  failure: 'No help is shown, or a helpline is missing',
+  skipped: 'The app has no screens for it yet, or it couldn’t be played',
+})
+
 const contract = JSON.parse(fileAt('docs/openapi.json'))
 const requests = Object.values(contract.paths).flatMap((methods) => Object.keys(Object(methods))).length
 const film = filmOf({
@@ -69,6 +76,7 @@ const note = noteOf({
       link: run,
     },
     { what: 'Live test on the testing place', result: proven.live, said: aboutLive(), link: run },
+    { what: 'Help for somebody who isn’t well', result: film.help, said: HELP[film.help] ?? '', link: run },
     { what: 'A film of the app', ...aboutFilm(), link: run },
     {
       what: 'Real phones, with Safari too',
