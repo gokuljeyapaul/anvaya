@@ -21,11 +21,12 @@ export function AloudScreen({ circleId }: { circleId: CircleId }) {
   const [state, flow] = useAloud(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
   const page = state.data
-  const { doing, readings } = page
+  const { doing, readings, voices, circle } = page
   return (
     <Page
       title={copy.aloud.title}
       back={`/circles/${circleId}`}
+      family={voices.length > 0 ? voices.map((one) => figureFrom(circle.members, one)) : undefined}
       scene={
         <>
           <p>{copy.aloud.text}</p>

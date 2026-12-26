@@ -6,6 +6,7 @@ import { useLanguage, useWords } from '../copy'
 import { CheckNote } from '../parts/check-note'
 import { NotNow, Page } from '../parts/page'
 import { NO_TAG, TagFields, tagFrom, tagOf, unknownIn } from '../parts/tag'
+import { figureOf } from '../puppets/who'
 import { Link } from '../../../web-grey/src/router'
 
 interface Props {
@@ -18,9 +19,15 @@ export function MyTagScreen({ circleId }: { circleId: CircleId }) {
   const [{ words: copy, langs }] = useLanguage()
   const [state, flow] = useMyTag(circleId)
   if (state.show !== 'ready') return <NotNow show={state.show} again={() => void flow.open()} />
-  const { circle, suggested, doing, trouble } = state.data
+  const { circle, others, suggested, doing, trouble } = state.data
+  const me = circle.members.find(({ id }) => !others.some((other) => other.id === id))
   return (
-    <Page title={copy.tag.title} back={`/circles/${circleId}`} scene={<p>{copy.tag.text({ circle: circle.name })}</p>}>
+    <Page
+      title={copy.tag.title}
+      back={`/circles/${circleId}`}
+      whoIfRoom={me && figureOf(me)}
+      scene={<p>{copy.tag.text({ circle: circle.name })}</p>}
+    >
       {suggested ? <Suggested page={state.data} flow={flow} /> : <Mine page={state.data} flow={flow} />}
       <p role="alert" lang={trouble ? langs.tag.trouble[trouble] : undefined}>
         {trouble && copy.tag.trouble[trouble]}

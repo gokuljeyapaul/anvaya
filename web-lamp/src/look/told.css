@@ -138,7 +138,31 @@
 .calls {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
+}
+/* What somebody wrote, and what they can do next, stay in sight around it. */
+.plainly:has(> .calls) {
+  gap: 0;
+  padding: 6px 0 0;
+  border-bottom: 0;
+}
+.plainly > p:has(+ .calls) {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+.calls > .call {
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  line-height: 1.2;
+}
+.calls > .call > span {
+  font-size: 0.875rem;
 }
 .call {
   display: inline-flex;

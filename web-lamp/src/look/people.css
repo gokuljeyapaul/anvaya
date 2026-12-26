@@ -188,6 +188,14 @@
   margin-bottom: -33px;
 }
 
+/* However long the question is, the lamp stays where a thumb finds it. */
+.wide + .at-hand {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 14px 0 max(14px, env(safe-area-inset-bottom));
+  background: var(--paper);
+}
 /* Whoever has to read it before they tell something sees all of it at once, whatever the size of their letters. */
 .to-know {
   font-size: min(1.125rem, 3.3svh);

@@ -29,7 +29,7 @@ export function Talk({ recorder, sound, secondsAllowed, part, idle, limit, flow 
   const looks = lookOf(recorder, isOn(sound, 'mine'), flow, copy)
   const isListening = recorder.is === 'recording'
   return (
-    <div className="talk">
+    <div className={`talk ${recorder.is === 'recorded' ? '' : 'at-hand'}`}>
       <div className={`around ${isListening ? 'is-listening' : ''}`}>
         {isListening && <span className="rings" />}
         <button

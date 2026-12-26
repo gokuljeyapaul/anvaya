@@ -54,7 +54,7 @@ interface PageProps {
   /** The same where there is room for a big picture, and nobody on a phone, where they are on the page already. */
   whoIfRoom?: Figure | undefined
   /** Everybody whom this page is about, instead of one of them. */
-  family?: Figure[]
+  family?: Figure[] | undefined
   /** At the top, beside the languages. */
   corner?: ReactNode
   /** Under the title, still in the night. */
