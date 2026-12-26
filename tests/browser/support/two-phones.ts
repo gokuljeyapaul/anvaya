@@ -28,6 +28,8 @@ export interface Played {
   local: Awaited<ReturnType<ReturnType<typeof startsLocally>>>
   arjun: Phone
   other: Phone
+  /** Everything printed so far, as emails are. */
+  printed: () => string
   /** With PHOTOS=folder, a picture of each step goes there. */
   told: Told
 }
@@ -42,7 +44,7 @@ export function playsWithTwoPhones(name: string, { admin }: { admin?: NewAccount
   let played: Played | null = null
 
   beforeAll(async () => {
-    watchTerminal()
+    const printed = watchTerminal()
     const port = await freePort()
     const origin = `http://localhost:${String(port)}`
     const kept = admin ? 'folder' : 'memory'
@@ -66,7 +68,7 @@ export function playsWithTwoPhones(name: string, { admin }: { admin?: NewAccount
       const file = `${name} ${String(n).padStart(2, '0')} ${who} ${what}.png`.replaceAll(/[ ,]+/g, '-')
       if (PHOTOS) await (who === 'Arjun' ? arjun : other).photo(join(PHOTOS, file))
     }
-    played = { origin, local, arjun, other, told }
+    played = { printed, origin, local, arjun, other, told }
   }, 90_000)
 
   return () => {

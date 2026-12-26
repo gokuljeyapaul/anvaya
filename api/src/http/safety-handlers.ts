@@ -3,10 +3,10 @@ import { allow, DONE, orInvalid, orMissing, orRefused, whole } from './results'
 import type { Handlers } from './types'
 
 /** Agreeing, reporting, blocking, and taking things out of a circle. */
-export function createSafetyHandlers(safety: Safety) {
+export function createSafetyHandlers(safety: Safety, sendsEmail: boolean) {
   const { reports, blocks, takingOut } = safety
   return {
-    seeLimits: () => Promise.resolve(safety.limits),
+    seeLimits: () => Promise.resolve({ ...safety.limits, ...(sendsEmail && { newPasswordByEmail: true as const }) }),
     seeAgreement: (_input, { caller }) => safety.agreement(caller.personId),
     agree: async (_input, { caller }) => {
       await safety.agree(caller.personId)

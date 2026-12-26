@@ -150,5 +150,9 @@ it('a message has a minute and a story five, unless a setting says otherwise', (
 
 it('every screen can ask how long a recording may be, also without an account', async () => {
   const world = await createWorld(SHORT)
-  expect(must(await world.browser()('seeLimits', {}))).toEqual({ messageSeconds: 60, storySeconds: 300 })
+  expect(must(await world.browser()('seeLimits', {}))).toEqual({
+    messageSeconds: 60,
+    storySeconds: 300,
+    newPasswordByEmail: true,
+  })
 })

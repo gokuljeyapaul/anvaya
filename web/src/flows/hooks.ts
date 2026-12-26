@@ -30,6 +30,7 @@ import { createLettersOut } from './letters-out'
 import { createListen } from './listen'
 import { createMyVoice } from './my-voice'
 import { createNewMemory } from './new-memory'
+import { createForgotten, createNewPassword } from './new-password'
 import { PAGE_WORDS } from './page-aloud'
 import { PAGE_ADDRESSES } from './page-addresses'
 import { browserPasskeys } from './passkeys'
@@ -107,6 +108,9 @@ export function useKept<T>(name: string, start: T): [T, (value: T) => void] {
 
 export const useSignIn = () => useFlow(() => createSignIn(call, browserPasskeys))
 export const useSignUp = () => useFlow(() => createSignUp(call, browserPasskeys))
+export const useForgotten = () => useFlow(() => createForgotten(call))
+/** With `useSecret()`. Give the screen the secret as its `key`. */
+export const useNewPassword = (secret: string | null) => useFlow(() => createNewPassword(call, secret))
 export const useLettersOut = () => useFlow(() => createLettersOut(call))
 export const useProfile = () => useFlow(() => createProfile(call))
 export const useWaysIn = () => useFlow(() => createWaysIn(call, browserPasskeys))
