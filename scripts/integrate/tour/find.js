@@ -24,13 +24,15 @@ const hasLike = (pages, { route, seen }) =>
  * @param {string} origin
  * @param {string[]} addresses the most likely first
  * @param {() => Promise<Tab>} newPhone
- * @returns {Promise<Page[]>}
+ * @param {() => boolean} isOver whether there is no time for it any more
+ * @returns {Promise<{ pages: Page[], isCut: boolean }>} `isCut` when some weren't looked at
  */
-export async function pagesFor(origin, addresses, newPhone) {
+export async function pagesFor(origin, addresses, newPhone, isOver) {
   const until = Date.now() + FINDS_WITHIN_MS
+  const isEnd = () => Date.now() > until || isOver()
   const phones = await Promise.all(Array.from({ length: AT_ONCE }, newPhone))
   const [first] = phones
-  if (!first) return []
+  if (!first) return { pages: [], isCut: true }
   const { width, height } = PHONE
   for (const phone of phones)
     await phone.ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true })
@@ -44,8 +46,9 @@ export async function pagesFor(origin, addresses, newPhone) {
   /** @type {Page[]} */
   const found = []
   const looks = async (/** @type {Tab} */ phone) => {
-    for (let path = left.shift(); path !== undefined && Date.now() < until; path = left.shift()) {
-      if (found.some(({ route }) => route === routeOf(path ?? ''))) continue
+    while (left.length > 0 && !isEnd()) {
+      const path = left.shift() ?? '/'
+      if (found.some(({ route }) => route === routeOf(path))) continue
       const seen = await look(phone, path)
       if (!seen || (path !== '/' && nowhere && lookOf(seen) === lookOf(nowhere))) continue
       found.push({ path, route: routeOf(path), seen })
@@ -61,11 +64,12 @@ export async function pagesFor(origin, addresses, newPhone) {
   // In the order they were asked for, however long each took.
   const order = [...known]
   found.sort((one, other) => order.indexOf(one.path) - order.indexOf(other.path))
-  return found.filter(
+  const pages = found.filter(
     (page, i) =>
       found.findIndex(({ route }) => route === page.route) === i &&
       found.findIndex(({ seen }) => lookOf(seen) === lookOf(page.seen)) === i,
   )
+  return { pages, isCut: left.length > 0 }
 }
 
 const WAY_IN = /sign|log|join|reset|password|welcome|start|account/

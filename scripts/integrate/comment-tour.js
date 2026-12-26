@@ -10,8 +10,8 @@ export const partCalled = (id) => PARTS.find((part) => part.id === id)
  * @param {Design} design
  * @param {{ get: (name: string) => string | undefined }} pictures
  */
-export function aboutTour({ id, tour }, pictures) {
-  if (tour.length === 0) return []
+export function aboutTour({ id, tour, isCut }, pictures) {
+  if (tour.length === 0) return isCut ? ['_The time was up before a tour of the other pages._'] : []
   const lines = tour.flatMap(({ id: part, steps }) => {
     const film = pictures.get(`${id}-${part}.mp4`)
     const title = partCalled(part)?.title ?? part
@@ -22,7 +22,7 @@ export function aboutTour({ id, tour }, pictures) {
     ]
   })
   return [
-    `**A tour of the pages that no story above gets to.** It opens what is there, and tries what everybody does at first by what is written on it.`,
+    `**A tour of the pages that no story above gets to.** It opens what is there, and tries what everybody does at first by what is written on it.${isCut ? ' The time was up before all of them were shown.' : ''}`,
     lines.join('\n'),
   ]
 }

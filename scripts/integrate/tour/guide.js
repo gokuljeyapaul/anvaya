@@ -11,6 +11,8 @@ import { findField, findNamed, scrollCalmly, seePage } from './see.js'
 /** @import { Take } from '../play.js' */
 /** @import { Seen } from './see.js' */
 
+/** What is never tapped: it takes something away, or says no. */
+export const TAKES_AWAY = /\b(?:leave|close|delete|remove|block|cancel|decline|(?:sign|log) ?out)\b|^no\b/i
 const LOOKS_EVERY_MS = 100
 const STILL_MS = 600
 const COMES_WITHIN_MS = 7000
@@ -130,12 +132,12 @@ export async function guide(tab, { id, title }, { folder, pace, requests, onStep
     },
     /** @param {string[]} names @param {string[]} not @returns {Promise<string | null>} what it is called */
     async taps(names, not) {
-      const thing = await inPage(tab, findNamed, names, not).catch(() => null)
+      const thing = await inPage(tab, findNamed, names, not, TAKES_AWAY.source).catch(() => null)
       if (!thing) return null
       await inPage(tab, showRing, thing.isRound)
       await step('tap', `A tap on “${thing.name}”`)
       // The page may have moved meanwhile.
-      await tap(tab, (await inPage(tab, findNamed, names, not).catch(() => null)) ?? thing)
+      await tap(tab, (await inPage(tab, findNamed, names, not, TAKES_AWAY.source).catch(() => null)) ?? thing)
       await pause(250)
       await inPage(tab, hideRing).catch(() => {})
       return thing.name

@@ -64,7 +64,7 @@ export async function playDesign(
   /** @type {Toured[]} */
   const toured = []
   /** Then a page that is missing may still be there. */
-  let isCut = true
+  let isCut = onTour !== undefined
   /** What the flows have shown. @type {Set<string>} */
   const been = new Set()
   /** @type {Take['marks']} */

@@ -3,14 +3,17 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { openBrowser } from '../../scripts/integrate/browser.js'
+import { FLOWS } from '../../scripts/integrate/flows.js'
 import type { Take } from '../../scripts/integrate/play.js'
 import { playDesign } from '../../scripts/integrate/play-design.js'
 import type { Toured } from '../../scripts/integrate/tour/tour.js'
 import { VOICES } from '../support/made/voices'
 import { temporaryFolders } from '../support/temporary'
 
-const folder = fileURLToPath(new URL('../support/unnamed-design', import.meta.url))
-const DESIGN = { id: 'grey', name: 'Only for trying', folder }
+const designIn = (folder: string) => ({
+  ...{ id: 'grey', name: 'Only for trying' },
+  folder: fileURLToPath(new URL(`../support/${folder}`, import.meta.url)),
+})
 const newFolder = temporaryFolders()
 let browser: Awaited<ReturnType<typeof openBrowser>>
 let voice = ''
@@ -26,7 +29,7 @@ it('shows a design without step names page by page, tries the ways in, and says 
   const errors: string[] = []
   const takes: Take[] = []
   const work = await newFolder()
-  const { flows, tour } = await playDesign(DESIGN, {
+  const { flows, tour } = await playDesign(designIn('unnamed-design'), {
     ...{ browser, voice, work, pace: 0 },
     note: (text) => Promise.resolve(void errors.push(text)),
     onTour: (take) => Promise.resolve(void takes.push(take)),
@@ -64,3 +67,28 @@ it('shows a design without step names page by page, tries the ways in, and says 
   expect(takes.map(({ id }) => id)).toEqual(tour.map(({ id }) => id))
   expect((await readdir(work)).some((name) => name.startsWith('tourmember-frame-'))).toBe(true)
 }, 180_000)
+
+it('doesn’t blame signing up when a story has signed Meena up before, and stopped after that', async () => {
+  const errors: string[] = []
+  const { flows, tour } = await playDesign(designIn('half-named-design'), {
+    ...{ browser, voice, work: await newFolder(), pace: 0, waits: 3000 },
+    flows: FLOWS.filter(({ id }) => id === 'begin'),
+    note: (text) => Promise.resolve(void errors.push(text)),
+    onTour: () => Promise.resolve(),
+  })
+  const steps = tour.find(({ id }) => id === 'tournew')?.steps ?? []
+  expect(flows[0]?.steps.at(-1)?.name, errors.join('\n')).toBe('circle.name')
+  expect(steps.map(({ says }) => says)).toContain('Your family (/)')
+  expect(steps.at(-1)?.says).toBe('“She starts a circle for her family” ends here')
+}, 180_000)
+
+it('takes no time from others when the time is up', async () => {
+  const [begun, takes] = [Date.now(), [] as Take[]]
+  const { tour, isCut } = await playDesign(designIn('unnamed-design'), {
+    ...{ browser, voice, work: await newFolder(), pace: 0, until: Date.now() },
+    note: () => Promise.resolve(),
+    onTour: (take) => Promise.resolve(void takes.push(take)),
+  })
+  expect([tour, isCut, takes]).toEqual([[], true, []])
+  expect(Date.now() - begun).toBeLessThan(45_000)
+}, 60_000)

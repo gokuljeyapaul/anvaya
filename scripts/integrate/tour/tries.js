@@ -1,4 +1,4 @@
-import { ARJUN, MEENA, RAVI } from '../made-up.js'
+import { ARJUN, ON_TOUR } from '../made-up.js'
 /** @import { Asked } from '../gaps.js' */
 /** @import { Guide } from './guide.js' */
 
@@ -34,7 +34,7 @@ export const TRIES = {
       ...['sign up(?!.*passkey)', 'create (?:an? |your |my )?account', 'new here|get started|join anvaya'],
       ...[WITH_PASSWORD, '^(?:begin|start)$', ...ONWARD],
     ],
-    known: isMe(MEENA),
+    known: isMe(ON_TOUR.MEENA),
     isDone: worked('POST', /^\/v1\/accounts$/),
   },
   start: {
@@ -53,13 +53,13 @@ export const TRIES = {
       ...['some(?:one|body) new|new person', 'invit', '^\\+? ?add (?:some|an?|family|people|person|member)'],
       ...['famil|circle|people|members', ...ONWARD],
     ],
-    known: [{ of: 'name|call|who', words: RAVI.name }],
+    known: [{ of: 'name|call|who', words: ON_TOUR.RAVI.name }],
     isDone: worked('POST', /^\/v1\/circles\/[^/]+\/invitations$/),
   },
   join: {
     says: 'Ravi would like to join',
     names: [WITH_PASSWORD, 'accept|join(?!.*(?:passkey|existing|already))', '^yes', ...ONWARD],
-    known: isMe(RAVI),
+    known: isMe(ON_TOUR.RAVI),
     isDone: worked('POST', /^\/v1\/invitation\/accounts$/),
   },
   signIn: {

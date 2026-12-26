@@ -79,8 +79,9 @@ export async function scrollCalmly(pace) {
  *
  * @param {string[]} names regular expressions
  * @param {string[]} not names that were tried already
+ * @param {string} never another regular expression, for what nobody may tap
  */
-export function findNamed(names, not) {
+export function findNamed(names, not, never) {
   const THINGS = 'button, a[href], [role=button], input[type=submit], input[type=button]'
   const nameOf = (/** @type {any} */ one) =>
     String(one.getAttribute('aria-label') || one.innerText || one.value || '')
@@ -88,7 +89,13 @@ export function findNamed(names, not) {
       .trim()
   const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(THINGS)]).filter((one) => {
     const { width, height } = one.getBoundingClientRect()
-    return width > 0 && height > 0 && !one.matches(':disabled, [aria-disabled=true]') && nameOf(one) !== ''
+    return (
+      width > 0 &&
+      height > 0 &&
+      !one.matches(':disabled, [aria-disabled=true]') &&
+      nameOf(one) !== '' &&
+      !new RegExp(never, 'i').test(nameOf(one))
+    )
   })
   const thing = names
     .map((name) => all.find((one) => new RegExp(name, 'i').test(nameOf(one)) && !not.includes(nameOf(one))))

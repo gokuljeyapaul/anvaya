@@ -9,6 +9,11 @@ export const CIRCLE = { name: 'Raman family', teller: { name: 'Raman', callName:
 /** Another family, which begins in front of the camera. */
 export const MEENA = { name: 'Meena', email: 'meena@example.com', password: 'made-up-for-the-film' }
 export const RAVI = { name: 'Ravi', email: 'ravi@example.com', password: 'made-up-for-the-film' }
+/** The same two for a tour of the pages: a flow may have opened their accounts already, and then have stopped. */
+export const ON_TOUR = {
+  MEENA: { ...MEENA, email: 'meena.again@example.com' },
+  RAVI: { ...RAVI, email: 'ravi.again@example.com' },
+}
 /** Who comes in later, for the stories in more-flows.js. */
 export const APPA = { email: 'appa@example.com', password: 'made-up-for-the-film' }
 export const AMMA = {

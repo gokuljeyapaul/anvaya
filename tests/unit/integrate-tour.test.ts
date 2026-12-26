@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { commentText } from '../../scripts/integrate/comment.js'
 import { addressesIn, toTry } from '../../scripts/integrate/tour/addresses.js'
-import { share, waysInFirst } from '../../scripts/integrate/tour/find.js'
+import { pagesFor, share, waysInFirst } from '../../scripts/integrate/tour/find.js'
+import { TAKES_AWAY } from '../../scripts/integrate/tour/guide.js'
 import { isNeeded } from '../../scripts/integrate/tour/parts.js'
 import { readResult } from '../../scripts/integrate/untrusted.js'
 import { EVIL, flow, result, step } from '../support/integrate'
@@ -24,6 +25,53 @@ describe('the addresses of a design', () => {
 
   it('somebody without an account opens the ways in first', () => {
     expect(waysInFirst(['/', '/circle', '/sign-up'])).toEqual(['/', '/sign-up', '/circle'])
+  })
+})
+
+describe('looking for the pages', () => {
+  /** A phone in whose app each address is a page that says its own name, but /none and what we made up. */
+  const phone = () => {
+    let path = ''
+    return Promise.resolve({
+      on: () => {},
+      close: () => Promise.resolve(),
+      ask: (method: string, { url = '' }: { url?: string } = {}) => {
+        if (url) path = new URL(url).pathname
+        const text = path.startsWith('/page') ? `This is ${path.slice(5)}` : 'Nothing here'
+        return Promise.resolve(method === 'Runtime.evaluate' ? { result: { value: { path, text, links: [] } } } : {})
+      },
+    })
+  }
+  const all = ['/page-one', '/none', '/page-two', '/page-three', '/page-four']
+
+  it('finds each, and says that nothing was left', async () => {
+    const { pages, isCut } = await pagesFor('http://localhost', all, phone, () => false)
+    expect(pages.map(({ path }) => path)).toEqual(['/page-one', '/page-two', '/page-three', '/page-four'])
+    expect(isCut).toBe(false)
+  })
+
+  it('ends when the time is up, and says that some were left', async () => {
+    const until = Date.now() + 900
+    const { pages, isCut } = await pagesFor('http://localhost', all, phone, () => Date.now() > until)
+    expect(pages.length).toBeLessThan(4)
+    expect(isCut).toBe(true)
+  })
+})
+
+describe('what may be tapped', () => {
+  it('is nothing that takes something away', () => {
+    for (const name of [
+      'Leave the circle',
+      'Close this circle',
+      'Remove',
+      'Delete my family',
+      'Block',
+      'No thank you',
+      'Sign out',
+    ])
+      expect(TAKES_AWAY.test(name), name).toBe(true)
+    for (const name of ['Invite someone', 'Your family', 'Join with a password', 'Done', 'Create account'])
+      expect(TAKES_AWAY.test(name), name).toBe(false)
   })
 })
 
@@ -95,6 +143,12 @@ describe('what is said about a tour', () => {
     expect(made(result({ flows: noNames, tour: [{ id: 'tourmember', steps }] }))).not.toMatch(
       /evil\.test\/x|onerror=|@nishthara/,
     )
+  })
+
+  it('says so when the time was up before it, or in the middle of it', () => {
+    expect(made(result({ isCut: true }))).toContain('The time was up before a tour of the other pages')
+    expect(made(result({ tour, isCut: true }))).toContain('The time was up before all of them were shown')
+    expect(made(result({ tour }))).not.toContain('The time was up')
   })
 
   it('is a part of the whole film only while a story isn’t there to its end', () => {
