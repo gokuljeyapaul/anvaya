@@ -1,5 +1,5 @@
 import type { ChildId, CircleId, Input, Parent, ParentRequest, PersonId } from '@anvaya/shared'
-import { isAllowedIn, isParentOf } from '../../access/children-here'
+import { allowedCircles, isAllowedIn, isParentOf } from '../../access/children-here'
 import { nameFor } from '../../access/safe'
 import { tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
@@ -176,14 +176,6 @@ const idsOf = async <Id>(tx: DatabasePort, sql: string, params: string[]) =>
 
 const parentsOf = (tx: DatabasePort, childId: ChildId) =>
   idsOf<PersonId>(tx, 'select person_id as id from guardian where child_id = $1 and agreed_at is not null', [childId])
-
-const allowedCircles = (tx: DatabasePort, childId: ChildId) =>
-  idsOf<CircleId>(
-    tx,
-    `select distinct circle_id as id from child_circle
-      where child_id = $1 and ${isAllowedIn('$1', 'child_circle.circle_id')} order by 1`,
-    [childId],
-  )
 
 const sharedCircles = (tx: DatabasePort, one: PersonId, other: PersonId) =>
   idsOf<CircleId>(

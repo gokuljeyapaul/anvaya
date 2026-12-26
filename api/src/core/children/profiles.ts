@@ -2,7 +2,7 @@ import type { Child, ChildId, CircleId, Input, PersonId } from '@anvaya/shared'
 import { isStillCore } from '../../access/core-member'
 import { peopleIn, peopleWhoSee, tellNew } from '../../access/sight'
 import type { Seen } from '../../access/sight'
-import { isParent, isParentOf } from '../../access/children-here'
+import { allowedCircles, isParent, isParentOf } from '../../access/children-here'
 import { holdCircles } from '../../access/still-in'
 import type { DatabasePort } from '../../integrations/ports'
 
@@ -78,14 +78,8 @@ async function readersOf(tx: DatabasePort, childId: ChildId, now: Date): Promise
     tx,
     made.map(({ kind, id }): Seen => (kind === 'letter' ? { kind, id, now } : { kind, id })),
   )
-  const circles = await tx.query<{ id: CircleId }>(
-    'select circle_id as id from child_circle where child_id = $1 union select circle_id from tag where of_child_id = $1',
-    [childId],
-  )
-  const people = await peopleIn(
-    tx,
-    circles.map(({ id }) => id),
-  )
+  const named = await tx.query<{ id: CircleId }>('select circle_id as id from tag where of_child_id = $1', [childId])
+  const people = await peopleIn(tx, [...(await allowedCircles(tx, childId)), ...named.map(({ id }) => id)])
   return [...readers, ...people]
 }
 

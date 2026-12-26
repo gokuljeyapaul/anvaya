@@ -81,20 +81,25 @@ export function createTags({ db, safety }: TagsNeeds) {
         await endSuggestion(tx, person, circleId)
       }),
 
-    /** For a core member. What was suggested to them is theirs to see, so nobody hears of it here. */
+    /**
+     * For a core member. Words that others can't read, because they wait or were closed, are as if there were none, and
+     * so is a suggestion.
+     */
     takeOut: (actor: PersonId, { circleId, personId }: Input<'takeOutTag'>): Promise<'taken_out' | 'not_found'> =>
       db.transaction(async (tx) => {
         await tx.query('select 1 from circle where id = $1 for share', [circleId])
         if (!(await isStillCore(tx, actor, circleId))) return 'not_found'
-        return (await remove(tx, personId, circleId)) ? 'taken_out' : 'not_found'
+        return (await remove(tx, personId, circleId, '(what is not null or words is not null)'))
+          ? 'taken_out'
+          : 'not_found'
       }),
   }
 }
 
 /** Whether there was one. */
-async function remove(tx: DatabasePort, person: PersonId, circleId: CircleId): Promise<boolean> {
+async function remove(tx: DatabasePort, person: PersonId, circleId: CircleId, only = 'true'): Promise<boolean> {
   const gone = await tx.query(
-    'delete from tag where circle_id = $1 and person_id = $2 and not is_suggestion returning 1',
+    `delete from tag where circle_id = $1 and person_id = $2 and not is_suggestion and ${only} returning 1`,
     [circleId, person],
   )
   if (gone.length > 0) await startAnew(tx, await peopleIn(tx, [circleId]))

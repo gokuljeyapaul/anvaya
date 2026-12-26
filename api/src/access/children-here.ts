@@ -48,3 +48,12 @@ export async function isAllowedInAll(db: DatabasePort, childId: ChildId, circleI
 export async function isWithoutChildren(db: DatabasePort, circleId: CircleId): Promise<boolean> {
   return (await db.query('select 1 from circle where id = $1 and without_children', [circleId])).length > 0
 }
+
+export async function allowedCircles(db: DatabasePort, childId: ChildId): Promise<CircleId[]> {
+  const circles = await db.query<{ id: CircleId }>(
+    `select distinct circle_id as id from child_circle
+      where child_id = $1 and ${isAllowedIn('$1', 'child_circle.circle_id')} order by 1`,
+    [childId],
+  )
+  return circles.map(({ id }) => id)
+}

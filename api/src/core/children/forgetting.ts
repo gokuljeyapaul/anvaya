@@ -1,8 +1,8 @@
 import type { ChildId, CircleId, PersonId } from '@anvaya/shared'
-import { isAllowedIn } from '../../access/children-here'
+import { allowedCircles, isAllowedIn } from '../../access/children-here'
 import { mayHear } from '../../access/hearing'
 import { isOpenIn, SOON } from '../../access/seeing-posts'
-import { startAnew } from '../../access/sight'
+import { peopleIn, startAnew, tellNew } from '../../access/sight'
 import type { DatabasePort } from '../../integrations/ports'
 import { endWithoutParents, takeBackYes } from './ending'
 
@@ -35,6 +35,7 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
   await tx.query('delete from child_shelf where child_id = $1 and put_by = $2', [childId, person])
   // A phone that they handed over is signed out.
   await tx.query('update child_view set child_id = null where child_id = $1 and guardian_id = $2', [childId, person])
+  const before = await allowedCircles(tx, childId)
   await tx.query('delete from guardian where child_id = $1 and person_id = $2', [childId, person])
   await tx.query(
     `update tag set of_child_id = null
@@ -43,6 +44,9 @@ export async function stepBackFrom(tx: DatabasePort, childId: ChildId, { person,
   )
   await handOver(tx, childId, person)
   await endWithoutParents(tx, childId, now)
+  // Theirs may have been the only yes that was missing.
+  const opened = (await allowedCircles(tx, childId)).filter((id) => !before.includes(id))
+  await tellNew(tx, await peopleIn(tx, opened))
 }
 
 /** The profile is the other one's now, and in its circle only while they are there. */
@@ -120,13 +124,14 @@ async function forgetWhere(tx: DatabasePort, going: Going, which: string, more: 
   for (const { id } of theirs) if (staying.has(id)) await stepBackFrom(tx, id, going)
 }
 
-/** Whoever has the nickname on their screen, or only from what one of the parents has made. */
+/** Whoever has the nickname on their screen, or only from what one of the parents has made. Nobody else may hear that anything happened. */
 async function whoReadsNames(tx: DatabasePort, ids: ChildId[], madeBy: PersonId | null): Promise<PersonId[]> {
   const readers = await tx.query<{ id: PersonId }>(
     `select person_id as id from guardian where child_id = any($1::uuid[])
      union select member.person_id from circle_member member
        where member.removed_at is null and member.circle_id in (
-         select circle_id from child_circle where child_id = any($1::uuid[])
+         select circle_id from child_circle here
+          where here.child_id = any($1::uuid[]) and ${isAllowedIn('here.child_id', 'here.circle_id')}
          union select circle_id from tag where of_child_id = any($1::uuid[]))
      union select member.person_id from circle_member member
        join post_circle at on at.circle_id = member.circle_id join post on post.id = at.post_id
