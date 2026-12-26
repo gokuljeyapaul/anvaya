@@ -1,17 +1,18 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Language } from '@anvaya/shared'
 import { createAppWords, sarvamPrices } from '../../api/src/integrations/sarvam'
 import type { Copy } from '../../web/src/flows/say'
 import { sentencesOf } from '../../web/src/flows/words'
-import type { LanguageFile, Translated } from '../../web/src/flows/words'
+import type { Translated } from '../../web/src/flows/words'
 import { CAN_BE_CHECKED, wrongWithForms } from './check'
+import { isThere, readFile, save } from './files'
 import { answered, asked, batchesOf, forgotten, missingFrom, textsOf, withMade } from './plan'
 import type { Wanted } from './plan'
 
 export interface Needs {
   /** `src/copy` of a design. The files go into `languages/` there. */
   folder: string
+  /** The same of the other designs. What they have is taken from there, and not paid for again. */
+  others?: string[]
   en: Copy
   /** What each part is for and who reads it. */
   about: Record<string, string>
@@ -31,7 +32,7 @@ const lengthOf = (wanted: Wanted[]) => wanted.flatMap(({ text }) => textsOf(text
 
 /** Has what is missing translated. It costs money, so only a person runs it, and only after a typed yes. */
 export async function translateApp(needs: Needs): Promise<number> {
-  const { folder, en, about, say } = needs
+  const { folder, others = [], en, about, say } = needs
   const language = CAN_BE_CHECKED.find((one) => one === needs.language) as Language | undefined
   if (!language) {
     say(`Say one of these languages: ${CAN_BE_CHECKED.join(', ')}.`)
@@ -39,10 +40,11 @@ export async function translateApp(needs: Needs): Promise<number> {
   }
   const sentences = sentencesOf(en)
   const file = readFile(folder, language)
+  const theirs = others.filter((one) => isThere(one, language)).map((one) => readFile(one, language))
   for (const { path } of forgotten(sentences)) say(`${path} stays English. Mark it with byPeople().`)
-  const wanted = missingFrom(sentences, file)
+  const wanted = missingFrom(sentences, file, theirs)
   if (wanted.length === 0) {
-    save(folder, withMade(sentences, file, []))
+    save(folder, withMade(sentences, file, [], theirs))
     say('There is nothing to translate.')
     return 0
   }
@@ -73,9 +75,11 @@ export async function translateApp(needs: Needs): Promise<number> {
         say(`It didn't work: ${String(error)}. It may have been paid for. What came before it is kept.`)
         return false
       }
-      save(folder, withMade(sentences, file, made))
+      save(folder, withMade(sentences, file, made, theirs))
     }
-    say(`${String(made.length)} sentences are there, for about ${rupees(paid)}. Have a fluent reader check them.`)
+    say(
+      `${String(made.length)} sentences are there, for about ${rupees(paid)}. Have a fluent reader check those with "unread".`,
+    )
     return true
   }
 }
@@ -117,17 +121,4 @@ async function isYes({ settings, say, ask }: Needs, count: number, most: number)
   if (reply.trim() === 'yes') return true
   say('Nothing was asked, and nothing paid.')
   return false
-}
-
-const pathOf = (folder: string, language: string) => join(folder, 'languages', `${language}.json`)
-
-function readFile(folder: string, language: Language): LanguageFile {
-  const path = pathOf(folder, language)
-  if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')) as LanguageFile
-  return { language, byAi: { checked: null, sentences: {} }, byPeople: { checked: null, sentences: {} } }
-}
-
-function save(folder: string, file: LanguageFile): void {
-  mkdirSync(join(folder, 'languages'), { recursive: true })
-  writeFileSync(pathOf(folder, file.language), `${JSON.stringify(file, null, 2)}\n`)
 }

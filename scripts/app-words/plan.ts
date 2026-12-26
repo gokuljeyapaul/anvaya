@@ -20,19 +20,54 @@ export const forgotten = (sentences: Sentence[]) =>
 const forMachine = (sentences: Sentence[]) =>
   sentences.filter((one) => !one.isForPeople && saysSomething(one) && !textsOf(one.text).some(isForPeopleOnly))
 
-/** What is there already for each sentence, also from another place that says the same. */
-function kept(sentences: Sentence[], { byAi }: LanguageFile): [Sentence, Translated | null][] {
-  const all = Object.values(byAi.sentences).filter(({ to }) => to !== null)
+type Kept = [Sentence, Translated | null][]
+
+const MARKS = /\{\w+\}/gu
+const wordsIn = (text: string) => text.replaceAll(MARKS, '').match(/[\p{L}\p{M}\d'’]+/gu)?.length ?? 0
+/** "Open" is a button or a shop, so what it says elsewhere may be wrong here. */
+const isOneWord = (text: string | Forms) => textsOf(text).every((one) => wordsIn(one) < 2)
+
+interface Source extends Translated {
+  isHere: boolean
+  isSamePlace: boolean
+}
+const isRead = ({ checked }: LanguageFile['byAi'], { unread }: Translated) => checked !== null || !unread
+
+/** Each place that says the same, with the best first: one that a person read, then the same place, then this design. */
+function sourcesOf({ path, text }: Sentence, own: LanguageFile, others: LanguageFile[]): Source[] {
+  return [own, ...others]
+    .flatMap(({ byAi }) =>
+      Object.entries(byAi.sentences)
+        .filter(([, one]) => one.to !== null && isSame(one.en, text))
+        .map(([at, one]): Source => {
+          const mark = isRead(byAi, one) ? {} : { unread: true as const }
+          return { en: text, to: one.to, ...mark, isHere: byAi === own.byAi, isSamePlace: at === path }
+        }),
+    )
+    .filter(({ isHere, isSamePlace }) => isHere || isSamePlace || !isOneWord(text))
+    .toSorted(
+      (one, other) =>
+        Number(one.unread ?? false) - Number(other.unread ?? false) ||
+        Number(other.isSamePlace) - Number(one.isSamePlace) ||
+        Number(other.isHere) - Number(one.isHere),
+    )
+}
+
+/** What is there already for each sentence. This design's own stays, because a person may have corrected it. */
+function kept(sentences: Sentence[], own: LanguageFile, others: LanguageFile[]): Kept {
   return forMachine(sentences).map((one) => {
-    const here = byAi.sentences[one.path]
-    if (here?.to && isSame(here.en, one.text)) return [one, here]
-    return [one, all.find(({ en }) => isSame(en, one.text)) ?? null]
+    const all = sourcesOf(one, own, others)
+    const best = all.find(({ isHere, isSamePlace }) => isHere && isSamePlace) ?? all[0]
+    if (!best) return [one, null]
+    const { en, to, unread, isSamePlace } = best
+    // Read in another place is not yet read in this one.
+    return [one, { en, to, ...((unread === true || !isSamePlace) && { unread: true }) }]
   })
 }
 
-export function missingFrom(sentences: Sentence[], file: LanguageFile): Wanted[] {
+export function missingFrom(sentences: Sentence[], file: LanguageFile, others: LanguageFile[] = []): Wanted[] {
   const wanted = new Map<string, Wanted>()
-  for (const [{ text, path }, there] of kept(sentences, file)) {
+  for (const [{ text, path }, there] of kept(sentences, file, others)) {
     if (there) continue
     const key = JSON.stringify(text)
     const before = wanted.get(key)
@@ -43,24 +78,37 @@ export function missingFrom(sentences: Sentence[], file: LanguageFile): Wanted[]
 }
 
 /** The file as it should be: what was made is added, and what the app no longer says is gone. */
-export function withMade(sentences: Sentence[], file: LanguageFile, made: Translated[]): LanguageFile {
+export function withMade(
+  sentences: Sentence[],
+  file: LanguageFile,
+  made: Pick<Translated, 'en' | 'to'>[],
+  others: LanguageFile[] = [],
+): LanguageFile {
   const byAi = Object.fromEntries(
-    kept(sentences, file).flatMap(([{ path, text }, there]): [string, Translated][] => {
-      const found = there ?? made.find(({ en }) => isSame(en, text))
-      return found ? [[path, { en: text, to: found.to }]] : []
+    kept(sentences, file, others).flatMap(([{ path, text }, there]): [string, Translated][] => {
+      if (there) return [[path, there]]
+      const found = made.find(({ en }) => isSame(en, text))
+      return found ? [[path, { en: text, to: found.to, unread: true }]] : []
     }),
   )
-  const isNew = Object.keys(byAi).some((path) => !(path in file.byAi.sentences)) || made.length > 0
+  const isAllRead = Object.values(byAi).every(({ unread }) => !unread)
   const empty = sentences
     .filter((one) => one.isForPeople && saysSomething(one))
     .map(({ path, text }): [string, Translated] => [path, { en: text, to: null }])
   return {
     language: file.language,
-    byAi: { checked: isNew ? null : file.byAi.checked, sentences: byAi },
+    byAi: { checked: isAllRead ? file.byAi.checked : null, sentences: byAi },
     // Whatever people wrote stays, also when the English has changed since. It just isn't shown then.
     byPeople: { ...file.byPeople, sentences: { ...Object.fromEntries(empty), ...file.byPeople.sentences } },
   }
 }
+
+/** What people have to write, or again because the English changed. */
+export const forPeopleToWrite = (sentences: Sentence[], { byPeople }: LanguageFile) =>
+  sentences.filter((one) => {
+    const there = byPeople.sentences[one.path]
+    return one.isForPeople && saysSomething(one) && !(there?.to && isSame(there.en, one.text))
+  })
 
 export const batchesOf = (wanted: Wanted[]) =>
   Array.from({ length: Math.ceil(wanted.length / SENTENCES_AT_ONCE) }, (_, n) =>

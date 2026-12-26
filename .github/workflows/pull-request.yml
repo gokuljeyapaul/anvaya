@@ -43,6 +43,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      # Only says what a change leaves to translate. It has no key, asks nobody, and never turns this red.
+      - name: What is new in other languages?
+        continue-on-error: true
+        run: npm run untranslated -- --summary "$GITHUB_STEP_SUMMARY"
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

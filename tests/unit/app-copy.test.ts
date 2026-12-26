@@ -27,7 +27,10 @@ const formsOf = ({ text }: Sentence) => (typeof text === 'string' ? [text] : Obj
 const Text = z.union([z.string().min(1), z.strictObject({ one: z.string().optional(), other: z.string() })])
 const Part = z.strictObject({
   checked: z.iso.date().nullable(),
-  sentences: z.record(z.string(), z.strictObject({ en: Text, to: Text.nullable() })),
+  sentences: z.record(
+    z.string(),
+    z.strictObject({ en: Text, to: Text.nullable(), unread: z.literal(true).optional() }),
+  ),
 })
 const File = z.strictObject({ language: z.string(), byAi: Part, byPeople: Part })
 

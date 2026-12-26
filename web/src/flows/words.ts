@@ -6,6 +6,8 @@ import type { ByPeople, Copy, Forms, Langs, Message, Value, Words } from './say'
 export interface Translated {
   en: string | Forms
   to: string | Forms | null
+  /** New since a reader was done, so they need not start over. Counts for nothing once `checked` has a day. */
+  unread?: true
 }
 export interface Part {
   /** The day a fluent reader checked all of it. Null until then, and again once a machine adds a sentence. */

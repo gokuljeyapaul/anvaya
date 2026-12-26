@@ -106,10 +106,14 @@ describe('having the app translated', () => {
     expect(made().byAi).toEqual({
       checked: null,
       sentences: {
-        go: { en: 'Send', to: 'அனுப்பு' },
-        again: { en: 'Send', to: 'அனுப்பு' },
-        'join.title': { en: '{from} invites you', to: '{from} அழை' },
-        people: { en: { one: 'Only you', other: '{count} people' }, to: { one: 'நீ', other: '{count} பேர்' } },
+        go: { en: 'Send', to: 'அனுப்பு', unread: true },
+        again: { en: 'Send', to: 'அனுப்பு', unread: true },
+        'join.title': { en: '{from} invites you', to: '{from} அழை', unread: true },
+        people: {
+          en: { one: 'Only you', other: '{count} people' },
+          to: { one: 'நீ', other: '{count} பேர்' },
+          unread: true,
+        },
       },
     })
     expect(said.join('\n')).toContain('₹0.02')

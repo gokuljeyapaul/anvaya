@@ -39,13 +39,15 @@ npm run translate-app -- ta-IN web-grey   # those of another design
 3. It looks at every answer: what is filled in, the numbers, the letters and the length. What is wrong stays English, and it says why. That a sentence is _good_ it can't say.
 4. Commit `src/copy/languages/ta-IN.json`.
 
+**Nothing is paid for twice.** A translation is kept beside its English, and only what is new or has changed is asked for. What another design says already is taken from its file, first from where a person has read it. A single word such as "Open" is taken only from the same place in the other design, because elsewhere it can mean something else. What a design has itself is never replaced. Each pull request says in its summary, on the page of its `checks`, how much is new, how much went, what it would cost at most, and what a reader has to read. `npm run untranslated` says the same at home. It asks nobody, and never turns a check red.
+
 It costs less than Sarvam Translate, and that one can't be told what a word is for. "Open" may be a button, or a shop. For about 16,000 characters of English, one language is ₹31 with Sarvam Translate, and at most ₹11 with the chat model. Neither is with tax. The chat model has an introductory price, so look at docs.sarvam.ai first, and change `chat-prices.ts` when it is another one.
 
 ### Checking it
 
 For a fluent reader. The file has the English and the translation of each sentence beside each other.
 
-- `byAi`: correct what is wrong in `to`. When all of it was read, write the day into `checked`. The app then no longer says that AI translated it. When a machine adds a sentence, `checked` goes back to `null`.
+- `byAi`: correct what is wrong in `to`. When all of it was read, write the day into `checked`. The app then no longer says that AI translated it. When a machine adds a sentence, `checked` goes back to `null`, and only the new sentences have `"unread": true`: the others need no second reading. If you stop halfway, take out `unread` where you are done. Otherwise leave the marks, they go by themselves.
 - `byPeople`: write what is `null`. Leave out nothing. Nothing of it is shown before its own `checked` has a day. After that, set it back to `null` yourself if you change something that nobody has read.
 - Leave `{name}` and the like as they are. `one` is for exactly 1, and `other` for the rest.
 
