@@ -33,7 +33,7 @@ describe('looking for the pages', () => {
   const phone = () => {
     let path = ''
     return Promise.resolve({
-      on: () => {},
+      on: () => undefined,
       close: () => Promise.resolve(),
       ask: (method: string, { url = '' }: { url?: string } = {}) => {
         if (url) path = new URL(url).pathname
