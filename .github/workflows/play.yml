@@ -44,10 +44,12 @@ jobs:
       - name: Put the commit together with main
         env:
           COMMIT: ${{ inputs.commit }}
+          EXACTLY: ${{ inputs.exactly }}
           PATCH: ${{ inputs.patch }}
         run: |
-          # With another backend than main's, it is played with both. A model's changes are only about screens.
-          if [ -z "$PATCH" ]; then echo "AGAINST=$(git rev-parse HEAD)" >> "$GITHUB_ENV"; fi
+          # With another backend than main's, it is played with both. A release has only its own, and a model's changes
+          # are only about screens.
+          if [ "$EXACTLY" != true ] && [ -z "$PATCH" ]; then echo "AGAINST=$(git rev-parse HEAD)" >> "$GITHUB_ENV"; fi
           git config user.name integrate-it
           git config user.email integrate-it@example.com
           if ! git merge --quiet --no-edit "$COMMIT"; then

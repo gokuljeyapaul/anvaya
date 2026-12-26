@@ -222,7 +222,11 @@ describe('the player', () => {
     // So the backend is always the newest, whichever branch the pull request is meant for.
     const together = steps.find(({ run }) => words(run).includes('git merge'))
     // What main was before is kept, to play with its backend too. A model's changes are only about screens.
-    expect(inside(together?.env)).toEqual({ COMMIT: '${{ inputs.commit }}', PATCH: '${{ inputs.patch }}' })
+    expect(inside(together?.env)).toEqual({
+      COMMIT: '${{ inputs.commit }}',
+      EXACTLY: '${{ inputs.exactly }}',
+      PATCH: '${{ inputs.patch }}',
+    })
     expect(words(together?.run)).toMatch(/AGAINST=\$\(git rev-parse HEAD\)[^]*git merge/)
     for (const { env, run } of steps) {
       expect(JSON.stringify(inside(env))).not.toMatch(/token/i)
